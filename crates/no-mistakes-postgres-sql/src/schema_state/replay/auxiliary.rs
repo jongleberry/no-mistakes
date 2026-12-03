@@ -28,6 +28,7 @@ pub(super) fn drop_column_dependents(
 pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenance) {
     match event {
         Event::CreateView(view) => views::create(state, view, at),
+        Event::RenameView { .. } => views::rename(state, event, at),
         Event::DropView {
             name,
             materialized,
@@ -105,8 +106,10 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
             .chain(change.referenced_relations_and_functions())
             .any(unqualified),
         Event::DropView { name, .. }
+        | Event::RenameView { name, .. }
         | Event::CreateEnum { name, .. }
         | Event::AddEnumValue { name, .. }
+        | Event::RenameEnumValue { name, .. }
         | Event::DropType { name, .. }
         | Event::ConditionalEnumMutation { name, .. }
         | Event::Comment { name, .. } => unqualified(name),
@@ -131,6 +134,7 @@ pub(super) fn invalidate_enum_values(
         return;
     };
     let (Event::AddEnumValue { name, .. }
+    | Event::RenameEnumValue { name, .. }
     | Event::DropType { name, .. }
     | Event::ConditionalEnumMutation { name, .. }) = event.as_ref()
     else {

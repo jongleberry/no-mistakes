@@ -1,6 +1,9 @@
 use super::{fixture_dir, load_sql_files};
 use no_mistakes_postgres_sql::{SchemaCoverageCategory as Cat, SchemaState};
 
+#[path = "view_renames.rs"]
+mod view_renames;
+
 #[test]
 fn unsupported_index_syntax_only_invalidates_index_coverage() {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &["unsupported_ddl_scopes.sql"]);
@@ -437,4 +440,26 @@ fn a_later_overload_cannot_supply_the_binding_of_an_existing_check() {
             .collect::<Vec<_>>(),
         ["checks_id_check"]
     );
+}
+
+#[test]
+fn enum_label_renames_preserve_order_and_track_path_uncertainty() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["review_enum_label_rename.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let enum_type = |schema: &str, name: &str| &state.enums[&(schema.into(), name.into())];
+    let public_status = enum_type("public", "Status");
+    assert!(public_status.has_proven_values());
+    assert_eq!(public_status.values, ["first", "In progress", "complete"]);
+    let internal_status = enum_type("enum_labels", "Status");
+    assert!(internal_status.has_proven_values());
+    assert_eq!(internal_status.values, ["Internal", "done"]);
+    let public_conditional = enum_type("public", "conditional_labels");
+    assert!(public_conditional.has_proven_values());
+    assert_eq!(public_conditional.values, ["pending"]);
+    assert!(!enum_type("enum_labels", "conditional_labels").has_proven_values());
+    assert!(!enum_type("public", "unresolved_labels").has_proven_values());
+    assert!(!enum_type("enum_labels", "unresolved_labels").has_proven_values());
 }

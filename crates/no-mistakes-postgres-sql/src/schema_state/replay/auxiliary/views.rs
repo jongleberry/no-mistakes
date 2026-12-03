@@ -12,10 +12,11 @@ mod dependents;
 pub(in crate::schema_state::replay) use dependents::cascade_relation_dependents;
 mod definition;
 mod skipped;
+mod wildcard;
 pub(in crate::schema_state::replay) use columns::{
     column_dependents, rename_column_dependency, rename_relation_dependency,
 };
-pub(super) use skipped::invalidate_view_mutation;
+pub(super) use skipped::{invalidate_view_mutation, rename};
 
 type RelationKey = (String, String);
 
@@ -46,7 +47,8 @@ pub(in crate::schema_state::replay) fn create(
     }
     let dependencies_complete =
         create.dependencies_complete && bindings.len() == create.relations.len();
-    let bound = binding::qualify(&create.query, &bindings);
+    let bound =
+        binding::qualify(&create.query, &bindings).and_then(|query| wildcard::freeze(state, query));
     let definition_stale = bound.is_none()
         || create
             .functions

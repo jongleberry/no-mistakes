@@ -1,6 +1,48 @@
 use super::dependents::dependent_view_keys;
-use super::{view_kind, RelationKey};
+use super::{resolve, view_kind, RelationKey};
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlSchemaAuxiliaryEvent as Event};
+
+pub(in crate::schema_state::replay::auxiliary) fn rename(
+    state: &mut SchemaState,
+    event: &Event,
+    at: &SchemaProvenance,
+) {
+    let Event::RenameView {
+        name,
+        new,
+        materialized,
+        if_exists,
+        conditional,
+    } = event
+    else {
+        unreachable!("only view renames are routed here");
+    };
+    let key = resolve::relation_key(state, name)
+        .filter(|key| state.relations[key].kind == view_kind(*materialized));
+    let Some(key) = key else {
+        if !if_exists {
+            resolve::poison_all_defined(
+                state,
+                &event.affected_categories(),
+                "ALTER VIEW target cannot be resolved statically",
+                at,
+            );
+        }
+        return;
+    };
+    if *conditional {
+        invalidate_targets(state, vec![key], true, at);
+        resolve::apply_opaque(
+            state,
+            Some(name),
+            &event.affected_categories(),
+            "conditional ALTER VIEW statement may execute",
+            at,
+        );
+    } else if !state.relations.contains_key(&(key.0.clone(), new.clone())) {
+        super::super::super::alter::rename_relation(state, key, new, at);
+    }
+}
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
     state: &mut SchemaState,
@@ -14,6 +56,9 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
             cascade,
             ..
         } => (name, view_kind(*materialized), *cascade),
+        Event::RenameView {
+            name, materialized, ..
+        } => (name, view_kind(*materialized), true),
         Event::CreateView(view) if view.replace => {
             (&view.name, view_kind(view.materialized), false)
         }
@@ -32,7 +77,16 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
         })
         .map(|(key, _)| key.clone())
         .collect();
-    let affected = if cascade {
+    invalidate_targets(state, targets, cascade, at);
+}
+
+fn invalidate_targets(
+    state: &mut SchemaState,
+    targets: Vec<RelationKey>,
+    include_dependents: bool,
+    at: &SchemaProvenance,
+) {
+    let affected = if include_dependents {
         let views = dependent_view_keys(state, &targets);
         super::super::relations::invalidate_policy_relation_references(state, &views, at);
         views

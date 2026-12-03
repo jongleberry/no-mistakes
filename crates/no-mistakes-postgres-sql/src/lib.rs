@@ -35,6 +35,7 @@ pub mod parse;
 pub mod predicate_normalization;
 pub mod schema;
 pub mod schema_state;
+mod select_ast;
 pub mod source;
 pub mod sql_include_policy;
 pub mod sql_names;

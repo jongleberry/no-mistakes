@@ -5,7 +5,7 @@ use crate::schema_state::{
 
 pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
     for event in events {
-        match &event.kind {
+        match &mut event.kind {
             Kind::Opaque { .. }
             | Kind::OpaqueAlter { .. }
             | Kind::OpaqueIndex { .. }
@@ -42,6 +42,10 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             }
             kind => {
                 if let Kind::Auxiliary(auxiliary) = kind {
+                    if let Auxiliary::RenameView { conditional, .. } = auxiliary.as_mut() {
+                        *conditional = true;
+                        continue;
+                    }
                     if let Some(conditional) = make_enum_mutation_conditional(auxiliary) {
                         event.kind = Kind::Auxiliary(Box::new(conditional));
                         continue;
@@ -62,7 +66,10 @@ fn make_enum_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
     if let Auxiliary::ConditionalEnumMutation { .. } = event {
         return Some(event.clone());
     }
-    let (Auxiliary::AddEnumValue { name, .. } | Auxiliary::DropType { name, .. }) = event else {
+    let (Auxiliary::AddEnumValue { name, .. }
+    | Auxiliary::RenameEnumValue { name, .. }
+    | Auxiliary::DropType { name, .. }) = event
+    else {
         return None;
     };
     Some(Auxiliary::ConditionalEnumMutation {

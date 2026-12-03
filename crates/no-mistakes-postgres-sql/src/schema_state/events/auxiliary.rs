@@ -1,6 +1,6 @@
 use super::SqlQualifiedName;
 use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaPolicyCommand, SchemaTriggerMode};
-use sqlparser::ast::{AlterTypeAddValue, CommentObject};
+use sqlparser::ast::{AlterTypeAddValue, AlterTypeRenameValue, CommentObject};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlSchemaCreateView {
@@ -106,6 +106,13 @@ impl SqlSchemaRelationObject {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlSchemaAuxiliaryEvent {
     CreateView(SqlSchemaCreateView),
+    RenameView {
+        name: SqlQualifiedName,
+        new: String,
+        materialized: bool,
+        if_exists: bool,
+        conditional: bool,
+    },
     DropView {
         name: SqlQualifiedName,
         materialized: bool,
@@ -119,6 +126,10 @@ pub enum SqlSchemaAuxiliaryEvent {
     AddEnumValue {
         name: SqlQualifiedName,
         change: AlterTypeAddValue,
+    },
+    RenameEnumValue {
+        name: SqlQualifiedName,
+        change: AlterTypeRenameValue,
     },
     DropType {
         name: SqlQualifiedName,
@@ -153,9 +164,12 @@ impl SqlSchemaAuxiliaryEvent {
     pub(crate) fn affected_categories(&self) -> Vec<Cat> {
         match self {
             Self::Relation { change, .. } => vec![change.coverage_category()],
-            Self::CreateView(_) | Self::DropView { .. } => vec![Cat::Columns, Cat::Indexes],
+            Self::CreateView(_) | Self::DropView { .. } | Self::RenameView { .. } => {
+                vec![Cat::Columns, Cat::Indexes]
+            }
             Self::CreateEnum { .. }
             | Self::AddEnumValue { .. }
+            | Self::RenameEnumValue { .. }
             | Self::ConditionalEnumMutation {
                 may_drop: false, ..
             } => Vec::new(),

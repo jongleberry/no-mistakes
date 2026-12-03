@@ -3,7 +3,7 @@ use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaEnum, SchemaFunction, SchemaFunctionKey, SchemaProvenance,
     SchemaState, SqlQualifiedName, SqlSchemaAuxiliaryEvent as Event,
 };
-use sqlparser::ast::{AlterTypeAddValue, AlterTypeAddValuePosition};
+use sqlparser::ast::{AlterTypeAddValue, AlterTypeAddValuePosition, AlterTypeRenameValue};
 
 mod comment;
 mod expression_dependents;
@@ -37,6 +37,11 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                     &mut state.enums.get_mut(&key).expect("resolved enum").values,
                     change,
                 );
+            }
+        }
+        Event::RenameEnumValue { name, change } => {
+            if let Some(key) = enum_key(state, name) {
+                rename_enum_value(state.enums.get_mut(&key).expect("resolved enum"), change);
             }
         }
         Event::DropType {
@@ -164,4 +169,18 @@ fn add_enum_value(values: &mut Vec<String>, change: &AlterTypeAddValue) {
     if let Some(index) = index {
         values.insert(index, change.value.value.clone());
     }
+}
+
+fn rename_enum_value(enumeration: &mut SchemaEnum, change: &AlterTypeRenameValue) {
+    if !enumeration.values.contains(&change.to.value) {
+        if let Some(label) = enumeration
+            .values
+            .iter_mut()
+            .find(|label| *label == &change.from.value)
+        {
+            label.clone_from(&change.to.value);
+            return;
+        }
+    }
+    enumeration.values_uncertain = true;
 }

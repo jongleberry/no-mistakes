@@ -309,6 +309,13 @@ fn conditional_enum_mutations_withhold_selected_enums_from_the_catalog() {
 }
 
 #[test]
+fn an_untracked_function_cascade_withholds_generated_key_evidence() {
+    let state = load_state("edge-cases", &["review_optional_routine_cascades.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("forgotten")).unwrap();
+    assert!(!catalog.columns_pin_one_row("generated_ids", &["id".into()]));
+}
+
+#[test]
 fn unknown_argument_type_only_withholds_candidate_routine_signatures() {
     let state = load_state("edge-cases", &["qualified_routine_unknown_path.sql"]);
     let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
@@ -420,7 +427,7 @@ fn replayed_view_queries_use_creation_bindings() {
             .try_view_query("qualified_table_view")
             .unwrap()
             .to_string(),
-        "SELECT * FROM archive.records"
+        "SELECT id FROM archive.records"
     );
 }
 
@@ -526,3 +533,6 @@ fn unicode_trigger_identifiers_and_postgres_numeric_argument_spelling_survive_pr
         ["42", "00042.0", "002147483648", "00042"]
     );
 }
+
+#[path = "schema_state_adapter/wildcards.rs"]
+mod wildcards;

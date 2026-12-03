@@ -67,3 +67,41 @@ fn preserves_partition_index_creation_order_and_null_uniqueness() {
         .definition
         .contains("NULLS NOT DISTINCT"));
 }
+
+#[test]
+fn generated_index_names_reserve_each_namespace_and_local_constraint_names() {
+    let loaded = load_sql_files(&fixture_dir("ddl-index-lineage"), &["2_occupied_names.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:#?}",
+        state.opaque_statements
+    );
+    for (schema, names) in [
+        (
+            "occupied_schema",
+            ["child_id_idx3", "child_id_idx4", "child_id_idx5"],
+        ),
+        (
+            "independent_schema",
+            ["child_id_idx", "child_id_idx1", "child_id_idx2"],
+        ),
+    ] {
+        let child = state.relation(schema, "child").unwrap();
+        assert_eq!(child.indexes.len(), names.len());
+        for (index, parent) in
+            names
+                .into_iter()
+                .zip(["parent_first", "parent_second", "parent_third"])
+        {
+            assert_eq!(
+                child.indexes[index].partition_of,
+                Some(("occupied_schema".into(), "parent".into(), parent.into()))
+            );
+        }
+    }
+    let named = state.relation("occupied_schema", "named_child").unwrap();
+    assert!(named.check_constraints.contains_key("named_child_id_key"));
+    assert!(named.unique_constraints.contains_key("named_child_id_key1"));
+    assert!(named.indexes.contains_key("named_child_id_key1"));
+}

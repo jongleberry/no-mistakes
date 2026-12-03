@@ -6,8 +6,8 @@ use crate::schema_state::{
     SqlSchemaRelationObject as Change,
 };
 use sqlparser::ast::{
-    AlterTableOperation as Op, CreatePolicyCommand, CreatePolicyType, Statement, TriggerObject,
-    TriggerObjectKind,
+    AlterTableOperation as Op, AlterViewOperation, CreatePolicyCommand, CreatePolicyType,
+    Statement, TriggerObject, TriggerObjectKind,
 };
 use sqlparser::tokenizer::TokenWithSpan;
 
@@ -22,6 +22,18 @@ pub(super) fn extract(statement: &Statement, tokens: &[TokenWithSpan]) -> Option
         return Some(event(qualified_name(&table)?, false, false, change));
     }
     let (table, if_exists, change) = match statement {
+        Statement::AlterView(view) => {
+            let AlterViewOperation::RenameTo { new_name } = &view.operation else {
+                return None;
+            };
+            return Some(Event::RenameView {
+                name: qualified_name(&view.name)?,
+                new: qualified_name(new_name)?.name,
+                materialized: view.materialized,
+                if_exists: view.if_exists,
+                conditional: false,
+            });
+        }
         Statement::CreateTrigger(trigger) => {
             let function = qualified_name(&trigger.exec_body.as_ref()?.func_desc.name)?;
             let mut ast = trigger.clone();

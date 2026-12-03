@@ -1,4 +1,8 @@
-use super::super::{alter::partition::copy_indexes, columns::build_column, names, resolve};
+use super::super::{
+    alter::partition::{copy_indexes, OccupiedIndexNames},
+    columns::build_column,
+    names, resolve,
+};
 use crate::schema_state::events::{SqlSchemaCreateTable, SqlSchemaTableLike};
 use crate::schema_state::model::{SchemaCoverageCategory as Cat, SchemaProvenance};
 use crate::schema_state::objects::{SchemaRelation, SchemaSequence};
@@ -49,11 +53,12 @@ pub(super) fn indexes(
     likes: Vec<(RelationKey, SchemaProvenance)>,
     provenance: &SchemaProvenance,
 ) {
+    let mut occupied = OccupiedIndexNames::default();
     if let Some(parent) = partition_of {
-        copy_indexes(state, &parent, key, true, provenance);
+        copy_indexes(state, &parent, key, true, &mut occupied, provenance);
     }
     for (source, provenance) in likes {
-        copy_indexes(state, &source, key, false, &provenance);
+        copy_indexes(state, &source, key, false, &mut occupied, &provenance);
     }
 }
 

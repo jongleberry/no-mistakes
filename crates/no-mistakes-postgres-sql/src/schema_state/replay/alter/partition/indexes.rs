@@ -5,7 +5,9 @@ use sqlparser::ast::Expr;
 use std::collections::BTreeSet;
 
 mod matching;
+mod occupied;
 mod propagate;
+pub(in crate::schema_state::replay) use occupied::OccupiedIndexNames;
 pub(super) use propagate::attach_indexes;
 pub(in crate::schema_state::replay) use propagate::propagate_index;
 
@@ -27,6 +29,7 @@ pub(in crate::schema_state::replay) fn copy_indexes(
     parent: &RelationKey,
     child: &RelationKey,
     attach_partition: bool,
+    occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) {
     let mode = if attach_partition {
@@ -35,7 +38,7 @@ pub(in crate::schema_state::replay) fn copy_indexes(
         CopyMode::Like
     };
     for index in indexes_in_creation_order(state, parent) {
-        copy_index(state, parent, child, index, mode, provenance);
+        copy_index(state, parent, child, index, mode, occupied, provenance);
     }
 }
 
@@ -51,6 +54,7 @@ fn copy_index(
     child: &RelationKey,
     mut index: SchemaIndex,
     mode: CopyMode<'_>,
+    occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) -> CopyIndex {
     let name = &index.name;
@@ -86,17 +90,11 @@ fn copy_index(
         "idx"
     };
     let columns = name_columns(&index);
-    let new_name = super::super::super::names::allocate_generated_name(
-        &child.1,
+    let new_name = occupied.allocate(
+        state,
+        child,
         (!index.primary).then_some(columns.as_str()),
         label,
-        |candidate| {
-            super::resolve::schema_name_taken(state, &child.0, candidate)
-                || super::super::super::apply_constraints::constraint_name_taken(
-                    &state.relations[child],
-                    candidate,
-                )
-        },
     );
     let relation = &state.relations[parent];
     let primary = relation

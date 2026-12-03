@@ -20,7 +20,7 @@ impl Inspection<'_> {
     ) {
         if self.depends_on(
             relation.partition_key_ast.iter().map(Box::as_ref),
-            Cat::Partitions,
+            &[Cat::Partitions],
             None,
         ) {
             deps.tables.push(key.clone());
@@ -38,7 +38,7 @@ impl Inspection<'_> {
                     self.unknown.insert(Cat::Triggers);
                 }
             }
-            !self.depends_on(trigger.ast.condition.iter(), Cat::Triggers, None)
+            !self.depends_on(trigger.ast.condition.iter(), &[Cat::Triggers], None)
         });
         relation.policies.retain(|_, policy| {
             !self.depends_on(
@@ -47,14 +47,14 @@ impl Inspection<'_> {
                     .iter()
                     .chain(&policy.check_ast)
                     .map(Box::as_ref),
-                Cat::Rls,
+                &[Cat::Rls],
                 None,
             )
         });
         relation.check_constraints.retain(|_, check| {
             !self.depends_on(
                 check.expression.iter().map(Box::as_ref),
-                Cat::Constraints,
+                &[Cat::Constraints],
                 Some(&check.provenance),
             )
         });
@@ -64,7 +64,7 @@ impl Inspection<'_> {
                     ast.predicate
                         .iter()
                         .chain(ast.columns.iter().map(|key| &key.column.expr)),
-                    Cat::Indexes,
+                    &[Cat::Indexes],
                     None,
                 )
             });
@@ -76,7 +76,7 @@ impl Inspection<'_> {
         for column in &mut relation.columns {
             if self.depends_on(
                 column.default_ast.iter().map(Box::as_ref),
-                Cat::Columns,
+                &[Cat::Columns],
                 None,
             ) {
                 column.default_ast = None;
@@ -84,7 +84,7 @@ impl Inspection<'_> {
             }
             if self.depends_on(
                 column.generated_ast.iter().map(Box::as_ref),
-                Cat::Columns,
+                &[Cat::Columns, Cat::Constraints, Cat::Indexes],
                 None,
             ) {
                 deps.columns.push((key.clone(), column.name.clone()));
@@ -95,21 +95,26 @@ impl Inspection<'_> {
     fn depends_on<'a>(
         &mut self,
         exprs: impl IntoIterator<Item = &'a Expr>,
-        category: Cat,
+        categories: &[Cat],
         established: Option<&SchemaProvenance>,
     ) -> bool {
-        exprs.into_iter().any(|expr| {
+        let mut unresolved = false;
+        let bound = exprs.into_iter().any(|expr| {
             visit_expressions(expr, |node| {
                 match self.object.reference(node, &self.columns, established) {
                     Some(Reference::Bound) => return ControlFlow::Break(()),
                     Some(Reference::Unresolved) => {
-                        self.unknown.insert(category);
+                        unresolved = true;
                     }
                     None => {}
                 }
                 ControlFlow::Continue(())
             })
             .is_break()
-        })
+        });
+        if unresolved && !bound {
+            self.unknown.extend(categories);
+        }
+        bound
     }
 }

@@ -1,6 +1,6 @@
 use super::{
     copy_index, indexes_in_creation_order, mark_attachment_unknown, CopyIndex, CopyMode,
-    RelationKey, SchemaProvenance, SchemaState,
+    OccupiedIndexNames, RelationKey, SchemaProvenance, SchemaState,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,6 +17,7 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
         return;
     }
     let children = partition_children(state);
+    let mut occupied = OccupiedIndexNames::default();
     let incomplete = super::super::index_attach::incomplete_indexes(state)
         .into_iter()
         .filter_map(|(schema, table, name)| (schema == child.0 && table == child.1).then_some(name))
@@ -29,10 +30,13 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
             child,
             index,
             CopyMode::Attach(&incomplete),
+            &mut occupied,
             provenance,
         );
         match attachment {
-            CopyIndex::Created(name) => propagate(state, child, name, &children, provenance),
+            CopyIndex::Created(name) => {
+                propagate(state, child, name, &children, &mut occupied, provenance)
+            }
             CopyIndex::Unknown => {
                 mark_descendants_unknown(state, child, &children, constraint_backed, provenance)
             }
@@ -48,7 +52,15 @@ pub(in crate::schema_state::replay) fn propagate_index(
     provenance: &SchemaProvenance,
 ) {
     let children = partition_children(state);
-    propagate(state, root, index.to_string(), &children, provenance);
+    let mut occupied = OccupiedIndexNames::default();
+    propagate(
+        state,
+        root,
+        index.to_string(),
+        &children,
+        &mut occupied,
+        provenance,
+    );
 }
 
 fn partition_children(state: &SchemaState) -> PartitionChildren {
@@ -69,6 +81,7 @@ fn propagate(
     root: &RelationKey,
     index: String,
     children: &PartitionChildren,
+    occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) {
     let mut visited = BTreeSet::from([root]);
@@ -80,7 +93,15 @@ fn propagate(
             }
             let index = state.relations[parent].indexes[&name].clone();
             let constraint_backed = index.constraint_backed;
-            match copy_index(state, parent, child, index, CopyMode::Partition, provenance) {
+            match copy_index(
+                state,
+                parent,
+                child,
+                index,
+                CopyMode::Partition,
+                occupied,
+                provenance,
+            ) {
                 CopyIndex::Created(name) => pending.push((child, name)),
                 CopyIndex::Unknown => {
                     mark_descendants_unknown(state, child, children, constraint_backed, provenance)

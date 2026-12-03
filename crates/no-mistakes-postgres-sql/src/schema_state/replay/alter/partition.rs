@@ -8,7 +8,9 @@ mod index_attach;
 mod indexes;
 pub(in crate::schema_state::replay) use foreign_keys::{copy_foreign_keys, propagate_foreign_key};
 pub(in crate::schema_state::replay) use index_attach::{attach_index, finish_index_coverage};
-pub(in crate::schema_state::replay) use indexes::{copy_indexes, propagate_index};
+pub(in crate::schema_state::replay) use indexes::{
+    copy_indexes, propagate_index, OccupiedIndexNames,
+};
 
 pub(super) fn attach(
     state: &mut SchemaState,

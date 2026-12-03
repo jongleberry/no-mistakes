@@ -36,7 +36,7 @@ fn alter_policy_preserves_command_and_comment_and_updates_expression_asts() {
     let policy = &table.policies["edit_allowed"];
     assert_eq!(policy.command, SchemaPolicyCommand::Update);
     assert!(!policy.permissive);
-    assert_eq!(policy.roles, ["PUBLIC"]);
+    assert_eq!(policy.roles, ["CURRENT_USER"]);
     assert_eq!(policy.using.as_deref(), Some("\"Current score\" > 0"));
     assert_eq!(policy.with_check.as_deref(), Some("can_write IS TRUE"));
     assert_eq!(
@@ -52,6 +52,12 @@ fn alter_policy_preserves_command_and_comment_and_updates_expression_asts() {
         table.policies["delete_allowed"].command,
         SchemaPolicyCommand::Delete
     );
+
+    let reset = replay(&["01_policy_options.sql", "17_reset_policy_roles.sql"]);
+    let reset_policy = &reset.relation("public", "records").unwrap().policies["edit_allowed"];
+    assert_eq!(reset_policy.roles, ["PUBLIC"]);
+    assert_eq!(reset_policy.using, policy.using);
+    assert_eq!(reset_policy.with_check, policy.with_check);
 }
 
 #[test]

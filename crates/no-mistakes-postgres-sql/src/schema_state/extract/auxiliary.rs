@@ -60,6 +60,12 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                     change: change.clone(),
                 })
             }
+            AlterTypeOperation::RenameValue(change) => {
+                qualified_name(&alter.name).map(|name| Event::RenameEnumValue {
+                    name,
+                    change: change.clone(),
+                })
+            }
             _ => None,
         },
         Statement::CreateFunction(function) => qualified_name(&function.name).map(|name| {

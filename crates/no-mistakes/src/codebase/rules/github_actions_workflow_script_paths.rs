@@ -18,6 +18,4 @@ pub(crate) use diagnostics::{check_with_files, check_with_files_sources_and_defe
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod review_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod runner_options_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

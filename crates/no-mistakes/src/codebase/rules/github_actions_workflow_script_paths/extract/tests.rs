@@ -1,6 +1,6 @@
 #[test]
 fn package_runner_options_keep_the_script_path_or_report_a_directory_override() {
-    use super::extract::{interpreter_script_arg, ScriptArg};
+    use super::{interpreter_script_arg, ScriptArg};
     use crate::codebase::rules::github_actions_download_integrity::words;
 
     let source = std::fs::read_to_string(

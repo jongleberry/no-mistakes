@@ -1,0 +1,95 @@
+use super::*;
+
+#[test]
+fn review_regressions_restrict_copy_and_conditional_set_config() {
+    let dir = fixture_dir("edge-cases");
+    let copy_loaded = load_sql_files(&dir, &["04_restrict_copy.sql"]);
+    assert!(
+        copy_loaded[0]
+            .1
+            .ddl_facts()
+            .unanalyzable_statements
+            .is_empty(),
+        "{:#?}",
+        copy_loaded[0].1.ddl_facts().unanalyzable_statements
+    );
+    let refs: Vec<(&str, &_)> = copy_loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    let copy_state = SchemaState::from_named_files(&refs);
+    assert!(copy_state.relation("public", "after_copy").is_some());
+
+    let cond_loaded = load_sql_files(&dir, &["05_conditional_set_config.sql"]);
+    let refs: Vec<(&str, &_)> = cond_loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    let cond_state = SchemaState::from_named_files(&refs);
+    assert!(cond_state.relation("public", "after_cond_cfg").is_some());
+    assert!(cond_state
+        .relation("wrong_schema", "after_cond_cfg")
+        .is_none());
+    assert!(proven(
+        &cond_state,
+        "before_cond_cfg",
+        SchemaCoverageCategory::Columns
+    ));
+
+    use SchemaCoverageCategory as Cat;
+    let r2 = load_sql_files(&dir, &["06_review_round2.sql"]);
+    let refs: Vec<(&str, &_)> = r2.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    let s = SchemaState::from_named_files(&refs);
+    let has_seq = |name: &str| {
+        s.sequences
+            .contains_key(&("public".to_string(), name.to_string()))
+    };
+    let defer = s.relation("public", "defer_tbl").unwrap();
+    assert!(!defer.indexes["defer_tbl_code_key"].immediate);
+    assert!(defer.indexes["defer_tbl_pkey"].immediate);
+    assert!(!proven(&s, "idx_owner", Cat::Indexes));
+    assert_eq!(
+        s.coverage("public", "idx_sibling", Cat::Indexes),
+        Some(&CategoryCoverage::Proven)
+    );
+    assert!(!proven(&s, "alter_excl", Cat::Indexes));
+    assert!(s.relation("App", "case_tbl").is_some());
+    assert!(s.relation("app", "case_tbl").is_none());
+    for tbl in ["like_dst", "part_child"] {
+        for cat in [Cat::Columns, Cat::Constraints, Cat::Indexes] {
+            assert!(!proven(&s, tbl, cat), "{tbl}.{cat:?}");
+        }
+    }
+    assert!(s.relation("public", "seq_collision").is_none());
+    assert!(has_seq("ser_tbl_id_seq") && has_seq("ser_tbl_id_seq1"));
+    assert!(s.relation("public", "idx_b").unwrap().indexes.is_empty());
+    assert!(!has_seq("tbl_seq_clash"));
+}
+
+#[test]
+fn replays_statement_dependencies_and_namespace_changes() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["09_replay_dependencies.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let node = state.relation("public", "replay_node").unwrap();
+    assert_eq!(node.foreign_keys.len(), 1);
+    assert_eq!(
+        node.foreign_keys["replay_node_parent_id_fkey"].referenced_columns,
+        ["id"]
+    );
+    assert!(node.coverage.all_proven());
+    let included = state.relation("public", "include_keys").unwrap();
+    assert_eq!(included.indexes.len(), 2);
+    for index in included.indexes.values() {
+        assert_eq!(index.include_columns, ["payload"]);
+    }
+    let released = state.relation("public", "released").unwrap();
+    assert_eq!(released.primary_key.as_ref().unwrap().name, "released_pkey");
+    assert!(!state
+        .sequences
+        .contains_key(&("public".into(), "missing".into())));
+    assert!(!proven(
+        &state,
+        "attach_child",
+        SchemaCoverageCategory::Indexes
+    ));
+    assert!(state.relation("audit", "dollar_path").is_some());
+    let shadowed = state.relation("public", "shadow_seq").unwrap();
+    assert_eq!(
+        shadowed.columns[0].default_expression.as_deref(),
+        Some("nextval('public.shadow_seq_id_seq'::regclass)")
+    );
+}

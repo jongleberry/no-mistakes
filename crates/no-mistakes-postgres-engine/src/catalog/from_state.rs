@@ -11,9 +11,11 @@ use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::BTreeMap;
 
 mod objects;
+mod partitions;
 mod quote;
 use no_mistakes_postgres_sql::idents::pg_quote_ident;
 use objects::{convert_column, convert_index};
+use partitions::PartitionFacts;
 use quote::{format_reference, format_relation_key};
 
 /// Build a `SchemaCatalog` from `SchemaState`, marking coverage `Partial` when any fact is unknown.
@@ -21,6 +23,7 @@ pub(super) fn from_schema_state(
     state: &SchemaState,
     schema: Option<&str>,
 ) -> Result<SchemaCatalog> {
+    let partitions = PartitionFacts::from_state(state);
     let mut tables = BTreeMap::new();
     let mut all_proven = state.opaque_statements.is_empty();
     for ((rel_schema, rel_name), rel) in &state.relations {
@@ -36,7 +39,7 @@ pub(super) fn from_schema_state(
         }
         all_proven &= rel.coverage.all_proven();
         let table_key = format_relation_key(rel_schema, rel_name, schema);
-        tables.insert(table_key, convert_table(state, rel, schema));
+        tables.insert(table_key, convert_table(&partitions, rel, schema));
     }
     let snapshot = Snapshot {
         coverage: if all_proven {
@@ -52,7 +55,7 @@ pub(super) fn from_schema_state(
 }
 
 fn convert_table(
-    state: &SchemaState,
+    partitions: &PartitionFacts<'_>,
     rel: &SchemaRelation,
     selected_schema: Option<&str>,
 ) -> SnapshotTable {
@@ -134,17 +137,15 @@ fn convert_table(
         partition_of: rel
             .partition_of
             .as_ref()
+            .filter(|_| rel.coverage.partitions.is_proven())
             .map(|(s, t)| format_reference(s, t, selected_schema)),
         inherited_from: rel
             .inherited_from
             .iter()
+            .filter(|_| rel.coverage.partitions.is_proven())
             .map(|(s, t)| format_reference(s, t, selected_schema))
             .collect(),
-        has_descendants: rel
-            .coverage
-            .partitions
-            .is_proven()
-            .then(|| state.has_descendants(&rel.schema, &rel.name)),
+        has_descendants: partitions.has_descendants(rel),
         omitted_partition_leaves: None,
         comment: rel.comment.clone(),
         columns,
@@ -154,9 +155,13 @@ fn convert_table(
         unique_constraints,
         indexes,
         triggers: BTreeMap::new(),
-        physical_partition: rel.partition_key.as_ref().map(|key| SnapshotPartition {
-            key: key.clone(),
-            default_only: None,
-        }),
+        physical_partition: rel
+            .partition_key
+            .as_ref()
+            .filter(|_| rel.coverage.partitions.is_proven())
+            .map(|key| SnapshotPartition {
+                key: key.clone(),
+                default_only: None,
+            }),
     }
 }

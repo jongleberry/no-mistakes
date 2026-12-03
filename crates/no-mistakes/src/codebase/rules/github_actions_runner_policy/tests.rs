@@ -421,26 +421,19 @@ steps:
         &BTreeMap::new(),
         &UnresolvedContext {
             workflows: &empty_wf,
+            excluded_workflows: &empty_wf,
             jobs: &empty_jobs,
         },
         &mut exact_diag,
     );
     assert!(exact_diag.findings.is_empty(), "{:?}", exact_diag.findings);
 
-    let dyn_exclude = yaml_job(
-        r#"
-strategy:
-  matrix:
-    runner: [fleet-small, fleet-large]
-    exclude:
-      - runner: "${{ inputs.skipRunner }}"
-runs-on: ${{ matrix.runner }}
-"#,
-    );
-    assert!(matches!(
-        resolve_runs_on(&dyn_exclude, dyn_exclude.get("runs-on").unwrap()),
-        RunsOn::Unanalyzable(_)
-    ));
+    let case_ex = yaml_job("strategy:\n  matrix:\n    OS: [fleet-small, fleet-large]\n    exclude: [{os: fleet-large}]\nruns-on: ${{ matrix.os }}\n");
+    assert!(matches!(resolve_runs_on(&case_ex, case_ex.get("runs-on").unwrap()), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".to_string()])));
+    let dyn_in = yaml_job("strategy:\n  matrix:\n    os: [linux]\n    include: [{os: linux, runner: a}, {os: \"${{ inputs.os }}\", runner: b}]\nruns-on: ${{ matrix.runner }}\n");
+    assert!(matches!(resolve_runs_on(&dyn_in, dyn_in.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
+    let dyn_ex = yaml_job("strategy:\n  matrix:\n    runner: [fleet-small, fleet-large]\n    exclude: [{runner: \"${{ inputs.skipRunner }}\"}]\nruns-on: ${{ matrix.runner }}\n");
+    assert!(matches!(resolve_runs_on(&dyn_ex, dyn_ex.get("runs-on").unwrap()), RunsOn::Unanalyzable(_)));
 
     let excluded_opts = compile(Options {
         allowed_labels: None,
@@ -453,6 +446,7 @@ runs-on: ${{ matrix.runner }}
     let mut excluded_diag = AnalysisDiagnostics::default();
     let unresolved = UnresolvedContext {
         workflows: &empty_wf,
+        excluded_workflows: &empty_wf,
         jobs: &empty_jobs,
     };
     summary::check_missing_required(

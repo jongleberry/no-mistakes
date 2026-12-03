@@ -5,12 +5,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct UnresolvedContext<'a> {
     pub(super) workflows: &'a BTreeSet<String>,
+    pub(super) excluded_workflows: &'a BTreeSet<String>,
     pub(super) jobs: &'a BTreeSet<WorkflowJob>,
 }
 
 impl UnresolvedContext<'_> {
     fn covers_workflow_job(&self, wj: &WorkflowJob) -> bool {
-        self.workflows.contains(&wj.workflow) || self.jobs.contains(wj)
+        self.workflows.contains(&wj.workflow)
+            || self.excluded_workflows.contains(&wj.workflow)
+            || self.jobs.contains(wj)
     }
 
     fn covers_required(&self, key: &RequiredJobKey) -> bool {

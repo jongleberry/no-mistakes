@@ -47,11 +47,12 @@ fn base_matrix_rows(matrix: &Mapping) -> Result<Vec<BTreeMap<String, Value>>, St
         if rows.len().saturating_mul(items.len()) > MAX_MATRIX_ROWS {
             return Err("`strategy.matrix` exceeds static expansion limit".into());
         }
+        let key = name.to_ascii_lowercase();
         let mut next = Vec::with_capacity(rows.len() * items.len());
         for row in &rows {
             for item in items {
                 let mut cloned = row.clone();
-                cloned.insert(name.to_string(), item.clone());
+                cloned.insert(key.clone(), item.clone());
                 next.push(cloned);
             }
         }
@@ -78,9 +79,10 @@ fn apply_excludes(
             return Err("`strategy.matrix.exclude` contains a dynamic expression".into());
         }
         rows.retain(|row| {
-            !entry
-                .iter()
-                .all(|(k, v)| k.as_str().is_some_and(|key| row.get(key) == Some(v)))
+            !entry.iter().all(|(k, v)| {
+                k.as_str()
+                    .is_some_and(|key| row.get(&key.to_ascii_lowercase()) == Some(v))
+            })
         });
     }
     Ok(())
@@ -116,17 +118,20 @@ fn apply_includes(
             let Some(key) = k.as_str() else {
                 return Err("`strategy.matrix.include` has a non-string key".into());
             };
-            pairs.push((key, v));
+            if value_has_expression(v) {
+                return Err("`strategy.matrix.include` contains a dynamic expression".into());
+            }
+            pairs.push((key.to_ascii_lowercase(), v));
         }
         let mut matched = false;
         for (orig, row) in originals.iter().zip(rows.iter_mut()) {
             let fits = pairs
                 .iter()
-                .all(|(k, v)| orig.get(*k).is_none_or(|existing| existing == *v));
+                .all(|(k, v)| orig.get(k.as_str()).is_none_or(|existing| existing == *v));
             if fits {
                 matched = true;
                 for (k, v) in &pairs {
-                    row.insert((*k).to_string(), (*v).clone());
+                    row.insert(k.clone(), (*v).clone());
                 }
             }
         }
@@ -134,10 +139,7 @@ fn apply_includes(
             if rows.len() + appended.len() >= MAX_MATRIX_ROWS {
                 return Err("`strategy.matrix` exceeds static expansion limit".into());
             }
-            let added = pairs
-                .into_iter()
-                .map(|(k, v)| (k.to_string(), v.clone()))
-                .collect();
+            let added = pairs.into_iter().map(|(k, v)| (k, v.clone())).collect();
             appended.push(added);
         }
     }

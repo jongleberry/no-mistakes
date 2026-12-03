@@ -197,3 +197,33 @@ fn uncertain_creation_reports_and_advises_at_the_migration_write() {
     assert_eq!(verdicts[0].subcheck, "generated-write");
     assert!(verdicts[0].residual_reasons[0].contains("`ambiguous_case`"));
 }
+
+#[test]
+fn unresolved_target_checks_legacy_names_unknown_order_and_whole_row_writes() {
+    use crate::codebase::postgres::{SqlWriteColumns, SqlWriteFact};
+    use no_mistakes_postgres_sql::types::SqlCreationNamespace;
+
+    let mut catalogs = votes_catalog(None);
+    catalogs.search_path = Some(SqlCreationNamespace::Unresolved);
+    for (columns, expected) in [
+        (SqlWriteColumns::Named(vec!["Created_At".into()]), true),
+        (SqlWriteColumns::Named(vec!["id".into()]), false),
+        (SqlWriteColumns::Positional(Some(1)), true),
+        (SqlWriteColumns::All, true),
+    ] {
+        let write = SqlWriteFact {
+            table: "votes".into(),
+            columns,
+            line: 1,
+            column: 1,
+            column_keys: None,
+            self_assignment_only: false,
+        };
+        assert_eq!(
+            catalogs.uncertain_write_target(&catalogs.combined, &write),
+            expected,
+            "{:?}",
+            write.columns
+        );
+    }
+}

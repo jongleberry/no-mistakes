@@ -1,7 +1,7 @@
 use super::{unwrap_ts_wrappers, Expression, ScopeVisitor};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BlockStatement, CallExpression, Function, IdentifierReference,
-    ObjectProperty, VariableDeclarator,
+    ArrowFunctionExpression, BlockStatement, CallExpression, FormalParameters, Function,
+    IdentifierReference, ObjectProperty, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -32,12 +32,34 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
     struct Escape<'a, 'b> {
         visitor: &'a mut ScopeVisitor<'b>,
         shadowed: Vec<Vec<String>>,
+        function_frames: Vec<usize>,
     }
     impl Escape<'_, '_> {
         fn is_shadowed(&self, name: &str) -> bool {
             self.shadowed
                 .iter()
                 .any(|scope| scope.iter().any(|bound| bound == name))
+        }
+        fn push_function_frame(&mut self, params: &FormalParameters<'_>) {
+            let mut names = Vec::new();
+            for param in &params.items {
+                super::super::super::super::resolve::for_each_bound_name(
+                    &param.pattern,
+                    &mut |name| names.push(name.to_owned()),
+                );
+            }
+            if let Some(rest) = &params.rest {
+                super::super::super::super::resolve::for_each_bound_name(
+                    &rest.rest.argument,
+                    &mut |name| names.push(name.to_owned()),
+                );
+            }
+            self.function_frames.push(self.shadowed.len());
+            self.shadowed.push(names);
+        }
+        fn pop_function_frame(&mut self) {
+            self.shadowed.pop();
+            self.function_frames.pop();
         }
     }
     impl<'a> Visit<'a> for Escape<'_, '_> {
@@ -72,56 +94,41 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
             self.visit_expression(&prop.value);
         }
         fn visit_function(&mut self, func: &Function<'a>, _flags: ScopeFlags) {
-            let mut names = Vec::new();
-            for param in &func.params.items {
-                super::super::super::super::resolve::for_each_bound_name(
-                    &param.pattern,
-                    &mut |name| names.push(name.to_owned()),
-                );
-            }
-            if let Some(rest) = &func.params.rest {
-                super::super::super::super::resolve::for_each_bound_name(
-                    &rest.rest.argument,
-                    &mut |name| names.push(name.to_owned()),
-                );
-            }
-            self.shadowed.push(names);
+            self.push_function_frame(&func.params);
             if let Some(body) = &func.body {
                 self.visit_function_body(body);
             }
-            self.shadowed.pop();
+            self.pop_function_frame();
         }
         fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
-            let mut names = Vec::new();
-            for param in &arrow.params.items {
-                super::super::super::super::resolve::for_each_bound_name(
-                    &param.pattern,
-                    &mut |name| names.push(name.to_owned()),
-                );
-            }
-            if let Some(rest) = &arrow.params.rest {
-                super::super::super::super::resolve::for_each_bound_name(
-                    &rest.rest.argument,
-                    &mut |name| names.push(name.to_owned()),
-                );
-            }
-            self.shadowed.push(names);
+            self.push_function_frame(&arrow.params);
             self.visit_arrow_function_body(&arrow.body);
-            self.shadowed.pop();
+            self.pop_function_frame();
         }
         fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
             self.shadowed.push(Vec::new());
             walk::walk_block_statement(self, block);
             self.shadowed.pop();
         }
-        fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
-            if let Some(init) = &decl.init {
-                self.visit_expression(init);
-            }
-            if let Some(scope) = self.shadowed.last_mut() {
-                super::super::super::super::resolve::for_each_bound_name(&decl.id, &mut |name| {
-                    scope.push(name.to_owned())
-                });
+        fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
+            for declarator in &decl.declarations {
+                if let Some(init) = &declarator.init {
+                    self.visit_expression(init);
+                }
+                let frame = if decl.kind.is_var() {
+                    self.function_frames
+                        .last()
+                        .copied()
+                        .and_then(|index| self.shadowed.get_mut(index))
+                } else {
+                    self.shadowed.last_mut()
+                };
+                if let Some(scope) = frame {
+                    super::super::super::super::resolve::for_each_bound_name(
+                        &declarator.id,
+                        &mut |name| scope.push(name.to_owned()),
+                    );
+                }
             }
         }
         fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
@@ -133,6 +140,7 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
     Escape {
         visitor,
         shadowed: Vec::new(),
+        function_frames: Vec::new(),
     }
     .visit_expression(expression);
 }

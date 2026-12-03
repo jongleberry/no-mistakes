@@ -57,7 +57,9 @@ remains exempt from explicit-column stars. SQL fragment checks also inspect
 subqueries nested in expressions such as `SUBSTRING`, `TRIM`, and `COLLATE`.
 
 The rule reads star projections from the statement pass and column counts from
-the schema catalog. It reports a star when the catalog table has more than
+prepared schema facts. Configured migration SQL supplies migration-derived
+facts; `schemaCatalogPath` or a live database can supplement unknown facts. It
+reports a star when the table has more than
 `maxColumns` columns, or when the relation is listed in `relations`.
 `maxColumns: 0` reports every catalog table, whatever its width.
 
@@ -74,9 +76,12 @@ expand the mutation target; qualified stars can also refer to UPDATE FROM or
 DELETE USING tables. Schema-qualified relations retain their full catalog
 identity, and table-valued functions are not catalog tables.
 
-With no `relations` entries the rule still reports catalog tables wider than the
-default `maxColumns` of 12. `schemaCatalogPath` is required, so enabling the
-rule with no options is a config error rather than a silent skip.
+With no `relations` entries the rule still reports known tables wider than the
+default `maxColumns` of 12. `schemaCatalogPath` is optional; select migration
+SQL with root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`.
+When required schema facts remain unavailable, see the shared
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+for the check's skip warning and the input that enables the work.
 
 Every complete [SQL alternative](../postgres-facts.md#finite-sql-alternatives)
 of a branching executor call is checked. A choice between `SELECT id` and
@@ -190,7 +195,9 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
 match `postgres-required-predicates`. `unanalyzableSql` defaults to `fail`.
 
 `sqlInclude` defaults to `[]`, so `.sql` files are not scanned until you set
-globs. `schemaCatalogPath` has no default, is required, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md). `maxColumns` defaults
+globs. `schemaCatalogPath` has no default and optionally names a catalog
+generated with [`no-mistakes postgres catalog`](../cli/postgres.md); it
+supplements migration facts. `maxColumns` defaults
 to `12`; `0` means every catalog table. Values outside `0` through `4294967295` are configuration errors.
 `relations` defaults to `[]`. An empty name or a duplicate name is a config
 error. `allowWholeRowFunctions` defaults to `row_to_json`, `to_json`,

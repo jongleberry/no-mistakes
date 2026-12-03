@@ -8,9 +8,11 @@ catalog reports an unknown column type, a `uuid[]` column, a UUID or encoded-id
 column with no foreign key, a `json` or `jsonb` column that has not been
 reviewed, and an exception that no longer names a column the rule would report.
 
-This rule reads the configured schema catalog directly. It does not connect to
-a database or parse application SQL. Product-specific types and reviewed
-exceptions are parameters. The rule is off until configured.
+This rule reads schema facts prepared from configured migration SQL and an
+optional saved catalog or live database supplement. Product-specific types and
+reviewed exceptions are parameters. The rule is off until configured. See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+for input selection and skip behavior.
 
 ## Options
 
@@ -37,12 +39,13 @@ rules:
           reason: reviewed provider payload
 ```
 
-- `schemaCatalogPath` (required): repository-relative path to a complete schema
+- `schemaCatalogPath` (optional): repository-relative path to a complete schema
   catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md).
-  An empty path fails with `postgres-relational-storage option schemaCatalogPath: required`.
-  Ordering-only catalogs are rejected. Project-targeted rules inherit
+  It supplements migration facts. Ordering-only catalogs are rejected.
+  Project-targeted rules inherit
   `schemaCatalogPath` from [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope).
-  Rule `include` and `exclude` select the catalog file.
+  Rule `include` and `exclude` select the catalog file. Migration SQL is selected
+  through root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`.
 - `allowedTypes` (optional, default `[]`): `{ type, reason }` entries. `type` is
   a nonempty scalar (not an array) such as an extension type or a domain.
   `reason` is nonempty. Duplicate names are compared after normalization

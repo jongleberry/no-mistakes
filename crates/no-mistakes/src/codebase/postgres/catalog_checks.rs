@@ -110,6 +110,12 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         if live.is_none() && migrations.is_empty() && !path.is_empty() {
             continue;
         }
+        if live.is_none()
+            && !path.is_empty()
+            && !scope::selects_saved_catalog(root, config, rule, &path)?
+        {
+            continue;
+        }
         changed = true;
         if live.is_none() && path.is_empty() && requires_database(&rule.rule) {
             effective.rules[index].enabled = false;

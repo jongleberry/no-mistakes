@@ -1,3 +1,6 @@
+use super::super::super::suppression_accounting::SuppressionAccounting;
+use no_mistakes_rule_kernel::suppression::SuppressedFinding;
+
 const MAX_ACTION_WORK: usize = 1024 * 1024;
 const MAX_ACTION_FINDINGS: usize = 128;
 const MAX_SUPPRESSED_ACTION_RECORDS: usize = 128;
@@ -10,6 +13,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy) struct RestrictedAc
     incomplete_reported: bool,
     dropped_known_action: bool,
     suppressed_records: usize,
+    suppression: SuppressionAccounting,
 }
 
 impl Default for RestrictedActionBudget {
@@ -31,6 +35,7 @@ impl RestrictedActionBudget {
             incomplete_reported: false,
             dropped_known_action: false,
             suppressed_records: 0,
+            suppression: SuppressionAccounting::default(),
         }
     }
 
@@ -58,12 +63,12 @@ impl RestrictedActionBudget {
         self.dropped_known_action = true;
     }
 
-    pub(super) fn record_suppressed(&mut self) -> bool {
-        if self.suppressed_records >= MAX_SUPPRESSED_ACTION_RECORDS {
-            return false;
+    pub(super) fn record_suppressed(&mut self, record: &mut SuppressedFinding) -> bool {
+        let detailed = self.suppressed_records < MAX_SUPPRESSED_ACTION_RECORDS;
+        if detailed {
+            self.suppressed_records += 1;
         }
-        self.suppressed_records += 1;
-        true
+        self.suppression.retain(record, detailed)
     }
 
     pub(super) fn record_finding(&mut self) -> bool {

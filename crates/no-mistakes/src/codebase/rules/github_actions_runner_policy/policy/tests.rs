@@ -347,7 +347,7 @@ fn suppressed_audit_cap_does_not_hide_later_unicode_action_violation() {
     use std::sync::Arc;
 
     let root = crate::test_support::rule_fixture_root(super::super::RULE_ID).join("action-budget");
-    let names = ["audit-cap.yml", "audit-only.yml"];
+    let names = ["audit-cap.yml", "audit-only.yml", "audit-file.yml"];
     let paths = names.map(|name| root.join(".github/workflows").join(name));
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
     let opts = compile(Options {
@@ -375,7 +375,15 @@ fn suppressed_audit_cap_does_not_hide_later_unicode_action_violation() {
             let expected = usize::from(name == "audit-cap.yml");
             assert_eq!(scan.diagnostics.findings.len(), expected, "{name} {mode:?}");
             assert!(scan.diagnostics.advisories.is_empty(), "{name} {mode:?}");
-            assert_eq!(scan.diagnostics.suppressed.len(), 128, "{name} {mode:?}");
+            let retained = if name == "audit-file.yml" { 128 } else { 130 };
+            assert_eq!(
+                scan.diagnostics.suppressed.len(),
+                retained,
+                "{name} {mode:?}"
+            );
+            assert!(scan.diagnostics.suppressed[128..]
+                .iter()
+                .all(|record| record.reason.contains("detail budget was exhausted")));
             if expected == 1 {
                 let finding = &scan.diagnostics.findings[0];
                 assert_eq!(finding.line, 136);
@@ -420,4 +428,30 @@ fn action_prefix_case_matching_does_not_split_unicode_scalars() {
     );
     assert_eq!(scan.diagnostics.findings[0].line, 6);
     assert!(scan.diagnostics.findings[0].message.contains("Équipe"));
+}
+
+#[test]
+fn oversized_custom_message_does_not_expand_compact_suppression_records() {
+    use crate::codebase::rules::github_actions_runner_policy::{
+        diagnostics_with_files_and_sources, RULE_ID,
+    };
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use crate::config::v2::NoMistakesConfig;
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("audit-end");
+    let mut config: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join("config.yml")).unwrap()).unwrap();
+    config.rules[0].message = Some("x".repeat(1_048_577));
+    let files = [root.join(".github/workflows/ci.yml")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let report =
+        diagnostics_with_files_and_sources(&root, &config, &files, &sources, true).unwrap();
+    assert!(report.findings.is_empty(), "{:?}", report.findings);
+    assert!(report.advisories.is_empty());
+    assert_eq!(report.suppressed.len(), 130);
+    assert!(report
+        .suppressed
+        .iter()
+        .all(|record| record.reason.len() < 256));
 }

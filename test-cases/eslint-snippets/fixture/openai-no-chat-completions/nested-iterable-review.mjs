@@ -126,3 +126,17 @@ for (const [{ wrapper: { client: { chat: { completions } } } }] of [[flag ? { wr
 for (const [{ wrapper: { client: { chat: { completions } } } }] of [[flag ? { wrapper: { client: local } } : { wrapper: { client: local } }]]) {}
 for (const [{ wrapper: { client: { chat: { completions } } } = {} }] of [[flag ? { wrapper: { client: new OpenAI() } } : {}]]) {}
 for (const [{ wrapper: { client: { chat: { completions } } } = {} }] of [[flag ? { wrapper: { client: new OpenAI() } } : { get wrapper() {} }]]) {}
+
+import * as externalNamespaceRows from "./external-namespace-rows.mjs";
+for (const { chat: { completions } } of externalNamespaceRows.load().items) {
+  void completions;
+}
+externalNamespaceRows.current[0] = new OpenAI();
+for (const { chat: { completions } } of externalNamespaceRows.current) {
+  void completions;
+}
+
+function withRestRows(...[{ chat: { completions } }]) {
+  void completions;
+}
+void withRestRows;

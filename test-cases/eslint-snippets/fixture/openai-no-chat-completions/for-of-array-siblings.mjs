@@ -682,3 +682,10 @@ const untouchedLoopMember = { client: new OpenAI() };
 for (const [{ chat: { completions } }] of [[untouchedLoopMember.client]]) {
   void completions;
 }
+
+for (const [{ ...restClient }] of [[new OpenAI()]]) {
+  void restClient;
+}
+for (const [{ ...restLocal }] of [[{ label: "local" }]]) {
+  void restLocal;
+}

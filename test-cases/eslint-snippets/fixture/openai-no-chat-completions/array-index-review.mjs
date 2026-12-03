@@ -413,3 +413,21 @@ const reorderAlias = importedRowsWithAliasedReorder;
 importedRowsWithAliasedReorder[1].chat = new OpenAI().chat;
 reorderAlias.reverse();
 importedRowsWithAliasedReorder[0].chat.completions.create();
+
+let missingAwaitedArm;
+const knownAwaitedArm = [{}];
+const nullableAwaitedChoice = flag ? missingAwaitedArm : knownAwaitedArm;
+const nullableAwaitedAlias = (await nullableAwaitedChoice) ?? [];
+nullableAwaitedAlias[0] = new OpenAI();
+knownAwaitedArm[0]?.chat?.completions?.create?.();
+
+let volatileAwaitedArm = [{}];
+volatileAwaitedArm = loadRows();
+const mixedAwaitedChoice = await (flag ? [new OpenAI()] : volatileAwaitedArm);
+mixedAwaitedChoice[0]?.chat?.completions?.create?.();
+
+import importedRowsWithAliasCycle from "./external-alias-cycle.mjs";
+let cyclicReadAlias = importedRowsWithAliasCycle;
+const sameCyclicAlias = cyclicReadAlias;
+cyclicReadAlias = sameCyclicAlias;
+importedRowsWithAliasCycle[0]?.chat?.completions?.create?.();

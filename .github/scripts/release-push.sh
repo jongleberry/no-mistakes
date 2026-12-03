@@ -2,6 +2,14 @@
 set -euo pipefail
 
 version="$1"
+if [[ -z "${RELEASE_WORKFLOW_SHA:-}" ]]; then
+  echo "::error::The release workflow revision is missing. Re-run the release workflow from current main." >&2
+  exit 1
+fi
+if ! git diff --quiet "$RELEASE_WORKFLOW_SHA" HEAD -- .github/workflows/release.yml; then
+  echo "::error::The release workflow changed since this run was queued. Re-run the release workflow from current main." >&2
+  exit 1
+fi
 push_status=0
 output="$(LC_ALL=C git push --atomic --porcelain origin HEAD:main "v$version" 2>&1)" || push_status=$?
 if [[ "$push_status" -eq 0 ]]; then

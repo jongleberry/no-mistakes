@@ -16,7 +16,7 @@ pub(in super::super) struct BashScope {
 }
 
 impl BashScope {
-    pub(in super::super) fn inspect(script: &str, line_offset: usize) -> Self {
+    pub(in super::super) fn inspect(script: &str, line_offset: usize, bash: bool) -> Self {
         let mut scope = Self::default();
         let mut parser = Parser::new();
         if parser
@@ -44,7 +44,7 @@ impl BashScope {
             if node.kind() == "command_substitution" {
                 continue;
             }
-            if node.kind() == "subshell"
+            if bash && node.kind() == "subshell"
                 && !node.has_error()
                 && node.parent().is_some_and(|p| p.kind() == "pipeline")
             {
@@ -55,7 +55,7 @@ impl BashScope {
             if let Some((start, end)) = case_pattern(script, node) {
                 scope.case_patterns.push((char_offset(start), char_offset(end)));
             }
-            if node.kind() == "command" {
+            if bash && node.kind() == "command" {
                 if let Some(byte) = guarded_directory(script, node) {
                     scope.guarded_directories.push(char_offset(byte));
                 }

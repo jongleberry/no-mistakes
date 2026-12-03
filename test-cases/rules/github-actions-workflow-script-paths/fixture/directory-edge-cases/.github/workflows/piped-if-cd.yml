@@ -56,3 +56,16 @@ jobs:
           : | cd ..
           ./build.sh
       - run: set -o -m
+      - run: case build in build) ./scripts/build.sh ;; esac
+      - run: |
+          pattern=x
+          : | case x in "$pattern") ./scripts/build.sh ;; esac
+          : | case x in "$(./scripts/case-pattern.sh)") ./scripts/expanded-case.sh ;; esac
+      - shell: sh
+        run: |
+          : | case a in a) cd scripts; ./build.sh ;; esac
+          ./scripts/after-sh-case.sh
+      - shell: zsh
+        run: |
+          : | case a in a) cd scripts; ./build.sh ;; esac
+          ./after-zsh-case.sh

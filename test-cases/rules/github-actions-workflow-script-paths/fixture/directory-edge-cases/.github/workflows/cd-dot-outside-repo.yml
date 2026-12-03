@@ -21,3 +21,9 @@ jobs:
           cd /dev/null || :
           cd .
           ./scripts/build.sh
+      - run: |
+          cd scripts || exit 1
+          ./build.sh
+      - run: |
+          true && cd /dev/null || :
+          ./scripts/build.sh

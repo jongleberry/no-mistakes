@@ -14,8 +14,8 @@ pub(super) fn scan_nested(
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
-    let mut bash_scope = if state.bash {
-        syntax::BashScope::inspect(script, state.line_offset)
+    let mut bash_scope = if state.bash || script.contains("case") {
+        syntax::BashScope::inspect(script, state.line_offset, state.bash)
     } else {
         syntax::BashScope::default()
     };

@@ -8,7 +8,7 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 mod declarations;
-use declarations::function_names;
+use declarations::declaration_names;
 
 pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>) {
     struct Escape<'a, 'b> {
@@ -91,7 +91,7 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
                 self.shadowed
                     .last_mut()
                     .unwrap()
-                    .extend(function_names(body.statements.iter()));
+                    .extend(declaration_names(body.statements.iter()));
                 self.visit_function_body(body);
             }
             self.pop_function_frame();
@@ -107,13 +107,13 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
                 self.shadowed
                     .last_mut()
                     .unwrap()
-                    .extend(function_names(body.statements.iter()));
+                    .extend(declaration_names(body.statements.iter()));
             }
             self.visit_arrow_function_body(&arrow.body);
             self.pop_function_frame();
         }
         fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
-            self.with_lexical_scope(function_names(block.body.iter()), |this| {
+            self.with_lexical_scope(declaration_names(block.body.iter()), |this| {
                 walk::walk_block_statement(this, block);
             });
         }
@@ -128,7 +128,8 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
         }
         fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
             self.visit_expression(&stmt.discriminant);
-            let names = function_names(stmt.cases.iter().flat_map(|case| case.consequent.iter()));
+            let names =
+                declaration_names(stmt.cases.iter().flat_map(|case| case.consequent.iter()));
             self.with_lexical_scope(names, |this| {
                 for case in &stmt.cases {
                     this.visit_switch_case(case);

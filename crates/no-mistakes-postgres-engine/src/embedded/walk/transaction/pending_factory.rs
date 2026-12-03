@@ -1,4 +1,4 @@
-use super::{source_identity, EmbeddedSqlCall, ScopeVisitor};
+use super::{EmbeddedSqlCall, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::Expression;
 
@@ -26,12 +26,13 @@ pub(in crate::embedded::walk) fn annotate_pending_receiver<'a>(
     {
         return &[];
     }
-    let Some(identity) = source_identity(binding.start) else {
+    let Some(identity) = visitor
+        .lookup(name)
+        .and_then(|state| state.value_identity)
+        .filter(|identity| identity.get() - 1 == binding.start)
+    else {
         return &[];
     };
-    if visitor.lookup(name).and_then(|state| state.value_identity) != Some(identity) {
-        return &[];
-    }
     if visitor.transaction_options.mutated.contains(&identity) {
         return &binding.owners;
     }

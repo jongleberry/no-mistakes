@@ -335,3 +335,13 @@ export async function switchFunctionRemainsLocal(flag: boolean) {
     await tx.query('SELECT id FROM switch_function_local');
   });
 }
+
+export async function classDeclarationShadowsTransaction() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      class tx {}
+      return tx;
+    });
+    await tx.query('SELECT id FROM class_declaration_shadow');
+  });
+}

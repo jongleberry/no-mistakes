@@ -10108,6 +10108,54 @@ assertion_line: 108
         },
         {
           "file": "sql/projected-output-regressions.sql",
+          "line": 17,
+          "message": "sql/projected-output-regressions.sql:17: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM unnest(ARRAY[$1]) u LIMIT 1);",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-output-regressions.sql",
+          "line": 18,
+          "message": "sql/projected-output-regressions.sql:18: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM unnest(ARRAY[ROW($1,$2)]) u LIMIT 1);",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-output-regressions.sql",
+          "line": 19,
+          "message": "sql/projected-output-regressions.sql:19: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM unnest($1) u LIMIT 1);",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-output-regressions.sql",
+          "line": 2,
+          "message": "sql/projected-output-regressions.sql:2: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM unnest($1::account_row[]) u LIMIT 1);",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-output-regressions.sql",
+          "line": 20,
+          "message": "sql/projected-output-regressions.sql:20: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM unnest($1::ARRAY<uuid>) u LIMIT 1);",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-output-regressions.sql",
+          "line": 21,
+          "message": "sql/projected-output-regressions.sql:21: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (SELECT id FROM unnest(ARRAY[(SELECT id FROM accounts LIMIT 1)]) u LIMIT 1);",
+          "target": "table:accounts"
+        },
+        {
+          "file": "sql/projected-output-regressions.sql",
           "line": 23,
           "message": "sql/projected-output-regressions.sql:23: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
           "rule": "postgres-bounded-statements",

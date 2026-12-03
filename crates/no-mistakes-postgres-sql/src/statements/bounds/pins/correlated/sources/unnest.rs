@@ -30,6 +30,7 @@ impl Frame {
             // Composite attributes and undeclared suffix columns remain unknown.
             self.scope.columns.extend(columns);
             self.scope.foreign = true;
+            self.scope.unresolved_function_layout = true;
             return;
         }
         let mut exposed: Vec<_> = (0..array_exprs.len())

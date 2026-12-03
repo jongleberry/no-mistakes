@@ -11,7 +11,6 @@ mod bodies;
 mod declared;
 pub(in crate::codebase) use bodies::{body_advice_requested, body_bounds_requested};
 mod column_bound_advice;
-pub(crate) use evaluate::bound_lookup_items;
 use no_mistakes_postgres_rules::bounded_statements::{
     column_bounds, complete_sets, evaluate, view_bounds,
 };
@@ -169,9 +168,10 @@ pub(crate) fn benchmark_offenders(
     facts: &crate::codebase::postgres::SqlStatementFileFacts,
     catalog: &crate::codebase::postgres::SchemaCatalog,
 ) -> usize {
+    let views = view_bounds::ViewBounds::default();
     facts
         .bounds
         .iter()
-        .map(|fact| evaluate::offenders(fact, catalog).len())
+        .map(|fact| evaluate::offenders_with_views(fact, catalog, &views).len())
         .sum()
 }

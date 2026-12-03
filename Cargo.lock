@@ -1648,6 +1648,7 @@ dependencies = [
  "no-mistakes-rule-kernel",
  "serde",
  "serde_json",
+ "serde_yaml",
  "sqlparser",
 ]
 

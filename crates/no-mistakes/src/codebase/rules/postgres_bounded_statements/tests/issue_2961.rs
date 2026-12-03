@@ -1,7 +1,7 @@
+use super::offenders;
 use super::{catalog, fixture_root};
 use crate::codebase::postgres::extract_sql_statement_facts;
 use crate::codebase::postgres::statements::SqlBoundKind;
-use crate::codebase::rules::postgres_bounded_statements::evaluate::offenders;
 
 fn read_sql(name: &str) -> String {
     std::fs::read_to_string(fixture_root().join("sql").join(name)).unwrap()

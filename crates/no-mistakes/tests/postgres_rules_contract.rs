@@ -141,6 +141,9 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     for bounds_fixture in [
         "test-cases/rules/postgres-bounded-statements/issue-3114-exact/fixture/r3-domain-basic.sql",
         "test-cases/rules/postgres-bounded-statements/issue-3151/fixture/schema.json",
+        "test-cases/rules/postgres-bounded-statements/domain-rows-precedence/sql/lookups.sql",
+        "test-cases/rules/postgres-bounded-statements/fixture/column-policy/sql/column-bounds.sql",
+        "test-cases/rules/postgres-bounded-statements/fixture/view-key-evidence/open.sql",
     ] {
         assert!(
             cargo_checks(bounds_fixture)

@@ -15,7 +15,6 @@ mod ddl_search_path;
 mod domain_rows;
 mod domain_rows_alias;
 mod domain_rows_alias_shapes;
-mod domain_rows_precedence;
 mod domain_rows_tail;
 mod explicit_self_alias;
 mod fetch_expressions;
@@ -53,7 +52,6 @@ mod table_only;
 mod table_source_association;
 mod temporary_bare_ownership;
 mod trigger_scope;
-mod view_key_evidence;
 mod wrapped_suppression;
 
 use super::check_with_files;
@@ -64,6 +62,13 @@ use crate::config::v2::{
     NoMistakesConfig,
 };
 use std::path::PathBuf;
+
+fn offenders(
+    fact: &crate::codebase::postgres::SqlBoundFact,
+    catalog: &SchemaCatalog,
+) -> Vec<super::evaluate::Offender> {
+    super::evaluate::offenders_with_views(fact, catalog, &super::view_bounds::ViewBounds::default())
+}
 
 fn catalog() -> SchemaCatalog {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

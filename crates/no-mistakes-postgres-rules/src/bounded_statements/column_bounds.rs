@@ -65,7 +65,7 @@ impl ColumnBounds {
         Ok(Self(resolved))
     }
 
-    pub fn columns<'a>(&'a self, table: &str) -> impl Iterator<Item = &'a str> {
+    pub(super) fn columns<'a>(&'a self, table: &str) -> impl Iterator<Item = &'a str> {
         self.0.get(table).into_iter().flatten().map(String::as_str)
     }
 }
@@ -81,3 +81,6 @@ fn split(value: &str) -> Option<(String, String)> {
     let column = ident_key(name.0.pop()?.as_ident()?);
     Some((name.to_string(), column))
 }
+
+#[cfg(test)]
+mod tests;

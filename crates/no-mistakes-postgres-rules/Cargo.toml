@@ -11,6 +11,9 @@ documentation = "https://github.com/jongleberry/no-mistakes"
 [lints]
 workspace = true
 
+[features]
+test-instrumentation = []
+
 [dependencies]
 anyhow = "1"
 no-mistakes-postgres-engine.workspace = true
@@ -21,3 +24,4 @@ sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 
 [dev-dependencies]
 serde_json = "1"
+serde_yaml = "0.9"

@@ -121,7 +121,7 @@ fn partial_catalog_reports_both_relations_on_the_first_statement() {
         &std::fs::read_to_string(root.join("catalog-partial.json")).unwrap(),
     )
     .unwrap();
-    let tables: Vec<_> = super::super::evaluate::offenders(&facts.bounds[0], &partial)
+    let tables: Vec<_> = super::offenders(&facts.bounds[0], &partial)
         .into_iter()
         .map(|finding| finding.table)
         .collect();

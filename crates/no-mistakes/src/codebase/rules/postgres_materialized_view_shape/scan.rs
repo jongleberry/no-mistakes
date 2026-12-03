@@ -1,9 +1,9 @@
-use super::super::postgres_bounded_statements::bound_lookup_items;
 use super::{Compiled, RULE_ID};
-use crate::codebase::postgres::statements::{bounded_view_selects, BOUNDED_VIEW_MARKER};
+use crate::codebase::postgres::statements::BOUNDED_VIEW_MARKER;
 use crate::codebase::postgres::{
     catalog_finding, CatalogIndexInfo, CatalogObjectRef, CatalogView, SchemaCatalog,
 };
+use no_mistakes_postgres_rules::bounded_statements::bounded_view_selects;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -95,8 +95,7 @@ fn definition_problems(
     view: &CatalogView,
 ) -> Problems {
     let mut problems = Problems::default();
-    let selects = match bounded_view_selects(view, &compiled.functions, catalog, bound_lookup_items)
-    {
+    let selects = match bounded_view_selects(view, &compiled.functions, catalog) {
         Ok(selects) => selects,
         Err(error) => {
             problems.messages.insert(format!("cannot analyze definition: {error}; rewrite it as a supported static SELECT so refresh work is bounded, or allow this materialized view with a reason"));

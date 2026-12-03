@@ -1,3 +1,5 @@
+#[path = "bounded_statements/domain_rows_precedence.rs"]
+mod domain_rows_precedence;
 #[path = "bounded_statements/issue_3116.rs"]
 mod issue_3116;
 #[path = "bounded_statements/issue_3151.rs"]
@@ -16,14 +18,23 @@ mod issue_3437;
 mod issue_3452;
 #[path = "bounded_statements/recursive_depth.rs"]
 mod recursive_depth;
+#[path = "bounded_statements/view_key_evidence.rs"]
+mod view_key_evidence;
 
-use no_mistakes_postgres_engine::{extract_sql_statement_facts, SchemaCatalog};
-use no_mistakes_postgres_rules::bounded_statements::evaluate::offenders;
+use no_mistakes_postgres_engine::{extract_sql_statement_facts, SchemaCatalog, SqlBoundFact};
+use no_mistakes_postgres_rules::bounded_statements::{
+    evaluate::{offenders_with_views, Offender},
+    view_bounds::ViewBounds,
+};
 use std::path::{Path, PathBuf};
 
 fn fixture_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-bounded-statements/fixture")
+}
+
+fn offenders(fact: &SqlBoundFact, catalog: &SchemaCatalog) -> Vec<Offender> {
+    offenders_with_views(fact, catalog, &ViewBounds::default())
 }
 
 fn load_catalog(path: &Path) -> SchemaCatalog {

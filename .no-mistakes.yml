@@ -82,7 +82,10 @@ checks:
         - "crates/no-mistakes-postgres-rules/**"
         - "fixtures/performance/postgres-bounds/**"
         - "test-cases/rules/postgres-bounded-statements/fixture/catalog/**"
-        - "test-cases/rules/postgres-bounded-statements/fixture/column-policy/**"
+        - "test-cases/rules/postgres-bounded-statements/fixture/column-bound-regions/{star,orders-count,count-id,blank}.yml"
+        - "test-cases/rules/postgres-bounded-statements/fixture/column-policy/sql/{column-bounds*,recursive-depth*}.sql"
+        - test-cases/rules/postgres-bounded-statements/fixture/column-policy/schema-column-bounds.json
+        - "test-cases/rules/postgres-bounded-statements/domain-rows-{precedence,redundant-allow}/**"
         - test-cases/rules/postgres-bounded-statements/fixture/schema.json
         - test-cases/rules/postgres-bounded-statements/fixture/finite-builtin-scalar-types.json
         - "test-cases/rules/postgres-bounded-statements/fixture/view-key-evidence/**"

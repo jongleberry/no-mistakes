@@ -24,12 +24,6 @@ pub fn variant_judgment_with_views(
     judgment(fact, catalog, views, true)
 }
 
-/// The relations that make `fact` unbounded. A relation the catalog does not know is not
-/// judged, and it bounds nothing either: it can supply every value of a column pinned to it.
-pub fn offenders(fact: &SqlBoundFact, catalog: &SchemaCatalog) -> Vec<Offender> {
-    judgment(fact, catalog, &ViewBounds::default(), false).offenders
-}
-
 pub fn offenders_with_views(
     fact: &SqlBoundFact,
     catalog: &SchemaCatalog,

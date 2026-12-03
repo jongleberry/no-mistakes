@@ -1,8 +1,8 @@
+use super::offenders;
 use crate::codebase::postgres::statements::{
     extract_sql_statement_facts_with_json_writes, SqlLocationDemand,
 };
 use crate::codebase::postgres::SchemaCatalog;
-use crate::codebase::rules::postgres_bounded_statements::evaluate::offenders;
 
 fn root() -> std::path::PathBuf {
     super::fixture_root().join("../materialized-bodies/probes")

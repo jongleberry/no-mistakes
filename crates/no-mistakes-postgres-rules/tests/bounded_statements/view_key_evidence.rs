@@ -1,12 +1,12 @@
-use crate::codebase::postgres::{extract_sql_statement_facts, SchemaCatalog};
-use crate::codebase::rules::postgres_bounded_statements::evaluate::offenders;
+use super::offenders;
+use no_mistakes_postgres_engine::{extract_sql_statement_facts, SchemaCatalog};
 
 fn root() -> std::path::PathBuf {
     super::fixture_root().join("view-key-evidence")
 }
 
 fn catalog() -> SchemaCatalog {
-    SchemaCatalog::from_json(&std::fs::read_to_string(root().join("schema.json")).unwrap()).unwrap()
+    super::load_catalog(&root().join("schema.json"))
 }
 
 #[test]

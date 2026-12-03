@@ -1,6 +1,5 @@
-use super::SchemaCatalog;
-use crate::codebase::postgres::extract_sql_statement_facts;
-use crate::codebase::rules::postgres_bounded_statements::{evaluate, view_bounds::ViewBounds};
+use no_mistakes_postgres_engine::extract_sql_statement_facts;
+use no_mistakes_postgres_rules::bounded_statements::{evaluate, view_bounds::ViewBounds};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -12,9 +11,7 @@ fn root(name: &str) -> PathBuf {
 
 fn summary(name: &str, cap: Option<u64>) -> BTreeMap<String, usize> {
     let root = root(name);
-    let path = root.join("schema.json");
-    let sources = crate::codebase::rules::source_store_for_files(std::slice::from_ref(&path));
-    let catalog = SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let catalog = super::load_catalog(&root.join("schema.json"));
     let mut views = ViewBounds::default();
     views.domain_rows = cap;
     let sql = std::fs::read_to_string(root.join("sql/lookups.sql")).unwrap();

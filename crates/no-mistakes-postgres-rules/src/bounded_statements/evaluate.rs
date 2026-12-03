@@ -13,7 +13,7 @@ mod keys;
 pub(super) use keys::{check_qualifiers, names_column};
 mod lateral;
 mod lookup;
-pub use lookup::bound as bound_lookup_items;
+
 mod outer_reads;
 mod ownership;
 mod possible_temporary;
@@ -57,9 +57,10 @@ struct Evaluation {
     accepts: Vec<accepts::DomainAccept>,
 }
 
-pub use statement::offenders;
 pub use statement::{judgment_with_views, variant_judgment_with_views, Judgment};
 pub use statement::{offenders_with_views, variant_offenders_with_views};
+
+pub(super) use lookup::bound as bound_lookup_items;
 
 fn evaluate(
     query: &SqlBoundQuery,

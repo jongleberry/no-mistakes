@@ -1,4 +1,4 @@
-use super::{evaluate, offenders, ViewBounds};
+use super::{evaluate, offenders_with_views, ViewBounds};
 use no_mistakes_postgres_engine::{extract_sql_statement_facts, SchemaCatalog, SqlBoundItemKind};
 use std::path::PathBuf;
 
@@ -89,7 +89,7 @@ fn finite_domains_credit_write_targets_without_hiding_select_join_findings() {
     let counts: Vec<_> = facts
         .bounds
         .iter()
-        .map(|fact| offenders(fact, &catalog).len())
+        .map(|fact| offenders_with_views(fact, &catalog, &ViewBounds::default()).len())
         .collect();
     assert_eq!(counts, [1, 0, 0, 0, 0]);
     let SqlBoundItemKind::Query(returning) = &facts.bounds[4].query.items[0].kind else {
@@ -109,7 +109,7 @@ fn recursive_domains_require_a_current_with_donor_without_not_materialized() {
     let counts: Vec<_> = facts
         .bounds
         .iter()
-        .map(|fact| offenders(fact, &catalog).len())
+        .map(|fact| offenders_with_views(fact, &catalog, &ViewBounds::default()).len())
         .collect();
     assert_eq!(counts, [1, 0, 0, 1, 1]);
 }
@@ -126,7 +126,7 @@ fn recursive_domain_defensive_paths_preserve_conservative_public_findings() {
     let expected = [0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0];
     for (fact, expected) in facts.bounds.iter().zip(expected) {
         assert_eq!(
-            offenders(fact, &catalog).len(),
+            offenders_with_views(fact, &catalog, &ViewBounds::default()).len(),
             expected,
             "line {}",
             fact.line,

@@ -2,7 +2,11 @@ use super::{keys, ownership, propagation};
 use no_mistakes_postgres_engine::statements::{SqlBoundItem, SqlBoundItemKind, SqlPinSource};
 use no_mistakes_postgres_engine::SchemaCatalog;
 
-pub fn bound(items: &mut [SqlBoundItem], bounded: &mut [bool], catalog: &SchemaCatalog) {
+pub(in crate::bounded_statements) fn bound(
+    items: &mut [SqlBoundItem],
+    bounded: &mut [bool],
+    catalog: &SchemaCatalog,
+) {
     for item in items.iter_mut() {
         item.pins.retain(|pin| {
             (matches!(pin.source, SqlPinSource::Value)

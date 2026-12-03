@@ -1,6 +1,9 @@
 "use strict";
 
 const rules = {
+  "pagination-no-exact-limit-has-next": require("./rules/pagination-no-exact-limit-has-next"),
+  "no-sequential-independent-awaits": require("./rules/no-sequential-independent-awaits"),
+  "no-object-assign-error": require("./rules/no-object-assign-error"),
   "no-top-level-await": require("./rules/no-top-level-await"),
   "restricted-api-usage": require("./rules/restricted-api-usage"),
   "no-consecutive-unbatched-reads": require("./rules/no-consecutive-unbatched-reads"),

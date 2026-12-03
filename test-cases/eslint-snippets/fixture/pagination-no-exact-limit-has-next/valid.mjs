@@ -1,0 +1,24 @@
+async function page(limit) {
+  const rows = await findRows({ limit: limit + 1 });
+  return { rows: rows.slice(0, limit), hasNext: rows.length > limit };
+}
+async function fetchedExtra(limit) {
+  const rows = await query.limit(1 + limit).execute();
+  return { hasMore: rows.length >= limit };
+}
+async function options(limit) {
+  const rows = await findRows({ take: limit + 1 });
+  return { hasNext: rows.length >= limit };
+}
+function unrelated(rows, limit) {
+  return { isFull: rows.length === limit };
+}
+function legacy(rows, limit) {
+  // no-mistakes-disable-next-line pagination-no-exact-limit-has-next -- legacy response
+  const hasNext = rows.length === limit;
+  return hasNext;
+}
+async function positional(limit) {
+  const rows = await findRows(limit + 1);
+  return { hasNext: rows.length >= limit };
+}

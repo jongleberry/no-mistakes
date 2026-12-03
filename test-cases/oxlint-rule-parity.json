@@ -10,6 +10,24 @@
   },
   "overrides": [
     {
+      "files": ["eslint-snippets/fixture/no-object-assign-error/invalid.mjs"],
+      "rules": {
+        "no-mistakes/no-object-assign-error": "error"
+      }
+    },
+    {
+      "files": ["eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs"],
+      "rules": {
+        "no-mistakes/no-sequential-independent-awaits": "error"
+      }
+    },
+    {
+      "files": ["eslint-snippets/fixture/pagination-no-exact-limit-has-next/invalid.mjs"],
+      "rules": {
+        "no-mistakes/pagination-no-exact-limit-has-next": "error"
+      }
+    },
+    {
       "files": ["eslint-plugin/async-try-catch-return-await/fixture/invalid.ts"],
       "rules": {
         "no-mistakes/async-try-catch-return-await": [

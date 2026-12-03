@@ -3,6 +3,18 @@ import type * as PostgresOptions from "./postgres-options";
 
 declare const plugin: ESLint.Plugin;
 declare namespace plugin {
+  export interface NoObjectAssignErrorOptions {
+    constructors?: string[];
+  }
+
+  export interface NoSequentialIndependentAwaitsOptions {
+    minRun?: number;
+  }
+
+  export interface PaginationNoExactLimitHasNextOptions {
+    names?: string[];
+  }
+
   export interface NoTopLevelAwaitOptions {
     allowInImportMetaMain?: boolean;
     message?: string;

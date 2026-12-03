@@ -126,3 +126,9 @@ for new adoption. See the [migration guide](../migrations/deprecated-surfaces.md
 | Rule | Replacement |
 | --- | --- |
 | [`no-object-mutation`](no-object-mutation.md) | None. Existing opt-in enforcement is unchanged. |
+
+### Error fields, adjacent awaits, and pagination
+
+- [no-object-assign-error](no-object-assign-error.md) flags ad hoc error fields introduced with `Object.assign`.
+- [no-sequential-independent-awaits](no-sequential-independent-awaits.md) flags runs of independent awaits.
+- [pagination-no-exact-limit-has-next](pagination-no-exact-limit-has-next.md) flags exact-limit pagination checks.

@@ -1,0 +1,16 @@
+[
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+    "line": 3,
+    "message": "Batch these 4 independent awaits with Promise.all, a helper, or a single query."
+  },
+  {
+    "code": "no-mistakes(no-sequential-independent-awaits)",
+    "column": 3,
+    "file": "eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs",
+    "line": 10,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query."
+  }
+]

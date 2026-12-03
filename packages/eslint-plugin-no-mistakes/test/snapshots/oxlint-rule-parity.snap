@@ -383,10 +383,26 @@ Oxlint 3:1 no-mistakes(no-locale-less-date-format) Pass an explicit locale to In
 Oxlint 4:1 no-mistakes(no-locale-less-date-format) Pass an explicit locale to Intl.NumberFormat so formatting does not depend on the server or browser default locale.
 Oxlint 9:1 no-mistakes(no-locale-less-date-format) Cannot statically prove Intl receives an explicit locale. Pass an explicit locale argument instead of relying on dynamic spread, computed constructor lookup, or dynamic scope.
 
+## no-object-assign-error
+eslint-snippets/fixture/no-object-assign-error/invalid.mjs
+ESLint 1:1 no-mistakes/no-object-assign-error (assign) Define an Error subclass with explicit typed fields instead of adding properties with Object.assign.
+ESLint 2:1 no-mistakes/no-object-assign-error (assign) Define an Error subclass with explicit typed fields instead of adding properties with Object.assign.
+ESLint 4:1 no-mistakes/no-object-assign-error (assign) Define an Error subclass with explicit typed fields instead of adding properties with Object.assign.
+Oxlint 1:1 no-mistakes(no-object-assign-error) Define an Error subclass with explicit typed fields instead of adding properties with Object.assign.
+Oxlint 2:1 no-mistakes(no-object-assign-error) Define an Error subclass with explicit typed fields instead of adding properties with Object.assign.
+Oxlint 4:1 no-mistakes(no-object-assign-error) Define an Error subclass with explicit typed fields instead of adding properties with Object.assign.
+
 ## no-placeholder-never-type-exports
 eslint-plugin/oxlint-snapshots/fixture/placeholder.ts
 ESLint 1:27 no-mistakes/no-placeholder-never-type-exports (placeholder) Do not export placeholder never types. Define the real type or remove the export.
 Oxlint 1:27 no-mistakes(no-placeholder-never-type-exports) Do not export placeholder never types. Define the real type or remove the export.
+
+## no-sequential-independent-awaits
+eslint-snippets/fixture/no-sequential-independent-awaits/invalid.mjs
+ESLint 3:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 4 independent awaits with Promise.all, a helper, or a single query.
+ESLint 10:3 no-mistakes/no-sequential-independent-awaits (sequential) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
+Oxlint 3:3 no-mistakes(no-sequential-independent-awaits) Batch these 4 independent awaits with Promise.all, a helper, or a single query.
+Oxlint 10:3 no-mistakes(no-sequential-independent-awaits) Batch these 3 independent awaits with Promise.all, a helper, or a single query.
 
 ## no-top-level-await
 eslint-snippets/fixture/no-top-level-await/await-using.ts
@@ -474,6 +490,21 @@ Oxlint 17:1 no-mistakes(no-vitest-sequential) Use parallel tests instead of .seq
 Oxlint 18:1 no-mistakes(no-vitest-sequential) Use parallel tests instead of .sequential.
 Oxlint 19:1 no-mistakes(no-vitest-sequential) Use parallel tests instead of .sequential.
 Oxlint 21:2 no-mistakes(no-vitest-sequential) Use parallel tests instead of .sequential.
+
+## pagination-no-exact-limit-has-next
+eslint-snippets/fixture/pagination-no-exact-limit-has-next/invalid.mjs
+ESLint 3:9 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+ESLint 4:20 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+ESLint 5:3 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+ESLint 11:19 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+ESLint 15:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+ESLint 19:12 no-mistakes/pagination-no-exact-limit-has-next (exactLimit) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+Oxlint 3:9 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+Oxlint 4:20 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+Oxlint 5:3 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+Oxlint 11:19 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+Oxlint 15:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+Oxlint 19:12 no-mistakes(pagination-no-exact-limit-has-next) Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
 
 ## playwright-assertion-timeout-cap
 eslint-snippets/fixture/playwright-assertion-timeout-cap/branches.spec.ts

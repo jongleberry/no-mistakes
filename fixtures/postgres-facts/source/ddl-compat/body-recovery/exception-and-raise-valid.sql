@@ -6,3 +6,4 @@ DO $$ BEGIN RAISE NOTICE 'msg %', 1 USING ERRCODE = '23505', HINT = 'check value
 DO $$ BEGIN RAISE EXCEPTION USING MESSAGE = 'bad', DETAIL = 'd', ERRCODE := '23505', COLUMN = 'c', CONSTRAINT = 'cs', DATATYPE = 'dt', TABLE = 't', SCHEMA = 's'; END; $$;
 DO $$ BEGIN RAISE unique_violation USING MESSAGE = 'dup'; END; $$;
 DO $$ BEGIN RAISE EXCEPTION SQLSTATE '23505' USING HINT = 'check'; END; $$;
+DO $$ DECLARE assert boolean; BEGIN assert = true; END; $$;

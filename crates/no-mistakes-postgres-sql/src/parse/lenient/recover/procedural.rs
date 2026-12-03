@@ -128,6 +128,11 @@ impl BodyState {
         if self.declarations {
             return opening.is_none() && declaration::matches(code);
         }
+        if matches!(code, [Token::ShiftLeft, Token::Word(_), Token::ShiftRight, next, ..] if word(next, "IF"))
+        {
+            self.control(&code[3..]);
+            return false;
+        }
         if let Some(matched) = self.control_branch(first, code, opening) {
             return matched;
         }
@@ -141,14 +146,21 @@ impl BodyState {
         if word(first, "PERFORM") {
             return sql::perform(&code[1..]);
         }
-        if word(first, "RAISE") {
-            return (matches!(
+        let raise = word(first, "RAISE");
+        let assert = word(first, "ASSERT");
+        if (raise || assert)
+            && matches!(
                 code.get(1),
                 Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
-            ) && assignment::matches(code))
-                || raise::matches(&code[1..]);
+            )
+            && assignment::matches(code)
+        {
+            return true;
         }
-        if word(first, "ASSERT") {
+        if raise {
+            return raise::matches(&code[1..]);
+        }
+        if assert {
             return assignment::comma_parts(&code[1..]).is_some_and(|parts| {
                 matches!(parts.len(), 1 | 2) && parts.into_iter().all(assignment::expression)
             });

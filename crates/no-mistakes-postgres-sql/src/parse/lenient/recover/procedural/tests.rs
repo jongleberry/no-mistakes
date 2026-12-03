@@ -340,3 +340,25 @@ fn exception_conditions_and_raise_statements_validate_grammar() {
         assert_eq!(complete_wrapper(&tokens), expected, "{body}");
     }
 }
+
+#[test]
+fn body_state_rejects_mismatched_end_and_recovers_after_failed_headers() {
+    for (chunks, expected) in [
+        (["BEGIN NULL", "END IF"], vec![true, false]),
+        (["CASE WHEN 1 + THEN NULL", "END CASE"], vec![false, true]),
+        (["IF 1 + THEN NULL", "END IF"], vec![false, true]),
+        (["WHILE 1 + LOOP NULL", "END LOOP"], vec![false, true]),
+    ] {
+        let mut state = BodyState::default();
+        let outcomes: Vec<bool> = chunks
+            .into_iter()
+            .map(|chunk| {
+                let tokens = Tokenizer::new(&PostgreSqlDialect {}, chunk)
+                    .tokenize_with_location()
+                    .unwrap();
+                state.control_chunk(&tokens)
+            })
+            .collect();
+        assert_eq!(outcomes, expected, "{chunks:?}");
+    }
+}

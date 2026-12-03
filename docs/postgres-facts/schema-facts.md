@@ -151,7 +151,11 @@ CASCADE follows resolved dependencies through foreign keys, views, triggers,
 and enum-typed columns. Replay marks affected facts unknown when a dependency
 cannot be resolved, for example when a view with a complex query may depend on
 a dropped column. The live PostgreSQL differential suite compares the catalog
-after each migration in the DDL event fixture.
+after each migration in the DDL event fixture. Set
+`NO_MISTAKES_TEST_POSTGRES_DB_PREFIX` when local cleanup uses a database name
+prefix. The test harness appends its process ID and test label, so choose a
+short prefix of lowercase letters, digits, and underscores that begins with a
+letter.
 
 Common `pg_dump --schema-only` output parses as ordinary migrations: `SET` and
 `SELECT pg_catalog.set_config('search_path', ...)` search-path updates,

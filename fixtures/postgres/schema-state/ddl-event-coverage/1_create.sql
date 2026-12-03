@@ -1,4 +1,5 @@
 CREATE SCHEMA app_ddl;
+CREATE SCHEMA app_helpers;
 SET search_path = app_ddl, pg_catalog;
 
 CREATE TYPE account_status AS ENUM ('active', 'closed');
@@ -40,6 +41,15 @@ CREATE TABLE extended_required (id bigint NOT NULL) INHERITS (template);
 CREATE TABLE events (event_id bigint, region integer NOT NULL) PARTITION BY LIST (region);
 CREATE TABLE events_default PARTITION OF events DEFAULT PARTITION BY RANGE (event_id);
 CREATE TABLE event_region (event_id bigint, region integer NOT NULL) PARTITION BY RANGE (event_id);
+
+CREATE FUNCTION app_helpers.quota_is_valid(value bigint) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT value > 0 $$;
+CREATE FUNCTION app_helpers.default_quota() RETURNS bigint LANGUAGE sql IMMUTABLE AS $$ SELECT 5::bigint $$;
+CREATE TABLE quota_settings (
+  quota bigint DEFAULT app_helpers.default_quota() CHECK (app_helpers.quota_is_valid(quota)),
+  valid boolean GENERATED ALWAYS AS (app_helpers.quota_is_valid(quota)) STORED
+);
+CREATE INDEX quota_settings_valid_idx ON quota_settings (quota) WHERE app_helpers.quota_is_valid(quota);
+CREATE POLICY valid_quota ON quota_settings USING (app_helpers.quota_is_valid(quota));
 
 CREATE FUNCTION adjust_quota() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

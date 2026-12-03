@@ -1,7 +1,7 @@
 use super::resolve;
 use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
-    SqlSchemaAuxiliaryEvent as Event, SqlSchemaRelationObject as Change,
+    SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaAuxiliaryEvent as Event,
+    SqlSchemaRelationObject as Change,
 };
 use sqlparser::ast::CommentObject;
 
@@ -82,30 +82,5 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         | Event::AddEnumValue { name, .. }
         | Event::DropType { name, .. }
         | Event::Comment { name, .. } => unqualified(name),
-    }
-}
-
-pub(super) fn affected_categories(event: &Event) -> Vec<Cat> {
-    match event {
-        Event::Relation { change, .. } => match change.as_ref() {
-            Change::CreateTrigger(_)
-            | Change::DropTrigger(_)
-            | Change::TriggerMode { .. }
-            | Change::CommentTrigger(..) => vec![Cat::Triggers],
-            Change::CreatePolicy(_)
-            | Change::AlterPolicy(..)
-            | Change::DropPolicy(_)
-            | Change::RowSecurity { .. }
-            | Change::CommentPolicy(..) => vec![Cat::Rls],
-        },
-        Event::CreateView(_) | Event::DropView { .. } => vec![Cat::Columns, Cat::Indexes],
-        Event::CreateEnum { .. } | Event::AddEnumValue { .. } => Vec::new(),
-        Event::CreateFunction(_) => vec![Cat::Triggers],
-        Event::DropFunction { .. } | Event::DropType { .. } => Cat::ALL.to_vec(),
-        Event::Comment {
-            object_type: CommentObject::Index,
-            ..
-        } => vec![Cat::Indexes],
-        Event::Comment { .. } => vec![Cat::Columns],
     }
 }

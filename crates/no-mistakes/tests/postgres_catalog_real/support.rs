@@ -27,7 +27,15 @@ impl Database {
             );
             return None;
         };
-        let name = format!("voucha_tmp_catalog_{}_{label}", std::process::id());
+        let prefix = std::env::var("NO_MISTAKES_TEST_POSTGRES_DB_PREFIX")
+            .unwrap_or_else(|_| "nm_catalog".to_string());
+        let name = format!("{prefix}_{}_{label}", std::process::id());
+        assert!(
+            name.len() <= 63
+                && name.bytes().next().is_some_and(|first| first.is_ascii_lowercase())
+                && name.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'),
+            "temporary database name must start with a lowercase letter and contain at most 63 lowercase letters, digits, or underscores"
+        );
         let mut url = url::Url::parse(&admin).unwrap();
         url.set_path(&format!("/{name}"));
         let database = Self {

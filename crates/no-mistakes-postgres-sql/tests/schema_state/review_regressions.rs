@@ -298,3 +298,21 @@ fn cascade_invalidates_expression_categories_on_candidate_relations() {
         .coverage
         .all_proven());
 }
+
+#[test]
+fn conditional_policy_marks_only_the_target_row_security_unknown() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["conditional_policy.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let target = state.relation("public", "restricted_rows").unwrap();
+    assert!(matches!(
+        &target.coverage.rls,
+        CategoryCoverage::Unknown { file, line: 7, .. } if file == "conditional_policy.sql"
+    ));
+    assert!(target.coverage.triggers.is_proven());
+    assert!(target.coverage.columns.is_proven());
+    assert!(state
+        .relation("public", "unrelated_rows")
+        .unwrap()
+        .coverage
+        .all_proven());
+}

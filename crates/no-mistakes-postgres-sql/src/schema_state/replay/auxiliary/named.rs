@@ -7,6 +7,7 @@ use crate::schema_state::{
 use sqlparser::ast::{AlterTypeAddValue, AlterTypeAddValuePosition};
 
 mod comment;
+mod function_dependents;
 mod resolve_names;
 pub(in crate::schema_state::replay) use resolve_names::enum_reference;
 pub(in crate::schema_state::replay::auxiliary) use resolve_names::function_keys;
@@ -150,9 +151,7 @@ pub(super) fn cascade_function(
     key: &SchemaFunctionKey,
     at: &SchemaProvenance,
 ) {
-    for rel in state.relations.values_mut() {
-        rel.triggers.retain(|_, trigger| &trigger.function != key);
-    }
+    function_dependents::drop(state, key, at);
     let mut dropped = Vec::new();
     for (relation, view) in state
         .relations

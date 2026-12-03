@@ -31,6 +31,7 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 };
                 continue;
             }
+            Kind::Auxiliary(event) => (event.relation(), event.affected_categories()),
             Kind::AddColumn { table, .. }
             | Kind::SetColumnNotNull { table, .. }
             | Kind::AddColumnIdentity { table, .. } => (

@@ -20,7 +20,7 @@ pub(super) fn affected_categories(
 ) -> Vec<crate::schema_state::SchemaCoverageCategory> {
     use crate::schema_state::{SchemaCoverageCategory as Cat, SqlSchemaEventKind as Kind};
     match kind {
-        Kind::Auxiliary(event) => super::auxiliary::affected_categories(event),
+        Kind::Auxiliary(event) => event.affected_categories(),
         Kind::AlterTable { mutation, .. } => mutation.affected_categories(),
         Kind::RenameIndex(_) => vec![Cat::Constraints, Cat::Indexes],
         Kind::CreateIndex(_) | Kind::AttachIndex(_) | Kind::OpaqueIndex { .. } => {

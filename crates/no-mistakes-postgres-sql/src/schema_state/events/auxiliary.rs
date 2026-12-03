@@ -1,5 +1,5 @@
 use super::SqlQualifiedName;
-use crate::schema_state::{SchemaPolicyCommand, SchemaTriggerMode};
+use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaPolicyCommand, SchemaTriggerMode};
 use sqlparser::ast::{AlterTypeAddValue, CommentObject};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -111,4 +111,38 @@ pub enum SqlSchemaAuxiliaryEvent {
         argument_types: Option<Vec<String>>,
         comment: Option<String>,
     },
+}
+
+impl SqlSchemaAuxiliaryEvent {
+    pub(crate) fn affected_categories(&self) -> Vec<Cat> {
+        match self {
+            Self::Relation { change, .. } => match change.as_ref() {
+                SqlSchemaRelationObject::CreateTrigger(_)
+                | SqlSchemaRelationObject::DropTrigger(_)
+                | SqlSchemaRelationObject::TriggerMode { .. }
+                | SqlSchemaRelationObject::CommentTrigger(..) => vec![Cat::Triggers],
+                SqlSchemaRelationObject::CreatePolicy(_)
+                | SqlSchemaRelationObject::AlterPolicy(..)
+                | SqlSchemaRelationObject::DropPolicy(_)
+                | SqlSchemaRelationObject::RowSecurity { .. }
+                | SqlSchemaRelationObject::CommentPolicy(..) => vec![Cat::Rls],
+            },
+            Self::CreateView(_) | Self::DropView { .. } => vec![Cat::Columns, Cat::Indexes],
+            Self::CreateEnum { .. } | Self::AddEnumValue { .. } => Vec::new(),
+            Self::CreateFunction(_) => vec![Cat::Triggers],
+            Self::DropFunction { .. } | Self::DropType { .. } => Cat::ALL.to_vec(),
+            Self::Comment {
+                object_type: CommentObject::Index,
+                ..
+            } => vec![Cat::Indexes],
+            Self::Comment { .. } => vec![Cat::Columns],
+        }
+    }
+
+    pub(crate) fn relation(&self) -> Option<&SqlQualifiedName> {
+        match self {
+            Self::Relation { table, .. } => Some(table),
+            _ => None,
+        }
+    }
 }

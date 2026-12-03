@@ -121,6 +121,10 @@ test("a saved SQL fixture selects N-API without selecting upstream TypeScript su
 test("fixture-backed tests select crates whose tests load each fixture tree", () => {
   const sqlFixture = "fixtures/postgres/erased-visit/walk.sql";
   assert.equal(select([sqlFixture]).jobs["rust-postgres"], true);
+  for (const kind of ["direct", "parameterized"]) {
+    const snapshot = `crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_${kind}.snap`;
+    check(snapshot, withNapi("rust-postgres"));
+  }
   check("fixtures/coverage/standard_records.lcov", withNapi("rust-complexity", "rust-coverage"));
   check(
     "fixtures/invocation/deadline-json/unicode.json",
@@ -363,6 +367,40 @@ test("the PostgreSQL job runs all four default-feature crate suites", () => {
   const testStep = workflow.jobs["postgres-tests"].steps.at(-1);
   assert.equal(
     testStep.run,
-    "cargo test --locked -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules",
+    "cargo test --locked --no-fail-fast -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules",
   );
+});
+
+test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
+  const runnerTemp = mkdtempSync(path.join(tmpdir(), "rust-measurement-scope-"));
+  t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));
+  const { run } = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
+  const sqlFixture = "fixtures/postgres/erased-visit/walk.sql";
+  const scoped = runScopeCli([], `M\0${sqlFixture}\0`).stdout;
+  const full = runScopeCli(["--all"]).stdout;
+  assert.notEqual(scoped, full);
+  const stub = 'git() { if [[ "$1" == diff ]]; then printf "M\\0%s\\0" "$SCOPE_FIXTURE"; fi; }';
+  for (const [ref, expected] of [
+    ["main", scoped],
+    ["ci/cold-build", full],
+    ["ci/warm-build-repeat", full],
+  ]) {
+    const output = path.join(runnerTemp, ref.replaceAll("/", "-"));
+    const result = spawnSync("bash", ["-c", `${stub}\n${run}`], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        BASE_SHA: "a".repeat(40),
+        HEAD_SHA: "b".repeat(40),
+        GITHUB_EVENT_NAME: "push",
+        GITHUB_REF_NAME: ref,
+        GITHUB_OUTPUT: output,
+        RUNNER_TEMP: runnerTemp,
+        SCOPE_FIXTURE: sqlFixture,
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(output, "utf8"), expected, ref);
+  }
 });

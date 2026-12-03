@@ -269,7 +269,9 @@ job runs the SQL, engine, and rules suites alongside TS analysis to share
 compilation of their common dependencies. Workspace-level inputs, shared
 fixtures, unmapped paths, and manifest read failures fail open to running every
 crate job, while `tests-gate` only accepts a skipped per-crate job when its
-selection output is explicitly `false`.
+selection output is explicitly `false`. Pushes to `ci/cold-build` and
+`ci/warm-build-*` select every Rust job so both measurements run the same
+test scope, including repeat pushes with a previous successful diff base.
 
 ## Cache capacity and cold-build validation
 
@@ -720,11 +722,11 @@ which is what local `cargo test` and clippy do. `crates/no-mistakes-invocation/b
 always sets `nm_shard_all`, and `crates/no-mistakes-postgres-sql/build.rs` watches
 `NM_POSTGRES_SQL_TEST_SHARD` (used only by the `postgres-source` slice) rather
 than `NM_TEST_SHARD`, so Cargo keeps both sibling library artifacts fresh when
-`NM_TEST_SHARD` cycles across `0`, `1`, and `2`. The standalone producer for pushes and manual dispatches sets
-`NM_TEST_SHARD` to `0`, `1`, and `2` on parallel runners using `cargo nextest archive` (shard 0 archives `--workspace --lib` so the smaller
-`no-mistakes-invocation` and `no-mistakes-postgres-sql` crates run all of their
-unit tests once, while shards 1 and 2 archive `-p no-mistakes --lib`) and writes
-`standalone-0.tar.zst`, `standalone-1.tar.zst`, and `standalone-2.tar.zst`.
+`NM_TEST_SHARD` cycles across `0`, `1`, and `2`. For pushes and manual
+dispatches, each parallel runner archives its `no-mistakes` library slice
+using `cargo nextest archive --locked -p no-mistakes --lib`. The producer
+writes `standalone-0.tar.zst`, `standalone-1.tar.zst`, and
+`standalone-2.tar.zst`.
 Each consumer runs one of those archives and does not hash-partition it. Cargo
 uses a distinct workspace compiler wrapper path for each shard. Each runner
 restores its own workspace snapshot and input timestamps when available, builds

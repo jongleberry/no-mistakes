@@ -26,7 +26,9 @@ pub(super) fn extract(statement: &Statement) -> Option<SqlSchemaEventKind> {
                 });
             }
             let Some(schemas) = values.iter().map(extract_schema_expr).collect() else {
-                return Some(SqlSchemaEventKind::UnknownSearchPath);
+                return Some(SqlSchemaEventKind::UnknownSearchPath {
+                    local: Some(*scope == Some(ContextModifier::Local)),
+                });
             };
             Some(SqlSchemaEventKind::SearchPath {
                 schemas,
@@ -93,16 +95,19 @@ fn extract_set_config_search_path(query: &sqlparser::ast::Query) -> Option<SqlSc
     {
         return None;
     }
+    let local = (!multiple)
+        .then(|| args.get(2).and_then(bool_arg))
+        .flatten();
     if !unconditional || multiple || args.first().and_then(string_arg).is_none() {
-        return Some(SqlSchemaEventKind::UnknownSearchPath);
+        return Some(SqlSchemaEventKind::UnknownSearchPath { local });
     }
     let (Some(value), Some(local)) = (
         args.get(1)
             .and_then(string_arg)
             .and_then(|value| parse_search_path_list(&value)),
-        args.get(2).and_then(bool_arg),
+        local,
     ) else {
-        return Some(SqlSchemaEventKind::UnknownSearchPath);
+        return Some(SqlSchemaEventKind::UnknownSearchPath { local });
     };
     Some(SqlSchemaEventKind::SearchPath {
         schemas: value,

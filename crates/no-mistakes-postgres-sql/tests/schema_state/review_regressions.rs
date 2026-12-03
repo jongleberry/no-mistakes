@@ -229,3 +229,12 @@ fn schema_uncertainty_follows_affected_categories_and_path_scope() {
     assert!(proven(&state, "only_index_uncertain", Cat::Constraints));
     assert!(proven(&state, "only_index_uncertain", Cat::Columns));
 }
+
+#[test]
+fn cascading_drop_of_potentially_untracked_sequence_invalidates_defaults() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["opaque_sequence_drop.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    use SchemaCoverageCategory as Cat;
+    assert!(!proven(&state, "uses_untracked_sequence", Cat::Columns));
+    assert!(proven(&state, "uses_untracked_sequence", Cat::Constraints));
+}

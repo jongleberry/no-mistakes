@@ -21,7 +21,7 @@ CREATE TABLE case_tbl (id integer PRIMARY KEY);
 RESET search_path;
 
 -- 5. CREATE TABLE LIKE marks Columns, Constraints, and Indexes unknown.
-CREATE TABLE like_dst (LIKE defer_tbl);
+CREATE TABLE like_dst (LIKE defer_tbl INCLUDING ALL);
 
 -- 6. CREATE TABLE IF NOT EXISTS skips when a sequence occupies the name.
 CREATE SEQUENCE seq_collision;

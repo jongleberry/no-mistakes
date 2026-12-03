@@ -14,6 +14,7 @@ mod metadata;
 mod sequence;
 pub(crate) use sequence::sequence_owner;
 pub(super) use sequence::sequence_sources;
+mod table_like;
 mod table_star;
 pub(crate) use table_star::rewrite as normalize_inherited_alter_table;
 mod trigger;
@@ -50,6 +51,10 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
                     || word(second, "TRIGGER")
                     || word(second, "OR")
                     || word(second, "CONSTRAINT")
+                    || (["TABLE", "TEMP", "TEMPORARY", "UNLOGGED"]
+                        .iter()
+                        .any(|kind| word(second, kind))
+                        && head.any(|token| word(token, "INCLUDING") || word(token, "EXCLUDING")))
             }
             _ => false,
         };
@@ -79,6 +84,7 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
         let replacement = analyze::rewrite(&code)
             .or_else(|| trigger::rewrite(&code))
             .or_else(|| table_star::rewrite(&code))
+            .or_else(|| table_like::rewrite(&code))
             .or_else(|| sequence::rewrite(&code))
             .or_else(|| rewrite(&code))
             .or_else(|| comment::rewrite(&code))

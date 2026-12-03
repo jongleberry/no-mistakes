@@ -162,3 +162,30 @@ pub(super) fn loop_control(mut tail: &[&Token]) -> bool {
     }
     tail.is_empty() || word(tail[0], "WHEN") && assignment::expression(&tail[1..])
 }
+
+pub(super) fn keyword_statement(first: &Token, code: &[&Token]) -> Option<bool> {
+    let raise = word(first, "RAISE");
+    let assert = word(first, "ASSERT");
+    let is_loop_control = word(first, "EXIT") || word(first, "CONTINUE");
+    if (raise || assert || is_loop_control)
+        && matches!(
+            code.get(1),
+            Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
+        )
+        && assignment::matches(code)
+    {
+        return Some(true);
+    }
+    if raise {
+        return Some(super::raise::matches(&code[1..]));
+    }
+    if assert {
+        return Some(assignment::comma_parts(&code[1..]).is_some_and(|parts| {
+            matches!(parts.len(), 1 | 2) && parts.into_iter().all(assignment::expression)
+        }));
+    }
+    if is_loop_control {
+        return Some(loop_control(&code[1..]));
+    }
+    word(first, "RETURN").then_some(true)
+}

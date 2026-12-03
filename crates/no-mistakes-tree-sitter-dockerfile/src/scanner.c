@@ -197,6 +197,9 @@ static bool scan_marker(scanner_state *state, TSLexer *lexer) {
     // We copy the delimiter string to the heap here since we can't store our
     // stack-allocated string in our state (which is stored on the heap).
     char *del_copy = malloc(del_idx + 1);
+    if (!del_copy) {
+        return false;
+    }
     memcpy(del_copy, delimiter, del_idx + 1);
 
     if (state->heredoc_count == 0) {
@@ -223,7 +226,9 @@ static bool scan_content(scanner_state *state, TSLexer *lexer,
     state->in_heredoc = true;
 
     if (state->stripping_heredoc) {
-        skip_whitespace(lexer);
+        while (lexer->lookahead == '\t') {
+            lexer->advance(lexer, true);
+        }
     }
 
     if (valid_symbols[HEREDOC_END]) {

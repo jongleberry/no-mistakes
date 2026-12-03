@@ -7,6 +7,16 @@ use crate::idents::{ident_key, object_name_ident};
 use crate::statements::table_function::scalar_factor_columns;
 use sqlparser::ast::{TableAlias, TableFactor};
 
+pub(super) fn has_function_arguments(factor: &TableFactor) -> bool {
+    matches!(
+        factor,
+        TableFactor::Table { args: Some(_), .. }
+            | TableFactor::Function { .. }
+            | TableFactor::TableFunction { .. }
+            | TableFactor::UNNEST { .. }
+    )
+}
+
 impl Scan {
     pub(super) fn add_factor(&mut self, factor: &TableFactor) {
         let cte = match factor {

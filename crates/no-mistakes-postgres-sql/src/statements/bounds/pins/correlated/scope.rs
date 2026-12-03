@@ -1,3 +1,6 @@
+mod reads;
+pub(super) use reads::ScopedReads;
+
 use crate::fx::FxHashMap;
 use crate::statements::{SqlBareRead, SqlQualifiedScope};
 use std::cell::RefCell;

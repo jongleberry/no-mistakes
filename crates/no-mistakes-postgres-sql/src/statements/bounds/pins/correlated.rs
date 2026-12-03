@@ -5,7 +5,7 @@ mod on;
 use crate::erased_visit::VisitErased;
 use joins::JoinScope;
 mod scope;
-use scope::Scope;
+use scope::{Scope, ScopedReads};
 mod sources;
 mod visitor;
 use super::super::super::value::{is_placeholder_ident_at, PlaceholderPositions};
@@ -103,7 +103,7 @@ struct Frame {
     join_qualifiers: Vec<Qualified>,
     join_reads: Vec<SqlBareRead>,
     qualifiers: Vec<Qualified>,
-    on_conditions: FxHashMap<usize, Option<on::OnReads>>,
+    on_conditions: FxHashMap<usize, Option<ScopedReads>>,
     /// How often each bare name occurs, and how often as a whole `ORDER BY` or `GROUP BY` item,
     /// where it can name an output column instead of a relation's column.
     bare: BTreeMap<String, usize>,
@@ -117,6 +117,7 @@ struct Scan {
     stack: Vec<Frame>,
     /// An aliased join exposes its child namespace internally, then projects its own alias.
     join_scopes: Vec<JoinScope>,
+    function_arguments: Vec<ScopedReads>,
     /// AST identity is used only during this visitor run; no sources are reparsed.
     derived_scopes: BTreeMap<usize, Scope>,
     ctes: BTreeMap<String, Option<BTreeSet<String>>>,

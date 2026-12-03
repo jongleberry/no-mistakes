@@ -95,7 +95,12 @@ impl Visitor for Scan {
             }
             return ControlFlow::Continue(());
         }
-        self.add_factor(factor);
+        if sources::has_function_arguments(factor) {
+            self.function_arguments
+                .push(ScopedReads::begin(self.stack.last_mut().unwrap()));
+        } else {
+            self.add_factor(factor);
+        }
         ControlFlow::Continue(())
     }
 
@@ -105,6 +110,12 @@ impl Visitor for Scan {
                 scope.finish(frame);
                 self.add_factor(factor);
             }
+        } else if sources::has_function_arguments(factor) {
+            self.function_arguments
+                .pop()
+                .unwrap()
+                .finish(self.stack.last_mut().unwrap());
+            self.add_factor(factor);
         }
         ControlFlow::Continue(())
     }

@@ -182,3 +182,19 @@ fn named_path_arguments_keep_outer_id_correlated_across_a_default() {
     ));
     assert_eq!(shape(sql), ["delete: accounts"]);
 }
+
+#[test]
+fn table_function_arguments_resolve_before_the_function_output_is_visible() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/catalog/function-argument-scope.sql"
+    ));
+    let shapes = shape(sql);
+    assert_eq!(shapes.len(), 6);
+    assert_eq!(shapes[..3], ["delete: accounts"; 3], "{shapes:?}");
+    assert!(
+        shapes[3..5].iter().all(|shape| shape.contains("[id=")),
+        "{shapes:?}"
+    );
+    assert_eq!(shapes[5], "delete: accounts", "{shapes:?}");
+}

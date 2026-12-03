@@ -65,20 +65,21 @@ pub(super) fn scan_workflow(
         );
         return out;
     };
+    if root_map.contains_key("<<") {
+        out.unresolved_workflow = true;
+        out.diagnostics.unanalyzable(
+            policy,
+            finding(rel, 1, "unanalyzable", "workflow root uses a YAML merge key.".into()),
+        );
+    }
     let Some(jobs) = root_map.get("jobs").and_then(Value::as_mapping) else {
         return out;
     };
     if jobs.contains_key("<<") {
         out.unresolved_workflow = true;
-        out.diagnostics.unanalyzable(
-            policy,
-            finding(
-                rel,
-                locations.jobs_line,
-                "unanalyzable",
-                "`jobs` uses a YAML merge key that may supply additional jobs.".into(),
-            ),
-        );
+        let msg = "`jobs` uses a YAML merge key that may supply additional jobs.".into();
+        out.diagnostics
+            .unanalyzable(policy, finding(rel, locations.jobs_line, "unanalyzable", msg));
     }
     for (key, value) in jobs {
         let Some(job_id) = key.as_str() else {
@@ -151,14 +152,11 @@ fn check_job(
     let labels = match resolve_runs_on(job, runs_on) {
         RunsOn::Labels(labels) => labels,
         RunsOn::Array => {
-            out.diagnostics.findings.push(finding(
-                rel,
-                runs_on_line,
-                job_id,
-                format!(
-                    "job `{job_id}` uses a `runs-on` array; use a single runner label string so runner policy can verify it."
-                ),
-            ));
+            out.unresolved_jobs.insert(wj);
+            let msg = format!(
+                "job `{job_id}` uses a `runs-on` array; use a single runner label string so runner policy can verify it."
+            );
+            out.diagnostics.findings.push(finding(rel, runs_on_line, job_id, msg));
             return;
         }
         RunsOn::Unanalyzable(reason) => {

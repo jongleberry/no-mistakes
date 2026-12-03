@@ -1,5 +1,5 @@
 // PostgreSQL 18 pg_catalog base/range types with non-array cardinality.
-pub const BUILTIN_SCALARS: &[&str] = &[
+pub(super) const BUILTIN_SCALARS: &[&str] = &[
     "aclitem",
     "bit",
     "bool",

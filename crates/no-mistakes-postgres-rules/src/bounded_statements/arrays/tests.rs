@@ -27,3 +27,9 @@ fn region_non_postgres_array_syntax_is_not_an_indexed_scalar() {
         assert!(!super::indexed_type(raw, &catalog), "{raw}");
     }
 }
+
+#[test]
+fn builtin_scalar_inventory_matches_the_saved_postgres_types() {
+    let expected = include_str!("../../../../../test-cases/rules/postgres-bounded-statements/fixture/catalog/finite-builtin-scalar-types.txt");
+    assert!(super::BUILTIN_SCALARS.iter().copied().eq(expected.lines()));
+}

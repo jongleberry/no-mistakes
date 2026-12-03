@@ -184,7 +184,7 @@ pub(super) fn complete_visible<'a>(
 }
 
 mod builtins;
-pub use builtins::BUILTIN_SCALARS;
+use builtins::BUILTIN_SCALARS;
 
 fn builtin_scalar(name: &str) -> bool {
     let parts = decoded_parts(name);

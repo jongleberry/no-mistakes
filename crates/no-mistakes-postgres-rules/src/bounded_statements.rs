@@ -5,10 +5,6 @@ pub mod complete_sets;
 pub mod evaluate;
 pub mod view_bounds;
 
-#[cfg(feature = "test-instrumentation")]
-#[doc(hidden)]
-pub use arrays::BUILTIN_SCALARS;
-
 use no_mistakes_postgres_engine::{CatalogView, PostgresParseError, SchemaCatalog, SqlSelectFact};
 
 pub fn bounded_view_selects(

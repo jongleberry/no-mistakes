@@ -119,7 +119,6 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [dev-dependencies]
-no-mistakes-postgres-rules = { workspace = true, features = ["test-instrumentation"] }
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 insta = "1.49.0"
 

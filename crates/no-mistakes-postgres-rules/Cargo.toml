@@ -11,9 +11,6 @@ documentation = "https://github.com/jongleberry/no-mistakes"
 [lints]
 workspace = true
 
-[features]
-test-instrumentation = []
-
 [dependencies]
 anyhow = "1"
 no-mistakes-postgres-engine.workspace = true

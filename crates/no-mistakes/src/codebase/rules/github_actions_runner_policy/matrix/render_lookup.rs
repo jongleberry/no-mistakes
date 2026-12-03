@@ -86,16 +86,15 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn has_array_value(
     rows: &[Row<'_>],
     segments: &[Segment<'_>],
 ) -> Result<bool, LookupError> {
+    let [Segment::MatrixPath(path)] = segments else {
+        return Ok(false);
+    };
     let mut budget = LookupBudget::with_limit(MAX_LOOKUP_WORK);
     for row in rows {
-        for segment in segments {
-            if let Segment::MatrixPath(path) = segment {
-                match lookup_path(row, path, &mut budget) {
-                    Ok(Some(Value::Sequence(_))) => return Ok(true),
-                    Err(LookupError::BudgetExceeded) => return Err(LookupError::BudgetExceeded),
-                    Ok(_) | Err(LookupError::Unresolved) => {}
-                }
-            }
+        match lookup_path(row, path, &mut budget) {
+            Ok(Some(Value::Sequence(_))) => return Ok(true),
+            Err(LookupError::BudgetExceeded) => return Err(LookupError::BudgetExceeded),
+            Ok(_) | Err(LookupError::Unresolved) => {}
         }
     }
     Ok(false)

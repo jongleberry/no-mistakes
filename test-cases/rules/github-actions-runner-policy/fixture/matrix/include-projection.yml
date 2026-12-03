@@ -3,3 +3,14 @@ missing-property: {target: {unrelated: fleet-large}}
 dynamic-label: {target: {runner: '${{ inputs.runner }}'}}
 dynamic-parent: {target: '${{ inputs.runner }}'}
 non-scalar-label: {target: {runner: {label: fleet-large}}}
+metadata-later:
+  - {target: {runner: fleet-large}}
+  - {note: metadata}
+unknown-later:
+  - {target: {runner: fleet-large}}
+  - {'${{ inputs.unknown }}': value}
+no-target:
+  - {note: metadata}
+merged-later:
+  - {target: {runner: fleet-large}}
+  - {<<: {note: metadata}}

@@ -229,6 +229,7 @@ fn exclusion_of_every_static_combination_yields_no_labels() {
 fn final_include_with_complete_projection_is_definite_in_either_outcome() {
     for (case, label) in [
         ("possible-original-final-include", "fleet-large"),
+        ("possible-original-later-unrelated-include", "fleet-large"),
         ("possible-original-earlier-include", "fleet-final"),
     ] {
         assert!(matches!(
@@ -261,6 +262,11 @@ fn a_comparison_limit_does_not_hide_a_definite_array_runner() {
     assert!(matches!(
         resolve_runs_on(job.as_mapping().unwrap(), &job["runs-on"]),
         RunsOn::Array
+    ));
+    let mixed_template = Value::from("fleet-${{ matrix.runner }}");
+    assert!(matches!(
+        resolve_runs_on(job.as_mapping().unwrap(), &mixed_template),
+        RunsOn::Unanalyzable(reason) if reason.contains("comparison work limit")
     ));
     job["strategy"]["matrix"]["runner"][0] = Value::from("fleet-small");
     assert!(matches!(

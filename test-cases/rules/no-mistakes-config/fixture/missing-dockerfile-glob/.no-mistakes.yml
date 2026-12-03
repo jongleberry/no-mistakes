@@ -1,0 +1,8 @@
+rules:
+  - rule: no-mistakes-config
+    scope: repository
+  - rule: container-image-policy
+    scope: repository
+    options:
+      allowedRegistries: [ghcr.io]
+      dockerfileGlobs: ["missing/**/Dockerfile"]

@@ -37,5 +37,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "unmatched_dockerfile_glob": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 8,
+          "message": "rules[1] (container-image-policy).options.dockerfileGlobs[0]: missing path `missing/**/Dockerfile`",
+          "rule": "no-mistakes-config",
+          "sourceLine": "dockerfileGlobs: [\"missing/**/Dockerfile\"]"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

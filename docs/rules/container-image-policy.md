@@ -65,6 +65,8 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   whitespace after the comment prefix, as supported by BuildKit 0.27 and later.
   The rule checks the initial directives directly because the vendored grammar
   represents them as comments.
+- When enabled, `no-mistakes-config` reports explicit `dockerfileGlobs` entries
+  that match no tracked files. The default selectors are optional.
 - `options.unanalyzable` controls diagnostics for unreadable files, malformed
   syntax, traversal or diagnostic budget exhaustion, unsupported YAML image types, unlisted
   workflow expressions, and unresolved Dockerfile arguments. It also applies
@@ -74,7 +76,10 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   spelling. Build arguments and frontend overrides supplied outside the file
   are outside this static check. Aliased YAML images and repeated Dockerfile
   references have separate diagnostic budgets for failures, advisories, and
-  suppressed rows. The audit retains a finding for each directive that matched.
+  suppressed rows. Dockerfile failure overflow stays in the failure channel
+  because the check has already confirmed a policy violation. After the
+  suppression audit reaches its detail budget, it records a compact match for
+  each additional directive that suppressed a finding.
 
 ## Counterexample
 

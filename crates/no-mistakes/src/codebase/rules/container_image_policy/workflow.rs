@@ -83,14 +83,16 @@ pub(super) fn scan_document(
                 retained_advisory_bytes = 0;
                 dropped_advisories.clear();
             }
-            if item.aliased && (clean_ids.contains(&item.resolved_id) || dropped_advisories.contains(&item.resolved_id)) {
-                return ImageVisit::Continue;
-            }
             let context = format!("`{}`", item.key);
             if item.aliased {
                 let directive = suppression_index.and_then(|index| {
                     index.matching(RULE_ID, item.line.try_into().ok(), true)
                 });
+                if clean_ids.contains(&item.resolved_id)
+                    || (directive.is_none() && dropped_advisories.contains(&item.resolved_id))
+                {
+                    return ImageVisit::Continue;
+                }
                 if directive.is_some_and(|directive| suppressed_budget.exhausted_for(directive, MAX_ALIAS_FINDING_BYTES)) {
                     return ImageVisit::Continue;
                 }

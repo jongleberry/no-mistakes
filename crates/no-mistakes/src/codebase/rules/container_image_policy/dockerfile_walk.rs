@@ -20,7 +20,7 @@ pub(super) struct DockerfileState {
     in_stage: bool,
     global_args: ArgScope,
     scope_bytes: usize,
-    budget_exceeded: bool,
+    arg_budget_exceeded: bool,
     defined_stages: FxHashSet<String>,
     all_stages: FxHashSet<String>,
 }
@@ -40,11 +40,10 @@ impl DockerfileState {
     pub(super) fn visit_instruction(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
         let mut stack = vec![(node, false)];
         while let Some((curr, in_onbuild)) = stack.pop() {
-            if self.budget_exceeded {
-                return;
-            }
             match curr.kind() {
-                "arg_instruction" if !in_onbuild && !self.in_stage => self.handle_arg(curr, ctx),
+                "arg_instruction" if !in_onbuild && !self.in_stage && !self.arg_budget_exceeded => {
+                    self.handle_arg(curr, ctx);
+                }
                 "from_instruction" if !in_onbuild => self.handle_from(curr, ctx),
                 "copy_instruction" => self.handle_copy(curr, ctx, in_onbuild),
                 "onbuild_instruction" => {
@@ -59,11 +58,11 @@ impl DockerfileState {
         }
     }
 
-    fn report_budget(&mut self, line: usize, ctx: &mut ScanCtx<'_>) {
-        self.budget_exceeded = true;
-        let msg = "Dockerfile `ARG` expansion exceeded its size budget; simplify nested build arguments so this check can verify the file.";
-        ctx.diagnostics
-            .unanalyzable(ctx.policy, finding(ctx.rel, line, "unanalyzable", msg.to_owned()));
+    fn exhaust_arg_budget(&mut self, line: usize, ctx: &mut ScanCtx<'_>) {
+        self.arg_budget_exceeded = true;
+        self.global_args.clear();
+        self.scope_bytes = 0;
+        report_budget(line, "Dockerfile `ARG` expansion", ctx);
     }
 
     fn handle_arg(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
@@ -77,7 +76,7 @@ impl DockerfileState {
                 match expand_ast_node(default_node, ctx.source, &self.global_args, None) {
                     Ok(val) => ArgValue::Known(val),
                     Err(ExpandError::BudgetExceeded) => {
-                        self.report_budget(line, ctx);
+                        self.exhaust_arg_budget(line, ctx);
                         return;
                     }
                     Err(ExpandError::Unresolved(var)) => ArgValue::Unresolved(var),
@@ -90,7 +89,7 @@ impl DockerfileState {
         let replaced = scope.get(&name).map_or(0, ArgValue::byte_len);
         let next_bytes = self.scope_bytes.saturating_sub(replaced).saturating_add(added);
         if next_bytes > MAX_SCOPE_BYTES {
-            self.report_budget(line, ctx);
+            self.exhaust_arg_budget(line, ctx);
             return;
         }
         self.scope_bytes = next_bytes;
@@ -101,29 +100,7 @@ impl DockerfileState {
         let mut cursor = node.walk();
         if let Some(image_spec) = node.named_children(&mut cursor).find(|c| c.kind() == "image_spec")
         {
-            let line = node.start_position().row + 1;
-            match expand_ast_node(image_spec, ctx.source, &self.global_args, None) {
-                Ok(image) => {
-                    let trimmed = image.trim();
-                    let lower = trimmed.to_ascii_lowercase();
-                    if lower != "scratch" && !self.defined_stages.contains(&lower) {
-                        evaluate_image(ctx.rel, line, "`FROM`", trimmed, ctx.opts, ctx.policy, ctx.diagnostics);
-                    }
-                }
-                Err(ExpandError::BudgetExceeded) => {
-                    self.report_budget(line, ctx);
-                    return;
-                }
-                Err(ExpandError::Unresolved(var)) => ctx.diagnostics.unanalyzable(
-                    ctx.policy,
-                    finding(
-                        ctx.rel,
-                        line,
-                        "unanalyzable",
-                        format!("`FROM` image references unresolved build argument `${var}`; provide a static default or avoid dynamic base images."),
-                    ),
-                ),
-            }
+            self.check_from_image(node.start_position().row + 1, image_spec, ctx);
         }
         if let Some(alias_node) = node.child_by_field_name("as") {
             let alias = ctx.source[alias_node.byte_range()].trim().to_ascii_lowercase();
@@ -132,6 +109,30 @@ impl DockerfileState {
             }
         }
         self.in_stage = true;
+    }
+
+    fn check_from_image(&mut self, line: usize, image_spec: Node<'_>, ctx: &mut ScanCtx<'_>) {
+        let dynamic = ctx.source[image_spec.byte_range()].contains('$');
+        if dynamic && self.arg_budget_exceeded {
+            ctx.diagnostics.unanalyzable(ctx.policy, finding(ctx.rel, line, "unanalyzable",
+                "`FROM` cannot resolve build arguments after Dockerfile `ARG` expansion exceeded its size budget.".to_owned()));
+            return;
+        }
+        match expand_ast_node(image_spec, ctx.source, &self.global_args, None) {
+            Ok(image) => {
+                let trimmed = image.trim();
+                let lower = trimmed.to_ascii_lowercase();
+                if lower != "scratch" && !self.defined_stages.contains(&lower) {
+                    evaluate_image(ctx.rel, line, "`FROM`", trimmed, ctx.opts, ctx.policy, ctx.diagnostics);
+                }
+            }
+            Err(ExpandError::BudgetExceeded) if dynamic => self.exhaust_arg_budget(line, ctx),
+            Err(ExpandError::BudgetExceeded) => report_budget(line, "`FROM` image expansion", ctx),
+            Err(ExpandError::Unresolved(var)) => ctx.diagnostics.unanalyzable(ctx.policy, finding(
+                ctx.rel, line, "unanalyzable",
+                format!("`FROM` image references unresolved build argument `${var}`; provide a static default or avoid dynamic base images."),
+            )),
+        }
     }
 
     fn handle_copy(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>, in_onbuild: bool) {
@@ -151,8 +152,8 @@ impl DockerfileState {
                 continue;
             }
             let Ok(resolved) = expand_param_value(&raw, &ArgScope::default(), None) else {
-                self.report_budget(line, ctx);
-                return;
+                report_budget(line, "`COPY --from` image decoding", ctx);
+                continue;
             };
             let trimmed = resolved.trim();
             let lower = trimmed.to_ascii_lowercase();
@@ -167,6 +168,11 @@ impl DockerfileState {
             }
         }
     }
+}
+
+fn report_budget(line: usize, operation: &str, ctx: &mut ScanCtx<'_>) {
+    let message = format!("{operation} exceeded its size budget; simplify the image reference or build arguments.");
+    ctx.diagnostics.unanalyzable(ctx.policy, finding(ctx.rel, line, "unanalyzable", message));
 }
 
 fn is_stage_name(lower: &str) -> bool {

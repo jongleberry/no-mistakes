@@ -29,6 +29,7 @@ fn truncating_alias_advisories_still_checks_later_literal_images() {
 
 #[test]
 fn distinct_alias_advisories_report_the_budget_warning_once() {
+    use crate::codebase::ts_source::DisableCommentIndex;
     use std::fmt::Write;
 
     let text = "a".repeat(MAX_ALIAS_FINDING_BYTES / 2);
@@ -40,9 +41,11 @@ fn distinct_alias_advisories_report_the_budget_warning_once() {
     for index in 0..4 {
         writeln!(source, "  job-{index}:\n    container: *image{index}").unwrap();
     }
+    source.push_str("  suppressed-later:\n    container: *image1 # no-mistakes-disable-line container-image-policy: fixture\n");
     let (doc, incomplete) = Document::parse_with_comments(&source);
     assert_eq!(incomplete, None);
 
+    let suppression = DisableCommentIndex::new(source.as_str());
     let mut diagnostics = AnalysisDiagnostics::default();
     scan_document(
         &doc,
@@ -51,7 +54,7 @@ fn distinct_alias_advisories_report_the_budget_warning_once() {
         &compiled(&["ghcr.io/acme/"], false),
         Unanalyzable::Advise,
         &mut diagnostics,
-        None,
+        Some(&suppression),
     );
 
     let budget_warnings = diagnostics
@@ -60,6 +63,9 @@ fn distinct_alias_advisories_report_the_budget_warning_once() {
         .filter(|finding| finding.message.contains("YAML image advisories exceeded their byte budget"))
         .count();
     assert_eq!(budget_warnings, 1, "{:?}", diagnostics.advisories);
+    assert!(diagnostics.advisories.iter().any(|finding| {
+        finding.line == source.lines().count() && finding.message.contains("matrix.image1")
+    }), "{:?}", diagnostics.advisories);
 }
 
 #[test]

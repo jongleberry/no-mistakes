@@ -97,6 +97,9 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
             object_paths_at(value, "allow", "path", field, Kind::File, refs);
             object_paths_at(value, "auxiliaryConfigs", "path", field, Kind::File, refs);
         }
+        "container-image-policy" => {
+            paths_at(value, "dockerfileGlobs", field, Kind::Glob, refs);
+        }
         _ => {}
     }
 }

@@ -8,7 +8,7 @@ static TRANSACTION_END: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(r"(?i)\b(?:commit|rollback|end|abort|prepare)\b").expect("valid pattern")
 });
 
-pub(in crate::embedded::walk) fn may_end_transaction(sql: &str) -> bool {
+pub(super) fn may_end_transaction(sql: &str) -> bool {
     // PREPARE TRANSACTION is covered by the parse-failure fallback on sqlparser 0.64.
     TRANSACTION_END.is_match(sql)
         && no_mistakes_postgres_sql::parse_postgres_sql(sql).map_or(true, |statements| {
@@ -22,6 +22,20 @@ pub(in crate::embedded::walk) fn may_end_transaction(sql: &str) -> bool {
                         }
                 )
             })
+        })
+}
+
+pub(in crate::embedded::walk) fn ends_standalone_transaction(sql: &str) -> bool {
+    TRANSACTION_END.is_match(sql)
+        && no_mistakes_postgres_sql::parse_postgres_sql(sql).is_ok_and(|statements| {
+            matches!(
+                statements.as_slice(),
+                [Statement::Commit { chain: false, .. }]
+                    | [Statement::Rollback {
+                        chain: false,
+                        savepoint: None
+                    }]
+            )
         })
 }
 

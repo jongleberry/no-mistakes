@@ -90,9 +90,6 @@ pub(in crate::embedded::walk) fn end_boundary(
         return None;
     };
     let sql_end = visitor.calls[before.0..after.0].iter().any(|fact| {
-        if visitor.executor_options.track_transaction_helpers {
-            return sql_ends_transaction(fact);
-        }
         fact.sql_text.as_deref().is_some_and(|sql| {
             matches!(
                 sql.trim()
@@ -137,10 +134,12 @@ pub(in crate::embedded::walk) fn end_boundary(
 }
 
 fn sql_ends_transaction(fact: &crate::embedded::EmbeddedSqlCall) -> bool {
-    use super::super::lock_helpers::may_end_transaction;
-    fact.sql_text.as_deref().is_some_and(may_end_transaction)
+    use super::super::lock_helpers::ends_standalone_transaction;
+    fact.sql_text
+        .as_deref()
+        .is_some_and(ends_standalone_transaction)
         || fact
             .variants
             .iter()
-            .any(|variant| may_end_transaction(&variant.sql_text))
+            .any(|variant| ends_standalone_transaction(&variant.sql_text))
 }

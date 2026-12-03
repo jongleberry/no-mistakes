@@ -15,7 +15,7 @@ mod query;
 mod specialize;
 mod summary;
 pub(super) use collect::collect;
-pub(super) use query::may_end_transaction;
+pub(super) use query::ends_standalone_transaction;
 pub use summary::{ExecutorAccess, Invocation, Parameter, Summary};
 
 #[derive(Clone)]

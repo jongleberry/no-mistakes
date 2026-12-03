@@ -139,7 +139,15 @@ function classifyIdentifier(node, context, modules, seen, depth) {
   const remaining = MAX_DEPTH - depth;
   const budget = { remaining };
   const fact = resolveModuleBinding(node, context, new Set(), budget);
-  if (fact) return { ...leaf(moduleOrigin(fact, modules)), hops: remaining - budget.remaining - 1 };
+  if (fact) {
+    const origin = moduleOrigin(fact, modules);
+    const fallback = origin.status === OTHER ? path.moduleDefault(def) : null;
+    if (fallback) {
+      const result = trace(fallback, context, modules, new Set(seen).add(variable), depth + 1);
+      if (result.origin.status === SDK) return step({ ...result, origin: unknown() });
+    }
+    return { ...leaf(origin), hops: remaining - budget.remaining - 1 };
+  }
   const init = singleInit(node, context, variable);
   if (!init) return leaf(unknown(), false, budget.hitDepth);
   return memoized(modules, variable, depth, MAX_DEPTH, () =>

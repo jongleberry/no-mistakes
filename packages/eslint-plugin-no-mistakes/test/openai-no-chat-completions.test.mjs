@@ -390,6 +390,7 @@ const cases = [
   ["short-destructure.mjs", [`2:${unknown}`]],
   ["require-call.cjs", [`1:${violation}`, `4:${unknown}`]],
   ["require-local.cjs", []],
+  ["module-default.cjs", [`3:${unknown}`, `6:${unknown}`]],
   ["require-member.cjs", [`3:${violation}`]],
   ["require-opaque.cjs", [`3:${unknown}`]],
   ["require.cjs", [`2:${violation}`]],
@@ -423,6 +424,7 @@ const cases = [
   ["string-directive.mjs", [`5:${violation}`]],
   ["super-factory.mjs", [`9:${unknown}`, `17:${unknown}`, `26:${unknown}`, `32:${unknown}`]],
   ["suppression-file.mjs", []],
+  ["write-alias-review.ts", [`11:${unknown}`, `15:${unknown}`]],
   ["suppressions.mjs", [`7:${violation}`]],
 ];
 

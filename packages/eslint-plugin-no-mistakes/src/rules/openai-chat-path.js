@@ -81,6 +81,12 @@ function pathOf(node, context, includeCalls) {
   return { root: current, segments };
 }
 
+function moduleDefault(def) {
+  const fallback = def.name?.parent;
+  if (def.node?.id?.type !== "ObjectPattern" || fallback?.type !== "AssignmentPattern") return null;
+  return fallback.left === def.name ? fallback.right : null;
+}
+
 function moduleOrigin(fact, modules) {
   if (!fact?.source) return unknown();
   if (!modules.has(fact.source)) return other();
@@ -172,6 +178,7 @@ module.exports = {
   constString,
   segmentName,
   pathOf,
+  moduleDefault,
   moduleOrigin,
   importOrigin,
   merge,

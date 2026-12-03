@@ -7,16 +7,11 @@ const {
   unwrapTransparentParent,
 } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
-const { literalString } = require("./ast-property-name");
-const { MAX_DEPTH, constString } = require("./openai-chat-path");
+const { ARRAY_METHODS } = require("./no-object-mutation-ast");
+const { MAX_DEPTH, segmentName } = require("./openai-chat-path");
 
 function unwrap(node) {
   return unwrapSequence(unwrapExpression(node));
-}
-
-function propertyName(member, context) {
-  if (!member.computed) return member.property.name;
-  return literalString(unwrap(member.property)) ?? constString(member.property, context);
 }
 
 function isAssigned(node) {
@@ -59,7 +54,7 @@ function memberChain(identifier, context) {
     current.parent?.type === "MemberExpression" &&
     unwrapTransparentParent(current.parent.object) === current
   ) {
-    const name = propertyName(current.parent, context);
+    const name = segmentName(current.parent, context);
     if (name == null) return { node: current.parent, names, complete: false };
     names.push(name);
     current = unwrapTransparentParent(current.parent);
@@ -68,9 +63,20 @@ function memberChain(identifier, context) {
 }
 
 // A write to this name, or to a property under it, means the initializer is stale.
-function writtenPath(identifier, context) {
+function writtenPath(identifier, context, array) {
   const chain = memberChain(identifier, context);
-  return isAssigned(chain.node) ? chain.names : null;
+  if (isAssigned(chain.node)) return chain.names;
+  const parent = chain.node.parent;
+  if (
+    array &&
+    chain.complete &&
+    chain.names.length === 1 &&
+    parent?.type === "CallExpression" &&
+    parent.callee === chain.node &&
+    ARRAY_METHODS.has(chain.names[0])
+  )
+    return [];
+  return null;
 }
 
 function blocksProperty(write, path) {
@@ -89,14 +95,14 @@ function aliasReference(reference, context) {
   if (
     parent?.type === "VariableDeclarator" &&
     parent.id?.type === "Identifier" &&
-    unwrap(parent.init) === chain.node
+    unwrap(parent.init) === unwrap(chain.node)
   ) {
     target = parent.id;
   } else if (
     parent?.type === "AssignmentExpression" &&
     parent.operator === "=" &&
     parent.left?.type === "Identifier" &&
-    unwrap(parent.right) === chain.node
+    unwrap(parent.right) === unwrap(chain.node)
   ) {
     target = parent.left;
   }
@@ -116,8 +122,9 @@ function propertyBlocked(
   if (budget.remaining <= 0) return true;
   budget.remaining -= 1;
   const next = new Set(seen).add(variable);
+  const array = unwrap(variable.defs[0]?.node.init)?.type === "ArrayExpression";
   return variable.references.some((reference) => {
-    const written = writtenPath(reference.identifier, context);
+    const written = writtenPath(reference.identifier, context, array);
     if (written != null && (!isAlias || written.length > 0) && blocksProperty(written, path)) {
       return true;
     }

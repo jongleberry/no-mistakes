@@ -112,7 +112,11 @@ impl BodyState {
         if word(first, "ELSE") {
             return code.len() == 1 || self.control(&code[1..]);
         }
-        if ["IF", "ELSIF", "ELSEIF", "WHEN", "CASE"]
+        if word(first, "CASE") {
+            return wrapper::case_header(code)
+                .is_some_and(|(at, _)| at + 1 == code.len() || self.control(&code[at + 1..]));
+        }
+        if ["IF", "ELSIF", "ELSEIF", "WHEN"]
             .iter()
             .any(|kind| word(first, kind))
         {
@@ -166,6 +170,9 @@ impl BodyState {
     }
 }
 
+fn label(token: &Token) -> bool {
+    matches!(token, Token::Word(word) if crate::source::plpgsql_label_word(word))
+}
 fn boundary(code: &[&Token], expected: &str) -> Option<usize> {
     crate::parse::procedural_boundary::find(code.iter().copied().enumerate().skip(1), expected)
 }

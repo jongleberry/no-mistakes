@@ -159,12 +159,11 @@ impl AllowList {
                     entry.object
                 );
             }
-            if entry.object.parse::<CatalogObjectRef>().is_err()
-                && !entry
-                    .object
-                    .strip_prefix("column:")
-                    .is_some_and(Self::valid_column_selector)
-            {
+            let valid = entry.object.strip_prefix("column:").map_or_else(
+                || entry.object.parse::<CatalogObjectRef>().is_ok(),
+                Self::valid_column_selector,
+            );
+            if !valid {
                 bail!(
                     "{rule_id} option allow: invalid object ref {}",
                     entry.object

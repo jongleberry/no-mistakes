@@ -2,9 +2,7 @@ use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding
 
 impl AllowList {
     pub fn valid_column_selector(selector: &str) -> bool {
-        selector.match_indices('.').any(|(index, _)| {
-            !selector[..index].trim().is_empty() && !selector[index + 1..].trim().is_empty()
-        })
+        table_key::column_splits(selector).next().is_some()
     }
 
     pub fn has_column_selectors(&self) -> bool {
@@ -75,7 +73,10 @@ impl AllowList {
         &'a self,
         objects: [&'a CatalogObjectRef; N],
     ) -> impl Iterator<Item = bool> + 'a {
-        let targets = objects.map(|object| canonical_key(&object.to_string()));
+        let targets = objects.map(|object| {
+            (!matches!(object, CatalogObjectRef::Column { .. }))
+                .then(|| canonical_key(&object.to_string()))
+        });
         self.entries
             .iter()
             .zip(self.keys.iter().zip(&self.ambiguous_columns))
@@ -88,7 +89,7 @@ impl AllowList {
                             CatalogObjectRef::Column { table, column } => {
                                 table_key::matches_column(&entry.object, table, column)
                             }
-                            _ => key == target,
+                            _ => target.as_ref() == Some(key),
                         })
             })
     }

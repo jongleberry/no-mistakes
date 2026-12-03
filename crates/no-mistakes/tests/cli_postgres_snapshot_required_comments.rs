@@ -30,6 +30,8 @@ fn postgres_required_comments_check_json_snapshot() {
             // table:schema_migrations ("table has no COMMENT ON TABLE").
             // Must not contain table:orders:, table:short_rows:, column:,
             // view:, or materialized-view:.
+            ("quoted_dot_both", fixture("quoted-dot-both"), config("quoted-dot-column.yml")),
+            ("quoted_dot_neighbor", fixture("quoted-dot-neighbor"), config("quoted-dot-column.yml")),
             ("default_tables", root.clone(), config("default-tables.yml")),
             (
                 "quoted_table_only",

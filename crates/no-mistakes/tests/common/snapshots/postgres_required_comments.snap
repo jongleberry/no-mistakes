@@ -506,6 +506,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "quoted_dot_both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:\"\"\"audit\".log\".id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "column:\"\"\"audit\".log\".id"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "quoted_dot_neighbor": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:\"\"\"audit\".log\".id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "column:\"\"\"audit\".log\".id"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-required-comments allow entry: column:\"audit.log\".id",
+          "rule": "postgres-required-comments",
+          "sourceLine": "{",
+          "target": "column:\"audit.log\".id"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "quoted_table_only": {
     "exitCode": 0,
     "report": {

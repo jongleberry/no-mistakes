@@ -28,7 +28,7 @@ pub(super) fn collect(
     push_undeclared_executors(
         rel,
         &embedded.undeclared_executor_types,
-        &mut out.unanalyzable,
+        &mut out.rule_local_gaps,
     );
     let mut ctx = EmbeddedCtx {
         options,

@@ -34,6 +34,7 @@ pub struct SqlScopes {
     low: BTreeMap<String, Vec<SqlIdentifierScan>>,
     native: std::sync::Arc<Vec<crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope>>,
     rules: BTreeMap<String, Vec<RulePathFilter>>,
+    native_scopes_planned: bool,
     redundant_index_catalogs: BTreeSet<PathBuf>,
     no_empty: advisory_scope::NoEmptyScope,
 }
@@ -68,6 +69,7 @@ impl BaselineCoverage {
                     .map(|(profile, scans)| (profile_id(profile, true), scans.clone()))
                     .collect(),
                 native: std::sync::Arc::clone(&plan.postgres_native_ratchet_scopes),
+                native_scopes_planned: plan.baseline_ratchet,
                 rules,
                 redundant_index_catalogs: advisory_scope::redundant_index_catalogs(
                     root, config, plan,
@@ -164,7 +166,7 @@ impl SqlScopes {
 
     fn native_covers(&self, rule: Option<&str>, path: &Path, relative: &str, full: bool) -> bool {
         use crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection;
-        if !self.native.is_empty() {
+        if self.native_scopes_planned || !self.native.is_empty() {
             return self.native.iter().any(|scope| {
                 rule.is_none_or(|rule| scope.rule_id == rule)
                     && (!full || !uses_ddl_projection(&scope.rule_id))

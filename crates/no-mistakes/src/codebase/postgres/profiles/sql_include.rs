@@ -51,7 +51,10 @@ impl SqlOptions {
             "postgres-idempotent-insert"
             | "postgres-sql-statement-policy"
             | "postgres-required-predicates"
-            | "postgres-sql-shape-policy" => (&self.include, &self.exclude),
+            | "postgres-sql-shape-policy"
+            | "postgres-lock-inventory"
+            | "postgres-lock-reason"
+            | "postgres-lock-written-rows-only" => (&self.include, &self.exclude),
             _ => (&[], &[]),
         }
     }
@@ -92,6 +95,13 @@ pub(super) fn record_native_ratchet_scopes(
         .collect();
     for id in ids {
         for rule in config.rule_applications(id) {
+            if id == "postgres-redundant-index" {
+                let options: crate::codebase::rules::postgres_redundant_index::Options =
+                    rule.try_rule_options()?;
+                if options.use_schema_catalog && !options.advise_narrower_partial_twins {
+                    continue;
+                }
+            }
             if let Some(options) = SqlOptions::for_rule(rule)? {
                 let (include, exclude) = options.native_filters(id);
                 scopes.push(

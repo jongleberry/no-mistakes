@@ -1,0 +1,10 @@
+baselineRatchet: empty-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ['offset/*.sql']
+      include: ['offset/*.sql']
+      exclude: ['offset/ignored.sql']

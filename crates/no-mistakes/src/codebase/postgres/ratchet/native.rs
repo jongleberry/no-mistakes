@@ -47,9 +47,6 @@ pub(crate) fn ddl_only_scope(
     root: &Path,
     path: &Path,
 ) -> Option<bool> {
-    if plan.postgres_native_ratchet_scopes.is_empty() {
-        return Some(false);
-    }
     let relative = relative_slash_path(root, path);
     let mut matching = plan
         .postgres_native_ratchet_scopes

@@ -238,6 +238,11 @@ A configured module also recognizes
 its transaction helpers. Native SQL and recovered SQL-builder fragments retain
 their existing scopes. See [the migration notes](../migrations/explicit-postgres-executors.md).
 
+Complete catalogs include output columns for views and materialized views.
+For older catalogs, the rule can count view outputs when it can recover all
+their names from the definition. The rule also recognizes `pg_class` and
+`pg_inherits`, including their `pg_catalog`-qualified names.
+
 ## Valid example
 
 ```jsonc

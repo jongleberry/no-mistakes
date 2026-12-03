@@ -11,14 +11,13 @@ use std::path::{Path, PathBuf};
 mod catalog;
 mod scan;
 pub const RULE_ID: &str = "postgres-no-generated-column-writes";
-
 const DEFAULT_DML_EXTENSIONS: &[&str] = &["ts", "mts", "tsx", "js", "sql"];
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Options {
     pub(crate) sql_include: Vec<String>,
-    #[serde(default)]
+    pub(crate) schema_catalog_path: String,
     pub(crate) sql_include_locked: bool,
     pub(crate) include: Vec<String>,
     pub(crate) import_specifier: Option<String>,
@@ -43,6 +42,7 @@ pub(crate) struct ExtraGeneratedColumn {
 pub(in crate::codebase::rules) struct CompiledOptions {
     include: GlobMatcher,
     schema: PostgresSchemaOptions,
+    schema_catalog_path: String,
     embedded: EmbeddedSqlOptions,
     extra_generated_columns: Vec<ExtraGeneratedColumn>,
     trigger_maintained_columns: Vec<String>,
@@ -105,6 +105,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     Ok(CompiledOptions {
         include,
+        schema_catalog_path: opts.schema_catalog_path.clone(),
         schema: PostgresSchemaOptions {
             sql_include: crate::codebase::postgres::effective_sql_include(
                 &opts.sql_include,

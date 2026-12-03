@@ -1,3 +1,4 @@
+use super::finding::relation_width;
 use super::{message, CompiledOptions, SchemaCatalog, SqlStarProjectionFact, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
@@ -50,6 +51,7 @@ fn judge(
         _ => statement.returning_stars.iter().collect(),
     };
     let mut unknown_relation = false;
+    let mut unknown_width = false;
     for star in stars {
         if exempt(star, opts) {
             continue;
@@ -58,9 +60,13 @@ fn judge(
             .relations
             .iter()
             .any(|relation| relation.eq_ignore_ascii_case(&star.relation));
-        if !listed && catalog.relation(&star.relation).is_none() {
-            unknown_relation = true;
-            continue;
+        if !listed {
+            let Some((min, max)) = relation_width(catalog, &star.relation, opts.max_columns) else {
+                unknown_relation = true;
+                continue;
+            };
+            let limit = opts.max_columns as usize;
+            unknown_width |= limit != 0 && min <= limit && limit < max;
         }
         let (kind, verb) = if check == "select-star" {
             ("SELECT *", "reads")
@@ -73,6 +79,8 @@ fn judge(
     }
     if unknown_relation {
         SqlBranchJudgment::abstain("unknown-relation")
+    } else if unknown_width {
+        SqlBranchJudgment::abstain("unknown-relation-width")
     } else {
         SqlBranchJudgment::clear()
     }

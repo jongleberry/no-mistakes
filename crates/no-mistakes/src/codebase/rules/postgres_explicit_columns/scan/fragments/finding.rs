@@ -72,6 +72,7 @@ impl FileScanner<'_> {
                 }
             } else if self.catalog.relation(&relation).is_none()
                 && self.catalog.view_relation(&relation).is_none()
+        && self.catalog.builtin_relation(&relation).is_none()
             {
                 self.emit_advisory(
                     origin,

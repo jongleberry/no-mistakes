@@ -1,6 +1,6 @@
 use super::github_actions_workflow_files::gha_kind;
 use super::{selected_rule_files_with_sources, sort_findings, suppress_rule_findings_with_sources};
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::codebase::ts_source::{SourceStore, relative_slash_path};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
@@ -50,24 +50,26 @@ pub fn diagnostics_with_files_and_sources(
                     return None;
                 }
                 if gha_kind(&rel).is_some() {
-                    Some(workflow::scan_workflow_file(
+                    Some(workflow::scan_workflow_file_with_custom_message(
                         root,
                         path,
                         &rel,
                         sources,
                         &opts,
                         unanalyzable,
+                        rule.message.as_deref(),
                     ))
                 } else if (explicit_dockerfile_globs || !rel.ends_with(".dockerignore"))
                     && opts.dockerfile_globs.is_match(rel.as_str())
                 {
-                    Some(dockerfile::scan_dockerfile(
+                    Some(dockerfile::scan_dockerfile_with_custom_message(
                         root,
                         path,
                         &rel,
                         sources,
                         &opts,
                         unanalyzable,
+                        rule.message.as_deref(),
                     ))
                 } else {
                     None
@@ -80,7 +82,12 @@ pub fn diagnostics_with_files_and_sources(
         }
         if let Some(message) = &rule.message {
             for item in app.findings.iter_mut().chain(&mut app.advisories) {
-                if item.message != suppressed_budget::SUPPRESSION_AUDIT_MESSAGE {
+                if item.message != suppressed_budget::SUPPRESSION_AUDIT_MESSAGE
+                    && !item.message.ends_with(dockerfile_budget::BYTE_BUDGET_MESSAGE)
+                    && !item.message.ends_with(workflow::YAML_IMAGE_FINDING_BUDGET_MESSAGE)
+                    && !item.message.ends_with(workflow::YAML_IMAGE_ADVISORY_BUDGET_MESSAGE)
+                    && !item.message.ends_with(workflow::YAML_IMAGE_TRAVERSAL_BUDGET_MESSAGE)
+                {
                     item.message.clone_from(message);
                 }
             }
@@ -98,3 +105,6 @@ pub fn diagnostics_with_files_and_sources(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod custom_message_tests;

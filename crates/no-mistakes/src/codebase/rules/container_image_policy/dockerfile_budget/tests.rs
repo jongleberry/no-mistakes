@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::rules::container_image_policy::policy::diagnostic_bytes;
 use crate::codebase::ts_source::DisableCommentIndex;
 use no_mistakes_rule_kernel::suppression::retain_unsuppressed_with_index;
 

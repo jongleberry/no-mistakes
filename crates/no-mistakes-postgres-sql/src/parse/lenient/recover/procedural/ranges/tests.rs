@@ -89,3 +89,23 @@ fn escaped_fragments_are_validated_after_the_bytes_are_joined() {
         }
     }
 }
+
+#[test]
+fn statement_separator_keeps_prepared_literals_separate() {
+    use sqlparser::tokenizer::Token;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/separate-escaped-literals.sql"
+    ));
+    let tokens = crate::parse::unicode::tokenize_escape_continuations(sql, false);
+    let code = super::code_tokens(&tokens).unwrap();
+    assert_eq!(
+        code.into_iter()
+            .map(std::borrow::Cow::into_owned)
+            .collect::<Vec<_>>(),
+        [
+            Token::EscapedStringLiteral(r"\n".into()),
+            Token::SingleQuotedString("separate".into()),
+        ]
+    );
+}

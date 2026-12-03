@@ -62,16 +62,27 @@ pub(super) fn filter_body(
                     }
                 }
             }
-            if is_begin_or_end(&located.statement)
-                || control
-                    && located
-                        .recovery_failure
-                        .as_ref()
-                        .is_some_and(|failure| failure.schema_unanalyzable)
-            {
-                return None;
-            }
-            if control {
+            if is_begin_or_end(&located.statement) {
+                if !located.decoded_literal {
+                    return None;
+                }
+                let at = located
+                    .policy_start
+                    .unwrap_or(sqlparser::tokenizer::Location::new(1, 1));
+                located = super::LocatedStatement::failed_source(
+                    "DO",
+                    at.line as usize,
+                    at.column as usize,
+                    0,
+                );
+            } else if control {
+                if located
+                    .recovery_failure
+                    .as_ref()
+                    .is_some_and(|failure| failure.schema_unanalyzable)
+                {
+                    return None;
+                }
                 located.recovery_failure = None;
             }
             if let Some(failure) = &mut located.recovery_failure {

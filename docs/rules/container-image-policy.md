@@ -99,6 +99,10 @@ jobs:
       - uses: docker://gcr.io/distroless/static@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   matrix-build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        approved_image:
+          - ghcr.io/acme/ci:1.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     container: ${{ matrix.approved_image }}
     steps:
       - run: echo ok

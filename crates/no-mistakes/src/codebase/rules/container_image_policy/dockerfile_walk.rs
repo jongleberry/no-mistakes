@@ -35,17 +35,21 @@ impl DockerfileState {
     }
 
     pub(super) fn visit_instruction(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
+        self.visit_node(node, ctx, false);
+    }
+
+    fn visit_node(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>, in_onbuild: bool) {
         if self.budget_exceeded {
             return;
         }
         match node.kind() {
-            "arg_instruction" => self.handle_arg(node, ctx),
-            "from_instruction" => self.handle_from(node, ctx),
-            "copy_instruction" => self.handle_copy(node, ctx),
+            "arg_instruction" if !in_onbuild => self.handle_arg(node, ctx),
+            "from_instruction" if !in_onbuild => self.handle_from(node, ctx),
+            "copy_instruction" => self.handle_copy(node, ctx, in_onbuild),
             "onbuild_instruction" => {
                 let mut cursor = node.walk();
                 for inner in node.named_children(&mut cursor) {
-                    self.visit_instruction(inner, ctx);
+                    self.visit_node(inner, ctx, true);
                 }
             }
             _ => {}
@@ -53,19 +57,13 @@ impl DockerfileState {
     }
 
     fn report_budget(&mut self, line: usize, ctx: &mut ScanCtx<'_>) {
-        if !self.budget_exceeded {
-            self.budget_exceeded = true;
-            ctx.diagnostics.unanalyzable(
-                ctx.policy,
-                finding(
-                    ctx.rel,
-                    line,
-                    "unanalyzable",
-                    "Dockerfile `ARG` expansion exceeded its size budget; simplify nested build arguments so this check can verify the file."
-                        .to_owned(),
-                ),
-            );
+        if self.budget_exceeded {
+            return;
         }
+        self.budget_exceeded = true;
+        let msg = "Dockerfile `ARG` expansion exceeded its size budget; simplify nested build arguments so this check can verify the file.";
+        ctx.diagnostics
+            .unanalyzable(ctx.policy, finding(ctx.rel, line, "unanalyzable", msg.to_owned()));
     }
 
     fn handle_arg(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
@@ -86,8 +84,10 @@ impl DockerfileState {
                     Err(ExpandError::Unresolved(_)) => None,
                 }
             }
-            None if self.in_stage => self.global_args.get(&name).cloned().flatten(),
-            None => None,
+            None => {
+                let stage_val = self.in_stage.then(|| self.stage_args.get(&name).cloned().flatten()).flatten();
+                stage_val.or_else(|| self.global_args.get(&name).cloned().flatten())
+            }
         };
         let added = value.as_ref().map_or(0, String::len);
         let scope = if self.in_stage { &mut self.stage_args } else { &mut self.global_args };
@@ -144,7 +144,13 @@ impl DockerfileState {
         self.stage_args.clear();
     }
 
-    fn handle_copy(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
+    fn handle_copy(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>, in_onbuild: bool) {
+        let empty = ArgScope::default();
+        let (primary, fallback) = if in_onbuild {
+            (&empty, None)
+        } else {
+            (&self.stage_args, Some(&self.global_args))
+        };
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             if child.kind() != "param" {
@@ -154,8 +160,7 @@ impl DockerfileState {
                 continue;
             };
             let line = child.start_position().row + 1;
-            let resolved = match expand_param_value(raw, &self.stage_args, Some(&self.global_args))
-            {
+            let resolved = match expand_param_value(raw, primary, fallback) {
                 Ok(val) => val,
                 Err(ExpandError::BudgetExceeded) => {
                     self.report_budget(line, ctx);
@@ -177,10 +182,9 @@ impl DockerfileState {
             let trimmed = resolved.trim();
             let lower = trimmed.to_ascii_lowercase();
             let numeric_stage = !trimmed.is_empty() && trimmed.bytes().all(|b| b.is_ascii_digit());
-            if !numeric_stage
-                && !self.defined_stages.contains(&lower)
-                && !self.all_stages.contains(&lower)
-            {
+            let internal_stage = !in_onbuild
+                && (self.defined_stages.contains(&lower) || self.all_stages.contains(&lower));
+            if !numeric_stage && !internal_stage {
                 evaluate_image(ctx.rel, line, "`COPY --from`", trimmed, ctx.opts, ctx.policy, ctx.diagnostics);
             }
         }

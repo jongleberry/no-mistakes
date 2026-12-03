@@ -12,7 +12,7 @@ pub(super) fn record(
     for (index, fragment) in file.fragments.iter().enumerate() {
         if fragment.sql_text.is_none()
             && file.fragment_variants.get(index).is_none_or(Vec::is_empty)
-            && opts.fail_unanalyzable
+            && opts.fail_standalone_unanalyzable
         {
             findings.push(finding(
                 rel,

@@ -8,6 +8,7 @@ use std::{
     collections::{BTreeMap, VecDeque},
     path::Path,
 };
+mod merged;
 mod native;
 pub(super) mod offsets;
 mod owners;
@@ -65,7 +66,6 @@ impl SqlFingerprints {
         Some(fingerprint([statement.as_str(), detail.as_ref()]))
     }
 }
-
 pub fn sites(
     root: &Path,
     sources: &SourceStore,
@@ -143,9 +143,8 @@ pub fn sites(
             sql_digest,
         ));
     }
-    native::expand_findings(facts, sql.expand_owners(sites))
+    native::expand_findings(facts, sql.expand_owners(merged::expand(facts, sites)))
 }
-
 fn site(
     rule: &str,
     file: String,
@@ -172,7 +171,6 @@ fn site(
         message: Some(message.to_owned()),
     }
 }
-
 pub(super) fn detail<'a>(file: &str, line: Option<usize>, message: &'a str) -> &'a str {
     let location = match line {
         Some(line) => format!("{file}:{line}: "),
@@ -180,7 +178,6 @@ pub(super) fn detail<'a>(file: &str, line: Option<usize>, message: &'a str) -> &
     };
     message.strip_prefix(&location).unwrap_or(message)
 }
-
 pub(super) fn without_helper_lines(detail: &str) -> std::borrow::Cow<'_, str> {
     const PREFIX: &str = "; helper lines [";
     let Some(start) = detail.find(PREFIX) else {

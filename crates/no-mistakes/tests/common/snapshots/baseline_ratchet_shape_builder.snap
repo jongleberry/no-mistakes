@@ -73,6 +73,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/query.ts",
+          "line": 10,
+          "message": "src/query.ts:10: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "sql`AND true`.append(...runtimeFragments);",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/query.ts",
           "line": 4,
           "message": "src/query.ts:4: builder SQL is not statically recoverable for shape policy",
           "rule": "postgres-sql-shape-policy",

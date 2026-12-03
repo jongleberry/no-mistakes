@@ -1,4 +1,6 @@
 use serde_json::{json, Value};
+#[path = "cli_check_baseline_ratchet/required_predicate_owners.rs"]
+mod required_predicate_owners;
 #[path = "cli_check_baseline_ratchet/shape_builder.rs"]
 mod shape_builder;
 use std::{

@@ -13,9 +13,15 @@ fn standalone_builder_parse_failure_survives_shared_baseline() {
         &[],
     );
     let report = &reports["ratchet"]["report"];
-    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
-    assert_eq!(report["rules"][0]["rule"], "postgres-sql-shape-policy");
-    assert_eq!(report["rules"][0]["line"], 4);
+    assert_eq!(report["rules"].as_array().unwrap().len(), 2, "{report}");
+    for line in [4, 10] {
+        assert!(
+            report["rules"].as_array().unwrap().iter().any(|finding| {
+                finding["rule"] == "postgres-sql-shape-policy" && finding["line"] == line
+            }),
+            "{report}"
+        );
+    }
     assert_eq!(
         report["baselineRatchet"]["counts"]["unanalyzable"]["new"],
         json!(1)

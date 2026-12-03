@@ -48,7 +48,8 @@ With the gate enabled, SQL recovery gaps in configured PostgreSQL analyses
 use the shared baseline. Definite rule violations keep their configured
 severity and rule-specific suppressions. The configured rule policy also
 applies to unknown UX-lock isolation, unresolved row or transaction proofs,
-and parse errors in standalone SQL builders that never reach an executor.
+and unknown or unparseable SQL in standalone builders that never reach an
+executor.
 
 Given a configured executor `execute`, this call is a new `unanalyzable` site
 when its SQL argument remains opaque.
@@ -91,7 +92,9 @@ execute(loadImportStatement());
 The CLI and batched Node checks use the same scope for queue and disable
 directive advisories. Deleting an in-scope file makes its advisory allowance
 stale, so a refresh prunes it. Files excluded by the producer configuration
-keep their allowances.
+keep their allowances. For required-predicate advisories attributed to an
+imported SQL helper, each executor call consumes an allowance while the
+advisory remains grouped at the helper.
 
 A rule application with `severity: advisory` can produce a new gate failure
 through its ordinary advisory finding. Fix the finding as you would the same

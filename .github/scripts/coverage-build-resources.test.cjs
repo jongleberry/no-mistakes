@@ -100,9 +100,9 @@ test("PR coverage falls back only across source changes in trimmed caches", () =
     const prefixes = cache["restore-keys"].split(/\n(?=\$\{\{)/);
     assert.equal(prefixes.length, 2);
     const [sourceFallback, manifestFallback] = prefixes;
-    const manifestHash = `-\${{ hashFiles(${hashes[0]}) }}-`;
+    const sourceHash = `\${{ hashFiles(${hashes[1]}) }}`;
     assert.match(sourceFallback, /^coverage-workspace-v3-/);
-    assert.equal(sourceFallback, `${cache.key.split(manifestHash)[0]}${manifestHash}`);
+    assert.equal(cache.key, `${sourceFallback}${sourceHash}`);
     assert.match(
       manifestFallback,
       /^\$\{\{ github\.event_name != 'pull_request' &&\s*format\('coverage-workspace-v3-.*\|\| '' \}\}$/s,

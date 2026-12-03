@@ -6,6 +6,8 @@ use std::sync::Arc;
 mod assignment;
 pub(super) use assignment::{comma_parts as assignment_parts, target as assignment_target};
 mod blocks;
+mod certification;
+pub(super) use certification::classify_do_body;
 mod commands;
 mod declaration;
 mod labels;

@@ -18017,6 +18017,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "procedural_raise_redaction": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/raise.sql",
+          "line": 3,
+          "message": "migrations/raise.sql:3: SQL statement `RAISE` could not be analyzed for postgres-fk-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-fk-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-fk-index",
+          "sourceLine": "RAISE NOTICE 'private example',;",
+          "target": "RAISE"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "procedural_return_query": {
     "exitCode": 0,
     "report": {

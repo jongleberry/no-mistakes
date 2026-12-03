@@ -1,4 +1,6 @@
-use crate::schema_state::SqlSchemaEvent;
+use crate::schema_state::{
+    SchemaCoverageCategory as Cat, SqlSchemaEvent, SqlSchemaEventKind as Kind,
+};
 use crate::types::SqlUnanalyzableStatement;
 
 pub(super) enum Step<'a> {
@@ -15,40 +17,38 @@ impl<'a> Step<'a> {
     }
 }
 
-pub(super) fn affected_categories(
-    kind: &crate::schema_state::SqlSchemaEventKind,
-) -> Vec<crate::schema_state::SchemaCoverageCategory> {
-    use crate::schema_state::{SchemaCoverageCategory as Cat, SqlSchemaEventKind as Kind};
+pub(super) fn affected_categories(kind: &Kind) -> Vec<Cat> {
     match kind {
         Kind::Auxiliary(event) => event.affected_categories(),
         Kind::AlterTable { mutation, .. } => mutation.affected_categories(),
-        Kind::RenameIndex(_) => vec![Cat::Constraints, Cat::Indexes],
-        Kind::CreateIndex(_) | Kind::AttachIndex(_) | Kind::OpaqueIndex { .. } => {
-            vec![Cat::Indexes]
-        }
-        Kind::DropIndex { cascade, .. } => {
-            if *cascade {
-                vec![Cat::Indexes, Cat::Constraints]
-            } else {
-                vec![Cat::Indexes]
-            }
-        }
-        Kind::SetColumnDefault { .. } | Kind::CommentColumn { .. } | Kind::CommentTable { .. } => {
-            vec![Cat::Columns]
-        }
-        Kind::AddColumn { .. }
-        | Kind::AddConstraint { .. }
-        | Kind::AddColumnIdentity { .. }
-        | Kind::SetColumnNotNull { .. } => vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
-        Kind::ValidateConstraint { .. } => vec![Cat::Constraints],
-        Kind::Opaque { categories, .. } => categories.clone(),
-        Kind::OpaqueAlter {
+        Kind::Opaque { categories, .. }
+        | Kind::OpaqueAlter {
             categories,
             partition: None,
             invalidate_incoming_foreign_keys: false,
             ..
         } => categories.clone(),
-        _ => Cat::ALL.to_vec(),
+        _ => direct_categories(kind).to_vec(),
+    }
+}
+
+fn direct_categories(kind: &Kind) -> &'static [Cat] {
+    match kind {
+        Kind::RenameIndex(_) => &[Cat::Constraints, Cat::Indexes],
+        Kind::DropIndex { cascade: true, .. } => &[Cat::Indexes, Cat::Constraints],
+        Kind::CreateIndex(_)
+        | Kind::AttachIndex(_)
+        | Kind::OpaqueIndex { .. }
+        | Kind::DropIndex { .. } => &[Cat::Indexes],
+        Kind::SetColumnDefault { .. } | Kind::CommentColumn { .. } | Kind::CommentTable { .. } => {
+            &[Cat::Columns]
+        }
+        Kind::AddColumn { .. }
+        | Kind::AddConstraint { .. }
+        | Kind::AddColumnIdentity { .. }
+        | Kind::SetColumnNotNull { .. } => &[Cat::Columns, Cat::Constraints, Cat::Indexes],
+        Kind::ValidateConstraint { .. } => &[Cat::Constraints],
+        _ => &Cat::ALL,
     }
 }
 

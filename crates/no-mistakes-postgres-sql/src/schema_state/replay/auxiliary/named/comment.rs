@@ -1,4 +1,5 @@
-use super::{enum_key, function_keys, resolve};
+use super::{enum_key, function_keys};
+use crate::schema_state::replay::indexes_sequences::{index_owner, ownership::sequence_key};
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName};
 use sqlparser::ast::CommentObject;
 
@@ -31,41 +32,42 @@ pub(super) fn apply(
                     .clone_from(comment);
             }
         }
-        CommentObject::Index => {
-            let schemas = if let Some(schema) = &name.schema {
-                vec![schema.clone()]
-            } else {
-                resolve::effective_search_path(state)
-            };
-            for schema in schemas {
-                if let Some(index) = state
-                    .relations
-                    .values_mut()
-                    .filter(|relation| relation.schema == schema)
-                    .find_map(|relation| relation.indexes.get_mut(&name.name))
-                {
-                    index.comment.clone_from(comment);
-                    index.comment_provenance = Some(at.clone());
-                    break;
-                }
-            }
-        }
-        CommentObject::Sequence => {
-            let schemas = if let Some(schema) = &name.schema {
-                vec![schema.clone()]
-            } else {
-                resolve::effective_search_path(state)
-            };
-            if let Some(sequence) = schemas
-                .into_iter()
-                .map(|schema| (schema, name.name.clone()))
-                .find(|key| state.sequences.contains_key(key))
-                .and_then(|key| state.sequences.get_mut(&key))
-            {
-                sequence.comment.clone_from(comment);
-                sequence.comment_provenance = Some(at.clone());
-            }
-        }
+        CommentObject::Index => apply_index(state, name, comment, at),
+        CommentObject::Sequence => apply_sequence(state, name, comment, at),
         _ => (),
     }
+}
+
+fn apply_index(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    comment: &Option<String>,
+    at: &SchemaProvenance,
+) {
+    let Some(owner) = index_owner(state, name) else {
+        return;
+    };
+    let index = state
+        .relations
+        .get_mut(&owner)
+        .expect("resolved relation")
+        .indexes
+        .get_mut(&name.name)
+        .expect("resolved index");
+    index.comment.clone_from(comment);
+    index.comment_provenance = Some(at.clone());
+}
+
+fn apply_sequence(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    comment: &Option<String>,
+    at: &SchemaProvenance,
+) {
+    let Some(key) = sequence_key(state, name) else {
+        return;
+    };
+    let sequence = state.sequences.get_mut(&key).expect("resolved sequence");
+    sequence.comment.clone_from(comment);
+    sequence.comment_provenance = Some(at.clone());
 }

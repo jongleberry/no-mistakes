@@ -1,7 +1,6 @@
 use super::resolve;
 use crate::schema_state::{
-    SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaAuxiliaryEvent as Event,
-    SqlSchemaRelationObject as Change,
+    SchemaProvenance, SchemaState, SqlSchemaAuxiliaryEvent as Event, SqlSchemaCreateFunction,
 };
 use sqlparser::ast::CommentObject;
 
@@ -12,7 +11,9 @@ mod views;
 pub(super) use relations::{
     clone_partition_triggers, detach_partition_triggers, rename_local_column,
 };
-pub(super) use views::{cascade_relation_dependents, rename_relation_dependency};
+pub(super) use views::{
+    cascade_relation_dependents, rename_column_dependency, rename_relation_dependency,
+};
 
 pub(super) fn drop_column_dependents(
     state: &mut SchemaState,
@@ -60,23 +61,18 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
 }
 
 pub(super) fn depends_on_search_path(event: &Event) -> bool {
-    let unqualified = |name: &SqlQualifiedName| name.schema.is_none();
+    use super::scope::unqualified;
+
     match event {
-        Event::CreateView(view) => {
-            unqualified(&view.name)
-                || view
-                    .relations
-                    .iter()
-                    .chain(&view.functions)
-                    .any(unqualified)
-        }
-        Event::CreateFunction(function) => unqualified(&function.target.name),
-        Event::DropFunction { target, .. } => unqualified(&target.name),
-        Event::Relation { table, change, .. } => {
-            unqualified(table)
-                || matches!(change.as_ref(), Change::CreateTrigger(trigger) if
-                unqualified(&trigger.function) || trigger.referenced_table.as_ref().is_some_and(unqualified))
-        }
+        Event::CreateView(view) => std::iter::once(&view.name)
+            .chain(&view.relations)
+            .chain(&view.functions)
+            .any(unqualified),
+        Event::CreateFunction(SqlSchemaCreateFunction { target, .. })
+        | Event::DropFunction { target, .. } => unqualified(&target.name),
+        Event::Relation { table, change, .. } => std::iter::once(table)
+            .chain(change.referenced_relations_and_functions())
+            .any(unqualified),
         Event::DropView { name, .. }
         | Event::CreateEnum { name, .. }
         | Event::AddEnumValue { name, .. }

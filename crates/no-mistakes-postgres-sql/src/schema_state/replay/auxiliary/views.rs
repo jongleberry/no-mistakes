@@ -7,7 +7,9 @@ use crate::schema_state::{
 use std::collections::{BTreeMap, BTreeSet};
 
 mod columns;
-pub(in crate::schema_state::replay) use columns::{column_dependents, rename_relation_dependency};
+pub(in crate::schema_state::replay) use columns::{
+    column_dependents, rename_column_dependency, rename_relation_dependency,
+};
 
 type RelationKey = (String, String);
 

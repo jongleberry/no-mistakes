@@ -3,7 +3,7 @@ use crate::schema_state::events::{
 };
 
 mod search_path;
-pub(super) use search_path::depends_on_search_path;
+pub(super) use search_path::{depends_on_search_path, unqualified};
 
 pub(super) fn opaque_alter(
     state: &mut crate::schema_state::SchemaState,

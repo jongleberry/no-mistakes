@@ -1,4 +1,5 @@
 use super::{Kind, SqlQualifiedName, SqlSchemaConstraintDef};
+use crate::schema_state::SqlSchemaCreateTable;
 
 pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bool {
     match kind {
@@ -7,9 +8,19 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
         } => unqualified(table) || mutation.other_relation().is_some_and(unqualified),
         Kind::AttachIndex(index) => unqualified(&index.parent) || unqualified(&index.partition),
         Kind::Auxiliary(event) => super::super::auxiliary::depends_on_search_path(event),
-        Kind::CreateTable(_) | Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
-            definition_depends_on_search_path(kind)
+        Kind::CreateTable(table) => create_table_depends_on_search_path(table),
+        Kind::AddColumn {
+            table, constraints, ..
+        } => {
+            unqualified(table)
+                || constraints
+                    .iter()
+                    .filter_map(foreign_key_target)
+                    .any(unqualified)
         }
+        Kind::AddConstraint {
+            table, constraint, ..
+        } => unqualified(table) || foreign_key_target(constraint).is_some_and(unqualified),
         Kind::CreateSequence { .. } | Kind::AlterSequenceOwner { .. } => {
             ownership_depends_on_search_path(kind)
         }
@@ -20,32 +31,25 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
     }
 }
 
-fn unqualified(name: &SqlQualifiedName) -> bool {
+pub(in crate::schema_state::replay) fn unqualified(name: &SqlQualifiedName) -> bool {
     name.schema.is_none()
 }
 
-fn definition_depends_on_search_path(kind: &Kind) -> bool {
-    fn dependent_fk(constraint: &SqlSchemaConstraintDef) -> bool {
-        matches!(constraint, SqlSchemaConstraintDef::ForeignKey { referenced_table, .. } if unqualified(referenced_table))
-    }
-    match kind {
-        Kind::CreateTable(table) => {
-            unqualified(&table.table)
-                || table
-                    .partition_of
-                    .iter()
-                    .chain(&table.inherits)
-                    .any(unqualified)
-                || table.likes.iter().any(|like| unqualified(&like.source))
-                || table.constraints.iter().any(dependent_fk)
-        }
-        Kind::AddColumn {
-            table, constraints, ..
-        } => unqualified(table) || constraints.iter().any(dependent_fk),
-        Kind::AddConstraint {
-            table, constraint, ..
-        } => unqualified(table) || dependent_fk(constraint),
-        _ => unreachable!("only relation definition events"),
+fn create_table_depends_on_search_path(table: &SqlSchemaCreateTable) -> bool {
+    std::iter::once(&table.table)
+        .chain(&table.partition_of)
+        .chain(&table.inherits)
+        .chain(table.likes.iter().map(|like| &like.source))
+        .chain(table.constraints.iter().filter_map(foreign_key_target))
+        .any(unqualified)
+}
+
+fn foreign_key_target(constraint: &SqlSchemaConstraintDef) -> Option<&SqlQualifiedName> {
+    match constraint {
+        SqlSchemaConstraintDef::ForeignKey {
+            referenced_table, ..
+        } => Some(referenced_table),
+        _ => None,
     }
 }
 

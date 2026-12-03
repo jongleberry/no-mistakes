@@ -71,6 +71,34 @@ pub enum SqlSchemaRelationObject {
     CommentPolicy(String, Option<String>),
 }
 
+impl SqlSchemaRelationObject {
+    pub(crate) fn coverage_category(&self) -> Cat {
+        match self {
+            Self::CreateTrigger(..)
+            | Self::DropTrigger(..)
+            | Self::TriggerMode { .. }
+            | Self::CommentTrigger(..) => Cat::Triggers,
+            Self::CreatePolicy(..)
+            | Self::AlterPolicy(..)
+            | Self::DropPolicy(..)
+            | Self::RowSecurity { .. }
+            | Self::CommentPolicy(..) => Cat::Rls,
+        }
+    }
+
+    pub(crate) fn referenced_relations_and_functions(
+        &self,
+    ) -> impl Iterator<Item = &SqlQualifiedName> {
+        let trigger = match self {
+            Self::CreateTrigger(trigger) => Some(trigger),
+            _ => None,
+        };
+        trigger
+            .into_iter()
+            .flat_map(|trigger| std::iter::once(&trigger.function).chain(&trigger.referenced_table))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlSchemaAuxiliaryEvent {
     CreateView(SqlSchemaCreateView),
@@ -116,17 +144,7 @@ pub enum SqlSchemaAuxiliaryEvent {
 impl SqlSchemaAuxiliaryEvent {
     pub(crate) fn affected_categories(&self) -> Vec<Cat> {
         match self {
-            Self::Relation { change, .. } => match change.as_ref() {
-                SqlSchemaRelationObject::CreateTrigger(_)
-                | SqlSchemaRelationObject::DropTrigger(_)
-                | SqlSchemaRelationObject::TriggerMode { .. }
-                | SqlSchemaRelationObject::CommentTrigger(..) => vec![Cat::Triggers],
-                SqlSchemaRelationObject::CreatePolicy(_)
-                | SqlSchemaRelationObject::AlterPolicy(..)
-                | SqlSchemaRelationObject::DropPolicy(_)
-                | SqlSchemaRelationObject::RowSecurity { .. }
-                | SqlSchemaRelationObject::CommentPolicy(..) => vec![Cat::Rls],
-            },
+            Self::Relation { change, .. } => vec![change.coverage_category()],
             Self::CreateView(_) | Self::DropView { .. } => vec![Cat::Columns, Cat::Indexes],
             Self::CreateEnum { .. } | Self::AddEnumValue { .. } => Vec::new(),
             Self::CreateFunction(_) => vec![Cat::Triggers],

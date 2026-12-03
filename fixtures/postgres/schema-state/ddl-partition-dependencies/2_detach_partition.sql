@@ -1,0 +1,2 @@
+ALTER TABLE stock DETACH PARTITION regional_stock;
+ALTER TABLE stock DROP CONSTRAINT account_fk;

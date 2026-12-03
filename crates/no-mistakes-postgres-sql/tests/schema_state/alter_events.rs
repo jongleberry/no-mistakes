@@ -192,3 +192,116 @@ fn replays_partition_index_attachments_and_inherited_additions() {
         .indexes
         .is_proven());
 }
+
+#[test]
+fn renames_relations_and_constraints_without_losing_dependency_links() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-alter-mutations"),
+        &["5_rename_dependencies.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:#?}",
+        state.opaque_statements
+    );
+    let parent = state.relation("public", "partition_parent").unwrap();
+    let child = state.relation("public", "partition_child").unwrap();
+    assert_eq!(
+        child.partition_of,
+        Some(("public".into(), "partition_parent".into()))
+    );
+    assert_eq!(
+        child.indexes["partition_child_pkey"].partition_of,
+        Some((
+            "public".into(),
+            "partition_parent".into(),
+            "partition_root_pkey".into()
+        ))
+    );
+    assert_eq!(
+        parent.foreign_keys["endpoint_link"].referenced_table,
+        "endpoint"
+    );
+    let inherited_fk = &child.foreign_keys["anchor_link"];
+    assert_eq!(
+        inherited_fk.partition_of,
+        Some((
+            "public".into(),
+            "partition_parent".into(),
+            "endpoint_link".into()
+        ))
+    );
+    assert_eq!(inherited_fk.referenced_table, "endpoint");
+    assert!(child.check_constraints.contains_key("positive_id"));
+    assert!(!child.check_constraints.contains_key("valid_id"));
+    let sequence = &state.sequences[&("public".into(), "anchor_id_seq".into())];
+    assert_eq!(
+        sequence.owned_by,
+        Some(("public".into(), "endpoint".into(), "id".into()))
+    );
+    let inheritance = state.relation("public", "inheritance_child").unwrap();
+    assert_eq!(
+        inheritance.inherited_from,
+        [("public".into(), "inheritance_parent".into())]
+    );
+    assert_eq!(
+        inheritance.check_constraints["positive_inherited_id"].inheritance_count,
+        1
+    );
+}
+
+#[test]
+fn conditional_alter_leaves_only_affected_schema_categories_unproven() {
+    use no_mistakes_postgres_sql::SchemaCoverageCategory as Cat;
+
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-alter-mutations"),
+        &["6_conditional_alter.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let cases: &[(&str, &[Cat])] = &[
+        ("type_target", &[Cat::Columns, Cat::Indexes]),
+        (
+            "column_target",
+            &[
+                Cat::Columns,
+                Cat::Constraints,
+                Cat::Indexes,
+                Cat::Triggers,
+                Cat::Rls,
+            ],
+        ),
+        ("constraint_target", &[Cat::Constraints, Cat::Indexes]),
+        ("rename_target", &Cat::ALL),
+        (
+            "primary_target",
+            &[Cat::Columns, Cat::Constraints, Cat::Indexes],
+        ),
+        ("unique_target", &[Cat::Constraints, Cat::Indexes]),
+        (
+            "partition_target",
+            &[
+                Cat::Partitions,
+                Cat::Constraints,
+                Cat::Indexes,
+                Cat::Triggers,
+            ],
+        ),
+        (
+            "inheritance_target",
+            &[Cat::Partitions, Cat::Columns, Cat::Constraints],
+        ),
+        ("untouched", &[]),
+    ];
+    for (name, expected) in cases {
+        let relation = state.relation("public", name).unwrap();
+        for category in Cat::ALL {
+            assert_eq!(
+                relation.coverage.category(category).is_proven(),
+                !expected.contains(&category),
+                "{name}.{category:?}"
+            );
+        }
+    }
+}

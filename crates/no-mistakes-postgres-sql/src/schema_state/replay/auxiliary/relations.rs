@@ -27,22 +27,9 @@ pub(in crate::schema_state::replay) fn apply(
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
         if !if_exists {
-            let categories = if matches!(
-                change,
-                Change::CreatePolicy(_)
-                    | Change::AlterPolicy(..)
-                    | Change::DropPolicy(_)
-                    | Change::CommentPolicy(..)
-                    | Change::RowSecurity { .. }
-            ) {
-                &[Cat::Rls]
-            } else {
-                &[Cat::Triggers]
-            };
-            resolve::apply_opaque(
+            resolve::poison_all_defined(
                 state,
-                Some(table),
-                categories,
+                &[change.coverage_category()],
                 "DDL targets an unknown relation",
                 at,
             );
@@ -51,35 +38,35 @@ pub(in crate::schema_state::replay) fn apply(
     };
     match change {
         Change::CreateTrigger(trigger) => create_trigger(state, table, &key, trigger, at),
-        Change::DropTrigger(name) => {
-            if let Some(trigger) = state
-                .relations
-                .get_mut(&key)
-                .and_then(|rel| rel.triggers.remove(name))
-            {
-                if trigger.row_level {
-                    for child in resolve::descendant_closure(state, key, false)
-                        .into_iter()
-                        .skip(1)
-                    {
-                        let rel = state.relations.get_mut(&child).expect("known partition");
-                        if rel
-                            .triggers
-                            .get(name)
-                            .is_some_and(|trigger| trigger.inherited_from.is_some())
-                        {
-                            rel.triggers.remove(name);
-                        }
-                    }
-                }
-            }
-        }
+        Change::DropTrigger(name) => drop_trigger(state, key, name),
         Change::TriggerMode { name, mode } => {
             partition::set_trigger_mode(state, &key, name.as_deref(), *mode, only);
         }
         change => {
-            if let Some(rel) = state.relations.get_mut(&key) {
-                policies::apply(rel, change, at);
+            let relation = state.relations.get_mut(&key).expect("resolved relation");
+            policies::apply(relation, change, at);
+        }
+    }
+}
+
+fn drop_trigger(state: &mut SchemaState, key: RelationKey, name: &str) {
+    let relation = state.relations.get_mut(&key).expect("resolved relation");
+    if relation
+        .triggers
+        .remove(name)
+        .is_some_and(|trigger| trigger.row_level)
+    {
+        for child in resolve::descendant_closure(state, key, false)
+            .into_iter()
+            .skip(1)
+        {
+            let relation = state.relations.get_mut(&child).expect("known partition");
+            if relation
+                .triggers
+                .get(name)
+                .is_some_and(|trigger| trigger.inherited_from.is_some())
+            {
+                relation.triggers.remove(name);
             }
         }
     }

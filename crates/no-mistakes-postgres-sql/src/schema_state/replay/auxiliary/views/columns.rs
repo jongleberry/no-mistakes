@@ -104,6 +104,28 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
     }
 }
 
+pub(in crate::schema_state::replay) fn rename_column_dependency(
+    state: &mut SchemaState,
+    targets: &[RelationKey],
+    old: &str,
+    new: &str,
+) {
+    for view in state
+        .relations
+        .values_mut()
+        .filter_map(|rel| rel.view.as_mut())
+    {
+        if !view.dependencies.iter().any(|key| targets.contains(key)) {
+            continue;
+        }
+        if let Some(columns) = &mut view.direct_columns {
+            if columns.remove(old) {
+                columns.insert(new.to_string());
+            }
+        }
+    }
+}
+
 pub(in crate::schema_state::replay) fn column_dependents(
     state: &mut SchemaState,
     columns: &BTreeMap<RelationKey, BTreeSet<String>>,

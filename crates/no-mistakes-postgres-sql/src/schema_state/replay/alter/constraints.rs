@@ -106,53 +106,72 @@ pub(super) fn rename(state: &mut SchemaState, key: RelationKey, old: &str, new: 
         .relations
         .get_mut(&key)
         .expect("existing mutation target");
-    let new = new.to_string();
-    if let Some(mut check) = local.check_constraints.remove(old) {
+    if let Some(check) = local.check_constraints.remove(old) {
         let recurse = !only && !check.no_inherit;
-        check.name.clone_from(&new);
-        local.check_constraints.insert(new.clone(), check);
+        insert_renamed_check(local, check, new);
         if recurse {
-            for descendant in super::mutation_targets(state, key, false)
-                .into_iter()
-                .skip(1)
-            {
-                let table = state
-                    .relations
-                    .get_mut(&descendant)
-                    .expect("existing mutation target");
-                if table
-                    .check_constraints
-                    .get(old)
-                    .is_some_and(|check| check.inheritance_count > 0)
-                {
-                    if let Some(mut check) = table.check_constraints.remove(old) {
-                        check.name.clone_from(&new);
-                        table.check_constraints.insert(new.clone(), check);
-                    }
-                }
-            }
+            rename_inherited_checks(state, key, old, new);
         }
-        return;
-    }
-    if let Some(mut fk) = local.foreign_keys.remove(old) {
-        fk.name.clone_from(&new);
-        local.foreign_keys.insert(new.clone(), fk);
-        for relation in state.relations.values_mut() {
-            for fk in relation.foreign_keys.values_mut() {
-                if let Some((schema, table, name)) = &mut fk.partition_of {
-                    if *schema == key.0 && *table == key.1 && name == old {
-                        name.clone_from(&new);
-                    }
-                }
-            }
-        }
-        return;
-    }
-    if local
+    } else if let Some(mut fk) = local.foreign_keys.remove(old) {
+        fk.name = new.to_string();
+        local.foreign_keys.insert(fk.name.clone(), fk);
+        rename_partition_foreign_key_links(state, &key, old, new);
+    } else if local
         .indexes
         .get(old)
         .is_some_and(|index| index.constraint_backed)
     {
-        index_constraints::rename_on_relation(state, &key, old, &new);
+        index_constraints::rename_on_relation(state, &key, old, new);
+    }
+}
+
+fn rename_inherited_checks(state: &mut SchemaState, key: RelationKey, old: &str, new: &str) {
+    for descendant in super::mutation_targets(state, key, false)
+        .into_iter()
+        .skip(1)
+    {
+        let table = state
+            .relations
+            .get_mut(&descendant)
+            .expect("existing mutation target");
+        if table
+            .check_constraints
+            .get(old)
+            .is_some_and(|check| check.inheritance_count > 0)
+        {
+            let check = table
+                .check_constraints
+                .remove(old)
+                .expect("inherited constraint");
+            insert_renamed_check(table, check, new);
+        }
+    }
+}
+
+fn insert_renamed_check(
+    table: &mut crate::schema_state::SchemaRelation,
+    mut check: crate::schema_state::SchemaCheckConstraint,
+    new: &str,
+) {
+    check.name = new.to_string();
+    table.check_constraints.insert(check.name.clone(), check);
+}
+
+fn rename_partition_foreign_key_links(
+    state: &mut SchemaState,
+    key: &RelationKey,
+    old: &str,
+    new: &str,
+) {
+    let links = state.relations.values_mut().flat_map(|relation| {
+        relation
+            .foreign_keys
+            .values_mut()
+            .filter_map(|fk| fk.partition_of.as_mut())
+    });
+    for (schema, table, name) in links {
+        if *schema == key.0 && *table == key.1 && name == old {
+            *name = new.to_string();
+        }
     }
 }

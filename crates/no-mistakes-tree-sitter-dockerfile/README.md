@@ -14,7 +14,9 @@ The generated parser is unchanged from the pinned commit. The scanner has
 these local changes:
 
 - Strip tabs only when scanning the terminator of a `<<-` heredoc, matching
-  BuildKit.
+  BuildKit. Require a complete terminator line after discarding trailing
+  carriage returns. Encode delimiter code points as UTF-8 for storage and
+  comparison.
 - Store heredoc markers in a bounded queue owned by the scanner. Enqueue,
   restore, and dequeue no longer allocate. Scanner creation uses one
   zero-initialized allocation, and callbacks handle an unavailable scanner.

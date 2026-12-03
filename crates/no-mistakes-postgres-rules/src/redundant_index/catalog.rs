@@ -1,14 +1,14 @@
-use super::{CompiledOptions, RULE_ID};
-use crate::codebase::postgres::{CatalogCoverage, RelationKind, SchemaCatalog};
-use no_mistakes_postgres_rules::redundant_index::findings::{finding, stale_allowlist};
+use super::findings::{finding, stale_allowlist};
+use super::{Options, RULE_ID};
+use no_mistakes_postgres_engine::{CatalogCoverage, RelationKind, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
 mod indexes;
 mod partial;
-pub(super) mod twins;
+pub use indexes::usable as usable_index;
 
-pub(super) struct Diagnostic {
+pub struct Diagnostic {
     target: String,
     allow_target: Option<String>,
     raw_target: Option<String>,
@@ -16,7 +16,7 @@ pub(super) struct Diagnostic {
     message: String,
 }
 
-pub(super) fn scan(catalog: &SchemaCatalog) -> anyhow::Result<Vec<Diagnostic>> {
+pub fn scan(catalog: &SchemaCatalog) -> anyhow::Result<Vec<Diagnostic>> {
     anyhow::ensure!(
         catalog.coverage() == CatalogCoverage::Complete,
         "{RULE_ID}: schemaCatalogPath requires a complete catalog; regenerate it with `no-mistakes postgres catalog --coverage complete`"
@@ -92,18 +92,14 @@ impl Diagnostic {
     }
 }
 
-pub(super) fn findings(
-    path: &str,
-    diagnostics: &[Diagnostic],
-    opts: &CompiledOptions,
-) -> Vec<RuleFinding> {
+pub fn findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> Vec<RuleFinding> {
     let mut used = BTreeSet::new();
     let mut findings = Vec::new();
     for index in diagnostics {
         let target = index.allow_target.as_ref().unwrap_or(&index.target);
         let mut allowed = false;
         for target in std::iter::once(target).chain(index.raw_target.iter()) {
-            if opts.eval.allowed_indexes.contains(target) {
+            if opts.allowed_indexes.contains(target) {
                 used.insert(target.clone());
                 allowed = true;
             }
@@ -122,9 +118,9 @@ pub(super) fn findings(
         .iter()
         .all(|index| index.target != "unanalyzable")
     {
-        findings.extend(stale_allowlist(&opts.eval, &used));
+        findings.extend(stale_allowlist(opts, &used));
     } else {
-        findings.extend(opts.eval.allowed_indexes.difference(&used).map(|entry| {
+        findings.extend(opts.allowed_indexes.difference(&used).map(|entry| {
             finding(
                 path,
                 1,

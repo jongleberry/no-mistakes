@@ -12,5 +12,8 @@ documentation = "https://github.com/jongleberry/no-mistakes"
 workspace = true
 
 [dependencies]
+anyhow = "1"
+no-mistakes-postgres-engine.workspace = true
 no-mistakes-postgres-sql.workspace = true
 no-mistakes-rule-kernel.workspace = true
+sqlparser = { version = "0.64", features = ["visitor", "serde"] }

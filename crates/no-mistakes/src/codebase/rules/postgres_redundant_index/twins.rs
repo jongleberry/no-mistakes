@@ -1,12 +1,12 @@
 mod creators;
 mod reasons;
-use super::super::{sql_rel, CompiledOptions, RULE_ID};
-use super::{indexes::usable, SchemaCatalog};
+use super::{sql_rel, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::{
-    CatalogIndexInfo, EmbeddedSqlOptions, SqlObligationVerdict, SqlVerdictStatus,
+    CatalogIndexInfo, EmbeddedSqlOptions, SchemaCatalog, SqlObligationVerdict, SqlVerdictStatus,
 };
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_postgres_rules::redundant_index::catalog::usable_index;
 use no_mistakes_postgres_sql::{bound_expr, parse_postgres_expression, parse_postgres_sql};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use sqlparser::ast::Statement;
@@ -41,7 +41,7 @@ fn project<'a>(index: &'a CatalogIndexInfo, predicate: &str) -> Option<Partial<'
     })
 }
 
-pub(in crate::codebase::rules::postgres_redundant_index) struct Context<'a> {
+pub(super) struct Context<'a> {
     pub root: &'a Path,
     pub files: &'a [PathBuf],
     pub sources: &'a SourceStore,
@@ -50,7 +50,7 @@ pub(in crate::codebase::rules::postgres_redundant_index) struct Context<'a> {
 }
 
 impl Context<'_> {
-    pub(in crate::codebase::rules::postgres_redundant_index) fn advise(
+    pub(super) fn advise(
         self,
         catalog_path: &str,
         catalog: &SchemaCatalog,
@@ -81,7 +81,7 @@ impl Context<'_> {
                 let Some(predicate) = index
                     .predicate
                     .as_deref()
-                    .filter(|_| index.access_method == "btree" && usable(index))
+                    .filter(|_| index.access_method == "btree" && usable_index(index))
                 else {
                     continue;
                 };

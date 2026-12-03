@@ -72,13 +72,15 @@ pub(super) fn scan_file(
             source: &source,
             call,
         };
-        let Some(versions) = grouped.get(&index).filter(|versions| {
-            !call.is_unanalyzable()
-                && !versions.iter().any(|version| {
+        let versions = grouped.get(&index);
+        let recovery_gap = call.is_unanalyzable()
+            || versions.is_some_and(|versions| {
+                versions.iter().any(|version| {
                     version.parse_failed && !version.lock_writes.ddl_recovery_complete
                 })
-        }) else {
-            output.unresolved(&site, "executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked");
+            });
+        let Some(versions) = versions.filter(|_| !recovery_gap) else {
+            output.unresolved_sql_recovery(&site, recovery_gap);
             continue;
         };
         for version in versions {

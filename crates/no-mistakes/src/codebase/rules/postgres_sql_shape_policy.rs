@@ -52,6 +52,7 @@ pub(crate) struct CompiledOptions {
     schema_catalog_path: String,
     embedded: EmbeddedSqlOptions,
     fail_unanalyzable: bool,
+    fail_standalone_unanalyzable: bool,
     advise_unanalyzable: bool,
     shapes: BannedShapes,
     iteration: iteration::IterationOptions,
@@ -82,6 +83,10 @@ pub(crate) fn check_with_files_sources_and_facts(
         |rule| {
             let options: Options = rule.try_rule_options()?;
             let mut compiled = compile_options(&options)?;
+            if rule.delegate_sql_gaps {
+                compiled.fail_unanalyzable = false;
+                compiled.advise_unanalyzable = false;
+            }
             if compiled.shapes.keyset_only_sweep
                 && !options
                     .shape_options
@@ -134,6 +139,10 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
         .with_trusted_sql_tags(&opts.trusted_sql_tags);
     configure_embedded_profile(&mut embedded, &opts.banned_shapes);
+    let fail_unanalyzable = crate::codebase::postgres::fail_unanalyzable_sql(
+        RULE_ID,
+        &opts.unanalyzable_sql,
+    )?;
     Ok(CompiledOptions {
         include,
         exclude,
@@ -146,10 +155,8 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         },
         embedded,
         lookup_tables,
-        fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
-            RULE_ID,
-            &opts.unanalyzable_sql,
-        )?,
+        fail_unanalyzable,
+        fail_standalone_unanalyzable: fail_unanalyzable,
         advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
         shapes,
         upsert_overwrite_reasons: opts.upsert_overwrite_reasons.clone(),
@@ -167,19 +174,14 @@ mod select_all_tests;
 mod shape_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod followup_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod implicit_fetch_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod review_fix_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod merge_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod prepared_tests;
 

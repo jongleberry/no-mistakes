@@ -13,6 +13,8 @@ pub struct RuleDef {
     #[serde(skip)]
     #[doc(hidden)]
     pub selector_skipped: bool,
+    #[serde(skip)]
+    pub delegate_sql_gaps: bool,
     pub name: Option<String>,
     pub rule: String,
     pub message: Option<String>,
@@ -80,6 +82,7 @@ impl From<RawRuleDef> for RuleDef {
             resolved_analysis: None,
             resolved_application_index: None,
             selector_skipped: false,
+            delegate_sql_gaps: false,
             name: raw.name,
             rule: raw.rule,
             message: raw.message,
@@ -141,6 +144,7 @@ impl Default for RuleDef {
             resolved_analysis: None,
             resolved_application_index: None,
             selector_skipped: false,
+            delegate_sql_gaps: false,
             name: None,
             rule: String::new(),
             message: None,

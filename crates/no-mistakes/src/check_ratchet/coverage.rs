@@ -86,6 +86,9 @@ impl BaselineCoverage {
             return false;
         };
         let path = scopes.root.join(&entry.file);
+        if entry.analysis_profiles.contains(super::NATIVE_FULL_PROFILE) {
+            return *native_sql && scopes.native_covers(None, &path, &entry.file, true);
+        }
         if !entry.analysis_profiles.is_empty() {
             return entry
                 .analysis_profiles
@@ -103,7 +106,7 @@ impl BaselineCoverage {
                 .extension()
                 .is_some_and(|ext| ext == "sql")
         {
-            *native_sql && scopes.native_covers(advisory, &path, &entry.file)
+            *native_sql && scopes.native_covers(advisory, &path, &entry.file, false)
         } else if matches!(kind, "unanalyzable" | "unproven-query") || postgres_advisory {
             scopes.embedded_covers(advisory, &path, &entry.file)
         } else if let Some(rule) = advisory {
@@ -139,16 +142,21 @@ impl SqlScopes {
             }))
     }
 
-    fn native_covers(&self, rule: Option<&str>, path: &Path, relative: &str) -> bool {
+    fn native_covers(&self, rule: Option<&str>, path: &Path, relative: &str, full: bool) -> bool {
+        use crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection;
         if !self.native.is_empty() {
             return self.native.iter().any(|scope| {
-                rule.is_none_or(|rule| scope.rule_id == rule) && scope.includes(path, relative)
+                rule.is_none_or(|rule| scope.rule_id == rule)
+                    && (!full || !uses_ddl_projection(&scope.rule_id))
+                    && scope.includes(path, relative)
             });
         }
         match rule {
             Some(rule) => self.rule_covers(rule, path),
             None => self.rules.iter().any(|(name, filters)| {
-                name.starts_with("postgres-") && filters.iter().any(|filter| filter.is_match(path))
+                name.starts_with("postgres-")
+                    && (!full || !uses_ddl_projection(name))
+                    && filters.iter().any(|filter| filter.is_match(path))
             }),
         }
     }

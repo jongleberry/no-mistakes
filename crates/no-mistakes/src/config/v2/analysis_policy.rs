@@ -110,7 +110,13 @@ impl NoMistakesConfig {
             if sql_policy_rule(&rule.rule) && (rule.options.is_null() || rule.options.is_mapping())
             {
                 validate_low_alias(rule)?;
-                if rule.rule == "postgres-lock-written-rows-only" {
+                if matches!(
+                    rule.rule.as_str(),
+                    "postgres-lock-written-rows-only"
+                        | "postgres-lock-reason"
+                        | "postgres-sql-shape-policy"
+                ) {
+                    rule.delegate_sql_gaps = true;
                     continue;
                 }
                 rule.options["unanalyzableSql"] = "ignore".into();

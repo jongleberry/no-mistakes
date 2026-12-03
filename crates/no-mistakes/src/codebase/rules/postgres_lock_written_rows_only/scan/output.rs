@@ -44,6 +44,13 @@ impl<'a> Output<'a> {
             self.options.unanalyzable,
         );
     }
+    pub fn unresolved_sql_recovery(&mut self, site: &Site<'_>, covered_by_ratchet: bool) {
+        if self.options.delegate_sql_gaps && covered_by_ratchet {
+            self.options.incomplete_files.insert(site.file.into());
+        } else {
+            self.unresolved(site, "executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked");
+        }
+    }
     pub fn mode(&self, check: &str) -> Mode {
         self.options.mode(check)
     }

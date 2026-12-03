@@ -5,11 +5,18 @@ use super::check_json_snapshot::{
 #[test]
 fn postgres_lock_reason_isolation_gaps_check_json_snapshot() {
     let root = rules_path("postgres-lock-reason", "fixture", "isolation-gaps");
-    let cases = [(
-        "isolation-gaps",
-        root.clone(),
-        root.join(".no-mistakes.yml"),
-    )];
+    let cases = [
+        (
+            "isolation-gaps",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        ),
+        (
+            "baseline-report",
+            root.clone(),
+            root.join("baseline-report.yml"),
+        ),
+    ];
     assert_saved_fixture_checked(
         "postgres_lock_reason_isolation_gaps",
         &cases,
@@ -17,6 +24,20 @@ fn postgres_lock_reason_isolation_gaps_check_json_snapshot() {
         false,
         &[],
         &mut |reports| {
+            assert!(
+                reports["baseline-report"]["report"]["rules"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|finding| {
+                        finding["message"]
+                            .as_str()
+                            .unwrap()
+                            .contains("transaction isolation for the UX lock is unknown")
+                    }),
+                "{}",
+                reports["baseline-report"]
+            );
             let report = &reports["isolation-gaps"]["report"];
             let locations = |category: &str| {
                 report[category]

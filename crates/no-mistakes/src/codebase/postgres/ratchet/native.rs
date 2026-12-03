@@ -97,22 +97,30 @@ pub(crate) fn prepare(
 
 pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> {
     let postgres = facts.postgres();
-    let mut files = BTreeMap::<_, BTreeSet<_>>::new();
+    let mut files = BTreeMap::<_, BTreeMap<_, _>>::new();
     for (path, file) in &postgres.schema {
         let Some(prepared) = postgres.ratchet_native_files.get(path) else {
             continue;
         };
         if let Ok(file) = file {
-            let file = if prepared.ddl_only {
-                file.ddl_facts()
+            let gaps = files.entry(path).or_default();
+            let ddl = &file.ddl_facts().unanalyzable_statements;
+            if prepared.ddl_only || std::ptr::eq(ddl, &file.unanalyzable_statements) {
+                for gap in ddl {
+                    gaps.insert((gap.line, gap.column, gap.ratchet_text.as_str()), true);
+                }
             } else {
-                file
-            };
-            files.entry(path).or_default().extend(
-                file.unanalyzable_statements
-                    .iter()
-                    .map(|gap| (gap.line, gap.column, gap.ratchet_text.as_str())),
-            );
+                for gap in &file.unanalyzable_statements {
+                    gaps.insert((gap.line, gap.column, gap.ratchet_text.as_str()), false);
+                }
+                for gap in ddl {
+                    if let Some(visible) =
+                        gaps.get_mut(&(gap.line, gap.column, gap.ratchet_text.as_str()))
+                    {
+                        *visible = true;
+                    }
+                }
+            }
         }
     }
     for (path, rows) in &postgres.statements {
@@ -124,11 +132,13 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
             continue;
         }
         if let Ok(rows) = rows {
-            files.entry(path).or_default().extend(
-                rows.iter()
-                    .flat_map(|row| &row.parse_failures)
-                    .map(|gap| (gap.line, gap.column, gap.ratchet_text.as_str())),
-            );
+            let gaps = files.entry(path).or_default();
+            for gap in rows.iter().flat_map(|row| &row.parse_failures) {
+                gaps.entry((gap.line, gap.column, gap.ratchet_text.as_str()))
+                    .or_insert_with(|| {
+                        !postgres.schema.contains_key(path) && gap.schema_unanalyzable
+                    });
+            }
         }
     }
     files
@@ -137,14 +147,19 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
         .flat_map(|(path, rows)| {
             let file = relative_slash_path(root, path);
             let prepared = postgres.ratchet_native_files.get(path);
-            rows.into_iter().map(move |(line, _, key)| RatchetSqlSite {
-                file: file.clone(),
-                analysis_profiles: Default::default(),
-                line,
-                fingerprint: crate::check_ratchet::fingerprint([key]),
-                unproven: false,
-                exemption: prepared.and_then(|file| file.reasons.get(&line)).cloned(),
-            })
+            rows.into_iter()
+                .map(move |((line, _, key), ddl_visible)| RatchetSqlSite {
+                    file: file.clone(),
+                    analysis_profiles: if ddl_visible {
+                        BTreeSet::new()
+                    } else {
+                        BTreeSet::from([crate::check_ratchet::NATIVE_FULL_PROFILE.to_owned()])
+                    },
+                    line,
+                    fingerprint: crate::check_ratchet::fingerprint([key]),
+                    unproven: false,
+                    exemption: prepared.and_then(|file| file.reasons.get(&line)).cloned(),
+                })
         })
         .collect()
 }

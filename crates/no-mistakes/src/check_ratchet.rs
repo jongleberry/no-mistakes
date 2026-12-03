@@ -12,6 +12,7 @@ mod io;
 pub use io::BaselineRun;
 
 const VERSION: u32 = 1;
+pub(crate) const NATIVE_FULL_PROFILE: &str = "native-full";
 
 #[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

@@ -1,4 +1,4 @@
-use super::{escaped, site_location};
+use super::{escaped, site_location, usable_path};
 use no_mistakes::check_ratchet::BaselineSite;
 
 #[test]
@@ -24,4 +24,19 @@ fn diagnostic_site_without_a_line_displays_the_file_path() {
         message: None,
     };
     assert_eq!(site_location(&site), "queries.sql");
+}
+
+#[test]
+fn paths_mode_preserves_the_original_file_name() {
+    for file in ["::error.sql", "  ::notice.sql"] {
+        let output = usable_path(file);
+        assert_eq!(output, format!("./{file}"));
+        assert_eq!(
+            std::path::Path::new(output.as_ref())
+                .strip_prefix(".")
+                .unwrap(),
+            std::path::Path::new(file),
+        );
+    }
+    assert_eq!(usable_path("src/café.sql"), "src/café.sql");
 }

@@ -12,6 +12,14 @@ pub(super) fn print(args: std::fmt::Arguments<'_>) {
     println!("{}", escaped(&line));
 }
 
+pub(super) fn usable_path(path: &str) -> Cow<'_, str> {
+    if path.trim_start().starts_with("::") {
+        Cow::Owned(format!("./{path}"))
+    } else {
+        Cow::Borrowed(path)
+    }
+}
+
 fn escaped(line: &str) -> Cow<'_, str> {
     let trimmed = line.trim_start();
     let command = trimmed

@@ -1,0 +1,86 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": "empty-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unanalyzable": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 1,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/query.ts",
+            "fingerprint": "a993d73bb16967c5efbbe57620369ac3",
+            "kind": "unanalyzable",
+            "line": 6,
+            "sourceLine": "execute(dynamicSql);"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ratchet": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": "empty-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unanalyzable": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 1,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/query.ts",
+            "fingerprint": "a993d73bb16967c5efbbe57620369ac3",
+            "kind": "unanalyzable",
+            "line": 6,
+            "sourceLine": "execute(dynamicSql);"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/query.ts",
+          "line": 4,
+          "message": "src/query.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return sql`EXISTS (`",
+          "target": "correlated-exists-set-operation"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

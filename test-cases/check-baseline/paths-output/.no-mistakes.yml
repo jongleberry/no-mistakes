@@ -1,0 +1,6 @@
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    severity: error
+    options:
+      extensions: ['.ts']

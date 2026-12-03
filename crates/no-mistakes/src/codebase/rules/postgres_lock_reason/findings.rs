@@ -19,6 +19,7 @@ pub(super) struct FileOutcome {
     pub(super) findings: Vec<RuleFinding>,
     pub(super) unmarked: Vec<(SiteIdentity, RuleFinding)>,
     pub(super) unanalyzable: Vec<RuleFinding>,
+    pub(super) isolation_gaps: Vec<RuleFinding>,
 }
 
 pub(super) struct TsComments<'a> {
@@ -130,7 +131,7 @@ impl FileOutcome {
                     format!("{rel}:{line}: PostgreSQL {category} lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting."),
                     category.to_owned(),
                 )),
-                SqlIsolation::Unknown => self.unanalyzable.push(unanalyzable_finding(
+                SqlIsolation::Unknown => self.isolation_gaps.push(unanalyzable_finding(
                     rel, line, "transaction isolation for the UX lock is unknown",
                 )),
                 SqlIsolation::Other => {}
@@ -155,6 +156,7 @@ impl FileOutcome {
         self.findings.extend(other.findings);
         self.unmarked.extend(other.unmarked);
         self.unanalyzable.extend(other.unanalyzable);
+        self.isolation_gaps.extend(other.isolation_gaps);
     }
 }
 

@@ -30,9 +30,11 @@ Generate the baseline with the same
 configuration and analysis effort as CI.
 
 Each entry records a kind, a repository-relative file, a fingerprint, and an
-occurrence count. Embedded SQL entries can include opaque `analysisProfiles`
-identifiers so refresh can preserve debt outside the active SQL scans. Identical
-fingerprints with different profile sets have separate occurrence counts.
+occurrence count. SQL entries can include opaque `analysisProfiles` identifiers
+so refresh can preserve debt outside the active SQL scans. A DDL-only run
+preserves allowances for stored routine bodies that require the full SQL
+projection. Identical fingerprints with different profile sets have separate
+occurrence counts.
 Kinds are `unanalyzable`, `unproven-query`, and `advisory:<rule>`. An extra
 identical occurrence uses an additional slot.
 SQL fingerprints omit physical source locations. Editing the SQL or moving it
@@ -44,7 +46,9 @@ trailing spaces. The final line ending is ignored.
 
 With the gate enabled, SQL recovery gaps in configured PostgreSQL analyses
 use the shared baseline. Definite rule violations keep their configured
-severity and rule-specific suppressions.
+severity and rule-specific suppressions. The configured rule policy also
+applies to unknown UX-lock isolation, unresolved row or transaction proofs,
+and parse errors in standalone SQL builders that never reach an executor.
 
 Given a configured executor `execute`, this call is a new `unanalyzable` site
 when its SQL argument remains opaque.

@@ -74,28 +74,34 @@ fn print_check_md(results: &CheckResults) {
     }
 }
 
+macro_rules! path_line {
+    ($($args:tt)*) => {
+        println!("{}", text::usable_path(&format!($($args)*)))
+    };
+}
+
 fn print_check_paths(results: &CheckResults) {
     for v in &results.react {
-        diagnostic_line!("{}", v.file);
+        path_line!("{}", v.file);
     }
     for f in &results.queues {
-        diagnostic_line!("{}:{}", f.file, f.line);
+        path_line!("{}:{}", f.file, f.line);
     }
     for f in &results.rules {
-        diagnostic_line!("{}:{}", f.file, f.line);
+        path_line!("{}:{}", f.file, f.line);
     }
     for f in &results.integration {
-        diagnostic_line!("{}:{}", f.file, f.line);
+        path_line!("{}:{}", f.file, f.line);
     }
     for f in &results.codebase {
-        diagnostic_line!("{}:{}:{}", f.file, f.line, f.export_name);
+        path_line!("{}:{}:{}", f.file, f.line, f.export_name);
     }
     if let Some(report) = &results.baseline_ratchet {
         for site in &report.new {
-            diagnostic_line!("{}", site_location(site));
+            path_line!("{}", site_location(site));
         }
         for entry in &report.stale {
-            diagnostic_line!("{}", entry.file);
+            path_line!("{}", entry.file);
         }
     }
 }
@@ -117,7 +123,7 @@ fn print_check_human(results: &CheckResults) {
 
 fn print_queue_human(findings: &[CheckFinding]) {
     for f in findings {
-        diagnostic_line!(
+        path_line!(
             "{}[{}] {}:{} {}",
             f.kind,
             f.job.as_deref().unwrap_or("*"),
@@ -130,13 +136,13 @@ fn print_queue_human(findings: &[CheckFinding]) {
 
 fn print_rules_human(findings: &[RuleFinding]) {
     for f in findings {
-        diagnostic_line!("{} {}:{} {}", f.rule, f.file, f.line, f.message);
+        path_line!("{} {}:{} {}", f.rule, f.file, f.line, f.message);
     }
 }
 
 fn print_integration_human(findings: &[IntegrationFinding]) {
     for f in findings {
-        diagnostic_line!(
+        path_line!(
             "integration[{}:{}] {}:{} {}",
             f.framework,
             f.suite,
@@ -149,7 +155,7 @@ fn print_integration_human(findings: &[IntegrationFinding]) {
 
 fn print_codebase_human(findings: &[UniqueExportFinding]) {
     for f in findings {
-        diagnostic_line!(
+        path_line!(
             "{}[{}] {}:{} {}",
             f.rule,
             f.export_name,
@@ -162,7 +168,7 @@ fn print_codebase_human(findings: &[UniqueExportFinding]) {
 
 fn print_advisories_human(findings: &[RuleFinding]) {
     for f in findings {
-        diagnostic_line!("advisory {} {}:{} {}", f.rule, f.file, f.line, f.message);
+        path_line!("advisory {} {}:{} {}", f.rule, f.file, f.line, f.message);
     }
 }
 

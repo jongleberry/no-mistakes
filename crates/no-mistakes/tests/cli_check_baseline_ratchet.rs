@@ -1,4 +1,6 @@
 use serde_json::{json, Value};
+#[path = "cli_check_baseline_ratchet/shape_builder.rs"]
+mod shape_builder;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -483,3 +485,7 @@ fn baseline_ratchet_counts_imported_sql_advisory_owner_calls() {
     );
     assert_eq!(report["baselineRatchet"]["stale"], json!([]), "{report}");
 }
+
+#[cfg(unix)]
+#[path = "cli_check_baseline_ratchet/paths_output.rs"]
+mod paths_output;

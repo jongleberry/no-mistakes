@@ -23,6 +23,7 @@ enum DroppedObject<'a> {
     Function {
         key: &'a SchemaFunctionKey,
         overloaded: bool,
+        proven: bool,
     },
     Enum(&'a RelationKey),
 }
@@ -30,13 +31,22 @@ enum DroppedObject<'a> {
 pub(super) fn drop_function(
     state: &mut SchemaState,
     key: &SchemaFunctionKey,
+    proven: bool,
     at: &SchemaProvenance,
 ) {
     let overloaded = state
         .functions
         .keys()
         .any(|candidate| candidate.schema == key.schema && candidate.name == key.name);
-    drop_expressions(state, DroppedObject::Function { key, overloaded }, at);
+    drop_expressions(
+        state,
+        DroppedObject::Function {
+            key,
+            overloaded,
+            proven,
+        },
+        at,
+    );
 }
 
 pub(super) fn drop_enum(state: &mut SchemaState, key: &RelationKey, at: &SchemaProvenance) {
@@ -108,8 +118,15 @@ impl Inspection<'_> {
             return;
         }
         relation.triggers.retain(|_, trigger| {
-            !matches!(self.object, DroppedObject::Function { key, .. } if key == &trigger.function)
-                && !self.depends_on(trigger.ast.condition.iter(), Cat::Triggers)
+            if let DroppedObject::Function { key, proven, .. } = self.object {
+                if key == &trigger.function {
+                    if proven {
+                        return false;
+                    }
+                    self.unknown.insert(Cat::Triggers);
+                }
+            }
+            !self.depends_on(trigger.ast.condition.iter(), Cat::Triggers)
         });
         relation.policies.retain(|_, policy| {
             !self.depends_on(

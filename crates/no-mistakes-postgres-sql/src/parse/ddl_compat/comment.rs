@@ -3,6 +3,7 @@ use super::word;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+use std::borrow::Borrow;
 
 pub(super) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
     if !code.first().is_some_and(|token| word(token, "COMMENT")) {
@@ -11,24 +12,10 @@ pub(super) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
     let at = code.iter().rposition(|token| word(token, "IS"))? + 1;
     let literals = &code[at..];
     let first = literals.first()?;
-    let value = match &first.token {
-        Token::DollarQuotedString(value) if literals.len() == 1 => value.value.clone(),
-        Token::SingleQuotedString(value) if literals.len() > 1 => {
-            let mut value = value.clone();
-            for pair in literals.windows(2) {
-                // A space alone is not PostgreSQL's implicit literal concatenation.
-                if pair[0].span.end.line >= pair[1].span.start.line {
-                    return None;
-                }
-                let Token::SingleQuotedString(next) = &pair[1].token else {
-                    return None;
-                };
-                value.push_str(next);
-            }
-            value
-        }
-        _ => return None,
-    };
+    if literals.len() == 1 && !matches!(first.token, Token::DollarQuotedString(_)) {
+        return None;
+    }
+    let value = comment_literal(literals)?;
     let mut rewritten = code[..at].to_vec();
     rewritten.push(TokenWithSpan::new(
         Token::SingleQuotedString(value),
@@ -50,6 +37,33 @@ pub(super) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
     } else {
         None
     }
+}
+
+fn comment_literal<T: Borrow<TokenWithSpan>>(
+    tokens: impl IntoIterator<Item = T>,
+) -> Option<String> {
+    let mut tokens = tokens.into_iter();
+    let first = tokens.next()?;
+    let first = first.borrow();
+    let (mut text, concatenate) = match &first.token {
+        Token::DollarQuotedString(value) => (value.value.clone(), false),
+        Token::SingleQuotedString(value) => (value.clone(), true),
+        Token::EscapedStringLiteral(value) => (value.clone(), false),
+        _ => return None,
+    };
+    let mut previous_end = first.span.end.line;
+    for token in tokens {
+        let token = token.borrow();
+        let Token::SingleQuotedString(next) = &token.token else {
+            return None;
+        };
+        if !concatenate || previous_end >= token.span.start.line {
+            return None;
+        }
+        text.push_str(next);
+        previous_end = token.span.end.line;
+    }
+    Some(text)
 }
 
 use sqlparser::ast::{FunctionDesc, Ident, ObjectName, Statement};
@@ -134,10 +148,17 @@ pub(super) fn parse_relation_object(
     parser.expect_keyword_is(Keyword::ON)?;
     let table = parser.parse_object_name(false)?;
     parser.expect_keyword_is(Keyword::IS)?;
-    let comment = if parser.parse_keyword(Keyword::NULL) {
-        None
-    } else {
-        Some(parser.parse_literal_string()?)
-    };
+    let comment =
+        if parser.parse_keyword(Keyword::NULL) {
+            None
+        } else {
+            let tokens = std::iter::from_fn(|| {
+                (!matches!(parser.peek_token_ref().token, Token::EOF | Token::SemiColon))
+                    .then(|| parser.next_token())
+            });
+            Some(comment_literal(tokens).ok_or_else(|| {
+                ParserError::ParserError("expected a COMMENT string or NULL".into())
+            })?)
+        };
     Ok((table, trigger, name, comment))
 }

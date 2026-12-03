@@ -78,6 +78,11 @@ fn builtin_catalog_type(name: &str) -> bool {
     )
 }
 
+pub(in crate::schema_state::replay::auxiliary) fn type_uses_search_path(data_type: &str) -> bool {
+    let parts = crate::decoded_parts(data_type.strip_suffix("[]").unwrap_or(data_type));
+    matches!(parts.as_slice(), [name] if !builtin_catalog_type(name))
+}
+
 pub(in crate::schema_state::replay::auxiliary) fn function_keys(
     state: &SchemaState,
     name: &SqlQualifiedName,
@@ -97,8 +102,9 @@ pub(in crate::schema_state::replay::auxiliary) fn function_keys(
             state
                 .functions
                 .range(start.clone()..)
+                .take_while(|(key, _)| key.schema == start.schema && key.name == start.name)
+                .filter(|(_, function)| function.has_proven_identity())
                 .map(|(key, _)| key)
-                .take_while(|key| key.schema == start.schema && key.name == start.name)
                 .filter(|key| {
                     signature
                         .as_ref()

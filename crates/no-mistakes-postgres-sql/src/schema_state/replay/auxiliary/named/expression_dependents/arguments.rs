@@ -20,7 +20,11 @@ impl DroppedObject<'_> {
                 let cast = super::super::super::type_references::cast_type(expression)?;
                 reference_to(&cast.name, cast.schema.as_deref(), name, schema, false)
             }
-            Self::Function { key, overloaded } => {
+            Self::Function {
+                key,
+                overloaded,
+                proven,
+            } => {
                 let Expr::Function(call) = expression else {
                     return None;
                 };
@@ -41,7 +45,9 @@ impl DroppedObject<'_> {
                     *overloaded,
                 ) {
                     Some(Reference::Bound)
-                        if known_signature(call, columns).as_ref() != Some(&key.argument_types) =>
+                        if !proven
+                            || known_signature(call, columns).as_ref()
+                                != Some(&key.argument_types) =>
                     {
                         Some(Reference::Unresolved)
                     }

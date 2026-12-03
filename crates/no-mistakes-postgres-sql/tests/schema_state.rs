@@ -10,6 +10,8 @@ mod auxiliary_replay;
 mod coverage_paths;
 #[path = "schema_state/index_lineage.rs"]
 mod index_lineage;
+#[path = "schema_state/inherited_alter.rs"]
+mod inherited_alter;
 #[path = "schema_state/partition_dependencies.rs"]
 mod partition_dependencies;
 #[path = "schema_state/partition_index_review.rs"]

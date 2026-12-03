@@ -79,6 +79,7 @@ pub(super) fn extract_alter_table(
             AlterTableOperation::ValidateConstraint { name } => {
                 SqlSchemaEventKind::ValidateConstraint {
                     table: table.clone(),
+                    only: alter.only,
                     name: ident_key(name),
                 }
             }

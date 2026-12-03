@@ -15,6 +15,10 @@ pub struct SchemaFunction {
     pub(crate) type_dependencies: BTreeSet<(String, String)>,
     #[serde(default)]
     pub(crate) function_dependencies: BTreeSet<SchemaFunctionKey>,
+    #[serde(default)]
+    pub(crate) relation_dependencies: SchemaFunctionRelations,
+    #[serde(default)]
+    pub(crate) identity_uncertain: bool,
     pub definition: String,
     pub arguments: Vec<SchemaFunctionArgument>,
     pub body: Option<String>,
@@ -22,6 +26,19 @@ pub struct SchemaFunction {
     pub returns_set: bool,
     pub comment: Option<String>,
     pub provenance: SchemaProvenance,
+}
+
+impl SchemaFunction {
+    pub fn has_proven_identity(&self) -> bool {
+        !self.identity_uncertain
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct SchemaFunctionRelations {
+    pub(crate) exact: BTreeSet<(String, String)>,
+    pub(crate) candidates: BTreeSet<super::SqlQualifiedName>,
+    pub(crate) incomplete: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

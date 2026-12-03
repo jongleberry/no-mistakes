@@ -1,4 +1,5 @@
 mod catalog;
+pub(crate) use catalog::alias as pg_catalog_type_alias;
 
 use crate::types::SqlMigrationDefinition;
 use sqlparser::ast::{

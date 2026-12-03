@@ -1,20 +1,23 @@
 use super::super::resolve;
-use super::views;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaEnum, SchemaFunction, SchemaFunctionKey, SchemaProvenance,
     SchemaState, SqlQualifiedName, SqlSchemaAuxiliaryEvent as Event,
 };
 use sqlparser::ast::{AlterTypeAddValue, AlterTypeAddValuePosition};
-use std::collections::BTreeSet;
 
 mod comment;
 mod expression_dependents;
 mod resolve_names;
 pub(in crate::schema_state::replay::auxiliary) use resolve_names::enum_key;
 pub(in crate::schema_state::replay) use resolve_names::enum_reference;
-pub(in crate::schema_state::replay::auxiliary) use resolve_names::function_keys;
 use resolve_names::{canonical_arguments, known_type_dependencies};
+pub(in crate::schema_state::replay::auxiliary) use resolve_names::{
+    function_keys, type_uses_search_path,
+};
 mod routine_dependencies;
+pub(super) use routine_dependencies::{
+    cascade_function, cascade_relations, rename_relation, view_function_dependencies,
+};
 mod types;
 
 pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenance) {
@@ -67,6 +70,8 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                             state,
                             &create.body_calls,
                         ),
+                        relation_dependencies: routine_dependencies::bind_relations(state, create),
+                        identity_uncertain: false,
                         definition: create.definition.clone(),
                         arguments: create
                             .arguments
@@ -152,49 +157,4 @@ fn add_enum_value(values: &mut Vec<String>, change: &AlterTypeAddValue) {
     if let Some(index) = index {
         values.insert(index, change.value.value.clone());
     }
-}
-
-pub(super) fn cascade_function(
-    state: &mut SchemaState,
-    key: &SchemaFunctionKey,
-    at: &SchemaProvenance,
-) {
-    for removed in routine_dependencies::remove_cascade(state, key) {
-        drop_function_effects(state, &removed, at);
-    }
-}
-
-fn drop_function_effects(state: &mut SchemaState, key: &SchemaFunctionKey, at: &SchemaProvenance) {
-    expression_dependents::drop_function(state, key, at);
-    let mut dropped = Vec::new();
-    for (relation, view) in state
-        .relations
-        .iter_mut()
-        .filter_map(|(key, rel)| rel.view.as_mut().map(|view| (key, view)))
-    {
-        if view.function_dependencies.contains(key) {
-            dropped.push(relation.clone());
-        } else if view.function_candidates.contains(key) {
-            view.dependencies_complete = false;
-        }
-    }
-    views::cascade_relation_dependents(state, &dropped, at);
-}
-
-pub(super) fn view_function_dependencies(
-    state: &SchemaState,
-    functions: &[SqlQualifiedName],
-) -> (BTreeSet<SchemaFunctionKey>, BTreeSet<SchemaFunctionKey>) {
-    let mut candidates = BTreeSet::new();
-    let mut dependencies = BTreeSet::new();
-    for name in functions {
-        let keys = function_keys(state, name, None);
-        if let [key] = keys.as_slice() {
-            if name.schema.is_some() {
-                dependencies.insert(key.clone());
-            }
-        }
-        candidates.extend(keys);
-    }
-    (candidates, dependencies)
 }

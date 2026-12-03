@@ -1,8 +1,10 @@
+mod inheritance_order;
 use crate::schema_state::events::SqlQualifiedName;
 use crate::schema_state::model::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance};
 use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
 use crate::schema_state::SchemaState;
 use crate::types::SqlUnanalyzableStatement;
+pub(in crate::schema_state::replay) use inheritance_order::inheritance_order;
 
 mod unsupported_ddl;
 use unsupported_ddl::unsupported_ddl_categories;

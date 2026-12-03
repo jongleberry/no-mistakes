@@ -1,5 +1,5 @@
 use super::word;
-use sqlparser::ast::{Expr, UnaryOperator, Value};
+use sqlparser::ast::{Expr, Value};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
@@ -70,15 +70,6 @@ fn argument(expr: Expr) -> Option<String> {
             Value::Number(number, _) => Some(number.to_string()),
             Value::Boolean(value) => Some(value.to_string()),
             value => value.into_string(),
-        },
-        Expr::UnaryOp {
-            op: UnaryOperator::Minus,
-            expr,
-        } => match *expr {
-            Expr::Value(value) if matches!(value.value, Value::Number(..)) => {
-                Some(format!("-{value}"))
-            }
-            _ => None,
         },
         _ => None,
     }

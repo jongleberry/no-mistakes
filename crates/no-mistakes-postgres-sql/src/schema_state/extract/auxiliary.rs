@@ -21,8 +21,11 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
     let event = match statement {
         Statement::CreateView(view) => qualified_name(&view.name).map(|name| {
             let tables = crate::statements::TableTokenIndex::from_iter(tokens);
-            let (relations, dependencies_complete, functions) =
-                crate::source::ddl::view_dependencies(&view.query, &tables);
+            let dependencies = crate::source::ddl::schema_dependencies(
+                view.query.as_ref(),
+                &tables,
+                &Default::default(),
+            );
             Event::CreateView(SqlSchemaCreateView {
                 name,
                 query: view.query.clone(),
@@ -31,12 +34,13 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                     .iter()
                     .map(|column| column.name.clone())
                     .collect(),
-                relations: relations.into_iter().filter_map(qualified_fact).collect(),
-                functions: functions
+                relations: dependencies
+                    .relations
                     .into_iter()
-                    .filter_map(|function| qualified_fact(function.name))
+                    .filter_map(qualified_fact)
                     .collect(),
-                dependencies_complete,
+                functions: function_refs(dependencies.functions),
+                dependencies_complete: dependencies.complete,
                 materialized: view.materialized,
                 temporary: view.temporary,
                 replace: view.or_replace,
@@ -59,6 +63,8 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
             _ => None,
         },
         Statement::CreateFunction(function) => qualified_name(&function.name).map(|name| {
+            let tables = crate::statements::TableTokenIndex::from_iter(tokens);
+            let dependencies = routine::body_dependencies(function, &tables);
             Event::CreateFunction(SqlSchemaCreateFunction {
                 target: SqlSchemaFunctionRef {
                     name,
@@ -71,7 +77,13 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                     .function_body
                     .as_ref()
                     .map(crate::source::ddl::body_sql),
-                body_calls: routine::body_calls(function),
+                body_calls: function_refs(dependencies.functions),
+                body_relations: dependencies
+                    .relations
+                    .into_iter()
+                    .filter_map(qualified_fact)
+                    .collect(),
+                body_relations_complete: dependencies.complete,
                 language: function.language.as_ref().map(ident_key),
                 returns_set: matches!(
                     function.return_type,
@@ -151,6 +163,20 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
         _ => None,
     };
     event.into_iter().collect()
+}
+
+fn function_refs(
+    functions: Vec<crate::source::ddl::DdlFunctionReference>,
+) -> Vec<SqlSchemaFunctionRef> {
+    functions
+        .into_iter()
+        .filter_map(|function| {
+            Some(SqlSchemaFunctionRef {
+                name: qualified_fact(function.reference.name)?,
+                argument_types: function.argument_types,
+            })
+        })
+        .collect()
 }
 
 fn qualified_fact(name: crate::source::PostgresSqlName) -> Option<SqlQualifiedName> {

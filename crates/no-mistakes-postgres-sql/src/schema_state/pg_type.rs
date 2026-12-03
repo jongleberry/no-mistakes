@@ -2,6 +2,9 @@
 use crate::idents::{ident_key, pg_quote_ident};
 use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo, TimezoneInfo};
 
+mod function;
+pub(super) use function::format_function_type;
+
 pub(super) fn is_serial_type(data_type: &DataType) -> bool {
     matches!(
         data_type,
@@ -116,6 +119,18 @@ fn format_custom(
     }
 }
 
+const TYPE_ALIASES: &[(&str, &str)] = &[
+    ("int4", "integer"),
+    ("int8", "bigint"),
+    ("int2", "smallint"),
+    ("timestamptz", "timestamp with time zone"),
+    ("timetz", "time with time zone"),
+    ("bool", "boolean"),
+    ("float4", "real"),
+    ("float8", "double precision"),
+    ("varchar", "character varying"),
+];
+
 fn format_type_alias(ident: &sqlparser::ast::Ident, has_modifiers: bool) -> String {
     const SERIAL_ALIASES: &[(&str, &str)] = &[
         ("serial", "integer"),
@@ -124,17 +139,6 @@ fn format_type_alias(ident: &sqlparser::ast::Ident, has_modifiers: bool) -> Stri
         ("serial8", "bigint"),
         ("smallserial", "smallint"),
         ("serial2", "smallint"),
-    ];
-    const TYPE_ALIASES: &[(&str, &str)] = &[
-        ("int4", "integer"),
-        ("int8", "bigint"),
-        ("int2", "smallint"),
-        ("timestamptz", "timestamp with time zone"),
-        ("timetz", "time with time zone"),
-        ("bool", "boolean"),
-        ("float4", "real"),
-        ("float8", "double precision"),
-        ("varchar", "character varying"),
     ];
     let name = ident_key(ident);
     if let Some((_, alias)) = SERIAL_ALIASES.iter().find(|(key, _)| *key == name) {
@@ -149,26 +153,4 @@ fn format_type_alias(ident: &sqlparser::ast::Ident, has_modifiers: bool) -> Stri
         }
     }
     pg_quote_ident(&name)
-}
-
-pub(super) fn format_function_type(data_type: &DataType) -> String {
-    if let Some(mut inner) = array_element(data_type) {
-        while let Some(nested) = array_element(inner) {
-            inner = nested;
-        }
-        return format!("{}[]", format_function_type(inner));
-    }
-    match data_type {
-        DataType::Char(_) | DataType::Character(_) => "character".into(),
-        DataType::Varchar(_) | DataType::CharVarying(_) | DataType::CharacterVarying(_) => {
-            "character varying".into()
-        }
-        DataType::Bit(_) => "bit".into(),
-        DataType::VarBit(_) => "bit varying".into(),
-        DataType::Numeric(_) | DataType::Decimal(_) | DataType::Dec(_) => "numeric".into(),
-        DataType::Timestamp(_, tz) => format_temporal("timestamp", None, tz),
-        DataType::Time(_, tz) => format_temporal("time", None, tz),
-        DataType::Custom(name, _) => format_custom(name, &[]),
-        other => format_pg_type(other),
-    }
 }

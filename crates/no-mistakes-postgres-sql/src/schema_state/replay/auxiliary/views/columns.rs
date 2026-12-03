@@ -14,11 +14,19 @@ pub(super) fn direct_columns(query: &Query, relation: &SchemaRelation) -> Option
     let [source] = select.from.as_slice() else {
         return None;
     };
+    let TableFactor::Table {
+        args: None, alias, ..
+    } = &source.relation
+    else {
+        return None;
+    };
     if !relation.coverage.columns.is_proven()
         || query.with.is_some()
         || query.order_by.is_some()
         || !source.joins.is_empty()
-        || !matches!(source.relation, TableFactor::Table { args: None, .. })
+        || alias
+            .as_ref()
+            .is_some_and(|alias| !alias.columns.is_empty())
     {
         return None;
     }
@@ -76,6 +84,7 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
     old: &RelationKey,
     new: &RelationKey,
 ) {
+    super::named::rename_relation(state, old, new);
     for rel in state.relations.values_mut() {
         if let Some(view) = &mut rel.view {
             if view.dependencies.remove(old) {

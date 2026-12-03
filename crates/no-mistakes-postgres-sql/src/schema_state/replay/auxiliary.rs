@@ -65,12 +65,27 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
     use super::scope::unqualified;
 
     match event {
-        Event::CreateView(view) => std::iter::once(&view.name)
-            .chain(&view.relations)
-            .chain(&view.functions)
-            .any(unqualified),
-        Event::CreateFunction(SqlSchemaCreateFunction { target, .. })
-        | Event::DropFunction { target, .. } => unqualified(&target.name),
+        Event::CreateView(view) => {
+            std::iter::once(&view.name)
+                .chain(&view.relations)
+                .any(unqualified)
+                || view.functions.iter().any(routine_depends_on_search_path)
+        }
+        Event::CreateFunction(SqlSchemaCreateFunction {
+            target,
+            argument_and_result_types,
+            body_calls,
+            body_relations,
+            ..
+        }) => {
+            unqualified(&target.name)
+                || argument_and_result_types
+                    .iter()
+                    .any(|ty| named::type_uses_search_path(ty))
+                || body_relations.iter().any(unqualified)
+                || body_calls.iter().any(routine_depends_on_search_path)
+        }
+        Event::DropFunction { target, .. } => routine_depends_on_search_path(target),
         Event::Relation { table, change, .. } => std::iter::once(table)
             .chain(change.referenced_relations_and_functions())
             .any(unqualified),
@@ -80,6 +95,15 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         | Event::DropType { name, .. }
         | Event::Comment { name, .. } => unqualified(name),
     }
+}
+
+fn routine_depends_on_search_path(target: &crate::schema_state::SqlSchemaFunctionRef) -> bool {
+    super::scope::unqualified(&target.name)
+        || target
+            .argument_types
+            .iter()
+            .flatten()
+            .any(|ty| named::type_uses_search_path(ty))
 }
 
 pub(super) fn invalidate_enum_values(
@@ -106,5 +130,43 @@ pub(super) fn invalidate_skipped_view_mutation(
 ) {
     if let crate::schema_state::SqlSchemaEventKind::Auxiliary(event) = kind {
         views::invalidate_view_mutation(state, event);
+    }
+}
+
+pub(super) fn invalidate_skipped_function_mutation(
+    state: &mut SchemaState,
+    kind: &crate::schema_state::SqlSchemaEventKind,
+) {
+    let crate::schema_state::SqlSchemaEventKind::Auxiliary(event) = kind else {
+        return;
+    };
+    let (Event::DropFunction { target, .. }
+    | Event::CreateFunction(SqlSchemaCreateFunction {
+        target,
+        replace: true,
+        ..
+    })) = event.as_ref()
+    else {
+        return;
+    };
+    for (key, function) in &mut state.functions {
+        if key.name == target.name.name
+            && target
+                .name
+                .schema
+                .as_ref()
+                .is_none_or(|owner| owner == &key.schema)
+            && target.argument_types.as_ref().is_none_or(|types| {
+                types.len() == key.argument_types.len()
+                    && types.iter().zip(&key.argument_types).all(|(raw, bound)| {
+                        raw == bound
+                            || (named::type_uses_search_path(raw)
+                                && crate::decoded_parts(raw).last()
+                                    == crate::decoded_parts(bound).last())
+                    })
+            })
+        {
+            function.identity_uncertain = true;
+        }
     }
 }

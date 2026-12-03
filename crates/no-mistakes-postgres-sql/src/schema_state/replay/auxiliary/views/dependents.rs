@@ -44,6 +44,7 @@ pub(in crate::schema_state::replay) fn cascade_relation_dependents(
             );
         }
     }
+    super::named::cascade_relations(state, &deleted, at);
 }
 
 pub(super) fn dependent_view_keys(

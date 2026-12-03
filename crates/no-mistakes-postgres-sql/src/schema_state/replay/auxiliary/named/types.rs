@@ -65,7 +65,7 @@ pub(super) fn drop(
         .map(|(key, _)| key.clone())
         .collect();
     if !views.is_empty() {
-        super::views::cascade_relation_dependents(state, &views, at);
+        super::super::views::cascade_relation_dependents(state, &views, at);
     }
 }
 

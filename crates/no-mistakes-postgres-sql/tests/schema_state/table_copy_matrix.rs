@@ -153,3 +153,27 @@ fn dropping_a_relation_withholds_a_later_parents_inherited_default() {
         .coverage
         .all_proven());
 }
+
+#[test]
+fn ast_only_extraction_honors_native_like_default_options() {
+    use no_mistakes_postgres_sql::migration::extract_from_parsed_with_failures;
+    use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
+
+    let file = "06_ast_only_copies.sql";
+    let sql = std::fs::read_to_string(fixture_dir("ddl-table-copy-matrix").join(file)).unwrap();
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, &sql).unwrap();
+    let facts = extract_from_parsed_with_failures(&sql, &statements, &[], &[], &[], None);
+    let state = SchemaState::from_named_files(&[(file, &facts)]);
+    for (name, line, default) in [
+        ("with_defaults", 3, Some("'kept'")),
+        ("without_defaults", 4, None),
+    ] {
+        let relation = state.relation("copy_fallback", name).unwrap();
+        assert!(relation.coverage.all_proven());
+        assert_eq!(relation.columns.len(), 2);
+        assert_eq!(relation.columns[1].name, "payload");
+        assert_eq!(relation.columns[1].default_expression.as_deref(), default);
+        assert_eq!(relation.columns[1].provenance.line, line);
+        assert!(relation.indexes.is_empty());
+    }
+}

@@ -1,6 +1,6 @@
 use crate::erased_visit_fn::visit_expressions;
 use crate::idents::ident_key;
-use sqlparser::ast::{DataType, Expr, FunctionArg, FunctionArgExpr, FunctionArguments};
+use sqlparser::ast::{DataType, Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
@@ -33,12 +33,8 @@ impl DroppedNames {
                             || matches!(parts.as_slice(), [schema, name] if schema == "pg_catalog" && name == "regclass"))
                             && self.regclass(expr)
                 }
-                Expr::Function(call) if call.name.0.last().and_then(|part| part.as_ident())
-                    .is_some_and(|name| matches!(ident_key(name).as_str(), "nextval" | "currval" | "setval")) => {
-                    matches!(&call.args, FunctionArguments::List(args) if args.args.first().is_some_and(|arg| {
-                        matches!(arg, FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) if self.regclass(expr))
-                    }))
-                }
+                Expr::Function(call) => relation_argument(call)
+                    .is_some_and(|argument| self.regclass(argument)),
                 _ => false,
             };
             if affected { ControlFlow::Break(()) } else { ControlFlow::Continue(()) }
@@ -55,6 +51,42 @@ impl DroppedNames {
             Expr::Cast { .. } => false,
             _ => true,
         }
+    }
+}
+
+fn relation_argument(call: &Function) -> Option<&Expr> {
+    let mut name = call
+        .name
+        .0
+        .iter()
+        .rev()
+        .filter_map(|part| part.as_ident())
+        .map(ident_key);
+    let function = name.next()?;
+    let sequence = matches!(function.as_str(), "nextval" | "currval" | "setval");
+    let catalog = name
+        .next()
+        .as_deref()
+        .is_none_or(|schema| schema == "pg_catalog");
+    let size_or_storage = matches!(
+        function.as_str(),
+        "pg_relation_size"
+            | "pg_table_size"
+            | "pg_indexes_size"
+            | "pg_total_relation_size"
+            | "pg_relation_filenode"
+            | "pg_relation_filepath"
+    );
+    if !sequence && !(catalog && size_or_storage) {
+        return None;
+    }
+    let FunctionArguments::List(args) = &call.args else {
+        return None;
+    };
+    if let FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) = args.args.first()? {
+        Some(expr)
+    } else {
+        None
     }
 }
 

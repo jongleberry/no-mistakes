@@ -86,34 +86,11 @@ pub(super) fn rename_index_column(
 }
 
 pub(super) fn render_index(index: &mut SchemaIndex, owner: &RelationKey) {
-    index.definition = if let Some(ast) = index.ast.as_mut() {
+    if let Some(ast) = index.ast.as_mut() {
         ast.name = Some(ObjectName::from(vec![pg_ident(&index.name)]));
         ast.table_name = ObjectName::from(vec![pg_ident(&owner.0), pg_ident(&owner.1)]);
-        ast.to_string()
-    } else {
-        let keys = index
-            .keys
-            .iter()
-            .map(|key| key.expression.as_str())
-            .collect::<Vec<_>>()
-            .join(", ");
-        let mut definition = format!(
-            "CREATE UNIQUE INDEX {} ON {}.{} USING btree ({keys})",
-            pg_quote_ident(&index.name),
-            pg_quote_ident(&owner.0),
-            pg_quote_ident(&owner.1)
-        );
-        if !index.include_columns.is_empty() {
-            let columns = index
-                .include_columns
-                .iter()
-                .map(|name| pg_quote_ident(name))
-                .collect::<Vec<_>>()
-                .join(", ");
-            definition.push_str(&format!(" INCLUDE ({columns})"));
-        }
-        definition
-    };
+        index.definition = ast.to_string();
+    }
 }
 
 pub(in crate::schema_state::replay) fn pg_ident(name: &str) -> Ident {

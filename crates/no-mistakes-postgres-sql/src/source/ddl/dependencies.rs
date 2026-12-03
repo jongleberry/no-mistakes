@@ -4,31 +4,44 @@ use super::super::{
 };
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
+use crate::schema_state::call_arguments::{known_argument_types, known_signature};
 use crate::statements::TableTokenIndex;
-use sqlparser::ast::{Expr, ObjectName, Query, SetExpr, Spanned, Table, TableFactor, Visitor};
+use sqlparser::ast::{Expr, ObjectName, Query, Spanned, TableFactor, Visitor};
 use sqlparser::tokenizer::Span;
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::ControlFlow,
 };
 
+mod table_arms;
+
 struct Scope {
     bindings: BTreeSet<String>,
     definitions: BTreeMap<usize, String>,
 }
 
+pub(crate) struct DdlDependencies {
+    pub(crate) relations: Vec<PostgresSqlName>,
+    pub(crate) complete: bool,
+    pub(crate) functions: Vec<DdlFunctionReference>,
+}
+
+#[derive(PartialEq, Eq)]
+pub(crate) struct DdlFunctionReference {
+    pub(crate) reference: PostgresSqlFunctionReference,
+    pub(crate) argument_types: Option<Vec<String>>,
+}
+
 pub(super) fn collect(
-    query: &Query,
+    node: &impl VisitErased,
     tokens: &TableTokenIndex,
     locations: Option<&Locations<'_>>,
-) -> (
-    Vec<PostgresSqlName>,
-    bool,
-    Vec<PostgresSqlFunctionReference>,
-) {
+    columns: Option<&BTreeMap<String, String>>,
+) -> DdlDependencies {
     struct Dependencies<'a, 's> {
         locations: Option<&'a Locations<'s>>,
-        functions: Vec<PostgresSqlFunctionReference>,
+        functions: Vec<DdlFunctionReference>,
+        columns: Option<&'a BTreeMap<String, String>>,
         tokens: &'a TableTokenIndex,
         complete: bool,
         scopes: Vec<Scope>,
@@ -61,7 +74,7 @@ pub(super) fn collect(
         }
         fn post_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
             let mut tables = Vec::new();
-            table_arms(&query.body, &mut tables);
+            table_arms::collect(&query.body, &mut tables);
             for table in tables {
                 if let Some(name) = self.tokens.unique_name(table) {
                     self.relation(expressions::name(&name));
@@ -79,10 +92,26 @@ pub(super) fn collect(
         }
         fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
             if let Expr::Function(function) = expr {
-                self.function(&function.name, expr.span());
+                let no_parameters = BTreeMap::new();
+                let signature = self.columns.and_then(|columns| {
+                    let columns = if self.scopes.is_empty() {
+                        columns
+                    } else {
+                        &no_parameters
+                    };
+                    known_signature(function, columns)
+                });
+                self.function(&function.name, expr.span(), signature);
             }
             ControlFlow::Continue(())
         }
+        fn pre_visit_relation(&mut self, name: &ObjectName) -> ControlFlow<()> {
+            if self.scopes.is_empty() {
+                self.relation(expressions::name(name));
+            }
+            ControlFlow::Continue(())
+        }
+
         fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
             match factor {
                 TableFactor::Table {
@@ -92,20 +121,30 @@ pub(super) fn collect(
                 }
                 TableFactor::Table {
                     name,
-                    args: Some(_),
+                    args: Some(args),
                     ..
-                }
-                | TableFactor::Function { name, .. } => self.function(name, name.span()),
+                } => self.table_function(name, &args.args),
+                TableFactor::Function { name, args, .. } => self.table_function(name, args),
                 _ => (),
             }
             ControlFlow::Continue(())
         }
     }
     impl Dependencies<'_, '_> {
-        fn function(&mut self, name: &ObjectName, span: Span) {
-            self.functions.push(PostgresSqlFunctionReference {
-                name: expressions::name(name),
-                span: self.locations.and_then(|locations| locations.span(span)),
+        fn table_function(&mut self, name: &ObjectName, args: &[sqlparser::ast::FunctionArg]) {
+            let signature = self
+                .columns
+                .and_then(|_| known_argument_types(args, &BTreeMap::new()));
+            self.function(name, name.span(), signature);
+        }
+
+        fn function(&mut self, name: &ObjectName, span: Span, argument_types: Option<Vec<String>>) {
+            self.functions.push(DdlFunctionReference {
+                reference: PostgresSqlFunctionReference {
+                    name: expressions::name(name),
+                    span: self.locations.and_then(|locations| locations.span(span)),
+                },
+                argument_types,
             });
         }
 
@@ -128,40 +167,34 @@ pub(super) fn collect(
     }
     let mut dependencies = Dependencies {
         locations,
+        columns,
         functions: Vec::new(),
         tokens,
         complete: true,
         scopes: Vec::new(),
         relations: BTreeMap::new(),
     };
-    let _ = query.visit_erased(&mut dependencies);
-    dependencies.functions.sort_by_key(|reference| {
-        (
-            reference
+    let _ = node.visit_erased(&mut dependencies);
+    dependencies.functions.sort_by(|left, right| {
+        fn names(call: &DdlFunctionReference) -> impl Iterator<Item = &str> {
+            call.reference
                 .name
                 .parts
                 .iter()
-                .map(|part| part.identity.clone())
-                .collect::<Vec<_>>(),
-            reference.span.as_ref().map(|span| span.start.offset),
-        )
+                .map(|part| part.identity.as_str())
+        }
+        let offset = |call: &DdlFunctionReference| {
+            call.reference.span.as_ref().map(|span| span.start.offset)
+        };
+        names(left)
+            .cmp(names(right))
+            .then_with(|| offset(left).cmp(&offset(right)))
+            .then_with(|| left.argument_types.cmp(&right.argument_types))
     });
     dependencies.functions.dedup();
-    (
-        dependencies.relations.into_values().collect(),
-        dependencies.complete,
-        dependencies.functions,
-    )
-}
-
-fn table_arms<'a>(body: &'a SetExpr, out: &mut Vec<&'a Table>) {
-    match body {
-        SetExpr::Table(table) => out.push(table),
-        SetExpr::SetOperation { left, right, .. } => {
-            table_arms(left, out);
-            table_arms(right, out);
-        }
-        // Nested Query wrappers receive their own scoped visitor callbacks.
-        _ => (),
+    DdlDependencies {
+        relations: dependencies.relations.into_values().collect(),
+        complete: dependencies.complete,
+        functions: dependencies.functions,
     }
 }

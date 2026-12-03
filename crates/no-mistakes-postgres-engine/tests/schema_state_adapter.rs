@@ -300,6 +300,20 @@ fn unknown_enum_mutation_withholds_only_the_affected_value_lists() {
 }
 
 #[test]
+fn unknown_argument_type_only_withholds_candidate_routine_signatures() {
+    let state = load_state("edge-cases", &["qualified_routine_unknown_path.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let mut signatures = catalog
+        .functions()
+        .filter(|function| function.name == "check_status");
+    assert!(signatures
+        .next()
+        .and_then(|function| function.signature.as_deref())
+        .is_some_and(|signature| signature.contains("integer")));
+    assert!(signatures.next().is_none());
+}
+
+#[test]
 fn partition_and_inheritance_edges_follow_ddl() {
     let state = load_state("edge-cases", &["partition_coverage_edges.sql"]);
     let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();

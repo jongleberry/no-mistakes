@@ -1,0 +1,69 @@
+#[path = "attachment_evidence.rs"]
+mod attachment_evidence;
+
+use super::{fixture_dir, load_sql_files, SchemaState};
+
+fn replay(files: &[&str]) -> SchemaState {
+    let loaded = load_sql_files(&fixture_dir("ddl-inherited-alter"), files);
+    let facts: Vec<_> = loaded
+        .iter()
+        .map(|(file, facts)| (file.as_str(), facts))
+        .collect();
+    SchemaState::from_named_files(&facts)
+}
+
+#[test]
+fn drops_columns_and_constraints_in_parent_before_child_order() {
+    let state = replay(&["1_drop_and_validate.sql"]);
+    for name in ["diamond_root", "zz_diamond_middle", "aa_diamond_leaf"] {
+        let table = state.relation("public", name).unwrap();
+        assert!(table.coverage.all_proven());
+        assert_eq!(
+            table
+                .columns
+                .iter()
+                .map(|column| column.name.as_str())
+                .collect::<Vec<_>>(),
+            ["id"]
+        );
+        assert!(table.check_constraints.is_empty());
+    }
+}
+
+#[test]
+fn validating_a_check_validates_its_inherited_copies() {
+    let beginning = "1_drop_and_validate.sql";
+    let before = replay(&[beginning]);
+    let after = replay(&[beginning, "2_validate.sql"]);
+    for name in ["check_parent", "check_child", "check_grandchild"] {
+        let validated = |state: &SchemaState| {
+            let table = state.relation("public", name).unwrap();
+            assert!(table.coverage.constraints.is_proven());
+            table.check_constraints["positive_id"].validated
+        };
+        assert!(!validated(&before), "{name}");
+        assert!(validated(&after), "{name}");
+    }
+}
+
+#[test]
+fn only_not_null_preserves_local_constraints_and_tracks_inheritability() {
+    let state = replay(&["3_only_nullability.sql"]);
+    for (name, nullable) in [
+        ("only_set_parent", false),
+        ("only_set_existing", true),
+        ("only_set_later", true),
+        ("only_without_children", false),
+        ("later_inherits_not_null", false),
+        ("only_drop_parent", true),
+        ("only_drop_child", false),
+        ("only_drop_grandchild", false),
+        ("first_parent", true),
+        ("second_parent", true),
+        ("multiple_parents", true),
+    ] {
+        let table = state.relation("public", name).unwrap();
+        assert!(table.coverage.columns.is_proven());
+        assert_eq!(table.columns[0].nullable, nullable, "{name}");
+    }
+}

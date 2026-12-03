@@ -83,7 +83,7 @@ impl Inherited {
         if let Some(&position) = self.columns.get(&column.name) {
             let existing = &mut destination.columns[position];
             existing.inheritance_count += 1;
-            existing.nullable &= column.nullable;
+            existing.nullable &= column.nullable || column.not_null_no_inherit;
             if existing.default_expression.is_none() {
                 existing.default_ast.clone_from(&column.default_ast);
                 existing
@@ -110,6 +110,8 @@ impl Inherited {
             column.provenance = destination.provenance.clone();
             column.local = false;
             column.local_not_null = false;
+            column.nullable |= column.not_null_no_inherit;
+            column.not_null_no_inherit = false;
             column.inheritance_count = 1;
             column.identity = column.identity.filter(|_| partition);
             column.comment = None;

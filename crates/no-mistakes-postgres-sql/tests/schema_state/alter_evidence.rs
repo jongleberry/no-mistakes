@@ -198,3 +198,73 @@ fn keeps_the_existing_index_and_withholds_a_name_for_an_unresolved_expression() 
     assert_eq!(state.opaque_statements.len(), 1);
     assert_eq!(state.opaque_statements[0].line, 6);
 }
+
+#[test]
+fn compatibility_replays_qualified_sequence_ownership_and_identity_options() {
+    use no_mistakes_postgres_sql::{parse_postgres_sql, SchemaIdentityKind};
+    use sqlparser::ast::Statement;
+
+    let file = "8_sequence_compatibility.sql";
+    let directory = fixture_dir("ddl-alter-evidence");
+    let sql = std::fs::read_to_string(directory.join(file)).unwrap();
+    let parsed = parse_postgres_sql(&sql).unwrap();
+    let Some(identity @ Statement::AlterTable(_)) = parsed.last() else {
+        panic!("expected the final identity change to remain an ALTER TABLE");
+    };
+    let identity = identity.to_string();
+    assert!(identity.contains("START WITH 7"));
+    assert!(identity.contains("INCREMENT BY 2"));
+
+    let loaded = load_sql_files(&directory, &[file]);
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    assert!(state.opaque_statements.is_empty());
+    let key = |name: &str| (String::from("sequence_compat"), String::from(name));
+    assert_eq!(
+        state.sequences[&key("Owned Sequence")].owned_by,
+        Some((
+            "sequence_compat".into(),
+            "Owning Table".into(),
+            "Row ID".into()
+        ))
+    );
+    assert_eq!(state.sequences[&key("detached")].owned_by, None);
+    assert!(!state.sequences.contains_key(&key("absent")));
+    let table = state
+        .relation("sequence_compat", "identity_holder")
+        .unwrap();
+    assert_eq!(table.columns[0].identity, Some(SchemaIdentityKind::Always));
+}
+
+#[test]
+fn malformed_sequence_clauses_report_failures_without_detaching_ownership() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-alter-evidence"),
+        &["8_sequence_compatibility.sql", "9_sequence_malformed.sql"],
+    );
+    let failures: Vec<_> = loaded[1]
+        .1
+        .ddl_facts()
+        .unanalyzable_statements
+        .iter()
+        .map(|statement| (statement.line, statement.valid_unsupported))
+        .collect();
+    assert_eq!(
+        failures,
+        [(1, false), (2, false), (3, false), (4, false), (5, false)]
+    );
+    let state = SchemaState::from_named_files(&[
+        (&loaded[0].0, &loaded[0].1),
+        (&loaded[1].0, &loaded[1].1),
+    ]);
+    assert_eq!(
+        state.sequences[&("sequence_compat".into(), "Owned Sequence".into())].owned_by,
+        Some((
+            "sequence_compat".into(),
+            "Owning Table".into(),
+            "Row ID".into()
+        ))
+    );
+    assert!(state
+        .relation("sequence_compat", "after_bad_sequence")
+        .is_some());
+}

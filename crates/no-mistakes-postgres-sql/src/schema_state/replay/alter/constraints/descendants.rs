@@ -8,7 +8,7 @@ pub(in crate::schema_state::replay::alter) fn drop_inherited_check(
     only: bool,
 ) {
     let mut dropped = BTreeSet::from([root.clone()]);
-    for key in super::super::mutation_targets(state, root.clone(), false)
+    for key in super::super::resolve::inheritance_order(state, root)
         .into_iter()
         .skip(1)
     {

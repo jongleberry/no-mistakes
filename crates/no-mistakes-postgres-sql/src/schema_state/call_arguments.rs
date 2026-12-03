@@ -3,15 +3,21 @@ use crate::idents::ident_key;
 use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Value};
 use std::collections::BTreeMap;
 
-pub(super) fn known_signature(
+pub(crate) fn known_signature(
     call: &Function,
     columns: &BTreeMap<String, String>,
 ) -> Option<Vec<String>> {
     let FunctionArguments::List(args) = &call.args else {
         return None;
     };
-    args.args
-        .iter()
+    known_argument_types(&args.args, columns)
+}
+
+pub(crate) fn known_argument_types(
+    args: &[FunctionArg],
+    columns: &BTreeMap<String, String>,
+) -> Option<Vec<String>> {
+    args.iter()
         .map(|arg| {
             let FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) = arg else {
                 return None;

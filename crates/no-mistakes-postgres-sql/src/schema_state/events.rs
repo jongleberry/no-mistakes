@@ -75,6 +75,7 @@ pub enum SqlSchemaEventKind {
     },
     ValidateConstraint {
         table: SqlQualifiedName,
+        only: bool,
         name: String,
     },
     SetColumnDefault {

@@ -82,6 +82,7 @@ fn apply_event<'a>(
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
         auxiliary::invalidate_enum_values(state, &event.kind);
         auxiliary::invalidate_skipped_view_mutation(state, &event.kind);
+        auxiliary::invalidate_skipped_function_mutation(state, &event.kind);
         resolve::poison_all_defined(
             state,
             &steps::affected_categories(&event.kind),
@@ -117,7 +118,9 @@ fn apply_event<'a>(
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
             pending.apply_or_defer(state, &event.kind, &provenance)
         }
-        Kind::ValidateConstraint { table, name } => apply_constraints::validate(state, table, name),
+        Kind::ValidateConstraint { table, name, only } => {
+            apply_constraints::validate(state, table, name, *only)
+        }
         Kind::SetColumnDefault {
             table,
             column,

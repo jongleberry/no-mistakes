@@ -15,6 +15,7 @@ pub(super) fn functions(
     state
         .functions
         .iter()
+        .filter(|(_, function)| function.has_proven_identity())
         .filter(|(key, _)| schema.is_none_or(|schema| schema == key.schema))
         .map(|(key, function)| {
             let name = format_relation_key(&key.schema, &key.name, schema);

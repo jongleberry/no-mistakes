@@ -30,7 +30,7 @@ pub(super) fn drop_column(
 ) {
     let mut dropped = BTreeMap::new();
     let mut dropped_keys = Vec::new();
-    let targets = super::mutation_targets(state, root.clone(), false);
+    let targets = super::resolve::inheritance_order(state, root);
     for key in targets {
         let relation = state
             .relations

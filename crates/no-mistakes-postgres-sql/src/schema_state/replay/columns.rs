@@ -113,6 +113,7 @@ pub(super) fn build_column(
             enum_type: super::auxiliary::enum_reference(state, &col.data_type),
             nullable: col.nullable,
             local_not_null: !col.nullable,
+            not_null_no_inherit: false,
             default_expression,
             default_ast: col.default_expression.clone(),
             default_sequence: seq

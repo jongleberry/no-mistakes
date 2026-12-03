@@ -352,7 +352,7 @@ fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
     let (doc, _) = Document::parse_with_comments(multi_root);
     let mut seen = Vec::new();
     let mut limited_roots = Vec::new();
-    visit_images_from_root(&doc, 0, |ev| match ev {
+    visit_images_from_root(&doc, 0, Document::scalar_or_primitive, |ev| match ev {
         YamlImageEvent::Image(item) => {
             seen.push((item.root_index, item.image.to_owned()));
             if item.root_index == 0 {
@@ -390,7 +390,7 @@ fn yaml_images_stops_on_limit_resets_next_root_and_budgets_aliased_services() {
     ] {
         let (doc, _) = Document::parse_with_comments(&yaml);
         let mut limited = false;
-        visit_images_from_root(&doc, 0, |ev| {
+        visit_images_from_root(&doc, 0, Document::scalar_or_primitive, |ev| {
             limited |= matches!(ev, YamlImageEvent::Limited { .. });
             ImageVisit::Continue
         });

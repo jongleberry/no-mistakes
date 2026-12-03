@@ -19,7 +19,7 @@ pub(super) fn append_images_from_root(
     let mut image_state: FxHashMap<usize, (bool, bool)> = FxHashMap::default();
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
-    visit_images_from_root(document, start_root, |event| match event {
+    visit_images_from_root(document, start_root, Document::scalar, |event| match event {
         YamlImageEvent::Image(item) => {
             if current_root != Some(item.root_index) {
                 current_root = Some(item.root_index);

@@ -10,10 +10,12 @@ pub(in crate::codebase::rules) const MAX_ALIAS_FINDING_BYTES: usize = 1024 * 102
 pub(in crate::codebase::rules) fn visit_images_from_root(
     document: &Document,
     start_root: usize,
+    read_scalar: fn(&Document, usize) -> Option<&str>,
     mut on_event: impl FnMut(YamlImageEvent<'_>) -> ImageVisit,
 ) {
     let mut walker = ImageWalker {
         document,
+        read_scalar,
         on_event: &mut on_event,
         active: FxHashSet::default(),
         normalized: FxHashMap::default(),
@@ -37,6 +39,7 @@ pub(in crate::codebase::rules) fn visit_images_from_root(
 
 struct ImageWalker<'a, F> {
     document: &'a Document,
+    read_scalar: fn(&Document, usize) -> Option<&str>,
     on_event: &'a mut F,
     active: FxHashSet<usize>,
     normalized: FxHashMap<(usize, bool), Option<&'a str>>,
@@ -158,7 +161,7 @@ impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
     fn normalize_scalar(&mut self, val: usize, docker_use: bool) -> Option<&'a str> {
         let key = (self.document.resolved_id(val), docker_use);
         *self.normalized.entry(key).or_insert_with(|| {
-            let raw = self.document.scalar_or_primitive(val)?;
+            let raw = (self.read_scalar)(self.document, val)?;
             if docker_use {
                 raw.trim().strip_prefix("docker://").map(str::trim)
             } else {

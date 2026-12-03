@@ -11,7 +11,7 @@ pub(crate) use scalar::{
     query_select_labels_with_ctes, select_projection_labels_with_ctes, OuterCteOutputs,
     SingleOutput,
 };
-use scalar::{scalar_subquery, Ctes};
+use scalar::{scalar_subquery, Ctes, LayoutCache};
 
 pub(crate) type EnclosingColumnName<'a> = &'a dyn Fn(&str) -> Option<String>;
 
@@ -90,7 +90,8 @@ pub(crate) fn implicit_label_in_visible_from(
     from: &[TableWithJoins],
     external: Option<EnclosingColumnName<'_>>,
 ) -> Option<String> {
-    output_label(expr, Some(&Ctes::for_from(from, external, None))).map(|(name, _)| name)
+    let cache = LayoutCache::default();
+    output_label(expr, Some(&Ctes::for_from(from, external, None, &cache))).map(|(name, _)| name)
 }
 
 fn output_label(expr: &Expr, ctes: Option<&Ctes<'_>>) -> Option<(String, bool)> {

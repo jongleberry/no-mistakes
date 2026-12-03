@@ -58,6 +58,17 @@ pub(in super::super) fn possible_columns(
     references: &mut RowDependencies,
     misses: &mut Vec<SqlViewKeyCondition>,
 ) {
+    references.extend(
+        scope
+            .opaque_lateral_columns
+            .iter()
+            .cloned()
+            .map(|dependency| {
+                dependency
+                    .guarded(misses)
+                    .guarded(&[SqlViewKeyCondition::Unknown])
+            }),
+    );
     let qualifier = relation_part_key(column);
     if scope.possible_scalar_functions.contains(&qualifier) {
         if let Some(output) = scope.lateral_outputs.get(&qualifier) {

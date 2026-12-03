@@ -40,13 +40,6 @@ pub(super) fn record(
                 depends_on_view: &|qualifier, column, conditions| {
                     depends_on(scope, index, qualifier, column, conditions)
                 },
-                has_local_qualified_peer: &|qualifier| scope.bindings.contains_key(qualifier),
-                has_qualified_peer: &|qualifier| {
-                    scope.bindings.contains_key(qualifier)
-                        || outer
-                            .iter()
-                            .any(|scope| scope.bindings.contains_key(qualifier))
-                },
                 may_be_null_extended: &|qualifier, column, conditions| {
                     super::may_be_null_extended(scope, outer, qualifier, column, conditions)
                 },

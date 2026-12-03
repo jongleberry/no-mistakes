@@ -4,9 +4,7 @@ use super::super::super::{
     Candidate,
 };
 use super::super::JoinColumns;
-use super::{
-    explicit_names, has_catalog_inputs, is_right, matches, right_columns, LeftDependencies,
-};
+use super::{explicit_names, is_right, matches, right_columns, LeftDependencies};
 use crate::{fx::FxHashMap, statement_facts::SqlViewKeyCondition};
 use sqlparser::ast::{Join, JoinConstraint, JoinOperator};
 use std::sync::Arc;
@@ -94,31 +92,21 @@ pub(in super::super::super) fn merge<'a>(
                             null_matches.iter().cloned(),
                             &[SqlViewKeyCondition::Unknown],
                         );
-                    } else if !has_catalog_inputs(layout) {
-                        dependencies.extend(null_matches.iter().cloned());
                     }
                 }
                 if let Some(layout) = right_layout
                     .filter(|layout| !explicit_names(layout).any(|name| name == &column))
                 {
-                    if !has_catalog_inputs(layout) && !layout.peers.opaque {
-                        dependencies.extend(null_matches.iter().cloned());
-                    } else {
-                        let guards: Vec<_> = right_columns(layout, &column, false).collect();
-                        if !guards.is_empty() {
-                            extend_guarded(
-                                &mut dependencies,
-                                null_matches.iter().cloned(),
-                                &guards,
-                            );
-                        }
-                        if layout.peers.opaque {
-                            extend_guarded(
-                                &mut dependencies,
-                                null_matches.iter().cloned(),
-                                &[SqlViewKeyCondition::Unknown],
-                            );
-                        }
+                    let guards: Vec<_> = right_columns(layout, &column, false).collect();
+                    if !guards.is_empty() {
+                        extend_guarded(&mut dependencies, null_matches.iter().cloned(), &guards);
+                    }
+                    if layout.peers.opaque {
+                        extend_guarded(
+                            &mut dependencies,
+                            null_matches.iter().cloned(),
+                            &[SqlViewKeyCondition::Unknown],
+                        );
                     }
                     extend_catalog_right(
                         &mut dependencies,

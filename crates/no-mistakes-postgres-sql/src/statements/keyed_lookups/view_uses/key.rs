@@ -18,12 +18,16 @@ pub(super) enum KeyProof {
 
 pub(super) struct KeyTarget<'a> {
     pub(super) qualifiers: &'a [&'a str],
-    pub(super) unaliased: Option<&'a str>,
+    pub(super) unaliased: Option<UnaliasedKeyTarget<'a>>,
     pub(super) allow_bare: bool,
     pub(super) depends_on_view: &'a dyn Fn(&str, &str, &mut SqlViewKeyDependencies) -> bool,
+    pub(super) may_be_null_extended: &'a dyn Fn(&str, &str, &mut SqlViewKeyDependencies) -> bool,
+}
+
+pub(super) struct UnaliasedKeyTarget<'a> {
+    pub(super) name: &'a str,
     pub(super) has_qualified_peer: &'a dyn Fn(&str) -> bool,
     pub(super) has_local_qualified_peer: &'a dyn Fn(&str) -> bool,
-    pub(super) may_be_null_extended: &'a dyn Fn(&str, &str, &mut SqlViewKeyDependencies) -> bool,
 }
 
 #[derive(Default)]
@@ -131,8 +135,12 @@ fn independent_key(
             {
                 return false;
             }
-            if target.unaliased == Some(relation_suffix_key(&qualified)) {
-                if !(target.has_qualified_peer)(&qualified) {
+            if let Some(unaliased) = target
+                .unaliased
+                .as_ref()
+                .filter(|target| target.name == relation_suffix_key(&qualified))
+            {
+                if !(unaliased.has_qualified_peer)(&qualified) {
                     return false;
                 }
                 conditions.peer_relations.push(qualified);

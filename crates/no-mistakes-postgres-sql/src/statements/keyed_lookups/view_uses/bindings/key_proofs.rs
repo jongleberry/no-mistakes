@@ -38,20 +38,27 @@ pub(super) fn record_predicate(
         let qualifiers = [input.qualifier.as_str(), input.relation.as_str()];
         let len = 1 + usize::from(scope.bindings.get(&input.relation) == Some(&Some(index)));
         let candidate = &mut candidates[index];
+        let has_local_peer = |qualifier: &str| scope.bindings.contains_key(qualifier);
+        let has_peer = |qualifier: &str| {
+            has_local_peer(qualifier)
+                || outer
+                    .iter()
+                    .rev()
+                    .any(|scope| scope.bindings.contains_key(qualifier))
+        };
         let target = key::KeyTarget {
             qualifiers: &qualifiers[..len],
-            unaliased: candidate.unaliased.as_deref(),
+            unaliased: candidate
+                .unaliased
+                .as_deref()
+                .map(|name| key::UnaliasedKeyTarget {
+                    name,
+                    has_local_qualified_peer: &has_local_peer,
+                    has_qualified_peer: &has_peer,
+                }),
             allow_bare,
             depends_on_view: &|qualifier, column, conditions| {
                 depends_on(scope, index, qualifier, column, conditions)
-            },
-            has_local_qualified_peer: &|qualifier| scope.bindings.contains_key(qualifier),
-            has_qualified_peer: &|qualifier| {
-                scope.bindings.contains_key(qualifier)
-                    || outer
-                        .iter()
-                        .rev()
-                        .any(|scope| scope.bindings.contains_key(qualifier))
             },
             may_be_null_extended: &|qualifier, column, conditions| {
                 may_be_null_extended(scope, outer, qualifier, column, conditions)
@@ -95,8 +102,6 @@ pub(super) fn record_predicate(
                 depends_on_view: &|qualifier, column, conditions| {
                     depends_on(scope, index, qualifier, column, conditions)
                 },
-                has_local_qualified_peer: &|_| false,
-                has_qualified_peer: &|_| false,
                 may_be_null_extended: &|qualifier, column, conditions| {
                     may_be_null_extended(scope, outer, qualifier, column, conditions)
                 },

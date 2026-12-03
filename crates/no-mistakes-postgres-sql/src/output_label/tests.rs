@@ -4,6 +4,33 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 
 #[test]
+fn repeated_cte_layouts_resolve_the_external_source_once_per_inference() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/output-labels-shared-ctes.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected a saved SELECT");
+    };
+    let calls = std::cell::Cell::new(0);
+    let supplied = |name: &str| {
+        assert_eq!(name, "supplied");
+        calls.set(calls.get() + 1);
+        Some(SingleOutput::Named("k".to_owned()))
+    };
+    assert_eq!(
+        query_projection_labels_with_ctes(query, Some(&supplied), None),
+        Some(vec![Some("k".to_owned())])
+    );
+    assert_eq!(calls.get(), 1);
+    assert_eq!(
+        query_projection_labels_with_ctes(query, Some(&|_| Some(SingleOutput::Unnamed)), None),
+        Some(vec![None])
+    );
+}
+
+#[test]
 fn scalar_and_conditional_output_labels_preserve_only_known_postgresql_names() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -228,5 +255,21 @@ fn nested_joins_ctes_and_using_aliases_resolve_only_proven_output_labels() {
     assert_eq!(
         implicit_label_in_from(expr_at(17), &query(17).body.as_select().unwrap().from),
         None
+    );
+    let labels: Vec<_> = (18..statements.len())
+        .map(|index| implicit_output_label(expr_at(index)))
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            Some("k".into()),
+            Some("k".into()),
+            Some("k".into()),
+            None,
+            None,
+            None,
+            Some("k".into()),
+            Some("k".into())
+        ]
     );
 }

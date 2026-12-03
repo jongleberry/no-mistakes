@@ -18,3 +18,11 @@ SELECT (SELECT xmltable.* FROM XMLTABLE('/r' PASSING '<r>1</r>'::xml COLUMNS loc
 FROM (VALUES (1)) AS xmltable(score);
 SELECT (SELECT json_table.* FROM JSON_TABLE('[1]'::jsonb, '$[*]' COLUMNS (local_score int PATH '$')))
 FROM (VALUES (1)) AS json_table(score);
+SELECT (SELECT j.* FROM (((VALUES (1)) a(k) JOIN (VALUES (2)) b(k) USING (k)) ab JOIN (VALUES (3)) c(k) USING (k)) j);
+SELECT (SELECT j.* FROM ((VALUES (1)) a(k) JOIN LATERAL (SELECT a.k AS k) b USING (k)) j);
+SELECT (SELECT j.* FROM (pg_catalog.generate_series(1, 2) a(k) JOIN (VALUES (1)) b(k) USING (k)) j);
+SELECT (SELECT j.* FROM (public.unknown_table a JOIN (VALUES (1)) b(k) USING (k)) j);
+SELECT (SELECT j.* FROM ((VALUES (1)) a(k) JOIN (VALUES (1)) b(k) USING (k)) j(k, extra));
+SELECT (SELECT b.* FROM (VALUES (1)) a(k) CROSS JOIN LATERAL (SELECT (SELECT late.*)) b CROSS JOIN (VALUES (2)) late(m));
+SELECT (SELECT b.* FROM (VALUES (1)) a(k) CROSS JOIN LATERAL (SELECT (SELECT a.*)) b);
+SELECT (SELECT j.* FROM (((SELECT 1 AS k) ORDER BY k) AS a JOIN (VALUES (2)) b(k) USING (k)) j);

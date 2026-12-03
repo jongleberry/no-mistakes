@@ -1,7 +1,11 @@
+mod cache;
+
 use super::super::EnclosingColumnName;
 use super::relation::renamed;
 use super::single_output;
 use crate::idents::ident_key;
+pub(in crate::output_label) use cache::LayoutCache;
+use cache::{LayoutKey, Layouts};
 use sqlparser::ast::{Cte, Query, TableFactor, TableWithJoins};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -13,6 +17,7 @@ pub(crate) enum SingleOutput {
 pub(crate) type OuterCteOutputs<'a> = &'a dyn Fn(&str) -> Option<SingleOutput>;
 
 pub(in crate::output_label) struct Ctes<'a> {
+    pub(in crate::output_label::scalar) cache: &'a LayoutCache,
     pub(in crate::output_label::scalar) local: &'a [Cte],
     pub(in crate::output_label::scalar) relations: &'a [TableWithJoins],
     pub(in crate::output_label::scalar) before: Option<&'a TableFactor>,
@@ -33,8 +38,10 @@ impl<'a> Ctes<'a> {
         relations: &'a [TableWithJoins],
         external: Option<EnclosingColumnName<'a>>,
         external_ctes: Option<OuterCteOutputs<'a>>,
+        cache: &'a LayoutCache,
     ) -> Self {
         Self {
+            cache,
             local: &[],
             relations,
             before: None,
@@ -46,9 +53,10 @@ impl<'a> Ctes<'a> {
         }
     }
 
-    fn with_cte<T>(
+    fn with_cte<T: Clone>(
         &self,
         name: &str,
+        layouts: &Layouts<T>,
         visit: impl FnOnce(&Ctes<'_>, &Cte) -> Option<T>,
         fallback: impl FnOnce(Option<SingleOutput>) -> Option<T>,
     ) -> Option<T> {
@@ -71,6 +79,13 @@ impl<'a> Ctes<'a> {
         {
             return None;
         }
+        let key = LayoutKey::nonrecursive(cte, owner);
+        if let Some(cached) = key
+            .as_ref()
+            .and_then(|key| layouts.borrow().get(key).cloned())
+        {
+            return cached;
+        }
         let active = ActiveCte {
             definition: cte,
             previous: self.active,
@@ -86,12 +101,17 @@ impl<'a> Ctes<'a> {
             active: Some(&active),
             ..*owner
         };
-        visit(&visible, cte)
+        let value = visit(&visible, cte);
+        if let Some(key) = key {
+            layouts.borrow_mut().insert(key, value.clone());
+        }
+        value
     }
 
     pub(in crate::output_label::scalar) fn output(&self, name: &str) -> Option<SingleOutput> {
         self.with_cte(
             name,
+            &self.cache.output,
             |visible, cte| {
                 single_output(&cte.query, Some(visible))
                     .map(|output| renamed(output, Some(&cte.alias)))
@@ -103,9 +123,8 @@ impl<'a> Ctes<'a> {
     pub(in crate::output_label::scalar) fn columns(&self, name: &str) -> Option<Vec<String>> {
         self.with_cte(
             name,
-            |visible, cte| {
-                super::relation::query_columns(&cte.query, Some(&cte.alias), Some(visible))
-            },
+            &self.cache.columns,
+            |visible, cte| super::relation::query_columns(&cte.query, Some(&cte.alias), visible),
             |external| match external? {
                 SingleOutput::Named(column) => Some(vec![column]),
                 SingleOutput::Unnamed => None,
@@ -114,23 +133,28 @@ impl<'a> Ctes<'a> {
     }
 }
 
-pub(in crate::output_label::scalar) fn query_scope<'a>(
+pub(super) fn query_scope<'a>(query: &'a Query, parent: &'a Ctes<'a>) -> Ctes<'a> {
+    let mut scope = Ctes::for_from(&[], parent.external, parent.external_ctes, parent.cache);
+    scope.parent = Some(parent);
+    scope.active = parent.active;
+    scope.with_query(query)
+}
+
+pub(super) fn root_scope<'a>(
     query: &'a Query,
-    parent: Option<&'a Ctes<'a>>,
     external_ctes: Option<OuterCteOutputs<'a>>,
+    cache: &'a LayoutCache,
 ) -> Ctes<'a> {
-    let with = query.with.as_ref();
-    Ctes {
-        local: with.map_or(&[], |with| &with.cte_tables),
-        relations: &[],
-        before: None,
-        external: parent.and_then(|scope| scope.external),
-        external_ctes: parent
-            .and_then(|scope| scope.external_ctes)
-            .or(external_ctes),
-        recursive: with.is_some_and(|with| with.recursive),
-        parent,
-        active: parent.and_then(|scope| scope.active),
+    Ctes::for_from(&[], None, external_ctes, cache).with_query(query)
+}
+
+impl<'a> Ctes<'a> {
+    fn with_query(mut self, query: &'a Query) -> Self {
+        if let Some(with) = &query.with {
+            self.local = &with.cte_tables;
+            self.recursive = with.recursive;
+        }
+        self
     }
 }
 
@@ -141,29 +165,14 @@ pub(crate) fn cte_single_outputs(
     let Some(with) = &query.with else {
         return Vec::new();
     };
-    let root = query_scope(query, None, external_ctes);
+    let cache = LayoutCache::default();
+    let root = root_scope(query, external_ctes, &cache);
     with.cte_tables
         .iter()
-        .enumerate()
-        .map(|(index, cte)| {
-            let active = ActiveCte {
-                definition: cte,
-                previous: None,
-            };
-            let visible = Ctes {
-                local: if with.recursive {
-                    &with.cte_tables
-                } else {
-                    &with.cte_tables[..index]
-                },
-                relations: &[],
-                before: None,
-                active: Some(&active),
-                ..root
-            };
-            let output = single_output(&cte.query, Some(&visible))
-                .map(|output| renamed(output, Some(&cte.alias)));
-            (ident_key(&cte.alias.name), output)
+        .map(|cte| {
+            let name = ident_key(&cte.alias.name);
+            let output = root.output(&name);
+            (name, output)
         })
         .collect()
 }

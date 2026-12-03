@@ -89,13 +89,16 @@ impl Visitor for References<'_> {
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.nested.enter_query(query);
         self.windows.enter_query(query);
-        let scope = {
-            let ctes = ScopedCtes::new(&self.ctes, self.outer_ctes);
-            let outer_single = |name: &str| ctes.single_output(name);
-            self.outputs.add_order_labels(query, Some(&outer_single));
-            CteScope::new_with_outer(query, Some(&outer_single))
+        let ctes = ScopedCtes::new(&self.ctes, self.outer_ctes);
+        let outer_single = |name: &str| ctes.single_output(name);
+        let columns = |name: &str| {
+            self.prefix
+                .visible_single_column(self.ancestors, self.outer, name)
         };
-        self.ctes.push(scope);
+        self.outputs
+            .add_order_labels(query, Some(&outer_single), &columns);
+        self.ctes
+            .push(CteScope::new_with_outer(query, Some(&outer_single)));
         ControlFlow::Continue(())
     }
 

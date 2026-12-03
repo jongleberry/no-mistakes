@@ -18,8 +18,9 @@ pub(super) fn qualified_id(
         }
         let short = relation_suffix_key(&qualifier);
         if qualifier == short
-            || target.unaliased != Some(short)
-            || (target.has_local_qualified_peer)(&qualifier)
+            || target.unaliased.as_ref().is_none_or(|target| {
+                target.name != short || (target.has_local_qualified_peer)(&qualifier)
+            })
         {
             return false;
         }

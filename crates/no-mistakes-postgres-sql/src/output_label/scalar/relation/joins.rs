@@ -9,9 +9,9 @@ use sqlparser::ast::{
 pub(in crate::output_label::scalar) fn query_columns(
     query: &Query,
     alias: Option<&TableAlias>,
-    parent: Option<&Ctes<'_>>,
+    parent: &Ctes<'_>,
 ) -> Option<Vec<String>> {
-    let scope = query_scope(query, parent, None);
+    let scope = query_scope(query, parent);
     let labels = body_column_labels(&query.body, &scope)?;
     if alias.is_some_and(|alias| alias.columns.len() > labels.len()) {
         return None;
@@ -30,9 +30,7 @@ pub(in crate::output_label::scalar) fn query_columns(
 
 fn body_column_labels(body: &SetExpr, ctes: &Ctes<'_>) -> Option<Vec<Option<String>>> {
     match body {
-        SetExpr::Query(query) => {
-            return body_column_labels(&query.body, &query_scope(query, Some(ctes), None))
-        }
+        SetExpr::Query(query) => return body_column_labels(&query.body, &query_scope(query, ctes)),
         SetExpr::SetOperation { left, .. } => return body_column_labels(left, ctes),
         SetExpr::Values(values) => {
             let row = values.rows.first()?;
@@ -118,7 +116,7 @@ fn factor_columns(factor: &TableFactor, ctes: &Ctes<'_>) -> Option<Vec<String>> 
                 active: ctes.active,
                 ..*ctes
             };
-            query_columns(subquery, alias.as_ref(), Some(&visible))
+            query_columns(subquery, alias.as_ref(), &visible)
         }
         TableFactor::Table {
             name,

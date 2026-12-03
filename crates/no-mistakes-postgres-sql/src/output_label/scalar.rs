@@ -5,9 +5,9 @@ use sqlparser::ast::{Expr, Query, Select, SelectItem, SelectItemQualifiedWildcar
 mod ctes;
 mod relation;
 
-use ctes::query_scope;
-pub(super) use ctes::Ctes;
 pub(crate) use ctes::{cte_single_outputs, OuterCteOutputs, SingleOutput};
+use ctes::{query_scope, root_scope};
+pub(super) use ctes::{Ctes, LayoutCache};
 use relation::single_relation_label;
 
 pub(super) fn scalar_subquery(query: &Query, parent: Option<&Ctes<'_>>) -> Option<(String, bool)> {
@@ -18,7 +18,12 @@ pub(super) fn scalar_subquery(query: &Query, parent: Option<&Ctes<'_>>) -> Optio
 }
 
 fn single_output(query: &Query, parent: Option<&Ctes<'_>>) -> Option<SingleOutput> {
-    single_body_output(&query.body, &query_scope(query, parent, None))
+    let cache = LayoutCache::default();
+    let scope = match parent {
+        Some(parent) => query_scope(query, parent),
+        None => root_scope(query, None, &cache),
+    };
+    single_body_output(&query.body, &scope)
 }
 
 pub(crate) fn query_projection_labels_with_ctes(
@@ -26,7 +31,8 @@ pub(crate) fn query_projection_labels_with_ctes(
     external_ctes: Option<OuterCteOutputs<'_>>,
     external: Option<EnclosingColumnName<'_>>,
 ) -> Option<Vec<Option<String>>> {
-    let mut visible = query_scope(query, None, external_ctes);
+    let cache = LayoutCache::default();
+    let mut visible = root_scope(query, external_ctes, &cache);
     visible.external = external;
     projection_labels(&query.body, &visible)
 }
@@ -35,7 +41,8 @@ pub(crate) fn select_projection_labels_with_ctes(
     select: &Select,
     external_ctes: Option<OuterCteOutputs<'_>>,
 ) -> Vec<Option<String>> {
-    let visible = Ctes::for_from(&select.from, None, external_ctes);
+    let cache = LayoutCache::default();
+    let visible = Ctes::for_from(&select.from, None, external_ctes, &cache);
     select
         .projection
         .iter()
@@ -49,7 +56,8 @@ pub(crate) fn query_select_labels_with_ctes(
     external_ctes: Option<OuterCteOutputs<'_>>,
     external: Option<EnclosingColumnName<'_>>,
 ) -> Vec<Option<String>> {
-    let mut visible = query_scope(query, None, external_ctes);
+    let cache = LayoutCache::default();
+    let mut visible = root_scope(query, external_ctes, &cache);
     visible.relations = &select.from;
     visible.external = external;
     select
@@ -80,9 +88,7 @@ fn select_item_label(item: &SelectItem, visible: &Ctes<'_>) -> Option<Option<Str
 
 pub(super) fn projection_labels(body: &SetExpr, ctes: &Ctes<'_>) -> Option<Vec<Option<String>>> {
     match body {
-        SetExpr::Query(query) => {
-            return projection_labels(&query.body, &query_scope(query, Some(ctes), None))
-        }
+        SetExpr::Query(query) => return projection_labels(&query.body, &query_scope(query, ctes)),
         SetExpr::SetOperation { left, .. } => return projection_labels(left, ctes),
         _ => {}
     }

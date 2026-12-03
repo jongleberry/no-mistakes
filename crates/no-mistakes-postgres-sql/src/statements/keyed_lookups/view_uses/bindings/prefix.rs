@@ -34,6 +34,7 @@ pub(in super::super) struct Scope {
     pub(super) null_extended: FxHashSet<String>,
     pub(super) null_matches: FxHashMap<String, RowDependencies>,
     pub(super) unbound_lateral: RowDependencies,
+    pub(super) opaque_lateral_columns: RowDependencies,
     pub(super) unbound_columns: FxHashMap<String, RowDependencies>,
 }
 
@@ -156,6 +157,7 @@ impl Scope {
             null_extended: self.null_extended.clone(),
             null_matches: self.null_matches.clone(),
             unbound_lateral: self.unbound_lateral.clone(),
+            opaque_lateral_columns: self.opaque_lateral_columns.clone(),
             unbound_columns: self.unbound_columns.clone(),
             ..Self::default()
         }
@@ -186,6 +188,8 @@ impl Scope {
         self.null_extended.extend(other.null_extended);
         self.null_matches.extend(other.null_matches);
         self.unbound_lateral.extend(other.unbound_lateral);
+        self.opaque_lateral_columns
+            .extend(other.opaque_lateral_columns);
         for (column, dependencies) in other.unbound_columns {
             self.unbound_columns
                 .entry(column)

@@ -1,23 +1,24 @@
 use super::OutputUses;
-use crate::fx::FxHashMap;
-use crate::idents::{ident_key, unwrap_expr};
 use crate::output_label::{
     leftmost_output, query_projection_labels_with_ctes, query_select_labels_with_ctes,
-    select_projection_labels_with_ctes, SingleOutput,
+    select_projection_labels_with_ctes, EnclosingColumnName, OuterCteOutputs,
 };
 use crate::statements::keyed_lookups::{
     conditions::literal_condition, grouping::grouping_keys,
     query::outputs::wildcard_owners::WildcardOwners, select_item_expr,
 };
+use crate::{
+    fx::FxHashMap,
+    idents::{ident_key, unwrap_expr},
+};
 use sqlparser::ast::{Distinct, Expr, GroupByExpr, OrderByKind, Query, Select, Value};
-
-type CteOutput<'a> = &'a dyn Fn(&str) -> Option<SingleOutput>;
 
 impl OutputUses {
     pub(in super::super) fn add_order_labels(
         &mut self,
         query: &Query,
-        outer_ctes: Option<CteOutput<'_>>,
+        outer_ctes: Option<OuterCteOutputs<'_>>,
+        enclosing: EnclosingColumnName<'_>,
     ) {
         let limits_rows = crate::statements::keyed_lookups::query::chain_selects_rows(query)
             || self.inherited_limits.contains(&std::ptr::from_ref(query));
@@ -47,7 +48,11 @@ impl OutputUses {
         });
         if let Some((items, select)) = items.zip(selection) {
             let selects_rows = limits_rows || matches!(select.distinct, Some(Distinct::On(_)));
-            if self.factor_queries.contains(&std::ptr::from_ref(query)) && !selects_rows {
+            let enclosing = self
+                .factor_queries
+                .get(&std::ptr::from_ref(query))
+                .map(|_| enclosing);
+            if enclosing.is_some() && !selects_rows {
                 let may_create_group = select.having.is_none()
                     && matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers)
                         if keys.is_empty() && modifiers.is_empty());
@@ -57,8 +62,10 @@ impl OutputUses {
                         .map(|item| (std::ptr::from_ref(&item.expr), may_create_group)),
                 );
             }
-            let labels = query_projection_labels_with_ctes(query, outer_ctes, None)
-                .unwrap_or_else(|| query_select_labels_with_ctes(query, select, outer_ctes, None));
+            let labels = query_projection_labels_with_ctes(query, outer_ctes, enclosing)
+                .unwrap_or_else(|| {
+                    query_select_labels_with_ctes(query, select, outer_ctes, enclosing)
+                });
             self.add_labels(
                 select,
                 items.iter().map(|item| &item.expr),
@@ -73,7 +80,7 @@ impl OutputUses {
         &mut self,
         select: &Select,
         owners: &WildcardOwners,
-        outer_ctes: Option<CteOutput<'_>>,
+        outer_ctes: Option<OuterCteOutputs<'_>>,
     ) {
         if let GroupByExpr::Expressions(items, _) = &select.group_by {
             let selects_rows = self
@@ -92,7 +99,7 @@ impl OutputUses {
     pub(in super::super) fn add_distinct_labels(
         &mut self,
         select: &Select,
-        outer_ctes: Option<CteOutput<'_>>,
+        outer_ctes: Option<OuterCteOutputs<'_>>,
     ) {
         if let Some(Distinct::On(items)) = &select.distinct {
             self.add_labels(
@@ -172,17 +179,6 @@ impl OutputUses {
                     map.entry(projection).or_default().push(guards);
                 }
             }
-        }
-    }
-    fn track_direct_grouping(
-        &mut self,
-        select: &Select,
-        expression: &Expr,
-        selects_rows: bool,
-        is_grouping: bool,
-    ) {
-        if is_grouping && !selects_rows && self.root_select == Some(std::ptr::from_ref(select)) {
-            self.direct_grouping.insert(std::ptr::from_ref(expression));
         }
     }
 }

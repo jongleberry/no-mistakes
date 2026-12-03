@@ -7,7 +7,7 @@ use crate::statements::keyed_lookups::{
     table::query_columns,
 };
 use sqlparser::ast::{
-    GroupByExpr, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
+    Expr, GroupByExpr, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
 };
 
 fn can_separate_wildcards(factor: &TableFactor, select: &Select) -> bool {
@@ -26,6 +26,18 @@ fn can_separate_wildcards(factor: &TableFactor, select: &Select) -> bool {
 }
 
 impl OutputUses {
+    pub(super) fn track_direct_grouping(
+        &mut self,
+        select: &Select,
+        expression: &Expr,
+        selects_rows: bool,
+        is_grouping: bool,
+    ) {
+        if is_grouping && !selects_rows && self.root_select == Some(std::ptr::from_ref(select)) {
+            self.direct_grouping.insert(std::ptr::from_ref(expression));
+        }
+    }
+
     pub(in super::super) fn for_factor(
         factor: &TableFactor,
         outer_ctes: &dyn CteResolver,

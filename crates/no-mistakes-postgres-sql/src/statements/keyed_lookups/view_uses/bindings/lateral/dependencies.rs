@@ -171,6 +171,13 @@ impl super::Scope {
                 .into_iter()
                 .flat_map(|output| output.shared.iter().cloned()),
         );
+        if columns.is_none() {
+            self.opaque_lateral_columns.extend(
+                output
+                    .into_iter()
+                    .flat_map(|output| output.all.iter().cloned()),
+            );
+        }
         for column in columns.into_iter().flatten() {
             let dependencies = self.unbound_columns.entry(column.clone()).or_default();
             dependencies.extend(

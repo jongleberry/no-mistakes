@@ -1,6 +1,29 @@
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 
 #[test]
+fn merged_keys_keep_one_ownership_proof_and_conditional_dependencies() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/merged-catalog-key-dependencies.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let mut view_uses = Vec::new();
+    for statement in &statements {
+        super::collect(statement, &mut view_uses);
+    }
+    let mut views = view_uses
+        .iter()
+        .filter(|view| view.relation == "view_people");
+    let deduplicated = views.next().unwrap();
+    assert_eq!(deduplicated.column_keys.len(), 1);
+    let conditional = views.next().unwrap();
+    assert!(!conditional.proven_id);
+    assert!(!conditional.qualified_peer_keys.is_empty());
+    let null_extended = views.next().unwrap();
+    assert!(!null_extended.proven_id);
+}
+
+#[test]
 fn lookup_proofs_use_the_window_owner_and_the_retained_natural_right_column() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -11,13 +34,15 @@ fn lookup_proofs_use_the_window_owner_and_the_retained_natural_right_column() {
     for statement in &statements {
         super::collect(statement, &mut view_uses);
     }
-    let [wrapped, cte, right, full] = view_uses.as_slice() else {
-        panic!("expected four saved view uses");
+    let [wrapped, cte, right, full, opaque, sort] = view_uses.as_slice() else {
+        panic!("expected six saved view uses");
     };
     assert!(!wrapped.proven_id);
     assert!(cte.proven_id);
     assert!(!right.proven_id);
     assert!(!full.proven_id);
+    assert!(!opaque.proven_id);
+    assert!(!sort.proven_id);
 }
 
 #[test]

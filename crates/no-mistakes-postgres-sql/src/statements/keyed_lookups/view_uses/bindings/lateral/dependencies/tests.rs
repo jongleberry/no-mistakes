@@ -6,6 +6,51 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 
 #[test]
+fn natural_join_lookup_keeps_catalog_and_opaque_match_guards() {
+    use crate::statement_facts::SqlViewKeyCondition;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/natural-catalog-output-dependencies.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let conditions: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let mut candidates = Vec::new();
+            let scope = collect_bindings(
+                query.body.as_select().unwrap(),
+                false,
+                &(),
+                &[],
+                &mut candidates,
+                &mut FxHashSet::default(),
+            );
+            let view = candidates
+                .iter()
+                .position(|candidate| candidate.relation == "view_people")
+                .unwrap();
+            scope.lateral_outputs["d"]
+                .for_column(Some("lookup"))
+                .filter(|dependency| dependency.index == view)
+                .flat_map(|dependency| dependency.conditions)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    for case in &conditions[..2] {
+        assert!(
+            case.contains(&SqlViewKeyCondition::Unknown),
+            "{conditions:?}"
+        );
+    }
+    for case in &conditions[2..] {
+        assert!(case.iter().any(|guard| matches!(guard, SqlViewKeyCondition::Column { peer, column, present: false, .. } if peer.relation == "notes" && column == "k")), "{conditions:?}");
+    }
+}
+
+#[test]
 fn joined_outputs_keep_filters_from_alias_free_lateral_inputs() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

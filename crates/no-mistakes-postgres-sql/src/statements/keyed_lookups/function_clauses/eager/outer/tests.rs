@@ -186,6 +186,10 @@ fn outer_cte_order_group_labels_and_nested_wildcards_scope_correctly() {
     assert!(!super::qualified_outer_argument(fn_of(query(0))));
     assert!(super::qualified_outer_argument(fn_of(query(1))));
     assert!(!super::qualified_outer_argument(fn_of(query(2))));
+    let len = statements.len();
+    assert!(!super::qualified_outer_argument(fn_of(query(len - 3))));
+    assert!(!super::qualified_outer_argument(fn_of(query(len - 2))));
+    assert!(super::qualified_outer_argument(fn_of(query(len - 1))));
 
     let nested_fn = |index: usize| {
         let outer_query = query(index);

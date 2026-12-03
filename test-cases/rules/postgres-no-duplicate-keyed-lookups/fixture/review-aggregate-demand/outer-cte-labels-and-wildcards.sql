@@ -35,3 +35,6 @@ WHERE EXISTS (
     FROM (VALUES (2)) child_t(z)
     HAVING count(outer_t.*) > 0
 );
+SELECT pg_catalog.count((WITH a(k) AS (VALUES (1)), b AS (SELECT (SELECT * FROM a)) SELECT (SELECT * FROM b) ORDER BY k));
+SELECT pg_catalog.count((SELECT (p).k FROM (VALUES (1)) p(k)));
+SELECT pg_catalog.count((SELECT (p).k)) FROM (VALUES (1)) p(k);

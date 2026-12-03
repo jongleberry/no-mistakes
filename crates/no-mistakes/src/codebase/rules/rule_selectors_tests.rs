@@ -53,7 +53,7 @@ fn every_configurable_rule_declares_exactly_one_group() {
 
 #[test]
 fn schema_catalog_rules_are_registered_and_declare_their_requirement() {
-    assert_eq!(SCHEMA_CATALOG_RULE_IDS.len(), 27);
+    assert_eq!(SCHEMA_CATALOG_RULE_IDS.len(), 28);
     for rule_id in SCHEMA_CATALOG_RULE_IDS {
         assert!(
             configurable_rule_ids().any(|id| id == *rule_id),

@@ -19,6 +19,11 @@ fn postgres_supplement_check_json_snapshot() {
                 root.clone(),
                 root.join("offline-allowances.yml"),
             ),
+            (
+                "sql_shapes_offline",
+                root.clone(),
+                root.join("sql-shapes-offline.yml"),
+            ),
             ("allowed", root.clone(), root.join("allowed.yml")),
             ("old_format", root.clone(), root.join("stale.yml")),
             (

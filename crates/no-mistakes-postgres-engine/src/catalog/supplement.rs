@@ -192,9 +192,9 @@ pub fn supplement_from_value(
     let source = load::parse_snapshot(reference, value, false)?;
     merge::merge(state, schema, reference.into(), source, Default::default())
 }
-
-#[cfg(test)]
-mod tests;
-
 #[cfg(test)]
 mod projection_tests;
+#[cfg(test)]
+mod reconciliation_tests;
+#[cfg(test)]
+mod tests;

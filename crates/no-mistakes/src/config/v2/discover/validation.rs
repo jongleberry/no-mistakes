@@ -80,7 +80,7 @@ fn validate_projects(config: &NoMistakesConfig) -> Result<()> {
         {
             return Err(path_globs::field_error(
                 path.key("postgres").key("unanalyzableSql"),
-                format!("projects.{name}.postgres.unanalyzableSql: unknown policy `{policy}`; use report, advise, ignore, or legacy fail"),
+                format!("projects.{name}.postgres.unanalyzableSql: unknown policy `{policy}`; use report, error, advise, ignore, or legacy fail"),
             ));
         }
     }

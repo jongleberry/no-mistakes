@@ -1,0 +1,164 @@
+use super::resolve;
+use crate::schema_state::events::SqlSchemaConstraintDef;
+use crate::schema_state::model::SchemaProvenance;
+use crate::schema_state::objects::{
+    SchemaCheckConstraint, SchemaForeignKey, SchemaIndex, SchemaIndexKey, SchemaPrimaryKey,
+    SchemaRelation, SchemaUniqueConstraint,
+};
+use crate::schema_state::SchemaState;
+
+pub(super) fn apply_to_key(
+    state: &mut SchemaState,
+    key: &(String, String),
+    constraint: &SqlSchemaConstraintDef,
+    fallback: &SchemaProvenance,
+) {
+    match constraint {
+        SqlSchemaConstraintDef::PrimaryKey {
+            name,
+            columns,
+            line,
+        } => {
+            let prov = SchemaProvenance::new(fallback.file.clone(), *line);
+            let cname = name.clone().unwrap_or_else(|| format!("{}_pkey", key.1));
+            if let Some(rel) = state.relations.get_mut(key) {
+                for pk_col in columns {
+                    if let Some(col) = rel.columns.iter_mut().find(|c| &c.name == pk_col) {
+                        col.nullable = false;
+                    }
+                }
+                rel.primary_key = Some(SchemaPrimaryKey {
+                    name: cname.clone(),
+                    columns: columns.clone(),
+                    provenance: prov.clone(),
+                });
+                insert_constraint_index(rel, &cname, columns, true, &prov);
+            }
+        }
+        SqlSchemaConstraintDef::Unique {
+            name,
+            columns,
+            line,
+        } => {
+            let prov = SchemaProvenance::new(fallback.file.clone(), *line);
+            let cname = name
+                .clone()
+                .unwrap_or_else(|| format!("{}_{}_key", key.1, columns.join("_")));
+            if let Some(rel) = state.relations.get_mut(key) {
+                rel.unique_constraints.insert(
+                    cname.clone(),
+                    SchemaUniqueConstraint {
+                        name: cname.clone(),
+                        columns: columns.clone(),
+                        provenance: prov.clone(),
+                    },
+                );
+                insert_constraint_index(rel, &cname, columns, false, &prov);
+            }
+        }
+        SqlSchemaConstraintDef::ForeignKey {
+            name,
+            columns,
+            referenced_table,
+            referenced_columns,
+            on_delete,
+            on_update,
+            validated,
+            deferrable,
+            line,
+        } => {
+            let prov = SchemaProvenance::new(fallback.file.clone(), *line);
+            let (ref_schema, ref_table) = resolve::relation_key(state, referenced_table);
+            let ref_cols = if referenced_columns.is_empty() {
+                state
+                    .relations
+                    .get(&(ref_schema.clone(), ref_table.clone()))
+                    .and_then(|target| target.primary_key.as_ref().map(|pk| pk.columns.clone()))
+                    .unwrap_or_default()
+            } else {
+                referenced_columns.clone()
+            };
+            let cname = name
+                .clone()
+                .unwrap_or_else(|| format!("{}_{}_fkey", key.1, columns.join("_")));
+            if let Some(rel) = state.relations.get_mut(key) {
+                rel.foreign_keys.insert(
+                    cname.clone(),
+                    SchemaForeignKey {
+                        name: cname,
+                        columns: columns.clone(),
+                        referenced_schema: ref_schema,
+                        referenced_table: ref_table,
+                        referenced_columns: ref_cols,
+                        on_delete: on_delete.clone(),
+                        on_update: on_update.clone(),
+                        validated: *validated,
+                        deferrable: *deferrable,
+                        provenance: prov,
+                    },
+                );
+            }
+        }
+        SqlSchemaConstraintDef::Check {
+            name,
+            definition,
+            validated,
+            line,
+        } => {
+            let prov = SchemaProvenance::new(fallback.file.clone(), *line);
+            let cname = name.clone().unwrap_or_else(|| format!("{}_check", key.1));
+            if let Some(rel) = state.relations.get_mut(key) {
+                rel.check_constraints.insert(
+                    cname.clone(),
+                    SchemaCheckConstraint {
+                        name: cname,
+                        definition: definition.clone(),
+                        validated: *validated,
+                        provenance: prov,
+                    },
+                );
+            }
+        }
+    }
+}
+
+fn insert_constraint_index(
+    rel: &mut SchemaRelation,
+    name: &str,
+    columns: &[String],
+    primary: bool,
+    provenance: &SchemaProvenance,
+) {
+    let keys = columns
+        .iter()
+        .map(|col| SchemaIndexKey {
+            column: Some(col.clone()),
+            expression: col.clone(),
+            opclass: None,
+            descending: false,
+            nulls_first: false,
+            ordering_supported: true,
+        })
+        .collect();
+    rel.indexes.insert(
+        name.to_string(),
+        SchemaIndex {
+            name: name.to_string(),
+            access_method: "btree".to_string(),
+            unique: true,
+            primary,
+            constraint_backed: true,
+            keys,
+            include_columns: Vec::new(),
+            predicate: None,
+            definition: format!(
+                "CREATE UNIQUE INDEX {} ON {}.{} USING btree ({})",
+                name,
+                rel.schema,
+                rel.name,
+                columns.join(", ")
+            ),
+            provenance: provenance.clone(),
+        },
+    );
+}

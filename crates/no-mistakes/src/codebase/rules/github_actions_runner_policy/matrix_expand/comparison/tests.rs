@@ -94,3 +94,32 @@ fn fallback_scalar_conflicts_use_static_equality_and_charge_lookup_work() {
         Err(LookupError::BudgetExceeded)
     ));
 }
+
+#[test]
+fn expression_keys_do_not_make_nested_exclusions_definitely_miss() {
+    use crate::codebase::rules::github_actions_runner_policy::{
+        diagnostics_with_files_and_sources, RULE_ID,
+    };
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("matrix-membership-review");
+    let files = [root.join(".github/workflows/nested-exclude-expression-keys.yml")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    for mode in ["advise", "ignore"] {
+        let config = serde_yaml::from_str(&format!(r"
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: {mode}
+      allowedLabels: [fleet-allowed]
+")).unwrap();
+        let report = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false)
+            .unwrap();
+        assert_eq!(report.findings.len(), 1, "{mode}: {:?}", report.findings);
+        assert_eq!(report.findings[0].target.as_deref(), Some("independent-mismatch"));
+        assert_eq!(report.advisories.len(), 2 * usize::from(mode == "advise"));
+        assert!(report.advisories.iter().all(|finding| finding.message.contains("dynamic matrix key")));
+    }
+}

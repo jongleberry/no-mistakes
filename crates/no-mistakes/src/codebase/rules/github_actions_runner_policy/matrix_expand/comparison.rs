@@ -97,7 +97,7 @@ impl ComparisonBudget {
                     work.uncertain = Some("a YAML merge key");
                 }
                 for (key, item) in map {
-                    work.size = work.size.saturating_add(self.metadata(key)?.size);
+                    work.merge(self.metadata(key)?);
                     work.merge(self.metadata(item)?);
                 }
             }

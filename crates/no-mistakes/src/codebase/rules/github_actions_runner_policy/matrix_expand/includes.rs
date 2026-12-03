@@ -111,6 +111,8 @@ pub(super) fn apply_includes<'a>(
     };
     let rows = &mut expanded.rows;
     let mut relevant_pending = last_relevant.is_some();
+    let mut final_overlay = false;
+    let mut completed_rows = 0;
     let mut uncertain_roots = Vec::new();
     let mut appended = Vec::new();
     let result = (|| {
@@ -122,6 +124,10 @@ pub(super) fn apply_includes<'a>(
         for (index, item) in items.iter().enumerate() {
             if last_relevant.is_some_and(|last| index > last) {
                 relevant_pending = false;
+            }
+            final_overlay = Some(index) == last_relevant;
+            if final_overlay {
+                completed_rows = 0;
             }
             let pairs = matrix_entry_pairs(item, "include", budget)?;
             let mut might_match = false;
@@ -151,6 +157,7 @@ pub(super) fn apply_includes<'a>(
                         }
                     }
                 }
+                completed_rows += 1;
             }
             if !might_match {
                 for row in possible {
@@ -178,8 +185,9 @@ pub(super) fn apply_includes<'a>(
         Ok(())
     })();
     if result.is_err() && relevant_pending {
-        rows.clear();
-    } else if !uncertain_roots.is_empty() {
+        rows.truncate(if final_overlay { completed_rows } else { 0 });
+    }
+    if !uncertain_roots.is_empty() {
         let mut mask = uncertain_roots.iter();
         rows.retain(|_| mask.next().is_some_and(BTreeSet::is_empty));
     }
@@ -187,3 +195,6 @@ pub(super) fn apply_includes<'a>(
     rows.extend(appended);
     result
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

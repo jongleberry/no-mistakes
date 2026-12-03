@@ -39,7 +39,7 @@ pub(super) fn base_matrix_rows<'a>(
         if axes.len() == MAX_MATRIX_AXES {
             return Err("`strategy.matrix` exceeds static expansion axis limit".into());
         }
-        let key = budget.key(name)?;
+        let key = budget.key(name, None)?;
         assignment_depth.insert(Arc::clone(&key), axes.len() + 1);
         axes.push((key, items.as_slice()));
     }

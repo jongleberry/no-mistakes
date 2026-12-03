@@ -136,4 +136,15 @@ fn adapter_marks_catalog_partial_when_schema_state_has_unknown_coverage() {
             .name,
         "audit.accounts"
     );
+
+    // Deferrable unique constraint adapts as non-immediate index (not usable as ON CONFLICT arbiter).
+    let defer_state = load_state("edge-cases", &["06_review_round2.sql"]);
+    let defer_catalog = SchemaCatalog::from_schema_state(&defer_state, Some("public")).unwrap();
+    let defer_tbl = defer_catalog.table("defer_tbl").unwrap();
+    let defer_idx = defer_tbl
+        .indexes
+        .iter()
+        .find(|idx| idx.name == "defer_tbl_code_key")
+        .unwrap();
+    assert!(!defer_idx.immediate);
 }

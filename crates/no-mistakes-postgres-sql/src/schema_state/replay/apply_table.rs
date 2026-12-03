@@ -20,7 +20,7 @@ pub(super) fn create_table(
         resolve::creation_schema(state, create.table.schema.as_deref())
     };
     let key = (schema.clone(), create.table.name.clone());
-    if create.if_not_exists && state.relations.contains_key(&key) {
+    if create.if_not_exists && resolve::schema_name_taken(state, &schema, &create.table.name) {
         return;
     }
     let partition_of = create
@@ -33,19 +33,18 @@ pub(super) fn create_table(
         .map(|parent| resolve::relation_key(state, parent))
         .collect();
     let mut coverage = RelationCoverage::proven();
-    if !create.columns_complete {
+    if !create.opaque_categories.is_empty() {
         let reason = create
             .opaque_column_reason
             .as_deref()
-            .unwrap_or("table columns are not statically enumerated");
-        coverage.mark_unknown(SchemaCoverageCategory::Columns, reason, provenance);
-        if !create.inherits.is_empty() || create.partition_of.is_some() {
-            coverage.mark_unknown(SchemaCoverageCategory::Constraints, reason, provenance);
+            .unwrap_or("table definitions are not statically enumerated");
+        for category in &create.opaque_categories {
+            coverage.mark_unknown(*category, reason, provenance);
         }
     }
     let mut columns = Vec::with_capacity(create.columns.len());
     for col in &create.columns {
-        let (built, seq) = build_column(&schema, &create.table.name, col, provenance);
+        let (built, seq) = build_column(state, &schema, &create.table.name, col, provenance);
         columns.push(built);
         if let Some(seq) = seq {
             state
@@ -105,7 +104,7 @@ pub(super) fn add_column(
         let _ = table_if_exists;
         return;
     }
-    let (built, seq) = build_column(&key.0, &key.1, column, provenance);
+    let (built, seq) = build_column(state, &key.0, &key.1, column, provenance);
     if let Some(rel) = state.relations.get_mut(&key) {
         if rel
             .columns

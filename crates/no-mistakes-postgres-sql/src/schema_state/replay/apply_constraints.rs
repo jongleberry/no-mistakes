@@ -17,6 +17,7 @@ pub(super) fn apply_to_key(
         SqlSchemaConstraintDef::PrimaryKey {
             name,
             columns,
+            deferrable,
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
@@ -32,12 +33,13 @@ pub(super) fn apply_to_key(
                     columns: columns.clone(),
                     provenance: prov.clone(),
                 });
-                insert_constraint_index(rel, &cname, columns, true, &prov);
+                insert_constraint_index(rel, &cname, columns, true, !*deferrable, &prov);
             }
         }
         SqlSchemaConstraintDef::Unique {
             name,
             columns,
+            deferrable,
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
@@ -53,7 +55,7 @@ pub(super) fn apply_to_key(
                         provenance: prov.clone(),
                     },
                 );
-                insert_constraint_index(rel, &cname, columns, false, &prov);
+                insert_constraint_index(rel, &cname, columns, false, !*deferrable, &prov);
             }
         }
         SqlSchemaConstraintDef::ForeignKey {
@@ -157,6 +159,7 @@ fn insert_constraint_index(
     name: &str,
     columns: &[String],
     primary: bool,
+    immediate: bool,
     provenance: &SchemaProvenance,
 ) {
     let keys = columns
@@ -178,6 +181,7 @@ fn insert_constraint_index(
             unique: true,
             primary,
             constraint_backed: true,
+            immediate,
             keys,
             include_columns: Vec::new(),
             predicate: None,

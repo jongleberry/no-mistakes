@@ -41,18 +41,20 @@ pub(super) fn extract_column(
             ColumnOption::NotNull => def.nullable = false,
             ColumnOption::Null => def.nullable = true,
             ColumnOption::Default(expr) => def.default_expression = Some(expr.to_string()),
-            ColumnOption::PrimaryKey(_) => {
+            ColumnOption::PrimaryKey(pk) => {
                 def.nullable = false;
                 constraints.push(SqlSchemaConstraintDef::PrimaryKey {
                     name: opt_name,
                     columns: vec![name.clone()],
+                    deferrable: is_deferrable(pk.characteristics.as_ref()),
                     line: col_line,
                 });
             }
-            ColumnOption::Unique(_) => {
+            ColumnOption::Unique(unique) => {
                 constraints.push(SqlSchemaConstraintDef::Unique {
                     name: opt_name,
                     columns: vec![name.clone()],
+                    deferrable: is_deferrable(unique.characteristics.as_ref()),
                     line: col_line,
                 });
             }
@@ -106,6 +108,7 @@ pub(super) fn extract_table_constraint(
         TableConstraint::PrimaryKey(pk) => Some(SqlSchemaConstraintDef::PrimaryKey {
             name: pk.name.as_ref().map(ident_key),
             columns: pk.columns.iter().filter_map(index_column_name).collect(),
+            deferrable: is_deferrable(pk.characteristics.as_ref()),
             line,
         }),
         TableConstraint::Unique(unique) => Some(SqlSchemaConstraintDef::Unique {
@@ -115,6 +118,7 @@ pub(super) fn extract_table_constraint(
                 .iter()
                 .filter_map(index_column_name)
                 .collect(),
+            deferrable: is_deferrable(unique.characteristics.as_ref()),
             line,
         }),
         TableConstraint::ForeignKey(fk) => extract_fk(None, None, fk, validated, line),
@@ -178,4 +182,8 @@ pub(super) fn identity_kind(generated_as: Option<GeneratedAs>) -> SchemaIdentity
         Some(GeneratedAs::Always) => SchemaIdentityKind::Always,
         _ => SchemaIdentityKind::ByDefault,
     }
+}
+
+fn is_deferrable(characteristics: Option<&sqlparser::ast::ConstraintCharacteristics>) -> bool {
+    characteristics.and_then(|c| c.deferrable).unwrap_or(false)
 }

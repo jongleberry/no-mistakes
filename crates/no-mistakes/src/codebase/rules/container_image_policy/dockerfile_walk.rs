@@ -1,5 +1,5 @@
 use super::dockerfile_expand::{expand_ast_node, ArgScope, ArgValue, ExpandError, MAX_SCOPE_BYTES};
-use super::dockerfile_param::{auto_build_args, expand_param_value};
+use super::dockerfile_param::{auto_build_args, expand_param_value, strip_line_continuations};
 use super::options::CompiledOptions;
 use super::policy::{evaluate_image, finding};
 use crate::config::v2::Unanalyzable;
@@ -152,11 +152,6 @@ impl DockerfileState {
     }
 
     fn handle_copy(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>, in_onbuild: bool) {
-        let onbuild_args = in_onbuild.then(auto_build_args);
-        let (primary, fallback) = match &onbuild_args {
-            Some(args) => (args, None),
-            None => (&self.stage_args, Some(&self.global_args)),
-        };
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             if child.kind() != "param" {
@@ -166,33 +161,33 @@ impl DockerfileState {
                 continue;
             };
             let line = child.start_position().row + 1;
-            let resolved = match expand_param_value(raw, primary, fallback) {
-                Ok(val) => val,
-                Err(ExpandError::BudgetExceeded) => {
-                    self.report_budget(line, ctx);
-                    return;
-                }
-                Err(ExpandError::Unresolved(var)) => {
-                    ctx.diagnostics.unanalyzable(
-                        ctx.policy,
-                        finding(
-                            ctx.rel,
-                            line,
-                            "unanalyzable",
-                            format!("`COPY --from` references unresolved build argument `${var}`; cannot verify external image."),
-                        ),
-                    );
-                    continue;
-                }
+            let raw = strip_line_continuations(raw);
+            if raw.contains('$') {
+                ctx.diagnostics.unanalyzable(ctx.policy, finding(ctx.rel, line, "unanalyzable",
+                    "`COPY --from` does not support variable expansion; use a literal stage name defined by `FROM`.".to_owned()));
+                continue;
+            }
+            let Ok(resolved) = expand_param_value(&raw, &self.stage_args, None) else {
+                self.report_budget(line, ctx);
+                return;
             };
             let trimmed = resolved.trim();
             let lower = trimmed.to_ascii_lowercase();
-            let numeric_stage = !trimmed.is_empty() && trimmed.bytes().all(|b| b.is_ascii_digit());
-            let internal_stage = !in_onbuild
-                && (self.defined_stages.contains(&lower) || self.all_stages.contains(&lower));
-            if !numeric_stage && !internal_stage {
+            if trimmed.parse::<i64>().is_ok() || (!in_onbuild && self.all_stages.contains(&lower)) {
+                continue;
+            }
+            if in_onbuild && is_stage_name(&lower) {
+                ctx.diagnostics.unanalyzable(ctx.policy, finding(ctx.rel, line, "unanalyzable",
+                    format!("`ONBUILD COPY --from` source `{trimmed}` may resolve to a downstream stage; use a qualified external image reference.")));
+            } else {
                 evaluate_image(ctx.rel, line, "`COPY --from`", trimmed, ctx.opts, ctx.policy, ctx.diagnostics);
             }
         }
     }
+}
+
+fn is_stage_name(lower: &str) -> bool {
+    let mut bytes = lower.bytes();
+    bytes.next().is_some_and(|b| b.is_ascii_lowercase())
+        && bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
 }

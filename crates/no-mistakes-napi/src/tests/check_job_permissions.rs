@@ -98,7 +98,7 @@ fn check_json_reusable_workflow_permissions_matches_cli_channels() {
 }
 
 #[test]
-fn check_json_container_image_policy_matches_cli_channels() {
+fn check_json_container_image_policy_reports_all_policy_channels() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/container-image-policy");
     let options = json!({

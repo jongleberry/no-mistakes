@@ -315,3 +315,22 @@ fn bom_trimming_keeps_the_original_yaml_parse() {
     assert_eq!(sources.yaml_parse_count(), 2);
     assert_eq!(sources.physical_read_count(), 1);
 }
+
+#[test]
+fn positional_yaml_shares_a_document_and_preserves_a_completed_root_on_failure() {
+    let path = fixture("partial.yml");
+    let alias = path.parent().unwrap().join(".").join("partial.yml");
+    let sources = store(&path);
+    let source = sources.read_source_path(&path).unwrap();
+    let first = sources.positional_yaml(&path, &source);
+    let second = sources.positional_yaml(&alias, &source);
+    assert!(Arc::ptr_eq(&first, &second));
+    let roots = first.document.roots();
+    assert_eq!(roots.len(), 1);
+    let name = first.document.field(roots[0], "name").unwrap();
+    assert_eq!(first.document.scalar(name), Some("kept"));
+    assert!(first.incomplete_line.is_some());
+    assert!(first.recovery.is_none());
+    assert_eq!(sources.physical_read_count(), 1);
+    assert_eq!(sources.yaml_parse_count(), 0);
+}

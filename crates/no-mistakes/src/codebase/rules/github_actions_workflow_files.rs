@@ -154,7 +154,7 @@ pub(in crate::codebase::rules) struct YamlImageRef<'a> {
     pub(in crate::codebase::rules) resolved_id: usize,
     pub(in crate::codebase::rules) line: usize,
     pub(in crate::codebase::rules) key: &'static str,
-    pub(in crate::codebase::rules) image: &'a str,
+    pub(in crate::codebase::rules) image: Option<&'a str>,
     pub(in crate::codebase::rules) aliased: bool,
 }
 

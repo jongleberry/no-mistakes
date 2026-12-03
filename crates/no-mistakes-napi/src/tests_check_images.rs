@@ -74,3 +74,10 @@ fn check_json_images_handles_sparse_workflow_shapes() {
     }));
     assert_eq!(report["advisories"], json!([]));
 }
+
+#[test]
+fn check_json_images_preserves_definition_suppressions_and_wide_aliased_services() {
+    let report = check("images-on.yml", "shared-service-maps");
+    assert_eq!(report["rules"], json!([]), "{report}");
+    assert_eq!(report["advisories"], json!([]), "{report}");
+}

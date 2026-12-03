@@ -56,6 +56,12 @@ Event bans cover scalar, sequence, and mapping `on` forms. The secrets ban
 matches the exact `inherit` string on local and remote reusable-workflow calls.
 Defaults stay off, and suppression stays on the reported key.
 
+The opt-in [`container-image-policy`](rules/container-image-policy.md) checks
+Dockerfile image references, GitHub Actions job and service containers, and
+composite action Docker steps across Rust, CLI `check`, async Node `check()`,
+and `analyzeProject()` check reports. See the rule page for supported Dockerfile
+instructions, static build arguments, and unanalyzable inputs.
+
 Native GitHub Actions checks include opt-in
 [`github-actions-job-permissions`](rules/github-actions-job-permissions.md).
 Rust, CLI `check`, async Node `check()` and `analyzeProject()` check reports use

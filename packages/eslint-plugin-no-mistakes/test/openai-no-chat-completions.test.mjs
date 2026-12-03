@@ -65,6 +65,12 @@ const cases = [
       `73:${violation}`,
       `77:${unknown}`,
       `82:${unknown}`,
+      `85:${violation}`,
+      `87:${violation}`,
+      `90:${unknown}`,
+      `100:${unknown}`,
+      `102:${unknown}`,
+      `104:${unknown}`,
     ],
   ],
   [

@@ -81,3 +81,26 @@ const [writtenClient] = destructuredClients;
 writtenClient.chat = new OpenAI().chat;
 destructuredClients[0]?.chat?.completions?.create?.();
 destructuredClients[1]?.chat?.completions?.create?.();
+
+(await [new OpenAI()])[0].chat.completions.create();
+const awaitedClients = await [new OpenAI()];
+awaitedClients[0].chat.completions.create();
+const writtenAwaitedClients = await [{}];
+writtenAwaitedClients[0] = new OpenAI();
+writtenAwaitedClients[0]?.chat?.completions?.create?.();
+const untouchedAwaitedClients = await [{}, new OpenAI()];
+untouchedAwaitedClients[1] = {};
+untouchedAwaitedClients[0]?.chat?.completions?.create?.();
+
+new (require("other-sdk").Client)().chat.completions.create();
+const OtherClient = require("other-sdk").Client;
+new OtherClient().chat.completions.create();
+
+const conditionalChats = flag ? [new OpenAI().chat] : [{}];
+conditionalChats[0]?.completions?.create?.();
+const conditionalOpaque = flag ? [getChat()] : [{}];
+conditionalOpaque[0]?.completions?.create?.();
+const nullishChats = getRows() ?? [new OpenAI().chat];
+nullishChats[0]?.completions?.create?.();
+const numericObject = { 0: getChat() };
+numericObject[0]?.completions?.create?.();

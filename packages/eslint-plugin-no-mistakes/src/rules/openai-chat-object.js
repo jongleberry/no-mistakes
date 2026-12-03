@@ -21,7 +21,7 @@ const {
   sdk,
   other,
   unknown,
-  merge,
+  combineReadBranches,
   pathOf,
 } = require("./openai-chat-path");
 
@@ -50,7 +50,10 @@ function literalContainer(node, context, seen, includeArray = false, variables =
       depth,
     };
   }
-  if (seen.has(node) || node.type !== "Identifier") return null;
+  if (seen.has(node)) return null;
+  if (includeArray && node.type === "AwaitExpression")
+    return literalContainer(node.argument, context, seen, includeArray, variables, depth + 1);
+  if (node.type !== "Identifier") return null;
   if (depth >= MAX_DEPTH) return { hitDepth: true };
   const resolved = stableVariable(node, context);
   if (!resolved) return null;
@@ -129,7 +132,7 @@ function externalDestructureHops(node, def, context, modules, remaining) {
 }
 
 function unresolved(segments, hitDepth = false, unresolvedTail) {
-  return { status: UNKNOWN, segments, hitDepth, unresolvedTail };
+  return { status: UNKNOWN, segments, hitDepth, evidence: unresolvedTail ? [unresolvedTail] : [] };
 }
 
 function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
@@ -151,11 +154,7 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     const [left, right] = choices.map((choice) =>
       read(unwrap(choice), segments, index, tools, seen, tracks, depth + 1),
     );
-    if (!right) return left;
-    const origin = merge(left, right);
-    return origin.status === UNKNOWN
-      ? unresolved(segments, left.hitDepth || right.hitDepth)
-      : origin;
+    return right ? combineReadBranches(left, right, segments) : left;
   }
   const inner = literalContainer(node, context, seen, true, [], depth);
   if (inner?.hitDepth) return unresolved(segments, true);
@@ -165,7 +164,7 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
     const rest = segments.slice(index);
     if (origin.status === SDK) return sdk(origin.segments.concat(rest));
     if (origin.status === UNKNOWN)
-      return unresolved(segments, false, arrayIndex(segments[index - 1]) ? rest : undefined);
+      return unresolved(segments, false, tools.fromArraySlot ? rest : undefined);
     return other();
   }
   const found = { ...inner, tracks: tracks.concat(inner.tracks) };
@@ -176,22 +175,26 @@ function read(node, segments, index, tools, seen, tracks = [], depth = 0) {
   const segment = segments[index];
   if (segment == null) return unresolved(segments);
   const tail = segments.slice(index);
-  const value =
-    found.object.type === "ArrayExpression"
-      ? readArraySlot(found, segment, tail, context)
-      : lookup(found, segment, context, tail);
+  const fromArraySlot = found.object.type === "ArrayExpression";
+  const value = fromArraySlot
+    ? readArraySlot(found, segment, tail, context)
+    : lookup(found, segment, context, tail);
   if (value === undefined)
-    return unresolved(
-      segments,
-      false,
-      found.object.type === "ArrayExpression" ? tail.slice(1) : undefined,
-    );
+    return unresolved(segments, false, fromArraySlot ? tail.slice(1) : undefined);
   if (value === null) return other();
   const nextTracks = found.tracks.map(({ variables, base }) => ({
     variables,
     base: base.concat(segment),
   }));
-  return read(unwrap(value), segments, index + 1, tools, next, nextTracks, found.depth + 1);
+  return read(
+    unwrap(value),
+    segments,
+    index + 1,
+    { ...tools, fromArraySlot },
+    next,
+    nextTracks,
+    found.depth + 1,
+  );
 }
 
 function readArraySlot(found, segment, tail, context) {

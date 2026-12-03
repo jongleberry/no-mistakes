@@ -433,7 +433,7 @@ for (const [[{ chat: { completions } }]] of [untouchedRowsAlias]) {
   void completions;
 }
 
-import directRows from "direct-rows";
+import directRows from "./direct-rows.js";
 import aliasedRows from "aliased-rows";
 import unmodifiedRows from "unmodified-rows";
 directRows.push(new OpenAI());

@@ -136,6 +136,16 @@ function merge(left, right) {
   return unknown();
 }
 
+function combineReadBranches(left, right, segments) {
+  const origin = merge(left, right);
+  if (origin.status !== UNKNOWN) return origin;
+  const evidence = [left, right].flatMap((branch) => {
+    if (branch.status === SDK) return [branch.segments];
+    return branch.evidence ?? [];
+  });
+  return { ...origin, segments, evidence, hitDepth: left.hitDepth || right.hitDepth };
+}
+
 const originCaches = new WeakMap();
 
 function originCache(modules) {
@@ -202,6 +212,7 @@ module.exports = {
   moduleOrigin,
   importOrigin,
   merge,
+  combineReadBranches,
   leaf,
   step,
   combineTraces,

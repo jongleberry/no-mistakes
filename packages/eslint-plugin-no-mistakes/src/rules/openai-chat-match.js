@@ -35,6 +35,15 @@ function missingHead(segments, chain) {
   return false;
 }
 
+function matchesUncertainChain(value, chain) {
+  return (
+    missingHead(value.segments, chain) ||
+    Boolean(
+      value.evidence?.some((path) => matchKind(path, chain) !== "none" || missingHead(path, chain)),
+    )
+  );
+}
+
 function unwrapPattern(node) {
   let current = node;
   while (current?.type === "AssignmentPattern") current = current.left;
@@ -68,4 +77,11 @@ function isProperPrefix(segments, chain) {
   return segments.every((segment, index) => segment == null || segment === chain[index]);
 }
 
-module.exports = { matchKind, missingHead, isProperPrefix, patternMayMatch, segmentsMayMatch };
+module.exports = {
+  matchKind,
+  missingHead,
+  matchesUncertainChain,
+  isProperPrefix,
+  patternMayMatch,
+  segmentsMayMatch,
+};

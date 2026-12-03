@@ -11,10 +11,11 @@ const {
   walkPattern,
 } = require("./openai-chat-pattern");
 const { objectPath } = require("./openai-chat-object");
+const { arrayIndex } = require("./openai-chat-array");
 const { OTHER, SDK, UNKNOWN, classify, pathOf } = require("./openai-chat-origin");
 const {
   matchKind,
-  missingHead,
+  matchesUncertainChain,
   patternMayMatch,
   segmentsMayMatch,
 } = require("./openai-chat-match");
@@ -76,14 +77,14 @@ function anchor(node) {
 function combine(node, context, modules, peeled = pathOf(node, context, true)) {
   const seen = new Set();
   const origin = classify(peeled.root, context, modules, seen);
-  if (origin.status !== OTHER) {
-    return { status: origin.status, segments: origin.segments.concat(peeled.segments) };
+  if (origin.status === SDK) {
+    return { status: SDK, segments: origin.segments.concat(peeled.segments) };
   }
-  if (peeled.segments.length > 0) {
+  if (peeled.segments.length > 0 && (origin.status === OTHER || peeled.segments.some(arrayIndex))) {
     const member = objectPath(peeled.root, peeled.segments, seen, { context, modules, classify });
     if (member) return member;
   }
-  return { status: origin.status, segments: peeled.segments };
+  return { ...origin, segments: origin.segments.concat(peeled.segments) };
 }
 
 module.exports = {
@@ -137,7 +138,7 @@ module.exports = {
       if (
         kind === "none" &&
         combined.status === UNKNOWN &&
-        (missingHead(combined.segments, chain) || missingHead(combined.unresolvedTail ?? [], chain))
+        matchesUncertainChain(combined, chain)
       ) {
         emit(node, "hole", UNKNOWN);
         return;

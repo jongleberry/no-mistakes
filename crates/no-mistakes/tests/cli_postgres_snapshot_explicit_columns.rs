@@ -340,13 +340,12 @@ fn postgres_catalog_view_and_system_column_ownership_snapshot() {
     );
     let summary = &report["catalog"]["report"];
     let advisories = summary["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 8, "{summary}");
-    assert_eq!(
+    assert_eq!(advisories.len(), 5, "{summary}");
+    assert!(
         advisories
             .iter()
-            .filter(|row| row["rule"] == "postgres-bounded-statements")
-            .count(),
-        3
+            .all(|row| row["rule"] != "postgres-bounded-statements"),
+        "{summary}"
     );
     for line in [3, 5] {
         assert!(

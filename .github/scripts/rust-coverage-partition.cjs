@@ -71,6 +71,8 @@ function weightedRunArgs(archive, build, index, count, env) {
     "Coverage shard estimated " + shard.cost + " ms across " + shard.cases.length + " tests",
   );
   return [
+    "--profile",
+    "coverage",
     "--binaries-metadata",
     join(build.target, "nextest/binaries-metadata.json"),
     "--cargo-metadata",

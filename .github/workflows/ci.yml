@@ -2434,7 +2434,9 @@ jobs:
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Restore instrumented library test executable
         id: coverage-library-executable
-        if: ${{ steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-hit == 'true' }}
+        if: >-
+          ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-hit == 'true' }}
         continue-on-error: true
         timeout-minutes: 2
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -2,3 +2,9 @@
 # 60s period and kills it after 10 periods, instead of burning the job timeout.
 [profile.default]
 slow-timeout = { period = "60s", terminate-after = 10 }
+
+# The frontends fixture hit its 30s CLI deadline under contention in run 47103936006.
+[[profile.coverage.overrides]]
+filter = 'binary_id(=no-mistakes::suite_cli_rules) & test(=cli_test_correspondence::test_correspondence_frontend_profiles_match_snapshot)'
+priority = 1
+threads-required = "num-test-threads"

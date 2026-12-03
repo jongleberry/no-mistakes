@@ -49,3 +49,32 @@ fn visible_ctes_resolve_plain_view_sort_and_distinct_labels() {
     let embeddings: Vec<_> = views.iter().map(|view| view.whole_row_on_id).collect();
     assert_eq!(embeddings, [true, true, true, false]);
 }
+
+#[test]
+fn aliased_parenthesized_wildcards_expand_their_source_output_labels() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/aliased-parenthesized-wildcards.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let scopes: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            super::super::bindings::collect_bindings(
+                query.body.as_select().unwrap(),
+                false,
+                &(),
+                &[],
+                &mut Vec::new(),
+                &mut crate::fx::FxHashSet::default(),
+            )
+        })
+        .collect();
+    assert_eq!(scopes[0].wildcard_relations.peers, ["notes"]);
+    assert!(!scopes[0].output_aliases.contains("ignored_alias"));
+    assert!(scopes[1].wildcard_relations.peers.is_empty());
+    assert!(scopes[1].output_aliases.contains("sort_label"));
+}

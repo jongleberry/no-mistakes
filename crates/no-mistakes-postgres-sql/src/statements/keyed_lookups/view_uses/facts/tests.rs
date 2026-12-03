@@ -89,6 +89,28 @@ fn review_round_2_bindings_isolate_nested_joins_ctes_and_natural_full_joins() {
 }
 
 #[test]
+fn lateral_group_results_require_keys_independent_of_grouping() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/lateral-grouped-row-results.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let keys: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let mut views = Vec::new();
+            super::collect(statement, &mut views);
+            views
+                .iter()
+                .find(|view| view.relation == "view_people")
+                .unwrap()
+                .proven_id
+        })
+        .collect();
+    assert_eq!(keys, [false, true, false, false, true]);
+}
+
+#[test]
 fn lateral_grouping_labels_preserve_input_precedence_and_row_dependencies() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

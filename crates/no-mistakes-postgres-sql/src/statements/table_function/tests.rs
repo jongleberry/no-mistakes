@@ -152,6 +152,14 @@ fn table_function_signature_types_cover_supported_and_rejected_forms() {
             names(&["generate_series"]),
             None,
             None,
+            names(&["generate_subscripts"]),
+            names(&["generate_subscripts"]),
+            names(&["generate_subscripts"]),
+            names(&["generate_subscripts"]),
+            None,
+            None,
+            None,
+            None,
         ]
     );
 }

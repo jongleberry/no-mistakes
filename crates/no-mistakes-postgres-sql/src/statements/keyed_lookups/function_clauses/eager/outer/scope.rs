@@ -37,7 +37,7 @@ impl ReferenceScope<'_> {
             Self::AtRoot(current, root) => {
                 !inner.contains_column(column)
                     && !inner.has_unknown_columns()
-                    && current.column_is_at_root(column).or_else(|| {
+                    && current.column_is_at_root(column, root).or_else(|| {
                         let qualifier = relation_part_key(column);
                         (!inner.contains(&qualifier))
                             .then(|| current.qualifier_is_at_root(&qualifier))

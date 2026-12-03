@@ -81,10 +81,12 @@ pub(super) fn collect_output_labels(
                 };
                 local_relation_key(name)
             }
-            SelectItem::UnnamedExpr(expr) => match unwrap_expr(expr) {
-                Expr::QualifiedWildcard(name, _) => local_relation_key(name),
-                _ => continue,
-            },
+            SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
+                match unwrap_expr(expr) {
+                    Expr::QualifiedWildcard(name, _) => local_relation_key(name),
+                    _ => continue,
+                }
+            }
             _ => continue,
         };
         match wildcard_owner(scopes.clone(), &key) {

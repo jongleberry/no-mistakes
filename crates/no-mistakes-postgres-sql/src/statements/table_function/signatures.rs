@@ -1,10 +1,12 @@
 use crate::idents::{function_arg_expr, ident_key, unwrap_expr};
-use sqlparser::ast::{BinaryOperator, DataType, Expr, FunctionArg, Value};
+use crate::numeric_literal::integer;
+use sqlparser::ast::{BinaryOperator, DataType, Expr, FunctionArg, UnaryOperator, Value};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ArgKind {
     Bool,
     Text,
+    SmallInteger,
     Numeric,
     Timestamp,
     Interval,
@@ -39,12 +41,17 @@ pub(super) fn compatible_builtin_args(function: &str, args: &[FunctionArg]) -> b
         if !parameters.is_empty() && std::mem::replace(&mut seen[index], true) {
             return false;
         }
-        let Some(kind) = function_arg_expr(arg).and_then(expr_kind) else {
+        let Some(expr) = function_arg_expr(arg) else {
+            return true;
+        };
+        if (function, index) == ("generate_subscripts", 1) {
+            return subscript_dimension_compatible(expr);
+        }
+        let Some(kind) = expr_kind(expr) else {
             return true;
         };
         match (function, index) {
             ("generate_subscripts", 0) => kind == ArgKind::Array,
-            ("generate_subscripts", 1) => kind == ArgKind::Numeric,
             ("generate_subscripts", 2) => kind == ArgKind::Bool,
             ("string_to_table" | "regexp_split_to_table" | "regexp_matches", _) => {
                 kind == ArgKind::Text
@@ -90,9 +97,28 @@ fn compatible_series_args(args: &[FunctionArg]) -> bool {
                 && args.iter().zip(*signature).all(|(arg, expected)| {
                     function_arg_expr(arg)
                         .and_then(expr_kind)
-                        .is_none_or(|actual| actual == *expected)
+                        .is_none_or(|actual| {
+                            actual == *expected
+                                || (*expected == Numeric && actual == ArgKind::SmallInteger)
+                        })
                 })
         })
+}
+
+fn subscript_dimension_compatible(expr: &Expr) -> bool {
+    let (expr, negative) = match unwrap_expr(expr) {
+        Expr::UnaryOp {
+            op: op @ (UnaryOperator::Plus | UnaryOperator::Minus),
+            expr: operand,
+        } => (unwrap_expr(operand), *op == UnaryOperator::Minus),
+        expr => (expr, false),
+    };
+    if let Expr::Value(value) = expr {
+        if let Value::Number(raw, _) = &value.value {
+            return integer(raw).is_ok_and(|value| value <= i32::MAX as u64 + u64::from(negative));
+        }
+    }
+    expr_kind(expr).is_none_or(|kind| kind == ArgKind::SmallInteger)
 }
 
 fn parameter_index(arg: &FunctionArg, position: usize, parameters: &[&str]) -> Option<usize> {
@@ -147,8 +173,8 @@ fn type_kind(data_type: &DataType) -> Option<ArgKind> {
         | DataType::Int2(_)
         | DataType::Int(_)
         | DataType::Integer(_)
-        | DataType::Int4(_)
-        | DataType::BigInt(_)
+        | DataType::Int4(_) => ArgKind::SmallInteger,
+        DataType::BigInt(_)
         | DataType::Int8(_)
         | DataType::Numeric(_)
         | DataType::Decimal(_)

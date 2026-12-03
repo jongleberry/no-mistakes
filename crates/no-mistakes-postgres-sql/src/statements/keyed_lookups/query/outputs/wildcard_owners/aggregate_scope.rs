@@ -27,15 +27,18 @@ impl WildcardOwners {
     pub(in crate::statements::keyed_lookups) fn column_is_at_root(
         &self,
         column: &str,
+        allow_unknown_root: bool,
     ) -> Option<bool> {
         let child_depth = self.first_child_depth()?;
-        let owner = self.local.iter().rposition(|scope| {
-            scope.inputs.columns.contains(column) || scope.inputs.unknown_columns
-        })?;
-        self.local[owner]
-            .inputs
-            .columns
-            .contains(column)
-            .then_some(owner < child_depth)
+        for (position, scope) in self.local.iter().enumerate().rev() {
+            let root = position < child_depth;
+            if scope.inputs.columns.contains(column) {
+                return Some(root);
+            }
+            if scope.inputs.unknown_columns && (root || !allow_unknown_root) {
+                return (allow_unknown_root && root).then_some(true);
+            }
+        }
+        None
     }
 }

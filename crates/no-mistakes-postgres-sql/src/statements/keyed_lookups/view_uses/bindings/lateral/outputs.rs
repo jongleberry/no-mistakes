@@ -37,6 +37,7 @@ struct ClauseDependencies {
     previous: RowDependencies,
     may_create_group: bool,
     affects_rows: bool,
+    uses_grouping: bool,
 }
 
 impl OutputUses {
@@ -48,6 +49,7 @@ impl OutputUses {
                 previous: std::mem::take(dependencies),
                 may_create_group: false,
                 affects_rows: false,
+                uses_grouping: false,
             });
         }
         if let Some(may_create_group) = self.sort_only.remove(&pointer) {
@@ -56,6 +58,7 @@ impl OutputUses {
                 previous: std::mem::take(dependencies),
                 may_create_group,
                 affects_rows: false,
+                uses_grouping: false,
             });
         }
         if let Some(name) = self.projection.remove(&pointer) {
@@ -80,6 +83,10 @@ impl OutputUses {
         {
             if sort.affects_rows {
                 sort.previous.extend(dependencies.drain());
+                if sort.uses_grouping {
+                    sort.previous
+                        .extend(self.group_dependencies.iter().cloned());
+                }
             }
             *dependencies = sort.previous;
         }

@@ -5,9 +5,7 @@ use crate::config::v2::{
     NoMistakesConfig,
 };
 use anyhow::Result;
-use no_mistakes_postgres_engine::catalog::supplement::{
-    supplement_from_file, supplement_from_value, CatalogTreatment,
-};
+use no_mistakes_postgres_engine::catalog::supplement::{supplement_from_value, CatalogTreatment};
 use no_mistakes_postgres_engine::{CatalogCoverage, SchemaCatalog, SchemaState};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -26,39 +24,21 @@ use report::Reports;
 pub use scope::configure_catalog_supplement_plan;
 use scope::{applications, migration_scope, requires_database, RuleInput};
 
-pub struct CatalogCheckRequest<'a> {
-    pub connection_env: Option<&'a str>,
-    pub conflicts: Option<CatalogConflicts>,
-    pub treatment: Option<CatalogConflictTreatment>,
-}
-
-pub struct CatalogCheckInputs<'a> {
-    pub root: &'a Path,
-    pub config: &'a NoMistakesConfig,
-    pub facts: &'a CheckFactMap,
-    pub sources: &'a SourceStore,
-    pub request: CatalogCheckRequest<'a>,
-}
-
-pub struct CatalogCheckProjection {
-    pub config: NoMistakesConfig,
-    pub facts: CheckFactMap,
-    pub alternate: Option<(NoMistakesConfig, CheckFactMap)>,
-    pub warnings: Vec<String>,
-    pub errors: Vec<String>,
-}
+mod inputs;
+pub use inputs::{CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest};
 
 type Catalogs = BTreeMap<String, Arc<SchemaCatalog>>;
 
 struct Projection {
     source: Arc<SchemaCatalog>,
-    alternate: Option<Arc<SchemaCatalog>>,
+    alternate: Option<(Arc<SchemaCatalog>, Evidence)>,
     evidence: Evidence,
 }
 
 #[derive(Clone, Copy)]
 struct Evidence {
     columns_complete: bool,
+    partitions_complete: bool,
     database_indexes_complete: bool,
 }
 
@@ -125,7 +105,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         if !options.uses_catalog(&rule.rule, live.is_some()) {
             continue;
         }
-        let migrations = migration_scope(config, rule);
+        let migrations = migration_scope(config, rule, &options);
         let path = options.schema_catalog_path.trim().to_owned();
         if live.is_none() && migrations.is_empty() && !path.is_empty() {
             continue;
@@ -136,17 +116,37 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             reports.skipped(&rule.rule);
             continue;
         }
+        scope::warn_missing_function_inventory(
+            rule,
+            live.is_none() && path.is_empty() && !migrations.is_empty(),
+            &mut reports,
+        );
         let scope = Scope { migrations, path };
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
-        let Some(key) = selected.filter(|key| projections.can_bind(key, rule)) else {
+        let primary_key = selected
+            .as_ref()
+            .filter(|key| projections.can_bind(key, rule));
+        let alternate_key = selected
+            .as_ref()
+            .filter(|key| projections.can_bind_alternate(key, rule));
+        if let Some(key) = primary_key {
+            bind_catalog(&mut effective.rules[index], key);
+            if rule.rule == "postgres-redundant-index" && !projections.index_state_complete(key) {
+                reports.partial_indexes();
+            }
+        } else if options.can_check_predicates_without_catalog(&rule.rule) {
+            effective.rules[index].options["schemaCatalogPath"] =
+                serde_yaml::Value::String(String::new());
+            reports.warnings.insert("postgres-required-predicates used explicit requirements because PostgreSQL catalog evidence is unavailable".into());
+        } else {
             effective.rules[index].enabled = false;
-            reports.skipped(&rule.rule);
-            continue;
-        };
-        bind_catalog(&mut effective.rules[index], &key);
-        if projections.alternate.contains_key(&key) {
+            if alternate_key.is_none() {
+                reports.skipped(&rule.rule);
+            }
+        }
+        if let Some(key) = alternate_key {
             alternate.rules[index].enabled = true;
-            bind_catalog(&mut alternate.rules[index], &key);
+            bind_catalog(&mut alternate.rules[index], key);
         }
     }
     let (warnings, errors) = reports.finish();

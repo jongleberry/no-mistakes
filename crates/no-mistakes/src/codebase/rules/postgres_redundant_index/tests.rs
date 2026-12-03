@@ -100,14 +100,9 @@ fn detect_repeated_definitions_rejects_schema_catalog_mode() {
         ..Default::default()
     };
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
-    let error = check_with_files_sources_and_facts(
-        &root,
-        &config,
-        &[],
-        &sources,
-        &CheckFactMap::default(),
-    )
-    .unwrap_err();
+    let error =
+        check_with_files_sources_and_facts(&root, &config, &[], &sources, &CheckFactMap::default())
+            .unwrap_err();
     assert!(
         error
             .to_string()

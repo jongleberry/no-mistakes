@@ -30,15 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "catalog.json",
           "line": 17,
-          "message": "[database] catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
-          "rule": "postgres-column-naming",
-          "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
-          "target": "column:account_archive.archiveName"
-        },
-        {
-          "file": "catalog.json",
-          "line": 17,
-          "message": "[sql] catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "message": "catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
           "rule": "postgres-column-naming",
           "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
           "target": "column:account_archive.archiveName"

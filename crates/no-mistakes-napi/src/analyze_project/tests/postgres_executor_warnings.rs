@@ -68,3 +68,43 @@ fn analyze_project_and_standalone_check_share_catalog_options() {
         .iter()
         .any(|rule| rule["message"].as_str().unwrap().starts_with("[sql]")));
 }
+
+#[test]
+fn analyze_project_keeps_catalog_failures_local_to_the_reporting_item() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/fixture");
+    let options = json!({
+        "root": root,
+        "config": root.join("saved.yml"),
+        "reports": [
+            { "type": "check", "catalogConflicts": "error" },
+            { "type": "check", "catalogConflicts": "warn" }
+        ]
+    });
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(1)
+        .build()
+        .unwrap();
+    let output = pool
+        .install(|| analyze_project_value_impl(options))
+        .unwrap();
+    let batch: Value = serde_json::from_str(&output).unwrap();
+    let error_report = &batch["reports"][0]["result"];
+    let warn_report = &batch["reports"][1]["result"];
+    let failures = error_report["incomplete"].as_array().unwrap();
+    assert_eq!(failures.len(), 1, "{error_report}");
+    assert_eq!(failures[0]["consumer"], "rules");
+    assert!(failures[0]["message"]
+        .as_str()
+        .unwrap()
+        .starts_with("Error: PostgreSQL catalog conflict"));
+    assert!(warn_report.get("incomplete").is_none(), "{warn_report}");
+    assert!(warn_report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning
+            .as_str()
+            .unwrap()
+            .starts_with("PostgreSQL catalog conflict")));
+}

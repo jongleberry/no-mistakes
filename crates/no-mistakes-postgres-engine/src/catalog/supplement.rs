@@ -14,6 +14,7 @@ mod constraints;
 mod indexes;
 mod merge;
 mod partitions;
+mod skip;
 mod table;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -39,11 +40,12 @@ pub struct CatalogSupplement {
     reference: String,
     sql: Snapshot,
     database_conflicts: Snapshot,
-    conflicted_tables: BTreeSet<String>,
+    skipped_objects: skip::SkippedObjects,
     resolved: BTreeMap<(String, String), BTreeSet<SchemaCoverageCategory>>,
     locations: super::locations::CatalogLocations,
     complete_categories: BTreeSet<SchemaCoverageCategory>,
     database_index_tables: BTreeSet<String>,
+    complete_database_projection_index_state: bool,
 }
 
 impl CatalogSupplement {
@@ -53,13 +55,7 @@ impl CatalogSupplement {
             CatalogTreatment::Database => self.database_conflicts.clone(),
         };
         if treatment == CatalogTreatment::Skip {
-            for key in &self.conflicted_tables {
-                snapshot.tables.remove(key);
-                snapshot.views.remove(key);
-            }
-            if !self.conflicted_tables.is_empty() {
-                snapshot.coverage = CatalogCoverage::Partial;
-            }
+            self.skipped_objects.apply(&mut snapshot);
         }
         let mut catalog = build::from_snapshot(&self.reference, snapshot)?;
         catalog.locations = self.locations.clone();
@@ -75,6 +71,10 @@ impl CatalogSupplement {
             .tables
             .keys()
             .all(|key| self.database_index_tables.contains(key))
+    }
+
+    pub fn has_complete_database_projection_index_state(&self) -> bool {
+        self.complete_database_projection_index_state
     }
 
     pub fn has_database_index_state(&self, relation: &str) -> bool {
@@ -135,6 +135,32 @@ pub fn supplement_from_file(
 ) -> Result<CatalogSupplement> {
     let (path, source, locations) = load::read_snapshot(root, raw_path, sources)?;
     merge::merge(state, schema, path.display().to_string(), source, locations)
+}
+
+pub enum SavedCatalogProjection {
+    Standalone(Box<SchemaCatalog>),
+    Supplement(Box<CatalogSupplement>),
+}
+
+/// Load ordering evidence directly and reconcile complete catalogs with migration evidence.
+pub fn load_saved_projection(
+    state: &SchemaState,
+    schema: Option<&str>,
+    root: &Path,
+    raw_path: &str,
+    sources: &dyn SourceAccess,
+) -> Result<SavedCatalogProjection> {
+    let (path, source, locations) = load::read_snapshot(root, raw_path, sources)?;
+    let reference = path.display().to_string();
+    if source.coverage == CatalogCoverage::Ordering
+        || (state.relations.is_empty() && state.opaque_statements.is_empty())
+    {
+        let mut catalog = build::from_snapshot(&reference, source)?;
+        catalog.locations = locations;
+        return Ok(SavedCatalogProjection::Standalone(Box::new(catalog)));
+    }
+    let supplement = merge::merge(state, schema, reference, source, locations)?;
+    Ok(SavedCatalogProjection::Supplement(Box::new(supplement)))
 }
 
 pub fn supplement_from_value(

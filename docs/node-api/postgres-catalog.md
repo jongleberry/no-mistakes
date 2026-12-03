@@ -3,8 +3,8 @@
 ## Schema supplements for checks
 
 Async `check()` accepts `connectionEnv`, the name of the environment variable
-holding a PostgreSQL connection URL. It generates the catalog in-process for the
-request.
+holding a PostgreSQL connection URL. Live checks require the PostgreSQL client
+`psql` on `PATH` and use the generated catalog without writing a snapshot.
 
 ```js
 import { check } from 'no-mistakes';

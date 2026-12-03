@@ -2,6 +2,7 @@ use super::{columns, constraints, indexes, partitions, CatalogConflict};
 use crate::catalog::snapshot::{SnapshotTable, SnapshotView};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelation,
+    SchemaRelationKind,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -34,8 +35,7 @@ pub(super) fn merge(
                 }
             })
         });
-    // Partition leaves are deliberately omitted from generated catalogs.
-    if candidate_kind.is_some() || relation.partition_of.is_none() {
+    if candidate_kind.is_some() || !catalog_omits_partition_leaf(relation) {
         context.record(
             ("table", None),
             None,
@@ -89,6 +89,16 @@ pub(super) fn merge(
         available.remove(&Category::Rls);
     }
     available
+}
+
+// The catalog generator retains subpartitioned tables and leaves with local keys.
+// Replay leaves inherited constraints unknown and still records explicit local keys.
+pub(super) fn catalog_omits_partition_leaf(relation: &SchemaRelation) -> bool {
+    relation.partition_of.is_some()
+        && relation.kind == SchemaRelationKind::Table
+        && relation.coverage.partitions.is_proven()
+        && relation.primary_key.is_none()
+        && relation.foreign_keys.is_empty()
 }
 
 pub(super) struct Comparison<'a> {

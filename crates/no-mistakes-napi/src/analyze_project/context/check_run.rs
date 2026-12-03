@@ -156,7 +156,8 @@ impl SharedCheckContext {
                 || config.audits_disable_directives()
                 || baseline.is_some(),
         }, &catalog_options)?;
-        let completed = results::retain_domain_checks(&session, domain_checks);
+        let report_outcomes = session.scoped_checks();
+        let completed = results::retain_domain_checks(&report_outcomes, domain_checks);
         let mut results = results::finalize_domain_checks(results::FinalizeInput {
             root: &self.root,
             facts,
@@ -176,6 +177,9 @@ impl SharedCheckContext {
             include_sql_verdicts,
         })?;
         results.incomplete.extend(session.check_failures());
+        results.incomplete.extend(report_outcomes.check_failures());
+        results.incomplete.sort();
+        results.incomplete.dedup();
         if let Some(baseline) = baseline {
             let coverage = baseline.coverage(
                 config, &self.plan, &self.fs_files, &session, &self.disable_directives,

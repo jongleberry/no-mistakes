@@ -44,6 +44,15 @@ fn runner_policy_check_json_snapshot() {
 }
 
 #[test]
+fn merge_uncertainty_preserves_confirmed_action_quota() {
+    let root = rules_path(RULE, "fixture", "merge-action-budget");
+    assert_saved_fixture(
+        "github_actions_runner_policy_merge_action_budget",
+        &[("ignore", root.clone(), root.join("config.yml"))],
+    );
+}
+
+#[test]
 fn directive_audit_retains_uses_after_suppression_detail_cap() {
     let root = rules_path(RULE, "fixture", "audit-end");
     for config in ["config.yml", "config-byte.yml"] {

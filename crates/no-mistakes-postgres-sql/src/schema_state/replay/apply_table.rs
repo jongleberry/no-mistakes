@@ -49,6 +49,13 @@ pub(super) fn create_table(
             }
         }
     }
+    if create.partition_of.is_some() && partition_of.is_none() {
+        coverage.mark_unknown(
+            SchemaCoverageCategory::Triggers,
+            "PARTITION OF parent is not replayed",
+            provenance,
+        );
+    }
     let mut columns = Vec::with_capacity(create.columns.len());
     for col in &create.columns {
         let (built, seq) = build_column(state, &schema, &create.table.name, col, provenance);
@@ -167,16 +174,13 @@ pub(super) fn drop_table(
     for rel_key in &dropped {
         state.relations.remove(rel_key);
     }
-    let removed_sequences = super::dependencies::remove_owned_sequences(state, &dropped);
-    if cascade && removed_sequences {
-        resolve::poison_all_defined(
+    super::dependencies::remove_owned_sequences(state, &dropped);
+    if cascade {
+        super::dependencies::invalidate_expression_dependencies(
             state,
-            &[SchemaCoverageCategory::Columns],
-            "DROP TABLE CASCADE may remove defaults referencing owned sequences",
+            "DROP TABLE CASCADE may remove dependent expressions",
             provenance,
         );
-    }
-    if cascade {
         for rel in state.relations.values_mut() {
             rel.foreign_keys.retain(|_, fk| {
                 !dropped

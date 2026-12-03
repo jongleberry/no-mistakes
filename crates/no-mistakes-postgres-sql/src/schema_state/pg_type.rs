@@ -115,6 +115,7 @@ fn format_custom(
             "bool" => "boolean".to_string(),
             "float4" => "real".to_string(),
             "float8" => "double precision".to_string(),
+            "bpchar" if mods.is_empty() => "bpchar".to_string(),
             "bpchar" => "character".to_string(),
             "varchar" => "character varying".to_string(),
             other => pg_quote_ident(other),

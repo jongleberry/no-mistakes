@@ -7,6 +7,9 @@ use sqlparser::ast::{ObjectName, ObjectType, SequenceOptions, Statement};
 mod alter;
 mod columns;
 mod comment;
+mod expression_details;
+use expression_details::check_naming_column;
+
 mod search_path;
 mod table;
 
@@ -84,13 +87,7 @@ pub(crate) fn record_statement(
             }
         }),
         Statement::CreateIndex(index) => {
-            if let Some(event) = table::extract_create_index(index) {
-                out.push(SqlSchemaEvent {
-                    line,
-                    source_order,
-                    kind: SqlSchemaEventKind::CreateIndex(event),
-                });
-            }
+            table::record_create_index(index, tokens, line, source_order, out)
         }
         Statement::Drop {
             object_type: ObjectType::Index,

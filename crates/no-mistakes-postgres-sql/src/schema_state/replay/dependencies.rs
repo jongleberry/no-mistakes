@@ -45,8 +45,7 @@ pub(super) fn invalidate_referencing_constraints(
 pub(super) fn remove_owned_sequences(
     state: &mut SchemaState,
     dropped_relations: &[(String, String)],
-) -> bool {
-    let prior_count = state.sequences.len();
+) {
     state.sequences.retain(|_, sequence| {
         sequence.owned_by.as_ref().is_none_or(|(schema, table, _)| {
             !dropped_relations
@@ -54,7 +53,32 @@ pub(super) fn remove_owned_sequences(
                 .any(|(s, t)| s == schema && t == table)
         })
     });
-    state.sequences.len() != prior_count
+}
+
+pub(super) fn invalidate_expression_dependencies(
+    state: &mut SchemaState,
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    use SchemaCoverageCategory as Cat;
+    for rel in state.relations.values_mut() {
+        if rel
+            .columns
+            .iter()
+            .any(|col| col.default_expression.is_some() || col.generated_expression.is_some())
+        {
+            rel.coverage.mark_unknown(Cat::Columns, reason, provenance);
+        }
+        if !rel.check_constraints.is_empty() {
+            rel.coverage
+                .mark_unknown(Cat::Constraints, reason, provenance);
+        }
+        if rel.indexes.values().any(|index| {
+            index.predicate.is_some() || index.keys.iter().any(|key| key.column.is_none())
+        }) {
+            rel.coverage.mark_unknown(Cat::Indexes, reason, provenance);
+        }
+    }
 }
 
 pub(super) fn invalidate_partition_triggers(

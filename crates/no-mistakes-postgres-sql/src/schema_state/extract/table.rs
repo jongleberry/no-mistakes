@@ -129,3 +129,29 @@ pub(super) fn extract_create_index(index: &CreateIndex) -> Option<SqlSchemaCreat
         if_not_exists: index.if_not_exists,
     })
 }
+
+pub(super) fn record_create_index(
+    index: &CreateIndex,
+    tokens: &[sqlparser::tokenizer::TokenWithSpan],
+    line: usize,
+    source_order: Vec<usize>,
+    out: &mut Vec<crate::schema_state::SqlSchemaEvent>,
+) {
+    use crate::schema_state::{SqlSchemaEvent, SqlSchemaEventKind};
+    if let Some(event) = extract_create_index(index) {
+        let kind = if crate::parse::create_index_has_only(index, tokens) {
+            SqlSchemaEventKind::Opaque {
+                target: Some(event.table),
+                categories: vec![SchemaCoverageCategory::Indexes],
+                reason: "CREATE INDEX ON ONLY can leave a partitioned index invalid".into(),
+            }
+        } else {
+            SqlSchemaEventKind::CreateIndex(event)
+        };
+        out.push(SqlSchemaEvent {
+            line,
+            source_order,
+            kind,
+        });
+    }
+}

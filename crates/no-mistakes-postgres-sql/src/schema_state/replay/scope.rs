@@ -55,19 +55,35 @@ pub(super) fn depends_on_search_path(kind: &Kind) -> bool {
 
 pub(super) fn opaque_alter(
     state: &mut crate::schema_state::SchemaState,
-    table: &SqlQualifiedName,
-    if_exists: bool,
-    categories: &[crate::schema_state::SchemaCoverageCategory],
-    reason: &str,
-    partition: Option<&SqlQualifiedName>,
+    kind: &Kind,
     provenance: &crate::schema_state::SchemaProvenance,
 ) {
-    use super::resolve::{apply_opaque, existing_mut};
+    use super::resolve::{apply_opaque, relation_key};
     use crate::schema_state::SchemaCoverageCategory as Cat;
-    if if_exists && existing_mut(state, table).is_none() {
+    let Kind::OpaqueAlter {
+        table,
+        if_exists,
+        categories,
+        reason,
+        partition,
+        cascade_constraints,
+    } = kind
+    else {
+        unreachable!("only opaque ALTER events");
+    };
+    let key = relation_key(state, table);
+    if *if_exists && key.is_none() {
         return;
     }
     apply_opaque(state, Some(table), categories, reason, provenance);
+    if *cascade_constraints {
+        super::dependencies::invalidate_referencing_constraints(
+            state,
+            key,
+            "DROP CONSTRAINT CASCADE may drop dependent foreign keys",
+            provenance,
+        );
+    }
     if let Some(partition) = partition {
         apply_opaque(
             state,

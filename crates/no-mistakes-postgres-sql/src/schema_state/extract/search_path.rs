@@ -5,8 +5,8 @@ use sqlparser::ast::{
     ContextModifier, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, GroupByExpr, Reset,
     SelectItem, Set, SetExpr, Statement, Value,
 };
-use sqlparser::dialect::PostgreSqlDialect;
-use sqlparser::tokenizer::{Token, Tokenizer};
+mod identifier_list;
+use identifier_list::parse_search_path_list;
 
 pub(super) fn extract(statement: &Statement) -> Option<SqlSchemaEventKind> {
     match statement {
@@ -25,7 +25,9 @@ pub(super) fn extract(statement: &Statement) -> Option<SqlSchemaEventKind> {
                     local: *scope == Some(ContextModifier::Local),
                 });
             }
-            let schemas = values.iter().flat_map(extract_schema_expr).collect();
+            let Some(schemas) = values.iter().map(extract_schema_expr).collect() else {
+                return Some(SqlSchemaEventKind::UnknownSearchPath);
+            };
             Some(SqlSchemaEventKind::SearchPath {
                 schemas,
                 default: false,
@@ -52,17 +54,17 @@ fn is_search_path(name: &sqlparser::ast::ObjectName) -> bool {
     matches!(parts.as_slice(), [name] if name.eq_ignore_ascii_case("search_path"))
 }
 
-fn extract_schema_expr(expr: &Expr) -> Vec<String> {
+fn extract_schema_expr(expr: &Expr) -> Option<String> {
     match expr {
-        Expr::Identifier(ident) => vec![ident_key(ident)],
+        Expr::Identifier(ident) => Some(ident_key(ident)),
         Expr::Value(value) => match &value.value {
-            Value::SingleQuotedString(text) | Value::DoubleQuotedString(text) => {
-                vec![text.clone()]
-            }
-            Value::DollarQuotedString(text) => vec![text.value.clone()],
-            _ => Vec::new(),
+            Value::SingleQuotedString(text)
+            | Value::DoubleQuotedString(text)
+            | Value::EscapedStringLiteral(text) => Some(text.clone()),
+            Value::DollarQuotedString(text) => Some(text.value.clone()),
+            _ => None,
         },
-        _ => Vec::new(),
+        _ => None,
     }
 }
 
@@ -70,30 +72,9 @@ fn extract_set_config_search_path(query: &sqlparser::ast::Query) -> Option<SqlSc
     let SetExpr::Select(select) = query.body.as_ref() else {
         return None;
     };
-    let [SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. }] =
-        select.projection.as_slice()
-    else {
-        return None;
-    };
-    let Expr::Function(function) = crate::idents::unwrap_expr(expr) else {
-        return None;
-    };
-    let fn_parts = ident_parts(&function.name);
-    let is_set_config = match fn_parts.as_slice() {
-        [name] => name == "set_config",
-        [schema, name] => schema == "pg_catalog" && name == "set_config",
-        _ => false,
-    };
-    if !is_set_config {
-        return None;
-    }
-    let FunctionArguments::List(list) = &function.args else {
-        return None;
-    };
-    let setting = string_arg(list.args.first()?)?;
-    if !setting.eq_ignore_ascii_case("search_path") {
-        return None;
-    }
+    let mut mutations = select.projection.iter().filter_map(set_config_args);
+    let args = mutations.next()?;
+    let multiple = mutations.next().is_some();
     let empty_group_by = matches!(
         &select.group_by,
         GroupByExpr::Expressions(exprs, mods) if exprs.is_empty() && mods.is_empty()
@@ -112,20 +93,52 @@ fn extract_set_config_search_path(query: &sqlparser::ast::Query) -> Option<SqlSc
     {
         return None;
     }
-    if !unconditional {
+    if !unconditional || multiple || args.first().and_then(string_arg).is_none() {
         return Some(SqlSchemaEventKind::UnknownSearchPath);
     }
     let (Some(value), Some(local)) = (
-        list.args.get(1).and_then(string_arg),
-        list.args.get(2).and_then(bool_arg),
+        args.get(1)
+            .and_then(string_arg)
+            .and_then(|value| parse_search_path_list(&value)),
+        args.get(2).and_then(bool_arg),
     ) else {
         return Some(SqlSchemaEventKind::UnknownSearchPath);
     };
     Some(SqlSchemaEventKind::SearchPath {
-        schemas: parse_search_path_list(&value),
+        schemas: value,
         default: false,
         local,
     })
+}
+
+fn set_config_args(item: &SelectItem) -> Option<&[FunctionArg]> {
+    let (SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. }) = item else {
+        return None;
+    };
+    let Expr::Function(function) = crate::idents::unwrap_expr(expr) else {
+        return None;
+    };
+    let fn_parts = ident_parts(&function.name);
+    let is_set_config = match fn_parts.as_slice() {
+        [name] => name == "set_config",
+        [schema, name] => schema == "pg_catalog" && name == "set_config",
+        _ => false,
+    };
+    if !is_set_config {
+        return None;
+    }
+    let FunctionArguments::List(list) = &function.args else {
+        return None;
+    };
+    if list
+        .args
+        .first()
+        .and_then(string_arg)
+        .is_some_and(|setting| !setting.eq_ignore_ascii_case("search_path"))
+    {
+        return None;
+    }
+    Some(&list.args)
 }
 
 fn string_arg(arg: &FunctionArg) -> Option<String> {
@@ -135,6 +148,7 @@ fn string_arg(arg: &FunctionArg) -> Option<String> {
     match crate::idents::unwrap_expr(expr) {
         Expr::Value(value) => match &value.value {
             Value::SingleQuotedString(s)
+            | Value::EscapedStringLiteral(s)
             | Value::DollarQuotedString(sqlparser::ast::DollarQuotedString { value: s, .. }) => {
                 Some(s.clone())
             }
@@ -155,21 +169,4 @@ fn bool_arg(arg: &FunctionArg) -> Option<bool> {
         },
         _ => None,
     }
-}
-
-fn parse_search_path_list(value: &str) -> Vec<String> {
-    let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, value).tokenize() else {
-        return Vec::new();
-    };
-    tokens
-        .into_iter()
-        .filter_map(|token| match token {
-            Token::Word(word) => Some(if word.quote_style.is_some() {
-                word.value
-            } else {
-                word.value.to_ascii_lowercase()
-            }),
-            _ => None,
-        })
-        .collect()
 }

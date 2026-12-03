@@ -99,7 +99,12 @@ pub(super) fn drop_index(
         }
     }
     if cascade {
-        super::columns::invalidate_dropped_index_cascade(state, dropped_owner, provenance);
+        super::dependencies::invalidate_referencing_constraints(
+            state,
+            dropped_owner,
+            "DROP INDEX CASCADE may drop dependent foreign keys",
+            provenance,
+        );
     }
 }
 

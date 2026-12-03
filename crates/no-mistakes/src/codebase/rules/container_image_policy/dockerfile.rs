@@ -37,6 +37,18 @@ pub(super) fn scan_dockerfile_source(
     policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
+    if let Some(line) = unsupported_escape_line(content) {
+        diagnostics.unanalyzable(
+            policy,
+            finding(
+                rel,
+                line,
+                "unanalyzable",
+                "Dockerfile uses an unsupported escape directive; use the default backslash escape to verify image references.".to_owned(),
+            ),
+        );
+        return;
+    }
     let mut parser = Parser::new();
     parser
         .set_language(&no_mistakes_tree_sitter_dockerfile::LANGUAGE.into())
@@ -83,6 +95,22 @@ pub(super) fn scan_dockerfile_source(
     for child in root_node.named_children(&mut cursor) {
         state.visit_instruction(child, &mut ctx);
     }
+}
+
+fn unsupported_escape_line(source: &str) -> Option<usize> {
+    for (index, line) in source.trim_start_matches('\u{feff}').lines().enumerate() {
+        let Some((key, value)) = line.trim_start().strip_prefix('#').and_then(|body| body.split_once('=')) else {
+            break;
+        };
+        let key = key.trim();
+        if key.eq_ignore_ascii_case("escape") {
+            return (value.trim() != "\\").then_some(index + 1);
+        }
+        if !key.eq_ignore_ascii_case("syntax") && !key.eq_ignore_ascii_case("check") {
+            break;
+        }
+    }
+    None
 }
 
 fn collect_literal_stage_names(root: Node<'_>, source: &str) -> crate::fx::FxHashSet<String> {

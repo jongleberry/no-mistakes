@@ -67,6 +67,9 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
 - Unreadable files, malformed YAML or Dockerfile syntax, YAML alias traversal
   budget exhaustion, unlisted `${{ ... }}` workflow expressions, and unresolved
   Dockerfile `$VAR` / `${VAR}` arguments follow `options.unanalyzable`.
+  A Dockerfile escape directive that selects a non-default escape character
+  also follows this policy. The vendored grammar treats parser directives as
+  comments, so the rule checks the initial directive lines before parsing.
 
 ## Counterexample
 

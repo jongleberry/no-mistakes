@@ -104,6 +104,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "continuations": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Dockerfile.escape",
+          "line": 2,
+          "message": "Dockerfile.escape:2: Dockerfile uses an unsupported escape directive; use the default backslash escape to verify image references.",
+          "rule": "container-image-policy",
+          "sourceLine": "# escape=`",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Dockerfile.comment",
+          "line": 4,
+          "message": "Dockerfile.comment:4: `FROM` image `other.example/tool:1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "FROM ${FLAG:+ghcr.io/acme/}${FLAG:-other.example/}tool:1",
+          "target": "other.example/tool:1"
+        },
+        {
+          "file": "Dockerfile.comment",
+          "line": 4,
+          "message": "Dockerfile.comment:4: `FROM` image `other.example/tool:1` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "FROM ${FLAG:+ghcr.io/acme/}${FLAG:-other.example/}tool:1",
+          "target": "other.example/tool:1"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

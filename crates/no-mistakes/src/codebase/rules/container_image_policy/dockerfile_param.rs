@@ -18,6 +18,13 @@ pub(super) fn strip_line_continuations(raw: &str) -> Cow<'_, str> {
             }
             if j < bytes.len() && bytes[j] == b'\n' {
                 i = j + 1;
+                while let Some((line, _)) = raw[i..].split_once('\n') {
+                    let body = line.trim_start();
+                    if !body.is_empty() && !body.starts_with('#') {
+                        break;
+                    }
+                    i += line.len() + 1;
+                }
                 continue;
             }
         }

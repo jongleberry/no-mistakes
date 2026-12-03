@@ -227,7 +227,10 @@ fn nested_join_output_labels_resolve_only_preceding_lateral_operands() {
             implicit_output_label(expr)
         })
         .collect();
-    assert_eq!(labels, [Some("k".into()), None, None]);
+    assert_eq!(
+        labels,
+        [Some("k".into()), None, None, Some("k".into()), None, None]
+    );
 }
 
 #[test]

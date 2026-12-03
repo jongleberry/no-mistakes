@@ -52,7 +52,7 @@ impl<'a> Bindings<'a> {
             };
             let left_dependencies = lateral_columns::left_dependencies(&self.scope, &columns);
             let right_start = self.candidates.len();
-            let mut right_operand = self.register(&join.relation, true);
+            let mut right_operand = self.register(&join.relation, true, &columns);
             let right_end = self.candidates.len();
             let (limits_left, limits_right) = limited_sides(&join.join_operator);
             let mut match_dependencies = match constraint {

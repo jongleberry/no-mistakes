@@ -125,6 +125,45 @@ pub(super) fn schema_guard(relation: &str, matches_default_schema: bool) -> SqlV
 }
 
 impl Scope {
+    pub(super) fn unqualified_null_matches(&self, column: &str) -> RowDependencies {
+        let declared = self
+            .derived_columns
+            .iter()
+            .chain(&self.explicit_columns)
+            .filter(|(_, columns)| columns.iter().any(|known| known == column))
+            .map(|(qualifier, _)| qualifier);
+        let joined = self
+            .join_outputs
+            .iter()
+            .filter(|(_, output)| output.exposes(column))
+            .map(|(qualifier, _)| qualifier);
+        let aliased = self
+            .visible_physical_inputs()
+            .filter(|input| input.column_aliases.iter().any(|known| known == column))
+            .map(|input| &input.qualifier);
+        let mut named = declared.chain(joined).chain(aliased).peekable();
+        if named.peek().is_some() {
+            return named
+                .flat_map(|qualifier| self.null_match_dependencies(qualifier, Some(column)))
+                .cloned()
+                .collect();
+        }
+        self.visible_physical_inputs()
+            .flat_map(|input| {
+                let presence = input.column_condition(column, true);
+                self.null_match_dependencies(&input.qualifier, Some(column))
+                    .cloned()
+                    .map(move |dependency| dependency.guarded(std::slice::from_ref(&presence)))
+            })
+            .chain(
+                self.join_outputs
+                    .keys()
+                    .flat_map(|qualifier| self.null_match_dependencies(qualifier, Some(column)))
+                    .cloned(),
+            )
+            .collect()
+    }
+
     pub(super) fn null_match_dependencies(
         &self,
         qualifier: &str,

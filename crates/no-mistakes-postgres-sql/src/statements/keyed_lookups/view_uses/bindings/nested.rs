@@ -1,9 +1,6 @@
 use super::{
-    input::Operand,
-    lateral::{LateralDependencies, RowDependencies},
-    null_extension::NullableJoinOutput,
-    using::UsingSources,
-    Bindings, FxHashSet, PhysicalInput,
+    input::Operand, lateral::RowDependencies, null_extension::NullableJoinOutput,
+    using::UsingSources, Bindings, FxHashSet, PhysicalInput,
 };
 use crate::idents::{ident_key, relation_part_key};
 use crate::statement_facts::SqlViewValuesWidth;
@@ -32,6 +29,7 @@ impl<'a> Bindings<'a> {
         join: &'a TableWithJoins,
         alias: Option<&TableAlias>,
         candidate: bool,
+        match_columns: &[String],
     ) -> Operand {
         if let Some(alias) = alias {
             let mut outer = std::mem::take(&mut self.scope);
@@ -59,7 +57,7 @@ impl<'a> Bindings<'a> {
                     ..Default::default()
                 },
             );
-            let dependencies = joined_dependencies(&inner, renames_columns, dependencies);
+            let dependencies = columns::joined_dependencies(&inner, renames_columns, dependencies);
             let qualifier = relation_part_key(&ident_key(&alias.name));
             let nullable = NullableJoinOutput::from_scope(
                 &inner,
@@ -151,11 +149,23 @@ impl<'a> Bindings<'a> {
                 .nested_joins
                 .insert(std::ptr::from_ref(factor), inner);
             self.scope.inputs += 1;
+            let null_matches = match_columns
+                .iter()
+                .filter_map(|column| {
+                    let matches: RowDependencies = self
+                        .scope
+                        .null_match_dependencies(&qualifier, Some(column))
+                        .cloned()
+                        .collect();
+                    (!matches.is_empty()).then(|| (column.clone(), matches))
+                })
+                .collect();
             self.scope.bindings.insert(qualifier, None);
             Operand {
                 merged_using,
                 dependencies,
                 merged_value_dependencies,
+                null_matches,
             }
         } else {
             let mut outer = std::mem::take(&mut self.scope);
@@ -164,9 +174,16 @@ impl<'a> Bindings<'a> {
             self.finished_roots.merge(outer.snapshot());
             let dependencies = self.join_chain(join, candidate);
             let mut inner = std::mem::take(&mut self.scope);
-            let dependencies = joined_dependencies(&inner, false, dependencies);
+            let dependencies = columns::joined_dependencies(&inner, false, dependencies);
             let merged_using = std::mem::take(&mut inner.merged_using);
             let merged_value_dependencies = std::mem::take(&mut inner.merged_value_dependencies);
+            let null_matches = match_columns
+                .iter()
+                .filter_map(|column| {
+                    let matches = inner.unqualified_null_matches(column);
+                    (!matches.is_empty()).then(|| (column.clone(), matches))
+                })
+                .collect();
             outer.merge(inner);
             self.scope = outer;
             self.finished_roots = previous_roots;
@@ -174,27 +191,8 @@ impl<'a> Bindings<'a> {
                 merged_using,
                 dependencies,
                 merged_value_dependencies,
+                null_matches,
             }
         }
     }
-}
-
-fn joined_dependencies(
-    scope: &super::Scope,
-    renamed: bool,
-    dependencies: RowDependencies,
-) -> Option<Arc<LateralDependencies>> {
-    (!dependencies.is_empty()).then(|| {
-        let cross_join = !renamed
-            && !scope.row_selecting_join
-            && scope
-                .join_outputs
-                .values()
-                .all(|output| !output.opaque_input);
-        Arc::new(if cross_join {
-            LateralDependencies::cross_join(scope, dependencies)
-        } else {
-            LateralDependencies::whole(dependencies)
-        })
-    })
 }

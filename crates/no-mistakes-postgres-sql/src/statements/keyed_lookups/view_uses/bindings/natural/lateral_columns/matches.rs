@@ -25,6 +25,14 @@ pub(in super::super) fn match_dependencies<'a>(
                     .into_iter()
                     .flatten()
                     .cloned(),
+            )
+            .chain(
+                right
+                    .null_matches
+                    .get(column)
+                    .into_iter()
+                    .flatten()
+                    .cloned(),
             );
         let mut right_side: Vec<RowDependency> = right_values.collect();
         if let Some(layout) = right_layout {

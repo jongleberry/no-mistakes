@@ -47,10 +47,13 @@ pub(super) fn single_relation_label(
         let [name] = columns.try_into().ok()?;
         return Some(SingleOutput::Named(name));
     }
-    let lateral = matches!(relation, TableFactor::Derived { lateral: true, .. });
+    let has_prefix = matches!(
+        relation,
+        TableFactor::Derived { lateral: true, .. } | TableFactor::NestedJoin { .. }
+    );
     let visible = Ctes {
-        relations: if lateral { owner.relations } else { &[] },
-        before: lateral.then_some(relation),
+        relations: if has_prefix { owner.relations } else { &[] },
+        before: has_prefix.then_some(relation),
         active: ctes.active,
         ..*owner
     };
@@ -135,14 +138,28 @@ fn find_factor<'a>(
     }
     if let TableFactor::NestedJoin {
         table_with_joins,
-        alias: None,
+        alias,
     } = factor
     {
-        find_before(std::slice::from_ref(table_with_joins), qualifier, before)?;
-    } else if binds_qualifier(factor, qualifier) {
+        if alias.is_none() || before.is_some_and(|before| contains_factor(table_with_joins, before))
+        {
+            return find_before(std::slice::from_ref(table_with_joins), qualifier, before);
+        }
+    }
+    if binds_qualifier(factor, qualifier) {
         return ControlFlow::Break(Some(Relation::Factor(factor)));
     }
     ControlFlow::Continue(())
+}
+
+fn contains_factor(table: &TableWithJoins, target: &TableFactor) -> bool {
+    std::iter::once(&table.relation)
+        .chain(table.joins.iter().map(|join| &join.relation))
+        .any(|factor| {
+            std::ptr::eq(factor, target)
+                || matches!(factor, TableFactor::NestedJoin { table_with_joins, .. }
+                    if contains_factor(table_with_joins, target))
+        })
 }
 
 fn binds_qualifier(factor: &TableFactor, qualifier: &str) -> bool {

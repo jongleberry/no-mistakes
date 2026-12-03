@@ -13,6 +13,7 @@ pub(super) struct Operand {
     pub(super) merged_using: UsingSources,
     pub(super) dependencies: Option<Arc<lateral::LateralDependencies>>,
     pub(super) merged_value_dependencies: FxHashMap<String, lateral::RowDependencies>,
+    pub(super) null_matches: FxHashMap<String, lateral::RowDependencies>,
 }
 
 impl<'a> Bindings<'a> {
@@ -21,7 +22,7 @@ impl<'a> Bindings<'a> {
         factor: &'a TableFactor,
         candidate: bool,
     ) -> lateral::RowDependencies {
-        let operand = self.register(factor, candidate);
+        let operand = self.register(factor, candidate, &[]);
         super::using::append_outputs(&mut self.scope.merged_using, operand.merged_using);
         self.scope
             .merged_value_dependencies
@@ -31,8 +32,12 @@ impl<'a> Bindings<'a> {
             .map(|dependencies| dependencies.all.clone())
             .unwrap_or_default()
     }
-
-    pub(super) fn register(&mut self, factor: &'a TableFactor, candidate: bool) -> Operand {
+    pub(super) fn register(
+        &mut self,
+        factor: &'a TableFactor,
+        candidate: bool,
+        match_columns: &[String],
+    ) -> Operand {
         let lateral = matches!(
             factor,
             TableFactor::Derived { lateral: true, .. }
@@ -58,7 +63,13 @@ impl<'a> Bindings<'a> {
                 table_with_joins,
                 alias,
             } => {
-                return self.register_nested(factor, table_with_joins, alias.as_ref(), candidate);
+                return self.register_nested(
+                    factor,
+                    table_with_joins,
+                    alias.as_ref(),
+                    candidate,
+                    match_columns,
+                )
             }
             _ => None,
         };

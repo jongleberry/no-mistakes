@@ -110,6 +110,35 @@ fn natural_left_null_extension_tracks_opaque_match_columns() {
 }
 
 #[test]
+fn using_match_tracks_nested_null_extension_of_the_key() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/nested-using-null-matches.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let proofs: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let mut candidates = Vec::new();
+            let scope = collect_bindings(
+                query.body.as_select().unwrap(),
+                false,
+                &(),
+                &[],
+                &mut candidates,
+                &mut FxHashSet::default(),
+            );
+            assert_eq!(candidates[0].relation, "view_people");
+            scope.lateral_outputs["d"].independence("lookup", 0)
+        })
+        .collect();
+    assert!(matches!(proofs.as_slice(), [None, Some(_)]), "{proofs:?}");
+}
+
+#[test]
 fn joined_outputs_keep_filters_from_alias_free_lateral_inputs() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

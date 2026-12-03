@@ -2,6 +2,7 @@ use super::Scope;
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
 use crate::idents::table_factor_named_argument_labels;
+use crate::output_label::EnclosingColumnName;
 use crate::statements::keyed_lookups::{
     query::cte_scope::{CteResolver, CteScope, ScopedCtes},
     query::outputs::wildcard_owners::{
@@ -119,10 +120,14 @@ impl Visitor for References<'_> {
             self.prefix
                 .visible_single_column(self.ancestors, self.outer, name)
         };
+        let enclosing = self
+            .outputs
+            .is_root_select(select)
+            .then_some(&columns as EnclosingColumnName<'_>);
         self.outputs
-            .add_distinct_labels(select, Some(&cte_output), &columns);
+            .add_distinct_labels(select, Some(&cte_output), enclosing);
         self.outputs
-            .add_group_labels(select, &self.nested, Some(&cte_output));
+            .add_group_labels(select, &self.nested, Some(&cte_output), enclosing);
         let isolate_wildcards =
             self.outputs.is_root_select(select) && self.outputs.wildcard_columns.is_some();
         let previous = isolate_wildcards.then(|| std::mem::take(&mut self.candidates));

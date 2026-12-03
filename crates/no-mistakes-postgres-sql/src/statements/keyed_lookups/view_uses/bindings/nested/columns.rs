@@ -1,4 +1,7 @@
-use super::super::{lateral::RowDependency, Scope};
+use super::super::{
+    lateral::{LateralDependencies, RowDependencies, RowDependency},
+    Scope,
+};
 use super::JoinOutput;
 use crate::fx::FxHashSet;
 use crate::idents::ident_key;
@@ -6,6 +9,7 @@ use crate::statements::keyed_lookups::{
     join::join_constraint, table::derived_columns, view_uses::key::using_columns,
 };
 use sqlparser::ast::{JoinConstraint, TableAlias, TableFactor, TableWithJoins};
+use std::sync::Arc;
 
 impl JoinOutput {
     pub(in crate::statements::keyed_lookups::view_uses) fn exposes(&self, column: &str) -> bool {
@@ -61,6 +65,26 @@ pub(super) fn join_aliases(
             .flat_map(|output| output.explicit_aliases.iter().cloned())
             .collect()
     }
+}
+
+pub(super) fn joined_dependencies(
+    scope: &Scope,
+    renamed: bool,
+    dependencies: RowDependencies,
+) -> Option<Arc<LateralDependencies>> {
+    (!dependencies.is_empty()).then(|| {
+        let cross_join = !renamed
+            && !scope.row_selecting_join
+            && scope
+                .join_outputs
+                .values()
+                .all(|output| !output.opaque_input);
+        Arc::new(if cross_join {
+            LateralDependencies::cross_join(scope, dependencies)
+        } else {
+            LateralDependencies::whole(dependencies)
+        })
+    })
 }
 
 pub(super) fn joined_columns(table: &TableWithJoins) -> Option<Vec<String>> {

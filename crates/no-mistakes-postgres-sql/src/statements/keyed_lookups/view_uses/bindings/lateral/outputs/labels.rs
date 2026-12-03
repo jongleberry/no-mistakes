@@ -81,6 +81,7 @@ impl OutputUses {
         select: &Select,
         owners: &WildcardOwners,
         outer_ctes: Option<OuterCteOutputs<'_>>,
+        enclosing: Option<EnclosingColumnName<'_>>,
     ) {
         if let GroupByExpr::Expressions(items, _) = &select.group_by {
             let selects_rows = self
@@ -91,7 +92,7 @@ impl OutputUses {
                 grouping_keys(items).into_iter(),
                 selects_rows,
                 Some(owners),
-                select_projection_labels_with_ctes(select, outer_ctes, None),
+                select_projection_labels_with_ctes(select, outer_ctes, enclosing),
             );
         }
     }
@@ -100,10 +101,9 @@ impl OutputUses {
         &mut self,
         select: &Select,
         outer_ctes: Option<OuterCteOutputs<'_>>,
-        enclosing: EnclosingColumnName<'_>,
+        enclosing: Option<EnclosingColumnName<'_>>,
     ) {
         if let Some(Distinct::On(items)) = &select.distinct {
-            let enclosing = self.is_root_select(select).then_some(enclosing);
             self.add_labels(
                 select,
                 items.iter(),

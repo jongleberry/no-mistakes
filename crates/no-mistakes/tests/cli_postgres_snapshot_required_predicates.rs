@@ -384,3 +384,16 @@ fn postgres_required_predicates_view_aliases_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_required_predicates_uncertain_ownership_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "uncertain-ownership");
+    let cases = ["advise", "fail", "ignore", "embedded"]
+        .map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_required_predicates_uncertain_ownership",
+        &cases,
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

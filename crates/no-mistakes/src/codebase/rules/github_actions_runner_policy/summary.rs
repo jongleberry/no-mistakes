@@ -1,4 +1,4 @@
-use super::options::{CompiledOptions, RequiredJobKey, WorkflowJob};
+use super::options::{label_identity, CompiledOptions, RequiredJobKey, WorkflowJob};
 use super::scan::finding;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::{BTreeMap, BTreeSet};
@@ -6,10 +6,24 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct UnresolvedContext<'a> {
     pub(super) workflows: &'a BTreeSet<String>,
     pub(super) excluded_workflows: &'a BTreeSet<String>,
-    pub(super) jobs: &'a BTreeSet<WorkflowJob>,
+    jobs: &'a BTreeSet<WorkflowJob>,
+    job_names: BTreeSet<&'a str>,
 }
 
-impl UnresolvedContext<'_> {
+impl<'a> UnresolvedContext<'a> {
+    pub(super) fn new(
+        workflows: &'a BTreeSet<String>,
+        excluded_workflows: &'a BTreeSet<String>,
+        jobs: &'a BTreeSet<WorkflowJob>,
+    ) -> Self {
+        Self {
+            workflows,
+            excluded_workflows,
+            jobs,
+            job_names: jobs.iter().map(|item| item.job.as_str()).collect(),
+        }
+    }
+
     fn covers_workflow_job(&self, wj: &WorkflowJob) -> bool {
         self.workflows.contains(&wj.workflow)
             || self.excluded_workflows.contains(&wj.workflow)
@@ -22,7 +36,7 @@ impl UnresolvedContext<'_> {
             RequiredJobKey::AnyWorkflow(job) => {
                 !self.workflows.is_empty()
                     || !self.excluded_workflows.is_empty()
-                    || self.jobs.iter().any(|item| item.job == *job)
+                    || self.job_names.contains(job.as_str())
             }
         }
     }
@@ -73,7 +87,7 @@ pub(super) fn check_exact_label_jobs(
     app: &mut AnalysisDiagnostics,
 ) {
     for (label, expected) in &opts.exact_label_jobs {
-        let actual = actual_by_label.get(&label.to_ascii_lowercase());
+        let actual = actual_by_label.get(&label_identity(label));
         let expected_desc = if expected.is_empty() {
             "no jobs".to_string()
         } else {

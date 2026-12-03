@@ -1,4 +1,4 @@
-use super::{compile, Options, RestrictedLabelPolicy, WorkflowJob};
+use super::{compile, label_identity, Options, RestrictedLabelPolicy, WorkflowJob};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn job(workflow: &str, name: &str) -> WorkflowJob {
@@ -33,12 +33,12 @@ fn option_compilation_trims_values_and_rejects_normalized_conflicts() {
         opts.exact_label_jobs["GpU"],
         BTreeSet::from([job("ci.yml", "build")])
     );
-    assert_eq!(opts.exact_label_index["gpu"], "GpU");
+    assert_eq!(opts.exact_label_index["GPU"], "GpU");
     assert_eq!(
         opts.restricted_labels["FlEeT"].disallowed_action_prefixes,
         ["docker://"]
     );
-    assert_eq!(opts.restricted_label_index["fleet"], "FlEeT");
+    assert_eq!(opts.restricted_label_index["FLEET"], "FlEeT");
     assert!(opts.exclude_paths.is_match(".github/workflows/skip-ci.yml"));
 
     for raw in [
@@ -94,5 +94,23 @@ fn option_compilation_rejects_invalid_selector_and_glob_shapes() {
     ] {
         let options: Options = serde_json::from_value(raw).unwrap();
         assert!(compile(options).is_err());
+    }
+}
+
+#[test]
+fn runner_label_identity_uses_simple_unicode_uppercase() {
+    assert_eq!(label_identity("fléét-σ"), label_identity("FLÉÉT-ς"));
+    for (lower, upper) in [("ᾀ", "ᾈ"), ("ᾐ", "ᾘ"), ("ᾠ", "ᾨ"), ("ᾳ", "ᾼ"), ("ῃ", "ῌ"), ("ῳ", "ῼ")] {
+        assert_eq!(label_identity(lower), label_identity(upper), "{lower}");
+    }
+    for (left, right) in [("ı", "I"), ("ſ", "S"), ("ß", "SS"), ("é", "é")] {
+        assert_ne!(label_identity(left), label_identity(right), "{left}");
+    }
+    for raw in [
+        serde_json::json!({"exactLabelJobs": {"fléét-σ": [], "FLÉÉT-ς": []}}),
+        serde_json::json!({"restrictedLabels": {"fléét-σ": {}, "FLÉÉT-ς": {}}}),
+    ] {
+        let opts: Options = serde_json::from_value(raw).unwrap();
+        assert!(compile(opts).is_err());
     }
 }

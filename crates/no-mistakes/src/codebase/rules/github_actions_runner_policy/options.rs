@@ -83,7 +83,7 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
     let exact_label_index = options
         .exact_label_jobs
         .keys()
-        .map(|label| (label.trim().to_ascii_lowercase(), label.trim().to_string()))
+        .map(|label| (label_identity(label.trim()), label.trim().to_string()))
         .collect();
     let exact_label_jobs = options
         .exact_label_jobs
@@ -103,7 +103,7 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
         .collect();
     let restricted_label_index = restricted_labels
         .keys()
-        .map(|label| (label.to_ascii_lowercase(), label.clone()))
+        .map(|label| (label_identity(label), label.clone()))
         .collect();
     let mut builder = GlobSetBuilder::new();
     for pattern in &options.exclude_paths {
@@ -118,6 +118,33 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
         restricted_label_index,
         exclude_paths: builder.build()?,
     })
+}
+
+pub(in crate::codebase::rules::github_actions_runner_policy) fn label_identity(label: &str) -> String {
+    if label.is_ascii() {
+        return label.to_ascii_uppercase();
+    }
+    label.chars().map(ordinal_uppercase).collect()
+}
+
+fn ordinal_uppercase(value: char) -> char {
+    // UnicodeData simple uppercase for Greek iota-subscript letters differs from full uppercase.
+    match value {
+        '\u{1f80}'..='\u{1f87}' | '\u{1f90}'..='\u{1f97}' | '\u{1fa0}'..='\u{1fa7}' => {
+            return char::from_u32(u32::from(value) + 8).expect("Greek uppercase scalar");
+        }
+        '\u{1fb3}' => return '\u{1fbc}',
+        '\u{1fc3}' => return '\u{1fcc}',
+        '\u{1ff3}' => return '\u{1ffc}',
+        _ => {}
+    }
+    let mut uppercase = value.to_uppercase();
+    let first = uppercase.next().expect("uppercase has at least one scalar");
+    if uppercase.next().is_some() || (!value.is_ascii() && first.is_ascii()) {
+        value
+    } else {
+        first
+    }
 }
 
 pub(super) fn parse_workflow_job(raw: &str) -> Option<WorkflowJob> {

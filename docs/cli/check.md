@@ -153,8 +153,9 @@ entries, `applicationIndex` gives the one-based position among configured
 applications of that rule. Text formats identify the application as `rule#N`. Disable directives targeting
 selector-skipped rules stay silent during the partial run.
 
-The shared human and Markdown rule renderer displays line breaks, control
-characters, and GitHub Actions command markers as visible escapes. JSON and
+For `github-actions-runner-policy`, human and Markdown findings and advisories,
+and paths findings, display control characters and GitHub Actions command markers
+as visible escapes. Markdown also renders diagnostic text literally. JSON and
 YAML preserve the original diagnostic values.
 
 Invocation effort overrides rule and repository defaults. A rule that requires

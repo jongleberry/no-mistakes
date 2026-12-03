@@ -64,6 +64,9 @@ pub(super) fn runner_values(
         || labels.and_then(|id| document.scalar(id)).is_some_and(|value| value.contains("${{"))
     {
         if let Some(strategy) = document.field(job, "strategy") {
+            if document.mapping(strategy).is_none() {
+                return Err("`strategy` is not a mapping");
+            }
             let mut map = Mapping::new();
             if document.field(strategy, "<<").is_some() {
                 map.insert(Value::String("<<".into()), Value::Null);

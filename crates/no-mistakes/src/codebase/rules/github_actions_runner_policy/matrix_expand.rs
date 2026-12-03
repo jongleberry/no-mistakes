@@ -58,43 +58,62 @@ pub(super) fn expand_matrix_for_paths<'a>(
     let mut comparisons = ComparisonBudget::default();
     let base = base_matrix_rows(matrix, &mut budget, &mut comparisons)?;
     let mut expanded = base.definite;
-    apply_includes(&mut expanded, &base.possible, matrix.get("include"), referenced_paths, &mut budget, &mut comparisons)?;
+    if let Err(reason) = apply_includes(&mut expanded, &base.possible, matrix.get("include"), referenced_paths, &mut budget, &mut comparisons) {
+        expanded.reason = Some(match expanded.reason {
+            Some(previous) => format!("{previous}; {reason}"),
+            None => reason,
+        });
+    }
     (base.had_product || expanded.reason.is_some() || !expanded.rows.is_empty())
         .then_some(expanded)
         .ok_or_else(|| "`strategy.matrix` produces no combinations".into())
 }
 
-pub(super) fn literal_matrix_survives(job: &Mapping) -> Result<bool, String> {
-    let declares_matrix = job.get("strategy").and_then(Value::as_mapping).is_some_and(|strategy| {
-        strategy.contains_key("matrix") || strategy.contains_key("<<")
-    });
-    if !declares_matrix {
-        return Ok(true);
+pub(super) enum LiteralSurvival {
+    Exists,
+    Empty,
+    ExistsWithUncertainty(String),
+}
+
+pub(super) fn literal_matrix_survives(job: &Mapping) -> Result<LiteralSurvival, String> {
+    let Some(strategy) = job.get("strategy") else {
+        return Ok(LiteralSurvival::Exists);
+    };
+    let strategy = strategy.as_mapping().ok_or("`strategy` is not a mapping")?;
+    if !strategy.contains_key("matrix") && !strategy.contains_key("<<") {
+        return Ok(LiteralSurvival::Exists);
     }
     let matrix = checked_matrix(job)?;
     let mut budget = RowBudget(MAX_ROW_BYTES);
     let base = base_matrix_rows(matrix, &mut budget, &mut ComparisonBudget::default())?;
-    if let Some(include) = matrix.get("include") {
-        let items = include.as_sequence().ok_or("`strategy.matrix.include` is not a static sequence")?;
-        for item in items {
-            let _ = matrix_entry_pairs(item, "include", &mut budget)?;
-        }
-        // A valid include either attaches to an existing row or creates one.
-        if !items.is_empty() {
-            return Ok(true);
-        }
+    let survives = !base.definite.rows.is_empty();
+    match literal_has_include(matrix.get("include"), &mut budget) {
+        Ok(true) => return Ok(LiteralSurvival::Exists),
+        Ok(false) => {}
+        Err(reason) if survives => return Ok(LiteralSurvival::ExistsWithUncertainty(reason)),
+        Err(reason) => return Err(reason),
     }
-    if !base.definite.rows.is_empty() {
-        return Ok(true);
+    if survives {
+        return Ok(LiteralSurvival::Exists);
     }
     if let Some(reason) = base.definite.reason {
         return Err(reason);
     }
     if base.had_product {
-        Ok(false)
+        Ok(LiteralSurvival::Empty)
     } else {
         Err("`strategy.matrix` produces no combinations".into())
     }
+}
+
+fn literal_has_include(include: Option<&Value>, budget: &mut RowBudget) -> Result<bool, String> {
+    let Some(include) = include else { return Ok(false) };
+    let items = include.as_sequence().ok_or("`strategy.matrix.include` is not a static sequence")?;
+    for item in items {
+        let _ = matrix_entry_pairs(item, "include", budget)?;
+    }
+    // A valid include either attaches to an existing row or creates one.
+    Ok(!items.is_empty())
 }
 
 fn checked_matrix(job: &Mapping) -> Result<&Mapping, String> {
@@ -115,7 +134,9 @@ pub(super) fn unoverwritten_base_rows<'a>(
     referenced_paths: &[&[&str]],
 ) -> Option<Vec<Row<'a>>> {
     let matrix = checked_matrix(job).ok()?;
-    if matrix.contains_key("exclude") {
+    if matrix.get("exclude").is_some_and(|exclude| {
+        !exclude.as_sequence().is_some_and(Vec::is_empty)
+    }) {
         return None;
     }
     if let Some(include) = matrix.get("include") {

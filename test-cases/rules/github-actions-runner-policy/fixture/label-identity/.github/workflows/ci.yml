@@ -1,0 +1,9 @@
+on: push
+jobs:
+  build:
+    runs-on: FLÉÉT-ς
+    services:
+      redis:
+        image: redis:7
+    steps:
+      - run: echo ok

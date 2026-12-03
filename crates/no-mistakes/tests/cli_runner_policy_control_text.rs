@@ -99,6 +99,7 @@ fn markdown_renders_message_markup_as_literal_text() {
         .split("## integration\n")
         .next()
         .unwrap();
+    assert!(rules.contains(r"\$formula\$"), "{rules}");
     let mut text = String::new();
     for event in Parser::new(rules) {
         match event {
@@ -109,7 +110,7 @@ fn markdown_renders_message_markup_as_literal_text() {
             _ => {}
         }
     }
-    let message = "[inert](https://example.invalid) **strong** <b>html</b> `code` &copy;";
+    let message = "[inert](https://example.invalid) **strong** <b>html</b> `code` &copy; $formula$";
     assert!(text.contains(message), "{text}");
     let json = run("json");
     let report: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();

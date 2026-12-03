@@ -1,4 +1,4 @@
-use super::{Options, RULE_ID, parse_required_job_key, parse_workflow_job};
+use super::{label_identity, Options, RULE_ID, parse_required_job_key, parse_workflow_job};
 use crate::codebase::rules::validate_options::checks::{invalid, nonblank, option};
 use anyhow::Result;
 use globset::Glob;
@@ -74,7 +74,7 @@ fn check_unique_label<'a>(
     label: &'a str,
 ) -> Result<()> {
     nonblank(RULE_ID, option(opt), label)?;
-    if let Some(prev) = seen.insert(label.trim().to_ascii_lowercase(), label) {
+    if let Some(prev) = seen.insert(label_identity(label.trim()), label) {
         return Err(invalid(
             RULE_ID,
             option(opt).key(label),

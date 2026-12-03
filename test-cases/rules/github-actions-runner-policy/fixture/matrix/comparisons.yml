@@ -304,6 +304,7 @@ comparison-budget-fallback:
       shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
       version: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
       gate: [placeholder]
+      exclude: []
       include: [{gate: placeholder}]
 
 nested-exclude-dynamic-original:
@@ -336,3 +337,13 @@ possible-original-later-unrelated-include:
       size: ["${{ inputs.size }}"]
       exclude: [{ size: small }]
       include: [{ runner: fleet-large, suffix: "" }, { note: metadata }]
+
+appended-array-before-later-include:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      gate: [base]
+      runner: [fleet-small]
+      include:
+        - { gate: other, runner: [self-hosted, linux] }
+        - { note: later }

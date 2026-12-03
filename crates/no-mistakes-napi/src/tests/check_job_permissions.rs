@@ -123,4 +123,11 @@ fn check_json_runner_policy_matches_cli_channels() {
         .unwrap()
         .iter()
         .any(|row| row["rule"] == rule && row["target"] == "suppressed-hosted"));
+    assert!(report["suppressed"].as_array().unwrap().iter().any(|row| {
+        row["rule"] == rule
+            && row["file"] == ".github/workflows/ci.yml"
+            && row["line"] == 84
+            && row["directive"]["kind"] == "nextLine"
+            && row["directive"]["line"] == 83
+    }));
 }

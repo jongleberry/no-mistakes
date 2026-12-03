@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::rules::github_actions_runner_policy::RULE_ID;
 use crate::codebase::rules::github_actions_runner_policy::options::{compile, Options};
 use crate::codebase::ts_source::FileInventory;
 use std::sync::Arc;

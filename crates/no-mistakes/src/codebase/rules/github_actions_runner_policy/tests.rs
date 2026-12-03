@@ -316,7 +316,7 @@ runs-on: ${{ matrix.os }}
 }
 
 #[test]
-fn restricted_and_exact_label_jobs_match_runner_identity_case_insensitively() {
+fn restricted_labels_and_matrix_runner_resolution_preserve_case_semantics() {
     let compiled = compile(Options {
         allowed_labels: None,
         required_jobs: BTreeMap::new(),
@@ -359,34 +359,6 @@ fn restricted_and_exact_label_jobs_match_runner_identity_case_insensitively() {
     let ictx = policy::RestrictedJobCtx { unanalyzable: crate::config::v2::Unanalyzable::Ignore, ..mctx };
     policy::check_restricted_labels(&ictx, &BTreeSet::from(["fleet-small".to_string()]), &compiled, &mut ign_diag);
     assert_eq!(ign_diag.findings.len(), 1, "{:?}", ign_diag.findings);
-
-    let mut actual_by_label: BTreeMap<String, BTreeMap<WorkflowJob, usize>> = BTreeMap::new();
-    actual_by_label
-        .entry("FLEET-SMALL".to_ascii_lowercase())
-        .or_default()
-        .insert(
-            WorkflowJob {
-                workflow: "ci.yml".into(),
-                job: "build".into(),
-            },
-            3,
-        );
-    let mut exact_diag = AnalysisDiagnostics::default();
-    let empty_wf = BTreeSet::new();
-    let empty_jobs = BTreeSet::new();
-    summary::check_exact_label_jobs(
-        &compiled,
-        &actual_by_label,
-        &BTreeMap::new(),
-        &BTreeMap::new(),
-        &UnresolvedContext {
-            workflows: &empty_wf,
-            excluded_workflows: &empty_wf,
-            jobs: &empty_jobs,
-        },
-        &mut exact_diag,
-    );
-    assert!(exact_diag.findings.is_empty(), "{:?}", exact_diag.findings);
 
     assert!(matches!(resolve("strategy:\n  matrix:\n    OS: [fleet-small, fleet-large]\n    exclude: [{os: fleet-large}]\nruns-on: ${{ matrix.os }}\n"), RunsOn::Labels(l) if l == BTreeSet::from(["fleet-small".into()])));
     for unanalyzable in [
@@ -443,7 +415,9 @@ fn restricted_and_exact_label_jobs_match_runner_identity_case_insensitively() {
     }).unwrap();
     let mut excluded_diag = AnalysisDiagnostics::default();
     let excluded_set = BTreeSet::from(["excluded.yml".to_string()]);
-    let unresolved = UnresolvedContext { workflows: &empty_wf, excluded_workflows: &excluded_set, jobs: &empty_jobs };
+    let empty_wf = BTreeSet::new();
+    let empty_jobs = BTreeSet::new();
+    let unresolved = UnresolvedContext::new(&empty_wf, &excluded_set, &empty_jobs);
     summary::check_missing_required(&excluded_opts, &BTreeSet::new(), &BTreeMap::new(), &unresolved, &mut excluded_diag);
     summary::check_exact_label_jobs(&excluded_opts, &BTreeMap::new(), &BTreeMap::new(), &BTreeMap::new(), &unresolved, &mut excluded_diag);
     assert!(excluded_diag.findings.is_empty(), "{:?}", excluded_diag.findings);

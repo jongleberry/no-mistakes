@@ -1,4 +1,4 @@
-use super::matrix_expand::{expand_matrix_for_paths, literal_matrix_survives, unoverwritten_base_rows, Expansion};
+use super::matrix_expand::{expand_matrix_for_paths, literal_matrix_survives, unoverwritten_base_rows, Expansion, LiteralSurvival};
 use crate::codebase::rules::github_actions_workflow_files::interpolated_expression_end;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
@@ -46,8 +46,12 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
     }
     if !trimmed.contains("${{") {
         return match literal_matrix_survives(job) {
-            Ok(true) => RunsOn::Labels(BTreeSet::from([trimmed.to_string()])),
-            Ok(false) => RunsOn::Labels(BTreeSet::new()),
+            Ok(LiteralSurvival::Exists) => RunsOn::Labels(BTreeSet::from([trimmed.to_string()])),
+            Ok(LiteralSurvival::Empty) => RunsOn::Labels(BTreeSet::new()),
+            Ok(LiteralSurvival::ExistsWithUncertainty(reason)) => RunsOn::Partial {
+                labels: BTreeSet::from([trimmed.to_string()]),
+                reason,
+            },
             Err(reason) => RunsOn::Unanalyzable(reason),
         };
     }

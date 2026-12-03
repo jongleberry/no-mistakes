@@ -81,3 +81,50 @@ fn search_path_facts_distinguish_unresolved_mutations_from_unrelated_queries() {
         ]
     );
 }
+
+#[test]
+fn compatibility_rewrites_preserve_malformed_ddl_diagnostics() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["coverage_extract_invalid_ddl.sql"],
+    );
+    let facts = &loaded[0].1;
+    let ddl = facts.ddl_facts();
+    let rejected: Vec<_> = ddl
+        .unanalyzable_statements
+        .iter()
+        .map(|statement| statement.line)
+        .collect();
+    assert_eq!(
+        rejected,
+        [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    );
+
+    let state = SchemaState::from_migration_files(&[facts]);
+    let before = state.relation("public", "before_invalid").unwrap();
+    assert_eq!(before.columns[0].identity, None);
+    assert!(state.relation("public", "after_invalid").is_some());
+    assert!(state.sequences.is_empty());
+}
+
+#[test]
+fn cloned_definitions_are_opaque_and_quoted_type_names_keep_their_case() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["coverage_extract_clone.sql"]);
+    let facts = &loaded[0].1;
+    assert!(
+        facts.ddl_facts().unanalyzable_statements.is_empty(),
+        "{:#?}",
+        facts.ddl_facts().unanalyzable_statements
+    );
+
+    let state = SchemaState::from_migration_files(&[facts]);
+    let source = state.relation("public", "extraction_source").unwrap();
+    assert_eq!(source.columns[0].data_type, r#""INT4""#);
+    assert!(source.coverage.all_proven());
+
+    let clone = state.relation("public", "extraction_clone").unwrap();
+    assert!(!clone.coverage.columns.is_proven());
+    assert!(!clone.coverage.constraints.is_proven());
+    assert!(!clone.coverage.indexes.is_proven());
+    assert!(clone.coverage.partitions.is_proven());
+}

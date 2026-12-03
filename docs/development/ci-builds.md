@@ -739,10 +739,10 @@ workspace's library targets. Shards 2 and 3 select only `no-mistakes`.
 | Package checks | `dev` with debug info for Cargo publish verification | Dependency-only cache, with separate package-verification outputs |
 | Rust quality | `dev` checks, `test` for source-identity tests, release configuration for warnings | Dependency artifacts and a separate release metadata cache |
 
-The release warnings lane uses `cargo check --release` to check release-only
-configuration. It emits metadata for the target crates. The shipped CLI and
-addon use the optimized release profile in `release.yml`. On a PR, instrumented
-compilation uses two Cargo slots. The compiler wrapper serializes invocations
+The release warnings lane uses `cargo clippy --release` to lint release-only
+code, including the ban on direct sqlparser walks. It emits metadata for the
+target crates. The shipped CLI and addon use the optimized release profile in
+`release.yml`. On a PR, instrumented compilation uses two Cargo slots. The compiler wrapper serializes invocations
 for `no_mistakes`, the largest crate, while smaller units can build concurrently.
 Other events retain one Cargo slot. Workspace cache matches are opportunities
 for reuse. Cargo still rebuilds changed units, and misses take the cold path.

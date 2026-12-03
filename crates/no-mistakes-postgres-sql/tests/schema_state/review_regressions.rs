@@ -122,6 +122,10 @@ fn conditional_and_cascading_constraint_drops_invalidate_affected_relations() {
     assert!(!proven(&state, "conditional_key", Cat::Indexes));
     assert!(!proven(&state, "referencing_key", Cat::Constraints));
     assert!(proven(&state, "stable_key", Cat::Constraints));
+    assert!(proven(&state, "stable_key", Cat::Indexes));
+    assert!(!proven(&state, "stable_key", Cat::Columns));
+    assert!(!proven(&state, "may_disappear", Cat::Columns));
+    assert!(!proven(&state, "referencing_column", Cat::Constraints));
 }
 
 #[test]
@@ -134,6 +138,7 @@ fn search_path_literals_and_cascading_type_drop_have_replay_evidence() {
     assert_eq!(escaped.columns[2].data_type, "character(1)");
     assert_eq!(escaped.columns[3].data_type, "character varying(12)");
     assert_eq!(escaped.columns[4].data_type, "bit varying(12)");
+    assert_eq!(escaped.columns[5].data_type, "bit(1)");
     assert!(state
         .sequences
         .contains_key(&("escaped_path".into(), "escaped_set_id_seq".into())));
@@ -173,6 +178,15 @@ fn serial_names_fit_postgres_limit_and_rebalance_on_collision() {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &["generated_name_limits.sql"]);
     let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
     let serial_table = "a".repeat(40);
+    let rel = state.relation("public", &serial_table).unwrap();
+    assert!(rel
+        .foreign_keys
+        .contains_key(&format!("{}_{}_fkey", "a".repeat(29), "b".repeat(28))));
+    assert!(rel.check_constraints.contains_key(&format!(
+        "{}_{}_check",
+        "a".repeat(28),
+        "b".repeat(28)
+    )));
     let sequence_name = format!("{}_{}_seq1", "a".repeat(29), "b".repeat(28));
     assert_eq!(sequence_name.len(), 63);
     assert!(state
@@ -182,4 +196,21 @@ fn serial_names_fit_postgres_limit_and_rebalance_on_collision() {
         state.relation("public", &serial_table).unwrap().columns[0].default_expression,
         Some(format!("nextval('{sequence_name}'::regclass)")),
     );
+}
+
+#[test]
+fn normalizes_index_and_constraint_keys_without_folding_quoted_identifiers() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["index_column_case.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let relation = state.relation("public", "index_case").unwrap();
+    assert!(!relation.columns[0].nullable);
+    assert!(relation.columns[1].nullable);
+    assert_eq!(relation.primary_key.as_ref().unwrap().columns, ["id"]);
+    assert_eq!(
+        relation.unique_constraints.values().next().unwrap().columns,
+        ["ID"]
+    );
+    let keys = &relation.indexes["index_case_both_idx"].keys;
+    assert_eq!(keys[0].column.as_deref(), Some("id"));
+    assert_eq!(keys[1].column.as_deref(), Some("ID"));
 }

@@ -16,7 +16,6 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 continue;
             }
             Kind::AddColumn { table, .. }
-            | Kind::SetColumnDefault { table, .. }
             | Kind::SetColumnNotNull { table, .. }
             | Kind::AddColumnIdentity { table, .. } => (
                 Some(table),
@@ -26,6 +25,12 @@ pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 Some(table),
                 vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
             ),
+            Kind::SetColumnDefault { table, .. } => (Some(table), vec![Cat::Columns]),
+            Kind::DropTable {
+                table,
+                cascade: false,
+                ..
+            } => (Some(table), Cat::ALL.to_vec()),
             Kind::CreateIndex(index) => (Some(&index.table), vec![Cat::Indexes]),
             Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } => {
                 (Some(table), vec![Cat::Columns])

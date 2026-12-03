@@ -19,7 +19,6 @@ pub(super) struct ScanCtx<'a> {
 pub(super) struct DockerfileState {
     in_stage: bool,
     global_args: ArgScope,
-    stage_args: ArgScope,
     scope_bytes: usize,
     budget_exceeded: bool,
     defined_stages: FxHashSet<String>,
@@ -45,7 +44,7 @@ impl DockerfileState {
                 return;
             }
             match curr.kind() {
-                "arg_instruction" if !in_onbuild => self.handle_arg(curr, ctx),
+                "arg_instruction" if !in_onbuild && !self.in_stage => self.handle_arg(curr, ctx),
                 "from_instruction" if !in_onbuild => self.handle_from(curr, ctx),
                 "copy_instruction" => self.handle_copy(curr, ctx, in_onbuild),
                 "onbuild_instruction" => {
@@ -75,8 +74,7 @@ impl DockerfileState {
         let line = node.start_position().row + 1;
         let value = match node.child_by_field_name("default") {
             Some(default_node) => {
-                let active = if self.in_stage { &self.stage_args } else { &self.global_args };
-                match expand_ast_node(default_node, ctx.source, active, None) {
+                match expand_ast_node(default_node, ctx.source, &self.global_args, None) {
                     Ok(val) => ArgValue::Known(val),
                     Err(ExpandError::BudgetExceeded) => {
                         self.report_budget(line, ctx);
@@ -85,16 +83,10 @@ impl DockerfileState {
                     Err(ExpandError::Unresolved(var)) => ArgValue::Unresolved(var),
                 }
             }
-            None => {
-                let stage_val = self.in_stage.then(|| self.stage_args.get(&name)).flatten();
-                stage_val
-                    .or_else(|| self.global_args.get(&name))
-                    .cloned()
-                    .unwrap_or(ArgValue::Unset)
-            }
+            None => self.global_args.get(&name).cloned().unwrap_or(ArgValue::Unset),
         };
         let added = value.byte_len();
-        let scope = if self.in_stage { &mut self.stage_args } else { &mut self.global_args };
+        let scope = &mut self.global_args;
         let replaced = scope.get(&name).map_or(0, ArgValue::byte_len);
         let next_bytes = self.scope_bytes.saturating_sub(replaced).saturating_add(added);
         if next_bytes > MAX_SCOPE_BYTES {
@@ -109,7 +101,7 @@ impl DockerfileState {
         let mut cursor = node.walk();
         if let Some(image_spec) = node.named_children(&mut cursor).find(|c| c.kind() == "image_spec")
         {
-            let line = image_spec.start_position().row + 1;
+            let line = node.start_position().row + 1;
             match expand_ast_node(image_spec, ctx.source, &self.global_args, None) {
                 Ok(image) => {
                     let trimmed = image.trim();
@@ -140,9 +132,6 @@ impl DockerfileState {
             }
         }
         self.in_stage = true;
-        let cleared: usize = self.stage_args.values().map(ArgValue::byte_len).sum();
-        self.scope_bytes = self.scope_bytes.saturating_sub(cleared);
-        self.stage_args.clear();
     }
 
     fn handle_copy(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>, in_onbuild: bool) {
@@ -161,7 +150,7 @@ impl DockerfileState {
                     "`COPY --from` does not support variable expansion; use a literal stage name defined by `FROM`.".to_owned()));
                 continue;
             }
-            let Ok(resolved) = expand_param_value(&raw, &self.stage_args, None) else {
+            let Ok(resolved) = expand_param_value(&raw, &ArgScope::default(), None) else {
                 self.report_budget(line, ctx);
                 return;
             };

@@ -99,7 +99,11 @@ pub fn resolve_live_relation_key(
     unqualified: &str,
 ) -> Option<String> {
     let base = relation_part_key(unqualified);
-    if key != base && !keys.contains(&key) && can_qualify_unqualified(&base) {
+    if key != base
+        && !key.starts_with("pg_temp.")
+        && !keys.contains(&key)
+        && can_qualify_unqualified(&base)
+    {
         return Some(base);
     }
     resolve_relation_key(keys.iter().copied(), key)

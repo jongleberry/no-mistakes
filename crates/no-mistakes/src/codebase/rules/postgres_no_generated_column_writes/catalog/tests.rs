@@ -263,3 +263,45 @@ ALTER TABLE ordered_items ADD COLUMN extra text;";
         ][..])
     );
 }
+
+#[test]
+fn guarded_addition_after_drop_does_not_backport_final_generated_status() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-explicit-columns/fixture/catalog-generated-identity",
+    );
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let catalog =
+        crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let migration = "\
+ALTER TABLE ordered_items ADD COLUMN IF NOT EXISTS derived integer;
+UPDATE ordered_items SET derived = 1;
+ALTER TABLE ordered_items DROP COLUMN derived;
+ALTER TABLE ordered_items ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;";
+    let mut facts = crate::codebase::postgres::extract_migration_facts(migration);
+    facts.path = root.join("migration.sql");
+    let baseline = super::snapshot::before_migrations(&catalog, &[&facts]).unwrap();
+    let before_drop = tables_before(&[&facts], &facts.path, 2, 1, &baseline);
+    assert!(
+        catalog_from_tables(&before_drop, &[])
+            .get("ordered_items")
+            .is_none(),
+        "earlier ordinary incarnation must not inherit generated status from post-drop column"
+    );
+    let after_all = live_tables(&[&facts], &baseline);
+    assert!(catalog_from_tables(&after_all, &[])
+        .get("ordered_items")
+        .is_some_and(|table| table.generated.contains("derived")));
+}
+
+#[test]
+fn drop_table_if_exists_pg_temp_keeps_permanent_table_metadata() {
+    let sql = "\
+CREATE TABLE items (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+DROP TABLE IF EXISTS pg_temp.items;";
+    let facts = crate::codebase::postgres::extract_migration_facts(sql);
+    let tables = live_tables(&[&facts], &LiveTables::new());
+    let generated = catalog_from_tables(&tables, &[]);
+    assert!(generated
+        .get("items")
+        .is_some_and(|table| table.generated.contains("derived")));
+}

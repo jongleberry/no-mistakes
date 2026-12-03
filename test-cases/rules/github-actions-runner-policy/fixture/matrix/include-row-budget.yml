@@ -5,3 +5,11 @@ final-runner-overlay:
       include:
         - note: processed
         - runner: fleet-denied
+
+runner-roots-at-early-limit:
+  anchored: { runner: fleet-denied }
+  unfinished: { axis: original }
+  include:
+    - note: metadata
+    - runner: fleet-denied
+  malformed-include: [bad]

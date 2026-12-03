@@ -72,3 +72,48 @@ fn capped_include_fallback_retains_only_rows_with_a_provably_unchanged_runner() 
         assert_eq!(expanded.reason.as_deref(), Some("exclusion limit"));
     }
 }
+
+#[test]
+fn early_include_limit_retains_only_rows_with_original_runner_roots() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID);
+    let source = std::fs::read_to_string(root.join("matrix/include-row-budget.yml")).unwrap();
+    let cases: Value = serde_yaml::from_str(&source).unwrap();
+    let case = &cases["runner-roots-at-early-limit"];
+    for (name, include, budget, expected, reason) in [
+        ("anchored", "include", 136, true, "row byte budget"),
+        ("unfinished", "include", 136, false, "row byte budget"),
+        (
+            "anchored",
+            "malformed-include",
+            1024,
+            false,
+            "non-mapping entry",
+        ),
+    ] {
+        let row: Row<'_> = case[name]
+            .as_mapping()
+            .unwrap()
+            .into_iter()
+            .map(|(key, value)| (Arc::from(key.as_str().unwrap()), value))
+            .collect();
+        let mut expanded = Expansion {
+            rows: vec![row.clone()],
+            reason: None,
+        };
+        let error = apply_includes(
+            &mut expanded,
+            &[],
+            Some(&case[include]),
+            &[&["runner"]],
+            &mut RowBudget(budget),
+            &mut ComparisonBudget::default(),
+        )
+        .unwrap_err();
+        assert!(error.contains(reason), "{name}: {error}");
+        assert_eq!(
+            expanded.rows,
+            if expected { vec![row] } else { Vec::new() },
+            "{name}"
+        );
+    }
+}

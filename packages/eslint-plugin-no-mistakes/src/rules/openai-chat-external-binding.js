@@ -43,13 +43,15 @@ function loopIterable(def) {
 }
 
 function externalLoopBinding(iterable, context, modules, remaining) {
-  if (iterable?.type !== "Identifier") return null;
-  const source = resolveVariable(iterable, context);
+  const callHop = Number(iterable?.type === "CallExpression");
+  const binding = callHop ? unwrapExpression(iterable.callee) : iterable;
+  if (binding?.type !== "Identifier" || remaining < callHop) return null;
+  const source = resolveVariable(binding, context);
   const sourceDef = source?.defs[0];
   if (sourceDef?.type !== "ImportBinding" && !requireFact(sourceDef?.node?.init, context))
     return null;
-  const budget = { remaining };
-  const fact = resolveModuleBinding(iterable, context, new Set(), budget);
+  const budget = { remaining: remaining - callHop };
+  const fact = resolveModuleBinding(binding, context, new Set(), budget);
   if (
     !fact?.source ||
     fact.status === "opaque" ||

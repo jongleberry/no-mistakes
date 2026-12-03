@@ -84,7 +84,7 @@ function combine(node, context, modules, peeled = pathOf(node, context, true)) {
     return { status: origin.status, segments: origin.segments.concat(peeled.segments) };
   }
   if (peeled.segments.length > 0) {
-    const member = objectPath(peeled.root, peeled.segments, context, modules, seen, classify);
+    const member = objectPath(peeled.root, peeled.segments, seen, { context, modules, classify });
     if (member) return member;
   }
   return { status: origin.status, segments: peeled.segments };

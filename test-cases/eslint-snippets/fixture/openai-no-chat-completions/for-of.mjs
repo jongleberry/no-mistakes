@@ -211,3 +211,9 @@ writtenRows[0] = new OpenAI();
 for (const row of writtenRows) {
   row.chat.completions.create({});
 }
+
+import { loadClients } from "openai";
+
+for (const yielded of loadClients()) {
+  yielded.chat.completions.create({});
+}

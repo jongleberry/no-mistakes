@@ -130,7 +130,8 @@ function unresolved(segments, hitDepth = false) {
 }
 
 function read(node, segments, index, tools, seen, binding, depth = 0) {
-  const { context, modules, classify } = tools;
+  const { context, modules, classify, observeDepth } = tools;
+  observeDepth?.(depth);
   if (depth > MAX_DEPTH) return unresolved(segments, true);
   if (index >= segments.length) {
     const origin = classify(node, context, modules, seen, depth + 1);
@@ -171,14 +172,14 @@ function read(node, segments, index, tools, seen, binding, depth = 0) {
   );
 }
 
-function objectPath(root, segments, context, modules, seen, classify, depth = 0) {
-  const found = objectExpression(root, context, seen);
+function objectPath(root, segments, seen, tools, depth = 0) {
+  const found = objectExpression(root, tools.context, seen);
   if (!found) return null;
   if (found.hitDepth) return unresolved(segments, true);
-  return read(found.object, segments, 0, { context, modules, classify }, seen, found, depth);
+  return read(found.object, segments, 0, tools, seen, found, depth);
 }
 
-function memberOrigin(node, context, modules, seen, classify, depth = 0) {
+function memberOrigin(node, context, modules, seen, classify, depth = 0, observeDepth) {
   const peeled = pathOf(node, context, false);
   const origin = classify(peeled.root, context, modules, seen, depth + 1);
   if (origin.status !== OTHER)
@@ -187,10 +188,8 @@ function memberOrigin(node, context, modules, seen, classify, depth = 0) {
     const member = objectPath(
       peeled.root,
       peeled.segments,
-      context,
-      modules,
       seen,
-      classify,
+      { context, modules, classify, observeDepth },
       depth + 1,
     );
     if (member?.status === SDK) return sdk(member.segments);

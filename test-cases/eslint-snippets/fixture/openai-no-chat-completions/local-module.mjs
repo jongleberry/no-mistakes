@@ -42,3 +42,9 @@ fromNamed.chat.completions.create({});
 const defaultAlias = clients;
 const { client: fromAlias } = defaultAlias;
 fromAlias.chat.completions.create({});
+
+import { loadClients } from "./clients.mjs";
+
+for (const yielded of loadClients()) {
+  yielded.chat.completions.create({});
+}

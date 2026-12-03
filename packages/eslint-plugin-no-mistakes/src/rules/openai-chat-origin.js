@@ -163,7 +163,9 @@ function memberTrace(node, context, modules, seen, depth) {
     hops = Math.max(hops, childDepth - depth + res.hops);
     return res.origin;
   };
-  const origin = memberOrigin(node, context, modules, seen, probe, depth);
+  const origin = memberOrigin(node, context, modules, seen, probe, depth, (readDepth) => {
+    hops = Math.max(hops, readDepth - depth);
+  });
   if (origin.hitDepth) hitDepth = true;
   return {
     origin: { status: origin.status, segments: origin.segments },

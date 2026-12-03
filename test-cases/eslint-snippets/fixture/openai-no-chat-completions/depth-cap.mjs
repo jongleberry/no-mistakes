@@ -125,3 +125,14 @@ const make6 = make5;
 const make7 = make6;
 make1().chat.completions.create({});
 make7().chat.completions.create({});
+
+const holder = { a: { b: { c: { d: {} } } } };
+const readWarm = () => holder.a.b.c.d.missing;
+const readWarmOuter = () => readWarm();
+readWarm().chat.completions.create();
+readWarmOuter().chat.completions.create();
+
+const readCold = () => holder.a.b.c.d.missing;
+const readColdOuter = () => readCold();
+readColdOuter().chat.completions.create();
+readCold().chat.completions.create();

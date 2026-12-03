@@ -298,7 +298,14 @@ const cases = [
   ["imported-iterables.mjs", [`11:${unknown}`, `17:${unknown}`]],
   [
     "object-numeric-keys.mjs",
-    [`8:${violation}`, `10:${violation}`, `13:${unknown}`, `15:${violation}`, `16:${violation}`],
+    [
+      `8:${violation}`,
+      `10:${violation}`,
+      `13:${unknown}`,
+      `15:${violation}`,
+      `16:${violation}`,
+      `21:${violation}`,
+    ],
   ],
   ["logical-assign.mjs", [`4:${unknown}`, `5:${unknown}`, `6:${unknown}`, `9:${violation}`]],
   ["long.mjs", [`4:${violation}`]],
@@ -427,7 +434,8 @@ const cases = [
   ["string-directive.mjs", [`5:${violation}`]],
   ["super-factory.mjs", [`9:${unknown}`, `17:${unknown}`, `26:${unknown}`, `32:${unknown}`]],
   ["suppression-file.mjs", []],
-  ["write-alias-review.ts", [`11:${unknown}`, `15:${unknown}`, `22:${unknown}`]],
+  ["write-alias-review.ts", [`11:${unknown}`, `15:${unknown}`, `22:${unknown}`, `28:${unknown}`]],
+  ["getter-default.mjs", [`5:${unknown}`, `8:${violation}`]],
   ["suppressions.mjs", [`7:${violation}`]],
 ];
 

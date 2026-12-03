@@ -91,19 +91,23 @@ function blocksProperty(write, path) {
 function aliasReference(reference, context) {
   const chain = memberChain(reference.identifier, context);
   if (!chain.complete) return null;
-  const parent = chain.node.parent;
+  let value = chain.node;
+  while (value.parent?.type === "SequenceExpression" && value.parent.expressions.at(-1) === value) {
+    value = unwrapTransparentParent(value.parent);
+  }
+  const parent = value.parent;
   let target = null;
   if (
     parent?.type === "VariableDeclarator" &&
     parent.id?.type === "Identifier" &&
-    unwrap(parent.init) === unwrap(chain.node)
+    parent.init === value
   ) {
     target = parent.id;
   } else if (
     parent?.type === "AssignmentExpression" &&
     parent.operator === "=" &&
     parent.left?.type === "Identifier" &&
-    unwrap(parent.right) === unwrap(chain.node)
+    parent.right === value
   ) {
     target = parent.left;
   }

@@ -21,3 +21,15 @@ const poppedAlias = poppedClients;
 poppedAlias.pop();
 const [{ chat: { completions: poppedDefault } } = new OpenAI()] = poppedClients;
 poppedDefault.create();
+
+const sequenceClients = [localClient];
+const sequenceAlias = (0, sequenceClients);
+sequenceAlias.pop();
+const [{ chat: { completions: sequenceDefault } } = new OpenAI()] = sequenceClients;
+sequenceDefault.create();
+
+const untouchedClients = [localClient];
+const unrelated = (untouchedClients, []);
+unrelated.pop();
+const [{ chat: { completions: untouchedDefault } } = new OpenAI()] = untouchedClients;
+untouchedDefault.create();

@@ -95,7 +95,8 @@ function tracedProperty(source, name, segments, status, tools) {
   const next = segments.concat(name);
   const property = propertyValue(source, name, tools.context);
   if (property === "missing") return null;
-  if (property === "unresolved") return { segments: next, status: UNKNOWN, source: null };
+  if (property === "unresolved")
+    return { segments: next, status: UNKNOWN, source: null, uncertainDefault: true };
   if (!property) return { segments: next, status, source: null };
   const combined = tools.combine(property, tools.context, tools.modules);
   return { segments: combined.segments, status: combined.status, source: property };
@@ -157,8 +158,10 @@ function walkPattern(pattern, segments, status, source, tools) {
     }
     const traced = tracedProperty(source, name, segments, status, tools);
     if (!traced) continue;
-    if (prop.value.type === "AssignmentPattern" && traced.source) {
-      const presence = defaultPresence(traced.source, tools.context);
+    if (prop.value.type === "AssignmentPattern") {
+      const presence = traced.uncertainDefault
+        ? "uncertain"
+        : defaultPresence(traced.source, tools.context);
       if (presence !== "unknown") tools.defaultStates.set(prop.value, presence);
     }
     const kind = matchKind(traced.segments, tools.chain);

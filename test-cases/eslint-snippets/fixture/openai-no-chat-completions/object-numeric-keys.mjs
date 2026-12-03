@@ -14,3 +14,8 @@ dynamicKey[0].chat.completions.create();
 
 bigIntKey[0n].chat.completions.create();
 const { [0n]: { chat: { completions } } } = bigIntKey;
+
+const booleanLocal = { [true]: localClient };
+booleanLocal[true].chat.completions.create();
+const booleanSdk = { [false]: new OpenAI() };
+booleanSdk[false].chat.completions.create();

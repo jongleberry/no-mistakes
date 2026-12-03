@@ -2858,6 +2858,39 @@
     }
   },
   {
+    "file": "getter-default.mjs",
+    "findings": [
+      {
+        "column": 19,
+        "endColumn": 30,
+        "endLine": 5,
+        "file": "getter-default.mjs",
+        "line": 5,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 19,
+        "endColumn": 39,
+        "endLine": 8,
+        "file": "getter-default.mjs",
+        "line": 8,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      }
+    ],
+    "name": "getter-default.mjs",
+    "options": {
+      "modules": [
+        "openai"
+      ]
+    }
+  },
+  {
     "file": "import-equals.ts",
     "findings": [
       {
@@ -3947,6 +3980,17 @@
         "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 44,
+        "endLine": 21,
+        "file": "object-numeric-keys.mjs",
+        "line": 21,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "object-numeric-keys.mjs",
@@ -4892,6 +4936,17 @@
         "endLine": 22,
         "file": "write-alias-review.ts",
         "line": 22,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 18,
+        "endColumn": 46,
+        "endLine": 28,
+        "file": "write-alias-review.ts",
+        "line": 28,
         "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",

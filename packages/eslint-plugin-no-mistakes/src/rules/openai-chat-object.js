@@ -40,6 +40,7 @@ function staticKey(prop) {
     key.type === "Literal" &&
     (typeof key.value === "string" ||
       typeof key.value === "number" ||
+      typeof key.value === "boolean" ||
       typeof key.value === "bigint")
   ) {
     return String(key.value);

@@ -1,5 +1,5 @@
 use sqlparser::ast::DollarQuotedString;
-use sqlparser::tokenizer::TokenWithSpan;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn start_line(code: &[&TokenWithSpan]) -> usize {
     code.first()
@@ -26,4 +26,21 @@ pub(super) fn body_position(
         start_column(code)
     };
     (outer.span.start.line as usize + line - 1, column)
+}
+
+pub(super) fn object_name(tokens: &[&TokenWithSpan], mut cursor: usize) -> (String, usize) {
+    let mut parts = Vec::new();
+    while let Some(Token::Word(word)) = tokens.get(cursor).map(|t| &t.token) {
+        parts.push(if word.quote_style.is_some() {
+            word.value.clone()
+        } else {
+            word.value.to_ascii_lowercase()
+        });
+        cursor += 1;
+        if !matches!(tokens.get(cursor).map(|t| &t.token), Some(Token::Period)) {
+            break;
+        }
+        cursor += 1;
+    }
+    (parts.join("."), cursor)
 }

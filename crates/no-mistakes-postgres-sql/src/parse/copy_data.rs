@@ -42,3 +42,24 @@ pub(super) fn payload_end(sql: &str, start: usize) -> (usize, usize) {
     }
     (sql.len(), sql.len())
 }
+
+/// PostgreSQL 17.6+/18 `pg_dump` wraps output in psql `\restrict` / `\unrestrict`
+/// meta-commands that are not SQL tokens. Blank the directive line while keeping `\n`.
+pub(super) fn psql_restrict_end(bytes: &[u8], index: usize) -> Option<usize> {
+    let rest = bytes.get(index..)?;
+    let prefix = if rest.starts_with(b"\\restrict") {
+        9
+    } else if rest.starts_with(b"\\unrestrict") {
+        11
+    } else {
+        return None;
+    };
+    if rest.get(prefix).is_some_and(|b| !b.is_ascii_whitespace()) {
+        return None;
+    }
+    let mut end = index + prefix;
+    while end < bytes.len() && bytes[end] != b'\n' {
+        end += 1;
+    }
+    Some(end)
+}

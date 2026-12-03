@@ -12,6 +12,7 @@ mod enums;
 mod expressions;
 mod fallback;
 mod findings;
+mod from_state;
 mod function;
 mod function_body;
 mod function_cardinality;
@@ -137,6 +138,14 @@ impl SchemaCatalog {
 
     fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<Self> {
         build::from_snapshot(path, snapshot)
+    }
+
+    /// Adapt a static `SchemaState` replayed from migrations into a `SchemaCatalog`.
+    pub fn from_schema_state(
+        state: &no_mistakes_postgres_sql::SchemaState,
+        schema: Option<&str>,
+    ) -> Result<Self> {
+        from_state::from_schema_state(state, schema)
     }
 
     pub fn tables(&self) -> impl Iterator<Item = &CatalogTable> {

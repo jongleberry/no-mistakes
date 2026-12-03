@@ -143,6 +143,7 @@ fn scope_nested(facts: &mut SqlSchemaFileFacts, source: &dynamic::DynamicSql, bo
     }
     if !source.executed {
         facts.table_events.clear();
+        facts.schema_events.clear();
     }
     if let Some(ddl) = &mut facts.ddl_projection {
         scope_nested(ddl, source, body);
@@ -158,6 +159,7 @@ fn merge(facts: &mut SqlSchemaFileFacts, dynamic: SqlSchemaFileFacts) {
         .extend(dynamic.trigger_row_lock_lines);
     facts.tables.extend(dynamic.tables);
     facts.table_events.extend(dynamic.table_events);
+    facts.schema_events.extend(dynamic.schema_events);
     facts.indexes.extend(dynamic.indexes);
     facts.dropped_indexes.extend(dynamic.dropped_indexes);
     facts.dropped_tables.extend(dynamic.dropped_tables);

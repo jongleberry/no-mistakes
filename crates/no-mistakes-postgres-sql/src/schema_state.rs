@@ -1,0 +1,83 @@
+//! Static PostgreSQL schema state replayed from shared migration schema facts.
+use crate::types::SqlSchemaFileFacts;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+mod events;
+pub(crate) mod extract;
+mod model;
+mod objects;
+mod pg_type;
+mod replay;
+
+pub use events::{
+    SqlQualifiedName, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateIndex,
+    SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaIndexKeyDef,
+};
+pub use model::{
+    CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
+    SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
+};
+pub use objects::{
+    SchemaCheckConstraint, SchemaColumn, SchemaForeignKey, SchemaIndex, SchemaIndexKey,
+    SchemaPrimaryKey, SchemaRelation, SchemaSequence, SchemaUniqueConstraint,
+};
+
+/// Replayed PostgreSQL schema state across ordered migration files.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaState {
+    /// Slash-normalized migration paths in the exact `cmp_sql_rel` order replayed.
+    pub migration_order: Vec<String>,
+    /// Final search path after replay.
+    pub search_path: Vec<String>,
+    /// Live persistent relations keyed by `(schema, name)`.
+    pub relations: BTreeMap<(String, String), SchemaRelation>,
+    /// Live persistent sequences keyed by `(schema, name)`.
+    pub sequences: BTreeMap<(String, String), SchemaSequence>,
+    /// Opaque statements encountered during replay, in replay order.
+    pub opaque_statements: Vec<OpaqueSchemaStatement>,
+}
+
+impl SchemaState {
+    /// Replay migration files ordered by `cmp_sql_rel` on their slash-normalized `path`.
+    pub fn from_migration_files(files: &[&SqlSchemaFileFacts]) -> Self {
+        let owned: Vec<(String, &SqlSchemaFileFacts)> = files
+            .iter()
+            .map(|facts| (facts.path.to_string_lossy().replace('\\', "/"), *facts))
+            .collect();
+        let pairs: Vec<(&str, &SqlSchemaFileFacts)> = owned
+            .iter()
+            .map(|(path, facts)| (path.as_str(), *facts))
+            .collect();
+        Self::from_named_files(&pairs)
+    }
+
+    /// Replay migration files using explicit slash-normalized relative paths.
+    pub fn from_named_files(files: &[(&str, &SqlSchemaFileFacts)]) -> Self {
+        replay::replay_files(files)
+    }
+
+    /// Look up a relation by exact `(schema, name)`.
+    pub fn relation(&self, schema: &str, name: &str) -> Option<&SchemaRelation> {
+        self.relations.get(&(schema.to_string(), name.to_string()))
+    }
+
+    /// Look up per-category coverage for a relation.
+    pub fn coverage(
+        &self,
+        schema: &str,
+        name: &str,
+        category: SchemaCoverageCategory,
+    ) -> Option<&CategoryCoverage> {
+        self.relation(schema, name)
+            .map(|rel| rel.coverage.category(category))
+    }
+
+    /// Whether any live relation partitions or inherits from `(schema, name)`.
+    pub fn has_descendants(&self, schema: &str, name: &str) -> bool {
+        let target = (schema.to_string(), name.to_string());
+        self.relations.values().any(|rel| {
+            rel.partition_of.as_ref() == Some(&target) || rel.inherited_from.contains(&target)
+        })
+    }
+}

@@ -38,7 +38,8 @@ impl NoMistakesConfig {
                 .or(self.unanalyzable_sql)
                 .unwrap_or_else(|| default_unanalyzable(&rule.rule))
         };
-        if rule.rule == "postgres-grouping-not-aggregation" && unanalyzable == Unanalyzable::Report
+        if rule.rule == "postgres-grouping-not-aggregation"
+            && matches!(unanalyzable, Unanalyzable::Report | Unanalyzable::Error)
         {
             unanalyzable = Unanalyzable::Advise;
         }
@@ -121,6 +122,9 @@ impl NoMistakesConfig {
                 let value = canonical_sql_policy(&rule.rule, policy.unanalyzable);
                 if self.rules[index].options.is_null() {
                     self.rules[index].options = serde_yaml::Value::Mapping(Default::default());
+                }
+                if policy.unanalyzable == Unanalyzable::Error && shared.is_none() && !has_alias {
+                    self.rules[index].options["unanalyzable"] = "error".into();
                 }
                 self.rules[index].options["unanalyzableSql"] = value.into();
             }

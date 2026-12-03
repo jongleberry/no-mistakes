@@ -10,5 +10,6 @@ mod nullability;
 mod parity;
 mod rules;
 mod shadowing;
+mod static_schema_diff;
 mod support;
 mod time_zone;

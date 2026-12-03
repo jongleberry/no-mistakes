@@ -22,6 +22,7 @@ pub struct SqlSchemaEvent {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlSchemaEventKind {
     BeginTransaction,
+    DiscardSession,
     CommitTransaction {
         chain: bool,
     },
@@ -39,7 +40,7 @@ pub enum SqlSchemaEventKind {
         categories: Vec<SchemaCoverageCategory>,
         reason: String,
         partition: Option<SqlQualifiedName>,
-        cascade_constraints: bool,
+        invalidate_incoming_foreign_keys: bool,
     },
     CreateTable(SqlSchemaCreateTable),
     AddColumn {

@@ -1,7 +1,7 @@
 use super::{ident_parts, qualified_name};
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
 use crate::schema_state::model::SchemaCoverageCategory;
-use sqlparser::ast::{CommentObject, ObjectName, Statement};
+use sqlparser::ast::{AlterType, AlterTypeOperation, CommentObject, ObjectName, Statement};
 
 pub(super) fn record_comment(
     object_type: CommentObject,
@@ -90,6 +90,14 @@ pub(super) fn record_unmodeled_ddl(
             drop.table_name.as_ref().and_then(qualified_name),
             SchemaCoverageCategory::Triggers,
             "DROP TRIGGER is not statically modeled",
+        ),
+        Statement::AlterType(AlterType {
+            operation: AlterTypeOperation::Rename(_),
+            ..
+        }) => (
+            None,
+            SchemaCoverageCategory::Columns,
+            "ALTER TYPE RENAME may change dependent column types",
         ),
         _ => return,
     };

@@ -214,3 +214,18 @@ fn normalizes_index_and_constraint_keys_without_folding_quoted_identifiers() {
     assert_eq!(keys[0].column.as_deref(), Some("id"));
     assert_eq!(keys[1].column.as_deref(), Some("ID"));
 }
+
+#[test]
+fn schema_uncertainty_follows_affected_categories_and_path_scope() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["late_schema_uncertainty.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    use SchemaCoverageCategory as Cat;
+    assert!(state.relation("path_case", "cast_projection").is_some());
+    assert!(state.relation("public", "reset_projection").is_some());
+    assert!(!proven(&state, "rename_type_owner", Cat::Columns));
+    assert!(!proven(&state, "existing_reference", Cat::Constraints));
+    assert!(!proven(&state, "implicit_reference", Cat::Constraints));
+    assert!(!proven(&state, "only_index_uncertain", Cat::Indexes));
+    assert!(proven(&state, "only_index_uncertain", Cat::Constraints));
+    assert!(proven(&state, "only_index_uncertain", Cat::Columns));
+}

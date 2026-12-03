@@ -2,7 +2,9 @@ use super::super::catalog::LiveTables;
 use super::CompiledOptions;
 use crate::codebase::postgres::dml::{GeneratedTable, GeneratedTableColumns};
 use crate::codebase::postgres::idents::{relation_suffix_key, resolve_relation_key};
-use crate::codebase::postgres::{SqlSchemaFileFacts, SqlStatementFileFacts};
+use crate::codebase::postgres::{SqlSchemaFileFacts, SqlStatementFileFacts, SqlWriteFact};
+
+mod candidate;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -66,6 +68,11 @@ impl Catalogs {
     }
 
     pub(super) fn uncertain_creation(&self, name: &str) -> bool {
+        if let Some(path) = self.write_search_path(name) {
+            return self
+                .uncertain_tables
+                .contains(self.scoped_target(name, path).as_deref().unwrap_or(name));
+        }
         self.relation_key(name)
             .is_some_and(|key| self.uncertain_tables.contains(&key))
     }
@@ -76,9 +83,23 @@ impl Catalogs {
         name: &str,
     ) -> Option<&'a GeneratedTable> {
         if let Some(path) = self.write_search_path(name) {
-            return catalog.get_exact(&self.scoped_target(name, path));
+            return self
+                .scoped_target(name, path)
+                .and_then(|key| catalog.get_exact(&key));
         }
         catalog.get(name)
+    }
+
+    pub(super) fn uncertain_write_target(
+        &self,
+        catalog: &GeneratedTableColumns,
+        write: &SqlWriteFact,
+    ) -> bool {
+        self.write_search_path(&write.table)
+            .is_some_and(|path| self.scoped_target(&write.table, path).is_none())
+            && catalog.any_candidate(&write.table, |candidate| {
+                candidate::may_write(write, candidate)
+            })
     }
 
     fn write_search_path(&self, name: &str) -> Option<&SqlCreationNamespace> {
@@ -87,18 +108,17 @@ impl Catalogs {
             .filter(|_| relation_suffix_key(name) == name)
     }
 
-    fn scoped_target(&self, name: &str, path: &SqlCreationNamespace) -> String {
+    fn scoped_target(&self, name: &str, path: &SqlCreationNamespace) -> Option<String> {
         let temporary = format!("pg_temp.{name}");
         if self.known_tables.contains_key(&temporary) {
-            return temporary;
+            return Some(temporary);
         }
-        path.schema(None)
-            .map_or_else(|| name.to_owned(), |schema| format!("{schema}.{name}"))
+        path.schema(None).map(|schema| format!("{schema}.{name}"))
     }
 
     fn relation_key(&self, name: &str) -> Option<String> {
         if let Some(path) = self.write_search_path(name) {
-            return Some(self.scoped_target(name, path));
+            return self.scoped_target(name, path);
         }
         let resolved = resolve_relation_key(self.known_tables.keys().map(String::as_str), name);
         if resolved

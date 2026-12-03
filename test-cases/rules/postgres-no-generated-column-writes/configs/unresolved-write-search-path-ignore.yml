@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude:
+        - migration.sql
+      unanalyzableSql: ignore

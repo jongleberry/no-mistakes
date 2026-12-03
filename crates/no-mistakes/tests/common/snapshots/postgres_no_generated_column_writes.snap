@@ -2372,6 +2372,105 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "unresolved_write_search_path_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migration.sql",
+          "line": 12,
+          "message": "migration.sql:12: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: search_path leaves the schema of write target `orders` unresolved",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO orders VALUES (1, 2);",
+          "target": "generated-write"
+        },
+        {
+          "file": "migration.sql",
+          "line": 9,
+          "message": "migration.sql:9: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: search_path leaves the schema of write target `orders` unresolved",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE orders SET derived = 2 WHERE id = 1;",
+          "target": "generated-write"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "b.orders.derived",
+          "line": 15,
+          "message": "migration.sql:15: do not write generated column `b.orders.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE b.orders SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unresolved_write_search_path_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "b.orders.derived",
+          "line": 15,
+          "message": "migration.sql:15: do not write generated column `b.orders.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE b.orders SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unresolved_write_search_path_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "b.orders.derived",
+          "line": 15,
+          "message": "migration.sql:15: do not write generated column `b.orders.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE b.orders SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "line": 12,
+          "message": "migration.sql:12: write to `orders` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO orders VALUES (1, 2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 9,
+          "message": "migration.sql:9: write to `orders` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE orders SET derived = 2 WHERE id = 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "uppercase_generated": {
     "exitCode": 1,
     "report": {

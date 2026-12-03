@@ -35,6 +35,24 @@ fn postgres_no_generated_column_writes_check_json_snapshot() {
             "final-review-write-legacy",
             "final-review-write-legacy.yml",
         ),
+        (
+            "unresolved_write_search_path_report",
+            "unit-fixture",
+            "unresolved-write-search-path",
+            "unresolved-write-search-path-report.yml",
+        ),
+        (
+            "unresolved_write_search_path_advise",
+            "unit-fixture",
+            "unresolved-write-search-path",
+            "unresolved-write-search-path-advise.yml",
+        ),
+        (
+            "unresolved_write_search_path_ignore",
+            "unit-fixture",
+            "unresolved-write-search-path",
+            "unresolved-write-search-path-ignore.yml",
+        ),
         ("each_dml_shape", "fixture", ".", "fixture-default.yml"),
         (
             "catalog_replay_lifetimes",

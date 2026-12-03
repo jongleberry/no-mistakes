@@ -78,7 +78,7 @@ fn check_skips_unrequested_and_disabled_rules_and_reports_any_module_with_missin
                 rule: RULE.into(),
                 scope: Some(RuleScope::Repository),
                 options: crate::codebase::postgres::tests::fixture_rule_options(
-                    "executorFactoryNames: [openTx]\nreportUnmatchedExecutorNames: true",
+                    "importSpecifier: ''\nexecutorNames: [query]\nexecutorFactoryNames: [openTx]\nreportUnmatchedExecutorNames: true",
                 ),
                 ..Default::default()
             },

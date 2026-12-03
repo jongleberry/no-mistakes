@@ -52,3 +52,30 @@ export async function appliedClosureEscape() {
     await tx.query('SELECT id FROM credits');
   });
 }
+
+export async function blockVarShadowPreservesTransaction(other: unknown) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      {
+        var tx = other;
+        void tx;
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM balances');
+  });
+}
+
+export async function nestedFunctionVarShadowEscape(other: unknown) {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      function inner() {
+        var tx = other;
+        void tx;
+      }
+      inner();
+      return tx;
+    });
+    await tx.query('SELECT id FROM ledger');
+  });
+}

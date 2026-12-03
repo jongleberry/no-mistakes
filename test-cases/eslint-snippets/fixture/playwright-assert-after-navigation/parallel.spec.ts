@@ -329,3 +329,13 @@ test("keeps a later promise-valued click active after an earlier confirmation", 
   ]);
   await page.waitForURL("/settings");
 });
+
+test("keeps a promise-valued click after a wait consumes an awaited click", async ({ page }) => {
+  await Promise.all([
+    await page.getByRole("link", { name: "Orders" }).click(),
+    page.waitForURL("/orders"),
+    page.getByRole("link", { name: "Settings" }).click(),
+  ]);
+  await expect(page.getByRole("heading")).toBeVisible();
+  await page.waitForURL("/settings");
+});

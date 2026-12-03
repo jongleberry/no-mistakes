@@ -16,26 +16,26 @@ function promiseAllMembers(call, context) {
   return iterable?.type === "ArrayExpression" ? iterable.elements.map(unwrapExpression) : null;
 }
 
-function mergeActions(before, after, complete, superseded) {
+function mergeActions(before, after, complete, starts, superseded) {
   for (const key of ["actions", "possibleActions"]) {
     for (const page of before[key]) {
       if (!after[key].has(page) && !superseded(page)) complete[key].delete(page);
     }
     for (const page of after[key]) {
-      if (!before[key].has(page)) complete[key].add(page);
+      if (!before[key].has(page) || starts.has(page)) complete[key].add(page);
     }
   }
   for (const page of complete.actions) complete.possibleActions.delete(page);
 }
 
-function memberActions(baseline, after, awaitedActionStarts) {
+function memberActions(baseline, after, actionStarts) {
   const actions = new Set();
   for (const page of after.actions) {
-    if (!baseline.actions.has(page) || awaitedActionStarts?.has(page)) actions.add(page);
+    if (!baseline.actions.has(page) || actionStarts.has(page)) actions.add(page);
   }
   for (const page of after.possibleActions) {
     if (
-      awaitedActionStarts?.has(page) ||
+      actionStarts.has(page) ||
       (!baseline.actions.has(page) && !baseline.possibleActions.has(page))
     ) {
       actions.add(page);
@@ -63,9 +63,7 @@ function evaluateMember(entries, baselineFlows, evaluate, isAwaited) {
     trace,
     baseline,
     after,
-    actions: paths.length
-      ? memberActions(baseline, after, isAwaited ? trace.actionStarts : undefined)
-      : new Set(),
+    actions: paths.length ? memberActions(baseline, after, trace.actionStarts) : new Set(),
     consumed: new Set(),
     isAwaited,
   });
@@ -127,7 +125,7 @@ function mergeMembers(sequential, entries) {
     complete.actions.delete(page);
     complete.possibleActions.delete(page);
   }
-  for (const { baseline, after, consumed, index } of rows) {
+  for (const { baseline, after, actions, consumed, index } of rows) {
     const retained = copyFlow(after);
     for (const page of consumed) {
       retained.actions.delete(page);
@@ -137,6 +135,7 @@ function mergeMembers(sequential, entries) {
       baseline,
       retained,
       complete,
+      actions,
       (page) => (latestAwaitedActions.get(page)?.index ?? -1) > index,
     );
     for (const pending of baseline.pending) {

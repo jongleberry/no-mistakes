@@ -1,6 +1,7 @@
 "use strict";
 
 const { isFunction, unwrapExpression } = require("./async-ast");
+const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { staticString } = require("./playwright-static-call-alias");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
@@ -63,11 +64,12 @@ function bindArgument(param, value, bindings, context) {
       if (property.type === "Property") {
         const key = property.computed ? staticString(property.key, context) : patternKey(property);
         const missing = value.exact && key !== null && !value.fixtures.has(key);
+        const supplied = value.fixtures.get(key);
         const target = property.value;
         const selected =
-          missing && target.type === "AssignmentPattern"
+          (missing || supplied?.kind === "undefined") && target.type === "AssignmentPattern"
             ? valueOf(target.right, context, bindings)
-            : value.fixtures.get(key);
+            : supplied;
         bindArgument(target, selected, bindings, context);
       }
     }
@@ -82,7 +84,10 @@ function valueOf(node, context, bindings, seen = new Set()) {
       if (property.type !== "Property" || property.kind !== "init" || property.method) return null;
       const key = property.computed ? staticString(property.key, context) : patternKey(property);
       if (key === null) return null;
-      fixtures.set(key, valueOf(property.value, context, bindings, new Set(seen)));
+      const value = isDefinitelyUndefinedValue(property.value, context.sourceCode)
+        ? { kind: "undefined" }
+        : valueOf(property.value, context, bindings, new Set(seen));
+      fixtures.set(key, value);
     }
     return { kind: "fixtures", fixtures, exact: true };
   }

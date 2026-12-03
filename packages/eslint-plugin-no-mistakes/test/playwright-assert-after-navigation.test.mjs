@@ -33,6 +33,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("actions"),
             spec("helpers"),
             spec("binding-regressions"),
+            spec("undefined-properties"),
             spec("fixtures"),
             spec("budget"),
             spec("budget-file"),

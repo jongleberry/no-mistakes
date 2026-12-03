@@ -431,7 +431,7 @@ describe(id, () => {
     assert.throws(() => check("responses.mjs", { modules: ["openai"], message: "   " }), /pattern/);
   });
 
-  it("memoizes branching traces and skips non-matching chains and patterns", () => {
+  it("reports branching trace diagnostics and leaves unrelated code quiet", () => {
     const source = [
       'import OpenAI from "openai";',
       "const flag = true;",

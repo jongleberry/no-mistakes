@@ -1,5 +1,7 @@
-use sqlparser::ast::{DiscardObject, Statement};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{DiscardObject, ObjectName, Statement, Visitor};
 use sqlparser::tokenizer::{Location, TokenWithSpan};
+use std::ops::ControlFlow;
 use std::sync::Arc;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -96,7 +98,9 @@ impl LocatedStatement {
     }
 
     pub(super) fn recovered_expression(&self) -> bool {
-        self.function_projection && self.recovery_failure.is_none()
+        self.function_projection
+            && self.recovery_failure.is_none()
+            && self.statement.visit_erased(&mut RelationRead).is_continue()
     }
 
     fn recovered(&self) -> bool {
@@ -130,5 +134,15 @@ impl LocatedStatement {
             synthetic_select,
             ..Self::plain(statement)
         }
+    }
+}
+
+struct RelationRead;
+
+impl Visitor for RelationRead {
+    type Break = ();
+
+    fn pre_visit_relation(&mut self, _: &ObjectName) -> ControlFlow<()> {
+        ControlFlow::Break(())
     }
 }

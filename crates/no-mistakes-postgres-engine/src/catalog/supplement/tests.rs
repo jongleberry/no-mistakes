@@ -44,6 +44,7 @@ fn fills_unknown_categories_and_keeps_index_operational_flags() {
     );
     assert!(result.has_database_index_state("public.accounts"));
     assert!(result.has_complete_database_index_state());
+    assert!(result.has_complete_database_projection_index_state());
     assert_eq!(archive.triggers[0].name, "archive_audit");
 }
 
@@ -74,7 +75,9 @@ fn supplied_catalog_conflicts_preserve_proven_values_and_support_other_treatment
         db.table("accounts").unwrap().columns[0].data_type,
         "integer"
     );
-    assert!(skip.table("accounts").is_none());
+    let accounts = skip.table("accounts").unwrap();
+    assert_eq!(accounts.columns.len(), 1);
+    assert_eq!(accounts.columns[0].name, "email");
     assert!(skip.table("account_archive").is_some());
 }
 
@@ -384,3 +387,94 @@ fn invalid_supplied_table_fails_before_conflict_treatment() {
             .unwrap();
     assert!(supplement_from_value(&state, None, old).is_err());
 }
+
+fn semantic_comparison_fixture() -> super::CatalogSupplement {
+    let root = fixture_root();
+    let name = "semantic-comparison.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    supplement_from_file(&state, None, &root, "semantic-comparison.json", &FsSources).unwrap()
+}
+
+#[test]
+fn agrees_with_database_deparsing_but_reports_changed_defaults_and_actions() {
+    let result = semantic_comparison_fixture();
+    let conflicts = result
+        .conflicts
+        .iter()
+        .map(|conflict| (conflict.object.as_str(), conflict.field))
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        conflicts,
+        [
+            ("column:public.entries.cast_text", "defaultExpression"),
+            ("column:public.entries.changed_tags", "defaultExpression"),
+            ("constraint:public.entries.entries_drift_fk", "definition"),
+        ]
+        .into()
+    );
+}
+
+#[test]
+fn omitted_partition_leaves_preserve_unrelated_coverage_without_index_state() {
+    let result = semantic_comparison_fixture();
+    for category in SchemaCoverageCategory::ALL {
+        assert!(result.has_complete_category(category), "{category:?}");
+    }
+    assert!(result.has_database_index_state("entries"));
+    assert!(!result.has_database_index_state("events_default"));
+    assert!(!result.has_complete_database_projection_index_state());
+}
+
+#[test]
+fn index_null_distinctness_must_match_before_reusing_runtime_state() {
+    let root = fixture_root();
+    let load = |name: &str| {
+        let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+        SchemaState::from_named_files(&[(name, &facts)])
+    };
+    let migration = load("index-null-distinctness-migration.sql");
+    let snapshot = crate::catalog::from_state::snapshot_from_state(
+        &load("index-null-distinctness-database.sql"),
+        Some("public"),
+    );
+    let result = super::merge::merge(
+        &migration,
+        Some("public"),
+        "index-null-distinctness-database.sql".to_string(),
+        snapshot,
+        Default::default(),
+    )
+    .unwrap();
+    assert_eq!(result.conflicts.len(), 1);
+    assert!(!result.has_complete_database_index_state());
+    assert!(result.has_complete_database_projection_index_state());
+    assert_eq!(
+        result.conflicts[0].object,
+        "index:public.entries.entries_nullable_key_idx"
+    );
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let db = result.project(CatalogTreatment::Database).unwrap();
+    let index_states = |catalog: &crate::SchemaCatalog| {
+        catalog
+            .table("entries")
+            .unwrap()
+            .indexes
+            .iter()
+            .map(|idx| (idx.name.clone(), idx.valid && idx.ready && idx.live))
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let mut expected = index_states(&db);
+    assert_eq!(expected.len(), 3);
+    assert!(expected.values().all(|valid| *valid));
+    expected.insert("entries_nullable_key_idx".to_owned(), false);
+    assert_eq!(index_states(&sql), expected);
+    for catalog in [&sql, &db] {
+        let bounded = catalog.bounded_unique_indexes("entries");
+        assert_eq!(bounded.len(), 1);
+        assert_eq!(bounded[0].name, "entries_stable_key_idx");
+        assert!(bounded[0].nulls_not_distinct);
+    }
+}
+
+mod skip_columns;

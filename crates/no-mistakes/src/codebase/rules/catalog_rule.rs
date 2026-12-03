@@ -20,12 +20,7 @@ pub(crate) fn run_catalog_rule<C>(
         else {
             return Ok(Vec::new());
         };
-        let report_path = facts
-            .catalog_projection_path(&path)
-            .map_or(path.as_str(), |origin| {
-                origin.unwrap_or("<postgres-schema>")
-            });
-        Ok(scan(compiled, catalog, report_path))
+        Ok(scan(compiled, catalog, facts.catalog_report_path(&path)))
     })
 }
 

@@ -1,6 +1,6 @@
 use super::{columns::expression, table::Comparison};
-use crate::catalog::normalize_expression;
 use crate::catalog::snapshot::{SnapshotIndex, SnapshotTable};
+use crate::catalog::{bounded::nulls_not_distinct, normalize_expression};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaRelation,
 };
@@ -61,6 +61,8 @@ fn equivalent(known: &SnapshotIndex, supplied: &SnapshotIndex) -> bool {
     known.access_method == supplied.access_method
         && known.unique == supplied.unique
         && known.primary == supplied.primary
+        && (!(known.unique || known.primary)
+            || nulls_not_distinct(&known.definition) == nulls_not_distinct(&supplied.definition))
         && known.constraint_backed == supplied.constraint_backed
         && known
             .immediate

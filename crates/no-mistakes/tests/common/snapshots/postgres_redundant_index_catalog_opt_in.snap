@@ -3,17 +3,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "project_catalog_with_unresolved_migrations": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
-      "warnings": [
-        "Skipped postgres-redundant-index: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-      ]
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 183,
+          "message": "order_totals.order_totals_id_amount_idx: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"order_totals\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.orders_amount_idx: vacuous-partial-predicate — amount is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "orders.orders_amount_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.tag_bpchar_amount_idx: cannot verify postgres-redundant-index because the index has unsupported key ordering, operator class, or collation; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.tag_present_idx: vacuous-partial-predicate — tag is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "orders.tag_present_idx"
+        },
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "orders.unparseable_index: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
     }
   },
   "project_catalog_without_opt_in": {

@@ -1,0 +1,43 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "relationKind": "table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": false,
+      "columns": {
+        "tags": { "dataType": "text[]", "defaultExpression": "'{}'::text[]", "ordinalPosition": 1 },
+        "changed_tags": { "dataType": "text[]", "defaultExpression": "'{changed}'::text[]", "ordinalPosition": 2 },
+        "cast_text": { "dataType": "text", "nullable": true, "defaultExpression": "('001'::integer)::text", "ordinalPosition": 3 }
+      },
+      "foreignKeys": {
+        "entries_match_fk": {
+          "columns": ["tags"],
+          "referencedTable": "shared.external_parent",
+          "referencedColumns": ["tags"],
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "validated": true
+        },
+        "entries_drift_fk": {
+          "columns": ["changed_tags"],
+          "referencedTable": "shared.external_parent",
+          "referencedColumns": ["tags"],
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "validated": true
+        }
+      }
+    },
+    "events": {
+      "relationKind": "partitioned table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": true,
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": true },
+      "columns": { "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 } }
+    }
+  }
+}

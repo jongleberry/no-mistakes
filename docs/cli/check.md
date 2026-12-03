@@ -119,13 +119,15 @@ no-mistakes check --root . --connection-env DATABASE_URL --format json
 ```
 
 `--connection-env <NAME>` names the environment variable containing the connection
-URL. The check generates the catalog in-process and uses it directly. A saved catalog configured with `schemaCatalogPath` supplies
+URL. Live checks require the PostgreSQL client `psql` on `PATH`. The check uses the
+generated catalog directly without writing a snapshot. A saved catalog configured with `schemaCatalogPath` supplies
 the same kind of evidence. Neither source silently overwrites a proven migration
 fact.
 
 `--catalog-conflicts <warn|error>` selects the conflict level and defaults to
 `warn`. Each conflict identifies the object, migration file and line, and supplied
-catalog value. `error` makes conflicting evidence fail the check.
+catalog value for structural fields. Free-form values such as definitions and
+comments are redacted. `error` makes conflicting evidence fail the check.
 `--catalog-conflict-treatment <skip|both|sql|database>` selects how rules judge a
 conflicted object. The default `skip` avoids a finding built on contradictory
 facts. `both` judges each source and tags its findings. `sql` uses migration

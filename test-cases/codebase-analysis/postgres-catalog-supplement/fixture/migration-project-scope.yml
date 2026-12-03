@@ -1,0 +1,28 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+projects:
+  scoped:
+    root: .
+    postgres:
+      sqlInclude: [01_accounts.sql, metrics.sql]
+      schemaCatalogPath: ordering-with-migrations.json
+      executors:
+        importSpecifier: "@example/db"
+
+        executorNames: []
+  empty:
+    root: .
+    postgres:
+      sqlInclude: []
+      schemaCatalogPath: ordering-with-migrations.json
+      executors:
+        importSpecifier: "@example/db"
+
+        executorNames: []
+rules:
+  - rule: postgres-lock-ordering
+    projects: [scoped]
+    options:
+      sqlInclude: [01_accounts.sql]
+  - rule: postgres-conflict-ordering
+    projects: [empty]

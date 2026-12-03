@@ -10,7 +10,7 @@ fn complete_catalog_reports_stale_quoted_allow_list_entries() {
     let schema = load_catalog(include_str!(
         "../../../test-cases/rules/postgres-redundant-index/fixture/quoted-allow-list-identity/schema.json"
     ));
-    let diagnostics = catalog::scan(&schema).expect("scan the complete catalog");
+    let diagnostics = catalog::scan(&schema, false).expect("scan the complete catalog");
     let options = Options::new("", [r#"users."idx.note""#.into()], false);
     let findings = catalog::findings("schema.json", &diagnostics, &options);
     assert_eq!(findings.len(), 1);
@@ -25,7 +25,7 @@ fn catalog_scan_requires_complete_coverage() {
     let schema = load_catalog(include_str!(
         "../../../test-cases/rules/postgres-redundant-index/fixture/catalog-ordering-only/schema.json"
     ));
-    let error = catalog::scan(&schema)
+    let error = catalog::scan(&schema, false)
         .err()
         .expect("reject ordering-only catalog");
     assert!(error.to_string().contains("requires a complete catalog"));

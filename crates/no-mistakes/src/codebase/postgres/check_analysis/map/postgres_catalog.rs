@@ -39,6 +39,11 @@ impl CheckFactMap {
             .map(Option::as_deref)
     }
 
+    pub(crate) fn catalog_report_path<'a>(&'a self, alias: &'a str) -> &'a str {
+        self.catalog_projection_path(alias)
+            .map_or(alias, |origin| origin.unwrap_or("<postgres-schema>"))
+    }
+
     pub(crate) fn catalog_matches_path(
         &self,
         alias: &str,

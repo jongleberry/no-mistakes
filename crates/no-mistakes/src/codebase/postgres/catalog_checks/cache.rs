@@ -10,6 +10,7 @@ pub(super) struct Projections {
     states: BTreeMap<Vec<String>, SchemaState>,
     keys: BTreeMap<Scope, Option<String>>,
     evidence: BTreeMap<String, Evidence>,
+    alternate_evidence: BTreeMap<String, Evidence>,
 }
 
 impl Projections {
@@ -35,8 +36,9 @@ impl Projections {
             self.paths.insert(key.clone(), path);
             self.evidence.insert(key.clone(), projection.evidence);
             self.primary.insert(key.clone(), projection.source);
-            if let Some(catalog) = projection.alternate {
+            if let Some((catalog, evidence)) = projection.alternate {
                 self.alternate.insert(key.clone(), catalog);
+                self.alternate_evidence.insert(key.clone(), evidence);
             }
             key
         });
@@ -44,24 +46,70 @@ impl Projections {
     }
 
     pub(super) fn can_bind(&mut self, key: &str, rule: &RuleDef) -> bool {
-        let evidence = self.evidence[key];
-        if scope::requires_database_indexes(&rule.rule) && !evidence.database_indexes_complete {
-            return false;
-        }
-        match self.primary[key].coverage() {
-            CatalogCoverage::Complete => return true,
-            CatalogCoverage::Ordering => {
-                return matches!(
-                    rule.rule.as_str(),
-                    "postgres-conflict-ordering" | "postgres-lock-ordering"
-                );
-            }
-            CatalogCoverage::Partial => {}
-        }
-        if evidence.columns_complete && scope::local_column_rule(rule) {
-            self.partial.insert(key.to_owned());
-            return true;
-        }
-        false
+        can_bind(
+            &self.primary[key],
+            self.evidence[key],
+            key,
+            rule,
+            &mut self.partial,
+        )
     }
+
+    pub(super) fn index_state_complete(&self, key: &str) -> bool {
+        self.evidence[key].database_indexes_complete
+    }
+
+    pub(super) fn can_bind_alternate(&mut self, key: &str, rule: &RuleDef) -> bool {
+        self.alternate.get(key).is_some_and(|catalog| {
+            can_bind(
+                catalog,
+                self.alternate_evidence[key],
+                key,
+                rule,
+                &mut self.partial,
+            )
+        })
+    }
+}
+
+fn can_bind(
+    catalog: &SchemaCatalog,
+    evidence: Evidence,
+    key: &str,
+    rule: &RuleDef,
+    partial: &mut BTreeSet<String>,
+) -> bool {
+    if rule.rule == "postgres-redundant-index" && catalog.coverage() == CatalogCoverage::Partial {
+        let has_usable_index = catalog.tables().any(|table| {
+            table
+                .indexes
+                .iter()
+                .any(|index| index.valid && index.ready && index.live)
+        });
+        if has_usable_index {
+            partial.insert(key.to_owned());
+        }
+        return has_usable_index;
+    }
+    if scope::requires_database_indexes(&rule.rule) && !evidence.database_indexes_complete {
+        return false;
+    }
+    match catalog.coverage() {
+        CatalogCoverage::Complete => return true,
+        CatalogCoverage::Ordering => {
+            return matches!(
+                rule.rule.as_str(),
+                "postgres-conflict-ordering" | "postgres-lock-ordering"
+            );
+        }
+        CatalogCoverage::Partial => {}
+    }
+    let local_columns = scope::local_column_rule(rule)
+        || (rule.rule == "postgres-status-with-lifecycle-timestamps"
+            && evidence.partitions_complete);
+    if evidence.columns_complete && local_columns {
+        partial.insert(key.to_owned());
+        return true;
+    }
+    false
 }

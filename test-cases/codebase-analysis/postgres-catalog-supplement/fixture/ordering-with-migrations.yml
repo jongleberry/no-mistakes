@@ -1,0 +1,17 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-conflict-ordering
+    scope: repository
+    options:
+      executorNames: []
+      schemaCatalogPath: ordering-with-migrations.json
+  - rule: postgres-lock-ordering
+    scope: repository
+    options:
+      executorNames: []
+      schemaCatalogPath: ordering-with-migrations.json
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: ordering-with-migrations.json

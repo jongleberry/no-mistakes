@@ -9,18 +9,34 @@ pub(super) struct RuleInput {
     pub(super) schema_catalog_path: String,
     use_schema_catalog: bool,
     views: Option<serde_yaml::Value>,
+    partition_keys: String,
+    banned_shapes: Vec<String>,
+    sql_include: Option<Vec<String>>,
+    sql_include_locked: bool,
 }
 
 impl RuleInput {
+    pub(super) fn can_check_predicates_without_catalog(&self, rule: &str) -> bool {
+        rule == "postgres-required-predicates" && self.partition_keys != "require"
+    }
+
     pub(super) fn uses_catalog(&self, rule: &str, live: bool) -> bool {
         match rule {
             "postgres-redundant-index" => self.use_schema_catalog,
             // These rules also have checks that work without a catalog.
-            "postgres-lock-ordering"
+            "postgres-column-check-constraints"
+            | "postgres-lock-ordering"
             | "postgres-lock-written-rows-only"
-            | "postgres-sql-shape-policy"
-            | "postgres-required-predicates"
             | "postgres-json-relation-ids" => live || !self.schema_catalog_path.trim().is_empty(),
+            "postgres-required-predicates" => {
+                !self.schema_catalog_path.trim().is_empty() || self.partition_keys == "require"
+            }
+            "postgres-sql-shape-policy" => {
+                !self.schema_catalog_path.trim().is_empty()
+                    || crate::codebase::rules::postgres_sql_shape_policy::catalog_shapes_configured(
+                        &self.banned_shapes,
+                    )
+            }
             "postgres-no-duplicate-keyed-lookups" => {
                 !self.schema_catalog_path.trim().is_empty() || (live && self.views.is_some())
             }
@@ -37,27 +53,36 @@ pub(super) fn applications(config: &NoMistakesConfig) -> impl Iterator<Item = (u
     })
 }
 
-pub(super) fn migration_scope(config: &NoMistakesConfig, rule: &RuleDef) -> Vec<String> {
-    let mut patterns: Vec<_> = rule
-        .projects
-        .iter()
-        .filter_map(|name| config.projects.get(name))
-        .filter_map(|project| {
-            project
-                .postgres
-                .as_ref()
-                .map(|postgres| (project.root.as_deref(), postgres))
-        })
-        .flat_map(|(root, postgres)| {
-            postgres
-                .sql_include
-                .iter()
-                .map(move |pattern| crate::config::v2::postgres_project_pattern(root, pattern))
-        })
-        .collect();
-    if patterns.is_empty() {
-        patterns.clone_from(&config.postgres_catalog.sql_include);
-    }
+pub(super) fn migration_scope(
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    input: &RuleInput,
+) -> Vec<String> {
+    let mut patterns = if input.sql_include_locked {
+        input.sql_include.clone().unwrap_or_default()
+    } else {
+        let scopes = rule
+            .projects
+            .iter()
+            .filter_map(|name| config.projects.get(name))
+            .filter_map(|project| {
+                project
+                    .postgres
+                    .as_ref()
+                    .map(|postgres| (project.root.as_deref(), postgres))
+            });
+        if scopes.clone().next().is_none() {
+            config.postgres_catalog.sql_include.clone()
+        } else {
+            scopes
+                .flat_map(|(root, postgres)| {
+                    postgres.sql_include.iter().map(move |pattern| {
+                        crate::config::v2::postgres_project_pattern(root, pattern)
+                    })
+                })
+                .collect()
+        }
+    };
     patterns.sort();
     patterns.dedup();
     patterns
@@ -74,7 +99,7 @@ pub fn configure_catalog_supplement_plan(
         if !input.uses_catalog(&rule.rule, true) {
             continue;
         }
-        let patterns = migration_scope(config, rule);
+        let patterns = migration_scope(config, rule, &input);
         if !input.schema_catalog_path.trim().is_empty() {
             let path =
                 super::super::normalize_schema_catalog_path(input.schema_catalog_path.trim())?
@@ -120,4 +145,21 @@ pub(super) fn requires_database_indexes(rule: &str) -> bool {
         rule,
         "postgres-conflict-ordering" | "postgres-lock-ordering" | "postgres-redundant-index"
     )
+}
+
+pub(super) fn warn_missing_function_inventory(
+    rule: &RuleDef,
+    static_only: bool,
+    reports: &mut super::Reports,
+) {
+    if static_only
+        && rule.rule == "postgres-object-naming"
+        && rule
+            .options
+            .get("patterns")
+            .and_then(|patterns| patterns.get("function"))
+            .is_some()
+    {
+        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
+    }
 }

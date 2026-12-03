@@ -50,12 +50,7 @@ pub(super) fn from_snapshot(name: &str, index: &SnapshotIndex) -> Option<Bounded
     if let Some(predicate) = predicate {
         conjuncts_of(&predicate, &mut conjuncts);
     }
-    let nulls_not_distinct = parse_postgres_sql(&index.definition)
-        .ok()
-        .and_then(|statements| statements.into_iter().next())
-        .is_some_and(|statement| {
-            matches!(statement, Statement::CreateIndex(index) if index.nulls_distinct == Some(false))
-        });
+    let nulls_not_distinct = nulls_not_distinct(&index.definition);
     // The existing plain-key path already covers these indexes without extra AST evidence.
     if conjuncts.is_empty()
         && !nulls_not_distinct
@@ -72,6 +67,15 @@ pub(super) fn from_snapshot(name: &str, index: &SnapshotIndex) -> Option<Bounded
         predicate: conjuncts,
         nulls_not_distinct,
     })
+}
+
+pub(super) fn nulls_not_distinct(definition: &str) -> bool {
+    parse_postgres_sql(definition)
+        .ok()
+        .and_then(|statements| statements.into_iter().next())
+        .is_some_and(|statement| {
+            matches!(statement, Statement::CreateIndex(index) if index.nulls_distinct == Some(false))
+        })
 }
 
 fn contains_placeholder(expr: &Expr) -> bool {

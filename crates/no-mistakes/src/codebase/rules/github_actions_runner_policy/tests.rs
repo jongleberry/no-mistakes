@@ -107,7 +107,6 @@ runs-on: ${{ matrix.runner }}
         "strategy:\n  matrix:\n    os: [a]\n    exclude: [bad]\nruns-on: ${{ matrix.os }}\n",
         "strategy:\n  matrix:\n    os: [a]\n    include: bad\nruns-on: ${{ matrix.os }}\n",
         "strategy:\n  matrix:\n    os: [a]\n    include: [bad]\nruns-on: ${{ matrix.os }}\n",
-        "strategy:\n  matrix:\n    os: [a]\n    exclude:\n      - os: a\nruns-on: ${{ matrix.os }}\n",
         "strategy:\n  matrix:\n    os: [a]\nruns-on: ${{ matrix.missing }}\n",
         "strategy:\n  matrix:\n    os: [{ nested: 1 }]\nruns-on: ${{ matrix.os }}\n",
         "strategy:\n  matrix:\n    os: [\"  \"]\nruns-on: ${{ matrix.os }}\n",

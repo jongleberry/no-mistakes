@@ -1,9 +1,11 @@
-use super::matrix_expand::{expand_matrix_for_roots, unoverwritten_base_rows};
+use super::matrix_expand::{expand_matrix_for_paths, unoverwritten_base_rows};
 use crate::codebase::rules::github_actions_workflow_files::interpolated_expression_end;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
 
 mod render;
+
+pub(super) use render::{lookup_value_path, scalar_string, LookupBudget, LookupError, MAX_LOOKUP_WORK};
 
 pub(super) enum RunsOn {
     Labels(BTreeSet<String>),
@@ -20,17 +22,18 @@ pub(super) fn resolve_runs_on(job: &Mapping, runs_on: &Value) -> RunsOn {
     match runs_on {
         Value::Sequence(_) => RunsOn::Array,
         Value::Mapping(map) => {
-            if map.get("labels").is_some_and(Value::is_sequence)
-                || map.get("labels").and_then(Value::as_str).is_some_and(|raw| {
-                    raw.contains("${{") && matches!(resolve_string(job, raw), RunsOn::Array)
-                })
-            {
-                RunsOn::Array
-            } else {
-                RunsOn::Unanalyzable(
-                    "`runs-on` uses a mapping instead of a single runner label string".into(),
-                )
+            match map.get("labels") {
+                Some(Value::Sequence(_)) => return RunsOn::Array,
+                Some(Value::String(raw)) if raw.contains("${{") => match resolve_string(job, raw) {
+                    RunsOn::Array => return RunsOn::Array,
+                    RunsOn::Labels(labels) if labels.is_empty() => return RunsOn::Labels(labels),
+                    _ => {}
+                },
+                _ => {}
             }
+            RunsOn::Unanalyzable(
+                "`runs-on` uses a mapping instead of a single runner label string".into(),
+            )
         }
         Value::String(raw) => resolve_string(job, raw),
         _ => RunsOn::Unanalyzable("`runs-on` is not a string".into()),
@@ -48,14 +51,14 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
         Ok(segments) => segments,
         Err(reason) => return RunsOn::Unanalyzable(reason),
     };
-    let roots: Vec<&str> = segments.iter().filter_map(|s| match s {
-        Segment::MatrixPath(path) => Some(path[0]),
+    let paths: Vec<&[&str]> = segments.iter().filter_map(|s| match s {
+        Segment::MatrixPath(path) => Some(path.as_slice()),
         Segment::Literal(_) => None,
     }).collect();
-    let expanded = match expand_matrix_for_roots(job, &roots) {
+    let expanded = match expand_matrix_for_paths(job, &paths) {
         Ok(expanded) => expanded,
         Err(reason) => {
-            let has_arr = unoverwritten_base_rows(job, &roots).is_some_and(|base| {
+            let has_arr = unoverwritten_base_rows(job, &paths).is_some_and(|base| {
                 render::has_array_value(&base, &segments).unwrap_or(false)
             });
             return if has_arr { RunsOn::Array } else { RunsOn::Unanalyzable(reason) };

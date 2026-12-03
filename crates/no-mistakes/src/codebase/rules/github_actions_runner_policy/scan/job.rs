@@ -5,6 +5,7 @@ use crate::codebase::rules::github_actions_runner_policy::{
     policy::{check_allowed_labels, check_required_jobs, check_restricted_labels, RestrictedJobCtx},
 };
 use crate::codebase::yaml_document::Document;
+use std::collections::BTreeSet;
 use crate::codebase::rules::github_actions_workflow_files::reusable_reference::{
     canonical_local_call_target, canonical_remote_call_target,
 };
@@ -29,13 +30,28 @@ pub(super) fn check_job(
         workflow: out.workflow.clone(),
         job: job_id.to_string(),
     };
-    if doc.mapping(job).is_none() {
+    let Some(fields) = doc.mapping(job) else {
         out.unresolved_jobs.insert(wj);
         out.diagnostics.unanalyzable(
             policy,
             finding(rel, locations.job_line(job_id), job_id, format!("job `{job_id}` is not a supported YAML mapping.")),
         );
         return;
+    };
+    let mut seen = BTreeSet::new();
+    for &[key, _] in fields.as_chunks::<2>().0 {
+        let Some(name @ ("runs-on" | "strategy" | "uses" | "services" | "steps")) = doc.key(key) else {
+            continue;
+        };
+        if !seen.insert(name) {
+            out.unresolved_jobs.insert(wj);
+            let line = if doc.is_alias(job) { locations.job_line(job_id) } else { doc.nodes[key].line };
+            out.diagnostics.unanalyzable(
+                policy,
+                finding(rel, line, job_id, format!("job `{job_id}` repeats the `{name}` key.")),
+            );
+            return;
+        }
     }
     if doc.field(job, "<<").is_some() {
         out.unresolved_jobs.insert(wj);

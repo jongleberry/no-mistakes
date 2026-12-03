@@ -59,6 +59,12 @@ unrelated-include-array:
       gate: [{ "<<": { mode: skip } }]
       include: [{ gate: { mode: skip }, note: stable }]
 
+composite-array-operand:
+  runs-on: 'fleet-${{ matrix.runner }}'
+  strategy:
+    matrix:
+      runner: [fleet-small, [self-hosted, linux]]
+
 exclude-static-nested-match:
   runs-on: ${{ matrix.runner }}
   strategy:
@@ -202,3 +208,98 @@ certain-include-overwrites-uncertainty:
       include:
         - { gate: x, runner: fleet-maybe }
         - { runner: fleet-final }
+
+nested-include-unchanged-label:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target: [{ runner: fleet-large, mode: "${{ inputs.mode }}" }]
+      include: [{ target: { runner: fleet-large, mode: stable } }]
+
+nested-include-unchanged-array:
+  runs-on:
+    labels: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target: [{ runner: [self-hosted, linux], mode: "${{ inputs.mode }}" }]
+      include: [{ target: { runner: [self-hosted, windows], mode: stable } }]
+
+nested-include-changed-label:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target: [{ runner: fleet-large, mode: "${{ inputs.mode }}" }]
+      include: [{ target: { runner: fleet-small, mode: stable } }]
+
+fully-excluded:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [[self-hosted, linux]]
+      exclude: [{ runner: [self-hosted, linux] }]
+
+fully-excluded-restored:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-large]
+      exclude: [{ runner: fleet-large }]
+      include: [{ runner: fleet-small }]
+
+possible-original-final-include:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ target: { runner: fleet-large } }]
+
+possible-original-earlier-include:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ runner: fleet-large }, { runner: fleet-final }]
+
+possible-original-final-array:
+  runs-on:
+    labels: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ runner: [self-hosted, linux] }]
+
+possible-original-incomplete-projection:
+  runs-on: ${{ matrix.target.runner }}-${{ matrix.size }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ target: { runner: fleet-large } }]
+
+fully-excluded-label-mapping:
+  runs-on:
+    labels: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [[self-hosted, linux]]
+      exclude: [{ runner: [self-hosted, linux] }]
+
+nested-include-equivalent-scalars:
+  runs-on: fleet-${{ matrix.target.runner }}${{ matrix.target.suffix }}
+  strategy:
+    matrix:
+      target: [{ runner: 7, mode: "${{ inputs.mode }}" }]
+      include: [{ target: { runner: "7", suffix: null, mode: stable } }]
+
+comparison-budget-fallback:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [[self-hosted, linux]]
+      shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+      version: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+      gate: [placeholder]
+      include: [{gate: placeholder}]

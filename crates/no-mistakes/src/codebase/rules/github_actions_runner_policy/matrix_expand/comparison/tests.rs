@@ -9,7 +9,7 @@ fn comparison_work_accounts_for_repeated_data_without_reclassifying_it() {
     let mut budget = ComparisonBudget { remaining: 32, ..ComparisonBudget::default() };
     assert!(matches!(budget.entry(&row, &pairs, false), Ok(Match::Yes)));
     assert_eq!(budget.visited.len(), 1);
-    assert_eq!(budget.remaining, 12);
+    assert_eq!(budget.remaining, 11);
     assert!(budget.entry(&row, &pairs, false).is_err());
 
     let payload = Value::String("x".repeat(128));
@@ -42,4 +42,37 @@ fn comparison_classification_keeps_definite_mismatches_and_checks_overlays() {
     let overlay = [(Arc::from("metadata"), &large)];
     assert!(matches!(budget.entry(&row, &overlay, true), Ok(Match::Yes)));
     assert!(matches!(budget.entry(&row, &overlay, false), Ok(Match::No)));
+}
+
+
+#[test]
+fn empty_include_entries_still_consume_comparison_work() {
+    let row = Row::new();
+    let mut budget = ComparisonBudget { remaining: 1, ..ComparisonBudget::default() };
+    assert!(matches!(budget.entry(&row, &[], true), Ok(Match::Yes)));
+    assert!(budget.entry(&row, &[], true).is_err());
+}
+
+#[test]
+fn nested_comparison_metadata_charges_each_child_before_inspection() {
+    for (source, limit) in [("[value]", 1), ("{key: value}", 1), ("{key: value}", 5), ("!tag value", 1)] {
+        let value: Value = serde_yaml::from_str(source).unwrap();
+        let mut budget = ComparisonBudget { remaining: limit, ..ComparisonBudget::default() };
+        assert!(budget.metadata(&value).is_err(), "{source} with limit {limit}");
+        assert!(!budget.visited.contains_key(&std::ptr::from_ref(&value).addr()));
+    }
+
+    let left = Value::Bool(true);
+    let right = Value::Bool(false);
+    for limit in [0, 1, 2] {
+        let mut budget = ComparisonBudget { remaining: limit, ..ComparisonBudget::default() };
+        assert!(budget.same_value(Some(&&left), &right).is_err(), "{limit}");
+    }
+    let key: Arc<str> = Arc::from("g");
+    let row = Row::from([(Arc::clone(&key), &left)]);
+    let pairs = [(key, &right)];
+    for limit in [1, 4] {
+        let mut budget = ComparisonBudget { remaining: limit, ..ComparisonBudget::default() };
+        assert!(budget.entry(&row, &pairs, true).is_err(), "{limit}");
+    }
 }

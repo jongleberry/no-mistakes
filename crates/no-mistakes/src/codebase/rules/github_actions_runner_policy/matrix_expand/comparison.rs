@@ -36,6 +36,7 @@ impl ComparisonBudget {
         pairs: &[(Arc<str>, &Value)],
         allow_missing: bool,
     ) -> Result<Match, String> {
+        self.charge(1)?;
         let mut uncertain = None;
         for (key, candidate) in pairs {
             self.charge(1 + key.len())?;

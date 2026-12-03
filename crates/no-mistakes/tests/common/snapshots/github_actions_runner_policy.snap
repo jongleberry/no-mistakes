@@ -427,6 +427,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 35,
+          "message": ".github/workflows/malformed-job-keys.yml:35: job `repeated-runner` repeats the `runs-on` key.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "repeated-runner"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
+          "line": 39,
+          "message": ".github/workflows/malformed-job-keys.yml:39: job `repeated-services` repeats the `services` key.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "services: {database: {image: registry.invalid/demo}}",
+          "target": "repeated-services"
+        },
+        {
+          "file": ".github/workflows/malformed-job-keys.yml",
           "line": 5,
           "message": ".github/workflows/malformed-job-keys.yml:5: job `null-call` has no `runs-on` and its `uses` is not a static workflow reference.",
           "rule": "github-actions-runner-policy",

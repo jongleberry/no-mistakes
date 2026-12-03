@@ -1,14 +1,26 @@
 use crate::check_runner::{self, CheckResults};
 use no_mistakes::cli::{print_json, Format};
-use no_mistakes::codebase::rules::RuleFinding;
-use no_mistakes::codebase::unique_exports::UniqueExportFinding;
-use no_mistakes::integration_tests::IntegrationFinding;
-use no_mistakes::queue::CheckFinding;
-use no_mistakes::react_traits;
+
+mod human;
+
+struct SafeText<'a>(&'a str);
+
+impl std::fmt::Display for SafeText<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for character in self.0.chars() {
+            if character.is_control() || matches!(character, '\u{2028}' | '\u{2029}') {
+                write!(formatter, "{}", character.escape_default())?;
+            } else {
+                write!(formatter, "{character}")?;
+            }
+        }
+        Ok(())
+    }
+}
 
 mod text;
 use text::{
-    diagnostic_line, print_baseline, print_skipped_rules_human, site_location, skipped_rule_label,
+    diagnostic_line, print_baseline, site_location, skipped_rule_label,
 };
 
 pub(super) fn print(results: &CheckResults, format: Format) {
@@ -17,7 +29,7 @@ pub(super) fn print(results: &CheckResults, format: Format) {
         Format::Yml => print_check_yml(results),
         Format::Md => print_check_md(results),
         Format::Paths => print_check_paths(results),
-        Format::Human => print_check_human(results),
+        Format::Human => human::print_check_human(results),
     }
 }
 
@@ -105,72 +117,6 @@ fn print_check_paths(results: &CheckResults) {
         for entry in &report.stale {
             path_line!("{}", entry.file);
         }
-    }
-}
-
-fn print_check_human(results: &CheckResults) {
-    if !results.react.is_empty() {
-        react_traits::print_violations(&results.react);
-    }
-    print_queue_human(&results.queues);
-    print_rules_human(&results.rules);
-    print_integration_human(&results.integration);
-    print_codebase_human(&results.codebase);
-    print_advisories_human(&results.advisories);
-    print_skipped_rules_human(&results.skipped_rules);
-    if let Some(report) = &results.baseline_ratchet {
-        print_baseline(report);
-    }
-}
-
-fn print_queue_human(findings: &[CheckFinding]) {
-    for f in findings {
-        path_line!(
-            "{}[{}] {}:{} {}",
-            f.kind,
-            f.job.as_deref().unwrap_or("*"),
-            f.file,
-            f.line,
-            f.message
-        );
-    }
-}
-
-fn print_rules_human(findings: &[RuleFinding]) {
-    for f in findings {
-        path_line!("{} {}:{} {}", f.rule, f.file, f.line, f.message);
-    }
-}
-
-fn print_integration_human(findings: &[IntegrationFinding]) {
-    for f in findings {
-        path_line!(
-            "integration[{}:{}] {}:{} {}",
-            f.framework,
-            f.suite,
-            f.file,
-            f.line,
-            f.message
-        );
-    }
-}
-
-fn print_codebase_human(findings: &[UniqueExportFinding]) {
-    for f in findings {
-        path_line!(
-            "{}[{}] {}:{} {}",
-            f.rule,
-            f.export_name,
-            f.file,
-            f.line,
-            f.message
-        );
-    }
-}
-
-fn print_advisories_human(findings: &[RuleFinding]) {
-    for f in findings {
-        path_line!("advisory {} {}:{} {}", f.rule, f.file, f.line, f.message);
     }
 }
 

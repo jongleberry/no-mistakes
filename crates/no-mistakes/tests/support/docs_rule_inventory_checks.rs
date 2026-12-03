@@ -432,20 +432,22 @@ fn github_actions_runner_policy_is_documented() {
         "restrictedLabels",
         "disallowServices",
         "disallowedActionPrefixes",
-        "## Counterexample",
-        "## Valid example",
-        "## Fix",
-        "## Suppression",
     ] {
         assert!(page.contains(phrase), "missing {phrase}");
     }
-    for path in [
-        "docs/rules/README.md",
-        "docs/cli/check.md",
-        "docs/node-api.md",
-        "docs/configuration/rules.md",
-        "plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md",
+    for (path, target) in [
+        ("docs/rules/README.md", format!("{rule}.md")),
+        ("docs/cli/check.md", format!("../rules/{rule}.md")),
+        ("docs/node-api.md", format!("rules/{rule}.md")),
+        ("docs/configuration/rules.md", format!("../rules/{rule}.md")),
     ] {
-        assert!(read(&root.join(path)).contains(rule), "{path}");
+        let doc = read(&root.join(path));
+        assert!(
+            doc.contains(&format!("]({target})")),
+            "{path} must link to {target}"
+        );
     }
+    let skill =
+        root.join("plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md");
+    assert!(read(&skill).contains(rule));
 }

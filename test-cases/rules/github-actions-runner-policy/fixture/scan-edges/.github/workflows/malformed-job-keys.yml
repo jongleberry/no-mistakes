@@ -30,3 +30,10 @@ jobs:
     uses: ./.github/workflows/nested/child.yml
   whitespace-call:
     uses: "./.github/workflows/child workflow.yml"
+  repeated-runner:
+    runs-on: fleet-allowed
+    runs-on: fleet-denied
+  repeated-services:
+    runs-on: fleet-allowed
+    services: {}
+    services: {database: {image: registry.invalid/demo}}

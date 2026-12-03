@@ -112,3 +112,16 @@ const requireLastForward2 = () => requireLastForward1();
 const requireLastForward3 = () => requireLastForward2();
 requireLastForward3().chat.completions.create();
 requireLeafLast().chat.completions.create();
+
+function makeClient() {
+  return new OpenAI();
+}
+const make1 = makeClient;
+const make2 = make1;
+const make3 = make2;
+const make4 = make3;
+const make5 = make4;
+const make6 = make5;
+const make7 = make6;
+make1().chat.completions.create({});
+make7().chat.completions.create({});

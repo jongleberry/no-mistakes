@@ -104,8 +104,10 @@ client.chat.completions.create();
   the path. A call in the middle (`client.chat().completions`) is that call's
   return value, not another member. `const chat = client.chat;
   chat.completions.create()` is the same path.
-- `message` replaces the diagnostic. The default tells the reader to use the
-  Responses API (`responses.create`) instead of the configured chain.
+- `message` replaces the diagnostic. For the default `chat.completions` chain,
+  the diagnostic recommends the Responses API (`responses.create`). For a custom
+  chain, it asks the reader to remove the access or use the project's approved
+  alternative.
 
 A static string key, a one-level `const` string key, optional chaining, and
 `new SDK()` through a `const` alias are the same access. Object destructuring

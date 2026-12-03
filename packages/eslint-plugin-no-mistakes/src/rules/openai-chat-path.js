@@ -132,8 +132,8 @@ function leaf(origin, cyclic = false, hitDepth = false) {
   return { origin, hops: 0, cyclic, hitDepth };
 }
 
-function step(res) {
-  return { origin: res.origin, hops: res.hops + 1, cyclic: res.cyclic, hitDepth: res.hitDepth };
+function step(res, count = 1) {
+  return { origin: res.origin, hops: res.hops + count, cyclic: res.cyclic, hitDepth: res.hitDepth };
 }
 
 function combineTraces(left, right) {

@@ -113,11 +113,14 @@ module.exports = {
     );
     if (modules.size === 0) return {};
     const chain = options.chain || DEFAULT_CHAIN;
+    const chainText = chain.join(".");
     const message =
-      options.message || `Use the Responses API (responses.create) instead of ${chain.join(".")}.`;
+      options.message ||
+      (chain.length === 2 && chainText === "chat.completions"
+        ? "Use the Responses API (responses.create) instead of chat.completions."
+        : `Remove the prohibited ${chainText} access or use the project's approved alternative.`);
     const suppressed = ruleSuppression(context, "openai-no-chat-completions");
     const reported = new WeakSet();
-    const chainText = chain.join(".");
 
     function emit(node, kind, status) {
       if (suppressed(node) || reported.has(node) || status === OTHER || kind === "none") return;
@@ -192,8 +195,7 @@ module.exports = {
         walk(binding.pattern, binding.segments, binding.status);
       },
       AssignmentExpression(node) {
-        if (node.operator !== "=") return;
-        checkBinding(node.left, node.right);
+        if (node.operator === "=") checkBinding(node.left, node.right);
       },
       AssignmentPattern(node) {
         const state = defaultStates.get(node);

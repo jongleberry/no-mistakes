@@ -177,6 +177,8 @@ const cases = [
       `107:${unknown}`,
       `113:${unknown}`,
       `114:${violation}`,
+      `126:${violation}`,
+      `127:${unknown}`,
     ],
   ],
   [
@@ -298,6 +300,8 @@ const cases = [
       `171:${unknown}`,
       `177:${violation}`,
       `183:${unknown}`,
+      `190:${unknown}`,
+      `198:${unknown}`,
     ],
   ],
   ["import-equals.ts", [`4:${violation}`, `5:${violation}`, `6:${violation}`]],
@@ -498,7 +502,7 @@ describe(id, () => {
     );
     assert.equal(
       check("responses.mjs", { modules: ["openai"], chain: ["responses", "create"] })[0].message,
-      "Use the Responses API (responses.create) instead of responses.create.",
+      "Remove the prohibited responses.create access or use the project's approved alternative.",
     );
     assert.equal(
       check("client.mjs", { modules: ["openai"], message: "Use client.responses.create." })[0]

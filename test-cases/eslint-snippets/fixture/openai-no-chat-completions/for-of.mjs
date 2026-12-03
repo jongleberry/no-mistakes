@@ -184,3 +184,16 @@ export function readLocalConstructor(LocalList) {
     completions.create();
   }
 }
+
+export function readOpaque(iterable) {
+  for (const yielded of iterable) {
+    yielded.chat.completions.create({});
+  }
+}
+
+import mutableRows from "./clients.mjs";
+
+mutableRows[0] = new OpenAI();
+for (const yielded of mutableRows) {
+  yielded.chat.completions.create({});
+}

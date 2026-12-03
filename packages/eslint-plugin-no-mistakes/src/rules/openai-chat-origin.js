@@ -3,6 +3,7 @@
 const { isFunction, traverse, unwrapExpression, unwrapSequence } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 const { resolveModuleBinding } = require("./module-binding");
+const { externalLoopBinding, isExternalBinding } = require("./openai-chat-external-binding");
 const { memberOrigin, readsExternalDefault } = require("./openai-chat-object");
 const { hasLaterWrite, localCallable, singleInit } = require("./openai-chat-writes");
 const path = require("./openai-chat-path");
@@ -47,7 +48,9 @@ function classifyClass(classNode, context, modules, seen, depth) {
     const next = new Set(seen).add(classNode);
     const superLocal = localCallable(classNode.superClass, context);
     if (superLocal?.kind === "class") {
-      return step(classifyClass(superLocal.node, context, modules, next, depth + 1));
+      return callableTrace(superLocal, depth, (node, nextDepth) =>
+        classifyClass(node, context, modules, next, nextDepth),
+      );
     }
     const superRes = step(trace(classNode.superClass, context, modules, next, depth + 1));
     const status = superRes.origin.status;
@@ -78,17 +81,9 @@ function functionResult(fn, context, modules, seen, depth) {
   });
 }
 
-function isExternalBinding(node, context, depth = 0) {
-  node = unwrapSequence(unwrapExpression(node));
-  if (!node || depth > MAX_DEPTH) return false;
-  if (node.type === "AwaitExpression") return isExternalBinding(node.argument, context, depth + 1);
-  const budget = { remaining: MAX_DEPTH - depth };
-  if (node.type === "ImportExpression" || resolveModuleBinding(node, context, new Set(), budget))
-    return true;
-  if (node.type === "MemberExpression") return isExternalBinding(node.object, context, depth + 1);
-  if (node.type === "CallExpression") return isExternalBinding(node.callee, context, depth + 1);
-  if (node.type !== "Identifier") return false;
-  return isExternalBinding(singleInit(node, context), context, depth + 1);
+function callableTrace(callable, depth, analyze) {
+  const hops = callable.hops + 1;
+  return step(analyze(callable.node, depth + hops), hops);
 }
 
 function classifyNew(callee, context, modules, seen, depth) {
@@ -96,7 +91,9 @@ function classifyNew(callee, context, modules, seen, depth) {
   if (!callee || depth > MAX_DEPTH) return leaf(unknown(), false, Boolean(callee));
   const local = localCallable(callee, context);
   if (local?.kind === "class")
-    return step(classifyClass(local.node, context, modules, seen, depth + 1));
+    return callableTrace(local, depth, (node, nextDepth) =>
+      classifyClass(node, context, modules, seen, nextDepth),
+    );
   if (local?.kind === "function") return leaf(unknown());
   const res = step(trace(callee, context, modules, seen, depth + 1));
   if (res.origin.status === SDK) return { ...res, origin: sdk() };
@@ -112,7 +109,9 @@ function classifyCall(node, context, modules, seen, depth) {
   if (node.type === "NewExpression") return classifyNew(callee, context, modules, seen, depth);
   const local = localCallable(callee, context);
   if (local?.kind === "function")
-    return step(functionResult(local.node, context, modules, seen, depth + 1));
+    return callableTrace(local, depth, (fn, nextDepth) =>
+      functionResult(fn, context, modules, seen, nextDepth),
+    );
   if (local?.kind === "class") return leaf(unknown());
   const res = step(trace(callee, context, modules, seen, depth + 1));
   if (res.origin.status === OTHER && isExternalBinding(callee, context, depth + 1)) return res;
@@ -147,6 +146,8 @@ function classifyIdentifier(node, context, modules, seen, depth) {
     return { ...leaf(origin), hops: MAX_DEPTH - depth - budget.remaining - 1 };
   }
   if (!budget.hitDepth && readsExternalDefault(node, def, context, modules)) return leaf(other());
+  const loopHops = externalLoopBinding(variable, def, context, modules, MAX_DEPTH - depth);
+  if (loopHops != null) return step(leaf(other()), loopHops);
   const init = singleInit(node, context, variable);
   if (!init) return leaf(unknown(), false, budget.hitDepth);
   return memoized(modules, variable, depth, MAX_DEPTH, () =>

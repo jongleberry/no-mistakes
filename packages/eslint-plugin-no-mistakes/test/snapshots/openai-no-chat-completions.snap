@@ -1629,6 +1629,28 @@
         "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 36,
+        "endLine": 126,
+        "file": "depth-cap.mjs",
+        "line": 126,
+        "message": "Use the Responses API (responses.create) instead of chat.completions.",
+        "messageId": "chatCompletions",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 36,
+        "endLine": 127,
+        "file": "depth-cap.mjs",
+        "line": 127,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
       }
     ],
     "name": "depth-cap.mjs",
@@ -2877,6 +2899,28 @@
         "endLine": 183,
         "file": "for-of.mjs",
         "line": 183,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 40,
+        "endLine": 190,
+        "file": "for-of.mjs",
+        "line": 190,
+        "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/openai-no-chat-completions",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 38,
+        "endLine": 198,
+        "file": "for-of.mjs",
+        "line": 198,
         "message": "Could not tell whether this value comes from the configured SDK, so `chat.completions` was not checked.",
         "messageId": "unanalyzable",
         "ruleId": "no-mistakes/openai-no-chat-completions",
@@ -4612,7 +4656,7 @@
         "endLine": 4,
         "file": "responses.mjs",
         "line": 4,
-        "message": "Use the Responses API (responses.create) instead of responses.create.",
+        "message": "Remove the prohibited responses.create access or use the project's approved alternative.",
         "messageId": "chatCompletions",
         "ruleId": "no-mistakes/openai-no-chat-completions",
         "severity": 2

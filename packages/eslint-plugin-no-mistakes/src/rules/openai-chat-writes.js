@@ -181,8 +181,8 @@ function singleInit(node, context, variable = resolveVariable(node, context)) {
 
 function localCallable(node, context, seen = new Set(), depth = 0) {
   node = unwrap(node);
-  if (isFunction(node)) return { kind: "function", node };
-  if (node.type === "ClassExpression") return { kind: "class", node };
+  if (isFunction(node)) return { kind: "function", node, hops: depth };
+  if (node.type === "ClassExpression") return { kind: "class", node, hops: depth };
   if (node.type !== "Identifier" || seen.has(node) || depth >= MAX_DEPTH) return null;
   const variable = resolveVariable(node, context);
   if (!variable || variable.defs.length !== 1) return null;
@@ -193,13 +193,13 @@ function localCallable(node, context, seen = new Set(), depth = 0) {
   ) {
     return null;
   }
-  if (def.type === "FunctionName") return { kind: "function", node: def.node };
-  if (def.type === "ClassName") return { kind: "class", node: def.node };
+  if (def.type === "FunctionName") return { kind: "function", node: def.node, hops: depth };
+  if (def.type === "ClassName") return { kind: "class", node: def.node, hops: depth };
   const initNode = singleInit(node, context, variable);
   if (!initNode) return null;
   const init = unwrap(initNode);
-  if (isFunction(init)) return { kind: "function", node: init };
-  if (init?.type === "ClassExpression") return { kind: "class", node: init };
+  if (isFunction(init)) return { kind: "function", node: init, hops: depth };
+  if (init?.type === "ClassExpression") return { kind: "class", node: init, hops: depth };
   return init?.type === "Identifier"
     ? localCallable(init, context, new Set(seen).add(node), depth + 1)
     : null;

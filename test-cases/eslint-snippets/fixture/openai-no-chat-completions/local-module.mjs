@@ -29,3 +29,7 @@ for (const { chat: { completions } } of new ClientList()) {
 
 const { client: fromDefault } = clients;
 fromDefault.chat.completions.create({});
+
+for (const yielded of clients) {
+  yielded.chat.completions.create({});
+}

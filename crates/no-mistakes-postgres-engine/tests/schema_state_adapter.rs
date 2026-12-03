@@ -1,5 +1,5 @@
 use no_mistakes_postgres_engine::{
-    CatalogCoverage, GeneratedKind, RelationKind, SchemaCatalog, SchemaState,
+    CatalogCoverage, GeneratedKind, RelationKind, ResolvedArbiter, SchemaCatalog, SchemaState,
 };
 use no_mistakes_postgres_sql::extract_migration_facts;
 use std::path::{Path, PathBuf};
@@ -115,6 +115,35 @@ fn schema_state_adapts_into_schema_catalog() {
         assert_eq!(resolved.keys[0].expression, key);
     }
     assert_eq!(edge_catalog.coverage(), CatalogCoverage::Partial);
+}
+
+#[test]
+fn adapter_resolves_partial_index_with_equivalent_predicate() {
+    let state = load_state("adapter-coverage", &["partial_index_predicate.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let target = ["email".to_string()];
+    let equivalent =
+        "(amount + 1)::bigint > (quota + 2) AND tenant_id = 7 AND (enabled OR visible)";
+    let ResolvedArbiter::Exact(index) =
+        catalog.resolve_columns("accounts", &target, Some(equivalent))
+    else {
+        panic!(
+            "expected partial index to resolve for the equivalent predicate: {:?}",
+            catalog.table("accounts").unwrap().indexes
+        );
+    };
+    assert_eq!(index.name, "accounts_active_email_key");
+
+    for different in [
+        "amount + 1::bigint > (quota + 2) AND tenant_id = 7 AND (enabled OR visible)",
+        "(amount + 1)::bigint > (quota + 2) AND tenant_id = 7 AND enabled OR visible",
+    ] {
+        assert_eq!(
+            catalog.resolve_columns("accounts", &target, Some(different)),
+            ResolvedArbiter::Unresolved,
+            "unexpected match for {different}"
+        );
+    }
 }
 
 #[test]

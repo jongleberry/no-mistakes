@@ -147,7 +147,7 @@ module.exports = {
       const origin = elementOrigin(receiver, context, modules, new Set(), classify);
       markDefinedDefaults(pattern, receiver, context, skippedDefaults);
       if (origin.status === OTHER) return;
-      walk(pattern, origin.segments, origin.status);
+      walk(pattern, origin.segments, origin.status, receiver);
     }
 
     function isParameter(node) {

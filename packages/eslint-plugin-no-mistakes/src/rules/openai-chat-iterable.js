@@ -5,6 +5,7 @@ const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { literalString } = require("./ast-property-name");
 const { resolveModuleBinding } = require("./module-binding");
 const { constString } = require("./openai-chat-origin");
+const { propertyBlocked } = require("./openai-chat-writes");
 const { OTHER, SDK, UNKNOWN, merge, other, pathOf, unknown } = require("./openai-chat-path");
 
 function unwrap(node) {
@@ -16,6 +17,7 @@ function stableInit(node, context) {
   if (!variable || variable.defs.length !== 1 || isReassigned(node, context)) return null;
   const def = variable.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
+  if (propertyBlocked(variable, [], context)) return null;
   return def.node.init ?? null;
 }
 

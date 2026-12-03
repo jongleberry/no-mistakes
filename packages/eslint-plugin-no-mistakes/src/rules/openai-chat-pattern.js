@@ -40,11 +40,11 @@ function isDefinedValue(node, context, seen = new Set()) {
 
 function arrayElementNode(source, index, context) {
   const array = arrayExpression(source, context, new Set());
-  if (!array || index >= array.elements.length) return null;
-  for (let i = 0; i <= index; i += 1) {
-    if (array.elements[i]?.type === "SpreadElement") return null;
+  if (!array) return undefined;
+  for (let i = 0; i <= index && i < array.elements.length; i += 1) {
+    if (array.elements[i]?.type === "SpreadElement") return undefined;
   }
-  return array.elements[index] || null;
+  return array.elements[index] ?? null;
 }
 
 function propertyValue(root, name, context) {
@@ -109,13 +109,17 @@ function tracedProperty(source, name, segments, status, tools) {
 function walkPattern(pattern, segments, status, source, tools) {
   if (pattern.type === "ArrayPattern") {
     markDefinedDefaults(pattern, source, tools.context, tools.skippedDefaults);
-    const elements = source
-      ? arrayElementOrigin(source, tools.context, tools.modules, tools.classify)
+    const array = source ? arrayExpression(source, tools.context, new Set()) : null;
+    if (source && !array && tools.combine(source, tools.context, tools.modules).status === SDK) {
+      return;
+    }
+    const elements = array
+      ? arrayElementOrigin(array, tools.context, tools.modules, tools.classify)
       : null;
-    if (source && !elements && status === SDK) return;
     const elementStatus = elements ? elements.status : status;
     const elementSegments = elements ? elements.segments : segments;
-    for (const element of pattern.elements) {
+    for (let index = 0; index < pattern.elements.length; index += 1) {
+      const element = pattern.elements[index];
       if (!element) continue;
       if (element.type === "RestElement") {
         if (element.argument.type === "ArrayPattern") {
@@ -124,7 +128,17 @@ function walkPattern(pattern, segments, status, source, tools) {
         continue;
       }
       const nested = bindingPattern(element);
-      if (!nested || (nested.type === "ArrayPattern" && elementStatus === SDK)) continue;
+      if (!nested) continue;
+      const slot = source ? arrayElementNode(source, index, tools.context) : undefined;
+      if (slot === null) continue;
+      if (slot) {
+        const combined = tools.combine(slot, tools.context, tools.modules);
+        if (nested.type === "ArrayPattern" && combined.status === SDK) continue;
+        if (nested.type === "ObjectPattern" && combined.status === OTHER) continue;
+        walkPattern(nested, combined.segments, combined.status, slot, tools);
+        continue;
+      }
+      if (nested.type === "ArrayPattern" && elementStatus === SDK) continue;
       walkPattern(nested, elementSegments, elementStatus, null, tools);
     }
     return;

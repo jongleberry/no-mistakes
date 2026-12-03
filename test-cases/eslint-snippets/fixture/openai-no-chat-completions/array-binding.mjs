@@ -97,3 +97,20 @@ unknownBoxEl.create({});
 const numBox = { missing: 1 };
 const [{ chat: { completions: numBoxEl } }] = numBox.missing.x;
 numBoxEl.create({});
+
+const localElement = { chat: { completions: { create() {} } } };
+const [
+  {
+    chat: { completions: fromFirstLocal },
+  },
+] = [localElement, new OpenAI()];
+fromFirstLocal.create({});
+
+const cleared = [localElement];
+cleared[0] = undefined;
+const [
+  {
+    chat: { completions: clearedDefault },
+  } = new OpenAI(),
+] = cleared;
+clearedDefault.create({});

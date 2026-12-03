@@ -1,4 +1,5 @@
 use super::Row;
+use crate::codebase::rules::github_actions_runner_policy::matrix::{LookupBudget, LookupError};
 use serde_yaml::Value;
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -120,6 +121,26 @@ impl ValueWork {
         self.size = self.size.saturating_add(child.size);
         self.uncertain = self.uncertain.or(child.uncertain);
     }
+}
+
+pub(super) fn static_scalar_conflict(
+    left: &Value,
+    right: &Value,
+    lookups: &mut LookupBudget,
+) -> Result<bool, LookupError> {
+    for value in [left, right] {
+        match value {
+            Value::String(text) => {
+                lookups.examine(text.len().saturating_add(1))?;
+                if text.contains("${{") {
+                    return Ok(false);
+                }
+            }
+            Value::Null | Value::Bool(_) | Value::Number(_) => lookups.examine(1)?,
+            _ => return Ok(false),
+        }
+    }
+    Ok(!values_equal(left, right))
 }
 
 fn values_equal(a: &Value, b: &Value) -> bool {

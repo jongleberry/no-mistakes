@@ -6,7 +6,9 @@ use std::{collections::BTreeSet, sync::Arc};
 
 mod projection;
 
-use self::projection::{changes_referenced_path, complete_projection, last_referenced_overlay};
+use self::projection::{
+    changes_referenced_path, complete_projection, conflicts_with_original_axis, last_referenced_overlay,
+};
 
 fn retain_original_runners(
     expanded: &mut Expansion<'_>,
@@ -76,7 +78,7 @@ pub(super) fn retain_after_comparison_limit(
                     ),
                     Ok(false)
                 )
-            })
+            }) || matches!(conflicts_with_original_axis(row, &pairs, &mut lookups), Ok(true))
         });
         if expanded.rows.is_empty() {
             return;

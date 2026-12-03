@@ -439,6 +439,7 @@ fn github_actions_runner_policy_is_documented() {
         ("docs/rules/README.md", format!("{rule}.md")),
         ("docs/cli/check.md", format!("../rules/{rule}.md")),
         ("docs/node-api.md", format!("rules/{rule}.md")),
+        ("docs/feature-parity.md", format!("rules/{rule}.md")),
         ("docs/configuration/rules.md", format!("../rules/{rule}.md")),
     ] {
         let doc = read(&root.join(path));

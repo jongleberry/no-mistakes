@@ -3,6 +3,7 @@ rules:
     scope: repository
     options:
       unanalyzable: ignore
+      allowedLabels: [fleet-allowed]
       restrictedLabels:
         fleet-small:
           disallowServices: true

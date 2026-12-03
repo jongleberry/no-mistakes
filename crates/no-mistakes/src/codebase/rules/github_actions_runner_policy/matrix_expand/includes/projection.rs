@@ -1,4 +1,5 @@
 use super::super::{Pairs, Row, RowBudget};
+use super::super::comparison::static_scalar_conflict;
 use super::ComparisonBudget;
 use crate::codebase::rules::github_actions_runner_policy::matrix::{
     lookup_value_path, scalar_string, LookupBudget, LookupError,
@@ -32,6 +33,22 @@ pub(in crate::codebase::rules::github_actions_runner_policy::matrix_expand) fn l
         }
     }
     Ok(None)
+}
+
+pub(super) fn conflicts_with_original_axis(
+    row: &Row<'_>,
+    pairs: &Pairs<'_>,
+    lookups: &mut LookupBudget,
+) -> Result<bool, LookupError> {
+    for (key, value) in pairs {
+        lookups.examine(key.len().saturating_add(1))?;
+        if let Some(original) = row.get(key) {
+            if static_scalar_conflict(original, value, lookups)? {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 pub(super) fn changes_referenced_path(

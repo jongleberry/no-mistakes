@@ -76,3 +76,21 @@ fn nested_comparison_metadata_charges_each_child_before_inspection() {
         assert!(budget.entry(&row, &pairs, true).is_err(), "{limit}");
     }
 }
+
+#[test]
+fn fallback_scalar_conflicts_use_static_equality_and_charge_lookup_work() {
+    let allowed = Value::String("fleet-allowed".into());
+    let denied = Value::String("fleet-denied".into());
+    let dynamic = Value::String("${{ inputs.runner }}".into());
+    let sequence = Value::Sequence(vec![allowed.clone()]);
+    let mut lookups = LookupBudget::with_limit(128);
+
+    assert!(static_scalar_conflict(&allowed, &denied, &mut lookups).unwrap());
+    assert!(!static_scalar_conflict(&allowed, &dynamic, &mut lookups).unwrap());
+    assert!(!static_scalar_conflict(&sequence, &denied, &mut lookups).unwrap());
+    assert!(!static_scalar_conflict(&Value::from(7), &Value::from(7.0), &mut lookups).unwrap());
+    assert!(matches!(
+        static_scalar_conflict(&allowed, &denied, &mut LookupBudget::with_limit(1)),
+        Err(LookupError::BudgetExceeded)
+    ));
+}

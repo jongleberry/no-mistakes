@@ -411,3 +411,12 @@ fn valid_headers_on_each_side_of_the_recovery_depth_limit() {
         );
     }
 }
+
+#[test]
+fn wrapper_retains_the_terminator_through_multiple_headers_then_advances() {
+    let body = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/shared-header-terminator.sql"));
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
+        .tokenize_with_location()
+        .unwrap();
+    assert!(complete_wrapper(&tokens));
+}

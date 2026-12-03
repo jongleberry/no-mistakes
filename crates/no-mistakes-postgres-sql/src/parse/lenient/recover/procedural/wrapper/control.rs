@@ -1,5 +1,5 @@
 use super::super::{assignment, boundary, word};
-use super::{next_semicolon, Block};
+use super::Block;
 use sqlparser::tokenizer::Token;
 
 pub(in super::super) fn case_header(code: &[&Token]) -> Option<(usize, bool)> {
@@ -56,6 +56,7 @@ pub(super) fn after_branch<'a>(
     first: &Token,
     rest: &'a [&'a Token],
     code: &'a [&'a Token],
+    end: usize,
     blocks: &mut [Block],
 ) -> Option<Option<&'a [&'a Token]>> {
     if word(first, "ELSE") {
@@ -79,7 +80,7 @@ pub(super) fn after_branch<'a>(
         return Some(Some(rest));
     }
     if word(first, "ELSIF") || word(first, "ELSEIF") || word(first, "WHEN") {
-        let header = &code[..next_semicolon(code)];
+        let header = &code[..end];
         let elsif = word(first, "ELSIF") || word(first, "ELSEIF");
         let next = boundary(header, "THEN")
             .filter(|&at| match (elsif, blocks.last()) {
@@ -101,17 +102,17 @@ pub(super) fn after_branch<'a>(
 }
 
 pub(super) fn after_control<'a>(
+    first: &Token,
+    rest: &'a [&'a Token],
     code: &'a [&'a Token],
+    end: usize,
     opening: Option<String>,
     blocks: &mut Vec<Block>,
 ) -> Option<Option<&'a [&'a Token]>> {
-    let [first, rest @ ..] = code else {
-        return None;
-    };
     let (marker, block) = if word(first, "IF") {
         ("THEN", Some(Block::If(false)))
     } else if word(first, "CASE") {
-        let header = &code[..next_semicolon(code)];
+        let header = &code[..end];
         let next = case_header(header).map(|(then, simple)| {
             blocks.push(Block::Case {
                 has_else: false,
@@ -131,7 +132,7 @@ pub(super) fn after_control<'a>(
     } else {
         return None;
     };
-    let next = boundary(&code[..next_semicolon(code)], marker)
+    let next = boundary(&code[..end], marker)
         .filter(|&at| !word(first, "IF") || assignment::expression(&code[1..at]))
         .map(|at| {
             blocks.extend(block);

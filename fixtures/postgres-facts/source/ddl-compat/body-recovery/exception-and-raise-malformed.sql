@@ -27,3 +27,4 @@ DO $$ BEGIN IF true THEN EXCEPTION WHEN others THEN NULL; END IF; END; $$;
 DO $$ BEGIN CASE WHEN true THEN NULL; ELSE WHEN false THEN NULL; END CASE; END; $$;
 DO $$ <<first_block>> DECLARE v integer; <<second_block>> BEGIN NULL; END second_block; $$;
 DO $$ BEGIN LOOP NULL; END LOOP label extra; END; $$;
+DO $$ BEGIN PERFORM 'unterminated; END; $$;

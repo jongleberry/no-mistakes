@@ -4,25 +4,21 @@ use std::collections::BTreeMap;
 const MAX_MATRIX_ROWS: usize = 512;
 
 pub(super) fn expand_matrix(job: &Mapping) -> Result<Vec<BTreeMap<String, Value>>, String> {
-    let Some(strategy) = job.get("strategy").and_then(Value::as_mapping) else {
-        return Err("`strategy.matrix` is missing or not a static mapping".into());
-    };
+    let missing = "`strategy.matrix` is missing or not a static mapping";
+    let strategy = job.get("strategy").and_then(Value::as_mapping).ok_or(missing)?;
     if strategy.contains_key("<<") {
         return Err("`strategy` uses a YAML merge key".into());
     }
-    let Some(matrix) = strategy.get("matrix").and_then(Value::as_mapping) else {
-        return Err("`strategy.matrix` is missing or not a static mapping".into());
-    };
+    let matrix = strategy.get("matrix").and_then(Value::as_mapping).ok_or(missing)?;
     if matrix.contains_key("<<") {
         return Err("`strategy.matrix` uses a YAML merge key".into());
     }
     let mut rows = base_matrix_rows(matrix)?;
     apply_excludes(&mut rows, matrix.get("exclude"))?;
     apply_includes(&mut rows, matrix.get("include"))?;
-    if rows.is_empty() {
-        return Err("`strategy.matrix` produces no combinations".into());
-    }
-    Ok(rows)
+    (!rows.is_empty())
+        .then_some(rows)
+        .ok_or_else(|| "`strategy.matrix` produces no combinations".into())
 }
 
 pub(super) fn unoverwritten_base_rows(
@@ -89,33 +85,26 @@ fn base_matrix_rows(matrix: &Mapping) -> Result<Vec<BTreeMap<String, Value>>, St
 }
 
 fn matrix_entry_pairs<'a>(item: &'a Value, kind: &str) -> Result<Vec<(String, &'a Value)>, String> {
-    let Some(entry) = item.as_mapping() else {
-        return Err(format!("`strategy.matrix.{kind}` contains a non-mapping entry"));
-    };
+    let entry = item
+        .as_mapping()
+        .ok_or_else(|| format!("`strategy.matrix.{kind}` contains a non-mapping entry"))?;
     if entry.contains_key("<<") {
         return Err(format!("`strategy.matrix.{kind}` uses a YAML merge key"));
     }
     entry
         .iter()
         .map(|(k, v)| {
-            let key = k
-                .as_str()
-                .ok_or_else(|| format!("`strategy.matrix.{kind}` has a non-string key"))?;
+            let key = k.as_str().ok_or_else(|| format!("`strategy.matrix.{kind}` has a non-string key"))?;
             Ok((key.to_ascii_lowercase(), v))
         })
         .collect()
 }
 
-fn apply_excludes(
-    rows: &mut Vec<BTreeMap<String, Value>>,
-    exclude: Option<&Value>,
-) -> Result<(), String> {
+fn apply_excludes(rows: &mut Vec<BTreeMap<String, Value>>, exclude: Option<&Value>) -> Result<(), String> {
     let Some(exclude) = exclude else {
         return Ok(());
     };
-    let Some(items) = exclude.as_sequence() else {
-        return Err("`strategy.matrix.exclude` is not a static sequence".into());
-    };
+    let items = exclude.as_sequence().ok_or("`strategy.matrix.exclude` is not a static sequence")?;
     for item in items {
         let pairs = matrix_entry_pairs(item, "exclude")?;
         let mut kept = Vec::with_capacity(rows.len());
@@ -139,10 +128,8 @@ fn entry_matches_row(
         match row.get(k.as_str()) {
             None if allow_missing => {}
             None => return Ok(false),
-            Some(existing) if value_has_expression(existing) || value_has_expression(v) => {
-                dynamic = true;
-            }
-            Some(existing) if existing != *v => return Ok(false),
+            Some(existing) if value_has_expression(existing) || value_has_expression(v) => dynamic = true,
+            Some(existing) if !values_equal(existing, v) => return Ok(false),
             Some(_) => {}
         }
     }
@@ -151,6 +138,17 @@ fn entry_matches_row(
         return Err(format!("`strategy.matrix.{kind}` compares a dynamic matrix value"));
     }
     Ok(true)
+}
+
+fn values_equal(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => x.as_f64().zip(y.as_f64()).is_some_and(|(fx, fy)| fx == fy),
+        (Value::Sequence(x), Value::Sequence(y)) => x.len() == y.len() && x.iter().zip(y).all(|(l, r)| values_equal(l, r)),
+        (Value::Mapping(x), Value::Mapping(y)) => {
+            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|yv| values_equal(v, yv)))
+        }
+        _ => a == b,
+    }
 }
 
 fn value_has_expression(value: &Value) -> bool {

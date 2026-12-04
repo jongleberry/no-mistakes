@@ -1,15 +1,14 @@
-use super::super::{BaselineCoverage, BaselineEntry};
+use super::super::{BaselineCoverage, BaselineEntry, BaselineRun};
 use crate::codebase::check_facts::CheckFactPlan;
+use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::config::v2::NoMistakesConfig;
 use std::collections::BTreeSet;
 use std::path::Path;
 
 #[test]
 fn loaded_baseline_marks_only_observed_advisories_stale() {
-    use super::super::BaselineRun;
     use crate::codebase::analysis_session::AnalysisSession;
     use crate::codebase::rules::disable_directive_audit::PreparedDisableDirectives;
-    use crate::codebase::ts_source::VisiblePathSnapshot;
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/check-baseline/current")
@@ -105,4 +104,27 @@ fn unplanned_catalogs_do_not_mark_baseline_entries_stale() {
         count: 1,
         analysis_profiles: BTreeSet::new(),
     }));
+}
+
+#[test]
+fn refuses_to_publish_a_baseline_from_incomplete_coverage() {
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline/current");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path();
+    let config = crate::config::v2::load_v2_config(root, None).unwrap();
+    let visible = VisiblePathSnapshot::new(root);
+    let run = BaselineRun::load(
+        root,
+        &visible.source_store_for(root),
+        &visible,
+        config.baseline_ratchet.as_deref(),
+        true,
+    )
+    .unwrap()
+    .unwrap();
+    let error = run
+        .finish(Vec::new(), BaselineCoverage::Incomplete)
+        .unwrap_err();
+    assert!(error.to_string().contains("and a complete report"));
 }

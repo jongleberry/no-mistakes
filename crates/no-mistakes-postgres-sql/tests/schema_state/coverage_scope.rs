@@ -170,6 +170,7 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
                     error_line: None,
                     column: 1,
                     head: sql.to_owned(),
+                    ratchet_text: sql.to_owned(),
                     valid_unsupported: true,
                     procedural_body: false,
                     source_order: vec![ordinal + 1],

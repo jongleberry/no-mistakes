@@ -95,6 +95,18 @@ fn known_source_outputs_resolve_bare_columns_before_outer_pins() {
 }
 
 #[test]
+fn table_column_aliases_distinguish_local_reads_from_outer_pins() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/correlated-table-column-aliases.sql"
+    ));
+    let shapes = shape(sql);
+    assert_eq!(shapes.len(), 2);
+    assert!(shapes[0].contains("[id="));
+    assert_eq!(shapes[1], "delete: accounts");
+}
+
+#[test]
 fn projected_source_aliases_set_arms_and_unknown_functions_preserve_ownership() {
     let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/projected-column-variants.sql"));

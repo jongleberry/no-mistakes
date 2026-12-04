@@ -62,6 +62,10 @@ Event bans cover scalar, sequence, and mapping `on` forms. The secrets ban
 matches the exact `inherit` string on local and remote reusable-workflow calls.
 Defaults stay off, and suppression stays on the reported key.
 
+[`github-actions-runner-policy`](rules/github-actions-runner-policy.md) checks
+runner labels, expected assignments, and service or action restrictions through
+the CLI `check` command and Node `check()` API.
+
 Native GitHub Actions checks include opt-in
 [`github-actions-job-permissions`](rules/github-actions-job-permissions.md).
 Rust, CLI `check`, async Node `check()` and `analyzeProject()` check reports use

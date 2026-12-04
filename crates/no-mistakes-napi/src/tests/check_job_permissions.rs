@@ -96,3 +96,38 @@ fn check_json_reusable_workflow_permissions_matches_cli_channels() {
         .iter()
         .any(|row| row["rule"] == rule && row["target"] == "suppressed"));
 }
+
+#[test]
+fn check_json_runner_policy_matches_cli_channels() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/github-actions-runner-policy");
+    let options = json!({
+        "root": base.join("fixture/main"),
+        "config": base.join("configs/advise.yml"),
+        "includeSuppressed": true,
+    });
+    let report: serde_json::Value = serde_json::from_str(
+        &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    )
+    .unwrap();
+    let rule = "github-actions-runner-policy";
+    for (channel, target) in [("rules", "hosted"), ("advisories", "dynamic-runner")] {
+        assert!(report[channel]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["rule"] == rule && row["target"] == target));
+    }
+    assert!(!report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["rule"] == rule && row["target"] == "suppressed-hosted"));
+    assert!(report["suppressed"].as_array().unwrap().iter().any(|row| {
+        row["rule"] == rule
+            && row["file"] == ".github/workflows/ci.yml"
+            && row["line"] == 84
+            && row["directive"]["kind"] == "nextLine"
+            && row["directive"]["line"] == 83
+    }));
+}

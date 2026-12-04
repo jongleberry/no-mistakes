@@ -29,3 +29,21 @@ pub(super) fn validated_regular_path(
     })
     .clone()
 }
+
+pub(super) type WorkflowPathCache =
+    DashMap<(PathBuf, PathBuf), Arc<OnceLock<Result<bool, Arc<std::io::Error>>>>>;
+
+pub(super) fn workflow_in_root(
+    cache: &WorkflowPathCache,
+    root: &Path,
+    path: &Path,
+) -> Result<bool, Arc<std::io::Error>> {
+    let key = (root.to_path_buf(), path.to_path_buf());
+    let cell = once_lock_slot(cache, key.clone());
+    cell.get_or_init(|| {
+        let root = std::fs::canonicalize(&key.0).map_err(Arc::new)?;
+        let path = std::fs::canonicalize(&key.1).map_err(Arc::new)?;
+        Ok(path.starts_with(root))
+    })
+    .clone()
+}

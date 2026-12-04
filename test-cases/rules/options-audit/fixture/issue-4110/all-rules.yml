@@ -45,6 +45,7 @@ rules:
   - {rule: github-actions-reusable-workflow-permissions, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-pr-diff-range, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-run-command-policy, scope: repository, options: {bogusOption: true}}
+  - {rule: github-actions-runner-policy, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-script-expressions, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-step-timeouts, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-test-timeout-literals, scope: repository, options: {bogusOption: true}}

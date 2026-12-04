@@ -1,0 +1,9 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      requiredJobs:
+        ci.yml:verify: fleet-small
+        ci.yml:verify-literal: fleet-small
+      exactLabelJobs:
+        fleet-small: [ci.yml:verify-literal]

@@ -1,0 +1,7 @@
+name: Excluded
+on: workflow_call
+jobs:
+  ignored:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo excluded

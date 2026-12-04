@@ -24,6 +24,11 @@ pub(in crate::codebase::rules) fn run(
                 root, config, files, sources, defer_suppression,
             ),
         ),
+        super::super::github_actions_runner_policy::RULE_ID => Some(
+            super::super::github_actions_runner_policy::check_with_files_sources_and_deferred_suppression(
+                root, config, files, sources, defer_suppression,
+            ),
+        ),
         github_actions_cache_setup_policy::RULE_ID => Some(
             github_actions_cache_setup_policy::check_with_files_sources_and_deferred_suppression(
                 root,

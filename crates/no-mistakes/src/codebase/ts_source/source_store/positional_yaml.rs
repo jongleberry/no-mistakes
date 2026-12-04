@@ -1,0 +1,34 @@
+use super::{once_lock_slot, SourceStore};
+use crate::codebase::ts_source::normalize_discovery_path;
+use crate::codebase::yaml_document::Document;
+use dashmap::DashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+type Outcome = Result<Arc<Document>, usize>;
+pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Outcome>>>;
+
+impl SourceStore {
+    pub(crate) fn parse_loaded_positional_yaml(&self, path: &Path, source: &str) -> Outcome {
+        let slots = self.positional_yaml.get_or_init(DashMap::new);
+        let slot = once_lock_slot(slots, normalize_discovery_path(path));
+        self.increment("yaml.requests", 1);
+        let initialized = std::cell::Cell::new(false);
+        let result = slot.get_or_init(|| {
+            initialized.set(true);
+            self.yaml_parse_count
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.increment("yaml.parses", 1);
+            self.increment("yaml.positional_parses", 1);
+            let result = Document::parse_single_with_scalars(source.trim_start_matches('\u{feff}'));
+            if result.is_err() {
+                self.increment("yaml.errors", 1);
+            }
+            result.map(Arc::new)
+        });
+        if !initialized.get() {
+            self.increment("yaml.cache_hits", 1);
+        }
+        result.clone()
+    }
+}

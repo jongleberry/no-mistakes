@@ -1,0 +1,101 @@
+runner-choices: &choices [fleet-small, fleet-large]
+repeated: &recursive {next: *recursive}
+direct-array:
+  runs-on: [fleet-small]
+labels-array:
+  runs-on: {group: default, labels: *choices}
+group-only:
+  runs-on: {group: default}
+labels-expression:
+  runs-on: {group: default, labels: '${{ matrix.runner }}'}
+  strategy:
+    matrix:
+      runner: [[fleet-small], [fleet-large]]
+missing-strategy:
+  runs-on: '${{ matrix.runner }}'
+missing-matrix:
+  runs-on: '${{ matrix.runner }}'
+  strategy: {}
+merged-strategy:
+  runs-on: '${{ matrix.runner }}'
+  strategy:
+    <<: {matrix: {runner: *choices}}
+matrix-with-scalar-values:
+  runs-on: 'fleet-${{ matrix.color }}${{ matrix.version }}${{ matrix.debug }}'
+  strategy:
+    matrix:
+      color: [null]
+      version: [1.5]
+      debug: [true, false]
+duplicate-axis:
+  runs-on: '${{ matrix.runner }}'
+  strategy:
+    matrix:
+      runner: [fleet-small]
+      runner: [fleet-large]
+linked-cycle:
+  runs-on: '${{ matrix.runner }}'
+  strategy:
+    matrix:
+      runner: [*recursive]
+repeated-matrix-field:
+  runs-on: '${{ matrix.runner }}'
+  strategy:
+    matrix: {runner: [fleet-allowed]}
+    matrix: {runner: [fleet-denied]}
+repeated-labels-field:
+  runs-on:
+    labels: fleet-allowed
+    labels: [fleet-denied]
+literal-matrix-excluded:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: [stable]
+      exclude: [{ gate: stable }]
+literal-matrix-uncertain:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: ["${{ inputs.gate }}"]
+      exclude: [{ gate: stable }]
+literal-matrix-uncertain-with-survivor:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: [other, "${{ inputs.gate }}"]
+      exclude: [{ gate: stable }]
+literal-matrix-uncertain-with-include:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: ["${{ inputs.gate }}"]
+      exclude: [{ gate: stable }]
+      include: [{ note: additional }]
+literal-strategy-without-matrix:
+  runs-on: fleet-small
+  strategy: { fail-fast: false }
+literal-strategy-merge:
+  runs-on: fleet-small
+  strategy:
+    <<: { matrix: { gate: [stable] } }
+literal-invalid-include:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: [stable]
+      include: [invalid]
+binary-looking-label:
+  runs-on: fleet-${{ matrix.flavor }}
+  strategy:
+    matrix: {flavor: [0b10, 0o10, 0x10, 010, +0x10, -0o10, 0xffffffff, 0o37777777777]}
+
+literal-unresolved-include:
+  runs-on: fleet-small
+  strategy:
+    matrix:
+      gate: [stable]
+      include: ${{ inputs.include }}
+literal-malformed-strategy:
+  runs-on: fleet-small
+  strategy: []

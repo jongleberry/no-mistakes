@@ -4,12 +4,12 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
-
 mod config_locations;
 mod disable_comments;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod optional;
+mod positional_yaml;
 mod read;
 mod regular_paths;
 mod roots;
@@ -43,17 +43,19 @@ pub struct SourceStore {
     json_parses: JsonParseSlots,
     yaml_documents: OnceLock<YamlDocumentSlots>,
     structured_yaml: OnceLock<structured_yaml::StructuredYamlSlots>,
+    positional_yaml: OnceLock<positional_yaml::Slots>,
     config_locations: config_locations::LocationCache,
     supplemental_reads: SupplementalReadSlots,
     source_projections: SupplementalReadSlots,
     disable_comments: OnceLock<disable_comments::DisableCommentSlots>,
     validated_regular_paths: ValidatedPathCache,
+    workflow_paths: validation::WorkflowPathCache,
+    guarded_workflows: DashSet<PathBuf>,
     trusted_regular_paths: DashSet<PathBuf>,
     physical_reads: AtomicUsize,
     json_parse_count: AtomicUsize,
     yaml_parse_count: AtomicUsize,
 }
-
 impl SourceStore {
     #[doc(hidden)]
     pub fn new(inventory: Arc<FileInventory>) -> Self {
@@ -76,11 +78,14 @@ impl SourceStore {
             json_parses: DashMap::new(),
             yaml_documents: OnceLock::new(),
             structured_yaml: OnceLock::new(),
+            positional_yaml: OnceLock::new(),
             config_locations: OnceLock::new(),
             supplemental_reads: DashMap::new(),
             source_projections: DashMap::new(),
             disable_comments: OnceLock::new(),
             validated_regular_paths: DashMap::new(),
+            workflow_paths: DashMap::new(),
+            guarded_workflows: DashSet::new(),
             trusted_regular_paths: DashSet::new(),
             physical_reads: AtomicUsize::new(0),
             json_parse_count: AtomicUsize::new(0),
@@ -191,6 +196,5 @@ impl SourceStore {
         }
     }
 }
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

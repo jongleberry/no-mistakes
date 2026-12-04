@@ -206,6 +206,8 @@ mod cli_gha_snapshot_pr_diff_range;
 mod cli_gha_snapshot_reusable_workflow_permissions;
 #[path = "cli_gha_snapshot_run_command_policy.rs"]
 mod cli_gha_snapshot_run_command_policy;
+#[path = "cli_gha_snapshot_runner_policy.rs"]
+mod cli_gha_snapshot_runner_policy;
 #[path = "cli_gha_snapshot_script_expressions.rs"]
 mod cli_gha_snapshot_script_expressions;
 #[path = "cli_gha_snapshot_step_timeouts.rs"]
@@ -459,3 +461,6 @@ mod cli_snapshot_cross_module;
 
 #[path = "cli_check_selectors.rs"]
 mod cli_check_selectors;
+
+#[path = "cli_runner_policy_control_text.rs"]
+mod cli_runner_policy_control_text;

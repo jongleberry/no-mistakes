@@ -1,0 +1,7 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      restrictedLabels:
+        fleet-small:
+          disallowServices: true

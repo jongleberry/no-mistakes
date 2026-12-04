@@ -153,6 +153,11 @@ entries, `applicationIndex` gives the one-based position among configured
 applications of that rule. Text formats identify the application as `rule#N`. Disable directives targeting
 selector-skipped rules stay silent during the partial run.
 
+For `github-actions-runner-policy`, human and Markdown findings and advisories,
+and paths findings, display control characters and GitHub Actions command markers
+as visible escapes. Markdown also renders diagnostic text literally. JSON and
+YAML preserve the original diagnostic values.
+
 Invocation effort overrides rule and repository defaults. A rule that requires
 a partner check warns and falls back to `max` when that partner is absent or
 outside its configured scope.
@@ -446,6 +451,8 @@ in rule YAML for literal default-branch names. Separate credential and ref risks
 can produce separate rows on one checkout.
 
 `github-actions-reusable-workflow-permissions` reports scopes requested by a local reusable workflow that its calling job does not grant. See [reusable workflow permissions](../rules/github-actions-reusable-workflow-permissions.md).
+
+`github-actions-runner-policy` enforces allowed runner labels, `requiredJobs`, per-workflow `exactLabelJobs`, and `restrictedLabels` across workflows, resolving static `strategy.matrix` `runs-on` candidates and rejecting `runs-on` arrays. See [runner policy](../rules/github-actions-runner-policy.md).
 
 `github-actions-job-permissions` reports jobs that inherit an explicit workflow
 write grant, including `id-token: write` and reusable-workflow callers. Explicit

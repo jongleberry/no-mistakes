@@ -1,0 +1,7 @@
+name: Duplicate jobs
+jobs:
+  allowed:
+    runs-on: fleet-allowed
+jobs:
+  denied:
+    runs-on: fleet-denied

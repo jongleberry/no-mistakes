@@ -462,3 +462,21 @@ fn unreadable_file_in_scope_emits_read_failure_without_skipping_readable_files()
     assert_eq!(ignored_sources.physical_read_count(), 2);
     assert!(ignored.findings(&[]).is_empty());
 }
+
+#[cfg(unix)]
+#[test]
+fn runner_scope_audit_skips_outside_workflow_without_reading() {
+    let root = crate::test_support::rule_fixture_root("github-actions-runner-policy")
+        .join("symlink-root")
+        .canonicalize()
+        .unwrap();
+    let path = root.join(".github/workflows/outside.yml");
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n",
+    )
+    .unwrap();
+    let sources = super::super::source_store_for_files(std::slice::from_ref(&path));
+    let prepared = PreparedDisableDirectives::prepare(&root, &config, &[path], &sources).unwrap();
+    assert_eq!(sources.physical_read_count(), 0);
+    assert!(prepared.findings(&[]).is_empty());
+}

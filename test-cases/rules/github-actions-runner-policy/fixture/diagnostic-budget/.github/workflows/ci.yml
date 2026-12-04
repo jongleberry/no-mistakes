@@ -1,0 +1,5 @@
+jobs:
+  suppressed:
+    runs-on: fleet-denied # no-mistakes-disable-line github-actions-runner-policy -- fixture
+  visible:
+    runs-on: fleet-denied

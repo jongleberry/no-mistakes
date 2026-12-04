@@ -27,6 +27,11 @@ The opt-in [`coverage-patch`](rules/coverage-patch.md) rule runs through async
 `check()` and `analyzeProject()` with the same diff and LCOV inputs as the CLI.
 The package exports `CoveragePatchRuleOptions`.
 
+The opt-in [`github-actions-runner-policy`](rules/github-actions-runner-policy.md)
+runs through async `check()` and `analyzeProject()`. The package exports
+`GithubActionsRunnerPolicyOptions` and `GithubActionsRunnerLabelRestriction`
+for typed rule configuration.
+
 The opt-in [`crap`](rules/crap.md) rule uses the same LCOV inputs and score
 limits in CLI `check`, async Node `check()`, and `analyzeProject()`.
 The package exports `CrapRuleOptions` and `CrapScope`.
@@ -140,6 +145,8 @@ can have separate credential and ref rows. See the
 [rule contract](rules/github-actions-checkout-credentials.md#analysis).
 
 Configured [`github-actions-reusable-workflow-permissions`](rules/github-actions-reusable-workflow-permissions.md) findings also appear in the `check()` report.
+
+Configured [`github-actions-runner-policy`](rules/github-actions-runner-policy.md) findings and `unanalyzable` advisories also appear in the `check()` and `analyzeProject()` check reports without changing the Node/N-API signature.
 
 The configured [`github-actions-job-permissions`](rules/github-actions-job-permissions.md)
 rule also runs through the existing asynchronous `check()` and

@@ -1,0 +1,138 @@
+use super::*;
+use crate::codebase::ts_source::FileInventory;
+use std::sync::Arc;
+
+#[test]
+fn borrowed_permissions_entrypoint_agrees_with_shared_sources() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("main")
+        .canonicalize()
+        .unwrap();
+    let paths =
+        ["publish.yml", "release.yml"].map(|file| root.join(".github/workflows").join(file));
+    let config = serde_yaml::from_str(
+        "
+rules:
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+",
+    )
+    .unwrap();
+    let inventory = Arc::new(FileInventory::from_paths(&paths));
+    let sources = SourceStore::new(inventory);
+    let borrowed = check_with_files(&root, &config, &paths).unwrap();
+    let shared = check_with_files_and_sources(&root, &config, &paths, &sources, false).unwrap();
+    assert!(borrowed
+        .iter()
+        .any(|finding| finding.message.contains("without granting")));
+    assert_eq!(borrowed, shared);
+}
+
+#[test]
+fn unavailable_workflows_keep_permissions_advisories_and_custom_messages() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("source-shapes")
+        .canonicalize()
+        .unwrap();
+    let paths = ["caller.yml", "broken.yml", "jobless.yml", "unavailable.yml"]
+        .map(|file| root.join(".github/workflows").join(file));
+    let config = serde_yaml::from_str(
+        "
+rules:
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+    message: workflow permissions could not be compared
+    options:
+      unanalyzable: advise
+",
+    )
+    .unwrap();
+    let inventory = Arc::new(FileInventory::from_paths(&paths));
+    let sources = SourceStore::new(inventory);
+    let report =
+        diagnostics_with_files_and_sources(&root, &config, &paths, &sources, false).unwrap();
+    assert!(report.findings.is_empty());
+    let targets = report
+        .advisories
+        .iter()
+        .map(|finding| (finding.file.as_str(), finding.line))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        targets,
+        [
+            (".github/workflows/broken.yml", 1),
+            (".github/workflows/caller.yml", 5),
+            (".github/workflows/unavailable.yml", 1),
+        ]
+    );
+    assert!(report
+        .advisories
+        .iter()
+        .all(|finding| finding.message == "workflow permissions could not be compared"));
+}
+
+#[cfg(unix)]
+#[test]
+fn shared_permissions_loader_rejects_outside_and_missing_workflows() {
+    let fixture =
+        crate::test_support::rule_fixture_root("github-actions-runner-policy").join("symlink-root");
+    let root = fixture.canonicalize().unwrap();
+    let outside = root.join(".github/workflows/outside.yml");
+    let missing = root.join(".github/workflows/missing.yml");
+    let inside = root.join(".github/workflows/inside.yml");
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[
+        outside.clone(),
+        missing.clone(),
+        inside.clone(),
+    ])));
+    sources.guard_workflows([outside.clone(), missing.clone(), inside.clone()]);
+    assert!(read_permissions_workflow(&root, &outside, &sources).is_err());
+    assert!(read_permissions_workflow(&root, &missing, &sources).is_err());
+    assert_eq!(sources.physical_read_count(), 0);
+    assert!(read_permissions_workflow(&root, &inside, &sources).is_ok());
+    assert_eq!(sources.physical_read_count(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn permissions_containment_follows_each_loaded_workflow() {
+    let root = crate::test_support::rule_fixture_root("github-actions-runner-policy")
+        .join("symlink-root")
+        .canonicalize()
+        .unwrap();
+    let paths = ["local.yml", "outside.yml", "caller.yml"]
+        .map(|file| root.join(".github/workflows").join(file));
+    for (selected_workflow, expected_findings) in [("local.yml", 1), ("outside.yml", 2)] {
+        let config = serde_yaml::from_str(&format!(
+            "
+rules:
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+    options:
+      unanalyzable: report
+  - rule: github-actions-runner-policy
+    scope: repository
+    include: ['.github/workflows/{selected_workflow}']
+    options:
+      allowedLabels: [fleet]
+",
+        ))
+        .unwrap();
+        let findings = check_with_files(&root, &config, &paths).unwrap();
+        assert_eq!(findings.len(), expected_findings, "{findings:?}");
+        assert_eq!(findings[0].file, ".github/workflows/caller.yml");
+        if expected_findings == 1 {
+            assert!(findings[0]
+                .message
+                .contains("does not declare workflow_call"));
+        } else {
+            assert!(findings[0]
+                .message
+                .contains("local workflow could not be read"));
+            assert_eq!(findings[1].file, ".github/workflows/outside.yml");
+            assert!(findings[1]
+                .message
+                .contains("workflow resolves outside the checkout"));
+        }
+    }
+}

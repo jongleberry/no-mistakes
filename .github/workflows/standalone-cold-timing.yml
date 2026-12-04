@@ -1,0 +1,52 @@
+name: Measure standalone cold compilation
+on:
+  push:
+    branches: [ci/parallel-standalone-cold-build]
+
+permissions:
+  contents: read
+
+env:
+  RUSTFLAGS: "-D warnings"
+  INSTA_UPDATE: "no"
+
+jobs:
+  standalone:
+    name: Standalone shard 2 (Cargo jobs ${{ matrix.jobs }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        jobs: ["1", "4"]
+    env:
+      CARGO_BUILD_JOBS: ${{ matrix.jobs }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/standalone-lib/target
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_CODEGEN_UNITS: "4096"
+      CARGO_PROFILE_TEST_CODEGEN_UNITS: "4096"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        id: standalone-rust-toolchain
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+      - name: Install nextest
+        timeout-minutes: 3
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Build and test standalone Rust library without a CLI
+        timeout-minutes: 20
+        run: bash .github/scripts/with-resource-samples.sh node .github/scripts/standalone-shards.cjs local 2

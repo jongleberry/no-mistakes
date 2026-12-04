@@ -57,6 +57,7 @@ const rules = {
   "postgres-no-executor-adapter": require("./rules/postgres-no-executor-adapter"),
   "no-unbounded-drain-loop": require("./rules/no-unbounded-drain-loop"),
   "postgres-no-manual-transaction": require("./rules/postgres-no-manual-transaction"),
+  "postgres-no-pool-query-while-holding-client": require("./rules/postgres-no-pool-query-while-holding-client"),
   "postgres-no-nonliteral-sql-registry-key": require("./rules/postgres-no-nonliteral-sql-registry-key"),
   "postgres-no-unbounded-query-fanout": require("./rules/postgres-no-unbounded-query-fanout"),
   "postgres-pool-requires-error-listener": require("./rules/postgres-pool-requires-error-listener"),

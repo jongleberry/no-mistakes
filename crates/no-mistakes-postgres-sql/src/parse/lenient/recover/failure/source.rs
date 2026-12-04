@@ -30,6 +30,7 @@ pub(super) fn source_failure(
         .find_map(|((offset, _), character)| (!character.is_whitespace()).then_some(offset))
         .unwrap_or(0);
     SqlUnanalyzableStatement {
+        error_line: None,
         line,
         column,
         ratchet_text,

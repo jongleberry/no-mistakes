@@ -1,4 +1,4 @@
-use super::super::live::{ordered_schema, LiveTable};
+use super::super::live::{ordered_schema, LiveTable, LiveTables};
 use crate::codebase::postgres::idents::relation_suffix_key;
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,7 +29,11 @@ enum Addition {
 }
 
 impl<'a> MigrationChanges<'a> {
-    pub(super) fn collect(schema: &[&'a SqlSchemaFileFacts], namespace: Option<&str>) -> Self {
+    pub(super) fn collect(
+        schema: &[&'a SqlSchemaFileFacts],
+        namespace: Option<&str>,
+        catalog: &LiveTables<'_>,
+    ) -> Self {
         let mut changes = Self::default();
         let mut temporary = BTreeSet::new();
         for file in ordered_schema(schema) {
@@ -49,7 +53,15 @@ impl<'a> MigrationChanges<'a> {
                     }
                 }
                 let scope = file.search_path_before(event.position());
-                if let Some(key) = permanent_target(event, scope, namespace, &mut temporary) {
+                if let Some(key) =
+                    permanent_target(event, scope, namespace, &mut temporary, |key| {
+                        catalog.contains_key(key)
+                            || changes
+                                .exact
+                                .get(key)
+                                .is_some_and(|table| table.recreated && !table.table_dropped)
+                    })
+                {
                     changes
                         .exact
                         .entry(key.into_owned())

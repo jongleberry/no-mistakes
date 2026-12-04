@@ -42,3 +42,15 @@ ROLLBACK TO SAVEPOINT keep_schema;
 DROP TABLE mutation_items;
 COMMIT;
 UPDATE audit.mutation_items SET derived = 2 WHERE id = 1;
+
+CREATE TABLE audit.ordered_alter (id integer);
+SET search_path TO public, audit;
+ALTER TABLE ordered_alter ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE audit.ordered_alter SET derived = 2 WHERE id = 1;
+
+CREATE TABLE audit.ordered_namesake (id integer);
+CREATE TABLE public.ordered_namesake (id integer, derived integer);
+SET search_path TO audit, public;
+ALTER TABLE ordered_namesake ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE audit.ordered_namesake SET derived = 2 WHERE id = 1;
+UPDATE public.ordered_namesake SET derived = 2 WHERE id = 1;

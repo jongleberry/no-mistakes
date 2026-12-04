@@ -2341,6 +2341,8 @@ jobs:
         uses: ./.github/actions/start-test-postgres
       - name: Build and test standalone Rust library without a CLI
         timeout-minutes: 20
+        env:
+          CARGO_BUILD_JOBS: ${{ steps.standalone-lib-workspace-cache.outputs.cache-matched-key == '' && '4' || env.CARGO_BUILD_JOBS }}
         run: bash .github/scripts/with-resource-samples.sh node .github/scripts/standalone-shards.cjs local ${{ matrix.shard }}
 
   standalone-shards:

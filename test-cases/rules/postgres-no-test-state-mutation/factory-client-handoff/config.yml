@@ -5,5 +5,5 @@ rules:
     options:
       importSpecifier: '@example/storage'
       executorFactoryNames: [openClient, begin]
-      testGlobs: ['tests/*.test.ts']
+      testGlobs: ['**/*.test.ts']
       unanalyzable: advise

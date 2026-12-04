@@ -43,7 +43,7 @@ pub(in crate::embedded::walk) fn record_executor_call(
             if uncertain {
                 visitor.note_captured_call(call, receiver, true);
             } else if !broad {
-                visitor.note_member_call(sequence, call, receiver, !namespace);
+                visitor.note_member_call(sequence, call, receiver);
             }
         } else {
             let owners = visitor.relative_executor_owners(receiver);
@@ -63,7 +63,7 @@ pub(in crate::embedded::walk) fn record_executor_call(
             let sequence = visitor.next_seq;
             push_pending(visitor, call, "query", owners, Some(receiver));
             if visitor.next_seq != sequence {
-                visitor.note_member_call(sequence, call, receiver, false);
+                visitor.note_member_call(sequence, call, receiver);
             }
         }
         return;

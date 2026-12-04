@@ -72,3 +72,11 @@ export async function allowedQuery() {
   await tx('SELECT 1')
   await client.query('UPDATE demo_records SET score = $1 WHERE id = $2', [1, 2])
 }
+
+export async function replacedThroughOptions() {
+  const client = await openClient(pool)
+  const options = { client }
+  await begin(options)
+  options.client.query = async (_text: string) => {}
+  await client.query('TRUNCATE demo_records')
+}

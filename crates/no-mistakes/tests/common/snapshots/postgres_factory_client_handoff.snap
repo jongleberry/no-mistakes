@@ -7,6 +7,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "packages/storage/src/relative.test.ts",
+          "line": 16,
+          "message": "packages/storage/src/relative.test.ts:16: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('TRUNCATE demo_records')",
+          "target": "test-state-mutation"
+        },
+        {
           "file": "tests/client.test.ts",
           "line": 54,
           "message": "tests/client.test.ts:54: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
@@ -29,6 +37,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await client.query('TRUNCATE demo_records')",
           "target": "test-state-mutation"
+        },
+        {
+          "file": "tests/client.test.ts",
+          "line": 81,
+          "message": "tests/client.test.ts:81: postgres-no-test-state-mutation application #0 has unresolved SQL for test-state-mutation: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('TRUNCATE demo_records')",
+          "target": "test-state-mutation"
         }
       ],
       "codebase": [],
@@ -36,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "packages/storage/src/relative.test.ts",
+          "line": 7,
+          "message": "packages/storage/src/relative.test.ts:7: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await client.query('TRUNCATE demo_records')",
+          "target": "TRUNCATE"
+        },
         {
           "file": "tests/client.test.ts",
           "line": 12,
@@ -101,6 +125,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "TRUNCATE"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "packages/other/relative.test.ts",
+          "line": 7,
+          "receiver": "client",
+          "sourceLine": "await client.query('TRUNCATE demo_records')"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   }

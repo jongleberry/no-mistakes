@@ -163,6 +163,9 @@ impl<'a> ScopeVisitor<'a> {
                 self.bind_undeclared_alias(name.name.as_str(), init);
             }
             self.bind_receiver_alias(name.name.as_str(), init);
+            if self.declaring_plain_const {
+                self.bind_aggregate_receivers(name.name.as_str(), init);
+            }
         }
         self.leave_iife(&declaration.id, outer);
     }

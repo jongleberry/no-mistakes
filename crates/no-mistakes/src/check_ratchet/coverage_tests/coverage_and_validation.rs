@@ -184,3 +184,54 @@ fn loaded_baseline_marks_only_observed_advisories_stale() {
         .iter()
         .all(|entry| entry.kind == "advisory:no-empty-or-comments-only-files"));
 }
+
+#[test]
+fn rejects_invalid_advisory_scope_configuration() {
+    let root = Path::new("/repo");
+    for (rule, expected) in [
+        (
+            "rule: no-empty-or-comments-only-files\nscope: repository\noptions: {extensions: true}",
+            "extensions",
+        ),
+        (
+            "rule: postgres-table-shape\nscope: repository\noptions: {schemaCatalogPath: ../outside.json}",
+            "schemaCatalogPath",
+        ),
+        (
+            "rule: postgres-redundant-index\nscope: repository\noptions: {useSchemaCatalog: invalid}",
+            "useSchemaCatalog",
+        ),
+    ] {
+        let config = NoMistakesConfig {
+            rules: vec![serde_yaml::from_str(rule).unwrap()],
+            ..Default::default()
+        };
+        let Err(error) = BaselineCoverage::planned(root, &config, &CheckFactPlan::default()) else {
+            panic!("invalid {expected} was accepted");
+        };
+        assert!(format!("{error:#}").contains(expected), "{error:#}");
+    }
+}
+
+#[test]
+fn unplanned_catalogs_do_not_mark_baseline_entries_stale() {
+    let root = Path::new("/repo");
+    let config = NoMistakesConfig {
+        rules: vec![
+            serde_yaml::from_str("rule: postgres-table-shape\nscope: repository\n").unwrap(),
+            serde_yaml::from_str(
+                "rule: postgres-table-shape\nscope: repository\noptions: {schemaCatalogPath: schema.json}",
+            )
+            .unwrap(),
+        ],
+        ..Default::default()
+    };
+    let coverage = BaselineCoverage::planned(root, &config, &CheckFactPlan::default()).unwrap();
+    assert!(!coverage.checked(&BaselineEntry {
+        kind: "advisory:postgres-table-shape".into(),
+        file: "schema.json".into(),
+        fingerprint: "a".repeat(32),
+        count: 1,
+        analysis_profiles: BTreeSet::new(),
+    }));
+}

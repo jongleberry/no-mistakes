@@ -58,3 +58,16 @@ test("destructures the fixture page", (fixtures) => {
   const { page } = fixtures;
   void page.getByTestId("save");
 });
+
+test("reports a page after a reassigned alias", (fixtures) => {
+  let alias = fixtures;
+  alias = { page: { getByTestId: (_id: string) => 0 } };
+  alias.page = { getByTestId: (_id: string) => 0 };
+  void fixtures.page.getByTestId("save");
+});
+
+test("uses an explicit undefined object property", ({ page }) => {
+  const save = ({ target = page }) => target.getByTestId("save");
+  void save({ target: undefined });
+  void save({ target: void 0 });
+});

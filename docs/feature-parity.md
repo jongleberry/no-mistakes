@@ -215,7 +215,8 @@ while ambiguous props or children remain checked. See
 The opt-in `playwright-no-voided-locator` plugin rule reports locators discarded
 by `void` or a bare expression statement. It follows same-file defaults,
 including an object default, destructured fixture pages, and object arguments.
-It adds no CLI or N-API command. See
+A `const` alias shares fixture property writes, and an explicit `undefined`
+property uses the parameter default. It adds no CLI or N-API command. See
 [discarded Playwright locators](eslint-rules/playwright-no-voided-locator.md).
 
 The opt-in ESLint/Oxlint `vitest-timeout-cap` rule checks effective Vitest

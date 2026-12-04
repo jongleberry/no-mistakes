@@ -7,6 +7,7 @@ const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { argumentAt } = require("./logical-call");
 const { navigationMemberName, valueOf, bindArgument } = require("./playwright-navigation-bindings");
 const { callMemory } = require("./playwright-no-voided-locator-calls");
+const { assignedAfterBinding, propertyAssigned } = require("./playwright-no-voided-locator-writes");
 const { patternKey, staticString } = require("./playwright-static-call-alias");
 
 const LOCATOR_CREATORS = new Set([
@@ -31,21 +32,6 @@ const LOCATOR_CHAINS = new Set([
   "owner",
   "describe",
 ]);
-
-function assignedAfterBinding(variable) {
-  return variable.references.some((reference) => reference.isWrite() && !reference.init);
-}
-
-function propertyAssigned(variable, member) {
-  return variable.references.some((reference) => {
-    const access = reference.identifier.parent;
-    if (access?.type !== "MemberExpression" || access.object !== reference.identifier) return false;
-    const assignment = access.parent;
-    if (assignment?.type !== "AssignmentExpression" || assignment.left !== access) return false;
-    if (access.computed) return true;
-    return access.property.name === member;
-  });
-}
 
 function returnedExpression(fn) {
   if (fn.body.type !== "BlockStatement") return fn.body;
@@ -82,15 +68,18 @@ function objectValue(node, context, bindings, active, aliases) {
       exact = false;
       continue;
     }
-    fixtures.set(key, locatorValue(property.value, context, bindings, active, new Set(aliases)));
+    const propertyValue = isDefinitelyUndefinedValue(property.value, context.sourceCode)
+      ? { kind: "undefined" }
+      : locatorValue(property.value, context, bindings, active, new Set(aliases));
+    fixtures.set(key, propertyValue);
   }
   return { kind: "fixtures", fixtures, exact };
 }
 
-function hideWrittenProperties(variable, value) {
+function hideWrittenProperties(variable, value, context) {
   if (!variable || value?.kind !== "fixtures") return value;
   for (const key of value.fixtures.keys()) {
-    if (propertyAssigned(variable, key)) value.fixtures.set(key, null);
+    if (propertyAssigned(variable, key, context)) value.fixtures.set(key, null);
   }
   return value;
 }
@@ -117,9 +106,9 @@ function destructuredMember(node, variable, context, bindings, active, aliases) 
   if (!key) return undefined;
   aliases.add(variable);
   const source = locatorValue(def.node.init, context, bindings, active, aliases);
-  if (source?.kind !== "fixtures" || propertyAssigned(variable, key)) return null;
+  if (source?.kind !== "fixtures" || propertyAssigned(variable, key, context)) return null;
   const owner = resolveVariable(unwrapExpression(def.node.init), context);
-  if (owner && propertyAssigned(owner, key)) return null;
+  if (owner && propertyAssigned(owner, key, context)) return null;
   return source.fixtures.get(key) ?? null;
 }
 
@@ -132,7 +121,11 @@ function fromIdentifier(node, context, bindings, active, aliases) {
   const init = unwrapExpression(stableConstInitializer(node, context, aliases));
   if (init?.type === "AwaitExpression") return valueOf(node, context, bindings);
   if (init?.type === "ObjectExpression") {
-    return hideWrittenProperties(variable, objectValue(init, context, bindings, active, aliases));
+    return hideWrittenProperties(
+      variable,
+      objectValue(init, context, bindings, active, aliases),
+      context,
+    );
   }
   return locatorValue(init, context, bindings, active, aliases);
 }
@@ -188,7 +181,7 @@ function locatorValue(node, context, bindings, active = new Set(), aliases = new
     if (node.type === "MemberExpression") {
       if (receiver?.kind !== "fixtures" || !member) return null;
       const owner = resolveVariable(unwrapExpression(callee.object), context);
-      if (owner && propertyAssigned(owner, member)) return null;
+      if (owner && propertyAssigned(owner, member, context)) return null;
       return receiver.fixtures.get(member) ?? null;
     }
     if (

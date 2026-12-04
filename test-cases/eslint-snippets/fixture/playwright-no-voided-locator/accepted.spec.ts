@@ -60,6 +60,25 @@ test("ignores a replaced fixture page", (fixtures) => {
   void fixtures.page.getByTestId("save");
 });
 
+test("ignores a fixture page replaced through an alias", (fixtures) => {
+  const alias = fixtures;
+  alias.page = { getByTestId: () => 0 };
+  void fixtures.page.getByTestId("save");
+});
+
+test("ignores a fixture page read through an alias", (fixtures) => {
+  const alias = fixtures;
+  const again = alias;
+  fixtures.page = { getByTestId: () => 0 };
+  void alias.page.getByTestId("save");
+  void again.page.getByTestId("save");
+});
+
+test("does not treat null as an omitted object property", ({ page }) => {
+  const save = ({ target = page }) => target.getByTestId("save");
+  void save({ target: null });
+});
+
 test("does not treat null as an omitted page", ({ page }) => {
   const save = (target = page) => target.getByTestId("save");
   const forward = (target) => save(target);

@@ -441,6 +441,39 @@
           "messageId": "discarded",
           "ruleId": "no-mistakes/playwright-no-voided-locator",
           "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 41,
+          "endLine": 66,
+          "file": "test-cases/eslint-snippets/fixture/playwright-no-voided-locator/helpers.spec.ts",
+          "line": 66,
+          "message": "Use this Playwright locator in an assertion or action, or remove it.",
+          "messageId": "discarded",
+          "ruleId": "no-mistakes/playwright-no-voided-locator",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 35,
+          "endLine": 71,
+          "file": "test-cases/eslint-snippets/fixture/playwright-no-voided-locator/helpers.spec.ts",
+          "line": 71,
+          "message": "Use this Playwright locator in an assertion or action, or remove it.",
+          "messageId": "discarded",
+          "ruleId": "no-mistakes/playwright-no-voided-locator",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 32,
+          "endLine": 72,
+          "file": "test-cases/eslint-snippets/fixture/playwright-no-voided-locator/helpers.spec.ts",
+          "line": 72,
+          "message": "Use this Playwright locator in an assertion or action, or remove it.",
+          "messageId": "discarded",
+          "ruleId": "no-mistakes/playwright-no-voided-locator",
+          "severity": 2
         }
       ],
       "kind": "invalid",

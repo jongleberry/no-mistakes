@@ -6,7 +6,6 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
     let declarations =
         regex::Regex::new(r#"pub const (?:[A-Z_]*RULE_ID): &str =\s*"([^"]+)";"#).unwrap();
     let includes = regex::Regex::new(r#"(?m)^include!\("([^"]+)"\);"#).unwrap();
-    let modules = regex::Regex::new(r"(?m)^pub mod ([a-z_]+);").unwrap();
     let mut inventory = String::from(include_str!("../mod.rs"));
     for include in includes.captures_iter(include_str!("../mod.rs")) {
         inventory.push('\n');
@@ -23,19 +22,28 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
         (directory, inventory.as_str()),
         (postgres_rules, postgres_inventory),
     ] {
-        for declaration in modules.captures_iter(inventory) {
-            let name = &declaration[1];
-            let leaf = directory.join(format!("{name}.rs"));
-            let path = if leaf.is_file() {
-                leaf
-            } else {
-                directory.join(name).join("mod.rs")
+        for item in syn::parse_file(inventory).unwrap().items {
+            let syn::Item::Mod(module) = item else {
+                continue;
             };
-            let source = std::fs::read_to_string(path).unwrap();
+            if !matches!(module.vis, syn::Visibility::Public(_)) || module.content.is_some() {
+                continue;
+            }
+            let source = std::fs::read_to_string(module_path(&directory, &module)).unwrap();
             for declaration in declarations.captures_iter(&source) {
                 declared.insert(declaration[1].to_owned());
             }
         }
+    }
+    let rust_source_rules = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../no-mistakes-rules-quality/src/rust_source");
+    for filename in ["inline_allows.rs", "max_lines.rs", "test_items.rs"] {
+        let source = std::fs::read_to_string(rust_source_rules.join(filename)).unwrap();
+        declared.extend(
+            declarations
+                .captures_iter(&source)
+                .map(|row| row[1].to_owned()),
+        );
     }
     assert!(
         !declared.is_empty(),
@@ -59,6 +67,9 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
     for rule in [
         crate::codebase::rules::agents_md_max_size::RULE_ID,
         crate::codebase::rules::postgres_constraint_validate::RULE_ID,
+        crate::codebase::rules::RUST_MAX_LINES_PER_FILE,
+        crate::codebase::rules::RUST_NO_INLINE_ALLOWS,
+        crate::codebase::rules::RUST_NO_INLINE_TESTS,
     ] {
         assert!(
             declared.contains(rule),
@@ -97,4 +108,27 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
         assert!(known_rule(rule));
     }
     assert!(!known_rule("typo-configured-as-a-rule"));
+}
+
+fn module_path(directory: &std::path::Path, module: &syn::ItemMod) -> PathBuf {
+    for attr in &module.attrs {
+        if attr.path().is_ident("path") {
+            let name_value = attr.meta.require_name_value().unwrap();
+            let syn::Expr::Lit(syn::ExprLit {
+                lit: syn::Lit::Str(path),
+                ..
+            }) = &name_value.value
+            else {
+                panic!("expected a string path for {}", module.ident);
+            };
+            return directory.join(path.value());
+        }
+    }
+    let name = &module.ident;
+    let leaf = directory.join(format!("{name}.rs"));
+    if leaf.is_file() {
+        leaf
+    } else {
+        directory.join(name.to_string()).join("mod.rs")
+    }
 }

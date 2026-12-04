@@ -20,20 +20,22 @@ pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (b
             .iter()
             .all(|item| item.function_projection && item.recovery_failure.is_none())
         && omitted_queries_are_relation_free(&tokens);
-    if let Some(raise) = raise_projection(&tokens) {
-        produced.push(raise);
+    if let Some(projection) = expression_projection(&tokens) {
+        produced.push(projection);
     }
     (produced, (recognized, relation_free))
 }
 
-fn raise_projection(tokens: &[TokenWithSpan]) -> Option<LocatedStatement> {
-    if !tokens.iter().any(|item| word(&item.token, "RAISE")) {
+fn expression_projection(tokens: &[TokenWithSpan]) -> Option<LocatedStatement> {
+    if !tokens.iter().any(|item| {
+        word(&item.token, "RAISE") || matches!(item.token, Token::Assignment | Token::Eq)
+    }) {
         return None;
     }
     let mut state = super::BodyState::default();
     let mut functions = Vec::new();
     for chunk in super::super::super::chunks::located_chunks(tokens) {
-        for expression in super::lock_values::raise_values_only(chunk, &mut state) {
+        for expression in super::lock_values::projected_values(chunk, &mut state) {
             crate::function_calls::collect_expression(&expression, &mut functions, None, false);
         }
     }

@@ -232,6 +232,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "procedural.sql",
+          "line": 14,
+          "message": "procedural.sql:14: function call \"pg_sleep_for\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ DECLARE result text; BEGIN result := pg_sleep_for('1 second')::text; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
           "line": 2,
           "message": "procedural.sql:2: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
           "rule": "postgres-sql-shape-policy",

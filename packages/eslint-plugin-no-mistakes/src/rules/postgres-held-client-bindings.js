@@ -93,11 +93,15 @@ function isConcrete(kind) {
   return Boolean(kind && kind.kind !== "unknown");
 }
 
-function globalFetch(node, context) {
-  if (node?.type !== "Identifier" || node.name !== "fetch") return false;
+function unboundGlobal(node, context, name) {
+  if (node?.type !== "Identifier" || node.name !== name) return false;
   const variable = resolveRuntimeVariable(node, context);
   if (!variable || variable.defs.length === 0) return true;
   return variable.defs.every((definition) => definition.type === "ImplicitGlobalVariable");
+}
+
+function globalFetch(node, context) {
+  return unboundGlobal(node, context, "fetch");
 }
 
 module.exports = {
@@ -107,5 +111,6 @@ module.exports = {
   importBindingSource,
   isConcrete,
   typeModule,
+  unboundGlobal,
   writtenBesides,
 };

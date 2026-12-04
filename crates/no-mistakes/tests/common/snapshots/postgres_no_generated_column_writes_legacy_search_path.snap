@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migration.sql",
+          "line": 11,
+          "message": "migration.sql:11: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: search_path leaves the schema of write target `items` unresolved",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET derived = 2;",
+          "target": "generated-write"
+        },
+        {
+          "file": "migration.sql",
+          "line": 2,
+          "message": "migration.sql:2: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: search_path leaves the schema of write target `items` unresolved",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET derived = 2;",
+          "target": "generated-write"
+        },
+        {
+          "file": "migration.sql",
+          "line": 7,
+          "message": "migration.sql:7: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: search_path leaves the schema of write target `items` unresolved",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO items VALUES (1, 2);",
+          "target": "generated-write"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "line": 11,
+          "message": "migration.sql:11: write to `items` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET derived = 2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 2,
+          "message": "migration.sql:2: write to `items` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET derived = 2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 7,
+          "message": "migration.sql:7: write to `items` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO items VALUES (1, 2);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

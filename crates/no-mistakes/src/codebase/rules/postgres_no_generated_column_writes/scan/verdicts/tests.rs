@@ -22,6 +22,9 @@ fn catalogs(order: Option<Vec<String>>, complete: bool) -> Catalogs {
         trigger: GeneratedTableColumns::default(),
         combined: columns,
         known_tables,
+        uncertain_tables: Default::default(),
+        known_visible: Default::default(),
+        search_path: None,
     }
 }
 
@@ -105,4 +108,39 @@ fn named_write_uses_the_column_key_or_folded_name() {
     statement.writes[0].columns = SqlWriteColumns::Named(vec!["Note".to_string()]);
     let other = judge("generated-write", &statement, &|_, _| &complete);
     assert_eq!(other.status, SqlVerdictStatus::ProvenClear);
+}
+
+#[test]
+fn declared_schema_resolves_named_write_width_after_migration_recreates_table() {
+    use crate::codebase::postgres::{
+        extract_migration_facts, extract_sql_statement_facts, SchemaCatalog,
+    };
+    use crate::codebase::rules::postgres_no_generated_column_writes::{
+        catalog, compile_options, Options,
+    };
+    use std::path::PathBuf;
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/final-review-write-namespace",
+    );
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let snapshot = SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let mut migration = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/final-review-write-namespace/migration.sql"
+    )));
+    migration.path = root.join("migration.sql");
+    let schema = [&migration];
+    let baseline = catalog::before_migrations(&snapshot, &schema).unwrap();
+    let options = compile_options(&Options::default()).unwrap();
+    let tables = catalog::tables_before(&schema, &migration.path, 2, 1, &baseline);
+    let catalogs = Catalogs::build(&tables, &options);
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/final-review-write-namespace/migration.sql"
+    ));
+    let statement = extract_sql_statement_facts(source.lines().nth(1).unwrap());
+    assert_eq!(statement.writes.len(), 1);
+    let verdict = judge("generated-write", &statement, &|_, _| &catalogs);
+    assert_eq!(verdict.status, SqlVerdictStatus::ProvenClear);
 }

@@ -3,22 +3,64 @@ use crate::codebase::postgres::idents::{
 };
 use crate::codebase::postgres::{CatalogView, SchemaCatalog};
 use sqlparser::ast::{
-    Expr, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, Statement, TableFactor,
+    Expr, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
     WildcardAdditionalOptions,
 };
 use std::collections::{BTreeMap, BTreeSet};
 #[path = "view_columns/owners.rs"]
 mod owners;
 
-pub(super) fn mapped(
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in super::super) struct ColumnUuid {
+    pub(in super::super) uuid: bool,
+    pub(in super::super) probe_key: bool,
+}
+impl ColumnUuid {
+    pub(super) const fn direct(uuid: bool) -> Self {
+        Self {
+            uuid,
+            probe_key: uuid,
+        }
+    }
+}
+
+pub(in super::super) fn mapped(
     catalog: &SchemaCatalog,
     view: &CatalogView,
-    tables: &BTreeMap<&str, BTreeMap<String, bool>>,
-) -> Option<BTreeMap<String, bool>> {
-    let statements = crate::codebase::postgres::parse_postgres_sql(&view.definition).ok()?;
-    let [Statement::Query(query)] = statements.as_slice() else {
-        return None;
+    tables: &BTreeMap<&str, BTreeMap<String, ColumnUuid>>,
+) -> Option<BTreeMap<String, ColumnUuid>> {
+    let direct = from_definition(catalog, view, tables);
+    let Some(columns) = &view.columns else {
+        return direct;
     };
+    Some(
+        columns
+            .iter()
+            .filter_map(|(name, column)| {
+                let direct_col = direct.as_ref().and_then(|map| map.get(name)).copied();
+                let uuid = if column.data_type.is_empty() {
+                    direct_col?.uuid
+                } else {
+                    super::is_uuid(&column.data_type)
+                };
+                Some((
+                    name.clone(),
+                    ColumnUuid {
+                        uuid,
+                        probe_key: uuid && direct_col.is_some_and(|col| col.probe_key),
+                    },
+                ))
+            })
+            .collect(),
+    )
+}
+
+fn from_definition(
+    catalog: &SchemaCatalog,
+    view: &CatalogView,
+    tables: &BTreeMap<&str, BTreeMap<String, ColumnUuid>>,
+) -> Option<BTreeMap<String, ColumnUuid>> {
+    let query = catalog.view_query(&view.name)?;
     if query.with.is_some() || !query.pipe_operators.is_empty() {
         return None;
     }
@@ -65,10 +107,10 @@ pub(super) fn mapped(
 
 fn project_columns(
     projection: &[SelectItem],
-    columns: &BTreeMap<String, bool>,
+    columns: &BTreeMap<String, ColumnUuid>,
     owns: impl Fn(&str) -> bool,
     joined: bool,
-) -> Option<BTreeMap<String, bool>> {
+) -> Option<BTreeMap<String, ColumnUuid>> {
     let mut mapped = BTreeMap::new();
     let mut outputs = BTreeSet::new();
     for item in projection {
@@ -121,9 +163,9 @@ fn project_columns(
         } else if joined {
             continue;
         }
-        if let Some(uuid) = columns.get(column) {
+        if let Some(column_uuid) = columns.get(column) {
             let output = output.unwrap_or_else(|| column.clone());
-            mapped.insert(output, *uuid);
+            mapped.insert(output, *column_uuid);
         }
     }
     Some(mapped)
@@ -139,15 +181,15 @@ fn plain_star(options: &WildcardAdditionalOptions) -> bool {
 }
 
 fn append_star(
-    mapped: &mut BTreeMap<String, bool>,
+    mapped: &mut BTreeMap<String, ColumnUuid>,
     outputs: &mut BTreeSet<String>,
-    columns: &BTreeMap<String, bool>,
+    columns: &BTreeMap<String, ColumnUuid>,
 ) -> Option<()> {
-    for (column, uuid) in columns {
+    for (column, column_uuid) in columns {
         if !outputs.insert(column.clone()) {
             return None;
         }
-        mapped.insert(column.clone(), *uuid);
+        mapped.insert(column.clone(), *column_uuid);
     }
     Some(())
 }

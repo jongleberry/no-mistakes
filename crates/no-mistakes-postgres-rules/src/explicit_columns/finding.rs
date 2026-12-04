@@ -62,18 +62,53 @@ pub(super) fn relation_message(
             "{kind} {verb} all columns of {relation}, which is configured in relations; list the columns the caller uses",
         ));
     }
-    let info = catalog.relation(relation)?;
+    let width = relation_width(catalog, relation)?;
+    let (min_width, max_width) = width;
     if opts.max_columns == 0 {
         return Some(format!(
             "{kind} {verb} every column of {relation}, including columns added later; list the columns the caller uses",
         ));
     }
-    let width = info.columns.len();
-    if width <= opts.max_columns as usize {
+    if min_width <= opts.max_columns as usize {
         return None;
     }
+    let width = if min_width == max_width {
+        format!("all {min_width}")
+    } else {
+        format!("at least {min_width}")
+    };
     Some(format!(
-        "{kind} {verb} all {width} columns of {relation} (limit {limit}); list the columns the caller uses",
+        "{kind} {verb} {width} columns of {relation} (limit {limit}); list the columns the caller uses",
         limit = opts.max_columns
     ))
+}
+
+pub(super) fn relation_width(catalog: &SchemaCatalog, relation: &str) -> Option<(usize, usize)> {
+    if let Some(table) = catalog.relation(relation) {
+        return Some((table.columns.len(), table.columns.len()));
+    }
+    let builtin = catalog.builtin_relation(relation)?;
+    Some((builtin.min_width(), builtin.columns.len()))
+}
+
+pub(super) fn width_straddles_limit(min: usize, max: usize, limit: u32) -> bool {
+    let limit = limit as usize;
+    limit != 0 && min <= limit && limit < max
+}
+
+pub fn fragment_uncertainty(
+    catalog: &SchemaCatalog,
+    relation: &str,
+    limit: u32,
+    kind: &str,
+) -> Option<String> {
+    if let Some((min, max)) = relation_width(catalog, relation) {
+        return width_straddles_limit(min, max, limit).then(|| {
+            format!("unknown-relation-width: {kind} on `{relation}` spans {min} to {max} columns depending on PostgreSQL version")
+        });
+    }
+    catalog
+        .view_relation(relation)
+        .is_none()
+        .then(|| format!("unresolved relation `{relation}` for {kind} in SQL fragment"))
 }

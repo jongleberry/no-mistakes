@@ -41,7 +41,7 @@ fn judge<'a>(
         } else {
             &snapshot.trigger
         };
-        let Some(meta) = catalog.get(&write.table) else {
+        let Some(meta) = snapshot.metadata(catalog, &write.table) else {
             unknown |= !snapshot.known_complete(&write.table);
             continue;
         };

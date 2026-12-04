@@ -42,6 +42,9 @@
     }
   },
   "views": {
+    "constant_view": {
+      "definition": "SELECT 1 AS n"
+    },
     "plain_view": {
       "definition": "SELECT a.id, a.parent_id FROM a JOIN b ON b.a_id = a.id"
     },

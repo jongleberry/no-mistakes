@@ -238,6 +238,9 @@ A configured module also recognizes
 its transaction helpers. Native SQL and recovered SQL-builder fragments retain
 their existing scopes. See [the migration notes](../migrations/explicit-postgres-executors.md).
 
+The rule recognizes `pg_class` and `pg_inherits`, including their
+`pg_catalog`-qualified names.
+
 ## Valid example
 
 ```jsonc

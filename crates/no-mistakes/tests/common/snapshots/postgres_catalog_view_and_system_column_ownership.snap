@@ -1,0 +1,118 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "predicate-keys.mts",
+          "line": 7,
+          "message": "predicate-keys.mts:7: postgres-required-predicates application #2 has unresolved SQL for partition-key: unknown-relation-owner",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1 AND p.tenant_id = $2\");",
+          "target": "partition-key"
+        },
+        {
+          "file": "uuid-version.mts",
+          "line": 3,
+          "message": "uuid-version.mts:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT t.key FROM items t CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen::text = $1 LIMIT 1\");",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "uuid-version.mts",
+          "line": 4,
+          "message": "uuid-version.mts:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT c.relname FROM pg_catalog.pg_class c WHERE c.relallfrozen::text = $1 LIMIT 1\");",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "version.mts",
+          "line": 3,
+          "message": "version.mts:3: postgres-required-predicates application #1 has unresolved SQL for relation:items:column:relallfrozen: unknown-relation-owner",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT t.relallfrozen FROM items t CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1\");",
+          "target": "relation:items:column:relallfrozen"
+        },
+        {
+          "file": "version.mts",
+          "line": 5,
+          "message": "version.mts:5: postgres-required-predicates application #1 has unresolved SQL for relation:legacy_records:column:relallfrozen: unknown-relation-owner",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT v.relallfrozen FROM legacy_records v CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1\");",
+          "target": "relation:legacy_records:column:relallfrozen"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "predicate-keys.mts",
+          "import": "p.tenant_id",
+          "line": 6,
+          "message": "predicate-keys.mts:6: SELECT reads partitioned table partition_items without constraining partition key column tenant_id; add a predicate on tenant_id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT p.tenant_id FROM partition_items p CROSS JOIN pg_catalog.pg_class c WHERE relallfrozen = $1\");",
+          "target": "partition_items"
+        },
+        {
+          "file": "predicate-keys.mts",
+          "import": "v.\"Key\"",
+          "line": 4,
+          "message": "predicate-keys.mts:4: SELECT on case_records does not constrain required column \"Key\"",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(\"SELECT v.key FROM case_records v WHERE v.KEY = $1\");",
+          "target": "case_records"
+        },
+        {
+          "file": "predicate-keys.mts",
+          "import": "v.key",
+          "line": 3,
+          "message": "predicate-keys.mts:3: SELECT on case_records does not constrain required column key",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query('SELECT v.key FROM case_records v WHERE v.\"Key\" = $1');",
+          "target": "case_records"
+        },
+        {
+          "file": "queries.mts",
+          "line": 3,
+          "message": "queries.mts:3: WHERE applies cast to UUID column typed_records.Key; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query('SELECT v.\"Key\" FROM typed_records v WHERE v.\"Key\"::text = $1 LIMIT 1');",
+          "target": "typed_records.Key"
+        },
+        {
+          "file": "queries.mts",
+          "line": 4,
+          "message": "queries.mts:4: WHERE applies cast to UUID column items.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT t.key FROM items t CROSS JOIN typed_records v WHERE key = $1 AND token::text = $2\");",
+          "target": "items.token"
+        },
+        {
+          "file": "queries.mts",
+          "line": 8,
+          "message": "queries.mts:8: WHERE applies cast to UUID column partially_typed_records.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(\"SELECT token FROM partially_typed_records WHERE token::text = $1 LIMIT 1\");",
+          "target": "partially_typed_records.token"
+        },
+        {
+          "file": "queries.mts",
+          "line": 9,
+          "message": "queries.mts:9: JOIN ON applies COALESCE to UUID column items.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query('SELECT t.token FROM items t JOIN typed_records v ON v.\"Key\" = COALESCE(t.token, t.token) WHERE t.key = $1 LIMIT 1');",
+          "target": "items.token"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

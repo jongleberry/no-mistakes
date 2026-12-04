@@ -1,0 +1,4 @@
+ALTER TABLE items DROP COLUMN a CASCADE;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS g int;
+UPDATE items SET g = 1;
+UPDATE items SET other = 2;

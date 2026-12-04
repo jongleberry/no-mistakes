@@ -84,7 +84,7 @@ string constants are joined while source spans retain their original spelling.
 returns the schema catalog that `schemaCatalogPath` reads, generated from a live
 PostgreSQL schema. Catalog expressions render `timestamptz` literals in UTC.
 `coverage` is `"complete"` (the default; every catalog rule
-accepts it) or `"ordering"` (only conflict and lock ordering accept it). It requires
+accepts it) or `"ordering"` (table columns and key metadata). It requires
 `psql` and keeps connection secrets in the named environment variable. With
 `output: "catalog.json"`, the function atomically replaces that path and returns the
 same catalog object. Relative paths resolve from the Node process working directory.
@@ -95,6 +95,10 @@ catalog contents and limitations.
 Complete catalogs expose optional `PostgresCompleteCatalogTable.hasDescendants`
 with explicit inheritance and partition evidence from PostgreSQL. Older
 catalogs omit it and retain unknown descendant scope.
+
+Complete catalogs expose `PostgresCatalogView.columns`, a map from the raw
+output name to `PostgresCatalogViewColumn` with `dataType` and `ordinalPosition`.
+Older catalogs may omit the field.
 
 Generated catalogs also type `PostgresCatalogColumn.collation`,
 `PostgresCatalogIndex.includedColumns`, the primary key's `definition`, and

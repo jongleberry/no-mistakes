@@ -58,26 +58,16 @@ pub(super) fn scan(
             }
         }
     }
-    for file in embedded {
-        let rel = relative_slash_path(root, &file.path);
-        for call in &file.calls {
-            if opts.fail_unanalyzable && call.is_unanalyzable() {
-                findings.push(check::sql_finding(
-                    &rel,
-                    call.line.max(1) as usize,
-                    &context.sql_unanalyzable_message(
-                        "executed SQL is not statically recoverable for required predicates",
-                    ),
-                    Some("unanalyzable"),
-                    None,
-                ));
-            }
-        }
+    if opts.fail_unanalyzable {
+        append_unrecoverable_embedded(root, &embedded, context, &mut findings);
     }
     for (file_index, file) in statements.into_iter().enumerate() {
         let rel = relative_slash_path(root, &file.path);
-        let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
-        if opts.advise_unanalyzable && file_index < native_statement_count {
+        let source =
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
+        let native_advice = (opts.advise_unanalyzable && file_index < native_statement_count)
+            .then(std::cell::OnceCell::new);
+        if native_advice.is_some() {
             crate::codebase::rules::native_sql_advice::record_parse_failures(
                 context,
                 RULE_ID,
@@ -104,11 +94,87 @@ pub(super) fn scan(
                 );
             }
         }
-        for (site, finding) in check::statement_findings(&rel, file, opts, catalog) {
+        for (
+            site,
+            check::Finding {
+                mut finding,
+                uncertain_subcheck,
+            },
+        ) in check::statement_findings(&rel, file, opts, catalog)
+        {
+            if uncertain_subcheck.as_deref().is_some_and(|subcheck| {
+                !apply_uncertainty(
+                    context,
+                    opts,
+                    &rel,
+                    source.as_deref().unwrap_or_default(),
+                    native_advice.as_ref(),
+                    subcheck,
+                    &mut finding,
+                )
+            }) {
+                continue;
+            }
             dedup.push_merged(&mut findings, file, site, source.as_deref(), finding);
         }
     }
     dedup.record_baseline_owners(&findings, prepared);
     findings.sort();
     Ok(findings)
+}
+
+fn append_unrecoverable_embedded(
+    root: &Path,
+    embedded: &[&crate::codebase::postgres::EmbeddedSqlFileFacts],
+    context: &dyn SqlFactContext,
+    findings: &mut crate::codebase::rules::PostgresFindings,
+) {
+    for file in embedded {
+        let rel = relative_slash_path(root, &file.path);
+        for call in file.calls.iter().filter(|call| call.is_unanalyzable()) {
+            findings.push(check::sql_finding(
+                &rel,
+                call.line.max(1) as usize,
+                &context.sql_unanalyzable_message(
+                    "executed SQL is not statically recoverable for required predicates",
+                ),
+                Some("unanalyzable"),
+                None,
+            ));
+        }
+    }
+}
+
+fn apply_uncertainty(
+    context: &dyn SqlFactContext,
+    opts: &CompiledOptions,
+    file: &str,
+    source: &str,
+    advice: Option<
+        &std::cell::OnceCell<crate::codebase::rules::native_sql_advice::NativeSqlAdvice>,
+    >,
+    subcheck: &str,
+    finding: &mut no_mistakes_rule_kernel::finding::RuleFinding,
+) -> bool {
+    if let Some(advice) = advice {
+        advice
+            .get_or_init(|| crate::codebase::rules::native_sql_advice::NativeSqlAdvice::new(source))
+            .record_subcheck(
+                context,
+                RULE_ID,
+                &opts.embedded,
+                file,
+                finding.line,
+                (subcheck, "unknown-relation-owner"),
+            );
+    }
+    if !opts.fail_unanalyzable {
+        return false;
+    }
+    finding.message = format!(
+        "{file}:{}: could not prove which relation the predicate constrains for {subcheck} (unknown-relation-owner)",
+        finding.line,
+    );
+    finding.target = Some("unanalyzable".into());
+    true
 }

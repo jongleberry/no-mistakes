@@ -89,6 +89,7 @@ fn extract_parsed_migration_facts(
         .declared_identifiers
         .extend(identifier_locations.unparsed_declarations());
     let mut table_positions = table_events::Positions::new(sql);
+    let mut creation_namespace = table_events::CreationNamespace::default();
     for (ordinal, statement) in statements.iter().enumerate() {
         let tokens = tokens.get(ordinal).copied().unwrap_or_default();
         let locations = locating::Locations::new(tokens);
@@ -106,7 +107,18 @@ fn extract_parsed_migration_facts(
         if !procedural_body {
             barriers.record(statement, position, &mut facts.definition_events);
         }
-        table_events::record(statement, &mut table_positions, &mut facts.table_events);
+        if creation_namespace.observe(statement) && !procedural_body {
+            facts.search_path_changes.insert(
+                (line, position.column.max(1) as usize),
+                creation_namespace.at_create(),
+            );
+        }
+        table_events::record(
+            statement,
+            &mut table_positions,
+            &mut facts.table_events,
+            &creation_namespace,
+        );
         match statement {
             Statement::CreateIndex(index) => {
                 facts

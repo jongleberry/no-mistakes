@@ -108,3 +108,24 @@ fn ident_helpers_cover_quoted_keys_rlike_and_non_list_function_args() {
     });
     assert_eq!(names, ["created_at"]);
 }
+
+#[test]
+fn resolve_live_relation_key_keeps_pg_temp_isolated_from_permanent_tables() {
+    assert_eq!(
+        super::resolve_live_relation_key(&["items"], |_| true, "pg_temp.items", "items"),
+        Some("pg_temp.items".to_string())
+    );
+    assert_eq!(
+        super::resolve_live_relation_key(&["items"], |_| true, "public.items", "items"),
+        Some("items".to_string())
+    );
+    assert_eq!(
+        super::resolve_live_relation_key(
+            &["items", "pg_temp.items"],
+            |_| true,
+            "pg_temp.items",
+            "items"
+        ),
+        Some("pg_temp.items".to_string())
+    );
+}

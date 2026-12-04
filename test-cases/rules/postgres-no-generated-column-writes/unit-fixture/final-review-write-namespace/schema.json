@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "rebuilt": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "note": { "dataType": "text", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

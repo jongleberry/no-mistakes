@@ -1,0 +1,63 @@
+CREATE TABLE rebuilt (id integer, note text);
+INSERT INTO public.rebuilt (id, note) VALUES (1, 'first'), (2, 'second');
+CREATE TABLE public.kept (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE audit.kept (id integer, note text);
+CREATE TEMP TABLE kept (id integer, derived integer);
+SET search_path TO public;
+CREATE TABLE IF NOT EXISTS kept (id integer, derived integer);
+INSERT INTO public.kept VALUES (1, 2);
+INSERT INTO pg_temp.kept (id, derived) VALUES (1, 2);
+CREATE TABLE audit.created (id integer);
+CREATE TABLE IF NOT EXISTS created (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+INSERT INTO created (id, derived) VALUES (1, 2);
+CREATE TABLE audit.path_choice (id integer);
+SET search_path TO audit, public;
+CREATE TABLE IF NOT EXISTS path_choice (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+INSERT INTO path_choice (id, derived) VALUES (1, 2);
+
+CREATE TABLE public.path_switch (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+SET search_path TO audit;
+CREATE TABLE IF NOT EXISTS path_switch (id integer, derived integer);
+UPDATE path_switch SET derived = 2 WHERE id = 1;
+SET search_path TO public; UPDATE path_switch SET derived = 2 WHERE id = 1;
+UPDATE audit.path_switch SET derived = 2 WHERE id = 1;
+BEGIN;
+SET LOCAL search_path TO audit;
+UPDATE path_switch SET derived = 2 WHERE id = 1;
+COMMIT;
+UPDATE path_switch SET derived = 2 WHERE id = 1;
+
+SET search_path TO audit;
+CREATE TABLE mutation_items (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE public.mutation_items (id integer, derived integer);
+SET search_path TO public;
+ALTER TABLE mutation_items DROP COLUMN derived;
+UPDATE audit.mutation_items SET derived = 2 WHERE id = 1;
+ALTER TABLE mutation_items ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE public.mutation_items SET derived = 2 WHERE id = 1;
+BEGIN;
+SAVEPOINT keep_schema;
+SET LOCAL search_path TO audit;
+ROLLBACK TO SAVEPOINT keep_schema;
+DROP TABLE mutation_items;
+COMMIT;
+UPDATE audit.mutation_items SET derived = 2 WHERE id = 1;
+
+CREATE TABLE audit.ordered_alter (id integer);
+SET search_path TO public, audit;
+ALTER TABLE ordered_alter ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE audit.ordered_alter SET derived = 2 WHERE id = 1;
+
+CREATE TABLE audit.ordered_namesake (id integer);
+CREATE TABLE public.ordered_namesake (id integer, derived integer);
+SET search_path TO audit, public;
+ALTER TABLE ordered_namesake ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE audit.ordered_namesake SET derived = 2 WHERE id = 1;
+UPDATE public.ordered_namesake SET derived = 2 WHERE id = 1;
+
+CREATE TABLE audit.ordered_temp (id integer);
+CREATE TEMP TABLE ordered_temp (id integer, derived integer);
+SET search_path TO audit, pg_temp;
+ALTER TABLE ordered_temp ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE audit.ordered_temp SET derived = 2 WHERE id = 1;
+UPDATE pg_temp.ordered_temp SET derived = 2 WHERE id = 1;

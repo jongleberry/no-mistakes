@@ -3,6 +3,7 @@ use super::extract_dml_write_targets;
 use sqlparser::ast::Statement;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod candidates;
 mod insert;
 pub mod names;
 mod update;
@@ -16,6 +17,7 @@ pub struct GeneratedTableColumns {
     tables: BTreeMap<String, GeneratedTable>,
     relations: BTreeMap<String, BTreeSet<String>>,
     preferred: BTreeMap<String, String>,
+    bare_only: BTreeSet<String>,
 }
 
 /// Generated columns for one table, plus CREATE TABLE order when known.
@@ -85,6 +87,7 @@ impl GeneratedTableColumns {
                 .extend(keys.iter().cloned());
         }
         self.preferred.extend(other.preferred.clone());
+        self.bare_only.extend(other.bare_only.iter().cloned());
         for (key, table) in &other.tables {
             self.insert_table_with_key(key, table.clone());
         }
@@ -93,6 +96,10 @@ impl GeneratedTableColumns {
     pub fn prefer_relation(&mut self, key: &str, base: &str) {
         self.preferred
             .insert(crate::idents::relation_part_key(base), catalog_key(key));
+    }
+
+    pub fn restrict_to_bare_name(&mut self, table: &str) {
+        self.bare_only.insert(catalog_key(table));
     }
 
     pub fn get_exact(&self, table: &str) -> Option<&GeneratedTable> {
@@ -108,8 +115,13 @@ impl GeneratedTableColumns {
         self.tables.get(&key).or_else(|| {
             let base = crate::idents::relation_suffix_key(&key);
             if base != key {
-                // Preserve legacy public catalogs populated with unqualified names.
-                return self.tables.get(base);
+                let known = self
+                    .relations
+                    .get(base)
+                    .is_some_and(|keys| keys.contains(&key));
+                return (!known && !key.starts_with("pg_temp.") && !self.bare_only.contains(base))
+                    .then(|| self.tables.get(base))
+                    .flatten();
             }
             let keys = self.relations.get(&key)?;
             (keys.len() == 1)

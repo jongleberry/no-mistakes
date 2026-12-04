@@ -1,5 +1,5 @@
 use super::super::super::predicates::base_table;
-use crate::idents::{ident_key, object_name_key};
+use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{TableFactor, TableWithJoins};
 
 #[derive(Clone)]
@@ -39,9 +39,11 @@ pub(in crate::statements) fn push_factor(
                 return;
             };
             rels.push(BaseRel {
-                table: object_name_key(name),
+                table: object_name_identity(name),
                 unknown: false,
-                alias: alias.as_ref().map(|alias| ident_key(&alias.name)),
+                alias: alias
+                    .as_ref()
+                    .map(|alias| relation_part_key(&ident_key(&alias.name))),
             });
         }
         TableFactor::NestedJoin {

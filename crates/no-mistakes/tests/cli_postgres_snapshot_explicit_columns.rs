@@ -1,6 +1,17 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
+fn postgres_explicit_columns_view_width_verdict_snapshot() {
+    let root = rules_path("postgres-explicit-columns", "fixture", "view-width-verdict");
+    super::check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "postgres_explicit_columns_view_width_verdict",
+        &[("view", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}
+
+#[test]
 fn postgres_explicit_columns_check_json_snapshot() {
     let rule = "postgres-explicit-columns";
     // Counts, messages, lines, targets, emptiness, and option effects from the
@@ -204,4 +215,251 @@ fn postgres_explicit_columns_lateral_star_helpers_check_json_snapshot() {
             rules_path(rule, "configs", "lateral-star-helpers.yml"),
         )],
     );
+}
+
+#[test]
+fn postgres_catalog_view_and_write_columns_snapshot() {
+    use super::check_json_snapshot::assert_saved_fixture_report;
+
+    let root = rules_path(
+        "postgres-explicit-columns",
+        "fixture",
+        "catalog-view-writes",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_view_and_write_columns",
+        &[("catalog", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let summary = &report["catalog"]["report"];
+    let lines = |field: &str| {
+        let mut lines: Vec<_> = summary[field]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| {
+                (
+                    finding["file"].as_str().unwrap(),
+                    finding["line"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        lines.sort_unstable();
+        lines
+    };
+    assert_eq!(
+        lines("rules"),
+        [
+            ("migration-additive.sql", 1),
+            ("migration-additive.sql", 3),
+            ("migration-additive.sql", 3),
+            ("migration-additive.sql", 4),
+            ("migration-before-conditional.sql", 1),
+            ("migration-conditional.sql", 2),
+            ("migration-conditional.sql", 5),
+            ("migration-conditional.sql", 7),
+            ("migration-schemas.sql", 2),
+            ("migration-temp.sql", 4),
+            ("migration-temp.sql", 7),
+            ("migration.sql", 3),
+            ("queries.mts", 4),
+            ("queries.mts", 5),
+            ("queries.mts", 12),
+            ("queries.mts", 13),
+            ("queries.mts", 15),
+            ("queries.mts", 16),
+            ("queries.mts", 17),
+            ("writes.sql", 1)
+        ]
+    );
+    assert_eq!(
+        lines("advisories"),
+        [("queries.mts", 3), ("queries.mts", 6), ("queries.mts", 14)]
+    );
+}
+
+#[test]
+fn postgres_generated_column_catalog_identity_snapshot() {
+    let root = rules_path("postgres-explicit-columns", "fixture", "catalog-generated-identity");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_generated_column_catalog_identity",
+        &[("catalog", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["catalog"]["report"];
+    let mut sites: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| {
+            let line = entry["line"].as_u64()?;
+            (line >= 14).then(|| (line, entry["target"].as_str().unwrap()))
+        })
+        .collect();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [
+            (14, "derived"),
+            (15, "derived"),
+            (17, "unanalyzable"),
+            (19, "derived"),
+            (20, "derived"),
+            (22, "derived"),
+            (27, "unanalyzable"),
+            (29, "derived"),
+        ],
+        "{report}"
+    );
+}
+
+#[test]
+fn postgres_generated_column_catalog_reports_invalid_catalogs() {
+    let root = rules_path("postgres-explicit-columns", "fixture", "catalog-generated-identity");
+    for (config, context, message) in [
+        ("duplicate.yml", "duplicate.json", "duplicate table identity public.ledger"),
+        ("missing.yml", "missing.json", "failed to read schemaCatalogPath"),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(&root)
+            .args(["--config", config, "--jobs", "2", "--format", "json"])
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(error.contains(context) && error.contains(message), "{error}");
+    }
+}
+
+#[test]
+fn postgres_catalog_view_and_system_column_ownership_snapshot() {
+    use super::check_json_snapshot::assert_saved_fixture_report;
+
+    let root = rules_path(
+        "postgres-explicit-columns",
+        "fixture",
+        "catalog-view-ownership",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_view_and_system_column_ownership",
+        &[("catalog", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let summary = &report["catalog"]["report"];
+    let advisories = summary["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 5, "{summary}");
+    assert!(
+        advisories
+            .iter()
+            .all(|row| row["rule"] != "postgres-bounded-statements"),
+        "{summary}"
+    );
+    for line in [3, 5] {
+        assert!(
+            advisories.iter().any(|row| {
+                row["file"] == "version.mts"
+                    && row["line"] == line
+                    && row["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("unknown-relation-owner")
+            }),
+            "{summary}"
+        );
+    }
+    for line in [3, 4] {
+        assert!(
+            advisories.iter().any(|row| {
+                row["file"] == "uuid-version.mts"
+                    && row["line"] == line
+                    && row["rule"] == "postgres-no-transformed-uuid-predicates"
+                    && row["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("unresolved-column-owner")
+            }),
+            "{summary}"
+        );
+    }
+    let uncertain_partition: Vec<_> = advisories
+        .iter()
+        .filter(|row| row["file"] == "predicate-keys.mts" && row["target"] == "partition-key")
+        .map(|row| row["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(uncertain_partition, [7], "{summary}");
+    let findings = summary["rules"].as_array().unwrap();
+    let targets: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding["rule"] == "postgres-no-transformed-uuid-predicates")
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "typed_records.Key",
+            "items.token",
+            "partially_typed_records.token",
+            "items.token",
+        ],
+        "{summary}"
+    );
+    let mut predicate_findings: Vec<_> = findings
+        .iter()
+        .filter(|row| row["file"] == "predicate-keys.mts")
+        .map(|row| (row["line"].as_u64().unwrap(), row["import"].as_str().unwrap()))
+        .collect();
+    predicate_findings.sort_unstable();
+    assert_eq!(predicate_findings, [(3, "v.key"), (4, "v.\"Key\""), (6, "p.tenant_id")], "{summary}");
+}
+
+#[test]
+fn postgres_catalog_system_width_uncertainty_snapshot() {
+    use super::check_json_snapshot::assert_saved_fixture_report;
+
+    let root = rules_path("postgres-explicit-columns", "fixture", "system-width");
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_system_width_uncertainty",
+        &[
+            ("width", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "inheritance",
+                root,
+                rules_path(
+                    "postgres-explicit-columns",
+                    "configs",
+                    "system-inheritance-width.yml",
+                ),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let summary = &report["width"]["report"];
+    assert!(summary["rules"].as_array().unwrap().is_empty(), "{summary}");
+    let mut widths: Vec<_> = summary["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|advisory| {
+            advisory["message"]
+                .as_str()
+                .unwrap()
+                .contains("unknown-relation-width")
+        })
+        .map(|advisory| advisory["line"].as_u64().unwrap())
+        .collect();
+    widths.sort_unstable();
+    assert_eq!(widths, [3, 7], "{summary}");
+    let inheritance = &report["inheritance"]["report"];
+    assert!(inheritance["rules"].as_array().unwrap().is_empty());
+    let advisories = inheritance["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1, "{inheritance}");
+    assert!(advisories[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("unknown-relation-width"));
 }

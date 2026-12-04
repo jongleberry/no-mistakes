@@ -1,6 +1,6 @@
 use super::{
-    call_anchors, emit_unproven, line_span, positional_finding, CallAnchor, PositionalUncertainty,
-    WriteScan,
+    call_anchors, emit_unproven, line_span, unproven_finding, CallAnchor, PositionalUncertainty,
+    UnprovenWrite, WriteScan,
 };
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::{
@@ -16,7 +16,7 @@ fn line_span_reads_a_middle_line_and_the_unterminated_last_line() {
 
 #[test]
 fn report_names_the_table_and_asks_for_a_column_list() {
-    let finding = positional_finding("writes.sql", 1, "votes");
+    let finding = unproven_finding("writes.sql", 1, "votes", UnprovenWrite::Positional);
     assert_eq!(finding.target.as_deref(), Some("unanalyzable"));
     assert!(finding.message.contains("columnless insert into `votes`"));
     assert!(finding.message.contains("name the columns explicitly"));
@@ -24,7 +24,7 @@ fn report_names_the_table_and_asks_for_a_column_list() {
     emit(
         &mut findings,
         "writes.sql",
-        &[(1, "votes".to_string(), 0)],
+        &[(1, "votes".to_string(), 0, UnprovenWrite::Positional)],
         None,
         &[],
         &PositionalUncertainty::Report,
@@ -39,7 +39,7 @@ fn advise_without_source_records_an_empty_span() {
     emit(
         &mut PostgresFindings::default(),
         "writes.sql",
-        &[(1, "votes".to_string(), 0)],
+        &[(1, "votes".to_string(), 0, UnprovenWrite::Positional)],
         None,
         &[],
         &PositionalUncertainty::Advise(&facts, &profile),
@@ -62,7 +62,7 @@ fn advise_keeps_the_executor_call_span() {
     emit(
         &mut PostgresFindings::default(),
         "write.ts",
-        &[(4, "votes".to_string(), 0)],
+        &[(4, "votes".to_string(), 0, UnprovenWrite::Positional)],
         Some("return write(`INSERT INTO votes VALUES ($1)`)\n"),
         &anchors,
         &PositionalUncertainty::Advise(&facts, &profile),
@@ -95,7 +95,7 @@ fn call_anchors_follow_statement_calls_and_stop_at_the_prepared_count() {
 fn emit(
     findings: &mut PostgresFindings,
     file: &str,
-    sites: &[(usize, String, usize)],
+    sites: &[(usize, String, usize, UnprovenWrite)],
     source: Option<&str>,
     anchors: &[Option<CallAnchor>],
     uncertainty: &PositionalUncertainty<'_>,

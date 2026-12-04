@@ -1,5 +1,8 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
+#[path = "cli_postgres_snapshot_generated_column_writes/cases.rs"]
+mod cases;
+
 #[test]
 fn postgres_no_generated_column_writes_check_json_snapshot() {
     let rule = "postgres-no-generated-column-writes";
@@ -12,6 +15,18 @@ fn postgres_no_generated_column_writes_check_json_snapshot() {
         // fail-upsert.ts, and fail-merge.sql must all remain, each importing
         // items.created_at. pass.ts and schema.sql must stay absent.
         ("each_dml_shape", "fixture", ".", "fixture-default.yml"),
+        (
+            "catalog_replay_lifetimes",
+            "unit-fixture",
+            "catalog-replay-lifetimes",
+            "catalog-replay-lifetimes.yml",
+        ),
+        (
+            "catalog_cascade_columns",
+            "unit-fixture",
+            "cascade-columns",
+            "cascade-columns.yml",
+        ),
         (
             "extra_generated_columns_absent",
             "unit-fixture",
@@ -467,12 +482,16 @@ fn postgres_no_generated_column_writes_check_json_snapshot() {
             "unknown-positional-disabled.yml",
         ),
     ];
-    let cases = rows.map(|(label, kind, name, config)| {
-        (
-            label,
-            rules_path(rule, kind, name),
-            rules_path(rule, "configs", config),
-        )
-    });
+    let cases: Vec<_> = cases::review_cases()
+        .into_iter()
+        .chain(rows)
+        .map(|(label, kind, name, config)| {
+            (
+                label,
+                rules_path(rule, kind, name),
+                rules_path(rule, "configs", config),
+            )
+        })
+        .collect();
     assert_saved_fixture("postgres_no_generated_column_writes", &cases);
 }

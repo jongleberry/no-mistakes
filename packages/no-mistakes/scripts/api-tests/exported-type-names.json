@@ -302,6 +302,7 @@
   "PostgresCatalogRowSecurity",
   "PostgresCatalogTable",
   "PostgresCatalogView",
+  "PostgresCatalogViewColumn",
   "PostgresColumnBound",
   "PostgresColumnBoundEvidence",
   "PostgresColumnCheckAllowEntry",

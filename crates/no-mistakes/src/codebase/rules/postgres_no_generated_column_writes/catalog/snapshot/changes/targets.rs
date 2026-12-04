@@ -1,0 +1,79 @@
+use crate::codebase::postgres::idents::relation_suffix_key;
+use crate::codebase::postgres::SqlTableSchemaEvent;
+use no_mistakes_postgres_sql::types::SqlCreationNamespace;
+use std::borrow::Cow;
+use std::collections::BTreeSet;
+
+pub(super) fn creation_key<'a>(
+    key: &'a str,
+    scope: &SqlCreationNamespace,
+    declared: Option<&str>,
+) -> Cow<'a, str> {
+    if let Some(schema) = scope
+        .schema(declared)
+        .filter(|_| relation_suffix_key(key) == key)
+    {
+        Cow::Owned(format!("{schema}.{key}"))
+    } else {
+        Cow::Borrowed(key)
+    }
+}
+
+pub(super) fn permanent_target<'a>(
+    event: &'a SqlTableSchemaEvent,
+    scope: Option<&SqlCreationNamespace>,
+    declared: Option<&str>,
+    temporary: &mut BTreeSet<&'a str>,
+    permanent_exists: impl Fn(&str) -> bool,
+) -> Option<Cow<'a, str>> {
+    match event {
+        SqlTableSchemaEvent::Create {
+            relation_key,
+            temporary: true,
+            ..
+        } => {
+            temporary.insert(relation_suffix_key(relation_key));
+            None
+        }
+        SqlTableSchemaEvent::Create {
+            if_not_exists: true,
+            ..
+        } => None,
+        SqlTableSchemaEvent::Create {
+            relation_key,
+            creation_namespace,
+            ..
+        } => Some(creation_key(relation_key, creation_namespace, declared)),
+        SqlTableSchemaEvent::AddColumn { relation_key, .. }
+        | SqlTableSchemaEvent::DropColumn { relation_key, .. }
+        | SqlTableSchemaEvent::Drop { relation_key, .. } => {
+            let bare = relation_suffix_key(relation_key);
+            if matches!(scope, Some(SqlCreationNamespace::Ordered(_))) {
+                let key =
+                    SqlCreationNamespace::mutation_key(scope, relation_key, declared, |key| {
+                        key.strip_prefix("pg_temp.")
+                            .map_or_else(|| permanent_exists(key), |bare| temporary.contains(bare))
+                    })?;
+                if !key.starts_with("pg_temp.") {
+                    return Some(key);
+                }
+                if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
+                    temporary.remove(bare);
+                }
+                return None;
+            }
+            let targets_temporary = relation_key.starts_with("pg_temp.")
+                || (bare == relation_key && temporary.contains(bare));
+            if !targets_temporary {
+                return SqlCreationNamespace::mutation_key(scope, relation_key, declared, |_| {
+                    false
+                })
+                .filter(|key| !key.starts_with("pg_temp."));
+            }
+            if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
+                temporary.remove(bare);
+            }
+            None
+        }
+    }
+}

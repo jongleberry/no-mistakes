@@ -1,0 +1,148 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "dropped_items.derived",
+          "line": 22,
+          "message": "migration.sql:22: do not write generated column `dropped_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO dropped_items VALUES (1, 2);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "entries.derived",
+          "line": 5,
+          "message": "migration.sql:5: do not write generated column `entries.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE entries SET derived = 5 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "ledger.derived",
+          "line": 1,
+          "message": "migration.sql:1: do not write generated column `ledger.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE ledger SET derived = 3 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "ledger.derived",
+          "line": 4,
+          "message": "migration.sql:4: do not write generated column `ledger.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE ledger SET derived = 4 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "mixed_items.derived",
+          "line": 19,
+          "message": "migration.sql:19: do not write generated column `mixed_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO mixed_items VALUES (1, 7);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "mixed_items.derived",
+          "line": 20,
+          "message": "migration.sql:20: do not write generated column `mixed_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO mixed_items VALUES (1, DEFAULT, 'note');",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "ordered_items.derived",
+          "line": 11,
+          "message": "migration.sql:11: do not write generated column `ordered_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO ordered_items VALUES (1, 7);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "preexisting_dropped_items.derived",
+          "line": 29,
+          "message": "migration.sql:29: do not write generated column `preexisting_dropped_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO preexisting_dropped_items VALUES (1, 2);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "sales.qualified_items.derived",
+          "line": 14,
+          "message": "migration.sql:14: do not write generated column `sales.qualified_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE qualified_items SET derived = 7 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "sales.qualified_items.derived",
+          "line": 15,
+          "message": "migration.sql:15: do not write generated column `sales.qualified_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE sales.qualified_items SET derived = 8 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "line": 13,
+          "message": "migration.sql:13: columnless insert into `unordered_items` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO unordered_items VALUES (1, 7);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 17,
+          "message": "migration.sql:17: columnless insert into `mixed_items` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO mixed_items VALUES (1, 7);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 27,
+          "message": "migration.sql:27: columnless insert into `preexisting_dropped_items` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO preexisting_dropped_items VALUES (1, 2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 7,
+          "message": "migration.sql:7: columnless insert into `ordered_items` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO ordered_items VALUES (1, 7);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 9,
+          "message": "migration.sql:9: columnless insert into `ordered_items` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO ordered_items VALUES (1, 7);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -2353,6 +2353,16 @@
   },
   "views": {
     "bounded_orders": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "ordinalPosition": 1
+        },
+        "total_cents": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      },
       "comment": null,
       "definition": " WITH w AS (\n         VALUES ('018f0000-0000-7000-8000-000000000000'::uuid)\n        )\n SELECT o.id,\n    o.total_cents\n   FROM orders o\n     JOIN w ON o.id >= w.column1\n     JOIN accounts a ON a.id = o.account_id\n  WHERE o.id < '01900000-0000-7000-8000-000000000000'::uuid;",
       "indexes": {
@@ -2408,12 +2418,32 @@
       "materialized": true
     },
     "open_orders": {
+      "columns": {
+        "account_id": {
+          "dataType": "uuid",
+          "ordinalPosition": 2
+        },
+        "id": {
+          "dataType": "uuid",
+          "ordinalPosition": 1
+        }
+      },
       "comment": "Orders that are not yet paid.",
       "definition": " SELECT id,\n    account_id\n   FROM orders\n  WHERE state <> 'paid'::invoice_state;",
       "indexes": {},
       "materialized": false
     },
     "unbounded_orders": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "ordinalPosition": 1
+        },
+        "total_cents": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      },
       "comment": null,
       "definition": " SELECT id,\n    total_cents\n   FROM orders;",
       "indexes": {},

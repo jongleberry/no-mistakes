@@ -60,6 +60,7 @@ pub struct SqlColumnUseFact {
     pub candidate_tables: Option<Vec<String>>,
     pub clause: SqlColumnClause,
     pub line: usize,
+    pub position_column: usize,
 }
 
 /// A star projection resolved to one base relation.
@@ -85,6 +86,8 @@ pub struct SqlStarProjectionFact {
 pub struct SqlRelationPredicateFact {
     pub table: String,
     pub alias: Option<String>,
+    /// Positional names declared at this relation occurrence.
+    pub column_aliases: Vec<String>,
     pub constrained_columns: Vec<String>,
     pub unqualified_columns: Vec<String>,
     pub line: usize,

@@ -3,7 +3,8 @@ use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::ts_source::relative_slash_path;
-use history::{events_before, snapshots, Catalogs};
+use anyhow::Context;
+use history::{has_history, snapshot_key, snapshots, Catalogs};
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -29,7 +30,15 @@ pub(super) fn scan(
         .into_iter()
         .flatten()
         .collect();
-    let tables = super::catalog::live_tables(&schema);
+    let snapshot = (!opts.schema_catalog_path.trim().is_empty())
+        .then(|| prepared.postgres_ordering_catalog(&opts.schema_catalog_path))
+        .transpose()?;
+    let baseline = snapshot
+        .map(|snapshot| super::catalog::before_migrations(snapshot, &schema))
+        .transpose()
+        .with_context(|| format!("schemaCatalogPath `{}`", opts.schema_catalog_path))?
+        .unwrap_or_default();
+    let tables = super::catalog::live_tables(&schema, &baseline);
     let finals = Catalogs::build(&tables, opts);
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     findings.extend(super::catalog::stale_extra_findings_from_tables(
@@ -43,8 +52,8 @@ pub(super) fn scan(
         anchor,
     ));
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
-    let has_history = schema.iter().any(|file| !file.table_events.is_empty());
-    if !finals.combined.is_empty() || has_history || facts.wants_sql_verdicts() {
+    let has_migration_history = schema.iter().any(|file| has_history(file));
+    if !finals.combined.is_empty() || has_migration_history || facts.wants_sql_verdicts() {
         for path in files {
             if !opts.includes_dml(root, path) {
                 continue;
@@ -60,13 +69,13 @@ pub(super) fn scan(
             // Migrations that define schema are matched against the catalog as of each write.
             let history = schema
                 .iter()
-                .find(|file| file.path == *path && !file.table_events.is_empty());
+                .find(|file| file.path == *path && has_history(file));
             let snapshots = history
-                .map(|file| snapshots(&schema, file, statements, opts))
+                .map(|file| snapshots(&schema, file, statements, opts, &baseline))
                 .unwrap_or_default();
             let lookup = |line: usize, column: usize| match history {
                 Some(file) => snapshots
-                    .get(&events_before(file, line, column))
+                    .get(&snapshot_key(file, line, column))
                     .unwrap_or(&finals),
                 None => &finals,
             };
@@ -86,7 +95,8 @@ pub(super) fn scan(
                     opts.advise_unanalyzable && !opts.delegate_sql_gaps,
                 );
             }
-            let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
+            let source =
+                no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
             let uncertainty = positional_uncertainty(opts, facts);
             let anchors = match &uncertainty {
                 positional::PositionalUncertainty::Advise(_, _) => profile

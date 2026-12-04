@@ -58,12 +58,19 @@ pub(super) struct WriteScan<'a, 'b> {
     pub(super) uncertainty: &'a PositionalUncertainty<'b>,
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum UnprovenWrite {
+    Positional,
+    CreationNamespace,
+    SearchPath,
+}
+
 pub(super) fn emit_unproven(
     findings: &mut PostgresFindings,
     dedup: &mut VariantFindingDedup<'_>,
     statement: &SqlStatementFileFacts,
     file: &str,
-    sites: &[(usize, String, usize)],
+    sites: &[(usize, String, usize, UnprovenWrite)],
     scan: &WriteScan<'_, '_>,
     statement_index: usize,
 ) {
@@ -71,18 +78,18 @@ pub(super) fn emit_unproven(
     match scan.uncertainty {
         PositionalUncertainty::Ignore => {}
         PositionalUncertainty::Report => {
-            for (line, table, write_index) in sites {
+            for (line, table, write_index, reason) in sites {
                 dedup.push(
                     findings,
                     statement,
                     SqlFactSite::Write(*write_index),
                     scan.source,
-                    positional_finding(file, *line, table),
+                    unproven_finding(file, *line, table, *reason),
                 );
             }
         }
         PositionalUncertainty::Advise(facts, profile) => {
-            for (line, table, _) in sites {
+            for (line, table, _, reason) in sites {
                 facts.record_sql_advisory(advisory(
                     profile,
                     file,
@@ -90,23 +97,33 @@ pub(super) fn emit_unproven(
                     *line,
                     table,
                     anchor,
+                    *reason,
                 ));
             }
         }
     }
 }
 
-fn positional_finding(file: &str, line: usize, table: &str) -> RuleFinding {
+fn unproven_finding(file: &str, line: usize, table: &str, reason: UnprovenWrite) -> RuleFinding {
+    let message = match reason {
+        UnprovenWrite::Positional => format!(
+            "{file}:{line}: columnless insert into `{table}` cannot be checked because its \
+column order is unknown; name the columns explicitly so a generated or \
+trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
+        ),
+        UnprovenWrite::CreationNamespace => format!(
+            "{file}:{line}: write to `{table}` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore"
+        ),
+        UnprovenWrite::SearchPath => format!(
+            "{file}:{line}: write to `{table}` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore"
+        ),
+    };
     RuleFinding {
         causes: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,
-        message: format!(
-            "{file}:{line}: columnless insert into `{table}` cannot be checked because its \
-column order is unknown; name the columns explicitly so a generated or \
-trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
-        ),
+        message,
         import: None,
         target: Some("unanalyzable".to_string()),
     }
@@ -119,12 +136,17 @@ fn advisory(
     line: usize,
     table: &str,
     anchor: Option<&CallAnchor>,
+    reason: UnprovenWrite,
 ) -> SqlObligationVerdict {
     SqlObligationVerdict {
         profile: profile.clone(),
         rule: RULE_ID.to_string(),
         application: None,
-        subcheck: "positional-column-order".to_string(),
+        subcheck: match reason {
+            UnprovenWrite::Positional => "positional-column-order",
+            UnprovenWrite::CreationNamespace | UnprovenWrite::SearchPath => "generated-write",
+        }
+        .to_string(),
         file: file.to_string(),
         span: anchor
             .map(|anchor| anchor.span)
@@ -136,9 +158,17 @@ fn advisory(
         helper_lines: anchor
             .map(|anchor| anchor.helper_lines.clone())
             .unwrap_or_default(),
-        residual_reasons: vec![format!(
-            "an explicit column list is required for `{table}` because its column order is unknown"
-        )],
+        residual_reasons: vec![match reason {
+            UnprovenWrite::Positional => format!(
+                "an explicit column list is required for `{table}` because its column order is unknown"
+            ),
+            UnprovenWrite::CreationNamespace => format!(
+                "the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran for `{table}`"
+            ),
+            UnprovenWrite::SearchPath => {
+                format!("search_path leaves the schema of write target `{table}` unresolved")
+            }
+        }],
     }
 }
 

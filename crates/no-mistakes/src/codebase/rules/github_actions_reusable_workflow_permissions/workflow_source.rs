@@ -5,9 +5,8 @@ pub(super) fn read_permissions_workflow(
     root: &Path,
     path: &Path,
     sources: &SourceStore,
-    enforce_containment: bool,
 ) -> Result<std::sync::Arc<str>, Box<RuleFinding>> {
-    if enforce_containment {
+    if sources.workflow_is_guarded(path) {
         let inside = sources.workflow_in_root(root, path).map_err(|error| {
             Box::new(crate::codebase::rules::source_access::read_failure(
                 root, path, RULE_ID, &error,

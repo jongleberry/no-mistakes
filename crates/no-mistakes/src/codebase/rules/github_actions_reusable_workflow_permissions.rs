@@ -79,7 +79,7 @@ pub fn diagnostics_with_files_and_sources(
                         sources,
                         &workflows,
                         policy,
-                        (!runner_paths.is_empty(), runner_paths.contains(path)),
+                        runner_paths.contains(path),
                     )
                 })
             })
@@ -109,13 +109,12 @@ fn scan(
     sources: &SourceStore,
     workflows: &BTreeMap<String, &PathBuf>,
     policy: Unanalyzable,
-    (enforce_containment, share_runner_document): (bool, bool),
+    share_runner_document: bool,
 ) -> AnalysisDiagnostics {
     let mut result = AnalysisDiagnostics::default();
-    let loaded =
-        read_permissions_workflow(root, path, sources, enforce_containment).and_then(|source| {
-            parse_yaml(root, path, sources, &source, RULE_ID, true).map(|value| (source, value))
-        });
+    let loaded = read_permissions_workflow(root, path, sources).and_then(|source| {
+        parse_yaml(root, path, sources, &source, RULE_ID, true).map(|value| (source, value))
+    });
     let (source, caller) = match loaded {
         Ok(loaded) => loaded,
         Err(finding) => {
@@ -145,7 +144,7 @@ fn scan(
             continue;
         }
         let line = locations.line(name);
-        match compare(root, target, sources, workflows, &caller, job, enforce_containment) {
+        match compare(root, target, sources, workflows, &caller, job) {
             Ok(missing) if !missing.is_empty() => result.findings.push(finding(rel, line, name, format!(
                 "job `{name}` calls `{target}` without granting {}. Grant only the required scopes on the calling job or reduce the called workflow's request.",
                 missing.join(", ")
@@ -166,12 +165,11 @@ fn compare(
     workflows: &BTreeMap<String, &PathBuf>,
     caller: &Value,
     job: &Value,
-    enforce_containment: bool,
 ) -> Result<Vec<String>, &'static str> {
     let path = workflows
         .get(target)
         .ok_or("local workflow was not found")?;
-    let source = read_permissions_workflow(root, path, sources, enforce_containment)
+    let source = read_permissions_workflow(root, path, sources)
         .map_err(|_| "local workflow could not be read")?;
     let callee = parse_yaml(root, path, sources, &source, RULE_ID, true)
         .map_err(|_| "local workflow YAML could not be parsed")?;

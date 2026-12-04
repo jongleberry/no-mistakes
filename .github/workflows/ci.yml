@@ -75,6 +75,8 @@ jobs:
       rust: ${{ steps.rust-paths.outputs.rust != 'false' }}
       rust-coverage-packages: ${{ steps.rust-paths.outputs.rust-coverage-packages || 'null' }}
       rust-coverage-core: ${{ !steps.rust-paths.outputs.rust-coverage-packages || steps.rust-paths.outputs.rust-coverage-packages == 'null' || contains(steps.rust-paths.outputs.rust-coverage-packages, '"no-mistakes"') }}
+      rust-standalone: ${{ steps.rust-paths.outputs.rust-standalone != 'false' }}
+      rust-actions-rules: ${{ steps.rust-paths.outputs.rust-actions-rules != 'false' }}
       rust-lockfile: ${{ steps.rust-paths.outputs.rust-lockfile != 'false' }}
       rust-invocation: ${{ steps.rust-paths.outputs.rust-invocation != 'false' }}
       rust-complexity: ${{ steps.rust-paths.outputs.rust-complexity != 'false' }}
@@ -991,6 +993,13 @@ jobs:
           # An inherited Git directory must not redirect fixture commands.
           GIT_DIR: ${{ github.workspace }}/target/debug/no-mistakes.node
         run: node --test crates/no-mistakes/tests/lockfile-contract.cjs
+      - name: Check the CLI and N-API GitHub Actions rules contract
+        if: ${{ matrix.shard == 1 }}
+        timeout-minutes: 1
+        env:
+          NO_MISTAKES_TEST_CLI_PATH: target/debug/no-mistakes
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
+        run: node --test crates/no-mistakes/tests/actions-rules-contract.cjs
       - name: Check the Node N-API package contract
         if: ${{ matrix.shard == 1 }}
         timeout-minutes: 1
@@ -2103,6 +2112,26 @@ jobs:
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-lockfile
 
+  actions-rules-tests:
+    name: GitHub Actions rules crate tests
+    needs: changes
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-actions-rules == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Test the GitHub Actions rules crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-rules-actions
+
   invocation-tests:
     name: Invocation crate tests
     needs: changes
@@ -2267,7 +2296,7 @@ jobs:
   standalone-pr:
     name: Standalone PR library shard (${{ matrix.shard }}/3)
     needs: changes
-    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust == 'true' }}
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-standalone == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env: *standalone-env
@@ -3143,6 +3172,7 @@ jobs:
         standalone-shards,
         standalone-pr,
         lockfile-tests,
+        actions-rules-tests,
         invocation-tests,
         complexity-tests,
         coverage-tests,
@@ -3168,6 +3198,8 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
           PATCH_REQUIRED: ${{ github.event_name == 'pull_request' }}
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
+          ACTIONS_RULES_REQUIRED: ${{ needs.changes.outputs.rust-actions-rules }}
+          STANDALONE_REQUIRED: ${{ needs.changes.outputs.rust-standalone }}
           LOCKFILE_REQUIRED: ${{ needs.changes.outputs.rust-lockfile }}
           INVOCATION_REQUIRED: ${{ needs.changes.outputs.rust-invocation }}
           COMPLEXITY_REQUIRED: ${{ needs.changes.outputs.rust-complexity }}

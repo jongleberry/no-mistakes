@@ -1,4 +1,4 @@
-use super::super::{check_with_files, diagnostics_with_files_and_sources};
+use super::{check_with_files, diagnostics_with_files_and_sources};
 use crate::codebase::rules::source_store_for_files;
 use crate::config::v2::NoMistakesConfig;
 use std::path::PathBuf;
@@ -66,7 +66,7 @@ fn unreadable_selected_sources_route_policy_without_reclassifying_expressions() 
             );
             // Standalone discovery must agree with the prepared-inventory entry point.
             assert_eq!(
-                super::super::check(&root, &config).unwrap().len(),
+                super::check(&root, &config).unwrap().len(),
                 expected.0,
                 "standalone {prefix}{policy}",
             );

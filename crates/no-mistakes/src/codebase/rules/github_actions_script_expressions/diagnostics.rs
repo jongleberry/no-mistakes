@@ -1,4 +1,5 @@
-use super::{analyze, compile_patterns, Options, RULE_ID};
+use super::{compile_patterns, Options, RULE_ID};
+use no_mistakes_rules_actions::script_expressions::{check_source, gha_kind};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::{self};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -49,11 +50,11 @@ fn check_file(
 ) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
     let rel = relative_slash_path(root, path);
-    if analyze::gha_kind(&rel).is_none() {
+    if gha_kind(&rel).is_none() {
         return diagnostics;
     }
     match sources.read_path(path) {
-        Ok(content) => diagnostics.findings = analyze::check_source(&rel, &content, patterns),
+        Ok(content) => diagnostics.findings = check_source(&rel, &content, patterns),
         Err(error) => {
             let finding = rules::github_actions_workflow_files::unreadable_finding(
                 &error,

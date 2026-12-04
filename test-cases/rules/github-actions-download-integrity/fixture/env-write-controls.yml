@@ -1,0 +1,34 @@
+name: Environment write controls
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - env: &download_env
+          TOOL_URL: https://example.invalid/from-env
+        run: sudo -E -u runner -H -n -- curl "$TOOL_URL"
+      - env: *download_env
+        run: |
+          builtin printf -v TOOL_URL '%s' replacement
+          curl "$TOOL_URL"
+      - env: *download_env
+        run: |
+          for TOOL_URL in replacement; do :; done
+          curl "$TOOL_URL"
+      - env: *download_env
+        run: |
+          getopts f TOOL_URL
+          curl "$TOOL_URL"
+      - env: *download_env
+        run: |
+          export TOOL_URL+=replacement
+          curl "$TOOL_URL"
+      - env: *download_env
+        run: |
+          read -a TOOL_URL
+          curl "$TOOL_URL"
+      - env: *download_env
+        run: |
+          read -r TOOL_URL
+          curl "$TOOL_URL"
+      - run: curl https://example.invalid/literal

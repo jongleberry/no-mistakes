@@ -56,7 +56,7 @@ test("PR standalone slices build and test in independent runners with the main c
   const main = ci.jobs["standalone-build"];
   assert.equal(
     pr.if,
-    "${{ github.event_name == 'pull_request' && needs.changes.outputs.rust == 'true' }}",
+    "${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-standalone == 'true' }}",
   );
   assert.equal(
     main.if,

@@ -9,6 +9,7 @@ const SNAPSHOT_DIR = "crates/no-mistakes/tests/common/snapshots";
 
 const CRATE_JOBS = [
   ["lockfile", ["no-mistakes-lockfile"]],
+  ["actions-rules", ["no-mistakes-rules-actions"]],
   ["invocation", ["no-mistakes-invocation"]],
   ["complexity", ["no-mistakes-metrics", "no-mistakes-rules-quality"]],
   ["coverage", ["no-mistakes-coverage"]],
@@ -46,6 +47,8 @@ const EXTRA_PATH_OWNERS = [
   ],
   ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
   ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
+  ["test-cases/rules/github-actions-download-integrity/", ["no-mistakes-rules-actions"]],
+  ["test-cases/rules/github-actions-script-expressions/", ["no-mistakes-rules-actions"]],
   ["fixtures/lockfile/", ["no-mistakes-lockfile"]],
   ["fixtures/rules/pnpm12-issue-1035/", ["no-mistakes-lockfile"]],
   ["fixtures/test-plan/pnpm-impact/", ["no-mistakes-lockfile"]],
@@ -203,15 +206,19 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
       crates.some((crate) => !workspaceGraph.names.has(crate) || selectedCrates.has(crate)),
     ]),
   );
-  return { rust: true, all: false, selectedCrates, jobs };
+  // The focused suite and runtime contract cover crate-only GitHub Actions changes.
+  const standalone = direct.size !== 1 || !direct.has("no-mistakes-rules-actions");
+  return { rust: true, all: false, selectedCrates, jobs, standalone };
 }
 
 function formatScopeOutputs(selection) {
   const lines = CRATE_JOBS.map(({ output }) => `${output}=${selection.jobs[output]}`);
+  const standalone = selection.standalone ?? selection.rust;
   const packages = selection.all ? null : [...selection.selectedCrates].sort();
   return [
     `rust=${selection.rust}`,
     `rust-coverage-packages=${JSON.stringify(packages)}`,
+    `rust-standalone=${standalone}`,
     ...lines,
     "",
   ].join("\n");

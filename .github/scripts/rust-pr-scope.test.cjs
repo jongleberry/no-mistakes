@@ -91,7 +91,9 @@ test("empty, mixed, deleted and renamed inputs stay conservative", () => {
     [
       "rust=true",
       "rust-coverage-packages=null",
+      "rust-standalone=true",
       "rust-lockfile=true",
+      "rust-actions-rules=true",
       "rust-invocation=true",
       "rust-complexity=true",
       "rust-coverage=true",

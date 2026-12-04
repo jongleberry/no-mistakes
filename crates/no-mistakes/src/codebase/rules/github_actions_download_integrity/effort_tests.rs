@@ -1,3 +1,4 @@
+use super::effort::diagnostics_with_files_and_sources;
 use super::*;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use crate::config::v2::schema::{RuleDef, RuleScope};
@@ -14,17 +15,6 @@ fn fixture_root(name: &str) -> PathBuf {
     )
 }
 
-fn source(name: &str) -> String {
-    std::fs::read_to_string(fixture_root(name).join(WORKFLOW)).unwrap()
-}
-
-fn hosts() -> Vec<String> {
-    DEFAULT_TRUSTED_HOSTS
-        .iter()
-        .map(|host| (*host).to_string())
-        .collect()
-}
-
 fn rule(effort: Effort, unanalyzable: Unanalyzable) -> RuleDef {
     RuleDef {
         rule: RULE_ID.to_string(),
@@ -35,79 +25,6 @@ fn rule(effort: Effort, unanalyzable: Unanalyzable) -> RuleDef {
         }),
         ..RuleDef::default()
     }
-}
-
-#[test]
-fn low_bypasses_assignment_expansion_but_max_still_recovers_the_url() {
-    let workflow: serde_yaml::Value = serde_yaml::from_str(&source("fail")).unwrap();
-    let script = workflow["jobs"]["build"]["steps"][2]["run"]
-        .as_str()
-        .unwrap();
-    let before = assign::probe::count();
-    let binding_reads = assign::probe::binding_scans();
-    let low = test_adapters::download_hits_low(script, &[]);
-    assert_eq!(assign::probe::count(), before);
-    assert_eq!(assign::probe::binding_scans(), binding_reads);
-    assert_eq!(low.len(), 1);
-    assert!(low[0].unanalyzable);
-    assert_eq!(low[0].url, "$BASE_URL/b.tgz");
-
-    let max = test_adapters::download_hits(script, &[]);
-    assert_eq!(assign::probe::count(), before + 1);
-    assert_eq!(assign::probe::binding_scans(), binding_reads + 1);
-    assert_eq!(max.len(), 1);
-    assert!(!max[0].unanalyzable);
-    assert_eq!(max[0].url, "https://example.invalid/b.tgz");
-}
-
-#[test]
-fn low_routes_expansions_and_dynamic_paths_without_reclassifying_literal_findings() {
-    let source = source("fail");
-    let max = test_adapters::check_source(WORKFLOW, &source, &hosts(), &[]);
-    let report =
-        test_adapters::check_source_low(WORKFLOW, &source, &hosts(), &[], Unanalyzable::Report);
-    let shapes: Vec<_> = report
-        .findings
-        .iter()
-        .filter(|finding| finding.message.contains("unanalyzable at effort low"))
-        .cloned()
-        .collect();
-    assert_eq!(shapes.len(), 5, "{:?}", report.findings);
-    let literal: Vec<_> = report
-        .findings
-        .iter()
-        .filter(|finding| !shapes.contains(finding))
-        .cloned()
-        .collect();
-    for finding in &literal {
-        assert!(max.contains(finding), "literal max parity: {finding:?}");
-    }
-    for policy in [Unanalyzable::Advise, Unanalyzable::Ignore] {
-        let result = test_adapters::check_source_low(WORKFLOW, &source, &hosts(), &[], policy);
-        assert_eq!(result.findings, literal);
-        if policy == Unanalyzable::Advise {
-            assert_eq!(result.advisories, shapes);
-        } else {
-            assert!(result.advisories.is_empty());
-        }
-    }
-}
-
-#[test]
-fn low_keeps_literal_trust_checksum_verification_and_skip_proofs() {
-    let source = source("pass");
-    assert!(test_adapters::check_source(WORKFLOW, &source, &hosts(), &[]).is_empty());
-    let low =
-        test_adapters::check_source_low(WORKFLOW, &source, &hosts(), &[], Unanalyzable::Advise);
-    assert!(low.findings.is_empty(), "{:?}", low.findings);
-    // Max resolves this trusted-host assignment; low reports only the unknown URL shape.
-    assert_eq!(low.advisories.len(), 1, "{:?}", low.advisories);
-    assert!(low.advisories[0]
-        .message
-        .contains("$BASE_URL/repos/example/tool"));
-    assert!(low.advisories[0]
-        .message
-        .contains("inline a literal HTTP(S) URL"));
 }
 
 #[test]
@@ -181,5 +98,4 @@ fn shared_analysis_options_are_sanitized_but_unknown_rule_options_still_fail() {
     assert!(error.to_string().contains("invalid options"), "{error}");
 }
 
-mod argv;
 mod boundary;

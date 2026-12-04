@@ -774,8 +774,12 @@ PostgreSQL crate tests and their consumer contracts.
 | Standalone library shards | `test`, default features | Standalone workspace snapshot with verified input timestamps |
 | Instrumented Rust tests | `test`, all features | Coverage-specific workspace snapshot with verified input timestamps |
 | Documentation tests | `test` | Dependency artifacts in a separate doc-test cache |
-| Package checks | `dev` with debug info for Cargo publish verification | Dependency-only cache, with separate package-verification outputs |
+| Package checks | `dev` without debug symbols for Cargo publish verification | Dependency-only cache, with separate package-verification outputs |
 | Rust quality | `dev` checks, `test` for source-identity tests, release configuration for warnings | Dependency artifacts and a separate release metadata cache |
+
+Cargo verifies packages from their extracted source trees, which do not
+inherit the workspace's debug setting. The package check sets it explicitly
+to match release validation and avoid paying for debug symbols in the dry run.
 
 The release warnings lane uses `cargo clippy --release` to lint release-only
 code, including the ban on direct sqlparser walks. It emits metadata for the

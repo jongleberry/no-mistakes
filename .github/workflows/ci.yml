@@ -688,6 +688,8 @@ jobs:
       - name: Check Cargo packages
         if: ${{ needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 25
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
         run: cargo publish --dry-run --locked --workspace
 
       - name: Check npm packages

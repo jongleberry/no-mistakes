@@ -32,3 +32,5 @@ fn effects_json_distinguishes_loop_setup_from_repeated_positions() {
         assert!(sites.iter().all(|site| site["callee"] == "primary.get"));
     }
 }
+
+// Hosted timing probe for crate-scoped PR coverage.

@@ -21,6 +21,12 @@ test("clicks when a later computed key hides trial", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click({ trial: true, [name]: 1 });
 });
 
+test("clicks when trial is not a static boolean", async ({ page }) => {
+  let extra = { delay: 1 };
+  await page.goto("/items");
+  await page.getByRole("button", { name: "Save" }).click({ trial: 1, ...extra });
+});
+
 test("clicks inside an invoked function", async ({ page }) => {
   await page.goto("/items");
   await (async () => {

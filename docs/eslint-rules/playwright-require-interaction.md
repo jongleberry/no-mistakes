@@ -16,6 +16,8 @@ same-file helper the analyzer can follow. User actions are `click`,
 same-file helper. `hover`, `setChecked`, and `page.touchscreen` are not user
 actions. A call whose options set `trial` to `true` does not count. A later
 `trial` property replaces an earlier one, including one brought in by a spread.
+A trial value that is not a static boolean, or an unresolved spread, does not
+make the call trial-only.
 A function passed as an argument counts only when the callee calls it, with
 that call's arguments bound, including a callback the callee passes onward, or
 when Playwright calls it through `test.step` or `expect.poll`. An immediately

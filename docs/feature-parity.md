@@ -210,7 +210,8 @@ The opt-in ESLint rule `playwright-require-interaction` checks JavaScript and
 TypeScript Playwright tests that navigate with `page.goto` for at least one
 user action, including an action passed into a same-file callback or done
 inside `test.step` on a same-file `extend()`. A `trial: true` action does not
-count, and a later `trial` property replaces an earlier one. A callback a
+count, and a later `trial` property replaces an earlier one. A non-boolean
+or unresolved trial value does not. A callback a
 same-file helper passes onward is scanned with the arguments of that call. An
 immediately invoked function counts, and an omitted callback default counts
 when the helper calls it. A spread of a const tag array opts out. An

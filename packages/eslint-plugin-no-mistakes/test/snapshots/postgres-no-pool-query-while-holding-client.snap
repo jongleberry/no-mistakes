@@ -132,6 +132,12 @@
     ]
   },
   {
+    "file": "postgres-no-pool-query-while-holding-client/fetch-while-held.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
     "file": "postgres-no-pool-query-while-holding-client/held-query.js",
     "findings": [
       {

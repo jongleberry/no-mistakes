@@ -43,6 +43,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("imported-factory.js"),
       poolCase("extra-module.ts"),
       poolCase("local-checkout-name.js", configured),
+      poolCase("fetch-while-held.js"),
     ],
     invalid: [
       poolCase("held-query.js"),

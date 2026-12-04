@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clickSave, openHome } from "./screen";
+import { clickSave, openHome, pressKeys } from "./screen";
 
 test("navigates in another module", async ({ page }) => {
   await openHome(page);
@@ -15,4 +15,9 @@ test("may act in another module", async ({ page }) => {
 test("may act through an imported locator helper", async ({ page }) => {
   await page.goto("/form");
   await clickSave(page.getByRole("button", { name: "Save" }));
+});
+
+test("may press through an imported keyboard helper", async ({ page }) => {
+  await page.goto("/search");
+  await pressKeys(page.keyboard);
 });

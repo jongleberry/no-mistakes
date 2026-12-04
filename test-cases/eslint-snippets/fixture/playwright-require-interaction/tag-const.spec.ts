@@ -13,6 +13,7 @@ test("loads from a const tag list", { tag: tags }, async ({ page }) => {
   await expect(page).toHaveTitle("Reports");
 });
 
+const smoke = { tag: "@smoke" };
 const timing = { timeout: 1_000 };
 
 test(
@@ -23,6 +24,11 @@ test(
     await expect(page).toHaveTitle("Kept");
   },
 );
+
+test("keeps a smoke tag spread twice", { ...smoke, ...smoke }, async ({ page }) => {
+  await page.goto("/twice");
+  await expect(page).toHaveTitle("Twice");
+});
 
 test(
   "uses the tag written after a spread",

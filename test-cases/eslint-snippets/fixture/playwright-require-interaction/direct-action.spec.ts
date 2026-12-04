@@ -5,6 +5,11 @@ test("clicks", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click();
 });
 
+test("clicks when trial is false", async ({ page }) => {
+  await page.goto("/items");
+  await page.getByRole("button", { name: "Save" }).click({ trial: false });
+});
+
 test("clicks the page", async ({ page }) => {
   const screen = page;
   await screen.goto("/alias");

@@ -22,6 +22,18 @@ async function runOn(action, page) {
   await action(page);
 }
 
+async function runAlias(cb) {
+  const invoke = cb;
+  await invoke();
+}
+
+test("clicks through a callback alias", async ({ page }) => {
+  await page.goto("/editor");
+  await runAlias(async () => {
+    await page.getByRole("button", { name: "Save" }).click();
+  });
+});
+
 test("clicks through a callback argument", async ({ page }) => {
   await page.goto("/editor");
   await runOn(async (screen) => {

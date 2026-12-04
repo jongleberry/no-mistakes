@@ -132,3 +132,55 @@ fn validate_document_rejects_every_malformed_entry_shape() {
     );
     check_err(VERSION, vec![valid_entry.clone(), valid_entry]);
 }
+
+#[test]
+fn loaded_baseline_marks_only_observed_advisories_stale() {
+    use super::super::BaselineRun;
+    use crate::codebase::analysis_session::AnalysisSession;
+    use crate::codebase::rules::disable_directive_audit::PreparedDisableDirectives;
+    use crate::codebase::ts_source::VisiblePathSnapshot;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-baseline/current")
+        .canonicalize()
+        .unwrap();
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let visible = VisiblePathSnapshot::new(&root);
+    let files = visible.paths_for(&root);
+    let sources = visible.source_store_for(&root);
+    let session = AnalysisSession::new(None);
+    let directives = PreparedDisableDirectives::prepare_with_session(
+        &root,
+        &config,
+        &files,
+        &files,
+        &sources,
+        Some(&session),
+    )
+    .unwrap();
+    let run = BaselineRun::load(
+        &root,
+        &sources,
+        &visible,
+        config.baseline_ratchet.as_deref(),
+        false,
+    )
+    .unwrap()
+    .unwrap();
+    let coverage = run
+        .coverage(
+            &config,
+            &CheckFactPlan::default(),
+            &files,
+            &session,
+            &directives,
+        )
+        .unwrap();
+    let report = run.finish(Vec::new(), coverage).unwrap();
+    assert!(!report.baseline_updated);
+    assert!(!report.stale.is_empty());
+    assert!(report
+        .stale
+        .iter()
+        .all(|entry| entry.kind == "advisory:no-empty-or-comments-only-files"));
+}

@@ -1,0 +1,9 @@
+tests:
+  go: { modules: [go, go/allowed] }
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["go/**"]
+    options:
+      language: go
+      direction: test-to-source

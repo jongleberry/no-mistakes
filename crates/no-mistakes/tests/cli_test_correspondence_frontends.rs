@@ -1,0 +1,121 @@
+use crate::check_json_case::case;
+use crate::check_json_snapshot::assert_saved_fixture_report;
+
+const FRONTEND_FIXTURE: &str = "test-cases/rules/test-correspondence/frontends";
+const FRONTEND_PROFILES: [(&str, &str); 3] = [
+    ("frontends", ".no-mistakes.yml"),
+    ("go", "go.yml"),
+    ("kotlin", "kotlin.yml"),
+];
+
+#[test]
+fn test_correspondence_frontend_profiles_stay_within_extraction_budget() {
+    for (label, config) in FRONTEND_PROFILES {
+        let (_, root, config) = case(label, FRONTEND_FIXTURE, config);
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(&root)
+            .env(
+                "CARGO_BIN_EXE_no-mistakes",
+                env!("CARGO_BIN_EXE_no-mistakes"),
+            )
+            .args([
+                "--lock-timeout",
+                "0",
+                "--jobs",
+                "1",
+                "--verbose-timings",
+                "check",
+                "--root",
+            ])
+            .arg(&root)
+            .arg("--config")
+            .arg(&config)
+            .args(["--format", "json"])
+            .output()
+            .expect("run the frontend profile");
+        let timings = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{label}: {timings}");
+        let extractions: usize = timings
+            .lines()
+            .find_map(|line| line.strip_prefix("[work] lang_frontends.file_extractions: "))
+            .unwrap_or_else(|| panic!("{label}: missing file extraction counter\n{timings}"))
+            .parse()
+            .expect("numeric file extraction count");
+        assert!(
+            extractions <= 60,
+            "{label}: {extractions} file extractions exceeds budget of 60"
+        );
+    }
+}
+
+#[test]
+fn test_correspondence_frontend_profiles_match_snapshot() {
+    let mut cases = FRONTEND_PROFILES
+        .map(|(label, config)| case(label, FRONTEND_FIXTURE, config))
+        .to_vec();
+    cases.extend([
+        case("dotnet-projects", FRONTEND_FIXTURE, "dotnet-projects.yml"),
+        case("dotnet-mixed", FRONTEND_FIXTURE, "dotnet-mixed.yml"),
+        case(
+            "dotnet-solution-projects",
+            FRONTEND_FIXTURE,
+            "dotnet-solution-projects.yml",
+        ),
+    ]);
+    let report = assert_saved_fixture_report("test_correspondence_frontends", &cases, &[], &[]);
+    let import_only = "csharp/tests/Library.Tests/ImportOnlyTests.cs";
+    for key in ["dotnet-projects", "dotnet-solution-projects"] {
+        let projects = &report[key];
+        assert_eq!(projects["exitCode"], 1, "{projects}");
+        let findings = projects["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{projects}");
+        assert_eq!(findings[0]["file"], import_only, "{projects}");
+    }
+    let mixed = &report["dotnet-mixed"];
+    assert_eq!(mixed["exitCode"], 1, "{mixed}");
+    let mixed_findings = mixed["report"]["rules"].as_array().unwrap();
+    assert_eq!(mixed_findings.len(), 2, "{mixed}");
+    assert_eq!(
+        mixed_findings[0]["file"], "csharp/src/Library/Uncovered.cs",
+        "{mixed}"
+    );
+    let mut paths = std::collections::BTreeSet::new();
+    for (label, _) in FRONTEND_PROFILES {
+        let results = &report[label];
+        assert_eq!(results["exitCode"], 1, "{results}");
+        let findings = results["report"]["rules"].as_array().unwrap();
+        paths.extend(
+            findings
+                .iter()
+                .map(|finding| finding["file"].as_str().unwrap()),
+        );
+    }
+    assert_eq!(
+        paths,
+        std::collections::BTreeSet::from([
+            import_only,
+            "python/tests/test_foreign.py",
+            "python/tests/test_other.py",
+            "python/tests/test_orphan.py",
+            "python_custom/tests/integration/scenario.py",
+            "go/constraint_test.go",
+            "go/generic_test.go",
+            "go/other_test.go",
+            "go/orphan_test.go",
+            "go/rng_test.go",
+            "go/shadowed_test.go",
+            "java/src/test/java/example/QualifiedOnlyTest.java",
+            "kotlin/src/test/kotlin/example/AliasOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/ConstructorShadowTest.kt",
+            "kotlin/src/test/kotlin/example/CatchShadowTest.kt",
+            "kotlin/src/test/kotlin/example/EnumShadowTest.kt",
+            "kotlin/src/test/kotlin/example/DoWhileShadowTest.kt",
+            "kotlin/src/test/kotlin/example/PrivateFunctionTest.kt",
+            "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/ShadowOnlyTest.kt",
+            "kotlin/src/test/kotlin/example/WhenShadowTest.kt",
+            "kotlin/src/test/kotlin/example/WidgetReceiverTest.kt",
+        ]),
+        "{report}"
+    );
+}

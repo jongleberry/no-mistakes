@@ -1,10 +1,8 @@
 tests:
   python: { packages: [python, external_python, python_custom] }
-  go: { modules: [go, go/allowed] }
   rails: { apps: [ruby] }
   php: { apps: [php, php_second] }
   java: { packages: [java, java_second] }
-  kotlin: { packages: [kotlin] }
   elixir: { apps: [elixir] }
   dart: { packages: [dart] }
   swift: { packages: [swift] }
@@ -16,12 +14,6 @@ rules:
     include: ["python/**"]
     options:
       language: python
-      direction: test-to-source
-  - rule: test-correspondence
-    scope: repository
-    include: ["go/**"]
-    options:
-      language: go
       direction: test-to-source
   - rule: test-correspondence
     scope: repository
@@ -40,12 +32,6 @@ rules:
     include: ["java/**"]
     options:
       language: java
-      direction: test-to-source
-  - rule: test-correspondence
-    scope: repository
-    include: ["kotlin/**"]
-    options:
-      language: kotlin
       direction: test-to-source
   - rule: test-correspondence
     scope: repository

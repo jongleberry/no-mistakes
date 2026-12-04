@@ -90,6 +90,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "csharp/src/Library/ImportOnly.cs"
         },
         {
+          "file": "java/src/test/java/example/QualifiedOnlyTest.java",
+          "line": 1,
+          "message": "java/src/test/java/example/QualifiedOnlyTest.java: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "package example;",
+          "target": "java/src/main/java/example/QualifiedOnly.java"
+        },
+        {
+          "file": "python/tests/test_foreign.py",
+          "line": 1,
+          "message": "python/tests/test_foreign.py: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "from external_python.widget import VALUE"
+        },
+        {
+          "file": "python/tests/test_foreign.py",
+          "line": 1,
+          "message": "python/tests/test_foreign.py: test subject lives in another package; move the test to external_python",
+          "rule": "test-correspondence",
+          "sourceLine": "from external_python.widget import VALUE",
+          "target": "external_python/widget.py"
+        },
+        {
+          "file": "python/tests/test_orphan.py",
+          "line": 1,
+          "message": "python/tests/test_orphan.py: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "def test_orphan():"
+        },
+        {
+          "file": "python/tests/test_other.py",
+          "line": 1,
+          "message": "python/tests/test_other.py: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "from python.widget import VALUE",
+          "target": "python/other.py"
+        },
+        {
+          "file": "python_custom/tests/integration/scenario.py",
+          "line": 1,
+          "message": "python_custom/tests/integration/scenario.py: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "def run_scenario():"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "go": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
           "file": "go/constraint_test.go",
           "line": 1,
           "message": "go/constraint_test.go: test must use its corresponding source module",
@@ -135,15 +193,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "package widget",
           "target": "go/shadowed.go"
-        },
-        {
-          "file": "java/src/test/java/example/QualifiedOnlyTest.java",
-          "line": 1,
-          "message": "java/src/test/java/example/QualifiedOnlyTest.java: test must use its corresponding source module",
-          "rule": "test-correspondence",
-          "sourceLine": "package example;",
-          "target": "java/src/main/java/example/QualifiedOnly.java"
-        },
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "kotlin": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "kotlin/src/test/kotlin/example/AliasOnlyTest.kt",
           "line": 1,
@@ -223,43 +286,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-correspondence",
           "sourceLine": "package example",
           "target": "kotlin/src/main/kotlin/example/WidgetReceiver.kt"
-        },
-        {
-          "file": "python/tests/test_foreign.py",
-          "line": 1,
-          "message": "python/tests/test_foreign.py: test has no corresponding source in its expected location",
-          "rule": "test-correspondence",
-          "sourceLine": "from external_python.widget import VALUE"
-        },
-        {
-          "file": "python/tests/test_foreign.py",
-          "line": 1,
-          "message": "python/tests/test_foreign.py: test subject lives in another package; move the test to external_python",
-          "rule": "test-correspondence",
-          "sourceLine": "from external_python.widget import VALUE",
-          "target": "external_python/widget.py"
-        },
-        {
-          "file": "python/tests/test_orphan.py",
-          "line": 1,
-          "message": "python/tests/test_orphan.py: test has no corresponding source in its expected location",
-          "rule": "test-correspondence",
-          "sourceLine": "def test_orphan():"
-        },
-        {
-          "file": "python/tests/test_other.py",
-          "line": 1,
-          "message": "python/tests/test_other.py: test must use its corresponding source module",
-          "rule": "test-correspondence",
-          "sourceLine": "from python.widget import VALUE",
-          "target": "python/other.py"
-        },
-        {
-          "file": "python_custom/tests/integration/scenario.py",
-          "line": 1,
-          "message": "python_custom/tests/integration/scenario.py: test must use its corresponding source module",
-          "rule": "test-correspondence",
-          "sourceLine": "def run_scenario():"
         }
       ],
       "warnings": []

@@ -60,6 +60,11 @@ fn postgres_generated_column_predicates_check_json_snapshot() {
             "extra-events",
             "extra-events.yml",
         ),
+        (
+            "copied_generated_columns",
+            "copied-generated",
+            "copied-generated.yml",
+        ),
         ("parse_error_line", "parse-error", "sql.yml"),
         ("review_suppress_sql", "review-suppress-sql-raw", "sql.yml"),
         (

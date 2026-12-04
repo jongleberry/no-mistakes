@@ -45,6 +45,7 @@ fn postgres_lock_inventory_check_json_snapshot() {
         "suppressed",
         "helper-only",
         "routine",
+        "recovered-advisory",
         "invalid-baseline",
         "imported-helper",
         "imported-alternatives",

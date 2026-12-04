@@ -440,6 +440,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "recovered-advisory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "locks.sql",
+          "line": 1,
+          "message": "incomplete PostgreSQL lock inventory (advisory lock call could not be matched to its SQL source). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "DO $$ BEGIN PERFORM pg_catalog.pg_advisory_xact_lock(42); END $$;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.sql",
+          "line": 2,
+          "message": "incomplete PostgreSQL lock inventory (advisory lock call could not be matched to its SQL source). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "DO $$ BEGIN RAISE NOTICE '%', pg_advisory_xact_lock(43); END $$;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.sql",
+          "line": 3,
+          "message": "incomplete PostgreSQL lock inventory (advisory lock call could not be matched to its SQL source). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "DO $$ DECLARE acquired boolean; BEGIN acquired := pg_try_advisory_xact_lock(44); END $$;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "locks.sql",
+          "line": 4,
+          "message": "new PostgreSQL lock site (advisory-lock, 55b20a247995ead0daea8a3497893be2#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT pg_advisory_xact_lock(45);",
+          "target": "advisory-lock"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "removed": {
     "exitCode": 1,
     "report": {

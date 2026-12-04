@@ -22,7 +22,7 @@ fn setup_retains_canonical_playwright_rule_facts_and_prerequisite_failures() {
         .unwrap();
         assert!(prepared.playwright.is_some());
         assert!(prepared.playwright_failure.is_none());
-        let plan = build(&session, &root, &prepared, false).unwrap();
+        let plan = build(&session, &root, &prepared, (false, false)).unwrap();
         assert!(plan.playwright_fact_plan.is_some());
         assert!(plan.fact_demand.needs_shared_facts());
         assert!(plan.filesystem_rules_enabled);
@@ -56,7 +56,7 @@ fn setup_derives_graph_only_playwright_facts_without_a_rule_projection() {
     .unwrap();
     assert!(prepared.playwright.is_none());
     assert!(prepared.playwright_failure.is_none());
-    let plan = build(&session, &root, &prepared, false).unwrap();
+    let plan = build(&session, &root, &prepared, (false, false)).unwrap();
     assert!(plan.prepared_graph.is_some());
     assert!(plan.playwright_fact_plan.is_some());
     assert!(plan.fact_demand.needs_shared_facts());
@@ -87,7 +87,7 @@ fn setup_does_not_retry_a_failed_playwright_prerequisite() {
         .playwright_failure
         .as_ref()
         .is_some_and(|message| message.contains("cannot infer the Next.js app root")));
-    let plan = build(&session, &root, &prepared, false).unwrap();
+    let plan = build(&session, &root, &prepared, (false, false)).unwrap();
     assert!(plan.playwright_fact_plan.is_none());
     assert!(!plan.fact_demand.needs_shared_facts());
     let failures = session.check_failures();

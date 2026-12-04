@@ -1,5 +1,5 @@
-use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use super::*;
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 pub(super) fn arguments(select: &Select) -> Vec<Expr> {
     struct Counts {
         depth: usize,

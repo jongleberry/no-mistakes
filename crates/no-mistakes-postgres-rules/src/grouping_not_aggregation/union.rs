@@ -70,7 +70,7 @@ pub(super) fn outer(
             if name.0.len() != 1 {
                 return false;
             }
-            let key = crate::codebase::postgres::idents::object_name_key(name);
+            let key = no_mistakes_postgres_sql::idents::object_name_key(name);
             let Some(columns) = ctes.get(&key) else {
                 return false;
             };
@@ -89,7 +89,7 @@ pub(super) fn outer(
         ) => {
             *options == WildcardAdditionalOptions::default()
                 && alias.as_ref().is_some_and(|alias| {
-                    crate::codebase::postgres::idents::object_name_key(name) == *alias
+                    no_mistakes_postgres_sql::idents::object_name_key(name) == *alias
                 })
         }
         _ => false,

@@ -4,6 +4,7 @@ pub mod bounded_statements;
 pub mod constraint_validate;
 pub mod explicit_columns;
 pub mod fk_index;
+pub mod grouping_not_aggregation;
 pub mod identifier_length;
 pub mod no_add_column;
 pub mod object_naming;

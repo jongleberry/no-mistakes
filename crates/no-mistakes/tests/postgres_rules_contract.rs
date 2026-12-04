@@ -105,6 +105,33 @@ fn prepared_object_naming_dispatch_preserves_findings_and_plural_ignore_audit() 
 }
 
 #[test]
+fn prepared_grouping_dispatch_preserves_select_sites() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-grouping-not-aggregation/fixture/shared-walk");
+    let findings = run_filesystem_rules(&root, None).unwrap();
+    let mut sites: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.rule == "postgres-grouping-not-aggregation")
+        .map(|finding| {
+            (
+                finding.file.as_str(),
+                finding.line,
+                finding.target.as_deref(),
+            )
+        })
+        .collect();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [
+            ("queries.sql", 1, Some("aggregate-existence-test")),
+            ("queries.sql", 4, Some("distinct-join-filter")),
+            ("queries.sql", 8, Some("distinct-over-unique-key")),
+        ]
+    );
+}
+
+#[test]
 fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cargo_checks = |file: &str| {
@@ -141,6 +168,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     for file in [
         "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
         "crates/no-mistakes-postgres-rules/src/explicit_columns/fragment_ast.rs",
+        "crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs",
         "crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",

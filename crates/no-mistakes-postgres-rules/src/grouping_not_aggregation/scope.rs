@@ -1,5 +1,5 @@
 pub(super) mod definitions;
-use crate::codebase::postgres::{CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_engine::{CatalogTable, SchemaCatalog};
 use std::collections::BTreeSet;
 use std::ops::Deref;
 pub(super) struct CatalogScope<'a> {
@@ -39,7 +39,7 @@ impl CatalogScope<'_> {
         self.parameter(expr) || super::expressions::pinned_value(expr)
     }
     pub fn relation(&self, name: &str) -> Option<&CatalogTable> {
-        let parts = crate::codebase::postgres::decoded_parts(name);
+        let parts = no_mistakes_postgres_sql::decoded_parts(name);
         if parts.len() == 1 && self.shadowed.contains(&parts[0]) {
             return None;
         }

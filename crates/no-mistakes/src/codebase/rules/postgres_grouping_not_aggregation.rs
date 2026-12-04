@@ -1,24 +1,14 @@
-use super::{path_filter::GlobMatcher};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use super::path_filter::GlobMatcher;
 use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
-mod analyze;
-mod candidate;
 pub(in crate::codebase::rules) mod compile;
-mod evidence;
-mod existence;
-mod expressions;
-mod filters;
 mod scan;
-mod scope;
-mod union;
-mod unique;
-mod walk;
 pub const RULE_ID: &str = "postgres-grouping-not-aggregation";
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
@@ -95,9 +85,6 @@ mod review_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod recovery_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod existence_fixture_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod options_tests;

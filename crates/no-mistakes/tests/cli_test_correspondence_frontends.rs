@@ -62,7 +62,12 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
             "dotnet-solution-projects.yml",
         ),
     ]);
-    let report = assert_saved_fixture_report("test_correspondence_frontends", &cases, &[], &[]);
+    let report = assert_saved_fixture_report(
+        "test_correspondence_frontends",
+        &cases,
+        &[],
+        &["--timeout", "60"],
+    );
     let import_only = "csharp/tests/Library.Tests/ImportOnlyTests.cs";
     for key in ["dotnet-projects", "dotnet-solution-projects"] {
         let projects = &report[key];

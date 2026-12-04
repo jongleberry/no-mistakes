@@ -1,3 +1,5 @@
+#[path = "cli_check_baseline_ratchet/validation.rs"]
+mod validation;
 use serde_json::{json, Value};
 #[path = "cli_check_baseline_ratchet/required_predicate_owners.rs"]
 mod required_predicate_owners;
@@ -186,45 +188,6 @@ fn baseline_ratchet_advisory_only_refresh_preserves_sql_entries() {
 }
 
 #[test]
-fn baseline_ratchet_rejects_staged_deletion_with_normalized_path() {
-    use super::git_tracked_rule::{git, materialize_tracked};
-    let current = materialize_tracked(&fixture("current"));
-    let root = current.path();
-    git(
-        root,
-        &[
-            "-c",
-            "user.name=Fixture",
-            "-c",
-            "user.email=fixture@example.invalid",
-            "commit",
-            "-qm",
-            "Track fixture baseline",
-        ],
-    );
-    let baseline = root.join(".no-mistakes/.baseline.json");
-    fs::remove_file(&baseline).unwrap();
-    for stage in [false, true] {
-        if stage {
-            git(root, &["add", "-u", "--", ".no-mistakes/.baseline.json"]);
-        }
-        let output = invoke(
-            root,
-            "json",
-            &[
-                "--config",
-                "baseline-without-checks.yml",
-                "--write-baseline",
-            ],
-        );
-        assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr)
-            .contains("restore the tracked check baseline before rewriting it"));
-        assert!(!baseline.exists());
-    }
-}
-
-#[test]
 fn baseline_ratchet_gates_shared_sql_gaps_and_preserves_definite_violations() {
     let (status, report) = check(&fixture("shared"), &[]);
     assert_eq!(status, 1, "{report}");
@@ -274,79 +237,6 @@ mod native_occurrences;
 mod native_rule_scopes;
 #[path = "cli_check_baseline_ratchet/sql_advisories.rs"]
 mod sql_advisories;
-
-#[test]
-fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {
-    let root = fixture("errors");
-    for (config, error) in [
-        ("invalid.yml", "duplicate check baseline entry"),
-        (
-            "unknown-version.yml",
-            "unsupported check baseline version 2",
-        ),
-        ("unknown-kind.yml", "unknown check baseline kind"),
-        ("empty-advisory-kind.yml", "unknown check baseline kind"),
-        (
-            "short-fingerprint.yml",
-            "invalid check baseline fingerprint",
-        ),
-        (
-            "uppercase-fingerprint.yml",
-            "invalid check baseline fingerprint",
-        ),
-        ("zero-count.yml", "check baseline count must be positive"),
-        (
-            "noncanonical-entry.yml",
-            "check baseline entry file must be normalized",
-        ),
-        (
-            "escaping-entry.yml",
-            "must be a non-empty repository-relative path",
-        ),
-        ("malformed.yml", "read check baseline `malformed.json`"),
-        (
-            "escaping.yml",
-            "must be a non-empty repository-relative path",
-        ),
-        ("none.yml", "requires baselineRatchet"),
-        ("directory.yml", "must be a regular file"),
-        ("file-parent.yml", "inspect baseline path"),
-        (
-            "config-fragment.yml",
-            "baselineRatchet destination must be outside config discovery",
-        ),
-        (
-            "config-destination.yml",
-            "baselineRatchet destination must be outside config discovery",
-        ),
-        (
-            "git-metadata.yml",
-            "baseline destination must be outside Git metadata",
-        ),
-    ] {
-        let output = invoke(&root, "json", &["--config", config, "--write-baseline"]);
-        assert!(!output.status.success());
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.contains(error), "{stderr}");
-    }
-}
-
-#[cfg(unix)]
-#[test]
-fn baseline_ratchet_rejects_a_symlink_to_a_file_outside_the_root() {
-    let root = fixture("errors");
-    let output = invoke(
-        &root,
-        "json",
-        &["--config", "outside-symlink.yml", "--write-baseline"],
-    );
-    assert!(!output.status.success());
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("baseline file must stay inside the repository"),
-        "{stderr}"
-    );
-}
 
 #[test]
 fn baseline_ratchet_path_and_text_formats_show_failing_sites() {

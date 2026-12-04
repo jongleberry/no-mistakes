@@ -78,13 +78,43 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             let end = header_end(code, &mut semicolon_suffix);
             let next = after_branch(first, rest, code, end, &mut blocks)
                 .or_else(|| after_control(first, rest, code, end, opening, &mut blocks));
-            let Some(next) = next.unwrap_or_else(|| Some(after_sql_statement(code))) else {
+            let Some(next) = next.unwrap_or_else(|| {
+                valid_loop_control(first, rest, &blocks).then(|| after_sql_statement(code))
+            }) else {
                 return false;
             };
             pending = next;
         }
     }
     began && !pending_declare && blocks.is_empty()
+}
+
+fn valid_loop_control(first: &Token, rest: &[&Token], blocks: &[Block]) -> bool {
+    let exit = word(first, "EXIT");
+    if (!exit && !word(first, "CONTINUE"))
+        || matches!(
+            rest.first(),
+            Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
+        )
+    {
+        return true;
+    }
+    let label = rest
+        .first()
+        .filter(|token| !word(token, "WHEN"))
+        .and_then(|token| closing_name(token));
+    match label {
+        Some(label) => blocks
+            .iter()
+            .rev()
+            .find_map(|block| match block {
+                Block::Loop(Some(name)) if *name == label => Some(true),
+                Block::Begin(Some(name), _) if *name == label => Some(exit),
+                _ => None,
+            })
+            .unwrap_or(false),
+        None => blocks.iter().any(|block| matches!(block, Block::Loop(_))),
+    }
 }
 
 fn invalid_step(

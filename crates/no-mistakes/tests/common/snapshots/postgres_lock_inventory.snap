@@ -450,6 +450,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "app.ts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (advisory lock call could not be matched to its SQL source). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "",
+          "target": "unanalyzable"
+        },
+        {
           "file": "locks.sql",
           "line": 1,
           "message": "incomplete PostgreSQL lock inventory (advisory lock call could not be matched to its SQL source). Make the configured SQL or helper call statically analyzable",

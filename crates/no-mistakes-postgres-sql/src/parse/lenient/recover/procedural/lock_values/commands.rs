@@ -90,3 +90,36 @@ pub(super) fn raise_values(body: &[&Token], offset: usize, ranges: &mut RangeLis
         );
     }
 }
+
+pub(super) fn integer_bounds(header: &[&Token], offset: usize) -> RangeList {
+    let Some(mut start) = boundary(header, "IN").map(|at| at + 1) else {
+        return Vec::new();
+    };
+    if header
+        .get(start)
+        .is_some_and(|token| word(token, "REVERSE"))
+    {
+        start += 1;
+    }
+    let Some(range) = header[start..]
+        .iter()
+        .position(|token| super::super::ranges::marker(token))
+    else {
+        return Vec::new();
+    };
+    let lower_end = start + range;
+    let upper_start = lower_end + 1;
+    let step = boundary(header, "BY");
+    let upper_end = step.unwrap_or(header.len());
+    if upper_start >= upper_end {
+        return Vec::new();
+    }
+    let mut ranges = vec![
+        offset + start..offset + lower_end,
+        offset + upper_start..offset + upper_end,
+    ];
+    if let Some(step) = step {
+        ranges.push(offset + step + 1..offset + header.len());
+    }
+    ranges
+}

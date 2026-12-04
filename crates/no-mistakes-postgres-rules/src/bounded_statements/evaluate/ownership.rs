@@ -97,5 +97,5 @@ fn query_columns(item: &SqlBoundItem, query: &SqlBoundQuery) -> Option<BTreeSet<
         .collect()
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[cfg(test)]
 mod tests;

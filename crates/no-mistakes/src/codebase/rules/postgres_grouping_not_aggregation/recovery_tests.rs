@@ -1,4 +1,4 @@
-use super::analyze;
+use super::RULE_ID;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
 };
@@ -9,11 +9,11 @@ use crate::codebase::postgres::{
     extract_embedded_sql_from_source, EmbeddedSqlOptions, SchemaCatalog, SqlStatementFileFacts,
     TrustedSqlTag,
 };
+use no_mistakes_postgres_rules::grouping_not_aggregation::evaluate_query;
 use std::path::PathBuf;
 
 fn fixture() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-grouping-not-aggregation/fixture")
+    crate::test_support::rule_fixture_root(RULE_ID)
 }
 
 fn assert_complete_sibling_findings(records: &[SqlStatementFileFacts], kind: &str) {
@@ -26,7 +26,7 @@ fn assert_complete_sibling_findings(records: &[SqlStatementFileFacts], kind: &st
         assert!(record.parse_failed);
         assert_eq!(record.grouping_queries.len(), 2);
         for (query_index, query) in record.grouping_queries.iter().enumerate() {
-            for finding in analyze::query(&query.query, &catalog, &query.parameter_sites) {
+            for finding in evaluate_query(&query.query, &catalog, &query.parameter_sites) {
                 assert_eq!(finding.code, "distinct-over-unique-key");
                 let select_index = query
                     .sites

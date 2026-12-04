@@ -62,7 +62,7 @@ pub(in super::super) fn cte_consumers(
                             options,
                         ) => {
                             *options == WildcardAdditionalOptions::default()
-                                && crate::codebase::postgres::idents::object_name_key(owner)
+                                && no_mistakes_postgres_sql::idents::object_name_key(owner)
                                     == relation.alias
                         }
                         SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {

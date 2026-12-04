@@ -3,12 +3,16 @@ use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
 mod lineage;
 use super::scope::definitions;
 use super::{candidate, existence, filters, union, unique};
-use crate::codebase::postgres::SchemaCatalog;
+use no_mistakes_postgres_engine::SchemaCatalog;
 use sqlparser::ast::*;
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
+
+#[cfg(test)]
+mod tests;
+
 #[derive(Clone)]
-pub(super) struct Finding {
+pub struct Finding {
     pub site: (usize, usize),
     pub code: &'static str,
     pub message: &'static str,
@@ -21,7 +25,7 @@ pub(super) fn finding(select: &Select, code: &'static str, message: &'static str
         message,
     }
 }
-pub(super) fn query(
+pub fn evaluate_query(
     query: &Query,
     catalog: &SchemaCatalog,
     parameters: &[(u32, u32)],

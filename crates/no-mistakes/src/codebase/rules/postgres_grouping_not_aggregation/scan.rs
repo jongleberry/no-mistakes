@@ -3,6 +3,7 @@ mod column;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
+use no_mistakes_postgres_rules::grouping_not_aggregation::evaluate_query;
 pub(super) fn scan(
     root: &Path,
     opts: &CompiledOptions,
@@ -40,7 +41,7 @@ fn scan_file(
     let source = sources.read_source_path(path)?;
     for statement in statements {
         for (query_index, query) in statement.grouping_queries.iter().enumerate() {
-            for finding in analyze::query(&query.query, catalog, &query.parameter_sites) {
+            for finding in evaluate_query(&query.query, catalog, &query.parameter_sites) {
                 let site = query
                     .sites
                     .iter()

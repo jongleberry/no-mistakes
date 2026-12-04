@@ -1,4 +1,3 @@
-use super::analyze;
 use crate::codebase::postgres::statements::SqlLocationDemand;
 use crate::codebase::postgres::statements::{
     extract_sql_statement_facts_with_policy, SqlFactSite, StatementPolicySources,
@@ -7,6 +6,7 @@ use crate::codebase::postgres::{
     extract_embedded_sql_from_source, EmbeddedSqlOptions, SchemaCatalog, SqlStatementFileFacts,
     TrustedSqlTag,
 };
+use no_mistakes_postgres_rules::grouping_not_aggregation::evaluate_query;
 use std::path::PathBuf;
 
 fn fixture() -> PathBuf {
@@ -27,7 +27,7 @@ fn assert_review_findings(records: &[SqlStatementFileFacts], kind: &str) {
     for record in records {
         assert!(!record.parse_failed, "{record:?}");
         for (query_index, query) in record.grouping_queries.iter().enumerate() {
-            for finding in analyze::query(&query.query, &catalog, &query.parameter_sites) {
+            for finding in evaluate_query(&query.query, &catalog, &query.parameter_sites) {
                 let select_index = query
                     .sites
                     .iter()

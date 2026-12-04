@@ -21,12 +21,12 @@ pub(super) fn relation(factor: &TableFactor) -> Option<Relation> {
                     .as_ref()
                     .map(|alias| ident(&alias.name))
                     .unwrap_or_else(|| {
-                        crate::codebase::postgres::idents::object_name_ident(name)
+                        no_mistakes_postgres_sql::idents::object_name_ident(name)
                             .map(ident)
                             .unwrap_or_default()
                     }),
                 cte: (name.0.len() == 1)
-                    .then(|| crate::codebase::postgres::idents::object_name_key(name)),
+                    .then(|| no_mistakes_postgres_sql::idents::object_name_key(name)),
                 name: table,
             })
         }

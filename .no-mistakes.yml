@@ -135,6 +135,7 @@ checks:
         - "test-cases/rules/postgres-constraint-validate/fixture/**"
         - "test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/**"
         - "test-cases/rules/postgres-fk-index/fixture/**"
+        - "test-cases/rules/postgres-grouping-not-aggregation/fixture/existence-boundaries/**"
         - "test-cases/rules/postgres-identifier-length/fixture/**"
         - "test-cases/rules/postgres-no-add-column/fixture/**"
         - "test-cases/rules/postgres-redundant-index/fixture/**"
@@ -152,6 +153,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_explicit_columns/**"
         - crates/no-mistakes/src/codebase/rules/postgres_fk_index.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation/**"
         - crates/no-mistakes/src/codebase/rules/postgres_identifier_length.rs
         - crates/no-mistakes/src/codebase/rules/postgres_no_add_column.rs
         - crates/no-mistakes/src/codebase/rules/postgres_object_naming.rs
@@ -165,6 +168,7 @@ checks:
         - "test-cases/rules/postgres-constraint-validate/fixture/fail-missing/**"
         - "test-cases/rules/postgres-explicit-columns/fixture/embedded/**"
         - "test-cases/rules/postgres-fk-index/fixture/fail/**"
+        - "test-cases/rules/postgres-grouping-not-aggregation/fixture/shared-walk/**"
         - "test-cases/rules/postgres-identifier-length/fixture/fail/**"
         - "test-cases/rules/postgres-no-add-column/fixture/fail/**"
         - "test-cases/rules/postgres-object-naming/fixture/{fail,ignore-patterns-stale}/**"

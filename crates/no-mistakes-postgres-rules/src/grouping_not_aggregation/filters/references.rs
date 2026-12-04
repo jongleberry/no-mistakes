@@ -1,5 +1,5 @@
-use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use super::super::{expressions::ident, scope::definitions, walk};
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use sqlparser::ast::{Cte, Query, TableFactor, Visitor};
 use std::{
     collections::{BTreeMap, BTreeSet},

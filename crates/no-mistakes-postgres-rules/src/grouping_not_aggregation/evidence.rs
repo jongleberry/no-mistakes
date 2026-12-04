@@ -1,8 +1,8 @@
-use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use super::{
     scope::{definitions, CatalogScope},
     walk,
 };
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use sqlparser::ast::*;
 use std::ops::ControlFlow;
 pub(super) fn catalogued(node: &impl Visit, scope: &CatalogScope<'_>) -> bool {

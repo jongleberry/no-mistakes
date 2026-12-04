@@ -1,0 +1,18 @@
+import { expect, test } from "@playwright/test";
+import { clickSave, openHome } from "./screen";
+
+test("navigates in another module", async ({ page }) => {
+  await openHome(page);
+  await expect(page).toHaveTitle("Home");
+});
+
+test("may act in another module", async ({ page }) => {
+  await page.goto("/form");
+  await clickSave(page);
+  await expect(page.getByRole("status")).toBeVisible();
+});
+
+test("may act through an imported locator helper", async ({ page }) => {
+  await page.goto("/form");
+  await clickSave(page.getByRole("button", { name: "Save" }));
+});

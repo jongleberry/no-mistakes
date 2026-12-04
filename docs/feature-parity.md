@@ -206,6 +206,11 @@ and TypeScript Playwright tests for an awaited web-first assertion after each
 navigation. It follows statically resolved same-file helpers from the test. See
 [assertions after navigation](eslint-rules/playwright-assert-after-navigation.md).
 
+The opt-in ESLint rule `playwright-require-interaction` checks JavaScript and
+TypeScript Playwright tests that navigate with `page.goto` for at least one
+user action. It is plugin-only and adds no `no-mistakes` CLI or N-API command.
+See [require interaction](eslint-rules/playwright-require-interaction.md).
+
 The file-local `playwright-require-interactive-test-id` plugin rule recognizes
 Radix-style single-child slots on configured interactive components. `slotProps`
 defaults to `["asChild"]`; literal parent selectors cover the direct child,

@@ -5,6 +5,8 @@ use rayon::prelude::*;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::Token;
 
+mod output;
+
 pub(super) fn collect(
     root: &Path,
     files: &[PathBuf],
@@ -193,18 +195,5 @@ pub(super) fn collect(
             (path.clone(), schema, statements, write_plans, ratchet_file)
         })
         .collect();
-    for (path, schema, statements, write_plans, ratchet_file) in rows {
-        if let Some(ratchet_file) = ratchet_file {
-            out.ratchet_native_files.insert(path.clone(), ratchet_file);
-        }
-        if let Some(write_plans) = write_plans {
-            out.explain_write_rollback.insert(path.clone(), write_plans);
-        }
-        if let Some(schema) = schema {
-            out.schema.insert(path.clone(), schema);
-        }
-        if let Some(statements) = statements {
-            out.statements.insert(path, statements);
-        }
-    }
+    output::insert(out, rows);
 }

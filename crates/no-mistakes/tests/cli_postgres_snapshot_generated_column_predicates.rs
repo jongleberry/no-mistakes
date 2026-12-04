@@ -1,6 +1,23 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
+fn postgres_generated_column_predicates_plain_temporary_table_snapshot() {
+    let root = rules_path(
+        "postgres-generated-column-predicates",
+        "fixture",
+        "plain-temporary-table",
+    );
+    assert_saved_fixture(
+        "postgres_generated_column_predicates_plain_temporary_table",
+        &[(
+            "plain_temporary_table",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
 fn postgres_generated_column_predicates_check_json_snapshot() {
     let rule = "postgres-generated-column-predicates";
     // check_with_files outputs from tests.rs, followup_tests.rs, and

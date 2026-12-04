@@ -16,6 +16,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.mts",
+          "line": 3,
+          "message": "queries.mts:3: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT p.* FROM (SELECT 1 AS id) m JOIN visible_items p ON p.id = m.id\");",
+          "target": "select-star"
+        },
+        {
+          "file": "queries.mts",
           "line": 6,
           "message": "queries.mts:6: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
           "rule": "postgres-explicit-columns",

@@ -1,6 +1,17 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
+fn postgres_explicit_columns_view_width_verdict_snapshot() {
+    let root = rules_path("postgres-explicit-columns", "fixture", "view-width-verdict");
+    super::check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "postgres_explicit_columns_view_width_verdict",
+        &[("view", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}
+
+#[test]
 fn postgres_explicit_columns_check_json_snapshot() {
     let rule = "postgres-explicit-columns";
     // Counts, messages, lines, targets, emptiness, and option effects from the
@@ -264,7 +275,7 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
     );
     assert_eq!(
         lines("advisories"),
-        [("queries.mts", 6), ("queries.mts", 14)]
+        [("queries.mts", 3), ("queries.mts", 6), ("queries.mts", 14)]
     );
 }
 

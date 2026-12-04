@@ -2,6 +2,7 @@ use super::super::{BaselineCoverage, BaselineEntry, BaselineRun};
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_rule_kernel::check_ratchet::Coverage;
 use std::collections::BTreeSet;
 use std::path::Path;
 

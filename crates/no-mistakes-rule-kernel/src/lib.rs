@@ -1,6 +1,7 @@
 //! Shared rule mechanics. The facade supplies request data and registers rules.
 
 pub mod baseline;
+pub mod check_ratchet;
 pub mod file_diagnostics;
 pub mod finding;
 pub mod path_filter;

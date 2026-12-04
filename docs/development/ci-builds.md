@@ -1330,7 +1330,8 @@ The merge-queue Rust matrix uses nextest hash partitions within each target
 group. Every selected test belongs to one shard, and `Tests with coverage`
 waits for the complete matrix. Each shard builds independently with the
 shared Linux dependency cache, keeping an artifact producer and transfer
-off the critical path.
+off the critical path. The library group has four shards to shorten the last
+library test job, which held the required gate after the standalone build sped up.
 
 Two GitHub Actions runs replayed the merge-group job conditions on the
 same source tree after #5714. They reached `Tests with coverage` in 17m29s
@@ -1340,6 +1341,14 @@ Rust tests by binary and name. The sharded run's slowest Rust job finished
 three seconds after the macOS native API job.
 [Baseline run](https://github.com/jongleberry/no-mistakes/actions/runs/47269757420)
 and [sharded run](https://github.com/jongleberry/no-mistakes/actions/runs/47269758223).
+
+On December 4, 2026, a [paired library replay](https://github.com/jongleberry/no-mistakes/actions/runs/47287237498)
+ran two and four shards in the same workflow on one revision. All six runners
+missed the dependency cache. The library lane finished in 10m28s with two shards
+and 8m09s with four. Both arms passed the same 16,159 tests by binary and name.
+Combined library runner time rose from 20m36s to 30m47s. The replay measures
+the library lane. In the live queue, the gate also waits for integration,
+native, and standalone jobs.
 
 Test CI cancels superseded in-progress runs only for pull requests. Merge queue
 groups each run on their own temporary ref, so each gets its own concurrency
@@ -1648,7 +1657,9 @@ was removed with Codecov.
 
 Test CI runs the [coverage-patch rule](../rules/coverage-patch.md) for pull
 requests. It compares the synthetic merge commit that produced coverage with
-its first parent. Merge-queue Rust tests run without instrumentation.
+its first parent, which a depth-two checkout includes. The source policy job
+runs the coverage tooling tests in parallel with the instrumented build.
+Merge-queue Rust tests run without instrumentation.
 
 The gate downloads the merged JavaScript LCOV and, when Rust runs, the Rust
 LCOV from the selected Cargo packages. When the selection includes

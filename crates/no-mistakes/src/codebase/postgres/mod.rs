@@ -175,8 +175,6 @@ pub(crate) use on_conflict::{judge_file_with_prepared_triggers, InstalledTrigger
 
 pub use embedded::undeclared::summarize_unresolved_executor_receivers;
 
-pub(crate) use catalog::canonical_bound_expr;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod catalog_table_scope_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

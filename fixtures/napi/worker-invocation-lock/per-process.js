@@ -4,12 +4,18 @@ const { once } = require("node:events");
 const { readFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
-const { configureCompiledApiEnvironment } = require("../../../tests/js/compiled-api-environment.js");
+const {
+  configureCompiledApiEnvironment,
+} = require("../../../tests/js/compiled-api-environment.js");
 
-// Exercise the non-Linux setup on Linux too, before loading the native addon.
+const cliEnv = { ...process.env };
+// Exercise the compiled CLI's test isolation on Linux too.
 configureCompiledApiEnvironment({
   platform: process.platform === "linux" ? "darwin" : process.platform,
+  env: cliEnv,
 });
+delete process.env["CARGO_BIN_EXE_no-mistakes"];
+process.env.NO_MISTAKES_LOCK_DIR = tmpdir();
 
 async function main() {
   const api = require("../../../packages/no-mistakes/index.js");
@@ -18,11 +24,10 @@ async function main() {
     readFileSync(join(__dirname, "../real-addon-dependencies/expected.json"), "utf8"),
   );
   const options = { root, files: ["entry.ts"], relationships: ["import"], failOnLock: true };
-  // The first invocation creates the native process lock directory.
   assert.deepEqual(await api.dependencies(options), expected);
   const holder = fork(
     join(__dirname, "../planning-artifact-lock/hold.js"),
-    [join(tmpdir(), "no-mistakes-test-locks", `${process.pid}.lock`)],
+    [join(tmpdir(), "invocation.lock")],
     { env: process.env, stdio: ["ignore", "ignore", "inherit", "ipc"] },
   );
   const exited = once(holder, "exit");
@@ -39,7 +44,7 @@ async function main() {
       /another no-mistakes invocation is already running/,
     );
     const stdout = execFileSync(
-      process.env["CARGO_BIN_EXE_no-mistakes"],
+      cliEnv["CARGO_BIN_EXE_no-mistakes"],
       [
         "dependencies",
         "entry.ts",
@@ -51,7 +56,7 @@ async function main() {
         "json",
         "--fail-on-lock",
       ],
-      { env: process.env, encoding: "utf8" },
+      { env: cliEnv, encoding: "utf8" },
     );
     assert.deepEqual(JSON.parse(stdout), expected);
     holder.send("release");
@@ -61,6 +66,7 @@ async function main() {
     process.disconnect();
   } finally {
     holder.kill();
+    await exited;
   }
 }
 

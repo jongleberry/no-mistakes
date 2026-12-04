@@ -1,6 +1,7 @@
 //! Nonblocking report of the selected per-user invocation lock and its holder.
 use super::holder::LockHolder;
-use super::lock_location::{open_current_lock, OpenedLock};
+use super::lock_location::{open_current_lock, uses_process_only_lock, OpenedLock};
+use super::process_lock::ProcessLock;
 use anyhow::Result;
 use serde::Serialize;
 use std::fs::{File, TryLockError};
@@ -29,6 +30,17 @@ pub struct LockStatus {
 /// never waits or changes the holder record. A simultaneous fail-fast exclusive
 /// acquisition can observe this brief probe as contention.
 pub fn lock_status() -> Result<LockStatus> {
+    if uses_process_only_lock() {
+        return Ok(LockStatus {
+            state: if ProcessLock::is_held() {
+                LockState::Held
+            } else {
+                LockState::Free
+            },
+            lock_file: None,
+            holder: None,
+        });
+    }
     match open_current_lock() {
         Some(OpenedLock { path, file }) => status_for_file(&path, file),
         None => Ok(LockStatus {

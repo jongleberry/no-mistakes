@@ -1,7 +1,7 @@
 use super::{clock, open_current_lock, LockTarget};
 use crate::invocation::deadline::{self, Deadline};
 use crate::invocation::lock::{acquire_open_lock, open_lock_file};
-use crate::invocation::lock_location::OpenedLock;
+use crate::invocation::lock_location::{uses_process_only_lock, OpenedLock};
 use crate::invocation::process_lock::ProcessLock;
 use crate::invocation::{InvocationError, InvocationErrorKind, InvocationOptions};
 use anyhow::Result;
@@ -20,7 +20,9 @@ pub(super) fn acquire_lock_with_budget(
 ) -> Result<AcquiredLocks> {
     check_acquisition_deadline(invocation_deadline)?;
     let before_open = invocation_deadline.map(|_| clock::now());
+    let process_only = matches!(target, LockTarget::Current) && uses_process_only_lock();
     let opened = match target {
+        LockTarget::Current if process_only => None,
         LockTarget::Current => open_current_lock(),
         LockTarget::Exact(path) => {
             let file = open_lock_file(&path)?;
@@ -56,7 +58,7 @@ pub(super) fn acquire_lock_with_budget(
         .transpose()?;
     // All programmatic requests share process state, even if only some of them
     // can open a file lock. CLI commands each own their process.
-    let process = needs_process_lock
+    let process = (needs_process_lock || process_only)
         .then(|| {
             classify_lock_result(
                 ProcessLock::acquire(

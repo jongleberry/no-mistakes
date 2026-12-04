@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const { fork } = require("node:child_process");
 const { once } = require("node:events");
+const { existsSync, mkdtempSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 require("../../packages/no-mistakes/scripts/workflow-secret-inventory-api.test.js");
@@ -41,12 +43,15 @@ test(
   "compiled process isolation keeps native contention and independent CLI queries",
   { skip: !compiled },
   async () => {
-    const child = fork(join(__dirname, "../../fixtures/napi/worker-invocation-lock/per-process.js"), {
-      env: process.env,
-      stdio: ["ignore", "ignore", "inherit", "ipc"],
-    });
-    const exited = once(child, "exit");
+    const scratch = mkdtempSync(join(tmpdir(), "no-mistakes-invocation-"));
+    let child;
+    let exited;
     try {
+      child = fork(join(__dirname, "../../fixtures/napi/worker-invocation-lock/per-process.js"), {
+        env: { ...process.env, TMPDIR: scratch, TMP: scratch, TEMP: scratch },
+        stdio: ["ignore", "ignore", "inherit", "ipc"],
+      });
+      exited = once(child, "exit");
       const [message] = await Promise.race([
         once(child, "message"),
         exited.then(([code, signal]) => {
@@ -55,8 +60,11 @@ test(
       ]);
       assert.deepEqual(message, { success: true });
       assert.deepEqual(await exited, [0, null]);
+      assert.equal(existsSync(join(scratch, "no-mistakes-test-locks")), false);
     } finally {
-      child.kill();
+      child?.kill();
+      await exited?.catch(() => {});
+      rmSync(scratch, { recursive: true, force: true });
     }
   },
 );

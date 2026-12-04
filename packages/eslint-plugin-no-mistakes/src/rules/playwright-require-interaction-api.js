@@ -24,22 +24,27 @@ function createResolver(context) {
     node = unwrapExpression(node);
     if (!node) return null;
     if (node.type === "MemberExpression" && !node.optional) {
-      return memberApi(resolveApi(node.object, seen), navigationMemberName(node, context), false);
+      const owner = resolveApi(node.object, seen);
+      const key = navigationMemberName(node, context);
+      if (owner?.kind === "expect" && key === "extend") return { kind: "expect" };
+      return memberApi(owner, key, false);
     }
     if (node.type === "CallExpression" && !node.optional) {
       const required = registrarRequireSource(node, context, false);
       if (required && MODULES.has(required)) return { kind: "namespace", source: required };
       const callee = resolveApi(node.callee, seen);
-      return callee?.kind === "extend" || callee?.kind === "mergeTests" ? { kind: "test" } : null;
+      if (callee?.kind === "extend" || callee?.kind === "mergeTests") return { kind: "test" };
+      return callee?.kind === "expect" ? { kind: "expect" } : null;
     }
     if (node.type !== "Identifier") return null;
     const variable = resolveVariable(node, context);
     if (!variable || seen.has(variable) || variable.defs.length !== 1) return null;
     const def = variable.defs[0];
     if (def.type === "ImportBinding") {
-      return importRegistrar(def, MODULES, (source, imported) =>
-        memberApi({ kind: "namespace", source }, imported, false),
-      );
+      return importRegistrar(def, MODULES, (source, imported) => {
+        const api = memberApi({ kind: "namespace", source }, imported, false);
+        return api || (imported === "expect" ? { kind: "expect" } : null);
+      });
     }
     if (def.type !== "Variable" || !def.node?.init || isReassigned(node, context)) return null;
     seen.add(variable);
@@ -93,15 +98,52 @@ function collectTags(call, context) {
   for (const arg of args) {
     const node = optionsObject(arg, context);
     if (!node) continue;
-    for (const property of node.properties) {
-      if (property?.type !== "Property" || property.kind === "get" || property.kind === "set") {
-        continue;
-      }
-      const key = property.computed ? staticString(property.key, context) : patternKey(property);
-      if (key === "tag") addTag(property.value, context, tags);
-    }
+    const found = optionTag(node, context);
+    if (!found) continue;
+    for (const tag of found) tags.add(tag);
   }
   return tags;
+}
+
+function optionTag(node, context, seen = new Set()) {
+  let tags = null;
+  let known = true;
+  for (const property of node.properties) {
+    if (property?.type === "SpreadElement") {
+      const spread = optionsObject(property.argument, context, seen);
+      const inner = spread ? optionTag(spread, context, seen) : undefined;
+      if (inner) {
+        tags = inner;
+        known = true;
+      } else if (inner === undefined) {
+        tags = null;
+        known = false;
+      }
+      continue;
+    }
+    const key =
+      property?.type === "Property"
+        ? property.computed
+          ? staticString(property.key, context)
+          : patternKey(property)
+        : null;
+    if (key === null) {
+      tags = null;
+      known = false;
+      continue;
+    }
+    if (key !== "tag" || property.kind !== "init" || property.method) {
+      if (key === "tag") {
+        tags = null;
+        known = false;
+      }
+      continue;
+    }
+    tags = new Set();
+    addTag(property.value, context, tags);
+    known = true;
+  }
+  return known ? tags : undefined;
 }
 
 function optionsObject(node, context, seen = new Set()) {

@@ -208,8 +208,10 @@ navigation. It follows statically resolved same-file helpers from the test. See
 
 The opt-in ESLint rule `playwright-require-interaction` checks JavaScript and
 TypeScript Playwright tests that navigate with `page.goto` for at least one
-user action. It is plugin-only and adds no `no-mistakes` CLI or N-API command.
-See [require interaction](eslint-rules/playwright-require-interaction.md).
+user action, including an action passed into a same-file callback or done
+inside `test.step` on a same-file `extend()`. It is plugin-only and adds no
+`no-mistakes` CLI or N-API command. See
+[require interaction](eslint-rules/playwright-require-interaction.md).
 
 The file-local `playwright-require-interactive-test-id` plugin rule recognizes
 Radix-style single-child slots on configured interactive components. `slotProps`

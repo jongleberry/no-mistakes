@@ -6,6 +6,7 @@ const { resolveVariable, stableConstInitializer } = require("./async-target-bind
 const { argumentAt } = require("./logical-call");
 const { resolveModuleBinding } = require("./module-binding");
 const { helperArguments } = require("./playwright-navigation-helper-arguments");
+const { createResolver } = require("./playwright-require-interaction-api");
 const {
   fixtureBindings,
   navigationMemberName,
@@ -37,6 +38,7 @@ function scanCallback(fn, context) {
     opaque: false,
     budget: SCAN_BUDGET,
     active: new Set(),
+    resolveApi: createResolver(context),
   };
   inspect(fn, fixtureBindings(fn, context), context, state);
   return { navigates: state.navigates, acts: state.acts, opaque: state.opaque };
@@ -74,7 +76,9 @@ function noteCall(node, bindings, context, state) {
     if (pointerDevice(callee.object, context, bindings)) state.acts = true;
   }
   const forwarded = callbackBinding(callee, bindings, context);
-  if (forwarded) inspect(forwarded, bindings, context, state);
+  if (forwarded) {
+    inspect(forwarded, helperArguments(forwarded, node, context, bindings), context, state);
+  }
   const local = localFunction(callee, context);
   if (local) {
     const args = helperArguments(local, node, context, bindings);
@@ -82,7 +86,7 @@ function noteCall(node, bindings, context, state) {
     inspect(local, args, context, state);
   } else if (foreignCallee(callee, context) && receivesPage(node, context, bindings)) {
     state.opaque = true;
-  } else if (playwrightCallback(callee, context)) {
+  } else if (playwrightCallback(callee, context, state.resolveApi)) {
     scanCallbacks(node, bindings, context, state);
   }
 }
@@ -172,12 +176,13 @@ function callbackBinding(node, bindings, context) {
   return bound?.kind === "callback" ? bound.fn : null;
 }
 
-function playwrightCallback(callee, context) {
+function playwrightCallback(callee, context, resolveApi) {
   const member = unwrapExpression(callee);
   if (member?.type !== "MemberExpression" || member.optional) return false;
   const name = navigationMemberName(member, context);
   const ownerName = PLAYWRIGHT_CALLBACKS[name];
   if (!ownerName) return false;
+  if (resolveApi(member.object)?.kind === ownerName) return true;
   const owner = resolveModuleBinding(member.object, context);
   return (
     owner?.status === "export" &&

@@ -18,6 +18,17 @@ test("clicks through a callback helper", async ({ page }) => {
   });
 });
 
+async function runOn(action, page) {
+  await action(page);
+}
+
+test("clicks through a callback argument", async ({ page }) => {
+  await page.goto("/editor");
+  await runOn(async (screen) => {
+    await screen.getByRole("button", { name: "Save" }).click();
+  }, page);
+});
+
 test("clicks inside a poll", async ({ page }) => {
   await page.goto("/editor");
   await expect

@@ -134,6 +134,12 @@
     "options": null
   },
   {
+    "file": "postgres-no-external-call-while-holding-client/array-fetch.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
     "file": "postgres-no-external-call-while-holding-client/shadowed-promise.js",
     "findings": [],
     "kind": "valid",
@@ -357,6 +363,24 @@
         "endColumn": 69,
         "endLine": 8,
         "file": "postgres-no-external-call-while-holding-client/promise-all.js",
+        "line": 8,
+        "message": "This awaited call to fetch keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/promise-all-as-const.ts",
+    "findings": [
+      {
+        "column": 24,
+        "endColumn": 69,
+        "endLine": 8,
+        "file": "postgres-no-external-call-while-holding-client/promise-all-as-const.ts",
         "line": 8,
         "message": "This awaited call to fetch keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
         "messageId": "externalCall",

@@ -73,6 +73,7 @@ test("workspace graph loads Cargo manifests and transitive reverse dependencies"
 test("leaf crate and no-mistakes changes select crates plus transitive reverse dependencies", () => {
   for (const [filePath, expected] of [
     ["crates/no-mistakes-lockfile/src/lib.rs", withNapi("rust-lockfile")],
+    ["crates/no-mistakes-rules-actions/src/download_integrity.rs", withNapi("rust-actions-rules")],
     [
       "crates/no-mistakes-invocation/src/invocation.rs",
       withNapi("rust-lockfile", "rust-invocation"),
@@ -81,11 +82,17 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes-metrics/src/lib.rs", withNapi("rust-complexity")],
     [
       "crates/no-mistakes-ts-facts/src/ast.rs",
-      withNapi("rust-complexity", "rust-postgres", "rust-rule-kernel", "rust-ts-facts"),
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-postgres",
+        "rust-rule-kernel",
+        "rust-ts-facts",
+      ),
     ],
     [
       "crates/no-mistakes-rule-kernel/src/lib.rs",
-      withNapi("rust-complexity", "rust-postgres", "rust-rule-kernel"),
+      withNapi("rust-actions-rules", "rust-complexity", "rust-postgres", "rust-rule-kernel"),
     ],
     ["crates/no-mistakes-napi/src/lib.rs", withNapi()],
     ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-postgres")],
@@ -131,6 +138,14 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     "fixtures/invocation/deadline-json/unicode.json",
     withNapi("rust-lockfile", "rust-invocation"),
   );
+  check(
+    "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
   for (const filePath of [
     "fixtures/lockfile/pnpm-parser/basic.yaml",
     "fixtures/rules/pnpm12-issue-1035/case/pnpm-lock.yaml",
@@ -144,12 +159,18 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
   for (const [filePath, expected] of [
     [
       "fixtures/metrics/complexity/example.ts",
-      withNapi("rust-complexity", "rust-postgres", "rust-rule-kernel"),
+      withNapi("rust-actions-rules", "rust-complexity", "rust-postgres", "rust-rule-kernel"),
     ],
     ["fixtures/metrics/crap/ceiling.rs", withNapi("rust-complexity")],
     [
       "fixtures/metrics/duplication/send.ts",
-      withNapi("rust-complexity", "rust-postgres", "rust-rule-kernel", "rust-ts-facts"),
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-postgres",
+        "rust-rule-kernel",
+        "rust-ts-facts",
+      ),
     ],
     [
       "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
@@ -301,10 +322,11 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
 });
 
 test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
-  const lines = (rust, enabled, packages = null) =>
+  const lines = (rust, enabled, packages = null, standalone = rust) =>
     [
       `rust=${rust}`,
       `rust-coverage-packages=${JSON.stringify(packages)}`,
+      `rust-standalone=${standalone}`,
       ...CRATE_JOBS.map(({ output }) => `${output}=${enabled.includes(output)}`),
       "",
     ].join("\n");
@@ -322,6 +344,25 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       [],
       "M\0crates/no-mistakes/src/lib.rs\0",
       lines(true, ["rust-napi"], ["no-mistakes", "no-mistakes-napi"]),
+    ],
+    [
+      [],
+      "M\0crates/no-mistakes-rules-actions/src/download_integrity/judge.rs\0",
+      lines(
+        true,
+        ["rust-actions-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions"],
+        false,
+      ),
+    ],
+    [
+      [],
+      "M\0crates/no-mistakes-rules-actions/src/download_integrity/judge.rs\0M\0crates/no-mistakes/src/lib.rs\0",
+      lines(
+        true,
+        ["rust-actions-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions"],
+      ),
     ],
     [[], "M\0README.md\0", lines(false, [], [])],
     [
@@ -371,6 +412,18 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
     ({ name }) => name === "Test parallel CI contracts",
   );
   assert.ok(contractsStep?.run?.includes(".github/scripts/rust-crate-scope.test.cjs"));
+});
+
+test("the standalone PR shards can skip only when selection explicitly says so", () => {
+  assert.equal(
+    workflow.jobs["standalone-pr"].if,
+    "${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-standalone == 'true' }}",
+  );
+  const skipped = { "standalone-pr": { result: "skipped" } };
+  assert.equal(runTestsGate(skipped).status, 1);
+  assert.equal(runTestsGate(skipped, { STANDALONE_REQUIRED: "false" }).status, 0);
+  const failed = { "standalone-pr": { result: "failure" } };
+  assert.equal(runTestsGate(failed, { STANDALONE_REQUIRED: "false" }).status, 1);
 });
 
 test("the PostgreSQL job runs all four default-feature crate suites", () => {

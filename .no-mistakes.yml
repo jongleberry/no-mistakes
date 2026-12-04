@@ -30,7 +30,28 @@ checks:
         - "test-cases/keyed-diff/**"
         - "test-cases/lockfile/**"
         - crates/no-mistakes/tests/lockfile-contract.cjs
+        - crates/no-mistakes/tests/common/native-artifacts.cjs
       command: [node, --test, crates/no-mistakes/tests/lockfile-contract.cjs]
+      fileArgs: none
+    - name: rust-actions-rules-validation
+      include:
+        - "crates/no-mistakes-rules-actions/**"
+        - "test-cases/rules/github-actions-download-integrity/**"
+        - "test-cases/rules/github-actions-script-expressions/**"
+        - crates/no-mistakes/tests/actions-rules-contract.cjs
+        - crates/no-mistakes/tests/common/native-artifacts.cjs
+      command: [cargo, test, --locked, -p, no-mistakes-rules-actions]
+      fileArgs: none
+    - name: rust-actions-rules-contract
+      include:
+        - "crates/no-mistakes-rules-actions/**"
+        - "test-cases/rules/github-actions-download-integrity/**"
+        - "test-cases/rules/github-actions-script-expressions/**"
+        - crates/no-mistakes/tests/actions-rules-contract.cjs
+        - crates/no-mistakes/tests/common/native-artifacts.cjs
+        - "crates/no-mistakes/src/codebase/rules/github_actions_download_integrity{.rs,/**}"
+        - "crates/no-mistakes/src/codebase/rules/github_actions_script_expressions{.rs,/**}"
+      command: [node, --test, crates/no-mistakes/tests/actions-rules-contract.cjs]
       fileArgs: none
     - name: rust-invocation-validation
       include:

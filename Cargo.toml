@@ -13,6 +13,7 @@ members = [
     "crates/no-mistakes-postgres-rules",
     "crates/no-mistakes-coverage",
     "crates/no-mistakes-rules-quality",
+    "crates/no-mistakes-rules-actions",
 ]
 resolver = "2"
 
@@ -27,6 +28,7 @@ repository = "https://github.com/jongleberry/no-mistakes"
 no-mistakes-metrics = { version = "=0.109.129", path = "crates/no-mistakes-metrics" }
 no-mistakes-rule-kernel = { version = "=0.109.129", path = "crates/no-mistakes-rule-kernel" }
 no-mistakes-coverage = { version = "=0.109.129", path = "crates/no-mistakes-coverage" }
+no-mistakes-rules-actions = { version = "=0.109.129", path = "crates/no-mistakes-rules-actions" }
 no-mistakes-rules-quality = { version = "=0.109.129", path = "crates/no-mistakes-rules-quality" }
 no-mistakes-invocation = { version = "=0.109.129", path = "crates/no-mistakes-invocation" }
 no-mistakes-lockfile = { version = "=0.109.129", path = "crates/no-mistakes-lockfile" }

@@ -6,6 +6,7 @@ const rustJobs = new Set([
   "standalone-shards",
   "standalone-pr",
   "lockfile-tests",
+  "actions-rules-tests",
   "invocation-tests",
   "complexity-tests",
   "coverage-tests",
@@ -16,6 +17,7 @@ const rustJobs = new Set([
 ]);
 const crateJobEnv = {
   "lockfile-tests": "LOCKFILE_REQUIRED",
+  "actions-rules-tests": "ACTIONS_RULES_REQUIRED",
   "invocation-tests": "INVOCATION_REQUIRED",
   "complexity-tests": "COMPLEXITY_REQUIRED",
   "coverage-tests": "COVERAGE_REQUIRED",
@@ -40,7 +42,11 @@ for (const [name, { result }] of Object.entries(jobs)) {
     if (crateJobEnv[name] && process.env[crateJobEnv[name]] === "false") continue;
     if (name === "rust-tests-merge-group" && event !== "merge_group") continue;
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
-    if (name === "standalone-pr" && event !== "pull_request") continue;
+    if (
+      name === "standalone-pr" &&
+      (event !== "pull_request" || process.env.STANDALONE_REQUIRED === "false")
+    )
+      continue;
     if ((name === "standalone-build" || name === "standalone-shards") && event === "pull_request")
       continue;
     if (macos && process.env.MACOS_REQUIRED === "false") continue;

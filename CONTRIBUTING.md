@@ -233,6 +233,14 @@ integration-suite edits and edits to `crates/no-mistakes/Cargo.toml` select
 The thin consumer contracts have their own routes. The root `Cargo.toml`,
 `Cargo.lock`, check configuration, and quality fixtures shared with N-API
 select the workspace command.
+Changes under `crates/no-mistakes-rules-actions/` select
+`cargo test --locked -p no-mistakes-rules-actions` and
+`node --test crates/no-mistakes/tests/actions-rules-contract.cjs`.
+CI runs the contract against the Linux CLI and addon it already built. PRs
+whose Rust inputs belong only to this crate use its focused suite in place of
+the three standalone core library shards. The workspace coverage and native
+runtime checks still run on the PR.
+
 Changes under `crates/no-mistakes-lockfile/` select the crate's own tests and
 one CLI and N-API contract test. Run the parser and diff suite with
 `cargo test --locked -p no-mistakes-lockfile`. Run

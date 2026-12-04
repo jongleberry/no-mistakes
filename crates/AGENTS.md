@@ -10,10 +10,10 @@
 - `no-mistakes-ts-facts` — OXC TS parsing, module facts, value-flow extraction (no `no-mistakes` dep; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
 - `no-mistakes-postgres-rules` — SQL rules.
-- `no-mistakes-coverage` — LCOV.
+- `no-mistakes-coverage` — LCOV. `no-mistakes-rules-actions` — GitHub Actions.
 - `no-mistakes-metrics` — complexity, duplication. `no-mistakes-rules-quality` — rules.
 ## Performance Guidelines
-[Core optimization rules](no-mistakes/AGENTS.md). Rust Markdown: [CI inputs](../docs/development/ci-builds.md#rust-markdown-inputs).
+[Core rules](no-mistakes/AGENTS.md). [Rust Markdown inputs](../docs/development/ci-builds.md#rust-markdown-inputs).
 ### Core architecture invariants
 - Discover files once per invocation, parse TS/JS once for the requested `TsFactPlan`, and share `TsFactMap`.
 - In-memory only: use invocation-scoped fact maps, resolver/traversal caches, and dependency maps. No disk caches, daemons, databases, or cross-run state.
@@ -27,7 +27,7 @@
 - Change the algorithm before trimming copies: when a hot path stays dominant
   after copy/clone PRs, demand-prune inputs (recall-safe), compute shared
   summaries once bottom-up, or make restores cost writes, not state size.
-  Open work: [Perf milestones](https://github.com/jongleberry/no-mistakes/milestones).
+  [Perf milestones](https://github.com/jongleberry/no-mistakes/milestones).
 ### Prepared analysis, source-session ownership, and relationship projection
 
 The public check, query, N-API, or integration runner owns one request-scoped

@@ -60,7 +60,7 @@ pub fn diagnostics_with_files_and_sources(
             super::super::selected_rule_files_with_roots(root, config, rule, files)?;
         let analysis = config.effective_rule_analysis(rule)?;
         let hosts = compile_hosts(&options)?;
-        let policy = runs::Policy {
+        let policy = Policy {
             hosts: &hosts,
             helpers: &options.download_helpers,
             low: (analysis.effort == Effort::Low).then_some(analysis.unanalyzable),
@@ -90,13 +90,13 @@ pub fn diagnostics_with_files_and_sources(
                     return Some(read_workflow_source(root, path, sources, RULE_ID).and_then(
                         |content| {
                             parse_yaml(root, path, sources, &content, RULE_ID, true).map(|value| {
-                                runs::check_workflow(&rel, &content, &value, action, &policy)
+                                check_workflow(&rel, &content, &value, action, &policy)
                             })
                         },
                     ));
                 }
                 let content = super::super::read_language_source(sources, path)?;
-                Some(Ok(runs::check_shell(&rel, &content, &policy)))
+                Some(Ok(check_shell(&rel, &content, &policy)))
             })
             .collect();
         let mut input_failures = Vec::new();
@@ -139,3 +139,6 @@ pub(super) fn indexed(indexes: &[Arc<Vec<PathBuf>>], path: &Path) -> bool {
             .is_ok()
     })
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

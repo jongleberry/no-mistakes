@@ -38,9 +38,7 @@ impl std::fmt::Display for SafeText<'_> {
 }
 
 mod text;
-use text::{
-    diagnostic_line, print_baseline, site_location, skipped_rule_label,
-};
+use text::{diagnostic_line, print_baseline, site_location, skipped_rule_label};
 
 pub(super) fn print(results: &CheckResults, format: Format) {
     match format {
@@ -85,7 +83,10 @@ fn print_check_md(results: &CheckResults) {
     for f in &results.codebase {
         diagnostic_line!(
             "- `{}`:{} `{}` {}",
-            f.file, f.line, f.export_name, f.message
+            f.file,
+            f.line,
+            f.export_name,
+            f.message
         );
     }
     diagnostic_line!("## advisories");
@@ -95,11 +96,7 @@ fn print_check_md(results: &CheckResults) {
     if !results.skipped_rules.is_empty() {
         println!("## skippedRules");
         for entry in &results.skipped_rules {
-            println!(
-                "- `{}` ({})",
-                human::skipped_rule_label(entry),
-                entry.selector
-            );
+            println!("- `{}` ({})", skipped_rule_label(entry), entry.selector);
         }
     }
     if let Some(report) = &results.baseline_ratchet {

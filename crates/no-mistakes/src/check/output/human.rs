@@ -1,4 +1,4 @@
-use super::text::{diagnostic_line, print_baseline};
+use super::text::{diagnostic_line, print_baseline, print_skipped_rules_human};
 use super::SafeText;
 use crate::check_runner::CheckResults;
 use no_mistakes::codebase::rules::{RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY};
@@ -60,7 +60,11 @@ fn print_integration_human(findings: &[IntegrationFinding]) {
     for f in findings {
         diagnostic_line!(
             "integration[{}:{}] {}:{} {}",
-            f.framework, f.suite, f.file, f.line, f.message
+            f.framework,
+            f.suite,
+            f.file,
+            f.line,
+            f.message
         );
     }
 }
@@ -69,7 +73,11 @@ fn print_codebase_human(findings: &[UniqueExportFinding]) {
     for f in findings {
         diagnostic_line!(
             "{}[{}] {}:{} {}",
-            f.rule, f.export_name, f.file, f.line, f.message
+            f.rule,
+            f.export_name,
+            f.file,
+            f.line,
+            f.message
         );
     }
 }
@@ -77,46 +85,5 @@ fn print_codebase_human(findings: &[UniqueExportFinding]) {
 fn print_advisories_human(findings: &[RuleFinding]) {
     for f in findings {
         print_rule(f, true);
-    }
-}
-
-fn print_skipped_rules_human(
-    skipped: &[no_mistakes::codebase::rules::rule_selectors::SkippedRule],
-) {
-    if skipped.is_empty() {
-        return;
-    }
-    let noun = if skipped.len() == 1 { "rule" } else { "rules" };
-    let mut selectors = Vec::new();
-    for entry in skipped {
-        let kind = match entry.reason {
-            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::MatchedSkip => "skip",
-            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::ExcludedByOnly => {
-                "only"
-            }
-        };
-        let label = format!("{kind}: {}", entry.selector);
-        if !selectors.contains(&label) {
-            selectors.push(label);
-        }
-    }
-    let rules = skipped
-        .iter()
-        .map(skipped_rule_label)
-        .collect::<Vec<_>>()
-        .join(", ");
-    diagnostic_line!(
-        "skipped {} {noun} ({}): {rules}",
-        skipped.len(),
-        selectors.join("; ")
-    );
-}
-
-pub(super) fn skipped_rule_label(
-    entry: &no_mistakes::codebase::rules::rule_selectors::SkippedRule,
-) -> String {
-    match entry.application_index {
-        Some(index) => format!("{}#{index}", entry.rule),
-        None => entry.rule.clone(),
     }
 }

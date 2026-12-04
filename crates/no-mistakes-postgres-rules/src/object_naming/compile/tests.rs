@@ -1,4 +1,4 @@
-use super::support::expect_err;
+use super::{compile, Options};
 
 #[test]
 fn schema_catalog_path_is_required() {
@@ -255,5 +255,39 @@ fn token_spelling_underscore_and_allow_options_fail_closed() {
     expect_err(
         "schemaCatalogPath: schema.json\nallow:\n  - {object: 'table:accounts', reason: kept}\n  - {object: 'table:accounts', reason: again}\n",
         "option allow: duplicate entry table:accounts",
+    );
+}
+
+#[test]
+fn rule_id_is_stable() {
+    assert_eq!(crate::object_naming::RULE_ID, "postgres-object-naming");
+}
+
+#[test]
+fn proposed_config_compiles_and_stale_allow_is_reported() {
+    let messages = crate::object_naming::tests::messages(
+        crate::object_naming::tests::PROPOSED,
+        serde_json::json!({}),
+    );
+    assert_eq!(
+        messages,
+        vec!["schema.json: stale postgres-object-naming allow entry: table:legacy_cfg_values"]
+    );
+}
+
+fn expect_err(yaml: &str, snippet: &str) {
+    let options: Options = serde_yaml::from_str(yaml).unwrap();
+    let error = match compile(&options, None) {
+        Err(error) => error.to_string(),
+        Ok(_) => panic!("expected config error containing {snippet}"),
+    };
+    assert!(error.contains(snippet), "{error}");
+}
+
+#[test]
+fn rejects_placeholder_inside_a_group() {
+    expect_err(
+        "schemaCatalogPath: schema.json\npatterns:\n  index: '^(?x:idx_{table})__$'\n",
+        "option patterns.index: {table} must not be inside a group, a character class or an alternation",
     );
 }

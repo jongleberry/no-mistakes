@@ -1,4 +1,4 @@
-use super::support::{expect, expect_err, expect_none, findings, index, table, trigger_fn, INDEX};
+use crate::object_naming::tests::{expect, expect_none, findings, index, table, trigger_fn, INDEX};
 
 #[test]
 fn column_denied_token_does_not_repeat_on_the_table() {
@@ -12,7 +12,7 @@ fn column_denied_token_does_not_repeat_on_the_table() {
 #[test]
 fn function_overloads_are_reported_once_per_snapshot_key() {
     let definition = "CREATE FUNCTION fn_cfg() RETURNS void LANGUAGE sql AS $$ SELECT 1; $$";
-    let messages = super::support::messages(
+    let messages = crate::object_naming::tests::messages(
         "schemaCatalogPath: schema.json\npatterns:\n  function: '^fn_[a-z]+$'\ndeniedTokens:\n  - {token: cfg, replacement: configuration}\n",
         serde_json::json!({"functions": {
             "fn_cfg()": {"definition": definition},
@@ -95,7 +95,7 @@ fn abbreviation_only_denied_tokens_stay_visible() {
 #[test]
 fn matching_index_skips_denied_tokens_inside_the_table_middle() {
     let yaml = format!("{INDEX}deniedTokens:\n  - {{token: cfg, replacement: configuration}}\n");
-    let messages = super::support::messages(
+    let messages = crate::object_naming::tests::messages(
         &yaml,
         serde_json::json!({"tables": {"cfg": {"indexes": {"idx_cfg__id": {}}}}}),
     );
@@ -103,7 +103,8 @@ fn matching_index_skips_denied_tokens_inside_the_table_middle() {
         messages,
         vec!["schema.json: table:cfg: name uses denied token \"cfg\"; use \"configuration\""]
     );
-    let messages = super::support::messages(&yaml, index("orders", "idx_cfg__id", false, false));
+    let messages =
+        crate::object_naming::tests::messages(&yaml, index("orders", "idx_cfg__id", false, false));
     assert!(messages
         .iter()
         .any(|message| message.contains("index:orders.idx_cfg__id")));
@@ -154,7 +155,8 @@ patterns:\n  function: '^fn_[a-z0-9_]+$'\n  triggerFunction: '^fn_(reject|update
         trigger_fn("fn_guard_orders", "trigger"),
         "schema.json: function:fn_guard_orders: trigger function name does not match pattern ^fn_(reject|update|project|create|lock)_[a-z0-9_]+$",
     );
-    let messages = super::support::messages(yaml, trigger_fn("guard_orders", "trigger"));
+    let messages =
+        crate::object_naming::tests::messages(yaml, trigger_fn("guard_orders", "trigger"));
     assert_eq!(messages.len(), 2, "{messages:#?}");
     assert!(messages
         .iter()
@@ -185,7 +187,7 @@ fn views_enums_and_partitioned_tables_use_their_kinds() {
         serde_json::json!({"views": {"widgets": {"definition": "select 1"}}}),
         "schema.json: view:widgets: view name does not match pattern ^view_[a-z0-9_]+$",
     );
-    let enum_only = super::support::messages(
+    let enum_only = crate::object_naming::tests::messages(
         "schemaCatalogPath: schema.json\nplural:\n  enabled: true\n  objects: [enum]\ntableMinWords: 2\n",
         table("invoice"),
     );
@@ -193,7 +195,7 @@ fn views_enums_and_partitioned_tables_use_their_kinds() {
         enum_only,
         vec!["schema.json: table:invoice: table name has 1 word; use at least 2 that name the owner and the thing (for example owner_invoice)"]
     );
-    let partitioned = super::support::messages(
+    let partitioned = crate::object_naming::tests::messages(
         "schemaCatalogPath: schema.json\npatterns:\n  table: '^[a-z_]+$'\nplural:\n  enabled: true\ntableMinWords: 2\n",
         serde_json::json!({"tables": {"widget": {"relationKind": "partitioned table"}}}),
     );
@@ -360,10 +362,6 @@ fn scoped_verbose_comments_hide_placeholders() {
         "schemaCatalogPath: schema.json\npatterns:\n  index: \"^(?x:idx_ # {table}\\n){table}__#$\"\n",
         index("orders", "idx_orders__#", false, false),
     );
-    expect_err(
-        "schemaCatalogPath: schema.json\npatterns:\n  index: '^(?x:idx_{table})__$'\n",
-        "option patterns.index: {table} must not be inside a group, a character class or an alternation",
-    );
 }
 
 #[test]
@@ -458,4 +456,20 @@ deniedTokens:\n  - {token: orders, replacement: purchases}\n";
         index("orders", "idx_orders__x", false, false),
         "schema.json: table:orders: name uses denied token \"orders\"; use \"purchases\"",
     );
+}
+
+#[test]
+fn records_each_plural_pattern_that_suppresses_a_finding() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap");
+    let yaml = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
+    let config: serde_yaml::Value = serde_yaml::from_str(&yaml).unwrap();
+    let options = serde_yaml::from_value(config["rules"][0]["options"].clone()).unwrap();
+    let compiled = crate::object_naming::compile(&options, None).unwrap();
+    let schema = std::fs::read_to_string(root.join("schema.json")).unwrap();
+    let catalog = no_mistakes_postgres_engine::SchemaCatalog::from_json(&schema).unwrap();
+    let evaluation = super::evaluate(&catalog, &compiled, "schema.json");
+
+    assert!(evaluation.findings.is_empty(), "{:#?}", evaluation.findings);
+    assert_eq!(evaluation.used_plural_ignore_patterns, [true, true]);
 }

@@ -1,6 +1,7 @@
 use super::*;
 use crate::diagnostics::InvocationGuard;
 use crate::invocation::{InvocationGuard as ExecutionGuard, InvocationOptions};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use wait_timeout::ChildExt;
 
@@ -9,6 +10,7 @@ fn held_snapshot_lock_subprocess_helper() {
     let Ok(mode) = std::env::var("NO_MISTAKES_TIMEOUT_HELD_SNAPSHOT") else {
         return;
     };
+    let lock_path = std::env::var_os("NO_MISTAKES_TIMEOUT_SNAPSHOT_LOCK").unwrap();
     let observer = InvocationObserver::with_progress(true, mode == "progress");
     observer.increment("source.reads", 7);
     let _scope = InvocationGuard::install(Arc::clone(&observer));
@@ -19,11 +21,14 @@ fn held_snapshot_lock_subprocess_helper() {
         .progress
         .as_ref()
         .map(|state| state.lock().unwrap());
-    let _execution = ExecutionGuard::acquire_for_cli(InvocationOptions {
-        timeout: Some(Duration::from_millis(150)),
-        invocation_timeout: None,
-        ..InvocationOptions::default()
-    })
+    let _execution = ExecutionGuard::acquire_for_cli_at_path(
+        InvocationOptions {
+            timeout: Some(Duration::from_millis(150)),
+            invocation_timeout: None,
+            ..InvocationOptions::default()
+        },
+        Path::new(&lock_path),
+    )
     .unwrap();
     std::thread::sleep(Duration::from_secs(10));
     panic!("snapshot lock prevented watchdog exit");
@@ -31,6 +36,10 @@ fn held_snapshot_lock_subprocess_helper() {
 
 #[test]
 fn watchdog_exits_when_timing_or_progress_snapshot_lock_is_held() {
+    let directory = tempfile::tempdir().unwrap();
+    let _shared_lock =
+        crate::invocation::acquire_lock_at_path(&directory.path().join("invocation.lock")).unwrap();
+    let private_lock = directory.path().join("snapshot.lock");
     for mode in ["timings", "progress"] {
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
@@ -38,7 +47,10 @@ fn watchdog_exits_when_timing_or_progress_snapshot_lock_is_held() {
                 "diagnostics::observer::timeout_tests::held_snapshot_lock_subprocess_helper",
                 "--nocapture",
             ])
+            .env_remove("CARGO_BIN_EXE_no-mistakes")
+            .env("NO_MISTAKES_LOCK_DIR", directory.path())
             .env("NO_MISTAKES_TIMEOUT_HELD_SNAPSHOT", mode)
+            .env("NO_MISTAKES_TIMEOUT_SNAPSHOT_LOCK", &private_lock)
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()

@@ -78,3 +78,6 @@ fn is_vowel(character: char) -> bool {
 fn split_keep(value: &str) -> Vec<&str> {
     value.split('_').collect()
 }
+
+#[cfg(test)]
+mod tests;

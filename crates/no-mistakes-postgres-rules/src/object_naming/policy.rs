@@ -9,7 +9,6 @@ pub(super) struct PluralPolicy {
     uncountable: Vec<String>,
     non_plural: Vec<String>,
     pub(super) ignore: Vec<Regex>,
-    pub(super) audit: Option<std::sync::Arc<super::super::allow_audit::AllowAudit>>,
 }
 
 impl PluralPolicy {
@@ -35,7 +34,6 @@ impl PluralPolicy {
             uncountable: lower_all(uncountable),
             non_plural: lower_all(non_plural),
             ignore,
-            audit: None,
         }
     }
 
@@ -43,13 +41,15 @@ impl PluralPolicy {
         self.objects.iter().any(|object| object == kind)
     }
 
-    pub(super) fn ignored(&self, name: &str) -> bool {
-        let matches = self.ignore.iter().map(|pattern| pattern.is_match(name));
-        if let Some(audit) = &self.audit {
-            audit.usage.suppress(matches)
-        } else {
-            matches.into_iter().any(|matched| matched)
+    pub(super) fn ignored(&self, name: &str, used: &mut [bool]) -> bool {
+        let mut ignored = false;
+        for (entry, pattern) in used.iter_mut().zip(&self.ignore) {
+            if pattern.is_match(name) {
+                *entry = true;
+                ignored = true;
+            }
         }
+        ignored
     }
 
     pub(super) fn findings(&self, kind_word: &str, name: &str) -> Vec<String> {
@@ -166,8 +166,6 @@ pub(super) fn min_words_text(count: usize, minimum: usize, name: &str) -> String
         "table name has {count} {word}; use at least {minimum} that name the owner and the thing (for example {example})"
     )
 }
-
-pub(super) use super::name_flags::NameFlags;
 
 pub(super) fn underscore_text(pattern: Option<&str>) -> String {
     match pattern {

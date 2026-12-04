@@ -1,12 +1,12 @@
 use super::pattern::{compile_pattern, CompiledPattern};
 use super::policy::PluralPolicy;
 use super::Options;
-use crate::codebase::postgres::{require_catalog_path, AllowList};
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{require_catalog_path, AllowList};
 use regex::Regex;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(in crate::codebase::rules) struct Compiled {
+pub struct Compiled {
     pub(super) patterns: BTreeMap<String, CompiledPattern>,
     pub(super) check_constraint_backed_indexes: bool,
     pub(super) table_min_words: Option<usize>,
@@ -25,7 +25,7 @@ pub(super) struct UnderscoreRule {
     pub(super) allow: Option<Regex>,
 }
 
-pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
+pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
     require_catalog_path(super::RULE_ID, options.schema_catalog_path.trim())?;
     let mut patterns = BTreeMap::new();
     for (kind, raw) in &options.patterns {
@@ -44,8 +44,8 @@ pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<Str
     if options.abbreviations.min_letters < 1 {
         bail!("postgres-object-naming option abbreviations.minLetters: must be at least 1");
     }
-    let denied = compile_denied(&options.denied_tokens)?;
-    let spelling = super::compile_spelling::compile(&options.spelling)?;
+    let denied = super::compile_tokens::compile_denied(&options.denied_tokens)?;
+    let spelling = super::compile_tokens::compile_spelling(&options.spelling)?;
     if let Some((token, _)) = denied.iter().find(|(token, _)| {
         spelling
             .iter()
@@ -146,37 +146,6 @@ fn require_single_words(option: &str, words: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn compile_denied(tokens: &[super::DeniedToken]) -> Result<Vec<(String, String)>> {
-    let mut seen = BTreeSet::new();
-    let mut compiled = Vec::new();
-    for token in tokens {
-        if token.token.trim().is_empty() {
-            bail!("postgres-object-naming option deniedTokens: empty token");
-        }
-        if token.replacement.trim().is_empty() {
-            bail!("postgres-object-naming option deniedTokens: empty replacement");
-        }
-        let word = &token.token;
-        if !super::policy::is_single_word(word) {
-            bail!("postgres-object-naming option deniedTokens: token \"{word}\" must be a single word");
-        }
-        if word.eq_ignore_ascii_case(&token.replacement) {
-            bail!("postgres-object-naming option deniedTokens: token \"{word}\" equals its replacement");
-        }
-        if !seen.insert(word.to_ascii_lowercase()) {
-            bail!("postgres-object-naming option deniedTokens: duplicate token {word}");
-        }
-        compiled.push((token.token.clone(), token.replacement.clone()));
-    }
-    if let Some(replacement) = compiled.iter().find_map(|(_, replacement)| {
-        seen.contains(&replacement.to_ascii_lowercase())
-            .then_some(replacement.as_str())
-    }) {
-        bail!("postgres-object-naming option deniedTokens: replacement \"{replacement}\" is also a token");
-    }
-    Ok(compiled)
-}
-
 fn compile_underscore(value: &Option<super::DoubleUnderscore>) -> Result<Option<UnderscoreRule>> {
     let Some(value) = value else {
         return Ok(None);
@@ -197,3 +166,6 @@ fn compile_underscore(value: &Option<super::DoubleUnderscore>) -> Result<Option<
         allow: Some(allow),
     }))
 }
+
+#[cfg(test)]
+mod tests;

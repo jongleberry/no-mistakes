@@ -50,7 +50,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         cross_file_options,
     ),
     (rules::postgres_object_naming::RULE_ID, |rule, _| {
-        rules::postgres_object_naming::compile::compile(
+        no_mistakes_postgres_rules::object_naming::compile(
             &rule.strict_rule_options()?,
             rule.message.clone(),
         )

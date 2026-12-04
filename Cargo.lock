@@ -1646,6 +1646,7 @@ dependencies = [
  "no-mistakes-postgres-engine",
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
+ "regex",
  "serde",
  "serde_json",
  "serde_yaml",

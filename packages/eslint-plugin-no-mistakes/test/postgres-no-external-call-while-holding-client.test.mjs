@@ -65,6 +65,7 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("promise-all.js"),
       externalCase("promise-any.js"),
       externalCase("invoke-fetch.js"),
+      externalCase("iife-fetch.js"),
       externalCase("call-callee.js"),
       externalCase("unknown-callee.js"),
       externalCase("nested-connect.js"),

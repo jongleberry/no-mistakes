@@ -69,3 +69,31 @@ fn session_sources_and_hooks_bridge_ts_analysis_resolution_and_routes() {
         "expected root page route in {patterns:?}"
     );
 }
+
+#[test]
+fn queue_check_reports_debounce_abstentions_from_prepared_bindings() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/debounce-ttl-dynamic/fixture");
+    let fixture = crate::saved_fixture::materialize_path(&source);
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--jobs", "1", "queues", "--root"])
+        .arg(fixture.path())
+        .args(["--format", "json", "check", "--include-diagnostics"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["findings"], serde_json::json!([]));
+    let expected = [7, 9, 16].map(|line| serde_json::json!({
+        "severity": "warning",
+        "file": "enqueue.ts",
+        "line": line,
+        "message": "debounce-ttl was not judged because deduplication options are not statically known"
+    }));
+    assert_eq!(report["diagnostics"], serde_json::json!(expected));
+}

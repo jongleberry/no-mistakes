@@ -45,7 +45,7 @@ pub(super) fn bind_pattern<'a>(
     }
 }
 
-pub(in crate::queue) fn collect_names<'a>(pattern: &BindingPattern<'a>, names: &mut Vec<&'a str>) {
+pub fn collect_names<'a>(pattern: &BindingPattern<'a>, names: &mut Vec<&'a str>) {
     match pattern {
         BindingPattern::BindingIdentifier(id) => names.push(id.name.as_str()),
         BindingPattern::ObjectPattern(object) => {
@@ -69,11 +69,9 @@ pub(in crate::queue) fn collect_names<'a>(pattern: &BindingPattern<'a>, names: &
 }
 
 impl<'a> Collector<'a> {
-    pub(in crate::queue) fn enter_node(&mut self, kind: AstKind<'a>) {
+    pub fn enter_node(&mut self, kind: AstKind<'a>) {
         match kind {
             AstKind::Program(program) => {
-                #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-                super::test_hook::note_program_visit();
                 self.push_span(program.span, ScopeKind::Function);
             }
             AstKind::Function(func) => {
@@ -129,7 +127,7 @@ impl<'a> Collector<'a> {
         }
     }
 
-    pub(in crate::queue) fn enter_scope(&mut self, scope_id: &Cell<Option<ScopeId>>) {
+    pub fn enter_scope(&mut self, scope_id: &Cell<Option<ScopeId>>) {
         // The switch discriminant is visited before its case bindings enter scope.
         if let Some((switch_id, span)) = self.switches.last() {
             if std::ptr::eq(*switch_id, scope_id) {
@@ -138,7 +136,7 @@ impl<'a> Collector<'a> {
         }
     }
 
-    pub(in crate::queue) fn leave_node(&mut self, kind: AstKind<'a>) {
+    pub fn leave_node(&mut self, kind: AstKind<'a>) {
         if let AstKind::SwitchStatement(_) = kind {
             self.switches.pop();
         }

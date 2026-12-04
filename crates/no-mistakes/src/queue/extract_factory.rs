@@ -168,7 +168,7 @@ mod calls;
 #[path = "extract_factory_dedup.rs"]
 mod dedup;
 #[path = "extract_factory_index.rs"]
-mod index;
+pub(super) mod index;
 #[path = "extract_factory_walk.rs"]
 mod job_scope;
 #[path = "extract_factory_scope.rs"]

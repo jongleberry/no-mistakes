@@ -1,16 +1,16 @@
-use crate::fx::FxHashSet;
-use crate::queue::object_bindings::ObjectBindings;
+use crate::ts_queues::object_bindings::ObjectBindings;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
+use rustc_hash::FxHashSet;
 
 #[derive(Clone, Copy)]
-pub(in crate::queue) enum MemberLookup<'ast, 'borrow> {
+pub enum MemberLookup<'ast, 'borrow> {
     Absent,
     Unknown,
     Found(&'borrow Expression<'ast>),
 }
 
-pub(in crate::queue) fn extract_member_from_expr<'ast, 'borrow>(
+pub(super) fn extract_member_from_expr<'ast, 'borrow>(
     expr: &'borrow Expression<'ast>,
     at: u32,
     key: &str,
@@ -48,7 +48,7 @@ where
     }
 }
 
-pub(in crate::queue) fn extract_member<'ast, 'borrow>(
+pub fn extract_member<'ast, 'borrow>(
     object: &'borrow ObjectExpression<'ast>,
     key: &str,
     bindings: &'borrow ObjectBindings<'ast>,
@@ -63,7 +63,7 @@ where
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
-                let name = crate::ast::property_key_name(&property.key);
+                let name = no_mistakes_ts_facts::ast::property_key_name(&property.key);
                 if property.key.is_computed() && name.is_none() {
                     unknown = true;
                 } else if name.as_deref() == Some(key) {

@@ -1,19 +1,22 @@
 use super::TtlState;
-use crate::queue::extract_job_id::referenced_symbol;
-use crate::queue::extract_visitor::QueueVisitor;
+use crate::ts_queues::debounce::DebounceEvaluator;
 use oxc_ast::ast::Expression;
 use oxc_span::GetSpan;
 
-pub(super) fn classify(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> TtlState {
-    classify_inner(visitor, expr, 0)
+pub(super) fn classify(evaluator: &DebounceEvaluator<'_, '_>, expr: &Expression<'_>) -> TtlState {
+    classify_inner(evaluator, expr, 0)
 }
 
-fn classify_inner(visitor: &QueueVisitor<'_>, expr: &Expression<'_>, depth: u8) -> TtlState {
+fn classify_inner(
+    evaluator: &DebounceEvaluator<'_, '_>,
+    expr: &Expression<'_>,
+    depth: u8,
+) -> TtlState {
     if depth > 8 {
         return TtlState::Dynamic;
     }
     let inner = expr.get_inner_expression();
-    if super::unbound_undefined(visitor, inner) {
+    if super::unbound_undefined(evaluator, inner) {
         return TtlState::Absent;
     }
     if matches!(
@@ -30,10 +33,10 @@ fn classify_inner(visitor: &QueueVisitor<'_>, expr: &Expression<'_>, depth: u8) 
     let Expression::Identifier(id) = inner else {
         return TtlState::Present;
     };
-    let Some(symbol) = referenced_symbol(visitor, id) else {
+    let Some(symbol) = evaluator.referenced_symbol(id) else {
         return TtlState::Dynamic;
     };
-    let Some(scoping) = visitor.scoping else {
+    let Some(scoping) = evaluator.scoping else {
         return TtlState::Dynamic;
     };
     if !scoping.symbol_flags(symbol).is_const_variable()
@@ -43,7 +46,7 @@ fn classify_inner(visitor: &QueueVisitor<'_>, expr: &Expression<'_>, depth: u8) 
     {
         return TtlState::Dynamic;
     }
-    let Some(init) = visitor
+    let Some(init) = evaluator
         .object_bindings
         .lookup(id.name.as_str(), id.span.start)
         .and_then(|binding| binding.init)
@@ -53,5 +56,5 @@ fn classify_inner(visitor: &QueueVisitor<'_>, expr: &Expression<'_>, depth: u8) 
     if init.span().end > id.span.start {
         return TtlState::Dynamic;
     }
-    classify_inner(visitor, init, depth + 1)
+    classify_inner(evaluator, init, depth + 1)
 }

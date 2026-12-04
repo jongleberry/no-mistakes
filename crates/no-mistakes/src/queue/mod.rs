@@ -25,7 +25,7 @@ mod job_options;
 mod job_state;
 mod lang;
 mod number_scope;
-mod object_bindings;
+use no_mistakes_ts_analysis::ts_queues::object_bindings;
 mod outcomes;
 mod priority_mix;
 mod rate_limit;

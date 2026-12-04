@@ -5,10 +5,9 @@ use oxc_span::Span;
 use oxc_syntax::scope::ScopeId;
 use std::cell::Cell;
 
-#[path = "object_binding_index.rs"]
 mod index;
-pub(in crate::queue) use index::ObjectBindings;
-pub(in crate::queue) use visit::collect_names;
+pub use index::ObjectBindings;
+pub use visit::collect_names;
 
 pub struct ObjectBinding<'a> {
     pub name: &'a str,
@@ -58,13 +57,17 @@ impl<'a> ObjectBinding<'a> {
 }
 
 #[derive(Default)]
-pub(super) struct Collector<'a> {
-    pub(super) bindings: ObjectBindings<'a>,
+pub struct Collector<'a> {
+    bindings: ObjectBindings<'a>,
     scopes: Vec<Scope>,
     switches: Vec<(&'a Cell<Option<ScopeId>>, Span)>,
 }
 
 impl<'a> Collector<'a> {
+    pub fn into_bindings(self) -> ObjectBindings<'a> {
+        self.bindings
+    }
+
     fn current(&self) -> &Scope {
         self.scopes.last().expect("binding scope")
     }
@@ -168,7 +171,7 @@ impl<'a> Collector<'a> {
         let init = (kind == VariableDeclarationKind::Const)
             .then_some(declarator.init.as_ref())
             .flatten()
-            .map(crate::codebase::ts_source::unwrap_ts_wrappers);
+            .map(no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers);
         visit::bind_pattern(
             self,
             &declarator.id,
@@ -181,9 +184,4 @@ impl<'a> Collector<'a> {
     }
 }
 
-#[path = "object_bindings_visit.rs"]
 mod visit;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "object_bindings_test_hook.rs"]
-pub(super) mod test_hook;

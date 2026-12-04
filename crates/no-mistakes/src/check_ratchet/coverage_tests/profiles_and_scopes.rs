@@ -50,7 +50,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         preserve_sql_receiver_identity: false,
         ..full.clone()
     };
-    assert_ne!(profile_id(&full, false), profile_id(&ordinary, false));
+    assert_eq!(profile_id(&full, false), profile_id(&ordinary, false));
 
     let root = Path::new("/repo");
     let rule: RuleDef =

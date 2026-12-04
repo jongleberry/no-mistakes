@@ -66,7 +66,7 @@ DO $$ BEGIN
     IF true THEN
     IF true THEN
     IF true THEN
-    NULL;
+    RAISE NOTICE 'deep';
     END IF;
     END IF;
     END IF;

@@ -1,14 +1,25 @@
 use super::{Helper, LockHelpers};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, FormalParameters, FunctionBody, Program, Statement,
+    BindingPattern, Declaration, Expression, FormalParameters, Function, Program, Statement,
+    VariableDeclaration, VariableDeclarationKind,
 };
+use std::collections::HashSet;
+
+mod body;
+
+struct Candidate<'a> {
+    name: &'a str,
+    declaration: Option<u32>,
+    params: &'a FormalParameters<'a>,
+    body: body::Body<'a>,
+}
 
 pub(in crate::embedded::walk) fn collect<'a>(
     program: &'a Program<'a>,
     enabled: bool,
     source: &str,
-    bindings: &std::collections::HashSet<String>,
+    bindings: &HashSet<String>,
     options: &crate::EmbeddedSqlOptions,
     functions: &super::super::resolve::LocalFunctions,
 ) -> LockHelpers {
@@ -23,46 +34,51 @@ pub(in crate::embedded::walk) fn collect<'a>(
     };
     let reassigned =
         super::super::resolve::functions::reassigned::ReassignedNames::collect(program);
-    for _ in 0..program.body.len() {
+    let mut candidates = Vec::new();
+    for statement in &program.body {
+        match statement {
+            Statement::FunctionDeclaration(function) => {
+                candidates.extend(named(function));
+            }
+            Statement::VariableDeclaration(declaration) => {
+                candidates.extend(constants(declaration));
+            }
+            Statement::ExportDeclaration(export) => match &export.declaration {
+                Declaration::FunctionDeclaration(function) => candidates.extend(named(function)),
+                Declaration::VariableDeclaration(declaration) => {
+                    candidates.extend(constants(declaration));
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    candidates.retain(|candidate| !reassigned.contains(candidate.name));
+    let context = body::Context {
+        source,
+        bindings,
+        options,
+        functions,
+    };
+    for _ in 0..candidates.len() {
         let mut added = false;
-        for statement in &program.body {
-            let function = match statement {
-                Statement::FunctionDeclaration(function) => Some(function.as_ref()),
-                Statement::ExportDeclaration(export) => match &export.declaration {
-                    Declaration::FunctionDeclaration(function) => Some(function.as_ref()),
-                    _ => None,
-                },
-                _ => None,
-            };
-            let Some((function, name)) = function
-                .filter(|function| !function.generator)
-                .and_then(|function| function.id.as_ref().map(|id| (function, id.name.as_str())))
-            else {
-                continue;
-            };
-            if reassigned.contains(name) || helpers.contains_key(name) {
+        for candidate in &candidates {
+            if helpers.contains_key(candidate.name) {
                 continue;
             }
-            if let Some(helper) = function.body.as_ref().and_then(|body| {
-                summarize(
-                    &function.params,
-                    body,
-                    &helpers,
-                    source,
-                    bindings,
-                    options,
-                    functions,
-                )
-            }) {
-                if escaped.contains(name)
-                    && helper
-                        .calls
-                        .iter()
-                        .any(|query| query.option_property.is_some())
+            if let Some(calls) = context.summarize(candidate, &helpers) {
+                if escaped.contains(candidate.name)
+                    && calls.iter().any(|query| query.option_property.is_some())
                 {
                     continue;
                 }
-                helpers.insert(name.to_owned(), helper);
+                helpers.insert(
+                    candidate.name.to_owned(),
+                    Helper {
+                        declaration: candidate.declaration,
+                        calls,
+                    },
+                );
                 added = true;
             }
         }
@@ -72,78 +88,52 @@ pub(in crate::embedded::walk) fn collect<'a>(
     }
     helpers
 }
-fn summarize<'a>(
-    params: &'a FormalParameters<'a>,
-    body: &'a FunctionBody<'a>,
-    helpers: &LockHelpers,
-    source: &str,
-    bindings: &std::collections::HashSet<String>,
-    options: &crate::EmbeddedSqlOptions,
-    functions: &super::super::resolve::LocalFunctions,
-) -> Option<Helper> {
-    if params.rest.is_some() {
-        return None;
-    }
-    let params = params
-        .items
+
+fn named<'a>(function: &'a Function<'a>) -> Option<Candidate<'a>> {
+    Some(Candidate {
+        name: function.id.as_ref()?.name.as_str(),
+        declaration: None,
+        params: &function.params,
+        body: function_body(function)?,
+    })
+}
+
+fn constants<'a>(declaration: &'a VariableDeclaration<'a>) -> impl Iterator<Item = Candidate<'a>> {
+    declaration
+        .declarations
         .iter()
-        .map(|param| match &param.pattern {
-            BindingPattern::BindingIdentifier(id) if param.initializer.is_none() => {
-                Some(id.name.as_str())
-            }
-            _ => None,
+        .filter(|_| declaration.kind == VariableDeclarationKind::Const)
+        .filter_map(|declarator| {
+            let BindingPattern::BindingIdentifier(id) = &declarator.id else {
+                return None;
+            };
+            let (params, body) = match unwrap_ts_wrappers(declarator.init.as_ref()?) {
+                Expression::ArrowFunctionExpression(arrow) => {
+                    use oxc_ast::ast::ArrowFunctionBody;
+                    let body = if let Some(expression) = arrow.body.as_expression() {
+                        body::Body::Expression(expression)
+                    } else if let ArrowFunctionBody::FunctionBody(body) = &arrow.body {
+                        body::Body::Block(&body.statements)
+                    } else {
+                        return None;
+                    };
+                    (&*arrow.params, body)
+                }
+                Expression::FunctionExpression(function) if function.id.is_none() => {
+                    (&*function.params, function_body(function)?)
+                }
+                _ => return None,
+            };
+            Some(Candidate {
+                name: id.name.as_str(),
+                declaration: Some(id.span.start),
+                params,
+                body,
+            })
         })
-        .collect::<Option<Vec<_>>>()?;
-    let mut calls = Vec::new();
-    for statement in &body.statements {
-        let expression = match statement {
-            Statement::ExpressionStatement(statement) => &statement.expression,
-            Statement::ReturnStatement(statement) => statement.argument.as_ref()?,
-            _ => return None,
-        };
-        let expression = match unwrap_ts_wrappers(expression) {
-            Expression::AwaitExpression(awaited) => unwrap_ts_wrappers(&awaited.argument),
-            expression if matches!(statement, Statement::ReturnStatement(_)) => expression,
-            _ => return None,
-        };
-        let Expression::CallExpression(call) = expression else {
-            return None;
-        };
-        if call.optional
-            || call
-                .arguments
-                .iter()
-                .any(|argument| argument.as_expression().is_none())
-        {
-            return None;
-        }
-        if let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) {
-            if !params.contains(&id.name.as_str()) && !bindings.contains(id.name.as_str()) {
-                let helper = helpers.get(id.name.as_str())?;
-                let projected = super::parameters::compose(helper, call, &params)?;
-                if calls.len() + projected.len() > 256 {
-                    return None;
-                }
-                calls.extend(projected);
-                if matches!(statement, Statement::ReturnStatement(_)) {
-                    break;
-                }
-                continue;
-            }
-        }
-        if calls.len() >= 256 {
-            return None;
-        }
-        if let Some(projected) =
-            super::option_query::summarize(call, &params, source, bindings, options, functions)
-        {
-            calls.extend(projected);
-        } else {
-            calls.push(super::query::summarize(call, &params, source)?);
-        }
-        if matches!(statement, Statement::ReturnStatement(_)) {
-            break;
-        }
-    }
-    (!calls.is_empty()).then_some(Helper { calls })
+}
+
+fn function_body<'a>(function: &'a Function<'a>) -> Option<body::Body<'a>> {
+    let body = function.body.as_ref()?;
+    (!function.generator).then_some(body::Body::Block(&body.statements))
 }

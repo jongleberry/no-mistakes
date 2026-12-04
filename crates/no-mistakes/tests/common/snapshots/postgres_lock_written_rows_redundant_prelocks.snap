@@ -64,6 +64,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/query.ts",
+          "line": 30,
+          "message": "src/query.ts:30: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: cannot prove the pre-lock and conditional write share a transaction and immutable row key",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(`SELECT 1 FROM ONLY jobs WHERE id = $1 FOR UPDATE`, [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/query.ts",
           "line": 48,
           "message": "src/query.ts:48: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: cannot prove the discarded lock reads only a static key and has no other effects",
           "rule": "postgres-lock-written-rows-only",
@@ -258,6 +266,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/query.ts:124: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: cannot prove the discarded lock reads only a static key and has no other effects",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(`SELECT 1 FROM ONLY accounts JOIN account_events ON accounts.id = account_events.account_id WHERE accounts.id = $1 FOR UPDATE`, [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 30,
+          "message": "src/query.ts:30: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: cannot prove the pre-lock and conditional write share a transaction and immutable row key",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(`SELECT 1 FROM ONLY jobs WHERE id = $1 FOR UPDATE`, [id]);",
           "target": "unanalyzable"
         },
         {

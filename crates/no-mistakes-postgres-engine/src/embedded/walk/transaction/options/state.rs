@@ -1,5 +1,5 @@
 mod boundary;
-pub(super) use boundary::callable;
+pub(in crate::embedded::walk) use boundary::callable;
 pub(in crate::embedded::walk::transaction) use boundary::end_alias;
 
 use super::{receiver, value_receiver, EmbeddedSqlCall, ScopeVisitor};
@@ -27,8 +27,10 @@ pub(in crate::embedded::walk) struct State {
     objects: FxHashMap<NonZeroU32, Captured>,
     aliases: FxHashMap<NonZeroU32, Captured>,
     reads: RefCell<FxHashSet<u32>>,
+    pub(super) option_receiver_reads: RefCell<FxHashSet<u32>>,
     pub(in crate::embedded::walk) caller_transaction_reads: RefCell<FxHashSet<u32>>,
     pub(in crate::embedded::walk) mutated: FxHashSet<NonZeroU32>,
+    pub(in crate::embedded::walk) helper_ended_transactions: Vec<NonZeroU32>,
 }
 
 fn owner(visitor: &ScopeVisitor<'_>) -> Option<u32> {
@@ -53,7 +55,6 @@ impl Captured {
             })
     }
 }
-
 pub(super) fn copy(source: &EmbeddedSqlCall, target: &mut EmbeddedSqlCall) {
     target.transaction_id = source.transaction_id;
     target.transaction_line = source.transaction_line;

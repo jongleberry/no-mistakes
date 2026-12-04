@@ -2,7 +2,6 @@ use super::variants::Recovered;
 use super::{resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
-use oxc_ast_visit::walk;
 use oxc_span::GetSpan;
 
 impl<'a> ScopeVisitor<'a> {
@@ -56,23 +55,14 @@ impl<'a> ScopeVisitor<'a> {
         };
         if self.suppress_nested_builder_fragments == 0 {
             if let Some(argument) = call.arguments.first() {
-                if let Some(sql_text) = resolve::appended_builder_fragment(call, self) {
+                let sql_text = resolve::appended_builder_fragment(call, self);
+                if sql_text.is_some() || resolve::is_builder_append(call, self) {
                     self.push_fragment(
                         no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
                             self.source,
                             argument.span().start as usize,
                         ),
-                        Some(sql_text),
-                        argument.as_expression(),
-                        Some(call.span.start),
-                    );
-                } else if resolve::is_builder_append(call, self) {
-                    self.push_fragment(
-                        no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
-                            self.source,
-                            argument.span().start as usize,
-                        ),
-                        None,
+                        sql_text,
                         argument.as_expression(),
                         Some(call.span.start),
                     );
@@ -99,12 +89,15 @@ impl<'a> ScopeVisitor<'a> {
         if let Some((name, values)) = variants {
             self.set_variants(&name, values);
         }
-        if self.executor_options.track_transaction_helpers {
-            self.record_lock_helper_call(call);
-        }
+        let first_call = self.calls.len();
+        let first_pending = self.pending_calls.len();
+        let first_helper = self.imported_lock_helpers.len();
+        let mut binds = super::lock_helpers::arguments::ProjectedBinds::default();
+        let ended_transactions = self.record_lock_helper_call(call, &mut binds);
+        let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
         resolve::record_executor_call(self, call);
-        super::transaction::end_boundary(self, call, before.0);
+        let after = (self.calls.len(), self.pending_calls.len());
         let arguments = self.begin_executor_arguments(call, before);
         self.record_argument_append_effects(&append_effect, call.span.start);
         let invocation = self.begin_argument_invocation(call);
@@ -113,7 +106,9 @@ impl<'a> ScopeVisitor<'a> {
             &helper_effect.0,
             statement_append.as_ref().map(|(name, _)| name.as_str()),
         );
-        walk::walk_call_expression(self, call);
+        super::transaction::note_method_boundary_read(self, call);
+        let ended_before = self.transaction_options.helper_ended_transactions.len();
+        self.walk_with_lock_helper_arguments(call, binds, helpers.clone());
         self.builder_reference_exemptions.truncate(exemptions);
         self.finish_argument_invocation(invocation);
         self.record_argument_helper_effects(&helper_effect.0, call.span.start);
@@ -123,11 +118,22 @@ impl<'a> ScopeVisitor<'a> {
             // reuse without erasing its own pending executor arguments.
             self.finish_executor_arguments(call, arguments);
         }
+        self.invalidate_argument_receivers(
+            first_call..after.0,
+            first_pending..after.1,
+            helpers.clone(),
+            ended_before,
+        );
+        let direct_ended = super::transaction::end_boundary(self, call, before, after);
+        let state = &mut self.transaction_options;
+        state.mutated.extend(ended_transactions.iter().copied());
+        state.helper_ended_transactions.extend(ended_transactions);
+        state.helper_ended_transactions.extend(direct_ended);
         self.apply_call_builder_effect(helper_effect);
         self.apply_append_alias_effect(append_effect);
         // An unknown helper can replace a module namespace's `.query` export.
         if self.proven_lock_helper(call).is_none() {
-            self.revoke_namespace_arguments(&call.callee, &call.arguments);
+            self.revoke_lock_helper_arguments(call, helpers);
         }
     }
 }

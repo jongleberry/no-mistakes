@@ -20,11 +20,11 @@ fn findings(case: &str, policy: &str) -> Vec<(usize, String)> {
 }
 
 #[test]
-fn destructured_parameters_and_constants_preserve_each_binding_identity() {
+fn destructured_parameters_leave_distinct_binding_values_unresolved() {
     assert_eq!(
         findings("destructured-keys", "fail"),
         [4, 14, 25, 37]
-            .map(|line| (line, CHECKS[0].to_owned()))
+            .map(|line| (line, "unanalyzable".to_owned()))
             .to_vec()
     );
 }

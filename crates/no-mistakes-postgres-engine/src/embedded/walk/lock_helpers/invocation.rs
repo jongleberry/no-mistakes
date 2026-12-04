@@ -1,13 +1,26 @@
 use super::*;
 impl<'a> ScopeVisitor<'a> {
+    pub(in crate::embedded::walk) fn revoke_lock_helper_arguments(
+        &mut self,
+        call: &CallExpression<'_>,
+        helpers: std::ops::Range<usize>,
+    ) {
+        let deferred = self.imported_lock_helpers[helpers]
+            .iter()
+            .filter(|invocation| invocation.deferred_receiver_escape())
+            .map(|invocation| invocation.executor)
+            .collect::<Vec<_>>();
+        self.revoke_namespace_arguments(&call.callee, &call.arguments, &deferred);
+    }
+
     pub(super) fn record_unknown_lock_helper(&mut self, call: &CallExpression<'_>, name: &str) {
         for (executor, argument) in call.arguments.iter().enumerate() {
             let Some(expression) = argument.as_expression() else {
                 continue;
             };
-            let Some(_) = summary::access(expression) else {
+            if self.lock_helper_access(expression).is_none() {
                 continue;
-            };
+            }
             let receiver = match unwrap_ts_wrappers(expression) {
                 Expression::StaticMemberExpression(member) => &member.object,
                 expression => expression,
@@ -36,20 +49,21 @@ impl<'a> ScopeVisitor<'a> {
             fact.callee = name.to_owned();
             fact.kind = EmbeddedSqlKind::Dynamic;
             fact.execution_unconditional = self.helper_execution_unconditional();
-            let arguments = call
-                .arguments
+            let relative_owners = self
+                .provisional
                 .iter()
-                .map(|argument| {
-                    argument.as_expression().and_then(|expression| {
-                        super::super::transaction::identity(self, expression)
-                    })
-                })
-                .collect();
+                .find(|span| Some(span.start) == fact.transaction_id)
+                .map_or_else(Vec::new, |span| span.owners.clone());
             self.imported_lock_helpers.push(Invocation {
+                relative_owners,
                 accesses: call
                     .arguments
                     .iter()
-                    .map(|argument| argument.as_expression().and_then(summary::access))
+                    .map(|argument| {
+                        argument
+                            .as_expression()
+                            .and_then(|value| self.lock_helper_access(value))
+                    })
                     .collect(),
                 resolve_helper: self.awaited_lock_helper_calls.contains(&call.span.start)
                     && !call.optional
@@ -61,7 +75,7 @@ impl<'a> ScopeVisitor<'a> {
                         .all(|argument| argument.as_expression().is_some()),
                 name: name.to_owned(),
                 executor,
-                arguments,
+                arguments: Vec::new(),
                 call: fact,
                 span: (call.span.start, call.span.end),
             });

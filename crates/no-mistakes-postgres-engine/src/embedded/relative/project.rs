@@ -26,6 +26,7 @@ pub fn project_relative_scoped_facts(
             .retain(|entry| entry.owner.is_none());
     }
     let Some(root) = package_root else {
+        transactions::retain_helper_invocations(facts, &[]);
         clear_unproven_transactions(transaction_calls(facts), &pending.spans, &[]);
         add_unproven(
             facts,
@@ -90,12 +91,13 @@ pub fn project_relative_scoped_facts(
         source,
         diagnostic::unproven_queries(&mut pending, &kept),
     );
+    transactions::retain_helper_invocations(facts, &kept);
     clear_unproven_transactions(
         transaction_calls(facts).chain(pending.calls.iter_mut().map(|pending| &mut pending.call)),
         &pending.spans,
         &kept,
     );
-    let promoted = pending
+    let mut promoted = pending
         .calls
         .into_iter()
         .filter(|call| kept_owner(&kept, &call.owners))
@@ -120,6 +122,7 @@ pub fn project_relative_scoped_facts(
     if promoted.is_empty() {
         return;
     }
+    transactions::mark_proven_helper_definitions(facts, &mut promoted);
     (facts.calls, facts.call_spans) = merge_calls(
         std::mem::take(&mut facts.calls)
             .into_iter()

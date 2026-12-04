@@ -1,5 +1,16 @@
 use super::{EmbeddedSqlCall, RowAccess};
 
+pub(super) fn key_column(row: &RowAccess) -> Option<&str> {
+    row.key
+        .as_ref()
+        .map(|(column, _)| column.as_str())
+        .or_else(|| {
+            row.recovered_key
+                .as_ref()
+                .map(|(column, _)| column.as_str())
+        })
+}
+
 pub(in super::super) fn compare_keys(
     lock: &RowAccess,
     lock_call: &EmbeddedSqlCall,
@@ -19,7 +30,17 @@ pub(in super::super) fn compare_keys(
     }
     let (lock_column, lock_key) = proven_key(lock, lock_call)?;
     let (write_column, write_key) = proven_key(write, write_call)?;
-    (lock_column == write_column).then_some(lock_key == write_key)
+    if lock_column != write_column {
+        return None;
+    }
+    compare_proven_values(&lock_key, &write_key)
+}
+
+pub(super) fn compare_proven_values(left: &str, right: &str) -> Option<bool> {
+    if left == right {
+        return Some(true);
+    }
+    (left.starts_with("literal:") && right.starts_with("literal:")).then_some(false)
 }
 
 pub(in super::super) fn proven_key<'a>(
@@ -29,18 +50,34 @@ pub(in super::super) fn proven_key<'a>(
     if row.key_identity_unproven {
         return None;
     }
-    if let (Some((column, at)), Some(_)) = (&row.recovered_key, call.caller_transaction_id) {
-        if call.bound_value_sql != call.sql_text {
-            return None;
-        }
-        let id = call
-            .bound_value_origins
-            .iter()
-            .find_map(|&(line, column, id)| ((line, column) == *at).then_some(id))?;
-        return Some((column, format!("binding:{id}")));
+    let has_bound_origins = call.caller_transaction_id.is_some()
+        || (call.executor_transaction_known
+            && call.transaction_id.is_some()
+            && call.bound_value_sql.is_some());
+    if let Some((column, at)) = row.recovered_key.as_ref().filter(|_| has_bound_origins) {
+        return Some((column, recovered_binding(call, *at)?));
     }
     let (column, value) = row.key.as_ref()?;
     Some((column, identity(value, call)?))
+}
+
+pub(super) fn transaction_key(row: &RowAccess, call: &EmbeddedSqlCall) -> Option<String> {
+    if row.key_identity_unproven {
+        return None;
+    }
+    row.recovered_key
+        .as_ref()
+        .and_then(|(_, at)| recovered_binding(call, *at))
+        .or_else(|| identity(&row.key.as_ref()?.1, call))
+}
+
+fn recovered_binding(call: &EmbeddedSqlCall, at: (u32, u32)) -> Option<String> {
+    if call.bound_value_sql != call.sql_text {
+        return None;
+    }
+    call.bound_value_origins
+        .iter()
+        .find_map(|&(line, column, id)| ((line, column) == at).then(|| format!("binding:{id}")))
 }
 
 pub(in super::super) fn stable_prelock_key(row: &RowAccess, call: &EmbeddedSqlCall) -> bool {
@@ -72,4 +109,30 @@ pub(super) fn identity(value: &str, call: &EmbeddedSqlCall) -> Option<String> {
         return call.bound_parameters.get(index)?.clone();
     }
     Some(format!("literal:{value}"))
+}
+
+pub(in super::super) fn constant_key(
+    keys: &[crate::codebase::postgres::statements::lock_writes::AdvisoryKey],
+    call: &EmbeddedSqlCall,
+) -> Option<String> {
+    use crate::codebase::postgres::statements::lock_writes::AdvisoryKey;
+    fn resolve(key: &AdvisoryKey, call: &EmbeddedSqlCall) -> Option<String> {
+        match key {
+            AdvisoryKey::Constant(value) => Some(value.clone()),
+            AdvisoryKey::Parameter(value) => identity(value, call)?
+                .strip_prefix("literal:")
+                .map(str::to_owned),
+            AdvisoryKey::Hash(name, args) => Some(format!(
+                "{name}({})",
+                args.iter()
+                    .map(|key| resolve(key, call))
+                    .collect::<Option<Vec<_>>>()?
+                    .join(", ")
+            )),
+        }
+    }
+    keys.iter()
+        .map(|key| resolve(key, call))
+        .collect::<Option<Vec<_>>>()
+        .map(|keys| keys.join(", "))
 }

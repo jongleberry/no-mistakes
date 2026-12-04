@@ -12,6 +12,11 @@ Use this rule to record the lock surface of selected code and review changes to
 that surface over time. The baseline makes new lock sites visible for review;
 it does not assert that an existing lock is safe or that a project has no locks.
 
+A supported executor helper can contribute a lock site for each statically
+resolved invocation. Two awaited calls to the same helper can add two keys to
+an existing baseline. Review each reported site and its lock purpose before
+accepting the updated baseline.
+
 ## What it catches
 
 The inventory reports physical lock sites in the configured scope and compares
@@ -63,7 +68,8 @@ spelling. Executor selection uses the standard PostgreSQL options, including
 `importSpecifier`, `executorNames`, `executorFactoryNames`, `executorTypeNames`,
 `executorOptionProperties`, and `executorOptions`. Rule-level `include` and
 `exclude` select source files; `sqlInclude` selects SQL files.
-Configured `.query()` calls inside transaction callbacks are included.
+Direct executor calls and `.query()` calls inside configured transaction
+callbacks are included.
 Reassigning `.query` leaves an unresolved site instead of a counted lock.
 
 The inventory uses its sole analysis mode at either [effort

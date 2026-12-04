@@ -38,6 +38,11 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
         self.note_plain_member(kind);
     }
+    fn visit_arguments(&mut self, arguments: &oxc_allocator::Vec<'a, ast::Argument<'a>>) {
+        if !self.capture_lock_helper_arguments(arguments) {
+            walk::walk_arguments(self, arguments);
+        }
+    }
     fn visit_program(&mut self, program: &ast::Program<'a>) {
         self.walk_program_scope(program);
     }

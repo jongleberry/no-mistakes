@@ -248,6 +248,7 @@ fn key_proofs_distinguish_unresolved_from_unwritten_rows() {
         violations
     );
     let mut expected = violations;
-    expected.push(("unanalyzable".to_owned(), 35));
+    expected.insert(1, ("unanalyzable".to_owned(), 14));
+    expected.extend([35, 47, 53, 59].map(|line| ("unanalyzable".to_owned(), line)));
     assert_eq!(targets("key-proof", &failing_config("fail")), expected);
 }

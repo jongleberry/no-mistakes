@@ -46,6 +46,7 @@ fn inventory_exact_origins_keep_legacy_executor_profiles_separate() {
     let legacy = EmbeddedSqlOptions::configured("@example/db", &["query".into()]);
     let mut inventory = legacy.clone().with_exact_constant_origins();
     inventory.track_transaction_helpers = true;
+    inventory.preserve_sql_receiver_identity = true;
     assert_eq!(
         plan.embedded_sql_options,
         [legacy.clone(), inventory.clone()]

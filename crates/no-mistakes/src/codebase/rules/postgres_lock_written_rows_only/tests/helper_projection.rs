@@ -60,3 +60,50 @@ fn imported_helper_projection_reuses_prepared_call_export_and_source_facts() {
     assert_eq!(provenance.0, "acquireUser");
     assert_eq!(provenance.1, 3);
 }
+
+#[test]
+fn imported_helper_ending_transaction_forgets_later_calls_transaction_identity() {
+    let saved = crate::test_support::materialize_saved_fixture(&fixture("helper-imported-ended"));
+    let root = crate::codebase::ts_resolver::normalize_path(saved.path());
+    let caller = root.join("src/query.ts");
+    let helper = root.join("src/helper.ts");
+    let files = [caller.clone(), helper];
+    let options: Options = config().rules[0].try_rule_options().unwrap();
+    let profile = compile(&options).unwrap().embedded;
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+        &root,
+        &files,
+        sources,
+        &config(),
+        &[RULE_ID],
+    )
+    .unwrap();
+    let caller_calls = &facts.embedded_sql(&caller, &profile).unwrap().calls;
+    let select = caller_calls.iter().find(|call| call.line == 5).unwrap();
+    assert!(
+        select.executor_transaction_known && select.transaction_id.is_some(),
+        "{select:?}"
+    );
+    let commit = caller_calls.iter().find(|call| call.line == 6).unwrap();
+    assert!(
+        commit.executor_transaction_known && commit.transaction_id.is_some(),
+        "{commit:?}"
+    );
+    let update = caller_calls.iter().find(|call| call.line == 7).unwrap();
+    assert!(
+        !update.executor_transaction_known
+            && update.transaction_id.is_none()
+            && update.transaction_line.is_none(),
+        "{update:?}"
+    );
+
+    let findings = check(&root, &config()).unwrap();
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    assert!(
+        findings
+            .iter()
+            .all(|finding| finding.target.as_deref() == Some("unanalyzable")),
+        "{findings:?}"
+    );
+}

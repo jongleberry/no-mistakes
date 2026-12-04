@@ -44,13 +44,14 @@ type CompletedBatch = (
     Vec<(PathBuf, SqlSourcePrerequisites)>,
     Vec<LockCompleted>,
     lock_helpers::Definitions,
+    lock_helpers::Invalidations,
 );
 
 pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
 ) {
-    let (completed, prerequisites, locks, definitions) = complete(files, resolve);
+    let (completed, prerequisites, locks, definitions, invalidations) = complete(files, resolve);
     for ((path, profile), spans) in definitions {
         let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
         for (call, span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
@@ -77,6 +78,18 @@ pub(super) fn project(
                 .apply_imported_sql(span, call, lines);
         }
     }
+    for ((path, profile), invalidated) in invalidations {
+        let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
+        for call in &mut embedded.calls {
+            if call
+                .transaction_id
+                .and_then(|id| invalidated.get(&id))
+                .is_some_and(|end| *end < call.execution_range.1)
+            {
+                call.forget_transaction();
+            }
+        }
+    }
 }
 
 fn complete(
@@ -88,18 +101,31 @@ fn complete(
     let mut prerequisites = Vec::new();
     let mut locks = Vec::new();
     let mut definitions = lock_helpers::Definitions::default();
+    let mut invalidations = lock_helpers::Invalidations::default();
     for (path, file) in files {
         let mut provenance = SqlSourcePrerequisites::default();
         for (profile, (options, embedded)) in file.postgres().embedded_sql.iter().enumerate() {
-            for invocation in &embedded.imported_lock_helpers {
-                let calls = lock_helpers::complete(
+            for invocations in embedded
+                .imported_lock_helpers
+                .chunk_by(|a, b| a.span == b.span)
+            {
+                let completion = lock_helpers::complete(
                     &mut shared,
                     path,
                     options,
-                    invocation,
+                    invocations,
                     &mut definitions,
                 );
-                locks.push((path.clone(), profile, invocation.span, calls));
+                for invocation in invocations {
+                    lock_helpers::record_invalidation(
+                        &mut invalidations,
+                        path,
+                        profile,
+                        invocation,
+                        completion.invalidates(invocation),
+                    );
+                }
+                locks.push((path.clone(), profile, invocations[0].span, completion.calls));
             }
             for pending in &embedded.pending_imported {
                 shared.failures.clear();
@@ -118,7 +144,7 @@ fn complete(
             prerequisites.push((path.clone(), provenance));
         }
     }
-    (completed, prerequisites, locks, definitions)
+    (completed, prerequisites, locks, definitions, invalidations)
 }
 
 fn complete_call(

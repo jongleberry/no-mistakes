@@ -51,6 +51,6 @@ impl<'a> ScopeVisitor<'a> {
             self.finish_executor_arguments(call, arguments);
         }
         self.apply_call_builder_effect(effect);
-        self.revoke_namespace_arguments(&call.callee, &call.arguments);
+        self.revoke_namespace_arguments(&call.callee, &call.arguments, &[]);
     }
 }

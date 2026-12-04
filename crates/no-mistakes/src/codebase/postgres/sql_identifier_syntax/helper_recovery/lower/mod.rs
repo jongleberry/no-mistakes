@@ -12,7 +12,7 @@ use super::super::{span, template_binds::TemplateBinds, Span};
 use crate::codebase::postgres::embedded::helpers::program::{Expr, Mark, Program, Stmt};
 use crate::codebase::ts_source::{byte_offset_to_line, module_facts::TypeScriptModuleFacts};
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::{Expression, Function};
+use oxc_ast::ast::{ArrowFunctionBody, Expression, Function};
 use oxc_span::GetSpan;
 use std::sync::{Arc, OnceLock};
 
@@ -137,7 +137,6 @@ pub(crate) fn function(function: &Function<'_>, ctx: &Context<'_>) -> Option<Low
         references: scope.references,
     })
 }
-
 pub(crate) fn arrow(
     function: &oxc_ast::ast::ArrowFunctionExpression<'_>,
     ctx: &Context<'_>,
@@ -145,9 +144,6 @@ pub(crate) fn arrow(
     if function.params.rest.is_some() {
         return None;
     }
-    let oxc_ast::ast::ArrowFunctionBody::FunctionBody(block) = &function.body else {
-        return None;
-    };
     let mut scope = Scope {
         ctx,
         tags: FxHashSet::default(),
@@ -155,7 +151,15 @@ pub(crate) fn arrow(
         references: Vec::new(),
     };
     let (params, mut body) = parameters::lower(&mut scope, &function.params)?;
-    body.extend(statements::block(&mut scope, &block.statements)?);
+    if let ArrowFunctionBody::FunctionBody(block) = &function.body {
+        body.extend(statements::block(&mut scope, &block.statements)?);
+    } else {
+        let expression = function.body.to_expression();
+        body.push(Stmt::Return(
+            Some(scope.expression(expression)),
+            scope.mark(expression.span()),
+        ));
+    }
     Some(Lowered {
         program: Arc::new(Program::new(params, body)),
         asynchronous: function.r#async,
@@ -163,7 +167,6 @@ pub(crate) fn arrow(
         references: scope.references,
     })
 }
-
 /// A SQL operand or helper argument evaluated under caller scalar bindings.
 pub(crate) fn expression(node: &Expression<'_>, ctx: &Context<'_>) -> Lowered {
     let mut scope = Scope {

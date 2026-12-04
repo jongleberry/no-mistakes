@@ -69,3 +69,126 @@ fn option_property_configuration_preserves_callable_transaction_aliases() {
     assert!(with[0].transaction_id.is_some(), "{with:?}");
     assert_eq!(without[0].sql_text, with[0].sql_text);
 }
+
+#[test]
+fn typed_callback_does_not_use_caller_transaction_identity() {
+    let path = crate::test_support::fixture_root("postgres-transaction-callbacks").join("typed.ts");
+    let source = std::fs::read_to_string(&path).expect("fixture");
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["transaction".into()], &[])
+        .with_transaction_executor_types(&["TransactionQuery".into()]);
+    options.track_transaction_helpers = true;
+
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(calls[0].caller_transaction_id.is_some(), "{calls:?}");
+    assert!(calls[1].transaction_id.is_some(), "{calls:?}");
+    assert!(calls[1].caller_transaction_id.is_none(), "{calls:?}");
+}
+
+#[test]
+fn object_escaped_callback_invalidates_callback_transaction() {
+    let path =
+        crate::test_support::fixture_root("postgres-transaction-callbacks").join("escaped.ts");
+    let source = std::fs::read_to_string(&path).expect("fixture");
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["transaction".into()], &[])
+        .with_transaction_executor_types(&["TransactionQuery".into()]);
+    options.track_transaction_helpers = true;
+
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(!calls[0].executor_transaction_known, "{calls:?}");
+    assert!(!calls[1].executor_transaction_known, "{calls:?}");
+}
+
+#[test]
+fn direct_transaction_end_in_helper_argument_invalidates_helper_only() {
+    let path =
+        crate::test_support::fixture_root("postgres-transaction-callbacks").join("direct-end.ts");
+    let source = std::fs::read_to_string(&path).expect("fixture");
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["beginTransaction".into()], &[])
+        .with_transaction_executor_types(&["TransactionQuery".into()]);
+    options.track_transaction_helpers = true;
+
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    let helper_select = calls
+        .iter()
+        .find(|call| {
+            call.line == 10
+                && call
+                    .sql_text
+                    .as_deref()
+                    .is_some_and(|s| s.starts_with("SELECT"))
+        })
+        .expect("helper select");
+    let helper_update = calls
+        .iter()
+        .find(|call| {
+            call.line == 10
+                && call
+                    .sql_text
+                    .as_deref()
+                    .is_some_and(|s| s.starts_with("UPDATE"))
+        })
+        .expect("helper update");
+    let inner_select = calls
+        .iter()
+        .find(|call| {
+            call.line == 16
+                && call
+                    .sql_text
+                    .as_deref()
+                    .is_some_and(|s| s.starts_with("SELECT"))
+        })
+        .expect("inner select before COMMIT");
+    assert!(
+        !helper_select.executor_transaction_known,
+        "{helper_select:?}"
+    );
+    assert!(
+        !helper_update.executor_transaction_known,
+        "{helper_update:?}"
+    );
+    assert!(inner_select.executor_transaction_known, "{inner_select:?}");
+}
+
+mod escape;
+
+mod local_scalar;
+
+#[test]
+fn helper_uses_the_proof_for_a_detached_callable_alias() {
+    let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
+        .join("callable-helper-alias.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["beginTransaction".into()], &[])
+        .with_executor_option_properties(&["query".into()]);
+    options.track_transaction_helpers = true;
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(calls[0].executor_transaction_known, "{calls:?}");
+    assert!(calls[0].transaction_id.is_some(), "{calls:?}");
+    assert_eq!(
+        calls[0].sql_text.as_deref(),
+        Some("SELECT id FROM users WHERE id = 11 FOR UPDATE")
+    );
+}
+
+#[test]
+fn helper_bind_identity_observes_argument_evaluation_order() {
+    let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
+        .join("helper-argument-order.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["transaction".into()], &[]);
+    options.track_transaction_helpers = true;
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    assert_eq!(calls.len(), 4, "{calls:?}");
+    assert!(calls[0].bound_parameters.iter().any(Option::is_some));
+    assert!(calls[2].bound_parameters.iter().any(Option::is_some));
+    assert_eq!(calls[0].bound_parameters, calls[1].bound_parameters);
+    assert_ne!(calls[2].bound_parameters, calls[3].bound_parameters);
+}

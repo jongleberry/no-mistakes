@@ -11,6 +11,7 @@ pub struct Query {
     pub option_property: Option<Vec<String>>,
     pub condition: Option<(usize, bool)>,
     pub sql: String,
+    pub ends_transaction: bool,
     pub line: u32,
     pub parameters: Vec<Parameter>,
 }
@@ -24,26 +25,56 @@ pub enum Parameter {
 pub struct Invocation {
     pub accesses: Vec<Option<ExecutorAccess>>,
     pub resolve_helper: bool,
+    pub relative_owners: Vec<u32>,
     pub name: String,
     pub executor: usize,
     pub arguments: Vec<Option<String>>,
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
 }
+impl Invocation {
+    pub fn deferred_receiver_escape(&self) -> bool {
+        self.resolve_helper
+    }
+}
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ExecutorAccess {
     Callable,
+    Callback,
     Object,
 }
-pub(super) fn access(expression: &Expression<'_>) -> Option<ExecutorAccess> {
-    match unwrap_ts_wrappers(expression) {
-        Expression::Identifier(_) => Some(ExecutorAccess::Object),
-        Expression::StaticMemberExpression(member)
-            if member.property.name == "query" && !member.optional =>
-        {
-            Some(ExecutorAccess::Callable)
+impl ExecutorAccess {
+    pub fn accepts(self, actual: Option<Self>) -> bool {
+        actual == Some(self) || actual == Some(Self::Callback)
+    }
+}
+impl ScopeVisitor<'_> {
+    pub(super) fn lock_helper_access(&self, expression: &Expression<'_>) -> Option<ExecutorAccess> {
+        match unwrap_ts_wrappers(expression) {
+            Expression::Identifier(id) => {
+                let callback = self
+                    .binding(id.name.as_str())
+                    .and_then(|binding| binding.value_identity)
+                    .is_some_and(|identity| {
+                        self.scoped
+                            .transaction_callbacks
+                            .contains(&(identity.get() - 1))
+                    });
+                Some(if callback {
+                    ExecutorAccess::Callback
+                } else if super::super::transaction::options::callable(self, expression) {
+                    ExecutorAccess::Callable
+                } else {
+                    ExecutorAccess::Object
+                })
+            }
+            Expression::StaticMemberExpression(member)
+                if member.property.name == "query" && !member.optional =>
+            {
+                Some(ExecutorAccess::Callable)
+            }
+            _ => None,
         }
-        _ => None,
     }
 }
 pub(super) fn summaries(helpers: &LockHelpers, _source: &str) -> FxHashMap<String, Summary> {

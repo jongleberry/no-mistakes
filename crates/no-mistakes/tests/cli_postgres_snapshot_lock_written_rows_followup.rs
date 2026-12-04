@@ -56,6 +56,8 @@ fn postgres_caller_options_followup_check_json_snapshot() {
             ("src/uncalled.ts", 9),
             ("src/anonymous.ts", 3),
             ("src/exported.ts", 3),
+            ("src/exported.ts", 6),
+            ("src/exported.ts", 9),
         ] {
             assert!(
                 findings.iter().any(|finding| finding["file"] == file

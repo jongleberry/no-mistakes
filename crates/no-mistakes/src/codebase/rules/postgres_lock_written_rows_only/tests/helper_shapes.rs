@@ -9,7 +9,8 @@ fn unsupported_helpers_never_certify_that_the_caller_writes_no_rows() {
     let lines: Vec<_> = source
         .lines()
         .enumerate()
-        .filter_map(|(index, line)| line.contains("FOR UPDATE").then_some(index + 1))
+        .filter(|(_, line)| line.contains("FOR UPDATE"))
+        .map(|(index, line)| (index + 1, !line.contains("EXPECT_CLEAR")))
         .collect();
     assert_eq!(lines.len(), 14);
     let missing = source
@@ -24,12 +25,13 @@ fn unsupported_helpers_never_certify_that_the_caller_writes_no_rows() {
                 && finding.target.as_deref() == Some("unanalyzable")),
         "{findings:?}"
     );
-    for line in lines {
-        assert!(
+    for (line, expect_unknown) in lines {
+        assert_eq!(
             findings
                 .iter()
                 .any(|finding| finding.line == line
                     && finding.target.as_deref() == Some("unanalyzable")),
+            expect_unknown,
             "line {line}: {findings:?}"
         );
         assert!(!findings.iter().any(|finding| finding.line == line
@@ -51,7 +53,7 @@ fn reexports_preserve_keys_and_caller_and_helper_locations() {
     assert_eq!(findings.len(), 3, "{findings:?}");
     let mismatch = findings.iter().find(|finding| finding.line == 10).unwrap();
     assert_eq!(mismatch.file, "src/query.ts");
-    assert_eq!(mismatch.target.as_deref(), Some(CHECKS[0]));
+    assert_eq!(mismatch.target.as_deref(), Some("unanalyzable"));
     assert!(mismatch
         .message
         .contains("helper acquireUser locks at line 3"));

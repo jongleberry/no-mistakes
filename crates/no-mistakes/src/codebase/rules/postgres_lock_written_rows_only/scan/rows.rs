@@ -1,8 +1,8 @@
 use super::*;
 use crate::codebase::postgres::statements::lock_writes::{CteWriteLink, LockWriteFacts, RowAccess};
 mod keys;
-use keys::identity;
-pub(super) use keys::{compare_keys, proven_key, stable_prelock_key};
+pub(super) use keys::{compare_keys, constant_key, proven_key, stable_prelock_key};
+use keys::{compare_proven_values, key_column, transaction_key};
 pub(super) fn enabled_for(call: &EmbeddedSqlCall, written: bool, outside: bool) -> bool {
     if call.caller_transaction_id.is_some() {
         written
@@ -18,7 +18,11 @@ pub(super) fn enabled_for(call: &EmbeddedSqlCall, written: bool, outside: bool) 
 }
 pub(super) const UNCERTAIN_UPSERT_SCOPE: &str = "cannot prove the upsert covers the physical table scope of this lock; provide a complete catalog with descendant evidence or use FROM ONLY when the lock should target just this table";
 
-pub(super) fn upsert_lock_scope(only: bool, catalog: Option<&SchemaCatalog>, relation: &str) -> bool {
+pub(super) fn upsert_lock_scope(
+    only: bool,
+    catalog: Option<&SchemaCatalog>,
+    relation: &str,
+) -> bool {
     only || catalog.is_some_and(|catalog| {
         catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
             && catalog.has_descendants(relation) == Some(false)
@@ -137,26 +141,28 @@ fn check(
     upsert_issue: Option<&str>,
 ) {
     for (write, call) in candidates {
-        let Some((write_column, write_key)) = &write.key else {
+        let Some(write_column) = key_column(write) else {
             if !write.has_predicate {
                 return;
             }
             unknown = true;
             continue;
         };
-        let Some((lock_column, lock_key)) = &lock.key else {
+        let Some(lock_column) = key_column(lock) else {
             unknown |= lock.has_predicate;
             continue;
         };
         if write_column != lock_column {
+            unknown |= write.key.is_none() || lock.key.is_none();
             continue;
         }
-        let write_key = identity(write_key, call);
-        let lock_key = identity(lock_key, site.call);
-        match (write_key, lock_key) {
-            (Some(write), Some(lock)) if write == lock => return,
-            (None, _) | (_, None) => unknown = true,
-            _ => {}
+        match transaction_key(write, call)
+            .zip(transaction_key(lock, site.call))
+            .and_then(|(write, lock)| compare_proven_values(&write, &lock))
+        {
+            Some(true) => return,
+            Some(false) => {}
+            None => unknown = true,
         }
     }
     if candidates.is_empty() && output.write_set(site, relation) {
@@ -169,29 +175,4 @@ fn check(
     } else {
         output.emit(site, CHECKS[0], Some(relation), lock.key.as_ref().map(|(_, key)| key.as_str()), &format!("locked row in {relation} is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock"));
     }
-}
-pub(super) fn constant_key(
-    keys: &[crate::codebase::postgres::statements::lock_writes::AdvisoryKey],
-    call: &EmbeddedSqlCall,
-) -> Option<String> {
-    use crate::codebase::postgres::statements::lock_writes::AdvisoryKey;
-    fn resolve(key: &AdvisoryKey, call: &EmbeddedSqlCall) -> Option<String> {
-        match key {
-            AdvisoryKey::Constant(value) => Some(value.clone()),
-            AdvisoryKey::Parameter(value) => identity(value, call)?
-                .strip_prefix("literal:")
-                .map(str::to_owned),
-            AdvisoryKey::Hash(name, args) => Some(format!(
-                "{name}({})",
-                args.iter()
-                    .map(|key| resolve(key, call))
-                    .collect::<Option<Vec<_>>>()?
-                    .join(", ")
-            )),
-        }
-    }
-    keys.iter()
-        .map(|key| resolve(key, call))
-        .collect::<Option<Vec<_>>>()
-        .map(|keys| keys.join(", "))
 }

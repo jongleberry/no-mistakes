@@ -1,9 +1,12 @@
 use super::ScopeVisitor;
+use crate::embedded::relative::PendingRelativeCall;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{CallExpression, Expression};
+use std::num::NonZeroU32;
 mod applications;
+pub(super) mod arguments;
 mod collect;
 mod escapes;
 mod invocation;
@@ -13,10 +16,12 @@ mod query;
 mod specialize;
 mod summary;
 pub(super) use collect::collect;
+pub(super) use query::ends_standalone_transaction;
 pub use summary::{ExecutorAccess, Invocation, Parameter, Summary};
 
 #[derive(Clone)]
 pub(super) struct Helper {
+    declaration: Option<u32>,
     calls: Vec<summary::Query>,
 }
 pub(super) type LockHelpers = FxHashMap<String, Helper>;
@@ -30,18 +35,29 @@ impl<'a> ScopeVisitor<'a> {
             return None;
         };
         let helper = self.lock_helpers.get(name.name.as_str())?;
-        if !self.awaited_lock_helper_calls.contains(&call.span.start)
+        let binding = self.binding(name.name.as_str());
+        let owns_binding = match helper.declaration {
+            Some(declaration) => {
+                !self.shadowed_locally(name.name.as_str())
+                    && declaration < call.span.start
+                    && binding.and_then(|binding| binding.value_identity)
+                        == super::transaction::source_identity(declaration)
+            }
+            None => binding.is_none(),
+        };
+        if (!helper.calls.is_empty() && !self.awaited_lock_helper_calls.contains(&call.span.start))
             || helper.calls.iter().any(|query| {
                 if query.option_property.is_some() {
                     return false;
                 }
-                call.arguments
-                    .get(query.executor)
-                    .and_then(|argument| argument.as_expression())
-                    .and_then(summary::access)
-                    != Some(query.access)
+                !query.access.accepts(
+                    call.arguments
+                        .get(query.executor)
+                        .and_then(|argument| argument.as_expression())
+                        .and_then(|value| self.lock_helper_access(value)),
+                )
             })
-            || self.lookup(name.name.as_str()).is_some()
+            || !owns_binding
             || call.optional
             || call
                 .arguments
@@ -53,24 +69,50 @@ impl<'a> ScopeVisitor<'a> {
         Some(helper)
     }
 
-    pub(super) fn record_lock_helper_call(&mut self, call: &CallExpression<'a>) {
+    pub(super) fn record_lock_helper_call(
+        &mut self,
+        call: &CallExpression<'a>,
+        binds: &mut arguments::ProjectedBinds,
+    ) -> FxHashSet<NonZeroU32> {
+        let mut ended_transactions = FxHashSet::default();
+        if !self.executor_options.track_transaction_helpers {
+            return ended_transactions;
+        }
         let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else {
-            return;
+            return ended_transactions;
         };
+        if self.proven_executor(&call.callee) {
+            return ended_transactions;
+        }
         let Some(helper) = self.proven_lock_helper(call).cloned() else {
             self.record_unknown_lock_helper(call, name.name.as_str());
-            return;
+            return ended_transactions;
         };
         for query in helper.calls {
-            if specialize::enabled(call, &query) == Some(false) {
+            let enabled = specialize::enabled(call, &query);
+            if enabled == Some(false) {
                 self.lock_helper_applications.entry(query.span).or_default();
                 continue;
             }
             let mut fact = EmbeddedSqlCall::default();
-            specialize::annotate(self, call, &query, &mut fact);
-            if specialize::enabled(call, &query).is_none() {
-                fact.transaction_id = None;
-                fact.executor_transaction_known = false;
+            let (owners, deferred) = specialize::annotate(self, call, &query, &mut fact);
+            let owners = owners.to_vec();
+            let from_transaction_caller = fact.transaction_id.is_some() && enabled.is_some();
+            if deferred {
+                fact.forget_transaction();
+            }
+            if let Some(identity) = fact
+                .transaction_id
+                .and_then(super::transaction::source_identity)
+            {
+                if ended_transactions.contains(&identity) {
+                    fact.forget_transaction();
+                } else if query.ends_transaction && fact.executor_transaction_known {
+                    ended_transactions.insert(identity);
+                }
+            }
+            if enabled.is_none() {
+                fact.forget_transaction();
             }
             fact.sql_text = Some(query.sql.clone());
             fact.kind = EmbeddedSqlKind::Inline;
@@ -89,23 +131,39 @@ impl<'a> ScopeVisitor<'a> {
             fact.execution_loop = self.execution_loop;
             fact.lock_helper = Some(Box::new((name.name.to_string(), query.line)));
             fact.local_lock_helper_offset = Some(query.span.0);
-            fact.bound_parameters = query
-                .parameters
-                .iter()
-                .map(|parameter| match parameter {
-                    Parameter::Argument(index) => call
-                        .arguments
-                        .get(*index)
+            let receiver = query
+                .option_property
+                .is_none()
+                .then(|| {
+                    call.arguments
+                        .get(query.executor)
                         .and_then(|argument| argument.as_expression())
-                        .and_then(|value| super::transaction::identity(self, value)),
-                    Parameter::Literal(value) => Some(value.clone()),
-                    Parameter::Unknown => None,
+                        .and_then(|expression| super::transaction::identity(self, expression))
+                        .map(|identity| (query.executor, identity))
                 })
-                .collect();
+                .flatten();
+            if !owners.is_empty() {
+                binds
+                    .pending
+                    .push((self.pending_calls.len(), query.parameters, receiver));
+                let seq = self.next_seq;
+                self.pending_calls.push(PendingRelativeCall {
+                    seq,
+                    owners,
+                    call: fact,
+                });
+                self.pending_spans
+                    .insert(seq, (call.span.start, call.span.end));
+                self.next_seq += 1;
+                continue;
+            }
             self.lock_helper_applications
                 .entry(query.span)
                 .or_default()
-                .push(self.calls.len());
+                .push((self.calls.len(), from_transaction_caller));
+            binds
+                .confirmed
+                .push((self.calls.len(), query.parameters, receiver));
             self.calls.push(fact);
             self.call_spans.push((call.span.start, call.span.end));
             if self.track_order {
@@ -113,6 +171,7 @@ impl<'a> ScopeVisitor<'a> {
             }
             self.next_seq += 1;
         }
+        ended_transactions
     }
 }
 

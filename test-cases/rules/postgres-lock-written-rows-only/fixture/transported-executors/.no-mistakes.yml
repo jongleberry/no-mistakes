@@ -1,0 +1,23 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: postgres-no-unbounded-sql-identifier
+    scope: repository
+    options:
+      effort: low
+      include: [identifiers.mts]
+      importSpecifier: '@example/db'
+      executorNames: [write]
+      executorTypeNames: [QueryOptions]
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      include: [locks.mts, recovered-columns.mts, db/helpers.mts]
+      importSpecifier: '@example/db'
+      executorNames: [write, query]
+      executorFactoryNames: [runWithTransaction]
+      executorOptionProperties: [query]
+      trustedSqlTags: [{ module: '@example/db', name: sql }]
+      checks:
+        row-lock-unwritten-relation: fail
+        row-lock-outside-transaction: fail

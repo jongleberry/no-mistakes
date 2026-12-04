@@ -38,6 +38,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         }],
         sql_literal_helpers: vec!["@example/db#lit".to_string()],
         track_transaction_helpers: true,
+        preserve_sql_receiver_identity: true,
         track_share_lock_writes: true,
         track_runtime_loop_appends: true,
         track_lookup_key_bindings: true,
@@ -45,6 +46,11 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         exact_constant_origins: true,
     };
     assert_ne!(profile_id(&full, false), max_id);
+    let ordinary = EmbeddedSqlOptions {
+        preserve_sql_receiver_identity: false,
+        ..full.clone()
+    };
+    assert_eq!(profile_id(&full, false), profile_id(&ordinary, false));
 
     let root = Path::new("/repo");
     let rule: RuleDef =

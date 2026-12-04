@@ -36,10 +36,11 @@ impl ScopeVisitor<'_> {
     }
 
     pub(super) fn lookup(&self, name: &str) -> Option<BindingState> {
-        self.scopes
-            .iter()
-            .rev()
-            .find_map(|scope| scope.get(name).cloned())
+        self.binding(name).cloned()
+    }
+
+    pub(super) fn binding(&self, name: &str) -> Option<&BindingState> {
+        self.scopes.iter().rev().find_map(|scope| scope.get(name))
     }
 
     pub(super) fn is_sql_builder(&self, name: &str) -> bool {

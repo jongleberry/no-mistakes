@@ -38,6 +38,7 @@ pub(crate) fn collect_calls<'a>(
         lock_helper_applications: Default::default(),
         awaited_lock_helper_calls: Default::default(),
         adjacent_discarded_queries: Default::default(),
+        helper_argument_capture: None,
         imported_lock_helpers: Vec::new(),
         lock_helpers: super::super::lock_helpers::collect(
             program,
@@ -50,6 +51,7 @@ pub(crate) fn collect_calls<'a>(
         incomplete_transaction_owners: Default::default(),
         exited_functions: Default::default(),
         stable_primitives: Default::default(),
+        const_bind_origins: Default::default(),
         stable_parameter_fields: Default::default(),
         scalar_literals: Default::default(),
         head_calls_only,

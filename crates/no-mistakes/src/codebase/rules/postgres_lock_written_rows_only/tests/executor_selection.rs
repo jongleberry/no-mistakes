@@ -259,7 +259,7 @@ fn tagged_option_helpers_preserve_caller_row_key_identity() {
     let findings = check_with_files(&root, &config, &[root.join("src/written.ts")]).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].line, 12);
-    assert_eq!(findings[0].target.as_deref(), Some(CHECKS[0]));
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
 }
 
 #[test]
@@ -340,7 +340,7 @@ fn option_helper_sql_forms_preserve_keys_and_reject_unknown_arms() {
             .iter()
             .map(|finding| (finding.line, finding.target.as_deref()))
             .collect::<Vec<_>>(),
-        [(16, Some(CHECKS[0])), (17, Some(CHECKS[0]))],
+        [(16, Some("unanalyzable")), (17, Some("unanalyzable"))],
         "{findings:?}"
     );
 }

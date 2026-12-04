@@ -60,6 +60,16 @@ pub struct EmbeddedSqlCall {
     pub recovered_placeholder_positions: Vec<(u32, u32)>,
 }
 
+impl EmbeddedSqlCall {
+    #[doc(hidden)]
+    pub fn forget_transaction(&mut self) {
+        self.transaction_id = None;
+        self.transaction_line = None;
+        self.transaction_isolation = Default::default();
+        self.executor_transaction_known = false;
+    }
+}
+
 /// How executed SQL was recovered from TypeScript.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

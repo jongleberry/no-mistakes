@@ -89,6 +89,7 @@ pub(super) fn embedded_profile(
     }
     if matches!(rule_id, "postgres-lock-inventory" | "postgres-lock-reason") {
         profile = profile.with_exact_constant_origins();
+        profile.preserve_sql_receiver_identity = true;
     }
     profile = with_identifier_options(profile, rule_id, options);
     profile.track_transaction_helpers = matches!(

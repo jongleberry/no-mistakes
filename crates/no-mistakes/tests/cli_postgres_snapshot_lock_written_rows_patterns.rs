@@ -84,7 +84,7 @@ fn postgres_lock_written_rows_upsert_locked_key_check_json_snapshot() {
             "rules",
             "row-lock-unwritten-relation"
         ),
-        [5, 12, 22, 28, 38, 48, 67, 78, 88, 98]
+        [5, 12, 22, 28, 38, 48, 67, 88, 98]
     );
     assert_eq!(
         lines(
@@ -93,6 +93,10 @@ fn postgres_lock_written_rows_upsert_locked_key_check_json_snapshot() {
             "redundant-prelock"
         ),
         [28]
+    );
+    assert_eq!(
+        lines(&reports["controls"]["report"], "advisories", "unanalyzable"),
+        [57, 78, 108, 115]
     );
 }
 
@@ -383,7 +387,7 @@ fn postgres_lock_written_rows_redundant_prelocks_check_json_snapshot() {
     );
     assert_eq!(
         lines_in_file(advise, "advisories", "unanalyzable", Some("src/query.ts")),
-        [48, 68, 81, 100, 106, 124]
+        [30, 48, 68, 81, 100, 106, 124]
     );
     assert_eq!(
         lines_in_file(

@@ -183,7 +183,7 @@ with `x = ANY(t.aliases)` can therefore be complete.
 Grouped residual advice, including a `target` that may list several checks, is described in
 [SQL verdicts](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-sql-verdicts.md).
 
-For `postgres-no-unbounded-sql-identifier`, low effort accepts direct literal SQL/templates or one lexical const and skips call-graph/provenance inference. Keep relations literal; bind external values. Helper/alias/factory/type shapes are unanalyzable and follow `report`, `advise`, or `ignore`. Direct global `process.env` relation inputs remain violations.
+For `postgres-no-unbounded-sql-identifier`, [low effort](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-no-unbounded-sql-identifier.md#effort) checks direct SQL literals and templates, one lexical const, and bounded helpers that forward SQL, a configured executor, or executor options. Keep relations literal and bind external values. Unsupported shapes follow `report`, `advise`, or `ignore`. Direct global `process.env` relation inputs remain violations.
 
 At max effort, configure `identifierValidators: [{module: "@example/sql-identifiers", name: "assertIdentifier", argument: 0}]` for a trusted throwing helper enforcing an allow-list or identifier grammar plus length limit. A completed call proves the argument at later uses and its returned value, including `const table = assertIdentifier(input)`. The body is not inspected. Module identity matches either the call-site import or canonical resolved origin through named/`export *` barrels and npm re-exports. Validate each property before SQL interpolation; a schema assertion does not validate the table. Existing `finiteDomainAssertions` remains supported. Closed `includes`/`has` guards may throw or return, including guards over imported literal `as const` arrays with plain string parameters; a catalog-derived parameter type alone is not runtime validation. Static metadata-array `.find` lookups need a dominating presence guard.
 
@@ -199,7 +199,9 @@ A private ESM helper may return a guarded metadata row when every call result is
 
 `postgres-no-mutable-sql-registry` also supports `effort: low`. Use it when SQL
 relations are literal: the syntax tier skips cross-file mutation and call-graph
-analysis. Imported registry relations, helpers, and other indirect SQL produce
+analysis. Bounded local helpers can recover static SQL at low effort. See
+[the supported helper shapes](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-facts/low-helper-recovery.md).
+Imported registry relations and unsupported indirect SQL produce
 an unanalyzable diagnostic under `report` (or an advisory under `advise`).
 `as const` does not freeze runtime registry members. Choose `max` when the
 cross-file registry path needs inspection; see the rule's Effort section.

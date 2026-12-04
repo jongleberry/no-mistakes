@@ -39,9 +39,10 @@ pub(crate) struct BindingState {
 pub(crate) struct ScopeVisitor<'a> {
     #[cfg(feature = "test-instrumentation")]
     pub(super) lock_summary_passes: usize,
-    pub(super) lock_helper_applications: crate::fx::FxHashMap<(u32, u32), Vec<usize>>,
+    pub(super) lock_helper_applications: crate::fx::FxHashMap<(u32, u32), Vec<(usize, bool)>>,
     pub(super) awaited_lock_helper_calls: crate::fx::FxHashSet<u32>,
     pub(super) adjacent_discarded_queries: crate::fx::FxHashMap<u32, u32>,
+    pub(super) helper_argument_capture: Option<super::lock_helpers::arguments::Capture>,
     pub(super) imported_lock_helpers: Vec<super::lock_helpers::Invocation>,
     pub(super) lock_helpers: super::lock_helpers::LockHelpers,
     pub(super) incomplete_transaction_owners: crate::fx::FxHashSet<u32>,
@@ -49,6 +50,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) stable_parameter_fields:
         crate::fx::FxHashMap<u32, super::stable_binds::ParameterFields>,
     pub(super) stable_primitives: crate::fx::FxHashSet<u32>,
+    pub(super) const_bind_origins:
+        crate::fx::FxHashMap<std::num::NonZeroU32, super::stable_binds::BindOrigins>,
     pub(super) scalar_literals: crate::fx::FxHashMap<std::num::NonZeroU32, String>,
     pub(crate) head_calls_only: bool,
     pub(crate) exact_sql_origins: bool,

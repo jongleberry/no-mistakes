@@ -41,6 +41,7 @@ pub(crate) struct MemberQueryProof {
     pub(in crate::embedded::walk) next_scope_id: u32,
     pub(in crate::embedded::walk) function_ids: Vec<u32>,
     pub(in crate::embedded::walk) next_function_id: u32,
+    pub(in crate::embedded::walk) callback_frames: Vec<bool>,
     pub(in crate::embedded::walk) transaction_callbacks:
         crate::embedded::scoped_bindings::TransactionCallbacks,
     pub(super) next_event: u32,

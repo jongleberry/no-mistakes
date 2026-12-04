@@ -35,9 +35,9 @@ fn lines(rows: &[RuleFinding]) -> Vec<usize> {
 }
 
 #[test]
-fn literal_sql_is_decidable_and_cross_file_registry_is_explicitly_unsupported() {
+fn local_sql_is_decidable_and_cross_file_registry_is_explicitly_unsupported() {
     let report = run("report");
-    assert_eq!(lines(&report.rules), vec![10, 12], "{:?}", report.rules);
+    assert_eq!(lines(&report.rules), vec![10], "{:?}", report.rules);
     assert!(report.advisories.is_empty());
     assert!(report
         .rules
@@ -69,7 +69,7 @@ fn low_does_not_prepare_mutation_or_provenance_analysis() {
         let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
         run("report")
     };
-    assert_eq!(lines(&report.rules), vec![10, 12]);
+    assert_eq!(lines(&report.rules), vec![10]);
     let snapshot = observer.snapshot();
     for key in [
         "postgres.mutable_sql_registry.producers",

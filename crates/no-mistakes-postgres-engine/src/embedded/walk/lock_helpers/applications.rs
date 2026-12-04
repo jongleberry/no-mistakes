@@ -19,11 +19,11 @@ impl ScopeVisitor<'_> {
             if configured.contains(span)
                 || indices
                     .iter()
-                    .any(|&index| self.calls[index].transaction_id.is_some())
+                    .any(|&(_, from_transaction)| from_transaction)
             {
                 applied.insert(*span);
             } else {
-                for &index in indices {
+                for &(index, _) in indices {
                     keep[index] = false;
                 }
             }

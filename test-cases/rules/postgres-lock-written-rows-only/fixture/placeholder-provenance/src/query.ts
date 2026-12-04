@@ -55,3 +55,20 @@ export async function authoredLockTarget() {
   await tx.query(sql`SELECT id FROM sql_placeholder_1 WHERE id = 1 FOR UPDATE OF sql_placeholder_1`);
   await tx.query(sql`UPDATE sql_placeholder_1 SET value = 1 WHERE id = 1`);
 }
+
+export async function constMemberKey(id: number) {
+  const key = { id };
+  const tx = await beginTransaction();
+  const lock = sql`SELECT id FROM items WHERE id = ${key.id} FOR UPDATE`;
+  await tx.query(lock);
+  await tx.query(sql`UPDATE items SET value = 1 WHERE id = ${key.id}`);
+}
+
+export async function constMemberKeyAfterMutation(id: number, replacement: number) {
+  const key = { id };
+  const tx = await beginTransaction();
+  const lock = sql`SELECT id FROM items WHERE id = ${key.id} FOR UPDATE`;
+  key.id = replacement;
+  await tx.query(lock);
+  await tx.query(sql`UPDATE items SET value = 1 WHERE id = ${key.id}`);
+}

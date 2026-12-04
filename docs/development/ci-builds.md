@@ -1342,6 +1342,14 @@ three seconds after the macOS native API job.
 [Baseline run](https://github.com/jongleberry/no-mistakes/actions/runs/47269757420)
 and [sharded run](https://github.com/jongleberry/no-mistakes/actions/runs/47269758223).
 
+On December 4, 2026, a [paired library replay](https://github.com/jongleberry/no-mistakes/actions/runs/47287237498)
+ran two and four shards in the same workflow on one revision. All six runners
+missed the dependency cache. The library lane finished in 10m28s with two shards
+and 8m09s with four. Both arms passed the same 16,159 tests by binary and name.
+Combined library runner time rose from 20m36s to 30m47s. The replay measures
+the library lane. In the live queue, the gate also waits for integration,
+native, and standalone jobs.
+
 Test CI cancels superseded in-progress runs only for pull requests. Merge queue
 groups each run on their own temporary ref, so each gets its own concurrency
 group, and the macOS jobs use per-run slots on every event. Push branches group

@@ -35,7 +35,7 @@ module.exports = rule(
       externalCall:
         "This awaited call to {{name}} keeps {{client}} checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
       unknownExternalCall:
-        "Cannot tell whether this awaited call leaves Postgres while {{client}} is still held. Release the client first. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "Cannot tell whether this awaited call to {{name}} leaves Postgres while {{client}} is still held. Release the client first. A slow call outside Postgres pins a pooled connection until it finishes.",
     },
   },
   (context) => {

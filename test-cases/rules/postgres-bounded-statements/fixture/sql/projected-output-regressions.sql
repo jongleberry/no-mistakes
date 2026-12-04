@@ -1,4 +1,4 @@
--- Composite element attributes belong to UNNEST, even without explicit output aliases.
+-- An unresolved composite layout leaves unmatched bare names available to the outer scope.
 DELETE FROM accounts WHERE id IN (SELECT id FROM unnest($1::account_row[]) u LIMIT 1);
 DELETE FROM accounts WHERE id IN (SELECT id FROM pg_catalog.unnest($1::account_row[]) u LIMIT 1);
 DELETE FROM accounts WHERE id IN (SELECT id FROM unnest($1::account_row[]) u(other, id) LIMIT 1);
@@ -13,7 +13,7 @@ DELETE FROM accounts WHERE id IN (SELECT id FROM unnest($1::uuid[][]) u LIMIT 1)
 DELETE FROM accounts WHERE id IN (SELECT id FROM unnest($1::uuid ARRAY) u LIMIT 1);
 DELETE FROM accounts WHERE id IN (SELECT id FROM unnest(ARRAY[1,2]) u LIMIT 1);
 DELETE FROM accounts WHERE id IN (SELECT id FROM unnest(ARRAY[ARRAY[1],ARRAY[2]]) u LIMIT 1);
--- Unknown constructors and intentionally unsupported array annotations retain opaque ownership.
+-- Unknown constructors and unsupported array annotations keep possible outer reads.
 DELETE FROM accounts WHERE id IN (SELECT id FROM unnest(ARRAY[$1]) u LIMIT 1);
 DELETE FROM accounts WHERE id IN (SELECT id FROM unnest(ARRAY[ROW($1,$2)]) u LIMIT 1);
 DELETE FROM accounts WHERE id IN (SELECT id FROM unnest($1) u LIMIT 1);

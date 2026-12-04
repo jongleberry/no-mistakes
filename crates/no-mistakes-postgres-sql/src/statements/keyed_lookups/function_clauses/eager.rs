@@ -1,12 +1,17 @@
 use super::super::conditions::collect_pruned_children;
 use super::super::query::outputs::wildcard_owners::WildcardOwners;
 use super::super::{query::discard_exists_projection, select_item_expr};
-use super::{is_eager, known_aggregate_name};
+use super::is_eager;
 use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
-use sqlparser::ast::{Expr, Function, FunctionArguments, Query};
+use crate::idents::ident_key;
+use sqlparser::ast::{Expr, Function, FunctionArguments, Query, Select, TableFactor};
 
 mod outer;
+pub(in crate::statements::keyed_lookups) use outer::{
+    belongs_to_current_select, belongs_to_root_select,
+};
+use outer::{current_argument, qualified_outer_argument};
 
 pub(in crate::statements::keyed_lookups) fn is_outer_aggregate(expr: &Expr) -> bool {
     matches!(crate::idents::unwrap_expr(expr), Expr::Function(function)
@@ -53,28 +58,11 @@ enum Phase {
     GuardSelection,
 }
 
-fn qualified_outer_argument(function: &Function) -> bool {
-    if !function.within_group.is_empty() {
-        return function
-            .within_group
-            .iter()
-            .any(|item| outer::has_reference(&item.expr))
-            || function.filter.as_deref().is_some_and(outer::has_reference);
-    }
-    matches!(&function.args, FunctionArguments::List(list) if outer::has_reference(list))
-        || WildcardOwners::default().uses_outside_wildcard(function) == Some(true)
-        || function.filter.as_deref().is_some_and(outer::has_reference)
-}
-
-fn current_argument(function: &Function, current: &WildcardOwners) -> bool {
-    let owned = |expr: &Expr| outer::has_current_reference(expr, current);
-    if !function.within_group.is_empty() {
-        return function.within_group.iter().any(|item| owned(&item.expr))
-            || function.filter.as_deref().is_some_and(owned);
-    }
-    matches!(&function.args, FunctionArguments::List(list) if outer::has_current_reference(list, current))
-        || current.uses_outside_wildcard(function) == Some(false)
-        || function.filter.as_deref().is_some_and(owned)
+pub(in crate::statements::keyed_lookups) fn could_be_custom_aggregate(function: &Function) -> bool {
+    matches!(&function.args, FunctionArguments::List(list) if !list.args.is_empty())
+        && !matches!(function.name.0.as_slice(), [.., schema, _]
+            if schema.as_ident().is_some_and(|schema| ident_key(schema) == "pg_catalog"))
+        && !super::super::query::outputs::known_scalar(function)
 }
 
 fn visit_early_functions(
@@ -91,7 +79,7 @@ fn visit_early_functions(
         phase: Phase,
         current: Option<&'a WildcardOwners>,
         depth: usize,
-        from_free_subquery: bool,
+        nested: WildcardOwners,
         blocked_depth: usize,
         blocked_roots: FxHashSet<*const Expr>,
     }
@@ -105,9 +93,7 @@ fn visit_early_functions(
                 return false;
             }
             is_eager(function)
-                || self.phase == Phase::GuardSelection
-                    && matches!(function.name.0.as_slice(), [name]
-                        if name.as_ident().is_some_and(known_aggregate_name))
+                || self.phase == Phase::GuardSelection && could_be_custom_aggregate(function)
         }
     }
 
@@ -115,30 +101,44 @@ fn visit_early_functions(
         type Break = ();
 
         fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-            if self.depth == 0 {
-                self.from_free_subquery = query
-                    .body
-                    .as_select()
-                    .is_some_and(|select| select.from.is_empty());
-            }
+            self.nested.enter_query(query);
             self.depth += 1;
             ControlFlow::Continue(())
         }
 
         fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
             self.depth -= 1;
-            if self.depth == 0 {
-                self.from_free_subquery = false;
-            }
+            self.nested.leave_query();
+            ControlFlow::Continue(())
+        }
+
+        fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+            self.nested.enter_select(select);
+            ControlFlow::Continue(())
+        }
+
+        fn post_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+            self.nested.leave_select(select);
+            ControlFlow::Continue(())
+        }
+
+        fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+            self.nested.enter_factor(factor);
+            ControlFlow::Continue(())
+        }
+
+        fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+            self.nested.leave_factor(factor);
             ControlFlow::Continue(())
         }
 
         fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+            self.nested.enter_expression(expr);
             if self.blocked_depth > 0 || self.blocked_roots.remove(&std::ptr::from_ref(expr)) {
                 self.blocked_depth += 1;
                 return ControlFlow::Continue(());
             }
-            if self.depth == 0 || self.depth == 1 && self.from_free_subquery {
+            if self.phase != Phase::GuardSelection && self.depth <= 1 {
                 collect_pruned_children(expr, &mut self.blocked_roots);
                 if let Expr::Exists { subquery, .. } = expr {
                     if let Some(select) = subquery
@@ -158,10 +158,12 @@ fn visit_early_functions(
             }
             if self.runs_early(expr) {
                 let outer_owned = self.depth == 1
-                    && self.from_free_subquery
+                    && self.nested.in_query()
                     && matches!(expr, Expr::Function(function)
-                        if function.over.is_none() && qualified_outer_argument(function)
-                            && self.current.is_none_or(|current| current_argument(function, current)));
+                        if function.over.is_none()
+                            && !current_argument(function, &self.nested, self.current)
+                            && qualified_outer_argument(function)
+                            && self.current.is_none_or(|current| current_argument(function, current, None)));
                 if self.depth == 0 || outer_owned {
                     (self.visit)(expr);
                 }
@@ -171,6 +173,7 @@ fn visit_early_functions(
         }
 
         fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+            self.nested.leave_expression(expr);
             if self.blocked_depth > 0 {
                 self.blocked_depth -= 1;
                 return ControlFlow::Continue(());
@@ -187,7 +190,7 @@ fn visit_early_functions(
         phase,
         current,
         depth: 0,
-        from_free_subquery: false,
+        nested: WildcardOwners::default(),
         blocked_depth: 0,
         blocked_roots: FxHashSet::default(),
     });

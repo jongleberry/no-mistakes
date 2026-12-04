@@ -5,7 +5,8 @@ use super::{
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts};
 use crate::codebase::rules::{
-    native_sql_advice::NativeSqlAdvice, PostgresFindings, VariantFindingDedup,
+    native_sql_advice::{NativeSqlAdvice, NativeSqlAdviceCache},
+    PostgresFindings, VariantFindingDedup,
 };
 use no_mistakes_postgres_sql::statement_facts::{SqlFactSite, SqlViewUseFact};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -36,6 +37,9 @@ impl<'a> ViewReport<'a> {
                     .postgres_schema_catalog(&classifier.catalog_path)
             })
             .transpose()?;
+        if let Some(catalog) = catalog {
+            classifier.validate_catalog_fallback(catalog)?;
+        }
         Ok(Some(Self {
             classifier,
             catalog,
@@ -67,11 +71,15 @@ impl<'a> ViewReport<'a> {
         statement: &SqlStatementFileFacts,
         dedup: &mut VariantFindingDedup<'_>,
         findings: &mut PostgresFindings,
-        advice: Option<&NativeSqlAdvice>,
+        mut advice: Option<&mut NativeSqlAdviceCache>,
     ) {
         for (index, usage) in statement.view_uses.iter().enumerate() {
             let line = usage.line.max(1);
-            let mut target = usage.relation.clone();
+            let mut target = usage
+                .database_qualified_relation
+                .as_ref()
+                .unwrap_or(&usage.relation)
+                .clone();
             let message = match self.verdict(usage) {
                 Verdict::Invalid => format!(
                     "{file}:{line}: plain view `{target}` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates."
@@ -82,9 +90,24 @@ impl<'a> ViewReport<'a> {
                     message
                 }
                 Verdict::Uncertain(reason) if self.opts.advise_unanalyzable => {
-                    if let Some(advice) = advice {
+                    if let Some(advice) = advice.as_deref_mut() {
                         let reason = format!("{}: {target}", reason.description());
-                        advice.record_subcheck(self.facts, RULE_ID, &self.opts.embedded, file, line, (CHECK, &reason));
+                        let site = SqlFactSite::ViewUse(index);
+                        let attributed = dedup.attributed_advice_source(statement, site, RULE_ID);
+                        let (file, line, source) = attributed.as_ref().map_or(
+                            (file, line, source.unwrap_or_default()),
+                            |(file, line, source)| (file.as_str(), *line, source.as_ref()),
+                        );
+                        advice
+                            .for_file(file, || NativeSqlAdvice::new(source))
+                            .record_subcheck(
+                                self.facts,
+                                RULE_ID,
+                                &self.opts.embedded,
+                                file,
+                                line,
+                                (CHECK, &reason),
+                            );
                     }
                     continue;
                 }
@@ -109,7 +132,11 @@ impl<'a> ViewReport<'a> {
     }
 
     fn verdict(&self, usage: &SqlViewUseFact) -> Verdict {
-        match self.classifier.kind(&usage.relation, self.catalog) {
+        match self.classifier.kind(
+            &usage.relation,
+            usage.database_qualified_relation.as_deref(),
+            self.catalog,
+        ) {
             Kind::Plain => ownership::plain_view(usage, self.catalog),
             Kind::Unknown => Verdict::Uncertain(Uncertainty::Kind),
             _ => Verdict::Clear,

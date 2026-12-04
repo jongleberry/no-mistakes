@@ -1,6 +1,6 @@
 use super::super::conditions::{decimal_integer, literal};
 use crate::idents::unwrap_expr;
-use sqlparser::ast::{CastKind, DataType, Expr, LimitClause, Query, UnaryOperator, Value};
+use sqlparser::ast::{CastKind, DataType, Expr, LimitClause, Query, SetExpr, UnaryOperator, Value};
 
 pub(super) fn discard_exists_limit(limit: Option<&LimitClause>) -> bool {
     match limit {
@@ -35,6 +35,42 @@ pub(super) fn query_has_zero_count(query: &Query) -> bool {
             .filter(|fetch| !fetch.percent)
             .and_then(|fetch| fetch.quantity.as_ref())
             .is_some_and(is_zero_count)
+}
+
+pub(in crate::statements::keyed_lookups) fn chain_selects_rows(mut query: &Query) -> bool {
+    if selects_rows(query) {
+        return true;
+    }
+    while let SetExpr::Query(inner) = query.body.as_ref() {
+        query = inner;
+        if selects_rows(query) {
+            return true;
+        }
+    }
+    false
+}
+
+pub(in crate::statements::keyed_lookups) fn selects_rows(query: &Query) -> bool {
+    query.fetch.as_ref().is_some_and(|fetch| {
+        fetch
+            .quantity
+            .as_ref()
+            .is_none_or(|count| !matches!(limit_literal(count), Some(Value::Null)))
+    }) || query
+        .limit_clause
+        .as_ref()
+        .is_some_and(|clause| match clause {
+            LimitClause::LimitOffset { limit, offset, .. } => {
+                limit
+                    .as_ref()
+                    .is_some_and(|count| !matches!(limit_literal(count), Some(Value::Null)))
+                    || offset.as_ref().is_some_and(|offset| {
+                        !is_zero_count(&offset.value)
+                            && !matches!(limit_literal(&offset.value), Some(Value::Null))
+                    })
+            }
+            LimitClause::OffsetCommaLimit { .. } => true,
+        })
 }
 
 fn is_zero_count(count: &Expr) -> bool {

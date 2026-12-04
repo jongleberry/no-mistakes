@@ -1,11 +1,21 @@
 mod unnest;
 
-use super::columns::{function_columns, partial_alias_columns, projection_columns};
-use super::scalar_arrays::scalar_array;
+use super::columns::{partial_alias_columns, projection_columns};
 use super::sql_name;
 use super::Scan;
 use crate::idents::{ident_key, object_name_ident};
-use sqlparser::ast::{FunctionArg, FunctionArgExpr, TableFactor};
+use crate::statements::table_function::scalar_factor_columns;
+use sqlparser::ast::{TableAlias, TableFactor};
+
+pub(super) fn has_function_arguments(factor: &TableFactor) -> bool {
+    matches!(
+        factor,
+        TableFactor::Table { args: Some(_), .. }
+            | TableFactor::Function { .. }
+            | TableFactor::TableFunction { .. }
+            | TableFactor::UNNEST { .. }
+    )
+}
 
 impl Scan {
     pub(super) fn add_factor(&mut self, factor: &TableFactor) {
@@ -20,21 +30,21 @@ impl Scan {
         };
         match factor {
             TableFactor::Table {
-                name,
-                alias,
-                args,
-                with_ordinality,
-                ..
+                name, alias, args, ..
             } => {
                 let own = alias
                     .as_ref()
                     .map(|alias| ident_key(&alias.name))
                     .or_else(|| object_name_ident(name).map(ident_key));
+                if args.is_some() {
+                    record_function_factor(factor, alias.as_ref(), own, frame);
+                    return;
+                }
                 if let Some(own) = own {
                     frame.scope.whole_rows.insert(own.clone());
                     frame.scope.relations.insert(vec![own]);
                 }
-                if alias.is_none() && args.is_none() {
+                if alias.is_none() {
                     frame.scope.relations.insert(
                         name.0
                             .iter()
@@ -43,41 +53,34 @@ impl Scan {
                             .collect(),
                     );
                 }
-                let mut columns = if let Some(alias) =
-                    alias.as_ref().filter(|alias| !alias.columns.is_empty())
-                {
-                    Some(
-                        alias
-                            .columns
-                            .iter()
-                            .map(|column| ident_key(&column.name))
-                            .collect(),
-                    )
-                } else if let Some(columns) = cte {
-                    columns
-                } else if let Some(args) = args {
-                    if object_name_ident(name).is_some_and(|name| ident_key(name) == "unnest")
-                            && !args.args.iter().all(|argument| matches!(argument, FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) if scalar_array(expr)))
-                        { None } else { function_columns(name, alias) }
-                } else {
-                    frame
-                        .scope
-                        .record_base_table(sql_name(name), alias.is_some());
-                    return;
-                };
-                if args.is_some()
-                    && *with_ordinality
-                    && function_columns(name, &None).is_some()
-                    && alias.as_ref().map_or(0, |alias| alias.columns.len()) < 2
-                {
-                    if let Some(columns) = &mut columns {
-                        columns.insert("ordinality".to_string());
-                    }
-                }
+                let columns =
+                    if let Some(alias) = alias.as_ref().filter(|alias| !alias.columns.is_empty()) {
+                        Some(
+                            alias
+                                .columns
+                                .iter()
+                                .map(|column| ident_key(&column.name))
+                                .collect(),
+                        )
+                    } else if let Some(columns) = cte {
+                        columns
+                    } else {
+                        frame
+                            .scope
+                            .record_base_table(sql_name(name), alias.is_some());
+                        return;
+                    };
                 match columns {
                     Some(columns) => frame.scope.columns.extend(columns),
                     None => frame.scope.foreign = true,
                 }
+            }
+            TableFactor::Function { name, alias, .. } => {
+                let own = alias
+                    .as_ref()
+                    .map(|alias| ident_key(&alias.name))
+                    .or_else(|| object_name_ident(name).map(ident_key));
+                record_function_factor(factor, alias.as_ref(), own, frame);
             }
             TableFactor::Derived {
                 subquery, alias, ..
@@ -119,4 +122,41 @@ impl Scan {
             _ => frame.scope.foreign = true,
         }
     }
+}
+
+fn record_function_factor(
+    factor: &TableFactor,
+    alias: Option<&TableAlias>,
+    own: Option<String>,
+    frame: &mut super::Frame,
+) {
+    if let Some(own) = &own {
+        frame.scope.relations.insert(vec![own.clone()]);
+    }
+    if let Some(columns) = function_factor_columns(factor, alias, frame) {
+        frame.scope.whole_rows.extend(own);
+        frame.scope.columns.extend(columns);
+    } else {
+        frame.scope.foreign = true;
+    }
+}
+
+fn function_factor_columns(
+    factor: &TableFactor,
+    alias: Option<&TableAlias>,
+    frame: &mut super::Frame,
+) -> Option<std::collections::BTreeSet<String>> {
+    if let Some(columns) = scalar_factor_columns(factor) {
+        return Some(columns.into_iter().collect());
+    }
+    let definitions = alias
+        .map(|alias| alias.columns.as_slice())
+        .unwrap_or_default();
+    let names = definitions.iter().map(|column| ident_key(&column.name));
+    if !definitions.is_empty() && definitions.iter().all(|column| column.data_type.is_some()) {
+        return Some(names.collect());
+    }
+    frame.scope.columns.extend(names);
+    frame.scope.unresolved_function_layout = true;
+    None
 }

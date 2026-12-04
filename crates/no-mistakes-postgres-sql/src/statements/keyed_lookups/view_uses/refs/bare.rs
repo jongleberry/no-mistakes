@@ -8,31 +8,48 @@ pub(super) fn record_correlated_columns(
     candidates: &mut [super::super::Candidate],
 ) {
     for scope in &scopes[..inner] {
-        for &index in scope.candidates.iter().chain(
-            scope
-                .join_outputs
-                .values()
-                .flat_map(|output| &output.candidates),
-        ) {
+        for index in visible_candidates(scope) {
             let read = bare_read(scopes, index, name.to_owned());
-            let columns = &mut candidates[index].correlated_columns;
-            if !columns.contains(&read) {
-                columns.push(read);
-            }
+            add_column_read(&mut candidates[index], read);
         }
     }
 }
 
-pub(super) fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBareViewRowRead {
+pub(in super::super) fn visible_candidates(scope: &Scope) -> impl Iterator<Item = usize> + '_ {
+    scope
+        .candidates
+        .iter()
+        .chain(
+            scope
+                .join_outputs
+                .values()
+                .flat_map(|output| &output.candidates),
+        )
+        .copied()
+}
+
+pub(super) fn add_column_read(candidate: &mut super::super::Candidate, read: SqlBareViewRowRead) {
+    if !candidate.correlated_columns.contains(&read) {
+        candidate.correlated_columns.push(read);
+    }
+}
+
+pub(in super::super) fn bare_read(
+    scopes: &[Scope],
+    index: usize,
+    name: String,
+) -> SqlBareViewRowRead {
+    let system_column = matches!(
+        name.as_str(),
+        "ctid" | "tableoid" | "xmin" | "xmax" | "cmin" | "cmax"
+    );
     let scopes = scopes
         .iter()
         .rev()
         .map(|scope| {
             let mut level = SqlBareViewRowScope {
-                view_input: false,
                 known_peer_column: scope.known_columns.contains(&name),
-                peers: Vec::new(),
-                opaque_peer: false,
+                ..SqlBareViewRowScope::default()
             };
             let joins = scope
                 .join_outputs
@@ -41,7 +58,7 @@ pub(super) fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBare
             level.opaque_peer = scope.inputs
                 > scope.known_inputs + scope.physical_inputs.len() + joins.clone().count();
             for (_, output) in joins.clone() {
-                level.known_peer_column |= output.known_columns.contains(&name);
+                level.known_peer_column |= output.exposes(&name);
                 level.opaque_peer |= output.opaque_input;
             }
             let physical = scope
@@ -51,14 +68,17 @@ pub(super) fn bare_read(scopes: &[Scope], index: usize, name: String) -> SqlBare
             for input in physical {
                 if input.candidate == Some(index) {
                     level.view_input = true;
-                } else if input.renamed {
-                    level.opaque_peer = true;
                 } else {
-                    level.peers.push(input.relation.clone());
+                    input.record_peer(&mut level);
+                    if system_column && input.bare_system_columns {
+                        level.system_column_peers.push(input.relation.clone());
+                    }
                 }
             }
             level.peers.sort_unstable();
             level.peers.dedup();
+            level.system_column_peers.sort_unstable();
+            level.system_column_peers.dedup();
             level
         })
         .collect();
@@ -69,11 +89,12 @@ pub(super) fn record_bare_row_read(
     candidate: &mut super::super::Candidate,
     read: SqlBareViewRowRead,
 ) {
-    if read
-        .scopes
-        .iter()
-        .any(|scope| scope.known_peer_column || scope.opaque_peer || !scope.peers.is_empty())
-    {
+    if read.scopes.iter().any(|scope| {
+        scope.known_peer_column
+            || scope.opaque_peer
+            || !scope.peers.is_empty()
+            || !scope.aliased_peers.is_empty()
+    }) {
         if !candidate.bare_row_reads.contains(&read) {
             candidate.bare_row_reads.push(read);
         }

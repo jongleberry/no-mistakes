@@ -1,10 +1,12 @@
 mod identity;
+mod named_arguments;
 #[doc(hidden)]
 use crate::erased_visit::VisitErased;
 pub use identity::{
     catalog_name_key, object_name_identity, parse_relation_identity, relation_part_key,
     relation_suffix_key, relation_suffix_name, resolve_relation_key,
 };
+pub(crate) use named_arguments::{named_argument_labels, table_factor_named_argument_labels};
 use sqlparser::ast::{Expr, Visit, Visitor};
 use std::collections::HashSet;
 use std::ops::ControlFlow;
@@ -179,3 +181,10 @@ pub(crate) fn function_arg_expr(arg: &sqlparser::ast::FunctionArg) -> Option<&Ex
 mod tests;
 
 pub(crate) use super::output_label::implicit_output_label;
+
+pub(crate) fn dot_field_names(chain: &[sqlparser::ast::AccessExpr]) -> impl Iterator<Item = &Expr> {
+    chain.iter().filter_map(|access| match access {
+        sqlparser::ast::AccessExpr::Dot(field @ Expr::Identifier(_)) => Some(field),
+        _ => None,
+    })
+}

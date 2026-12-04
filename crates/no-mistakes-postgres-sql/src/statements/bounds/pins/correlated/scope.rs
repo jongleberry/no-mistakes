@@ -1,3 +1,6 @@
+mod reads;
+pub(super) use reads::ScopedReads;
+
 use crate::fx::FxHashMap;
 use crate::statements::{SqlBareRead, SqlQualifiedScope};
 use std::cell::RefCell;
@@ -94,6 +97,7 @@ pub(super) struct Scope {
     pub(super) qualified_tables: Tables,
     /// A relation that is not a base table: a derived table, a function, a CTE.
     pub(super) foreign: bool,
+    pub(super) unresolved_function_layout: bool,
     /// Known projected columns of derived/CTE/function sources in this level.
     pub(super) columns: Names,
 }
@@ -134,11 +138,15 @@ impl Scope {
     }
 
     pub(super) fn resolve_reads(&self, reads: &mut Vec<SqlBareRead>) {
-        if self.foreign {
+        if self.foreign && !self.unresolved_function_layout {
             reads.clear();
-        } else {
-            reads.retain(|read| !self.columns.contains(&read.column));
+            return;
         }
+        self.resolve_possible_reads(reads);
+    }
+
+    pub(super) fn resolve_possible_reads(&self, reads: &mut Vec<SqlBareRead>) {
+        reads.retain(|read| !self.columns.contains(&read.column));
         let tables = self.tables.entries.as_ref().map(|entries| entries.borrow());
         for read in reads {
             if let Some(tables) = &tables {

@@ -1,4 +1,5 @@
 use crate::erased_visit_fn::visit_expressions;
+use crate::idents::visit_shallow_exprs;
 pub(in crate::statements::keyed_lookups) mod wildcard_owners;
 use self::wildcard_owners::WildcardOwners;
 use super::super::expr_norm::function::pure_name;
@@ -44,12 +45,27 @@ pub(in crate::statements::keyed_lookups) fn global_aggregate_output(
     }
     let mut current = WildcardOwners::default();
     current.enter_select(select);
-    select
+    let has_aggregate =
+        |expr: &Expr| super::super::function_clauses::has_owned_ordinary_aggregate(expr, &current);
+    let distinct = match &select.distinct {
+        Some(Distinct::On(expressions)) => expressions.as_slice(),
+        _ => &[],
+    };
+    if select
         .projection
         .iter()
         .filter_map(select_item_expr)
         .chain(order_by.iter().copied())
-        .any(|expr| super::super::function_clauses::has_owned_ordinary_aggregate(expr, &current))
+        .chain(distinct)
+        .any(has_aggregate)
+    {
+        return true;
+    }
+    let mut named_has_aggregate = false;
+    visit_shallow_exprs(&select.named_window, &mut |expr| {
+        named_has_aggregate |= has_aggregate(expr);
+    });
+    named_has_aggregate
 }
 
 pub(in crate::statements::keyed_lookups) fn plain_output(expr: &Expr) -> bool {
@@ -69,7 +85,7 @@ fn possible_outer_aggregate(expr: &Expr, wildcard_owners: &WildcardOwners) -> Co
     if function.over.is_some() || known_scalar(function) {
         return ControlFlow::Continue(());
     }
-    match wildcard_owners.uses_outside_wildcard(function) {
+    match wildcard_owners.uses_outside_wildcard(function, None) {
         Some(true) => return ControlFlow::Break(()),
         Some(false) => return ControlFlow::Continue(()),
         None => {}
@@ -81,11 +97,21 @@ fn possible_outer_aggregate(expr: &Expr, wildcard_owners: &WildcardOwners) -> Co
 }
 
 pub(in crate::statements::keyed_lookups) fn known_scalar(function: &Function) -> bool {
-    pure_name(function).is_some()
-        || matches!(
-            object_name_identity(&function.name).as_str(),
-            "pg_catalog.row_to_json" | "pg_catalog.to_json" | "pg_catalog.to_jsonb"
-        )
+    if pure_name(function).is_some()
+        || super::super::function_clauses::coalesce_arguments(function).is_some()
+    {
+        return true;
+    }
+    let identity = object_name_identity(&function.name);
+    identity
+        .strip_prefix("pg_catalog.")
+        .is_some_and(catalog_nonaggregate_name)
+}
+
+pub(in crate::statements::keyed_lookups) fn catalog_nonaggregate_name(name: &str) -> bool {
+    super::super::builtins::catalog_scalar_name(name)
+        || crate::statements::SCALAR_BUILTINS.contains(&name)
+        || crate::statements::SET_RETURNING_BUILTINS.contains(&name)
 }
 
 pub(in crate::statements::keyed_lookups) fn per_row_output(expr: &Expr) -> bool {
@@ -139,6 +165,7 @@ impl Visitor for AggregateOwners {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.wildcard_owners.enter_expression(expr);
         if self.wildcard_owners.in_query() {
             return possible_outer_aggregate(expr, &self.wildcard_owners);
         }
@@ -147,6 +174,11 @@ impl Visitor for AggregateOwners {
         {
             return ControlFlow::Break(());
         }
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.wildcard_owners.leave_expression(expr);
         ControlFlow::Continue(())
     }
 }

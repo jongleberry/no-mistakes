@@ -5,7 +5,7 @@ mod expr_norm;
 mod function_clauses;
 mod grouping;
 mod history;
-mod join;
+pub(super) mod join;
 mod nested;
 mod normalize;
 mod query;
@@ -15,6 +15,7 @@ mod select_exprs;
 mod subquery;
 mod table;
 mod view_uses;
+pub(crate) use view_uses::using_columns;
 mod windows;
 
 use super::StatementPolicySources;
@@ -45,7 +46,13 @@ impl KeyedLookupFacts {
 
 fn collect(statement: &Statement, out: &mut Vec<SqlDuplicateKeyedLookupFact>) {
     let mut scopes = ScopeStack::default();
-    walk_statement(statement, &mut scopes, out);
+    let mut hits = Vec::new();
+    walk_statement(statement, &mut scopes, &mut hits);
+    let mut seen = crate::fx::FxHashSet::default();
+    out.extend(
+        hits.into_iter()
+            .filter(|hit| seen.insert((hit.first_line, hit.first_column, hit.line, hit.column))),
+    );
 }
 
 fn walk_statement(

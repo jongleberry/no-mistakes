@@ -1,84 +1,200 @@
-use super::{local_relation_key, WildcardOwners};
+use super::{factor_wildcards, function_wildcards, local_relation_key, WildcardOwners};
 use crate::erased_visit::VisitErased;
-use sqlparser::ast::{Expr, ObjectName, Query, Visitor};
+use crate::fx::FxHashSet;
+use crate::idents::{dot_field_names, ident_key, relation_part_key, unwrap_expr};
+use crate::statements::keyed_lookups::{grouping::grouping_keys, query::values_column_ordinal};
+use sqlparser::ast::{
+    Distinct, Expr, GroupByExpr, ObjectName, OrderByKind, Query, Select, SelectItem,
+    SelectItemQualifiedWildcardKind, SetExpr, TableFactor, Values, Visitor,
+};
 use std::ops::ControlFlow;
+mod labels;
 
-pub(super) fn uses_local_row(filter: &Expr, owners: &WildcardOwners) -> bool {
+pub(super) fn uses_local_row(
+    filter: &Expr,
+    owners: &WildcardOwners,
+    enclosing: Option<&WildcardOwners>,
+) -> bool {
     filter
         .visit_erased(&mut FilterReferences {
             owners,
-            query_depth: 0,
+            enclosing,
+            nested: WildcardOwners::default(),
+            output_labels: FxHashSet::default(),
+            field_names: FxHashSet::default(),
         })
         .is_break()
 }
 
 struct FilterReferences<'a> {
     owners: &'a WildcardOwners,
-    query_depth: usize,
+    enclosing: Option<&'a WildcardOwners>,
+    nested: WildcardOwners,
+    output_labels: FxHashSet<*const Expr>,
+    field_names: FxHashSet<*const Expr>,
+}
+
+impl FilterReferences<'_> {
+    fn reads_local(&self, key: &str) -> bool {
+        !self.nested.contains(key) && self.owners.contains(key)
+    }
+
+    fn mark_values_labels<'a>(
+        &mut self,
+        values: &Values,
+        expressions: impl Iterator<Item = &'a Expr>,
+    ) {
+        let width = values.rows.first().and_then(|row| {
+            row.iter().try_fold(0, |width, expr| {
+                let columns = match unwrap_expr(expr) {
+                    Expr::QualifiedWildcard(relation, _) => {
+                        self.wildcard_width(&local_relation_key(relation))
+                    }
+                    Expr::Wildcard(_) => None,
+                    _ => Some(1),
+                }?;
+                Some(width + columns)
+            })
+        });
+        self.output_labels.extend(
+            expressions
+                .map(unwrap_expr)
+                .filter(|expr| {
+                    matches!(expr, Expr::Identifier(name) if values_column_ordinal(&ident_key(name))
+                .is_some_and(|ordinal| width.is_none_or(|width| ordinal <= width)))
+                })
+                .map(std::ptr::from_ref),
+        );
+    }
+
+    fn wildcard_width(&self, qualifier: &str) -> Option<usize> {
+        let layout = self.wildcard_layout(qualifier)?;
+        layout.complete.then_some(layout.columns.len())
+    }
+
+    fn wildcard_layout(&self, qualifier: &str) -> Option<&super::shape::Layout> {
+        self.nested
+            .local
+            .iter()
+            .rev()
+            .chain(self.owners.local.iter().rev())
+            .chain(
+                self.enclosing
+                    .into_iter()
+                    .flat_map(|owners| owners.local.iter().rev()),
+            )
+            .find_map(|scope| scope.inputs.qualifiers.get(qualifier))
+    }
 }
 
 impl Visitor for FilterReferences<'_> {
     type Break = ();
 
-    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.query_depth += 1;
+    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
+        self.nested.enter_query(query);
+        let order = query.order_by.as_ref().and_then(|order| match &order.kind {
+            OrderByKind::Expressions(items) => Some(items),
+            _ => None,
+        });
+        if let Some(order) = order {
+            let expressions = order.iter().map(|item| &item.expr);
+            match crate::output_label::leftmost_output(&query.body) {
+                SetExpr::Select(select) => self.mark_labels(select, expressions),
+                SetExpr::Values(values) => self.mark_values_labels(values, expressions),
+                _ => {}
+            }
+        }
         ControlFlow::Continue(())
     }
 
     fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.query_depth -= 1;
+        self.nested.leave_query();
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.nested.enter_select(select);
+        if select.projection.iter().any(|item| {
+            matches!(item, SelectItem::QualifiedWildcard(
+                SelectItemQualifiedWildcardKind::ObjectName(name), _
+            ) if self.reads_local(&local_relation_key(name)))
+        }) {
+            return ControlFlow::Break(());
+        }
+        if let Some(Distinct::On(expressions)) = &select.distinct {
+            self.mark_labels(select, expressions.iter());
+        }
+        if let GroupByExpr::Expressions(expressions, _) = &select.group_by {
+            self.mark_labels(select, grouping_keys(expressions).into_iter());
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        self.nested.leave_select(select);
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.nested.enter_factor(factor);
+        self.field_names.extend(
+            crate::idents::table_factor_named_argument_labels(factor).map(std::ptr::from_ref),
+        );
+        if factor_wildcards(factor).any(|name| self.reads_local(&local_relation_key(name))) {
+            return ControlFlow::Break(());
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        self.nested.leave_factor(factor);
         ControlFlow::Continue(())
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if self.query_depth > 0 {
-            return ControlFlow::Continue(());
-        }
-        let key = match expr {
-            Expr::QualifiedWildcard(name, _) => local_relation_key(name),
-            Expr::CompoundIdentifier(parts) if parts.len() >= 2 => {
-                local_relation_key(&ObjectName::from(parts[..parts.len() - 1].to_vec()))
+        self.nested.enter_expression(expr);
+        let reads_local = match expr {
+            Expr::Identifier(name) => {
+                let column = ident_key(name);
+                !self.output_labels.contains(&std::ptr::from_ref(expr))
+                    && !self.field_names.remove(&std::ptr::from_ref(expr))
+                    && !self.nested.contains_column(&column)
+                    && !self.nested.has_unknown_columns()
+                    && (self.owners.contains_column(&column)
+                        || self.reads_local(&relation_part_key(&column))
+                            && self
+                                .enclosing
+                                .is_none_or(|owners| !owners.contains_column(&column))
+                        || self.owners.has_unknown_columns())
             }
-            _ => return ControlFlow::Continue(()),
+            Expr::CompoundFieldAccess { access_chain, .. } => {
+                self.field_names
+                    .extend(dot_field_names(access_chain).map(std::ptr::from_ref));
+                false
+            }
+            Expr::QualifiedWildcard(name, _) => self.reads_local(&local_relation_key(name)),
+            Expr::CompoundIdentifier(parts) if parts.len() >= 2 => self.reads_local(
+                &local_relation_key(&ObjectName::from(parts[..parts.len() - 1].to_vec())),
+            ),
+            Expr::Function(function) => {
+                self.field_names
+                    .extend(crate::idents::named_argument_labels(function).map(std::ptr::from_ref));
+                function_wildcards(function).any(|name| self.reads_local(&local_relation_key(name)))
+            }
+            _ => false,
         };
-        if self.owners.contains(&key) {
+        if reads_local {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
         }
     }
+
+    fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.nested.leave_expression(expr);
+        ControlFlow::Continue(())
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests {
-    use super::*;
-    use sqlparser::ast::{SelectItem, Statement};
-    use sqlparser::dialect::PostgreSqlDialect;
-    use sqlparser::parser::Parser;
-
-    #[test]
-    fn aggregate_filters_distinguish_local_projected_rows_and_nested_aliases() {
-        let sql = include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/filter-ownership.sql"
-        ));
-        let stmts = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
-        let [Statement::Query(query)] = stmts.as_slice() else {
-            panic!("expected one saved SELECT");
-        };
-        let select = query.body.as_select().unwrap();
-        let mut owners = WildcardOwners::default();
-        owners.enter_select(select);
-        let local: Vec<_> = select
-            .projection
-            .iter()
-            .map(|item| {
-                let SelectItem::UnnamedExpr(Expr::Function(function)) = item else {
-                    panic!("expected a filtered aggregate");
-                };
-                uses_local_row(function.filter.as_deref().unwrap(), &owners)
-            })
-            .collect();
-        assert_eq!(local, [true, true, false, false]);
-    }
-}
+mod tests;

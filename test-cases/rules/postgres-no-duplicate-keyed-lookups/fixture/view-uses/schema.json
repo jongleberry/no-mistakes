@@ -27,10 +27,37 @@
       "materialized": false,
       "definition": "SELECT id FROM ordinary_people",
       "indexes": {}
+    },
+    "view_quoted": {
+      "materialized": false,
+      "definition": "SELECT id, display_name AS \"DisplayName\" FROM ordinary_people",
+      "indexes": {}
+    },
+    "view_alias_columns": {
+      "materialized": false,
+      "definition": "SELECT id, display_name AS v FROM ordinary_people",
+      "indexes": {}
+    },
+    "view_labels": {
+      "materialized": false,
+      "definition": "SELECT id, display_name AS \"case\", display_name AS f1, display_name AS score, display_name AS text FROM ordinary_people",
+      "indexes": {}
+    },
+    "view_payload": {
+      "materialized": false,
+      "definition": "SELECT id, payload FROM payload_rows",
+      "indexes": {}
     }
   },
   "tables": {
     "v": {
+      "columns": {
+        "id": {
+          "dataType": "bigint"
+        }
+      }
+    },
+    "qualified_people": {
       "columns": {
         "id": {
           "dataType": "bigint"
@@ -54,6 +81,16 @@
         }
       }
     },
+    "right_peer": {
+      "columns": {
+        "k": {
+          "dataType": "bigint"
+        },
+        "owner_id": {
+          "dataType": "bigint"
+        }
+      }
+    },
     "no_alias_columns": {
       "columns": {
         "owner_id": {
@@ -64,13 +101,30 @@
     "notes": {
       "columns": {
         "id": {
-          "dataType": "bigint"
+          "dataType": "bigint",
+          "ordinalPosition": 1
         },
         "owner_id": {
-          "dataType": "bigint"
+          "dataType": "bigint",
+          "ordinalPosition": 2
         },
         "display_name": {
-          "dataType": "text"
+          "dataType": "text",
+          "ordinalPosition": 3
+        }
+      }
+    },
+    "merge_payloads": {
+      "columns": {
+        "payload": {
+          "dataType": "jsonb"
+        }
+      }
+    },
+    "app.view_people": {
+      "columns": {
+        "k": {
+          "dataType": "bigint"
         }
       }
     }

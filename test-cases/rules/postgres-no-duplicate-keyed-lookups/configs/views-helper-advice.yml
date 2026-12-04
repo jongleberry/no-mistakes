@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzable: advise
+      views:
+        plain: [view_known]
+        namePattern: "^view_"

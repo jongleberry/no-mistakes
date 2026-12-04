@@ -1,11 +1,13 @@
-mod bare;
+pub(super) mod bare;
 mod grouping;
+mod names;
 pub(super) mod qualified;
 
 use super::{embedding, Audit, Scope};
-use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use bare::{bare_read, record_bare_row_read};
-use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArguments, SelectItem};
+use crate::idents::{ident_key, named_argument_labels, relation_part_key};
+use crate::statements::keyed_lookups::query::outputs::wildcard_owners::local_relation_key;
+use bare::bare_read;
+use sqlparser::ast::{Expr, Function, SelectItem};
 
 impl Audit {
     pub(super) fn candidate(&self, qualifier: &str) -> Option<usize> {
@@ -18,124 +20,57 @@ impl Audit {
     }
 
     pub(super) fn disallow_wildcard(&mut self, qualifier: &str) {
-        if let Some(scope) = self
-            .selects
-            .iter()
-            .rev()
-            .find(|scope| scope.bindings.contains_key(qualifier))
-        {
-            Self::mark_wildcard(&mut self.candidates, scope, qualifier);
-        }
-    }
-
-    fn mark_wildcard(candidates: &mut [super::Candidate], scope: &Scope, qualifier: &str) {
-        if let Some(index) = scope.bindings.get(qualifier).copied().flatten() {
-            candidates[index].other_use = true;
-        }
-        if let Some(output) = scope.join_outputs.get(qualifier) {
-            for &index in &output.candidates {
-                candidates[index].other_use = true;
-            }
-        }
+        Self::mark_qualified_read(
+            &mut self.candidates,
+            self.selects.iter().rev(),
+            qualifier,
+            None,
+        );
     }
 
     pub(super) fn inspect_function(&mut self, expr: *const Expr, function: &Function) {
         use embedding::RowArgument;
-        if let FunctionArguments::List(args) = &function.args {
-            for arg in &args.args {
-                if let FunctionArg::ExprNamed {
-                    name: name @ Expr::Identifier(_),
-                    ..
-                } = arg
-                {
-                    self.row_refs.insert(std::ptr::from_ref(name));
-                }
-            }
-        }
+        self.row_refs
+            .extend(named_argument_labels(function).map(std::ptr::from_ref));
         let mut embedded_wildcard = None;
         if self.projection_calls.remove(&expr) {
             match embedding::whole_row(function) {
                 Some(RowArgument::Bare(row, alias)) => {
                     let name = ident_key(alias);
-                    if let Some(index) = self.candidate(&relation_part_key(&name)) {
-                        let read = bare_read(&self.selects, index, name);
+                    if let Some(index) = self
+                        .candidate(&relation_part_key(&name))
+                        .filter(|index| !self.unmatched.blocks(*index))
+                    {
+                        let read = bare_read(&self.selects, index, name.clone());
                         self.candidates[index].row_arguments.push(read);
+                        names::record_peer_reads(
+                            &self.selects,
+                            name.as_str(),
+                            Some(index),
+                            &mut self.candidates,
+                        );
                         self.row_refs.insert(std::ptr::from_ref(row));
                     }
                 }
-                Some(RowArgument::Qualified(row, name)) => {
-                    if let Some(index) = self.candidate(&object_name_identity(name)) {
-                        self.candidates[index].embedded = true;
-                        embedded_wildcard = Some(std::ptr::from_ref(name));
-                        if let Some(row) = row {
-                            self.row_refs.insert(std::ptr::from_ref(row));
-                        }
+                Some(RowArgument::Qualified(row, name))
+                    if qualified::mark_embedding(
+                        &mut self.candidates,
+                        self.selects.iter().rev(),
+                        &local_relation_key(name),
+                        &self.unmatched,
+                    ) =>
+                {
+                    embedded_wildcard = Some(std::ptr::from_ref(name));
+                    if let Some(row) = row {
+                        self.row_refs.insert(std::ptr::from_ref(row));
                     }
                 }
-                None => {}
+                _ => {}
             }
         }
         for name in embedding::qualified_wildcard_args(function) {
             if embedded_wildcard != Some(std::ptr::from_ref(name)) {
-                self.disallow_wildcard(&object_name_identity(name));
-            }
-        }
-    }
-
-    pub(super) fn inspect_bare_identifier(&mut self, name: &str, expr: *const Expr) {
-        let is_output_alias = self.queries.last().is_some_and(|query| {
-            query.sort_names.contains(&expr)
-                && (query.set_output_only
-                    || query.wrapped_outputs.contains(name)
-                    || query.retained_scope
-                        && self
-                            .selects
-                            .last()
-                            .is_some_and(|scope| scope.output_aliases.contains(name)))
-        });
-        if is_output_alias || self.inspect_group_alias(name, expr) {
-            return;
-        }
-        let qualifier = relation_part_key(name);
-        for position in (0..self.selects.len()).rev() {
-            let scope = &self.selects[position];
-            if scope.known_columns.contains(name) {
-                return;
-            }
-            if let Some(index) = scope.bindings.get(&qualifier).copied() {
-                if let Some(index) = index {
-                    record_bare_row_read(
-                        &mut self.candidates[index],
-                        bare_read(&self.selects, index, name.to_owned()),
-                    );
-                } else if let Some(output) = scope.join_outputs.get(&qualifier) {
-                    for &index in &output.candidates {
-                        record_bare_row_read(
-                            &mut self.candidates[index],
-                            bare_read(&self.selects[position..], index, name.to_owned()),
-                        );
-                    }
-                }
-                return;
-            }
-            if scope.inputs > scope.known_inputs {
-                for output in scope.join_outputs.values() {
-                    qualified::record_output_column(output, name, &mut self.candidates);
-                }
-                if let Some(index) = scope.sole_candidate() {
-                    self.candidates[index].other_use = true;
-                } else if !scope.candidates.is_empty() {
-                    self.selects[position]
-                        .unqualified_columns
-                        .insert(name.to_owned());
-                }
-                bare::record_correlated_columns(
-                    &self.selects,
-                    position,
-                    name,
-                    &mut self.candidates,
-                );
-                return;
+                self.disallow_wildcard(&local_relation_key(name));
             }
         }
     }
@@ -167,12 +102,13 @@ impl Audit {
                 }
             }
             SelectItem::QualifiedWildcard(Qualified::ObjectName(name), _) => {
-                let qualifier = object_name_identity(name);
-                if scope.bindings.contains_key(&qualifier) {
-                    Self::mark_wildcard(&mut self.candidates, scope, &qualifier);
-                } else {
-                    self.disallow_wildcard(&qualifier);
-                }
+                let qualifier = local_relation_key(name);
+                Self::mark_qualified_read(
+                    &mut self.candidates,
+                    std::iter::once(scope).chain(self.selects.iter().rev()),
+                    &qualifier,
+                    None,
+                );
             }
             SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
                 embedding::projection_functions(expr, &mut self.projection_calls);
@@ -188,4 +124,43 @@ impl Scope {
             .then(|| self.bindings.values().flatten().next().copied())
             .flatten()
     }
+}
+
+pub(super) fn row_candidates<'a>(
+    scope: &'a Scope,
+    qualifier: &str,
+) -> impl Iterator<Item = usize> + 'a {
+    let direct = scope.bindings.get(qualifier).copied().flatten();
+    let joined = scope.join_outputs.get(qualifier);
+    let using = scope.using_aliases.get(qualifier);
+    direct
+        .into_iter()
+        .chain(
+            joined
+                .into_iter()
+                .flat_map(|output| output.candidates.iter().copied()),
+        )
+        .chain(
+            using
+                .into_iter()
+                .flat_map(|columns| columns.values().flatten().map(|source| source.index)),
+        )
+}
+
+pub(super) fn using_column_reads<'a>(
+    scope: &'a Scope,
+    qualifier: &str,
+    index: usize,
+) -> impl Iterator<Item = Option<crate::statement_facts::SqlBareViewRowRead>> + 'a {
+    scope
+        .using_aliases
+        .get(qualifier)
+        .into_iter()
+        .flat_map(|columns| columns.iter())
+        .flat_map(move |(name, sources)| {
+            sources
+                .iter()
+                .filter(move |source| source.index == index)
+                .map(move |source| (!source.is_sole()).then(|| source.read(name)))
+        })
 }

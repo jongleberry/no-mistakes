@@ -18,10 +18,7 @@ impl<'a> VariantFindingDedup<'a> {
         self.push(output, facts, site, source, finding);
     }
 
-    /// The caller-side line whose directive suppresses `rule`, when SQL
-    /// recovered from another module is executed by a call that opts out. The
-    /// executor call and each imported-helper call count, as does a file-level
-    /// opt-out, so moving a finding to the helper never removes a suppression.
+    /// The executor or helper call whose directive suppresses `rule`.
     pub(super) fn caller_suppression(
         &self,
         facts: &SqlStatementFileFacts,
@@ -29,15 +26,32 @@ impl<'a> VariantFindingDedup<'a> {
         rule: &str,
     ) -> Option<(String, usize)> {
         let (root, sources) = (self.root.as_deref()?, self.sources?);
-        let source = crate::codebase::rules::read_language_source(sources, &facts.path)?;
-        let lines = std::iter::once(locations.original_call_line)
-            .chain(locations.caller_lines.iter().copied());
-        let line = lines.into_iter().find(|line| {
-            crate::codebase::ts_source::matching_disable_directive(&source, Some(*line), rule)
-                .is_some()
-        })?;
+        let index = sources.suppressions_for_path(&facts.path)?;
+        let line = std::iter::once(locations.original_call_line)
+            .chain(locations.caller_lines.iter().copied())
+            .find(|&line| index.matching(rule, Some(line), true).is_some())?;
         let file = crate::codebase::ts_source::relative_slash_path(root, &facts.path);
         Some((file, line as usize))
+    }
+
+    pub(in crate::codebase::rules) fn attributed_advice_source(
+        &self,
+        facts: &SqlStatementFileFacts,
+        site: crate::codebase::postgres::statements::SqlFactSite,
+        rule: &str,
+    ) -> Option<(String, usize, std::sync::Arc<str>)> {
+        let locations = facts.variant_locations.as_ref()?;
+        let position = locations.position(site)?;
+        let sources = self.sources?;
+        let (file, line, source_path) =
+            if let Some((file, line)) = self.caller_suppression(facts, locations, rule) {
+                (file, line, facts.path.as_path())
+            } else {
+                let (file, path) = self.foreign_target(facts, position)?;
+                (file, position.source_line, path)
+            };
+        let source = crate::codebase::rules::read_language_source(sources, source_path)?;
+        Some((file, line, source))
     }
 
     /// The module whose physical lines `position` counts, when it is not the
@@ -48,12 +62,23 @@ impl<'a> VariantFindingDedup<'a> {
         facts: &SqlStatementFileFacts,
         position: &crate::codebase::postgres::statements::SqlFactPosition,
     ) -> Option<String> {
+        self.foreign_target(facts, position).map(|(file, _)| file)
+    }
+
+    fn foreign_target<'b>(
+        &self,
+        facts: &SqlStatementFileFacts,
+        position: &'b crate::codebase::postgres::statements::SqlFactPosition,
+    ) -> Option<(String, &'b std::path::Path)> {
         let path = position
             .source_path
-            .as_ref()
-            .filter(|path| **path != facts.path)?;
+            .as_deref()
+            .filter(|path| *path != facts.path)?;
         let root = self.root.as_deref()?;
-        Some(crate::codebase::ts_source::relative_slash_path(root, path))
+        Some((
+            crate::codebase::ts_source::relative_slash_path(root, path),
+            path,
+        ))
     }
 }
 

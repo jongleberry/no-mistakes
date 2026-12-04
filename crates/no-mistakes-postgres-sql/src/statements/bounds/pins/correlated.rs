@@ -4,19 +4,18 @@ mod joins;
 mod on;
 use crate::erased_visit::VisitErased;
 use joins::JoinScope;
-mod scalar_arrays;
 mod scope;
-use scope::Scope;
+use scope::{Scope, ScopedReads};
 mod sources;
 mod visitor;
 use super::super::super::value::{is_placeholder_ident_at, PlaceholderPositions};
 use super::super::items::sql_name;
 use crate::fx::FxHashMap;
-use crate::idents::{ident_key, object_name_ident};
+use crate::idents::ident_key;
 use crate::statements::{SqlBareRead, SqlQualifiedRead, SqlQualifiedScope};
 use columns::output_names;
 pub(in super::super) use columns::projection_columns;
-use sqlparser::ast::{ObjectName, Query, SetExpr};
+use sqlparser::ast::{Query, SetExpr};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
@@ -104,7 +103,7 @@ struct Frame {
     join_qualifiers: Vec<Qualified>,
     join_reads: Vec<SqlBareRead>,
     qualifiers: Vec<Qualified>,
-    on_conditions: FxHashMap<usize, Option<on::OnReads>>,
+    on_conditions: FxHashMap<usize, Option<ScopedReads>>,
     /// How often each bare name occurs, and how often as a whole `ORDER BY` or `GROUP BY` item,
     /// where it can name an output column instead of a relation's column.
     bare: BTreeMap<String, usize>,
@@ -118,6 +117,7 @@ struct Scan {
     stack: Vec<Frame>,
     /// An aliased join exposes its child namespace internally, then projects its own alias.
     join_scopes: Vec<JoinScope>,
+    function_arguments: Vec<ScopedReads>,
     /// AST identity is used only during this visitor run; no sources are reparsed.
     derived_scopes: BTreeMap<usize, Scope>,
     ctes: BTreeMap<String, Option<BTreeSet<String>>>,
@@ -129,26 +129,6 @@ struct Scan {
 }
 
 impl Scan {
-    fn is_cte(&self, name: &ObjectName) -> bool {
-        name.0.len() == 1
-            && object_name_ident(name)
-                .is_some_and(|ident| self.ctes.contains_key(&ident_key(ident)))
-    }
-}
-
-impl Scan {
-    fn finish_frame(&mut self, query: &Query) -> ControlFlow<()> {
-        let previous_ctes = self
-            .stack
-            .last()
-            .map(|frame| frame.previous_ctes.clone())
-            .unwrap_or_default();
-        let result = self.finish_frame_without_query();
-        self.ctes = previous_ctes;
-        self.complete_cte(query);
-        result
-    }
-
     fn finish_frame_without_query(&mut self) -> ControlFlow<()> {
         let frame = self.stack.pop().unwrap_or_default();
         let scope_candidates = frame.scope.qualified_candidates();

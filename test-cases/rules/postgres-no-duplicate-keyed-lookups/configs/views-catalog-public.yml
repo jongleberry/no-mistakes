@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["followups/catalog-public.sql"]
+      schemaCatalogPath: no-schema-view-catalog.json
+      views:
+        plain: [public.qualified_plain]

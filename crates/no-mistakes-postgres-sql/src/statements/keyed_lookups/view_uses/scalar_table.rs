@@ -32,7 +32,7 @@ impl Audit {
                             .queries
                             .iter()
                             .rev()
-                            .any(|frame| frame.cte_names.contains(&relation))
+                            .any(|frame| frame.ctes.entry(&relation).is_some())
                         {
                             continue;
                         }
@@ -51,16 +51,24 @@ impl Candidate {
     pub(super) fn unembedded(relation: String, at: sqlparser::tokenizer::Location) -> Self {
         Self {
             relation,
+            database_qualified_relation: None,
             key_proof: KeyProof::None,
             correlated_bare_id: false,
+            column_keys: Vec::new(),
+            qualified_peer_keys: Vec::new(),
+            unaliased: None,
             column_aliases: Vec::new(),
             embedded: false,
             other_use: false,
             unqualified_columns: Vec::new(),
             unresolved_column_ownership: false,
+            schema_qualified_reads: Vec::new(),
+            schema_qualified_embeddings: Vec::new(),
             row_arguments: Vec::new(),
             bare_row_reads: Vec::new(),
+            using_row_reads: Vec::new(),
             correlated_columns: Vec::new(),
+            values_sort_reads: Vec::new(),
             natural_join_peers: Vec::new(),
             line: at.line.max(1) as usize,
             column: at.column.max(1) as usize,

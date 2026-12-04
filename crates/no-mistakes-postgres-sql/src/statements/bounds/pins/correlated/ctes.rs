@@ -1,9 +1,27 @@
 //! Non-recursive CTE definitions read prior bindings, not their own output names.
 use super::{projection_columns, Scan};
-use crate::idents::ident_key;
-use sqlparser::ast::Query;
+use crate::idents::{ident_key, object_name_ident};
+use sqlparser::ast::{ObjectName, Query};
+use std::ops::ControlFlow;
 
 impl Scan {
+    pub(super) fn is_cte(&self, name: &ObjectName) -> bool {
+        name.0.len() == 1
+            && object_name_ident(name)
+                .is_some_and(|ident| self.ctes.contains_key(&ident_key(ident)))
+    }
+    pub(super) fn finish_frame(&mut self, query: &Query) -> ControlFlow<()> {
+        let previous_ctes = self
+            .stack
+            .last()
+            .map(|frame| frame.previous_ctes.clone())
+            .unwrap_or_default();
+        let result = self.finish_frame_without_query();
+        self.ctes = previous_ctes;
+        self.complete_cte(query);
+        result
+    }
+
     pub(super) fn prepare_ctes(&mut self, query: &Query) {
         if let Some(with) = &query.with {
             for cte in &with.cte_tables {

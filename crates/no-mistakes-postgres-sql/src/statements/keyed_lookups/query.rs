@@ -1,3 +1,4 @@
+pub(super) mod cte_scope;
 mod ctes;
 pub(crate) use ctes::reachable_ctes;
 mod limits;
@@ -8,7 +9,7 @@ use super::select_exprs::walk_select;
 use super::{scope::ScopeStack, subquery, walk_nested_queries, walk_set_expr, LookupHistory};
 use crate::idents::visit_shallow_exprs;
 use crate::statement_facts::SqlDuplicateKeyedLookupFact;
-pub(super) use limits::has_zero_limit;
+pub(super) use limits::{chain_selects_rows, has_zero_limit, selects_rows};
 use limits::{discard_exists_limit, literal_limit_value, query_has_zero_count};
 pub(super) use outputs::per_row_output;
 use outputs::{grouping_needs_rows, plain_output, select_has_discardable_outputs};
@@ -118,6 +119,7 @@ pub(super) fn query_produces_no_rows(query: &Query) -> bool {
 
 pub(super) fn select_produces_no_rows(select: &Select) -> bool {
     select.selection.as_ref().is_some_and(cannot_match)
+        && !outputs::global_aggregate_output(select, &[])
         && (grouping_needs_rows(&select.group_by)
             || select.having.is_none()
                 && matches!(&select.group_by, GroupByExpr::Expressions(keys, _) if keys.is_empty())
@@ -144,4 +146,12 @@ fn inspect_limits(
     visit_shallow_exprs(&query.fetch, &mut visit);
     walk_nested_queries(&query.limit_clause, scopes, out);
     walk_nested_queries(&query.fetch, scopes, out);
+}
+
+pub(super) fn values_column_ordinal(name: &str) -> Option<usize> {
+    let digits = name.strip_prefix("column")?;
+    if digits.starts_with('0') || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok()
 }

@@ -1,6 +1,34 @@
 use super::fixture_facts;
 
 #[test]
+fn explicit_function_columns_supply_lateral_key_dependencies() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/table-function-key-ownership.sql"
+    ));
+    let facts = super::extract_sql_statement_facts_with_policy(
+        sql,
+        false,
+        None,
+        super::SqlLocationDemand::None,
+        super::StatementPolicySources {
+            collect_view_uses: true,
+            ..Default::default()
+        },
+        false,
+    );
+    let [dependent, independent] = facts.view_uses.as_slice() else {
+        panic!("expected two saved view uses");
+    };
+    assert!(!dependent.proven_id);
+    assert!(dependent.column_keys.is_empty());
+    assert!(dependent.qualified_peer_keys.is_empty());
+    assert!(independent.proven_id);
+    assert!(independent.column_keys.is_empty());
+    assert!(independent.qualified_peer_keys.is_empty());
+}
+
+#[test]
 fn reports_only_reachable_row_lookups_and_distinct_frame_outputs() {
     let facts = fixture_facts("review-row-guards");
     let sites: Vec<_> = facts
@@ -293,4 +321,175 @@ fn covers_non_catalog_window_frames_and_grouped_join_output_aliases() {
     );
     assert!(!known_facts.parse_failed);
     assert!(known_facts.view_uses.is_empty());
+}
+
+#[test]
+fn emits_each_aggregate_stage_lookup_site_once() {
+    let facts = fixture_facts("review-aggregate-followups");
+    let lines: Vec<_> = facts
+        .duplicate_keyed_lookups
+        .iter()
+        .map(|lookup| lookup.line)
+        .collect();
+    assert_eq!(lines, [4, 9, 15, 21, 28, 51, 60, 72, 78]);
+}
+
+#[test]
+fn eager_scan_visits_a_window_and_leaves_its_nested_aggregate_to_window_evaluation() {
+    use sqlparser::ast::{Expr, Statement};
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::parser::Parser;
+
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-followups/window-eager.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, source).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected a saved SELECT");
+    };
+    let select = query.body.as_select().unwrap();
+    let expr = super::super::select_item_expr(&select.projection[0]).unwrap();
+    let mut visited = 0;
+    super::super::function_clauses::visit_eager_functions(expr, &mut |input| {
+        assert!(matches!(input, Expr::Function(function) if function.over.is_some()));
+        visited += 1;
+    });
+    assert_eq!(visited, 1);
+}
+
+#[test]
+fn a_preserved_using_column_cannot_prove_a_view_key_against_itself() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/followups.sql"
+    ));
+    let facts = super::extract_sql_statement_facts_with_policy(
+        source,
+        false,
+        None,
+        super::SqlLocationDemand::None,
+        super::StatementPolicySources {
+            collect_view_uses: true,
+            ..Default::default()
+        },
+        false,
+    );
+    assert!(!facts.parse_failed);
+    let view = facts
+        .view_uses
+        .iter()
+        .find(|usage| usage.line == 147 && usage.relation == "view_people")
+        .unwrap();
+    assert!(!view.proven_id);
+}
+
+#[test]
+fn review_round_fixes_preserve_cte_labels_values_isolation_and_natural_cte_joins() {
+    let view_sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/view-uses/followups/review-round-fixes.sql"
+    ));
+    let view_facts = super::extract_sql_statement_facts_with_policy(
+        view_sql,
+        false,
+        None,
+        super::SqlLocationDemand::None,
+        super::StatementPolicySources {
+            collect_view_uses: true,
+            ..Default::default()
+        },
+        false,
+    );
+    assert!(!view_facts.parse_failed);
+    let proven: Vec<_> = view_facts
+        .view_uses
+        .iter()
+        .filter(|usage| usage.relation == "view_people")
+        .map(|usage| {
+            (
+                usage.line,
+                usage.proven_id,
+                usage.natural_join_peers.first().cloned(),
+            )
+        })
+        .collect();
+    assert_eq!(proven.len(), 22, "{proven:#?}");
+    assert!(!proven[0].1 && !proven[1].1 && proven[2].1);
+    assert!(!proven[3].1 && !proven[4].1 && !proven[5].1 && !proven[6].1);
+    assert!(
+        proven[7].1 && !proven[8].1 && proven[9].1 && !proven[10].1,
+        "{proven:#?}"
+    );
+    assert!(!proven[11].1 && !proven[12].1 && !proven[13].1 && !proven[14].1);
+    assert_eq!(
+        proven[11]
+            .2
+            .as_ref()
+            .map(|p| (&p.known_columns[..], p.opaque)),
+        Some((&["display_name".into(), "marker".into()][..], false))
+    );
+    assert_eq!(
+        proven[12]
+            .2
+            .as_ref()
+            .map(|p| (&p.known_columns[..], p.opaque)),
+        Some((&["marker".into(), "unrelated".into()][..], false))
+    );
+    assert_eq!(proven[13].2.as_ref().map(|p| p.opaque), Some(true));
+    assert_eq!(
+        proven[14]
+            .2
+            .as_ref()
+            .map(|p| (&p.known_columns[..], p.opaque)),
+        Some((&["display_name".into(), "marker".into()][..], false))
+    );
+
+    let label_sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/review-output-labels.sql"
+    ));
+    let label_facts = super::extract_sql_statement_facts_with_policy(
+        label_sql,
+        false,
+        None,
+        super::SqlLocationDemand::None,
+        super::StatementPolicySources {
+            collect_view_uses: true,
+            ..Default::default()
+        },
+        false,
+    );
+    assert!(!label_facts.parse_failed);
+    assert!(
+        label_facts
+            .view_uses
+            .iter()
+            .any(|usage| usage.line == 7 && !usage.proven_id),
+        "{:#?}",
+        label_facts.view_uses
+    );
+
+    let agg_sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/review-named-args-and-aggregates.sql"
+    ));
+    let agg_facts = super::extract_sql_statement_facts_with_policy(
+        agg_sql,
+        false,
+        None,
+        super::SqlLocationDemand::None,
+        super::StatementPolicySources {
+            collect_duplicate_keyed_lookups: true,
+            collect_view_uses: true,
+            ..Default::default()
+        },
+        false,
+    );
+    assert!(!agg_facts.parse_failed);
+    assert!(agg_facts
+        .view_uses
+        .iter()
+        .any(|usage| usage.line == 20 && usage.proven_id));
+    assert!(agg_facts.duplicate_keyed_lookups.is_empty());
 }

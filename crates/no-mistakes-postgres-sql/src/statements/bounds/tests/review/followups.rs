@@ -90,7 +90,20 @@ fn known_source_outputs_resolve_bare_columns_before_outer_pins() {
     ));
     let shapes = shape(sql);
     assert!(shapes[..5].iter().all(|shape| shape == "delete: accounts"));
-    assert!(shapes[5..].iter().all(|shape| shape.contains("[id=")));
+    assert!(shapes[5..8].iter().all(|shape| shape.contains("[id=")));
+    assert_eq!(shapes[8], "delete: accounts");
+}
+
+#[test]
+fn table_column_aliases_distinguish_local_reads_from_outer_pins() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/correlated-table-column-aliases.sql"
+    ));
+    let shapes = shape(sql);
+    assert_eq!(shapes.len(), 2);
+    assert!(shapes[0].contains("[id="));
+    assert_eq!(shapes[1], "delete: accounts");
 }
 
 #[test]
@@ -99,7 +112,11 @@ fn projected_source_aliases_set_arms_and_unknown_functions_preserve_ownership() 
         "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/projected-column-variants.sql"));
     let shapes = shape(sql);
     assert_eq!(shapes.len(), 12);
-    assert!(shapes.iter().all(|shape| shape.contains("[id=")));
+    assert!(shapes[..9]
+        .iter()
+        .chain(&shapes[10..])
+        .all(|shape| shape.contains("[id=")));
+    assert_eq!(shapes[9], "delete: accounts");
 }
 
 #[test]
@@ -140,7 +157,73 @@ fn qualified_scalar_functions_and_unknown_record_layouts_preserve_ownership() {
     let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/projected-column-coverage.sql"));
     let shapes = shape(sql);
-    assert_eq!(shapes.len(), 3);
+    assert_eq!(shapes.len(), 7);
     assert_eq!(shapes[0], "delete: accounts");
-    assert!(shapes[1..].iter().all(|shape| shape.contains("[id=")));
+    assert!(shapes[1].contains("[id="));
+    assert_eq!(shapes[2..5], ["delete: accounts"; 3]);
+    assert!(shapes[5].contains("[id="));
+    assert_eq!(shapes[6], "delete: accounts");
+}
+
+#[test]
+fn qualified_unnest_keeps_scalar_and_composite_layouts_distinct() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/catalog/qualified-unnest-layout.sql"
+    ));
+    let shapes = shape(sql);
+    assert_eq!(shapes.len(), 10);
+    assert_eq!(shapes[0], "delete: accounts");
+    assert!(shapes[1].contains("[id="), "{shapes:?}");
+    assert_eq!(shapes[2..6], ["delete: accounts"; 4], "{shapes:?}");
+    assert!(
+        shapes[6..8].iter().all(|shape| shape.contains("[id=")),
+        "{shapes:?}"
+    );
+    assert_eq!(shapes[8..], ["delete: accounts"; 2], "{shapes:?}");
+}
+
+#[test]
+fn json_each_table_factors_bind_key_and_value_columns_in_correlated_sources() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/review-json-each.sql"
+    ));
+    let shapes = shape(sql);
+    let len = shapes.len();
+    assert!(shapes[len - 4].contains("[key="), "{shapes:?}");
+    assert_eq!(shapes[len - 3], "delete: accounts");
+    assert!(shapes[len - 2].contains("[value="), "{shapes:?}");
+    assert_eq!(shapes[len - 1], "delete: accounts");
+}
+
+#[test]
+fn named_path_arguments_keep_outer_id_correlated_across_a_default() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/review-named-json-path.sql"
+    ));
+    assert_eq!(shape(sql), ["delete: accounts"]);
+}
+
+#[test]
+fn table_function_arguments_resolve_before_the_function_output_is_visible() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-bounded-statements/fixture/catalog/function-argument-scope.sql"
+    ));
+    let shapes = shape(sql);
+    assert_eq!(shapes.len(), 13);
+    assert_eq!(shapes[..3], ["delete: accounts"; 3], "{shapes:?}");
+    assert!(
+        shapes[3..5].iter().all(|shape| shape.contains("[id=")),
+        "{shapes:?}"
+    );
+    assert_eq!(shapes[5], "delete: accounts", "{shapes:?}");
+    assert_eq!(shapes[6], "delete: accounts", "{shapes:?}");
+    assert!(shapes[7].contains("[id="), "{shapes:?}");
+    assert_eq!(shapes[8], "delete: accounts", "{shapes:?}");
+    assert!(shapes[9].contains("[id="), "{shapes:?}");
+    assert_eq!(shapes[10..12], ["delete: accounts"; 2], "{shapes:?}");
+    assert!(shapes[12].contains("[id="), "{shapes:?}");
 }

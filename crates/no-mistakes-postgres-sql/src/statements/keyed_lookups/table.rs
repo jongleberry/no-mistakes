@@ -1,4 +1,40 @@
-use sqlparser::ast::{ObjectName, SetExpr, TableAlias, TableFactor, TableInheritance};
+mod derived;
+
+use crate::idents::{ident_key, relation_part_key, unwrap_expr};
+use crate::output_label::implicit_label_in_from;
+pub(super) use derived::{derived_columns, query_columns};
+use sqlparser::ast::{
+    Expr, Ident, ObjectName, Query, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
+    TableWithJoins,
+};
+
+pub(super) fn output_label(item: &SelectItem, from: &[TableWithJoins]) -> Option<String> {
+    match item {
+        SelectItem::ExprWithAlias { expr, alias }
+            if !matches!(
+                unwrap_expr(expr),
+                Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
+            ) =>
+        {
+            Some(ident_key(alias))
+        }
+        SelectItem::UnnamedExpr(expr) => implicit_label_in_from(expr, from),
+        _ => None,
+    }
+}
+
+pub(super) fn column_reference(parts: &[Ident]) -> Option<(&Ident, String)> {
+    let (column, qualifiers) = parts.split_last()?;
+    let qualifiers = &qualifiers[usize::from(qualifiers.len() == 3)..];
+    (!qualifiers.is_empty()).then(|| {
+        let qualifier = qualifiers
+            .iter()
+            .map(|part| relation_part_key(&ident_key(part)))
+            .collect::<Vec<_>>()
+            .join(".");
+        (column, qualifier)
+    })
+}
 
 pub(super) fn lookup_table(factor: &TableFactor) -> Option<(&ObjectName, Option<&TableAlias>)> {
     match factor {
@@ -31,20 +67,48 @@ pub(super) fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
 }
 
 pub(super) fn derived_values_shape(factor: &TableFactor) -> Option<(usize, Option<&TableAlias>)> {
+    let (subquery, alias) = derived_query(factor)?;
+    let mut body = subquery.body.as_ref();
+    while let SetExpr::Query(query) = body {
+        body = query.body.as_ref();
+    }
+    values_shape(body, alias)
+}
+
+pub(super) fn query_values_shape<'a>(
+    query: &Query,
+    alias: Option<&'a TableAlias>,
+) -> Option<(usize, Option<&'a TableAlias>)> {
+    values_shape(crate::output_label::leftmost_output(&query.body), alias)
+}
+
+pub(super) fn derived_query(factor: &TableFactor) -> Option<(&Query, Option<&TableAlias>)> {
     let TableFactor::Derived {
         subquery, alias, ..
     } = factor
     else {
         return None;
     };
-    let mut body = subquery.body.as_ref();
-    while let SetExpr::Query(query) = body {
-        body = query.body.as_ref();
-    }
+    Some((subquery, alias.as_ref()))
+}
+
+fn values_shape<'a>(
+    body: &SetExpr,
+    alias: Option<&'a TableAlias>,
+) -> Option<(usize, Option<&'a TableAlias>)> {
     let SetExpr::Values(values) = body else {
         return None;
     };
-    Some((values.rows.first()?.len(), alias.as_ref()))
+    let row = values.rows.first()?;
+    if row.iter().any(|expr| {
+        matches!(
+            unwrap_expr(expr),
+            Expr::Wildcard(_) | Expr::QualifiedWildcard(_, _)
+        )
+    }) {
+        return None;
+    }
+    Some((row.len(), alias))
 }
 
 pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
@@ -61,3 +125,6 @@ pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
         _ => None,
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

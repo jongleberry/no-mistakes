@@ -1,6 +1,6 @@
-use super::super::scalar_arrays::scalar_array;
 use super::super::Frame;
 use crate::idents::ident_key;
+use crate::statements::table_function::scalar_array;
 use sqlparser::ast::{Expr, TableAlias};
 
 impl Frame {
@@ -13,7 +13,6 @@ impl Frame {
     ) {
         let own = alias.as_ref().map(|alias| ident_key(&alias.name));
         if let Some(own) = &own {
-            self.scope.whole_rows.insert(own.clone());
             self.scope.relations.insert(vec![own.clone()]);
         }
         let columns: Vec<_> = alias
@@ -30,6 +29,7 @@ impl Frame {
             // Composite attributes and undeclared suffix columns remain unknown.
             self.scope.columns.extend(columns);
             self.scope.foreign = true;
+            self.scope.unresolved_function_layout = true;
             return;
         }
         let mut exposed: Vec<_> = (0..array_exprs.len())
@@ -47,6 +47,7 @@ impl Frame {
         for (column, name) in exposed.iter_mut().zip(columns) {
             *column = name;
         }
+        self.scope.whole_rows.extend(own);
         self.scope.columns.extend(exposed);
     }
 }

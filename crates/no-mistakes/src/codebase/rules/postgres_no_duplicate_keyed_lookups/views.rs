@@ -1,9 +1,12 @@
 use super::RULE_ID;
+use crate::codebase::postgres::SchemaCatalog;
 use anyhow::{bail, Result};
-use no_mistakes_postgres_sql::idents::parse_relation_identity;
+use no_mistakes_postgres_sql::idents::{
+    parse_relation_identity, relation_part_key, relation_suffix_key,
+};
 use regex::Regex;
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::{borrow::Cow, collections::BTreeSet};
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
@@ -43,7 +46,17 @@ impl Classification {
         }
         let plain = names(&options.plain, "plain")?;
         let materialized = names(&options.materialized, "materialized")?;
-        if let Some(name) = plain.intersection(&materialized).next() {
+        let conflict = plain.intersection(&materialized).next().or_else(|| {
+            catalog
+                .is_empty()
+                .then(|| {
+                    plain
+                        .iter()
+                        .find(|name| matches_default(&materialized, name, "public"))
+                })
+                .flatten()
+        });
+        if let Some(name) = conflict {
             bail!("{RULE_ID} option views: {name} is listed as both plain and materialized");
         }
         let name_pattern = options
@@ -60,26 +73,43 @@ impl Classification {
         }))
     }
 
+    pub(super) fn validate_catalog_fallback(&self, catalog: &SchemaCatalog) -> Result<()> {
+        let schema = default_schema(Some(catalog));
+        for name in &self.plain {
+            if !matches_default(&self.materialized, name, &schema) {
+                continue;
+            }
+            let bare = relation_suffix_key(name);
+            let qualified = format!("{schema}.{bare}");
+            if catalog_kind(catalog, &catalog_name(catalog, &qualified)).is_none() {
+                bail!(
+                    "{RULE_ID} option views: {qualified} is listed as both plain and materialized"
+                );
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn kind(
         &self,
         name: &str,
-        catalog: Option<&crate::codebase::postgres::SchemaCatalog>,
+        database_qualified: Option<&str>,
+        catalog: Option<&SchemaCatalog>,
     ) -> Kind {
-        if let Some(catalog) = catalog {
-            if let Some(view) = catalog.view_relation(name) {
-                return if view.materialized {
-                    Kind::Materialized
-                } else {
-                    Kind::Plain
-                };
-            }
-            if catalog.bounded_relation(name).is_some() {
-                return Kind::Other;
-            }
+        if let Some(kind) =
+            catalog.and_then(|catalog| catalog_kind(catalog, &catalog_name(catalog, name)))
+        {
+            return kind;
         }
+        let name = database_qualified.unwrap_or(name);
+        let schema = default_schema(catalog);
         if self.plain.contains(name) {
             Kind::Plain
         } else if self.materialized.contains(name) {
+            Kind::Materialized
+        } else if matches_default(&self.plain, name, &schema) {
+            Kind::Plain
+        } else if matches_default(&self.materialized, name, &schema) {
             Kind::Materialized
         } else if self
             .name_pattern
@@ -90,6 +120,63 @@ impl Classification {
         } else {
             Kind::Other
         }
+    }
+}
+
+pub(super) fn catalog_name<'a>(catalog: &SchemaCatalog, name: &'a str) -> Cow<'a, str> {
+    let qualified = default_qualified_name(name, Some(catalog));
+    let bare = relation_suffix_key(name);
+    let public_name =
+        matches!(&qualified, Cow::Owned(_)) || name.strip_prefix("public.") == Some(bare);
+    if catalog.declared_schema().is_none()
+        && public_name
+        && catalog.has_exact_relation(bare)
+        && catalog_kind(catalog, &qualified).is_none()
+    {
+        return Cow::Borrowed(bare);
+    }
+    qualified
+}
+
+pub(super) fn default_qualified_name<'a>(
+    name: &'a str,
+    catalog: Option<&SchemaCatalog>,
+) -> Cow<'a, str> {
+    if relation_suffix_key(name) == name {
+        Cow::Owned(format!("{}.{name}", default_schema(catalog)))
+    } else {
+        Cow::Borrowed(name)
+    }
+}
+
+fn catalog_kind(catalog: &SchemaCatalog, name: &str) -> Option<Kind> {
+    if let Some(view) = catalog.view_relation(name) {
+        return Some(if view.materialized {
+            Kind::Materialized
+        } else {
+            Kind::Plain
+        });
+    }
+    catalog.bounded_relation(name).map(|_| Kind::Other)
+}
+
+fn default_schema(catalog: Option<&SchemaCatalog>) -> String {
+    relation_part_key(
+        catalog
+            .and_then(|catalog| catalog.declared_schema())
+            .unwrap_or("public"),
+    )
+}
+
+fn matches_default(names: &BTreeSet<String>, name: &str, schema: &str) -> bool {
+    let bare = relation_suffix_key(name);
+    if bare == name {
+        names.contains(&format!("{schema}.{name}"))
+    } else {
+        name.strip_suffix(bare)
+            .and_then(|prefix| prefix.strip_suffix('.'))
+            == Some(schema)
+            && names.contains(bare)
     }
 }
 

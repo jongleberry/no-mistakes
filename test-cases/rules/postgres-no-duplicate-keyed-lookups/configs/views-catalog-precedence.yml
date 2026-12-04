@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["followups/catalog-precedence.sql"]
+      schemaCatalogPath: app-view-catalog.json
+      views:
+        plain: [app.qualified_plain, app.other_plain]
+        materialized: [qualified_plain]

@@ -1,45 +1,30 @@
 mod bindings;
 mod embedding;
+mod facts;
+pub(crate) use facts::collect;
 mod join_scopes;
 mod key;
+pub(crate) use key::using_columns;
 mod mutation;
 mod query_frame;
 mod refs;
 mod scalar_table;
+mod unmatched;
 
-use crate::erased_visit::VisitErased;
-use crate::fx::{FxHashMap, FxHashSet};
-use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use crate::statement_facts::{SqlBareViewRowRead, SqlNaturalJoinPeers, SqlViewUseFact};
+use crate::fx::FxHashSet;
+use crate::idents::{ident_key, relation_part_key};
+use crate::statement_facts::{
+    SqlBareViewRowRead, SqlNaturalJoinPeers, SqlQualifiedViewKey, SqlSchemaQualifiedViewRead,
+    SqlUsingViewRowRead, SqlViewValuesSortRead, SqlViewValuesWidth,
+};
 use bindings::{collect_bindings, Scope};
 use sqlparser::ast::{Expr, Query, Select, Statement, TableFactor, Visitor};
 use std::ops::ControlFlow;
 
-pub(crate) fn collect(statement: &Statement, out: &mut Vec<SqlViewUseFact>) {
-    let mut audit = Audit::default();
-    let _ = statement.visit_erased(&mut audit);
-    out.extend(
-        audit
-            .candidates
-            .into_iter()
-            .map(|candidate| SqlViewUseFact {
-                relation: candidate.relation,
-                whole_row_on_id: candidate.key_proof != key::KeyProof::None
-                    && (candidate.embedded || !candidate.row_arguments.is_empty())
-                    && !candidate.other_use,
-                qualified_embedding: candidate.embedded,
-                correlated_bare_id: candidate.correlated_bare_id,
-                column_aliases: candidate.column_aliases,
-                unqualified_columns: candidate.unqualified_columns,
-                unresolved_column_ownership: candidate.unresolved_column_ownership,
-                row_arguments: candidate.row_arguments,
-                bare_row_reads: candidate.bare_row_reads,
-                correlated_columns: candidate.correlated_columns,
-                natural_join_peers: candidate.natural_join_peers,
-                line: candidate.line,
-                column: candidate.column,
-            }),
-    );
+impl super::query::cte_scope::CteResolver for Vec<QueryFrame> {
+    fn resolve(&self, name: &str) -> Option<&super::query::cte_scope::CteEntry> {
+        self.iter().rev().find_map(|frame| frame.ctes.entry(name))
+    }
 }
 
 #[derive(Default)]
@@ -55,14 +40,14 @@ struct Audit {
     projection_calls: FxHashSet<*const Expr>,
     row_refs: FxHashSet<*const Expr>,
     statement_scopes: Vec<bool>,
+    unmatched: unmatched::Unmatched,
 }
 
 struct QueryFrame {
-    cte_names: FxHashSet<String>,
-    pending_ctes: FxHashMap<*const Query, String>,
+    ctes: super::query::cte_scope::CteScope,
     sort_names: FxHashSet<*const Expr>,
     set_output_only: bool,
-    wrapped_outputs: FxHashSet<String>,
+    values_width: Option<std::sync::Arc<SqlViewValuesWidth>>,
     direct_select: Option<*const Select>,
     wrapped_body: Option<*const Query>,
     scalar: bool,
@@ -72,16 +57,24 @@ struct QueryFrame {
 
 struct Candidate {
     relation: String,
+    database_qualified_relation: Option<String>,
     key_proof: key::KeyProof,
     correlated_bare_id: bool,
+    column_keys: Vec<SqlBareViewRowRead>,
+    qualified_peer_keys: Vec<SqlQualifiedViewKey>,
+    unaliased: Option<String>,
     column_aliases: Vec<String>,
     embedded: bool,
     other_use: bool,
     unqualified_columns: Vec<String>,
     unresolved_column_ownership: bool,
+    schema_qualified_reads: Vec<SqlSchemaQualifiedViewRead>,
+    schema_qualified_embeddings: Vec<SqlSchemaQualifiedViewRead>,
     row_arguments: Vec<SqlBareViewRowRead>,
     bare_row_reads: Vec<SqlBareViewRowRead>,
+    using_row_reads: Vec<SqlUsingViewRowRead>,
     correlated_columns: Vec<SqlBareViewRowRead>,
+    values_sort_reads: Vec<SqlViewValuesSortRead>,
     natural_join_peers: Vec<SqlNaturalJoinPeers>,
     line: usize,
     column: usize,
@@ -105,8 +98,16 @@ impl Visitor for Audit {
         if scalar {
             query_frame::mark_scalar_body(&query.body, &mut self.scalar_queries);
         }
-        self.queries
-            .push(QueryFrame::new(query, scalar, self.selects.len()));
+        let outer = |name: &str| {
+            self.queries
+                .iter()
+                .rev()
+                .find_map(|frame| frame.ctes.entry(name))
+                .and_then(|entry| entry.single_output.clone())
+        };
+        let frame = QueryFrame::new(query, scalar, &self.selects, Some(&outer));
+        self.queries.push(frame);
+        embedding::named_order_functions(query, &mut self.projection_calls);
         ControlFlow::Continue(())
     }
 
@@ -125,22 +126,21 @@ impl Visitor for Audit {
             }
         }
         if let Some(parent) = self.queries.last_mut() {
-            if let Some(name) = parent.pending_ctes.remove(&query) {
-                parent.cte_names.insert(name);
-            }
+            parent.ctes.finish_child(query);
         }
         ControlFlow::Continue(())
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
         let scalar = self.queries.last().is_some_and(|query| query.scalar);
-        let cte = |name: &str| {
-            self.queries
-                .iter()
-                .rev()
-                .any(|query| query.cte_names.contains(name))
-        };
-        let scope = collect_bindings(select, scalar, cte, &mut self.candidates, &mut self.id_refs);
+        let scope = collect_bindings(
+            select,
+            scalar,
+            &self.queries,
+            &self.selects,
+            &mut self.candidates,
+            &mut self.id_refs,
+        );
         if self.selects.iter().rev().any(|scope| scope.inputs > 0) {
             for &index in &scope.candidates {
                 let candidate = &mut self.candidates[index];
@@ -150,6 +150,7 @@ impl Visitor for Audit {
         for item in &select.projection {
             self.inspect_projection(item, &scope);
         }
+        embedding::named_projection_functions(select, &mut self.projection_calls);
         self.selects.push(scope);
         ControlFlow::Continue(())
     }
@@ -168,6 +169,9 @@ impl Visitor for Audit {
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
         self.enter_join(factor);
+        self.row_refs.extend(
+            crate::idents::table_factor_named_argument_labels(factor).map(std::ptr::from_ref),
+        );
         ControlFlow::Continue(())
     }
 
@@ -177,6 +181,7 @@ impl Visitor for Audit {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        self.unmatched.enter(expr);
         self.enter_predicate(expr);
         self.inspect_expr(expr);
         ControlFlow::Continue(())
@@ -184,6 +189,7 @@ impl Visitor for Audit {
 
     fn post_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         self.leave_predicate(expr);
+        self.unmatched.leave(expr);
         ControlFlow::Continue(())
     }
 }

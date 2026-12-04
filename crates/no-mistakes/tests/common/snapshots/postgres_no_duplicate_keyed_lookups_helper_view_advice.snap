@@ -1,0 +1,475 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "helper_and_inline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/execution.ts",
+          "line": 6,
+          "message": "src/execution.ts:6: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot classify the view as plain or materialized: view_inline",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "`SELECT v.name FROM notes n JOIN view_inline v ON v.id = n.owner_id`,",
+          "target": "whole-row-view-use"
+        },
+        {
+          "file": "src/helper.ts",
+          "line": 5,
+          "message": "src/helper.ts:5: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot classify the view as plain or materialized: view_helper",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN view_helper v ON v.id = n.owner_id",
+          "target": "whole-row-view-use"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/execution.ts",
+          "helperLines": [
+            4
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            79,
+            95
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/execution.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            102,
+            182
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/suppressed-execution.ts",
+          "helperLines": [
+            5
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            158,
+            184
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/suppressed-execution.ts",
+          "helperLines": [
+            9
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            192,
+            294
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/suppressed-execution.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            371,
+            462
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/execution.ts",
+          "helperLines": [
+            4
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            79,
+            95
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/execution.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            102,
+            182
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/suppressed-execution.ts",
+          "helperLines": [
+            5
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            158,
+            184
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/suppressed-execution.ts",
+          "helperLines": [
+            9
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            192,
+            294
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/suppressed-execution.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            371,
+            462
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/execution.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized: view_inline"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            109,
+            181
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/helper.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized: view_helper"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            118,
+            74
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/suppressed-execution.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized: view_inline_suppressed"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            366,
+            378
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/suppressed-execution.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized: view_suppressed"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            153,
+            186
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/suppressed-execution.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "Cannot classify the view as plain or materialized: view_suppressed"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            270,
+            293
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 12
+          },
+          "domain": "advisories",
+          "file": "src/suppressed-execution.ts",
+          "line": 13,
+          "reason": "src/suppressed-execution.ts:13: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot classify the view as plain or materialized: view_inline_suppressed",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceFile": "src/suppressed-execution.ts",
+          "sourceLine": "void query("
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 4
+          },
+          "domain": "advisories",
+          "file": "src/suppressed-execution.ts",
+          "line": 5,
+          "reason": "src/suppressed-execution.ts:5: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot classify the view as plain or materialized: view_suppressed",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceFile": "src/suppressed-execution.ts",
+          "sourceLine": "void query(suppressedViewSql());"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 8
+          },
+          "domain": "advisories",
+          "file": "src/suppressed-execution.ts",
+          "line": 9,
+          "reason": "src/suppressed-execution.ts:9: postgres-no-duplicate-keyed-lookups application #0 has unresolved SQL for whole-row-view-use: Cannot classify the view as plain or materialized: view_suppressed",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceFile": "src/suppressed-execution.ts",
+          "sourceLine": "suppressedViewSql(),"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

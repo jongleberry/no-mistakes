@@ -1,3 +1,4 @@
+mod keys;
 mod targets;
 
 use super::function_clauses::is_eager;
@@ -139,3 +140,5 @@ impl VisitorMut for GroupedExpressions<'_> {
         ControlFlow::Continue(())
     }
 }
+
+pub(super) use keys::grouping_keys;

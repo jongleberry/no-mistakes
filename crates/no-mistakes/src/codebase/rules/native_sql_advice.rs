@@ -2,6 +2,7 @@ use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
     EmbeddedSqlOptions, SqlObligationVerdict, SqlStatementFileFacts, SqlVerdictStatus,
 };
+use crate::fx::FxHashMap;
 
 pub(super) fn record_parse_failures(
     facts: &dyn SqlFactContext,
@@ -89,3 +90,21 @@ impl NativeSqlAdvice {
         });
     }
 }
+
+#[derive(Default)]
+pub(super) struct NativeSqlAdviceCache {
+    by_file: FxHashMap<String, NativeSqlAdvice>,
+}
+
+impl NativeSqlAdviceCache {
+    pub(super) fn for_file(
+        &mut self,
+        file: &str,
+        build: impl FnOnce() -> NativeSqlAdvice,
+    ) -> &NativeSqlAdvice {
+        self.by_file.entry(file.to_owned()).or_insert_with(build)
+    }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

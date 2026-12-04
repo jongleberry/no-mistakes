@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "explicit_database_names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "followups/database-qualified-list.sql",
+          "line": 2,
+          "message": "followups/database-qualified-list.sql:2: plain view `appdb.public.view_people` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "FROM appdb.public.view_people v",
+          "target": "appdb.public.view_people"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

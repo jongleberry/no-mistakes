@@ -19,17 +19,36 @@ for additional columns from an already-fetched relation.
 
 Configure a complete `schemaCatalogPath` or explicit `views.plain` and
 `views.materialized` lists to check plain view joins and scalar subqueries.
-The catalog takes precedence over the lists. Tables and materialized views
-can project, filter, and sort columns as usual.
+The catalog takes precedence over the lists. An unqualified entry or SQL
+reference matches the same view in the catalog's declared schema, or in
+`public` when there is no declared schema. Qualified names retain their schema
+and quoted identifiers retain their case. When classification falls back to
+the lists, equivalent names must agree on whether the view is materialized.
+Tables and materialized views can project, filter, and sort columns as usual.
 
 For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,
 `row_to_json(v)`, or `to_json(v)` and look it up by equality on its ID.
+The rule assumes unqualified calls in these forms resolve to the built-ins.
+Use `pg_catalog.to_jsonb(v)`, `pg_catalog.row_to_json(v)`, or
+`pg_catalog.to_json(v)` when a custom overload is visible.
+Qualifying the call selects the built-in and bypasses the custom overload, which can change the returned JSON. Qualify only when the built-in representation is intended.
+A `COALESCE` key can depend on whether an outer join matched when it reads
+the side that receives NULLs for unmatched rows.
+A separate predicate on a merged join key can constrain a view ID when the
+merge preserves ID equality. The rule can verify this for a peer ID projected
+from an exact numeric literal or cast. It withholds the inference for an
+unknown peer ID type or a floating-point merge that can collapse distinct IDs.
+A view without an alias can use a schema-qualified ID when the qualifier names
+the catalog's default schema.
 The optional formatting argument to `row_to_json` is supported. Use a qualified
 whole-row argument such as `to_jsonb(v.*)` when a view or peer column shares the alias, or when column ownership is
 unknown. When the relation has a column alias list, the
 catalog must show that the view's original ID remains exposed as `id`.
 In a `LATERAL` item, only preceding inputs in the same query can affect the
-whole-row alias binding.
+whole-row alias binding. Output labels and key dependencies also follow
+parenthesized lateral queries. A row limit on the wrapper can make the inner
+ordering or distinct output affect the key. An implicit `UNNEST` column stays uncertain
+when the rule cannot establish whether the array elements are scalar or composite.
 
 ```sql
 SELECT n.id, to_jsonb(v.*)
@@ -40,7 +59,8 @@ A column projection, filter, sort, or lookup on a different view column
 reports the relation. This includes extra view columns in `JOIN ... USING` and
 known shared columns in `NATURAL JOIN`. An unqualified read from a nested query
 can resolve to a view in an enclosing query when catalog layouts rule out its
-closer inputs.
+closer inputs. A schema-qualified column can resolve to a relation written
+without a schema or alias when it matches the default schema.
 Read the base relations to fetch individual columns
 and preserve the view's relevant expressions, joins, grouping, and required
 predicates. If the rewrite cannot preserve the view's access checks, keep the
@@ -141,9 +161,16 @@ The rule stays silent when the lookups are not proven to read the same row:
   referenced by limit expressions remain eligible. Simple per-row outputs
   are also skipped under literal `WHERE FALSE` or `WHERE NULL`. Grouping
   sets with no key can still produce a row on empty input. A recognized
-  aggregate or aggregate-only syntax can also establish a global group.
-  A proven false
-  or null `HAVING` suppresses post-grouping projections while preserving
+  aggregate or aggregate-only syntax can also establish a global group. The
+  rule uses the stock PostgreSQL 18 catalog to identify ordinary `pg_catalog`
+  calls. An unqualified call can resolve to a custom aggregate overload, even
+  when the catalog has a scalar function with the same name.
+  The rule recognizes unqualified stock aggregate names by arity and treats
+  `sum(expr::text)` as a user-defined overload. On empty
+  input it can therefore skip arguments to a custom scalar overload with the
+  same name and arity. Schema qualification keeps those arguments eligible
+  for analysis. [Catalog inventory query](../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-aggregate-demand/ordinary-catalog-functions.sql)
+  A proven false or null `HAVING` suppresses post-grouping projections while preserving
   inspection of ordinary aggregate inputs. An unsorted `VALUES` query with
   an explicit row limit contributes only the demanded rows.
 - Unreferenced read-only CTEs when their lack of references can be proven,

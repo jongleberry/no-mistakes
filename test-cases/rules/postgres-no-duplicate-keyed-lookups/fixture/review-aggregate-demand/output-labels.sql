@@ -7,4 +7,42 @@ SELECT ((SELECT 1 AS inner_name)),
        (SELECT * FROM (SELECT 1 AS v) AS i),
        (SELECT * FROM (VALUES (1))),
        (SELECT 1 AS union_label UNION ALL SELECT 2 LIMIT 1),
-       B'1'::bit;
+       B'1'::bit,
+       CAST('1' AS varbit),
+       1 IS NULL, 1 IS NOT NULL,
+       true IS TRUE, true IS NOT TRUE,
+       true IS FALSE, true IS NOT FALSE,
+       true IS UNKNOWN, true IS NOT UNKNOWN,
+       1 IS DISTINCT FROM 1, 1 IS NOT DISTINCT FROM 1,
+       '1' IS JSON, 'a' IS NOT NORMALIZED,
+       ('a' IS NORMALIZED)::text,
+       (ARRAY[1])[1],
+       1 BETWEEN 0 AND 2,
+       1 IN (1, 2),
+       'a' LIKE 'a', 'a' ILIKE 'A', 'a' SIMILAR TO 'a',
+       1 = ANY (ARRAY[1]), 1 = ALL (ARRAY[1]),
+       EXTRACT(year FROM DATE '2024-01-01'), SUBSTRING('abc' FROM 1),
+       TRIM(' a '), TRIM(LEADING 'a' FROM 'abc'), TRIM(TRAILING 'c' FROM 'abc'),
+       OVERLAY('abc' PLACING 'x' FROM 1), POSITION('a' IN 'abc'), CEIL(1.2), FLOOR(1.2),
+       TIMESTAMP '2024-01-01' AT TIME ZONE 'UTC', CAST('1' AS BIT VARYING),
+       INTERVAL '1 day', CAST(INTERVAL '1 day' AS text), NULL::regclass,
+       NULL::tsvector, NULL::tsquery, NULL::point, NULL::lseg,
+       (SELECT d.* FROM (
+         SELECT (SELECT i.* FROM (VALUES (1)) i(v) CROSS JOIN (VALUES (2)) j(w))
+       ) d(x)),
+       CAST('1' AS SMALLINT), CAST('1' AS NUMERIC(10, 2)),
+       CAST('1' AS FLOAT(24)), CAST('1' AS FLOAT(25)),
+       (SELECT i.* FROM (VALUES (1)) i(score) CROSS JOIN (VALUES (2)) j(w)),
+       (SELECT i.* FROM ((VALUES (1)) i(nested_score) CROSS JOIN (VALUES (2)) j(w))
+        CROSS JOIN (VALUES (3)) k(u)),
+       (WITH c(score) AS (VALUES (1)) SELECT c.* FROM c),
+       (WITH c(score) AS (VALUES (1)), d AS (SELECT c.* FROM c)
+        SELECT i.* FROM d AS i(local_score)),
+       (WITH c(score) AS (VALUES (1)) SELECT * FROM c),
+       (WITH c AS (VALUES (1))
+        SELECT (WITH c(inner_score) AS (VALUES (2)) SELECT c.* FROM c)),
+       (SELECT i.* FROM scalar_label_input i LIMIT 1),
+       (WITH RECURSIVE c(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM c WHERE n < 1)
+        SELECT c.* FROM c LIMIT 1),
+       (WITH c(score) AS (VALUES (1)) SELECT (SELECT c.* FROM c)),
+       (WITH c(score) AS (VALUES (1)) SELECT (SELECT c.* FROM c)::bigint);

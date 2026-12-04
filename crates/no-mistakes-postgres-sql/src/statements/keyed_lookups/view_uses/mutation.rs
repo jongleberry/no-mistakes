@@ -1,26 +1,30 @@
 use super::bindings::{Bindings, Scope};
 use super::{Audit, Candidate};
 use crate::fx::FxHashSet;
+use crate::statements::keyed_lookups::query::cte_scope::CteResolver;
 use sqlparser::ast::{
-    Assignment, Expr, FromTable, MergeAction, MergeInsertKind, MergeUpdateKind, OutputClause,
+    Assignment, Expr, FromTable, MergeAction, MergeClauseKind, MergeUpdateKind, OutputClause,
     SelectItem, Statement, UpdateTableFromKind,
 };
 
 impl Audit {
     pub(super) fn enter_statement(&mut self, statement: &Statement) {
-        let queries = &self.queries;
-        let is_cte = |name: &str| {
-            queries
-                .iter()
-                .rev()
-                .any(|query| query.cte_names.contains(name))
-        };
-        let scope = collect(statement, &is_cte, &mut self.candidates, &mut self.id_refs);
+        let first_candidate = self.candidates.len();
+        let scope = collect(
+            statement,
+            &self.queries,
+            &mut self.candidates,
+            &mut self.id_refs,
+        );
         self.statement_scopes.push(scope.is_some());
         if let Some((scope, returning)) = scope {
             visit_action_values(statement, |value| {
                 super::embedding::projection_functions(value, &mut self.projection_calls);
             });
+            if let Statement::Merge(merge) = statement {
+                self.unmatched
+                    .register(merge, returning, first_candidate..self.candidates.len());
+            }
             for item in returning {
                 self.inspect_projection(item, &scope);
             }
@@ -35,47 +39,48 @@ impl Audit {
     }
 }
 
-fn collect<'a>(
-    statement: &'a Statement,
-    is_cte: &impl Fn(&str) -> bool,
+fn collect<'s>(
+    statement: &'s Statement,
+    ctes: &dyn CteResolver,
     candidates: &mut Vec<Candidate>,
     id_refs: &mut FxHashSet<*const Expr>,
-) -> Option<(Scope, &'a [SelectItem])> {
-    let mut bindings = Bindings::new(is_cte, candidates, id_refs);
-    let returning = match statement {
+) -> Option<(Scope, &'s [SelectItem])> {
+    let mut bindings = Bindings::new(ctes, &[], candidates, id_refs);
+    let (returning, selection) = match statement {
         Statement::Update(update) => {
-            bindings.join_chain(&update.table, false, false, None);
+            bindings.join_root(&update.table, false);
             if let Some(
                 UpdateTableFromKind::BeforeSet(from) | UpdateTableFromKind::AfterSet(from),
             ) = &update.from
             {
                 for chain in from {
-                    bindings.join_chain(chain, true, false, update.selection.as_ref());
+                    bindings.join_root(chain, true);
                 }
             }
-            update.returning.as_deref()
+            (update.returning.as_deref(), update.selection.as_ref())
         }
         Statement::Delete(delete) => {
             let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) = &delete.from;
             for chain in from {
-                bindings.join_chain(chain, false, false, None);
+                bindings.join_root(chain, false);
             }
             for chain in delete.using.iter().flatten() {
-                bindings.join_chain(chain, true, false, delete.selection.as_ref());
+                bindings.join_root(chain, true);
             }
-            delete.returning.as_deref()
+            (delete.returning.as_deref(), delete.selection.as_ref())
         }
         Statement::Merge(merge) => {
-            bindings.register(&merge.table, false, None, None);
-            bindings.register(&merge.source, true, None, Some((&merge.on, false)));
-            match &merge.output {
+            bindings.register_root(&merge.table, false);
+            bindings.register_root(&merge.source, true);
+            let returning = match &merge.output {
                 Some(OutputClause::Returning { select_items, .. }) => Some(select_items.as_slice()),
                 _ => None,
-            }
+            };
+            (returning, Some(merge.on.as_ref()))
         }
         _ => return None,
     };
-    Some((bindings.finish(), returning.unwrap_or_default()))
+    Some((bindings.finish(selection), returning.unwrap_or_default()))
 }
 
 fn visit_action_values(statement: &Statement, mut visit: impl FnMut(&Expr)) {
@@ -83,20 +88,13 @@ fn visit_action_values(statement: &Statement, mut visit: impl FnMut(&Expr)) {
         Statement::Update(update) => visit_assignment_values(&update.assignments, &mut visit),
         Statement::Merge(merge) => {
             for clause in &merge.clauses {
-                match &clause.action {
-                    MergeAction::Update(update) => {
-                        if let MergeUpdateKind::Set(values) = &update.kind {
-                            visit_assignment_values(values, &mut visit);
-                        }
-                    }
-                    MergeAction::Insert(insert) => {
-                        if let MergeInsertKind::Values(values) = &insert.kind {
-                            for value in values.rows.iter().flat_map(|row| row.iter()) {
-                                visit(value);
-                            }
-                        }
-                    }
-                    _ => {}
+                let (MergeClauseKind::Matched, MergeAction::Update(update)) =
+                    (&clause.clause_kind, &clause.action)
+                else {
+                    continue;
+                };
+                if let MergeUpdateKind::Set(values) = &update.kind {
+                    visit_assignment_values(values, &mut visit);
                 }
             }
         }

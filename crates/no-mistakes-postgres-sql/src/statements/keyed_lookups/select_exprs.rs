@@ -15,7 +15,7 @@ use super::{inspect_exprs, select_item_expr, LookupHistory};
 use crate::fx::FxHashSet;
 use crate::statement_facts::SqlDuplicateKeyedLookupFact;
 pub(super) use expressions::WindowRowGuards;
-use expressions::{expressions, uses_pre_having_inputs};
+use expressions::{expressions, uses_pre_having_inputs, Inspection};
 pub(super) use identity::target_identity;
 use sqlparser::ast::{Expr, Function, Select, SelectItem, WindowSpec};
 use std::borrow::Cow;
@@ -93,8 +93,14 @@ pub(super) fn walk_select(
     for table in &select.from {
         register_table_with_joins(table, scopes, &mut seen, out);
     }
+    let rejects_rows = select.selection.as_ref().is_some_and(cannot_match);
     if discard_projection {
-        inspect_exprs(select.selection.iter(), scopes, &mut seen, out);
+        inspect_exprs(
+            select.selection.iter().filter(|_| !rejects_rows),
+            scopes,
+            &mut seen,
+            out,
+        );
         scopes.pop_frame();
         return seen;
     }
@@ -111,8 +117,7 @@ pub(super) fn walk_select(
     if let Some(selection) = &select.selection {
         after_filter.restrict(selection, &before_grouping, true);
     }
-    let empty_input =
-        !after_filter.is_reachable() || select.selection.as_ref().is_some_and(cannot_match);
+    let empty_input = !after_filter.is_reachable() || rejects_rows;
     let global_output = empty_input && global_aggregate_output(select, order_by);
     let mut grouped_guards = if global_output {
         before_filter.guard_only()
@@ -144,8 +149,8 @@ pub(super) fn walk_select(
         ..SelectTargets::default()
     };
     for (expr, inspection) in expressions(select, order_by, &targets, &group_by.all, &windows) {
-        if empty_input
-            && (inspection.before_grouping() || inspection.has_row_filter() && !global_output)
+        if empty_input && inspection.needs_input_rows(global_output)
+            || rejects_rows && matches!(inspection, Inspection::Selection)
         {
             continue;
         }

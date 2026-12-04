@@ -1,29 +1,6 @@
-mod config;
-mod edges;
-mod expand;
-mod findings;
-mod support;
-mod valid;
-
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use crate::config::v2::NoMistakesConfig;
 use std::path::PathBuf;
-
-use support::PROPOSED;
-
-#[test]
-fn rule_id_is_stable() {
-    assert_eq!(super::RULE_ID, "postgres-object-naming");
-}
-
-#[test]
-fn proposed_config_compiles_and_stale_allow_is_reported() {
-    let messages = support::messages(PROPOSED, serde_json::json!({}));
-    assert_eq!(
-        messages,
-        vec!["schema.json: stale postgres-object-naming allow entry: table:legacy_cfg_values"]
-    );
-}
 
 // Output cases moved to cli_postgres_snapshot_object_naming.
 #[test]

@@ -82,6 +82,29 @@ fn prepared_bounds_dispatch_preserves_statement_findings() {
 }
 
 #[test]
+fn prepared_object_naming_dispatch_preserves_findings_and_plural_ignore_audit() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-object-naming/fixture");
+    let findings = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
+    assert!(
+        findings.iter().any(|finding| {
+            finding.rule == "postgres-object-naming"
+                && finding.target.as_deref() == Some("table:invoice_line")
+        }),
+        "{findings:?}"
+    );
+
+    let findings = run_filesystem_rules(&fixtures.join("ignore-patterns-stale"), None).unwrap();
+    assert!(
+        findings.iter().any(|finding| {
+            finding.rule == "unused-allow-entry"
+                && finding.message.contains("plural.ignorePatterns")
+        }),
+        "{findings:?}"
+    );
+}
+
+#[test]
 fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cargo_checks = |file: &str| {
@@ -117,6 +140,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     };
     for file in [
         "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
+        "crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
         "test-cases/rules/postgres-redundant-index/fixture/catalog-view-locations/schema.json",
@@ -136,6 +160,20 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     }
     assert_eq!(
         cargo_checks("test-cases/rules/postgres-fk-index/fixture/pass/migrations/001.sql"),
+        vec!["rust-postgres-rules-validation"]
+    );
+    assert_eq!(
+        cargo_checks("fixtures/postgres/object-naming/external-enum-scope/baseline.json"),
+        vec![
+            "rust-postgres-rules-validation",
+            "rust-postgres-sql-contract",
+            "rust-postgres-sql-validation",
+        ]
+    );
+    assert_eq!(
+        cargo_checks(
+            "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/schema.json"
+        ),
         vec!["rust-postgres-rules-validation"]
     );
     for bounds_fixture in [

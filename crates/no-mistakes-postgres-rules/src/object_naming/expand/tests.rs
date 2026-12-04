@@ -1,5 +1,5 @@
-use super::super::expand::{expands, middle_matches, suggestion};
-use super::super::pattern::{compile_pattern, match_name};
+use super::{expands, middle_matches, suggestion};
+use crate::object_naming::pattern::{compile_pattern, match_name};
 
 fn expands_to(middle: &str, table: &str, letters: usize) -> bool {
     expands(middle, table, letters)

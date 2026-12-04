@@ -1,6 +1,6 @@
 [package]
 name = "no-mistakes-rules-quality"
-description = "Code quality rules (complexity and future metric rules) for no-mistakes"
+description = "Source and metric rule evaluators for no-mistakes"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,7 +12,9 @@ anyhow = "1"
 no-mistakes-coverage.workspace = true
 no-mistakes-metrics.workspace = true
 no-mistakes-rule-kernel.workspace = true
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 serde = { version = "1", features = ["derive"] }
+syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 
 [dev-dependencies]
 insta = "1.49.0"

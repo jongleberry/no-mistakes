@@ -260,6 +260,10 @@ checks:
         - "fixtures/metrics/complexity/**"
         - "fixtures/metrics/crap/**"
         - "fixtures/metrics/duplication/**"
+        - "test-cases/rules/rust-max-lines-per-file/fixture/**"
+        - "test-cases/rules/rust-no-inline-allows/fixture/**"
+        - "test-cases/rules/rust-no-inline-tests/fixture/**"
+        - "test-cases/rules/file-input-analysis/fixture/rust-allows/**"
       command: [cargo, test, --locked, -p, no-mistakes-metrics, -p, no-mistakes-rules-quality]
       fileArgs: none
     - name: rust-complexity-contract
@@ -273,6 +277,12 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/crap/**"
         - crates/no-mistakes/src/codebase/rules/duplication.rs
         - "crates/no-mistakes/src/codebase/rules/duplication/**"
+        - crates/no-mistakes/src/codebase/rules/rust_max_lines_per_file.rs
+        - crates/no-mistakes/src/codebase/rules/rust_no_inline_allows.rs
+        - crates/no-mistakes/src/codebase/rules/rust_inline_test_items.rs
+        - crates/no-mistakes/src/codebase/rules/rust_rules_combined.rs
+        - "crates/no-mistakes/src/codebase/rules/rust_rules_combined/**"
+        - "test-cases/rules/filesystem-dispatch/rust-combined/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "quality_rules_contract::"]
       fileArgs: none
     - name: rust-rule-kernel-validation

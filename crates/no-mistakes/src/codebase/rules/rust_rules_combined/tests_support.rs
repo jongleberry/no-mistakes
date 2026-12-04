@@ -1,17 +1,5 @@
 use super::*;
 
-pub(crate) fn normalize_option_roots(
-    root: &Path,
-    target_roots: &[PathBuf],
-    roots: &Option<Vec<PathBuf>>,
-) -> Vec<PathBuf> {
-    selection::normalize_roots(root, target_roots, roots)
-}
-
-pub(crate) fn excluded_path(root: &Path, path: &Path, excludes: &[String]) -> bool {
-    selection::is_excluded(root, path, excludes)
-}
-
 pub(super) fn scan_file_with_deferred_suppression(
     root: &Path,
     path: &Path,

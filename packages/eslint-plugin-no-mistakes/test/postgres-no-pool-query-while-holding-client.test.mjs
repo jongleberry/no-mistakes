@@ -1,0 +1,90 @@
+import tsParser from "@typescript-eslint/parser";
+import { expect, it } from "vitest";
+import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
+import { fixture, messages, plugin } from "./helpers.mjs";
+
+const rule = "postgres-no-pool-query-while-holding-client";
+const languageOptions = { ecmaVersion: 2024, sourceType: "module" };
+const configured = [
+  {
+    checkoutHelpers: ["loadHeldLines"],
+    extraModules: ["@example/pg"],
+    poolFactories: ["createPool"],
+    transactionHelpers: ["withTransaction"],
+  },
+];
+
+function poolCase(name, options) {
+  return {
+    code: fixture(`${rule}/${name}`),
+    filename: `${rule}/${name}`,
+    options,
+    languageOptions: {
+      ...(name.endsWith(".ts") ? { parser: tsParser } : {}),
+    },
+  };
+}
+
+it("snapshots pool checkouts taken while a client is held", async () => {
+  const suite = {
+    valid: [
+      poolCase("client-query.js"),
+      poolCase("other-pool.js"),
+      poolCase("after-release.js"),
+      poolCase("before-connect.js"),
+      poolCase("imported-helper.js"),
+      poolCase("transaction-client.js", configured),
+      poolCase("suppressed.js"),
+      poolCase("disabled-file.js"),
+      poolCase("console-log.js"),
+      poolCase("other-pool-helper.js"),
+      poolCase("factory-distinct.js"),
+      poolCase("release-both.js"),
+      poolCase("client-destructure.js"),
+      poolCase("callback-after-done.js"),
+      poolCase("imported-factory.js"),
+      poolCase("extra-module.ts"),
+      poolCase("local-checkout-name.js", configured),
+    ],
+    invalid: [
+      poolCase("held-query.js"),
+      poolCase("second-connect.js"),
+      poolCase("transaction-local.js", configured),
+      poolCase("closed-over.js"),
+      poolCase("checkout-helper.js", configured),
+      poolCase("checkout-closed.js", configured),
+      poolCase("destructured-query.js"),
+      poolCase("extracted-query.js"),
+      poolCase("reassigned-pool.js"),
+      poolCase("computed-method.js"),
+      poolCase("annotated-parameter.ts"),
+      poolCase("alias.js"),
+      poolCase("one-branch.js"),
+      poolCase("callback-connect.js"),
+      poolCase("factory-same.js"),
+      poolCase("imported-factory.js", configured),
+      poolCase("literal-method.js"),
+      poolCase("release-in-try.js"),
+      poolCase("extra-module.ts", configured),
+      poolCase("loop-release.js"),
+    ],
+  };
+  await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
+    "snapshots/postgres-no-pool-query-while-holding-client.snap",
+  );
+});
+
+it("exports the rule for explicit opt-in", () => {
+  expect(plugin.rules[rule].meta.docs.recommended).toBe(false);
+  expect(plugin.configs.recommended.rules[`no-mistakes/${rule}`]).toBeUndefined();
+  expect(plugin.configs.strict.rules[`no-mistakes/${rule}`]).toBeUndefined();
+});
+
+it("validates checkout, factory, transaction, and module options", () => {
+  const code = fixture(`${rule}/held-query.js`);
+  expect(() => messages(code, rule, { checkoutHelpers: "loadHeldLines" })).toThrow(/should be array/);
+  expect(() => messages(code, rule, { extraModules: [true] })).toThrow(/should be string/);
+  expect(() => messages(code, rule, { poolFactories: "createPool" })).toThrow(/should be array/);
+  expect(() => messages(code, rule, { transactionHelpers: [1] })).toThrow(/should be string/);
+  expect(() => messages(code, rule, { modules: ["pg"] })).toThrow(/unexpected property/i);
+});

@@ -88,6 +88,12 @@ without a same-module idle-client error listener. Compatible module names can
 be added with `extraModules`.
 See [options and examples](../../docs/eslint-rules/postgres-pool-requires-error-listener.md).
 
+`postgres-no-pool-query-while-holding-client` is an opt-in rule that rejects
+`pool.query` and `pool.connect` while a client from that same pool is still
+held. It judges one file: an imported helper stays quiet unless `checkoutHelpers`
+or `poolFactories` names it.
+See [options and examples](../../docs/eslint-rules/postgres-no-pool-query-while-holding-client.md).
+
 `require-options-on-imported-call` requires a static options object on configured
 imports, globals with no local binding, and terminal methods with a matching receiver shape.
 See [options and examples](../../docs/eslint-rules/require-options-on-imported-call.md).

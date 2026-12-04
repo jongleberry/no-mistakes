@@ -44,3 +44,10 @@ export interface PostgresNoCorrelatedSqlBuilderOptions {
   fluentMethods?: string[];
   tagNames?: string[];
 }
+
+export interface PostgresNoPoolQueryWhileHoldingClientOptions {
+  checkoutHelpers?: string[];
+  extraModules?: string[];
+  poolFactories?: string[];
+  transactionHelpers?: string[];
+}

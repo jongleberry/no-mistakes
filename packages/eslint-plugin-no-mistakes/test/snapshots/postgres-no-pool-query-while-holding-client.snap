@@ -1,0 +1,569 @@
+[
+  {
+    "file": "postgres-no-pool-query-while-holding-client/client-query.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/other-pool.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/after-release.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/before-connect.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/imported-helper.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/transaction-client.js",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "loadHeldLines"
+        ],
+        "extraModules": [
+          "@example/pg"
+        ],
+        "poolFactories": [
+          "createPool"
+        ],
+        "transactionHelpers": [
+          "withTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/suppressed.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/disabled-file.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/console-log.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/other-pool-helper.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/factory-distinct.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/release-both.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/client-destructure.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/callback-after-done.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/imported-factory.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/extra-module.ts",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/local-checkout-name.js",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "loadHeldLines"
+        ],
+        "extraModules": [
+          "@example/pg"
+        ],
+        "poolFactories": [
+          "createPool"
+        ],
+        "transactionHelpers": [
+          "withTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/held-query.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 73,
+        "endLine": 8,
+        "file": "postgres-no-pool-query-while-holding-client/held-query.js",
+        "line": 8,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/second-connect.js",
+    "findings": [
+      {
+        "column": 25,
+        "endColumn": 39,
+        "endLine": 8,
+        "file": "postgres-no-pool-query-while-holding-client/second-connect.js",
+        "line": 8,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/transaction-local.js",
+    "findings": [
+      {
+        "column": 12,
+        "endColumn": 31,
+        "endLine": 12,
+        "file": "postgres-no-pool-query-while-holding-client/transaction-local.js",
+        "line": 12,
+        "message": "This call checks out another connection from the same pool while tx is still held. Run the query on tx instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "loadHeldLines"
+        ],
+        "extraModules": [
+          "@example/pg"
+        ],
+        "poolFactories": [
+          "createPool"
+        ],
+        "transactionHelpers": [
+          "withTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/closed-over.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 31,
+        "endLine": 12,
+        "file": "postgres-no-pool-query-while-holding-client/closed-over.js",
+        "line": 12,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/checkout-helper.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 41,
+        "endLine": 9,
+        "file": "postgres-no-pool-query-while-holding-client/checkout-helper.js",
+        "line": 9,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "loadHeldLines"
+        ],
+        "extraModules": [
+          "@example/pg"
+        ],
+        "poolFactories": [
+          "createPool"
+        ],
+        "transactionHelpers": [
+          "withTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/checkout-closed.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 33,
+        "endLine": 9,
+        "file": "postgres-no-pool-query-while-holding-client/checkout-closed.js",
+        "line": 9,
+        "message": "Cannot tell whether this call checks out the same pool that issued client, which is still held. Pass client into the query. A second checkout from the same pool deadlocks when the pool is full.",
+        "messageId": "unknownPoolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "loadHeldLines"
+        ],
+        "extraModules": [
+          "@example/pg"
+        ],
+        "poolFactories": [
+          "createPool"
+        ],
+        "transactionHelpers": [
+          "withTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/destructured-query.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 68,
+        "endLine": 9,
+        "file": "postgres-no-pool-query-while-holding-client/destructured-query.js",
+        "line": 9,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/extracted-query.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 68,
+        "endLine": 9,
+        "file": "postgres-no-pool-query-while-holding-client/extracted-query.js",
+        "line": 9,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/reassigned-pool.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 73,
+        "endLine": 9,
+        "file": "postgres-no-pool-query-while-holding-client/reassigned-pool.js",
+        "line": 9,
+        "message": "Cannot tell whether this call checks out the same pool that issued client, which is still held. Pass client into the query. A second checkout from the same pool deadlocks when the pool is full.",
+        "messageId": "unknownPoolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/computed-method.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 75,
+        "endLine": 9,
+        "file": "postgres-no-pool-query-while-holding-client/computed-method.js",
+        "line": 9,
+        "message": "Cannot tell whether this call checks out the same pool that issued client, which is still held. Pass client into the query. A second checkout from the same pool deadlocks when the pool is full.",
+        "messageId": "unknownPoolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/annotated-parameter.ts",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 73,
+        "endLine": 6,
+        "file": "postgres-no-pool-query-while-holding-client/annotated-parameter.ts",
+        "line": 6,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/alias.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 71,
+        "endLine": 9,
+        "file": "postgres-no-pool-query-while-holding-client/alias.js",
+        "line": 9,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/one-branch.js",
+    "findings": [
+      {
+        "column": 10,
+        "endColumn": 65,
+        "endLine": 8,
+        "file": "postgres-no-pool-query-while-holding-client/one-branch.js",
+        "line": 8,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/callback-connect.js",
+    "findings": [
+      {
+        "column": 5,
+        "endColumn": 60,
+        "endLine": 7,
+        "file": "postgres-no-pool-query-while-holding-client/callback-connect.js",
+        "line": 7,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/factory-same.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 73,
+        "endLine": 12,
+        "file": "postgres-no-pool-query-while-holding-client/factory-same.js",
+        "line": 12,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/imported-factory.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 73,
+        "endLine": 8,
+        "file": "postgres-no-pool-query-while-holding-client/imported-factory.js",
+        "line": 8,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "loadHeldLines"
+        ],
+        "extraModules": [
+          "@example/pg"
+        ],
+        "poolFactories": [
+          "createPool"
+        ],
+        "transactionHelpers": [
+          "withTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/literal-method.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 76,
+        "endLine": 8,
+        "file": "postgres-no-pool-query-while-holding-client/literal-method.js",
+        "line": 8,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/release-in-try.js",
+    "findings": [
+      {
+        "column": 10,
+        "endColumn": 65,
+        "endLine": 13,
+        "file": "postgres-no-pool-query-while-holding-client/release-in-try.js",
+        "line": 13,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/extra-module.ts",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 73,
+        "endLine": 8,
+        "file": "postgres-no-pool-query-while-holding-client/extra-module.ts",
+        "line": 8,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "loadHeldLines"
+        ],
+        "extraModules": [
+          "@example/pg"
+        ],
+        "poolFactories": [
+          "createPool"
+        ],
+        "transactionHelpers": [
+          "withTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/loop-release.js",
+    "findings": [
+      {
+        "column": 10,
+        "endColumn": 45,
+        "endLine": 11,
+        "file": "postgres-no-pool-query-while-holding-client/loop-release.js",
+        "line": 11,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  }
+]

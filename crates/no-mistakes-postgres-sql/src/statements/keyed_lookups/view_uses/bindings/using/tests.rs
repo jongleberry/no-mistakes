@@ -32,6 +32,25 @@ fn sources_of_a_merged_column_share_one_operand_layout() {
     assert!(Arc::ptr_eq(&left.operand, &peer.operand));
     assert_eq!(left.read("id").scopes[0].peers, ["no_alias_columns"]);
     assert_eq!(peer.read("id").scopes[0].peers, ["view_people"]);
+
+    let aliased = crate::statement_facts::SqlAliasedViewPeer {
+        relation: "view_people".to_owned(),
+        column_aliases: vec!["id".to_owned()],
+    };
+    let right = crate::statement_facts::SqlNaturalJoinPeers {
+        aliased_relations: vec![aliased.clone()],
+        ..Default::default()
+    };
+    let mut unmerged = super::UsingSources::from([
+        ("id".to_owned(), vec![left.clone()]),
+        ("score".to_owned(), vec![left.clone()]),
+    ]);
+    super::keep_unmerged_left(&mut unmerged, &mut super::UsingSources::new(), &right);
+    assert!(!unmerged.contains_key("id"));
+    assert_eq!(
+        unmerged["score"][0].read("score").scopes[0].aliased_peers,
+        [aliased]
+    );
 }
 
 #[test]

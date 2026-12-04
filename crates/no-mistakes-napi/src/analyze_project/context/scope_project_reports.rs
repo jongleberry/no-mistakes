@@ -30,7 +30,6 @@ impl PreparedScope {
                     &check.run(
                         &self.check_facts,
                         dependency_graph.as_ref(),
-                        self.traversal.session_arc(),
                         parsed.include_suppressed,
                         parsed.include_runner_config_deadlines,
                         parsed.include_sql_verdicts,

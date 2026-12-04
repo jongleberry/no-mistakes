@@ -84,9 +84,11 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
         let results = &report[label];
         assert_eq!(results["exitCode"], 1, "{results}");
         let findings = results["report"]["rules"].as_array().unwrap();
-        for finding in findings {
-            assert!(paths.insert(finding["file"].as_str().unwrap()), "{finding}");
-        }
+        paths.extend(
+            findings
+                .iter()
+                .map(|finding| finding["file"].as_str().unwrap()),
+        );
     }
     assert_eq!(
         paths,

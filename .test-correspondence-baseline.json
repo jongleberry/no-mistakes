@@ -1957,7 +1957,6 @@
   ["crates/no-mistakes/src/playwright/tests.rs", "crates/no-mistakes/src/playwright/tests.rs: test must use its corresponding source module", "crates/no-mistakes/src/playwright/mod.rs"],
   ["crates/no-mistakes/src/playwright/tests/coverage_tests.rs", "crates/no-mistakes/src/playwright/tests/coverage_tests.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/playwright/tests/discover_tests.rs", "crates/no-mistakes/src/playwright/tests/discover_tests.rs: test has no corresponding source in its expected location", null],
-  ["crates/no-mistakes/src/playwright/tests/duplicates_tests.rs", "crates/no-mistakes/src/playwright/tests/duplicates_tests.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/playwright/tests/edges_tests.rs", "crates/no-mistakes/src/playwright/tests/edges_tests.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/playwright/tests/fetch_tests.rs", "crates/no-mistakes/src/playwright/tests/fetch_tests.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/playwright/tests/fsutil_tests.rs", "crates/no-mistakes/src/playwright/tests/fsutil_tests.rs: test has no corresponding source in its expected location", null],

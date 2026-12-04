@@ -1,0 +1,198 @@
+{
+  "ruleTester": [
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 29,
+          "endLine": 9,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 9,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 28,
+          "endColumn": 48,
+          "endLine": 36,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 36,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 63,
+          "endColumn": 83,
+          "endLine": 40,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 40,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 44,
+          "endColumn": 64,
+          "endLine": 44,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 44,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 24,
+          "endColumn": 50,
+          "endLine": 80,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 80,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 22,
+          "endColumn": 48,
+          "endLine": 91,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 91,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 11,
+          "endColumn": 40,
+          "endLine": 101,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 101,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 11,
+          "endColumn": 37,
+          "endLine": 114,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 114,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 11,
+          "endColumn": 48,
+          "endLine": 123,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 123,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 36,
+          "endLine": 141,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 141,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 36,
+          "endLine": 149,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 149,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 26,
+          "endColumn": 52,
+          "endLine": 155,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 155,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 29,
+          "endColumn": 55,
+          "endLine": 159,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 159,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 34,
+          "endColumn": 61,
+          "endLine": 160,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 160,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 41,
+          "endLine": 164,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 164,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 35,
+          "endLine": 166,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 166,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 28,
+          "endLine": 176,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/coverage-boundaries.spec.ts",
+          "line": 176,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    }
+  ]
+}

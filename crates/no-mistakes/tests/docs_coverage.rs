@@ -365,6 +365,7 @@ fn test_file_hygiene_eslint_rules_have_public_docs_and_options() {
     let catalog = read(&root.join("docs/eslint-rules/README.md"));
     let plugin_docs = read(&root.join("docs/eslint-plugin.md"));
     for rule in [
+        "playwright-assert-after-navigation",
         "test-no-config-mirror-assertion",
         "test-no-fixed-temp-paths",
         "test-no-style-class-assertion",

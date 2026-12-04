@@ -39,6 +39,7 @@ cross-rule option reference is in [`eslint-plugin`](../eslint-plugin.md#rule-opt
 
 | Rule                                                                                                    | Purpose                                                       |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [`playwright-assert-after-navigation`](playwright-assert-after-navigation.md)                         | Require an awaited web-first assertion after each navigation. |
 | [`playwright-assertion-timeout-cap`](playwright-assertion-timeout-cap.md)                               | Cap assertion-specific waits.                                 |
 | [`playwright-test-timeout-cap`](playwright-test-timeout-cap.md)                                         | Cap positive test deadlines and resolved slow slots.          |
 | [`playwright-consistent-attribute`](playwright-consistent-attribute.md)                                 | Require one canonical test-id attribute.                      |

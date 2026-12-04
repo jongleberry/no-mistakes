@@ -74,6 +74,7 @@ describe(rule, () => {
         fixtureName: "appPage",
       }),
       eslintCase("allowed browser and non-Playwright usage", "allowed.spec.ts"),
+      eslintCase("wrapped registrar with imported callbacks", "wrapped-imported-callbacks.spec.ts"),
       eslintCase("unanalyzable default finding mode", "unanalyzable.spec.ts"),
       eslintCase("unanalyzable ignore mode", "unanalyzable.spec.ts", {
         unanalyzable: "ignore",
@@ -105,6 +106,11 @@ describe(rule, () => {
     expect(
       cases.find((item) => item.name === "allowed browser and non-Playwright usage").findings,
     ).toEqual([]);
+    expect(
+      cases
+        .find((item) => item.name === "wrapped registrar with imported callbacks")
+        .findings.map((finding) => finding.line),
+    ).toEqual([16]);
     expect(cases.find((item) => item.name === "unanalyzable ignore mode").findings).toEqual([]);
     expect(cases.find((item) => item.name === "file-level suppression").findings).toEqual([]);
     expect(

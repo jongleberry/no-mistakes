@@ -1,48 +1,26 @@
 "use strict";
 
 const { isFunction, unwrapExpression } = require("./async-ast");
+const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const {
-  isLocalRequire,
-  isReassigned,
-  resolveVariable,
-  stableConstInitializer,
-} = require("./async-target-bindings");
-const { importRegistrar, untracedCall } = require("./playwright-import-registrar");
+  importRegistrar,
+  memberApi,
+  registrarRequireSource,
+  untracedCall,
+} = require("./playwright-import-registrar");
 const { literalString } = require("./module-mock-helpers");
+const { staticString } = require("./playwright-static-call-alias");
+const { identityCallback } = require("./playwright-navigation-bindings");
 
-const MODIFIERS = new Set(["only", "skip", "fixme", "fail"]);
-const HOOKS = new Set(["beforeAll", "beforeEach", "afterAll", "afterEach"]);
-
-function createBrowserBindings(context, modules) {
-  function staticString(node, seen = new Set()) {
-    node = unwrapExpression(node);
-    const literal = literalString(node);
-    if (literal !== null) return literal;
-    const init = stableConstInitializer(node, context, seen);
-    return init ? staticString(init, seen) : null;
-  }
-
+function createBrowserBindings(context, modules, { navigation = false } = {}) {
   function memberKey(node) {
     if (!node.computed && node.property.type === "Identifier") return node.property.name;
-    return staticString(node.property);
+    return staticString(node.property, context);
   }
 
   function propertyKey(property) {
-    if (property.computed) return staticString(property.key);
+    if (property.computed) return staticString(property.key, context);
     return property.key.type === "Identifier" ? property.key.name : literalString(property.key);
-  }
-
-  function requireSource(node) {
-    node = unwrapExpression(node);
-    if (
-      node?.type === "CallExpression" &&
-      node.callee.type === "Identifier" &&
-      node.callee.name === "require" &&
-      !isLocalRequire(node.callee, context)
-    ) {
-      return literalString(node.arguments[0]);
-    }
-    return null;
   }
 
   function patternKeyForName(pattern, name) {
@@ -54,34 +32,14 @@ function createBrowserBindings(context, modules) {
     return match ? propertyKey(match) : null;
   }
 
-  function memberApi(owner, key) {
-    if (!owner) return null;
-    if (owner.kind === "opaque") return owner;
-    if (owner.kind === "namespace") {
-      if (key === null) return { kind: "opaque", reason: "dynamic Playwright test method" };
-      if (key === "test" || (key === "default" && owner.source === "@playwright/test")) {
-        return { kind: "test" };
-      }
-      return key === "mergeTests" ? { kind: "mergeTests" } : null;
-    }
-    if (owner.kind === "describe") return owner;
-    if (owner.kind === "test" || owner.kind === "modifier") {
-      if (key === null) return { kind: "opaque", reason: "dynamic Playwright test method" };
-      if (key === "describe") return { kind: "describe" };
-      if (MODIFIERS.has(key)) return { kind: "modifier", key };
-      if (HOOKS.has(key)) return { kind: "hook", key };
-      if (owner.kind === "test" && key === "extend") return { kind: "extend" };
-    }
-    return null;
-  }
-
   function resolveRegistrar(node, seen = new Set()) {
     node = unwrapExpression(node);
     if (node.type === "MemberExpression") {
-      return memberApi(resolveRegistrar(node.object, seen), memberKey(node));
+      const owner = resolveRegistrar(node.object, seen);
+      return memberApi(owner, memberKey(node), navigation);
     }
     if (node.type === "CallExpression") {
-      const cjs = requireSource(node);
+      const cjs = registrarRequireSource(node, context, navigation);
       if (cjs && modules.has(cjs)) return { kind: "namespace", source: cjs };
       const api = resolveRegistrar(node.callee, seen);
       return api?.kind === "extend" || api?.kind === "mergeTests" ? { kind: "test" } : null;
@@ -94,7 +52,7 @@ function createBrowserBindings(context, modules) {
     const def = variable.defs[0];
     if (def.type === "ImportBinding") {
       return importRegistrar(def, modules, (source, imported) =>
-        memberApi({ kind: "namespace", source }, imported),
+        memberApi({ kind: "namespace", source }, imported, navigation),
       );
     }
     if (def.type !== "Variable") return null;
@@ -105,6 +63,7 @@ function createBrowserBindings(context, modules) {
           ? memberApi(
               resolveRegistrar(def.node.init, seen),
               patternKeyForName(def.node.id, node.name),
+              navigation,
             )
           : null
       : null;
@@ -169,7 +128,7 @@ function createBrowserBindings(context, modules) {
       : { kind: "opaque", node: slot, reason: `unresolved ${kind} callback` };
   }
 
-  function extractCallTarget(callNode) {
+  function extractCallTarget(callNode, { includeHooks = true } = {}) {
     const api = resolveRegistrar(callNode.callee);
     if (!api) return null;
     if (api.kind === "opaque") return { kind: "opaque", node: callNode, reason: api.reason };
@@ -189,7 +148,9 @@ function createBrowserBindings(context, modules) {
       return api.kind === "untraced" ? untracedCall(callNode, slot) : slot;
     }
     if (api.kind === "hook") {
-      return args.length === 0 ? null : callbackSlot(args[args.length - 1], "hook");
+      return !includeHooks || args.length === 0
+        ? null
+        : callbackSlot(args[args.length - 1], "hook");
     }
     if (api.kind === "modifier") {
       if (args.length === 0) return null;
@@ -201,12 +162,20 @@ function createBrowserBindings(context, modules) {
       const resolved = callbackSlot(slot, "test");
       if (resolved.kind === "fn" || slot.type === "SpreadElement") return resolved;
       const last = unwrapExpression(slot);
-      return staticString(last) !== null || last.type === "TemplateLiteral" ? null : resolved;
+      return staticString(last, context) !== null || last.type === "TemplateLiteral"
+        ? null
+        : resolved;
     }
     return null;
   }
 
-  return { extractCallTarget, memberKey, propertyKey };
+  function extractStepTarget(call) {
+    if (call.arguments.length < 2 || resolveRegistrar(call.callee)?.kind !== "step") return null;
+    const target = resolveCallback(call.arguments[1]);
+    return target.kind === "fn" ? target.fn : identityCallback(call.arguments[1], context);
+  }
+
+  return { extractCallTarget, extractStepTarget, memberKey, propertyKey };
 }
 
 module.exports = { createBrowserBindings };

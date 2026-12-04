@@ -1358,6 +1358,25 @@
         "fixtureName": "appPage"
       },
       "rule": "playwright-no-browser-new-page"
+    },
+    {
+      "file": "wrapped-imported-callbacks.spec.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 26,
+          "endLine": 16,
+          "file": "wrapped-imported-callbacks.spec.ts",
+          "line": 16,
+          "message": "Use the shared `page` fixture instead of browser.newPage(). Calling browser.newPage() creates an unmanaged context and page that bypass shared fixture setup and cleanup.",
+          "messageId": "noBrowserNewPage",
+          "ruleId": "no-mistakes/playwright-no-browser-new-page",
+          "severity": 2
+        }
+      ],
+      "name": "wrapped registrar with imported callbacks",
+      "options": null,
+      "rule": "playwright-no-browser-new-page"
     }
   ],
   "oxlint": [

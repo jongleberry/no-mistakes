@@ -191,6 +191,11 @@ files (empty `checkedPathPatterns` checks every file).
 `selectorAttributes?: string[]` (default `["data-testid", "data-pw"]`) and
 `pattern?: string` (default `^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$`).
 
+### `playwright-assert-after-navigation`
+
+Opt-in. Requires an awaited web-first assertion after each Playwright
+navigation. Follows statically resolved helpers within the same file. See [the rule reference](eslint-rules/playwright-assert-after-navigation.md).
+
 ### `playwright-no-browser-new-page`
 
 Opt-in. Not enabled by `configs.recommended` or `configs.strict`.

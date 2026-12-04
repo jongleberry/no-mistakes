@@ -88,3 +88,11 @@ function unrelatedHelper({ browser }: { browser: { newPage(): Promise<void> } })
 }
 void unrelatedHelper;
 export type { TypeOnlyTest, TestType };
+
+let assignedStep: typeof test.step;
+assignedStep = test.step;
+assignedStep("assigned step", async () => {});
+
+let reassignedStep = test.step;
+reassignedStep = test.step;
+reassignedStep("reassigned step", async () => {});

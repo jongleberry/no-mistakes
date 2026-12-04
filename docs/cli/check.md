@@ -4,6 +4,12 @@
 
 Run configured repository checks from `.no-mistakes.yml`.
 
+Set [`baselineRatchet`](../configuration/baseline-ratchet.md) to gate new
+unanalyzable SQL, unproven SQL-looking member queries, and advisory findings.
+Run `no-mistakes check --write-baseline --format json` to create the baseline
+or prune stale entries. Read the `baselineRatchet` field in structured check
+output for counts and sites. New or stale debt gives exit code 1.
+
 Configure `workflow-topology-policy.options.forbiddenActivityTypes` to ban
 explicit trigger activity types, optionally limited to named events. Findings
 point to `on.<event>.types`; see the
@@ -239,7 +245,8 @@ also supports `low` for selected test SQL, bounded source helpers, and finite
 inline Vitest row selections. Complete banned statements before
 opaque SQL remain findings; unresolved tails follow `unanalyzable`.
 A rule application with `severity: advisory` reports its findings under
-`advisories` and does not affect the exit code; see
+`advisories`. New advisories can fail the check when the
+[baseline ratchet](../configuration/baseline-ratchet.md) is enabled. See
 [rule severity](../configuration/rules.md#severity). An unknown key on a rule
 entry is a configuration error.
 `--include-suppressed` is opt-in and adds deterministic directive accounting to

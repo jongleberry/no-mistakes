@@ -37,11 +37,13 @@ pub(crate) fn collect_file_fact_variants_from_source_with_session(
     variants: &[CheckFactVariant<'_>],
 ) -> Vec<Option<CheckFileFacts>> {
     let tokens = variants.iter().any(|variant| {
-        variant
-            .plan
-            .complexity_paths
-            .get(path)
-            .is_some_and(|demand| demand.duplication)
+        (variant.plan.baseline_ratchet
+            && (variant.plan.embedded_sql || !variant.plan.sql_identifier_profiles.is_empty()))
+            || variant
+                .plan
+                .complexity_paths
+                .get(path)
+                .is_some_and(|demand| demand.duplication)
     });
     crate::codebase::fact_panic::isolate(session, path, || {
         crate::ast::with_token_demand(path, tokens, || {

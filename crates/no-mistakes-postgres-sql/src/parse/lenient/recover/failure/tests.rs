@@ -155,3 +155,34 @@ fn full_regress_context_forms_remain_recognized() {
         );
     }
 }
+
+#[test]
+fn failure_marker_partial_chunk_and_guarded_action_handle_empty_and_missing_chunks() {
+    assert!(super::guarded_action(&[], None).is_none());
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, "SELECT FROM")
+        .tokenize_with_location()
+        .unwrap();
+    assert!(super::guarded_action(&[], Some(&tokens)).is_none());
+    assert!(super::rejected_schema(&[], false).is_none());
+    super::partial_chunk(Some(&[]), &mut []);
+    super::partial_chunk(Some(&tokens), &mut []);
+
+    let empty_tokens: std::sync::Arc<[sqlparser::tokenizer::TokenWithSpan]> =
+        std::sync::Arc::from([]);
+    let empty_marker = super::marker(&empty_tokens, 0, true, &[], None);
+    assert!(empty_marker.recovery_failure.is_none());
+
+    let mut child = empty_marker;
+    child.chunk_tokens = None;
+    child.recovery_failure = super::unrecoverable_chunk(&tokens, 0);
+    let wrapper_tokens: std::sync::Arc<[sqlparser::tokenizer::TokenWithSpan]> =
+        std::sync::Arc::from(tokens);
+    let wrapper = super::marker(&wrapper_tokens, 0, true, &[child], None);
+    assert_eq!(
+        wrapper
+            .recovery_failure
+            .as_ref()
+            .map(|failure| failure.statement_unanalyzable),
+        Some(false)
+    );
+}

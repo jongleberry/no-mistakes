@@ -39,17 +39,14 @@ impl<'a> SourceLines<'a> {
         Some(start + byte)
     }
 
-    pub(super) fn location(&self, byte: usize) -> Option<Location> {
-        let at = self
-            .starts
-            .partition_point(|start| *start <= byte)
-            .checked_sub(1)?;
+    pub(super) fn location(&self, byte: usize) -> Location {
+        let at = self.starts.partition_point(|start| *start <= byte) - 1;
         let start = self.starts[at];
         let column = self.unicode_columns[at]
             .as_ref()
             .map_or(byte - start, |columns| {
                 columns.partition_point(|offset| *offset < byte - start)
             });
-        Some(Location::new((at + 1) as u64, (column + 1) as u64))
+        Location::new((at + 1) as u64, (column + 1) as u64)
     }
 }

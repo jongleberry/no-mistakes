@@ -1,0 +1,8 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      useSchemaCatalog: true
+      adviseNarrowerPartialTwins: true

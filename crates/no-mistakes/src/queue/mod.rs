@@ -32,6 +32,7 @@ mod rate_limit;
 mod resolver;
 mod source;
 mod test_scope;
+pub(crate) use test_scope::job_state_baseline_paths;
 mod traversal;
 mod types;
 mod worker_rate_limit;

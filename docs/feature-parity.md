@@ -24,6 +24,12 @@ The same four PostgreSQL statement rules also check
 through the CLI and async Node API. This covers SQL literals on proven
 PostgreSQL driver connections and cursors.
 
+The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
+analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,
+and Python executors. CLI `check` and async Node check reports share
+those sites, SQL-looking member queries without executor proof, and advisory
+findings.
+
 The opt-in [`package-json-export-target-prefix`](rules/package-json-export-target-prefix.md)
 rule checks Node package export target syntax in both CLI and async Node reports.
 

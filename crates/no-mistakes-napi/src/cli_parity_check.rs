@@ -1,4 +1,22 @@
 pub(crate) fn check_json_impl(options: serde_json::Value) -> napi::Result<String> {
+    run_check(options, no_mistakes::check_runner::run_all_with_options)
+}
+
+#[cfg(any(not(coverage), test))]
+pub(crate) fn write_check_baseline_json_impl(options: serde_json::Value) -> napi::Result<String> {
+    run_check(options, no_mistakes::check_runner::write_baseline)
+}
+
+type RunCheck = fn(
+    PathBuf,
+    Option<PathBuf>,
+    Option<PathBuf>,
+    bool,
+    bool,
+    no_mistakes::check_runner::AnalysisOptions,
+) -> anyhow::Result<no_mistakes::check_runner::CheckResults>;
+
+fn run_check(options: serde_json::Value, run: RunCheck) -> napi::Result<String> {
     let options = parse_options_value::<ProjectOptions>(options)?;
     let observer = options.timings.then(|| {
         no_mistakes::diagnostics::current()
@@ -8,7 +26,7 @@ pub(crate) fn check_json_impl(options: serde_json::Value) -> napi::Result<String
         no_mistakes::diagnostics::InvocationGuard::install(std::sync::Arc::clone(observer))
     });
     let root = resolve_project_root(options.root.as_deref()).map_err(to_napi_error)?;
-    let results = no_mistakes::check_runner::run_all_with_options(
+    let results = run(
         root,
         options.config.map(PathBuf::from),
         options.tsconfig.map(PathBuf::from),
@@ -41,3 +59,7 @@ pub(crate) fn check_json_impl(options: serde_json::Value) -> napi::Result<String
     }
     to_pretty_json(&report)
 }
+
+#[cfg(test)]
+#[path = "cli_parity_check_tests.rs"]
+mod tests;

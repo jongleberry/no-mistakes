@@ -1,0 +1,9 @@
+baselineRatchet: empty-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [schema.sql]
+      include: [root-write.sql]

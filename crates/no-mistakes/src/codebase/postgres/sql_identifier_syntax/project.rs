@@ -7,9 +7,9 @@ fn collect_prepared(
     ts: &TsFileFacts,
     source: &str,
     profiles: &[EmbeddedSqlOptions],
-    declared_types: &Declared,
-    declared_factories: &Declared,
+    (declared_types, declared_factories): (&Declared, &Declared),
     scopes: &mut super::super::embedded::scoped_bindings::PreparedScopes,
+    baseline_ratchet: bool,
 ) -> FileFacts {
     let Some(module) = ts.module_bindings.as_deref() else {
         return FileFacts::default();
@@ -64,6 +64,7 @@ fn collect_prepared(
             !profile.import_specifier.is_empty()
                 && profile.executor_names.iter().any(|name| name == "query")
         }),
+        ratchet_members: baseline_ratchet.then(Vec::new),
         ..Default::default()
     };
     for selection in &selections {
@@ -100,16 +101,7 @@ fn collect_prepared(
             owners.insert((usage.span.start, usage.span.end), binding);
         }
     }
-    let wanted = syntax
-        .calls
-        .iter()
-        .filter_map(|call| match &call.input {
-            Input::Reference(at) => owners
-                .get(at)
-                .map(|binding| (binding.span.start, binding.span.end)),
-            _ => None,
-        })
-        .collect::<FxHashSet<_>>();
+    let wanted = calls::wanted_bindings(&mut syntax, &owners);
     if !wanted.is_empty() {
         Constants {
             wanted: &wanted,
@@ -144,6 +136,8 @@ fn collect_prepared(
         syntax.recovery.sinks.insert(profile.clone(), trusted);
         output.profiles.push((profile.clone(), calls));
     }
+    output.ratchet_call_inits = calls::ratchet_call_inits(&syntax, &owners);
+    output.ratchet_members = calls::ratchet_members(&mut syntax, &owners);
     syntax.finish(module, &selections, &mut output, program, source);
     output
 }

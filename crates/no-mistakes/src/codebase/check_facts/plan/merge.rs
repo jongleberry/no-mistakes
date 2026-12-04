@@ -119,6 +119,7 @@ impl CheckFactPlan {
         self.embedded_sql_options.extend(other.embedded_sql_options);
         self.embedded_sql_options.sort();
         self.embedded_sql_options.dedup();
+        self.baseline_ratchet |= other.baseline_ratchet;
         merge_embedded_sql_rule_ids(&mut self.embedded_sql_rule_ids, other.embedded_sql_rule_ids);
         self.postgres_schema_catalog_paths
             .extend(other.postgres_schema_catalog_paths);
@@ -144,7 +145,14 @@ impl CheckFactPlan {
         self.postgres_sql_include.extend(other.postgres_sql_include);
         self.postgres_sql_include.sort();
         self.postgres_sql_include.dedup();
+        if !other.postgres_native_ratchet_scopes.is_empty() {
+            Arc::make_mut(&mut self.postgres_native_ratchet_scopes)
+                .extend(other.postgres_native_ratchet_scopes.iter().cloned());
+        }
         self.graph.include(other.graph);
         self.graph_context.include(other.graph_context);
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

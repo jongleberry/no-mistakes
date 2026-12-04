@@ -83,7 +83,7 @@ pub(super) fn scan(
                     profile,
                     &lookup,
                     !opts.trigger_maintained_columns.is_empty(),
-                    opts.advise_unanalyzable,
+                    opts.advise_unanalyzable && !opts.delegate_sql_gaps,
                 );
             }
             let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
@@ -109,7 +109,7 @@ pub(super) fn scan(
                 },
             );
             if let Some(embedded) = profile
-                .filter(|_| opts.fail_unanalyzable)
+                .filter(|_| opts.fail_unanalyzable && !opts.delegate_sql_gaps)
                 .and_then(|profile| prepared.embedded_sql(path, profile).ok())
             {
                 extend_unanalyzable(&mut findings, &rel, embedded, statements, &lookup);

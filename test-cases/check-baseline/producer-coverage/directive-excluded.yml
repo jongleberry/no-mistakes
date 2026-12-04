@@ -1,0 +1,6 @@
+baselineRatchet: directive-baseline.json
+reportUnusedDisableDirectives: advise
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    include: ['src/another.ts']

@@ -1,0 +1,118 @@
+<!-- cspell:ignore baselined -->
+
+# Check baseline ratchet
+
+Use a check baseline to adopt failure-on-growth for existing PostgreSQL analysis
+gaps and advisory findings. Commit the baseline with the repository
+configuration. Upgrade CLI and Node config readers before committing
+`baselineRatchet`. Remove the key before downgrading to a version that lacks
+baseline support.
+
+```yaml
+baselineRatchet: .no-mistakes/.baseline.json
+```
+
+The file path is relative to the repository root. The leading dot in
+`.baseline.json` keeps the artifact out of split configuration discovery.
+
+```sh
+no-mistakes check --write-baseline --format json
+no-mistakes check --format json
+```
+
+The first write captures active debt. Subsequent writes prune stale entries and
+preserve the ceilings for entries still present. New sites still fail. A
+missing baseline fails ordinary checks. Baseline writes require enabled checks
+and a complete report. A run preserves SQL entries when the corresponding SQL
+profile does not cover that file. When an occurrence matches during refresh,
+its single slot retains profile memberships that the run did not check.
+Generate the baseline with the same
+configuration and analysis effort as CI.
+
+Each entry records a kind, a repository-relative file, a fingerprint, and an
+occurrence count. Entries can include opaque `analysisProfiles` identifiers so
+refresh can preserve debt outside the active producer scope. A DDL-only run
+preserves allowances for stored routine bodies that require the full SQL
+projection. Identical fingerprints with different profile sets have separate
+occurrence counts.
+Kinds are `unanalyzable`, `unproven-query`, and `advisory:<rule>`. An extra
+identical occurrence uses an additional slot.
+SQL fingerprints omit physical source locations. Editing the SQL or moving it
+to another file requires fixing or explicitly exempting the new site.
+Whitespace inside an unterminated quoted value remains significant, including
+trailing spaces. The final line ending is ignored.
+
+## SQL examples
+
+With the gate enabled, SQL recovery gaps in configured PostgreSQL analyses
+use the shared baseline. Definite rule violations keep their configured
+severity and rule-specific suppressions. The configured rule policy also
+applies to unknown UX-lock isolation, unresolved row or transaction proofs,
+and unknown or unparseable SQL in standalone builders that never reach an
+executor.
+
+Given a configured executor `execute`, this call is a new `unanalyzable` site
+when its SQL argument remains opaque.
+
+```ts
+execute(buildOrderQuery(request));
+```
+
+Use a static statement and bind values to make the SQL analyzable.
+
+```ts
+execute("/* list-orders */ SELECT id FROM orders WHERE account_id = $1 LIMIT 50", [accountId]);
+```
+
+A SQL-looking member call such as `client.query("SELECT id FROM orders")`
+in a configured PostgreSQL scan belongs to `unproven-query` when check recovers
+a statement head and cannot prove the executor. An inline object literal
+argument (such as `client.query({ text: ... })`, not an identifier-bound object
+variable) can supply a statically recoverable `text` property, including SQL
+from alternatives of a conditional expression. This also applies to low-effort
+scans. Edits to SQL recovered from a local constant change the fingerprint.
+Configure the executor's import, factory, or type so the relevant rules can
+check its SQL.
+
+For an intentional SQL analysis gap, put the reason on the call's line or on
+the preceding line. For a standalone SQL statement, use the same directive
+with a `--` comment. Use `//` in Rust and `#` in Python for configured executors
+in those languages. The directive applies to the SQL analysis gap and the
+unproven-receiver gate. Rules can still report violations they prove.
+Dynamic Rust and Python arguments such as a Rust `format!` invocation or a
+Python f-string use their source tokens to distinguish interpolation changes.
+
+```ts
+// no-mistakes-unanalyzable: The offline import supplies a tenant-specific statement.
+execute(loadImportStatement());
+```
+
+## Advisory examples
+
+The CLI and batched Node checks use the same scope for queue and disable
+directive advisories. Deleting an in-scope file makes its advisory allowance
+stale, so a refresh prunes it. Files excluded by the producer configuration
+keep their allowances. For required-predicate advisories attributed to an
+imported SQL helper, each executor call consumes an allowance while the
+advisory remains grouped at the helper. Refresh uses the executor's path to
+check whether that allowance was observed. For advisory findings about unused rule
+options, refresh uses the application that owned the allowance. Rule selectors preserve
+unverified disable-directive allowances during a partial check.
+
+A rule application with `severity: advisory` can produce a new gate failure
+through its ordinary advisory finding. Fix the finding as you would the same
+rule at error severity. For an intentional exception, give a reason in the
+existing rule-specific directive.
+
+```ts
+// no-mistakes-disable-file no-empty-or-comments-only-files: Generated adapters replace this placeholder.
+// Adapter placeholder.
+```
+
+## Report
+
+`baselineRatchet` in the structured check report contains the baseline path,
+whether the command wrote it, counts by kind, and the `new`, `baselined`,
+`exempted`, and `stale` entries. A new or stale entry fails the CLI check.
+Prune stale entries with `check --write-baseline` after making the SQL
+analyzable, proving the receiver, resolving the advisory, or removing the site.

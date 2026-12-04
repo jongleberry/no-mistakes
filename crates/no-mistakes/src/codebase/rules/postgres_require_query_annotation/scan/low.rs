@@ -57,6 +57,19 @@ pub(super) fn scan(
             } else {
                 SqlVerdictStatus::Abstain
             };
+            if status == SqlVerdictStatus::Abstain {
+                prepared.record_annotation_head_gap(
+                    path,
+                    *span,
+                    call.line,
+                    &opts.embedded,
+                    call.sql_text.as_deref().into_iter().chain(
+                        call.variants
+                            .iter()
+                            .map(|variant| variant.sql_text.as_str()),
+                    ),
+                );
+            }
             if facts.wants_sql_verdicts() {
                 facts.record_sql_verdict(SqlObligationVerdict {
                     profile: opts.embedded.clone(),

@@ -11,6 +11,7 @@ pub struct SqlIdentifierScan {
     pub application_index: Option<usize>,
     paths: Arc<RuleGlobFilter>,
     application: Arc<RulePathFilter>,
+    discovery: Arc<crate::codebase::rules::target_roots::RuleDiscoveryScope>,
     typed_executor_types: Arc<Vec<crate::config::v2::schema::EffectTargetConfig>>,
     declared_factories: Arc<Vec<crate::config::v2::schema::EffectTargetConfig>>,
 }
@@ -33,6 +34,13 @@ impl SqlIdentifierScan {
                 .position(|rule| std::ptr::eq(*rule, application)),
             paths: Arc::new(RuleGlobFilter::new(&application.rule, include, exclude)?),
             application: Arc::new(RulePathFilter::new(root, config, application)?),
+            discovery: Arc::new(
+                crate::codebase::rules::target_roots::RuleDiscoveryScope::new(
+                    root,
+                    config,
+                    application,
+                ),
+            ),
             typed_executor_types: Arc::new(Vec::new()),
             declared_factories: Arc::new(Vec::new()),
         })
@@ -72,6 +80,10 @@ impl SqlIdentifierScan {
         self.paths
             .includes(&crate::codebase::ts_source::relative_slash_path(root, path))
             && self.application.is_match(path)
+    }
+
+    pub(crate) fn covers_ratchet(&self, root: &Path, path: &Path) -> bool {
+        self.includes(root, path) && self.discovery.includes(path)
     }
 }
 pub fn merge(existing: &mut SqlIdentifierScans, additional: SqlIdentifierScans) {

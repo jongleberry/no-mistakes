@@ -33,6 +33,8 @@ pub(super) fn timings(d: [Duration; 8]) -> Vec<(&'static str, Duration)> {
 pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
     let warnings = warnings.into_iter().flatten().collect();
     CheckResults {
+        baseline_ratchet: None,
+        baseline_sites: Vec::new(),
         incomplete: Vec::new(),
         react: Vec::new(),
         queues: Vec::new(),
@@ -54,5 +56,18 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
         accepted_bounds: Vec::new(),
         skipped_rules: Vec::new(),
         timings: timings([Duration::ZERO; 8]),
+    }
+}
+
+impl CheckResults {
+    pub fn empty_with_config(config: &no_mistakes::config::v2::NoMistakesConfig) -> Self {
+        let mut empty = crate::check_runner::empty_results([None]);
+        empty.warnings.clone_from(&config.analysis_warnings);
+        empty.analysis_warning_count = empty.warnings.len();
+        empty
+            .analysis_fallbacks
+            .clone_from(&config.analysis_fallbacks);
+        empty.skipped_rules.clone_from(&config.skipped_rules);
+        empty
     }
 }

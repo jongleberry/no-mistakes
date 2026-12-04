@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unanalyzable",
+      "file": "offset/ignored.sql",
+      "fingerprint": "3d9929cf0125074cffa39e5c06b6f449",
+      "count": 1
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import type {
 } from "./playwright-report-types";
 
 export * from "./check-report-types";
+export type * from "./check-baseline-types";
 export * from "./fetch-report-types";
 export * from "./queue-report-types";
 export * from "./react-report-types";

@@ -12,6 +12,7 @@ impl<'a> Visit<'a> for Syntax<'_> {
         walk::walk_with_statement(self, value);
     }
     fn visit_variable_declaration(&mut self, value: &oxc_ast::ast::VariableDeclaration<'a>) {
+        self.record_member_constant_aliases(value);
         if self.recover_helpers {
             self.recovery.local(
                 value,
@@ -94,6 +95,7 @@ impl<'a> Visit<'a> for Syntax<'_> {
     }
     fn visit_call_expression(&mut self, value: &CallExpression<'a>) {
         self.metadata.reference(span(value.span));
+        self.record_member_query(value);
         let choice = super::choice::take_call(self, &value.callee);
         let chosen = choice.is_some();
         if chosen {

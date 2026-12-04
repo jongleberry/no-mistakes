@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "total": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

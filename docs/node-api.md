@@ -3,6 +3,16 @@
 The `no-mistakes` npm package exposes async functions backed by the same Rust
 analysis as the CLI. Use it for repeated structured queries without subprocess overhead.
 
+When [`baselineRatchet`](configuration/baseline-ratchet.md) is configured,
+`check()` and check reports from `analyzeProject()` include
+`CheckReport.baselineRatchet`. The async `writeCheckBaseline(options)` function
+creates or prunes the configured baseline and returns the resulting check
+report. The exported `CheckBaselineReport` contains per-kind counts and sites.
+A stale `CheckBaselineEntry` can carry opaque `analysisProfiles` identifiers
+from the baseline file.
+For CI gating in Node, check the lengths of `new` and `stale` alongside the
+other failing check channels.
+
 The opt-in [`complexity`](rules/complexity.md) rule runs through async `check()`
 and `analyzeProject()` check reports, sharing the CLI's single-parse TS/JS
 walk, Rust `syn` walk, per-folder `thresholds`, `baselineFile`/`exceptions`
@@ -588,6 +598,7 @@ and `importers` stay TypeScript.
 | Global `--verbose-timings` | `collectDiagnostics(operation, ...args)` returns `{ result, diagnostics }` without stderr |
 | Global `--progress` | Pass `diagnosticsId` and poll `diagnosticsSnapshot({ id })`; stderr-free live snapshots |
 | `check` | `check(options)`, including configured `csp-allowed-origins`, `dependabot-cooldown-policy`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `playwright-no-serial`, `test-no-retries`, `terraform-iam-no-undocumented-wildcards`, `vitest-default-excludes`, and `vitest-project-policy` |
+| `check --write-baseline` | `writeCheckBaseline(options)` uses `writeCheckBaselineJson` and returns `CheckReport`. |
 | `config resolve [--view declared]`           | `resolveConfig(options)`                                                                                                                                                                                                                                                   |
 | `lock status` | `lockStatus()` (shared-lock probe of the selected location without waiting) |
 | `data-pw`                                  | `dataPw(options)`                                                                                                                                                                                                                                                          |
@@ -702,6 +713,7 @@ See the [migration guide](migrations/deprecated-surfaces.md).
 | `writePlanningImpactArtifacts` | `writePlanningImpactArtifacts(options)` |
 | `callSites` | `callSites(options)` |
 | `check` | `check(options)` uses `checkJson` for configured rules, including `queue-no-enqueue-in-transaction`, `playwright-no-serial` and `test-no-retries`. Reports may include `CheckReport.incomplete` (`CheckFailure[]`) and `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`). SQL-looking member queries that lack executor proof appear in `unprovenMemberQuerySites` (`UnprovenMemberQuerySite[]`). |
+| `writeCheckBaseline` | `writeCheckBaseline(options)` uses `writeCheckBaselineJson` and returns `CheckReport`. |
 | `ciEnv` | `ciEnv(options)` |
 | `ciImpact` | `ciImpact(options)` |
 | `ciTopology` | `ciTopology(options)` |

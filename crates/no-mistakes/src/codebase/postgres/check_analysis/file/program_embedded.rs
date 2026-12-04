@@ -1,4 +1,5 @@
 use super::{CheckFactPlan, Path};
+use crate::codebase::postgres::embedded::{extract_with_scope_demand, SqlProjectionDemand};
 
 pub(crate) fn prepared_embedded_sql(
     root: &Path,
@@ -35,15 +36,16 @@ pub(super) fn prepared_with_scopes(
     profiles
         .into_iter()
         .map(|options| {
-            let mut facts = crate::codebase::postgres::embedded::extract_with_scopes(
+            let mut facts = extract_with_scope_demand(
                 path,
                 program,
                 source,
                 &options,
-                (
-                    plan.embedded_sql_head_calls_only.contains(&options),
-                    plan.postgres_grouping,
-                ),
+                SqlProjectionDemand {
+                    head_calls_only: plan.embedded_sql_head_calls_only.contains(&options),
+                    exact_sql_origins: plan.postgres_grouping,
+                    ratchet_member_sql: plan.baseline_ratchet,
+                },
                 scopes.entry(options.clone()).or_insert_with(|| {
                     crate::codebase::postgres::embedded::scoped_bindings::collect(program, &options)
                 }),

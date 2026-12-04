@@ -1074,3 +1074,29 @@ test("check rule selectors and skippedRules report types are publicly exported",
     /export \* from "\.\/traversal-types";/,
   );
 });
+
+test("check baseline has named public report types and an asynchronous writer", () => {
+  const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
+  const baseline = readFileSync(join(packageRoot, "check-baseline-types.d.ts"), "utf8");
+  const index = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
+  assert.match(
+    baseline,
+    /export type CheckBaselineKind = "unanalyzable" \| "unproven-query" \| `advisory:\$\{string\}`/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "report-types.d.ts"), "utf8"),
+    /export type \* from "\.\/check-baseline-types";/,
+  );
+  assert.match(report, /baselineRatchet\?: CheckBaselineReport;/);
+  assert.match(baseline, /counts: Partial<Record<CheckBaselineKind, CheckBaselineCounts>>;/);
+  assert.match(baseline, /new: CheckBaselineSite\[\];/);
+  assert.match(baseline, /line\?: number;/);
+  assert.match(baseline, /baselined: CheckBaselineSite\[\];/);
+  assert.match(baseline, /exempted: CheckBaselineSite\[\];/);
+  assert.match(baseline, /stale: CheckBaselineEntry\[\];/);
+  assert.match(baseline, /analysisProfiles\?: string\[\];/);
+  assert.match(
+    index,
+    /export function writeCheckBaseline\(\s+options\?: WithInvocationOptions<CheckOptions>,\s+\): Promise<WithInvocationResult<CheckReport>>;/,
+  );
+});

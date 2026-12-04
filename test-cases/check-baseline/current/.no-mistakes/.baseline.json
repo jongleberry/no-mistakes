@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:no-empty-or-comments-only-files",
+      "file": "src/removed-advisory.ts",
+      "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+      "count": 1
+    },
+    {
+      "kind": "advisory:no-empty-or-comments-only-files",
+      "file": "src/reserved.ts",
+      "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/action-list.sql",
+      "fingerprint": "96158cd25dc4c8ff62531776899dcf87",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/broken.sql",
+      "fingerprint": "3d9929cf0125074cffa39e5c06b6f449",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/escaped-unicode.sql",
+      "fingerprint": "9a9192b1bba3960ea7784f5172d4e004",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/escaped-unicode.sql",
+      "fingerprint": "ad172542ee0e62162fc498404454d11d",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/lexical-edit.sql",
+      "fingerprint": "732af445310b168452aa34a5328f264b",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/lexical-format.sql",
+      "fingerprint": "8000b47c178b0e9e92668da7dc1256a7",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/operator-boundary.sql",
+      "fingerprint": "53f4910cab2103e29c56084429d7f43a",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/quoted-unicode.sql",
+      "fingerprint": "3a6713f418c83f184a0c248a32ea6231",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "db/row-lock.sql",
+      "fingerprint": "90c91f7c4a15ad54b2dcd22313b2ae17",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "4a6bb6778e434c849a91203176193e14",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "56757b9cd87cbb0f198607db82f2ef26",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "ce85f2bf244752d13cc5faf1bedb3912",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/raw-template.ts",
+      "fingerprint": "1e17baccf5199186b99d8eaed6035bef",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/raw-template.ts",
+      "fingerprint": "2bfa387d8042be31df52a83b78a0b63e",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/member-constant.ts",
+      "fingerprint": "5ce0b2f70f913866c73e64a0ca2ad786",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/member-constant.ts",
+      "fingerprint": "b46c61fc89b41740b9b645877666ce3b",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/member-constant.ts",
+      "fingerprint": "ca43bafa58ead6e5f5bda4ac000c8dd1",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/orders.ts",
+      "fingerprint": "3442c794c0c999fcb4a338968b9ea0c0",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/orders.ts",
+      "fingerprint": "bd1734db1ac2e346c7c3cc009261ff41",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "21a2cec7f7b4dedbc4bcdbd3de6454d8",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "335c18146b2eaecd64d064a5d7f29844",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "3442c794c0c999fcb4a338968b9ea0c0",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "4018054c4d0b3ad68baeb6bfe8fdf049",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "47bfce773d12861ffafdbdf86b353900",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "e099bf442e1edbdd14074b4365ad0b67",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "e9b5361ee15e85bc0aee46ee81a97463",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "f16e5a1c3aa68cd34209775647147637",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/query-options.ts",
+      "fingerprint": "fe8652b5734d6822465795539623032a",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    }
+  ]
+}

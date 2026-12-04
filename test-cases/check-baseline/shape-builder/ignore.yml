@@ -1,0 +1,10 @@
+baselineRatchet: empty-baseline.json
+unanalyzableSql: ignore
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      include: ['src/*.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      bannedShapes: [correlated-exists-set-operation]

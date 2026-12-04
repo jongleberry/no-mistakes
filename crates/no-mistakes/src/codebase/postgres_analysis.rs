@@ -57,7 +57,83 @@ type ConfigurePlan = fn(&Path, &NoMistakesConfig, &mut CheckFactPlan) -> Result<
 type ConfigureScope =
     fn(&Path, &NoMistakesConfig, &VisiblePathSnapshot, &mut CheckFactPlan) -> Result<()>;
 
+#[doc(hidden)]
+pub struct RatchetSqlSite {
+    pub file: String,
+    pub line: usize,
+    pub fingerprint: String,
+    pub unproven: bool,
+    pub exemption: Option<String>,
+    pub analysis_profiles: std::collections::BTreeSet<String>,
+}
+
+pub(crate) type SqlGapSites = std::collections::BTreeMap<(u32, u32), SqlGapSite>;
+
+#[derive(Clone)]
+pub(crate) struct SqlGapSite {
+    pub line: usize,
+    pub prefixes: std::collections::BTreeSet<String>,
+    pub analysis_profiles: std::collections::BTreeSet<String>,
+    pub exemption: Option<String>,
+    pub has_unexempted_producer: bool,
+}
+
+impl SqlGapSite {
+    pub fn new(line: u32) -> Self {
+        Self {
+            line: line.max(1) as usize,
+            prefixes: Default::default(),
+            analysis_profiles: Default::default(),
+            exemption: None,
+            has_unexempted_producer: false,
+        }
+    }
+
+    pub fn take_rule_exemption(&mut self) -> Option<String> {
+        self.exemption
+            .take()
+            .filter(|_| !self.has_unexempted_producer)
+    }
+}
+pub(crate) type SqlAdvisoryKey = (
+    crate::codebase::postgres_analysis::options::EmbeddedSqlOptions,
+    String,
+    String,
+    (u32, u32),
+    String,
+);
+type DisplayFindingKey = (String, String, usize, String);
+type MergedFindingOwners = crate::fx::FxHashSet<(std::path::PathBuf, usize)>;
+type NativeStatementDigests = std::collections::BTreeMap<(u64, u64), String>;
+type ConsumedDirectives = std::collections::BTreeSet<
+    crate::codebase::rules::disable_directive_audit::ConsumedDisableDirective,
+>;
+
+pub type SqlAdvisoryOwner = (std::path::PathBuf, (u32, u32));
+type AdvisoryOwners = std::collections::BTreeMap<SqlAdvisoryOwner, String>;
+
+#[derive(Default)]
+pub(crate) struct BaselineSqlEvidence {
+    pub(crate) consumed: std::sync::Mutex<ConsumedDirectives>,
+    pub(crate) gaps: dashmap::DashMap<std::path::PathBuf, SqlGapSites>,
+    pub(crate) offsets:
+        dashmap::DashMap<(String, usize, String), std::collections::BTreeSet<String>>,
+    pub(crate) advisories: dashmap::DashMap<SqlAdvisoryKey, std::collections::BTreeSet<String>>,
+    pub(crate) advisory_owners: dashmap::DashMap<SqlAdvisoryKey, AdvisoryOwners>,
+    pub(crate) native_findings: dashmap::DashMap<DisplayFindingKey, NativeStatementDigests>,
+    pub(crate) merged_finding_owners: dashmap::DashMap<DisplayFindingKey, MergedFindingOwners>,
+}
+pub(crate) type SqlGapSink = Arc<BaselineSqlEvidence>;
+type RatchetSites = fn(&Path, &SourceStore, &CheckFactMap) -> Vec<RatchetSqlSite>;
+type RatchetSqlDigest = fn(&Path, &CheckFactMap, &verdict::SqlObligationVerdict) -> Option<String>;
+type RatchetSqlLineDigest =
+    fn(&Path, &CheckFactMap, usize, Option<(u32, u32)>, Option<usize>) -> Option<String>;
+
 pub struct Hooks {
+    pub ratchet_sites: RatchetSites,
+    pub ratchet_input_failures: fn(&CheckFactMap) -> Vec<super::check_outcome::CheckFailure>,
+    pub ratchet_sql_digest: RatchetSqlDigest,
+    pub ratchet_sql_line_digest: RatchetSqlLineDigest,
     pub(crate) collect_program: CollectProgram,
     pub retain_source: FileSelection,
     pub recover_program: fn(FileInput<'_, '_>, RecoveryPath) -> FilePayload,

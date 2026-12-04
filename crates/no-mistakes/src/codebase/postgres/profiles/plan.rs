@@ -1,20 +1,8 @@
 use super::*;
 include!("plan/bodies.rs");
-pub fn assign_prepared_embedded_sql_options(
-    config: &NoMistakesConfig,
-    plan: &mut crate::codebase::check_facts::CheckFactPlan,
-) -> Result<()> {
-    let (options, annotation, mut ids) = super::configured_embedded_sql_options_with_annotation(
-        config,
-        super::PREPARED_EMBEDDED_SQL_RULE_IDS,
-    )?;
-    plan.embedded_sql = !options.is_empty();
-    super::scans::configure_suppression_audit(&mut ids, config.audits_disable_directives());
-    plan.embedded_sql_head_calls_only = head_calls_only_profiles(&options, &annotation, &ids);
-    plan.embedded_sql_options = options;
-    plan.embedded_sql_rule_ids = ids;
-    Ok(())
-}
+mod embedded;
+pub(crate) use embedded::assign_check_embedded_sql_options;
+pub use embedded::assign_prepared_embedded_sql_options;
 include!("plan/head_calls.rs");
 /// Declare SQL projections before the shared request fact pass.
 pub fn configure_prepared_postgres_plan(
@@ -128,6 +116,7 @@ pub fn configure_prepared_postgres_plan(
         .iter()
         .any(|id| *id != "postgres-conflict-ordering" && !config.rule_applications(id).is_empty());
     let dml_rules = [
+        "postgres-conflict-ordering",
         "postgres-no-test-state-mutation",
         "postgres-idempotent-insert",
         "postgres-required-predicates",
@@ -177,6 +166,13 @@ pub fn configure_prepared_postgres_plan(
     plan.postgres_write_sql_include.dedup();
     plan.postgres_sql_include.sort();
     plan.postgres_sql_include.dedup();
+    super::sql_include::record_native_ratchet_scopes(
+        root,
+        config,
+        &schema_rules,
+        &dml_rules,
+        plan,
+    )?;
     plan.source |= [
         "postgres-no-mutable-sql-registry",
         "postgres-no-unbounded-sql-identifier",
@@ -193,7 +189,7 @@ pub fn configure_prepared_postgres_plan(
     Ok(())
 }
 mod write_patterns;
-pub(super) use write_patterns::write_patterns;
+pub(super) use write_patterns::{write_patterns, write_ratchet_scopes};
 pub(super) mod projections;
 pub(super) use projections::{grouping_requested, query_complexity_requested};
 pub(super) use projections::{sql_failure_lines_requested, trigger_sql_patterns};

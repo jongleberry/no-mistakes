@@ -1,10 +1,9 @@
 use super::{fragments, EmbeddedSqlParseFailure, PreparationError, PreparedPostgresFacts};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::postgres::statement_facts::SqlLocationDemand;
-use std::{
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use crate::codebase::postgres::statements::StatementPolicySources;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(super) fn collect(
     root: &Path,
@@ -25,22 +24,21 @@ pub(super) fn collect(
         let non_ts_calls = std::cell::OnceCell::new();
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         for profile in &plan.embedded_sql_options {
-            // Keep extraction broad for imported helpers; only consumer-owned
-            // SQL projections follow the union of configured rule scans.
-            if plan
+            let scans = plan
                 .embedded_sql_rule_ids
                 .get(profile)
-                .is_some_and(|scans| {
-                    !scans.is_empty()
-                        && !scans.iter().any(|scan| {
-                            (typescript || scan.non_ts_application.is_some())
-                                && scan.paths.includes(&rel)
-                        })
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            // Keep extraction broad for imported helpers; only consumer-owned
+            // SQL projections follow the union of configured rule scans.
+            if !scans.is_empty()
+                && !scans.iter().any(|scan| {
+                    (typescript || scan.non_ts_application.is_some()) && scan.paths.includes(&rel)
                 })
             {
                 continue;
             }
-            let demand = if profile.track_lookup_key_bindings {
+            let demand = if profile.track_lookup_key_bindings || plan.baseline_ratchet {
                 SqlLocationDemand::Full
             } else {
                 demand
@@ -53,28 +51,31 @@ pub(super) fn collect(
                     sources
                         .read_source_path(path)
                         .map(|source| match extension {
-                            Some("py") => super::python_sql::extract(&source)
-                                .map_err(|error| format!("could not analyze Python SQL: {error}")),
+                            Some("py") => {
+                                super::python_sql::extract(&source, plan.baseline_ratchet)
+                                    .map(|(calls, literals)| {
+                                        if !literals.is_empty() {
+                                            out.ratchet_python_literals
+                                                .insert(path.clone(), literals);
+                                        }
+                                        calls
+                                    })
+                                    .map_err(|error| {
+                                        format!("could not analyze Python SQL: {error}")
+                                    })
+                            }
                             _ => super::rust_sql::calls(&source)
                                 .map_err(|error| format!("could not analyze Rust SQL: {error}")),
                         })
                 });
-                let calls = calls.as_ref().map(|parsed| match parsed {
-                    Ok(calls) => calls.as_slice(),
-                    Err(error) => {
-                        record_parse_failure(
-                            out,
-                            path,
-                            &rel,
-                            plan.embedded_sql_rule_ids
-                                .get(profile)
-                                .map(Vec::as_slice)
-                                .unwrap_or_default(),
-                            error.clone(),
-                        );
-                        &[]
+                let (calls, parsed_ok) = match calls.as_ref() {
+                    Ok(Ok(calls)) => (Ok(calls.as_slice()), true),
+                    Ok(Err(error)) => {
+                        record_parse_failure(out, path, &rel, scans, error.clone());
+                        (Ok(&[][..]), false)
                     }
-                });
+                    Err(error) => (Err(error), false),
+                };
                 match calls {
                     Ok(calls) => {
                         let calls: Vec<_> = calls
@@ -88,6 +89,13 @@ pub(super) fn collect(
                             calls,
                             ..Default::default()
                         };
+                        if parsed_ok
+                            && scans
+                                .iter()
+                                .any(|scan| scan.includes_ratchet_site(profile, path, &rel))
+                        {
+                            out.ratchet_non_ts.insert((path.clone(), profile.clone()));
+                        }
                         let stored = out
                             .non_ts_embedded
                             .entry((path.clone(), profile.clone()))
@@ -108,17 +116,10 @@ pub(super) fn collect(
                         }
                         Arc::new(fragments::collect(file))
                     })
-                    .map_err(|error| {
-                        Arc::new(PreparationError {
-                            message: Arc::from(format!(
-                                "failed to collect PostgreSQL facts: {error}"
-                            )),
-                            source_kind: None,
-                        })
-                    });
+                    .map_err(preparation_error);
                 out.fragments.insert((path.clone(), profile.clone()), entry);
             }
-            if !plan.postgres_dml && !plan.postgres_variants {
+            if !plan.postgres_dml && !plan.postgres_variants && !plan.baseline_ratchet {
                 continue;
             }
             let entry = file
@@ -129,9 +130,9 @@ pub(super) fn collect(
                     let statements = super::super::collect::dml::embedded_call_facts_with_policy(
                         file,
                         plan.postgres_bounds,
-                        !plan.postgres_dml,
+                        !plan.postgres_dml && !plan.baseline_ratchet,
                         demand,
-                        crate::codebase::postgres::statements::StatementPolicySources {
+                        StatementPolicySources {
                             collect_lock_inventory: plan.postgres_lock_inventory,
                             collect_json_writes: plan.postgres_json_writes,
                             collect_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
@@ -151,15 +152,17 @@ pub(super) fn collect(
                     }
                     Arc::new(statements)
                 })
-                .map_err(|error| {
-                    Arc::new(PreparationError {
-                        message: Arc::from(format!("failed to collect PostgreSQL facts: {error}")),
-                        source_kind: None,
-                    })
-                });
+                .map_err(|error| preparation_error(&error));
             out.embedded.insert((path.clone(), profile.clone()), entry);
         }
     }
+}
+
+fn preparation_error(error: &anyhow::Error) -> Arc<PreparationError> {
+    Arc::new(PreparationError {
+        message: Arc::from(format!("failed to collect PostgreSQL facts: {error}")),
+        source_kind: None,
+    })
 }
 
 fn record_parse_failure(

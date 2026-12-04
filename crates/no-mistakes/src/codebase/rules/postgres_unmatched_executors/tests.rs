@@ -49,3 +49,53 @@ fn production_factory_imports_do_not_match_the_test_scope() {
     assert!(findings[0].message.contains("`openTransaction`"));
     assert!(findings[0].message.contains("1 file(s)"));
 }
+
+#[test]
+fn check_skips_unrequested_and_disabled_rules_and_reports_any_module_with_missing_facts() {
+    let empty_sources = crate::codebase::rules::source_store_for_files(&[]);
+    assert!(check(
+        Path::new("."),
+        &config("{}"),
+        RULE,
+        &[],
+        &empty_sources,
+        None
+    )
+    .unwrap()
+    .is_empty());
+
+    let cfg = NoMistakesConfig {
+        rules: vec![
+            RuleDef {
+                rule: RULE.into(),
+                scope: Some(RuleScope::Repository),
+                options: crate::codebase::postgres::tests::fixture_rule_options(
+                    "executorFactoryNames: [openTx]\nreportUnmatchedExecutorNames: false",
+                ),
+                ..Default::default()
+            },
+            RuleDef {
+                rule: RULE.into(),
+                scope: Some(RuleScope::Repository),
+                options: crate::codebase::postgres::tests::fixture_rule_options(
+                    "importSpecifier: ''\nexecutorNames: [query]\nexecutorFactoryNames: [openTx]\nreportUnmatchedExecutorNames: true",
+                ),
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    };
+    let files = vec![PathBuf::from("src/query.ts")];
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let findings = check(
+        Path::new("."),
+        &cfg,
+        RULE,
+        &files,
+        &sources,
+        Some(&CheckFactMap::default()),
+    )
+    .unwrap();
+    assert_eq!(findings.len(), 1);
+    assert!(findings[0].message.contains("any module"));
+}

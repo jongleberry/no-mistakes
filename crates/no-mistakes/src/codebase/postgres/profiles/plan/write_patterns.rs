@@ -18,3 +18,22 @@ pub(in super::super) fn write_patterns(config: &NoMistakesConfig) -> Result<Vec<
     }
     Ok(patterns)
 }
+
+pub(in super::super) fn write_ratchet_scopes(
+    root: &Path,
+    config: &NoMistakesConfig,
+) -> Result<Vec<crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope>> {
+    let mut scopes = Vec::new();
+    for rule in config.rule_applications("postgres-no-generated-column-writes") {
+        let options: WriteOptions = rule.try_rule_options()?;
+        scopes.push(
+            crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::for_writes(
+                &options.include,
+                root,
+                config,
+                rule,
+            )?,
+        );
+    }
+    Ok(scopes)
+}

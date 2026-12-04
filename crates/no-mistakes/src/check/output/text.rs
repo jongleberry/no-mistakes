@@ -1,0 +1,123 @@
+use std::borrow::Cow;
+
+macro_rules! diagnostic_line {
+    ($($args:tt)*) => {
+        $crate::check::output::text::print(format_args!($($args)*))
+    };
+}
+pub(super) use diagnostic_line;
+
+pub(super) fn print(args: std::fmt::Arguments<'_>) {
+    let line = args.to_string();
+    println!("{}", escaped(&line));
+}
+
+pub(super) fn usable_path(path: &str) -> Cow<'_, str> {
+    if path.trim_start().starts_with("::") {
+        Cow::Owned(format!("./{path}"))
+    } else {
+        Cow::Borrowed(path)
+    }
+}
+
+fn escaped(line: &str) -> Cow<'_, str> {
+    let trimmed = line.trim_start();
+    let command = trimmed
+        .starts_with("::")
+        .then_some(line.len() - trimmed.len());
+    if !line.contains(escape_required) && command.is_none() {
+        return Cow::Borrowed(line);
+    }
+    let mut output = String::with_capacity(line.len());
+    for (index, character) in line.char_indices() {
+        if command == Some(index) {
+            output.push_str(r"\u{3a}");
+        } else if escape_required(character) {
+            output.extend(character.escape_default());
+        } else {
+            output.push(character);
+        }
+    }
+    Cow::Owned(output)
+}
+
+fn escape_required(character: char) -> bool {
+    character.is_control() || matches!(character, '\u{2028}' | '\u{2029}')
+}
+
+pub(super) fn site_location(
+    site: &no_mistakes::check_ratchet::BaselineSite,
+) -> std::borrow::Cow<'_, str> {
+    match site.line {
+        Some(line) => std::borrow::Cow::Owned(format!("{}:{line}", site.file)),
+        None => std::borrow::Cow::Borrowed(&site.file),
+    }
+}
+
+pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
+    if report.baseline_updated {
+        diagnostic_line!("Updated check baseline {}", report.baseline_file);
+    }
+    for site in &report.new {
+        let detail = match site.kind.as_str() {
+            "unanalyzable" => {
+                "Make the SQL statically recoverable or add a no-mistakes-unanalyzable reason"
+            }
+            "unproven-query" => "Declare the executor or add a no-mistakes-unanalyzable reason",
+            _ => site.message.as_deref().unwrap_or_default(),
+        };
+        diagnostic_line!("New {} at {} — {detail}", site.kind, site_location(site));
+    }
+    for entry in &report.stale {
+        diagnostic_line!(
+            "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
+            entry.kind,
+            entry.file,
+            entry.count
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests;
+
+pub(super) fn print_skipped_rules_human(
+    skipped: &[no_mistakes::codebase::rules::rule_selectors::SkippedRule],
+) {
+    if skipped.is_empty() {
+        return;
+    }
+    let noun = if skipped.len() == 1 { "rule" } else { "rules" };
+    let mut selectors = Vec::new();
+    for entry in skipped {
+        let kind = match entry.reason {
+            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::MatchedSkip => "skip",
+            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::ExcludedByOnly => {
+                "only"
+            }
+        };
+        let label = format!("{kind}: {}", entry.selector);
+        if !selectors.contains(&label) {
+            selectors.push(label);
+        }
+    }
+    let rules = skipped
+        .iter()
+        .map(skipped_rule_label)
+        .collect::<Vec<_>>()
+        .join(", ");
+    println!(
+        "skipped {} {noun} ({}): {rules}",
+        skipped.len(),
+        selectors.join("; ")
+    );
+}
+
+pub(super) fn skipped_rule_label(
+    entry: &no_mistakes::codebase::rules::rule_selectors::SkippedRule,
+) -> String {
+    match entry.application_index {
+        Some(index) => format!("{}#{index}", entry.rule),
+        None => entry.rule.clone(),
+    }
+}

@@ -1,4 +1,50 @@
 use super::*;
+
+impl Syntax<'_> {
+    pub(super) fn record_member_constant_aliases(&mut self, declaration: &VariableDeclaration<'_>) {
+        if self.ratchet_members.is_none() || !declaration.kind.is_const() {
+            return;
+        }
+        for declarator in &declaration.declarations {
+            let (BindingPattern::BindingIdentifier(binding), Some(init)) =
+                (&declarator.id, declarator.init.as_ref())
+            else {
+                continue;
+            };
+            let mut aliases = Vec::new();
+            super::super::embedded::query_text_alternatives(init, |branch| {
+                if let Expression::Identifier(reference) = unwrap_ts_wrappers(branch) {
+                    aliases.push(span(reference.span));
+                }
+            });
+            if !aliases.is_empty() {
+                self.ratchet_constant_aliases
+                    .insert(span(binding.span), aliases);
+            }
+        }
+    }
+
+    pub(super) fn record_member_query(&mut self, call: &CallExpression<'_>) {
+        let Some(outputs) = &mut self.ratchet_members else {
+            return;
+        };
+        if super::super::embedded::member_query_receiver(call).is_none() {
+            return;
+        }
+        let record = |argument| {
+            outputs.push((
+                span(call.span),
+                input(argument, &mut self.env_references, &self.template_binds),
+            ));
+        };
+        let text = super::super::embedded::member_query_text(call)
+            .or_else(|| call.arguments.first().and_then(|arg| arg.as_expression()));
+        if let Some(text) = text {
+            super::super::embedded::query_text_alternatives(text, record);
+        }
+    }
+}
+
 pub(super) fn input(
     expression: &Expression<'_>,
     env: &mut FxHashMap<String, Span>,

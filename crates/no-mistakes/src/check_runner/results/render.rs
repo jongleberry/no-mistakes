@@ -2,6 +2,8 @@ use super::CheckResults;
 
 pub fn json_value(results: &CheckResults) -> serde_json::Value {
     let CheckResults {
+        baseline_ratchet,
+        baseline_sites: _,
         incomplete,
         react,
         queues,
@@ -34,6 +36,9 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
         "warnings": warnings,
         "advisories": advisories,
     });
+    if let Some(report) = baseline_ratchet {
+        value["baselineRatchet"] = serde_json::json!(report);
+    }
     if !incomplete.is_empty() {
         value["incomplete"] = serde_json::json!(incomplete);
     }

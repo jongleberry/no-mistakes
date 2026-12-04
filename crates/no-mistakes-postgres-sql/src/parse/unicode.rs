@@ -42,6 +42,10 @@ pub(crate) fn tokenize_raw_unicode(sql: &str) -> Vec<TokenWithSpan> {
     tokenize_with_location(sql, true)
 }
 
+pub(super) fn tokenize_fingerprint_literals(sql: &str) -> Vec<TokenWithSpan> {
+    tokenize_located(sql, true, false)
+}
+
 pub(crate) fn tokenize_escape_continuations(sql: &str, raw_literals: bool) -> Vec<TokenWithSpan> {
     let prepared = super::source_escape::prepare(sql, true);
     let mut tokens = tokenize_with_location(&prepared.sql, raw_literals);
@@ -53,12 +57,18 @@ pub(crate) fn tokenize_escape_continuations(sql: &str, raw_literals: bool) -> Ve
 }
 
 pub(super) fn tokenize_with_location(sql: &str, raw_unicode: bool) -> Vec<TokenWithSpan> {
+    tokenize_located(sql, raw_unicode, true)
+}
+
+fn tokenize_located(sql: &str, raw_unicode: bool, unescape: bool) -> Vec<TokenWithSpan> {
     let Some((masked, literals)) = mask_literals(sql) else {
         return Vec::new();
     };
-    let Ok(mut tokens) =
-        super::operator_boundary::tokenize_with_location(&PostgreSqlDialect {}, &masked)
-    else {
+    let Ok(mut tokens) = super::operator_boundary::tokenize_located_with_unescape(
+        &PostgreSqlDialect {},
+        &masked,
+        unescape,
+    ) else {
         return Vec::new();
     };
     for token in &mut tokens {
@@ -146,7 +156,7 @@ fn unicode_escape_after(tokens: &[TokenWithSpan], start: usize) -> Option<char> 
 }
 
 fn word(token: &TokenWithSpan, expected: &str) -> bool {
-    matches!(&token.token, Token::Word(word) if word.value.eq_ignore_ascii_case(expected))
+    matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
 }
 
 pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize> {

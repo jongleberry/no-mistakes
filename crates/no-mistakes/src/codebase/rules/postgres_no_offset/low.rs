@@ -77,6 +77,9 @@ pub(super) fn scan(
                 owners: &owners,
             }
             .evaluate(call, &key, &mut ordinal, &mut findings);
+            if is_unknown || invalid {
+                facts.record_low_sql_gap(path, call, &opts.embedded);
+            }
             if is_unknown && opts.fail_unanalyzable {
                 findings.push(unknown(&rel, call));
             }

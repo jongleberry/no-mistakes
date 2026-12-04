@@ -5,6 +5,8 @@ use no_mistakes::cli::{resolve_root, Format};
 use std::path::PathBuf;
 use std::process::ExitCode;
 mod output;
+mod run;
+use run::run_selected_checks;
 
 #[derive(Args, Debug)]
 pub(crate) struct CheckArgs {
@@ -48,6 +50,9 @@ pub(crate) struct CheckArgs {
     /// Include per-obligation proof and residual SQL coverage in structured output.
     #[arg(long, global = true)]
     pub(crate) include_sql_verdicts: bool,
+    /// Create the configured check baseline or prune stale entries.
+    #[arg(long)]
+    pub(crate) write_baseline: bool,
     /// Legacy programmatic timing switch. CLI timing flags are root-global.
     #[arg(skip)]
     timings: bool,
@@ -68,50 +73,19 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
     );
     let cwd = std::env::current_dir().context("cwd must be accessible")?;
     let root = resolve_root(&args.root, &cwd);
-    let results = if args.effort.is_none() && args.only.is_empty() && args.skip.is_empty() {
-        if args.include_sql_verdicts {
-            check_runner::run_all_with_sql_verdicts(
-                root,
-                args.config,
-                args.tsconfig,
-                args.include_suppressed,
-                args.include_runner_config_deadlines,
-                true,
-            )
-        } else {
-            check_runner::run_all_with_evidence(
-                root,
-                args.config,
-                args.tsconfig,
-                args.include_suppressed,
-                args.include_runner_config_deadlines,
-            )
-        }
-    } else {
-        check_runner::run_all_with_options(
-            root,
-            args.config,
-            args.tsconfig,
-            args.include_suppressed,
-            args.include_runner_config_deadlines,
-            check_runner::AnalysisOptions {
-                effort: args.effort,
-                include_sql_verdicts: args.include_sql_verdicts,
-                only: args.only,
-                skip: args.skip,
-            },
-        )
-    }?;
+    let results = run_selected_checks(root, &args)?;
     record_missing_check_timings(&results);
     no_mistakes::invocation::commit_timeout()?;
     output::print_incomplete(&results);
     for warning in &results.warnings {
         no_mistakes::diagnostics::print_stderr(format_args!("{warning}"));
     }
-    if let Some(warning) = no_mistakes::codebase::check_facts::unproven_member_query_warning(
-        results.unproven_member_query_sql,
-    ) {
-        no_mistakes::diagnostics::print_stderr(format_args!("{warning}"));
+    if results.baseline_ratchet.is_none() {
+        if let Some(warning) = no_mistakes::codebase::check_facts::unproven_member_query_warning(
+            results.unproven_member_query_sql,
+        ) {
+            no_mistakes::diagnostics::print_stderr(format_args!("{warning}"));
+        }
     }
 
     let has_failures = has_failures(&results);
@@ -191,6 +165,10 @@ fn has_failures(results: &check_runner::CheckResults) -> bool {
         || !results.integration.is_empty()
         || !results.codebase.is_empty()
         || results.warnings.len() > results.analysis_warning_count
+        || results
+            .baseline_ratchet
+            .as_ref()
+            .is_some_and(|report| report.has_failures())
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

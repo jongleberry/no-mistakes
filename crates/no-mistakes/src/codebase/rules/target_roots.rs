@@ -80,3 +80,28 @@ pub(crate) fn target_project_root(
         _ => Some(root.to_path_buf()),
     }
 }
+
+pub(crate) struct RuleDiscoveryScope {
+    root: PathBuf,
+    roots: Vec<PathBuf>,
+    skip: Vec<String>,
+}
+
+impl RuleDiscoveryScope {
+    pub(crate) fn new(
+        root: &Path,
+        config: &crate::config::v2::NoMistakesConfig,
+        rule: &crate::config::v2::schema::RuleDef,
+    ) -> Self {
+        Self {
+            root: root.to_path_buf(),
+            roots: target_roots(root, config, rule),
+            skip: config.filesystem.skip_directories.clone(),
+        }
+    }
+
+    pub(crate) fn includes(&self, path: &Path) -> bool {
+        let skip = self.skip.iter().map(String::as_str).collect();
+        file_allowed_by_roots_and_skip(&self.root, &skip, path, &self.roots)
+    }
+}

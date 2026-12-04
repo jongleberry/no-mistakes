@@ -1,0 +1,48 @@
+baselineRatchet: .no-mistakes-baseline.json
+unanalyzableSql: report
+rules:
+  - rule: postgres-lock-ordering
+    scope: repository
+    options:
+      include: ["src/locks.ts"]
+      importSpecifier: "@example/db"
+      executorNames: [execute]
+  - rule: postgres-no-add-column
+    scope: repository
+    options:
+      sqlInclude: ["db/*.sql"]
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      include: ["src/append.ts", "src/copy.ts"]
+      importSpecifier: "@example/db"
+      executorNames: [execute]
+      sqlLiteralHelpers: [pg-copy-streams#from]
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      effort: low
+      include: ["src/low-columns.ts"]
+      schemaCatalogPath: schema.json
+      importSpecifier: "@example/db"
+      executorNames: [execute]
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      effort: low
+      include: ["src/low-uuid.ts"]
+      schemaCatalogPath: schema.json
+      importSpecifier: "@example/db"
+      executorNames: [execute]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ['src/*.rs']
+      executorNames: [query]
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: psycopg
+      include: ['src/*.py']
+      executorNames: [execute]

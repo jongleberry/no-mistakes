@@ -101,6 +101,7 @@ impl CheckFactMap {
             postgres_executor_warning_scans: Arc::clone(&self.postgres_executor_warning_scans),
             sql_application: self.sql_application.clone(),
             sql_verdicts: self.sql_verdicts.clone(),
+            baseline_sql_gaps: self.baseline_sql_gaps.clone(),
             sql_advisories: Arc::clone(&self.sql_advisories),
             accepted_statement_bounds: Arc::clone(&self.accepted_statement_bounds),
             companion_import_plans: super::super::merge_companion_import_plans(

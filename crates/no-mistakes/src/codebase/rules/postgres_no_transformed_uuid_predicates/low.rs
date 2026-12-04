@@ -77,6 +77,9 @@ pub(super) fn scan(
                 &mut groups,
             );
             findings.extend(call_findings);
+            if evaluation.uncertain {
+                facts.record_low_sql_gap(path, call, &opts.embedded);
+            }
             if !context.wants_sql_verdicts() && !(evaluation.uncertain && opts.advise_unanalyzable)
             {
                 continue;

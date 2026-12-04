@@ -74,7 +74,7 @@ fn restore(
             let start = token_lines.offset(token.span.start)?;
             let end = token_lines.offset(token.span.end)?;
             let (source, _) = raw_span(start, end, map, &normalized_lines, &source_lines)?;
-            let original = source_lines.location(source)?;
+            let original = source_lines.location(source);
             let mut head = String::new();
             let mut count = 0;
             let mut at = at;
@@ -129,10 +129,28 @@ fn restore(
                     }
                 }
             }
-            Some((original, head))
+            if head.is_empty() {
+                return None;
+            }
+            // Compute `ratchet_text` before committing so mapping drift preserves all fields.
+            let ratchet_text = if failure.source_order.len() == 1 {
+                if let Some(chunk) = statement.chunk_tokens.as_deref() {
+                    let end = token_lines.offset(chunk.last()?.span.end)?;
+                    let (_, end) = raw_span(end, end, map, &normalized_lines, &source_lines)?;
+                    let raw = sql.get(source..end)?;
+                    Some(super::fingerprint_text::from_source(raw, true).join("\0"))
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            Some((original, head, ratchet_text))
         })();
-        if let Some((original, head)) = restored.filter(|(_, head)| !head.is_empty()) {
-            // Commit text and location together; mapping drift preserves both.
+        if let Some((original, head, ratchet_text)) = restored {
+            if let Some(ratchet_text) = ratchet_text {
+                failure.ratchet_text = ratchet_text;
+            }
             failure.line = original.line as usize;
             failure.column = original.column as usize;
             failure.head = head;
@@ -148,8 +166,8 @@ fn raw_span(
     source: &SourceLines<'_>,
 ) -> Option<(usize, usize)> {
     let (start, end) = map.source_span(start, end)?;
-    let start = source.offset(normalized.location(start)?)?;
-    let end = source.offset(normalized.location(end)?)?;
+    let start = source.offset(normalized.location(start))?;
+    let end = source.offset(normalized.location(end))?;
     Some((start, end))
 }
 

@@ -11,6 +11,8 @@ ctor::declarative::ctor! {
 }
 
 pub mod ast;
+#[doc(hidden)]
+mod baseline_file_io;
 #[cfg(feature = "test-instrumentation")]
 #[doc(hidden)]
 pub mod benchmark_support;
@@ -19,7 +21,7 @@ pub mod changes;
 pub mod check_discovery;
 #[doc(hidden)]
 pub mod check_parallel;
-#[doc(hidden)]
+pub mod check_ratchet;
 pub mod check_runner;
 #[doc(hidden)]
 pub mod check_tasks;

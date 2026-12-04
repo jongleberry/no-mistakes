@@ -1,0 +1,179 @@
+use super::*;
+
+#[test]
+fn baseline_ratchet_preserves_rule_local_routine_and_overlapping_executor_gaps() {
+    let (status, report) = check(&fixture("held-review"), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("stored routine body could not be resolved")
+        }),
+        "{report}"
+    );
+    assert!(
+        report["baselineRatchet"]["new"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|site| { site["file"] == "src/append.ts" && site["kind"] == "unanalyzable" }),
+        "{report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_preserves_legacy_low_effort_annotation_member_report() {
+    let root = fixture("held-review");
+    let (_, legacy) = check(&root, &["--config", "legacy-low.yml"]);
+    let (status, ratchet) = check(&root, &["--config", "ratchet-low.yml"]);
+    assert_eq!(status, 1, "{ratchet}");
+    for field in ["unprovenMemberQuerySites", "unprovenMemberQuerySql"] {
+        assert_eq!(ratchet.get(field), legacy.get(field), "{ratchet}");
+    }
+    assert_eq!(
+        ratchet["baselineRatchet"]["counts"]["unproven-query"]["new"], 1,
+        "{ratchet}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_preserves_advisory_from_directory_skipped_during_refresh() {
+    let fixture = super::super::saved_fixture::materialize_path(&fixture("held-review"));
+    let root = fixture.path();
+    let baseline = root.join("advisory-baseline.json");
+    let (status, initial) = check(root, &["--config", "advisory.yml", "--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    assert_eq!(
+        initial["baselineRatchet"]["counts"]["advisory:no-empty-or-comments-only-files"]
+            ["baselined"],
+        1,
+        "{initial}"
+    );
+    let contents = fs::read(&baseline).unwrap();
+    let (status, refreshed) = check(
+        root,
+        &["--config", "advisory-skipped.yml", "--write-baseline"],
+    );
+    assert_eq!(status, 0, "{refreshed}");
+    assert_eq!(fs::read(&baseline).unwrap(), contents);
+    fs::remove_file(root.join("skipped/comment.ts")).unwrap();
+    let (status, resolved) = check(root, &["--config", "advisory.yml", "--write-baseline"]);
+    assert_eq!(status, 0, "{resolved}");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fs::read(&baseline).unwrap()).unwrap()["entries"],
+        json!([])
+    );
+}
+
+#[test]
+fn baseline_ratchet_counts_local_and_imported_advisory_calls_together() {
+    let root =
+        super::super::saved_fixture::materialize_path(&fixture("shape-policy-helper-owners"));
+    let (status, initial) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{initial}");
+    fs::copy(
+        root.path().join("replacement/helper.ts"),
+        root.path().join("src/helper.ts"),
+    )
+    .unwrap();
+    let (status, report) = check(root.path(), &[]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:postgres-sql-shape-policy"]["new"], 1,
+        "{report}"
+    );
+    assert_eq!(report["baselineRatchet"]["stale"], json!([]), "{report}");
+}
+
+#[test]
+fn baseline_ratchet_fingerprints_member_variants_and_interpolated_initializers() {
+    for name in ["low-interpolation", "member-variants"] {
+        let fixture = super::super::saved_fixture::materialize_path(&fixture("held-review"));
+        let root = fixture.path();
+        let config = format!("{name}.yml");
+        let (status, initial) = check(root, &["--config", &config, "--write-baseline"]);
+        assert_eq!(status, 0, "{initial}");
+        assert_eq!(
+            initial["baselineRatchet"]["counts"]["unproven-query"]["baselined"], 1,
+            "{initial}"
+        );
+        fs::copy(
+            root.join(format!("replacement/{name}.ts")),
+            root.join(format!("src/{name}.ts")),
+        )
+        .unwrap();
+        let (status, report) = check(root, &["--config", &config]);
+        assert_eq!(status, 1, "{report}");
+        assert_eq!(
+            report["baselineRatchet"]["counts"]["unproven-query"]["new"], 1,
+            "{report}"
+        );
+        assert_eq!(
+            report["baselineRatchet"]["counts"]["unproven-query"]["stale"], 1,
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn baseline_ratchet_preserves_gap_from_an_independent_profile_consumer() {
+    let root = fixture("held-review");
+    let (status, report) = check(&root, &["--config", "offset-overlap.yml"]);
+    assert_eq!(status, 1, "{report}");
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unanalyzable"]["new"], 1,
+        "{report}"
+    );
+    assert_eq!(report["baselineRatchet"]["exempted"], json!([]), "{report}");
+}
+
+#[test]
+fn baseline_ratchet_preserves_undeclared_executor_diagnostics() {
+    let (status, report) = check(&fixture("held-review"), &["--config", "undeclared.yml"]);
+    assert_eq!(status, 1, "{report}");
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("undeclared executor type")
+        }),
+        "{report}"
+    );
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["unproven-query"]["new"], 1,
+        "{report}"
+    );
+}
+
+#[test]
+fn baseline_ratchet_respects_native_lock_and_catalog_scopes() {
+    let fixture = super::super::saved_fixture::materialize_path(&fixture("native-rule-scopes"));
+    let root = fixture.path();
+    let baseline = root.join("empty-baseline.json");
+    fs::remove_file(&baseline).unwrap();
+    let (status, initial) = check(
+        root,
+        &["--config", "lock-selection.yml", "--write-baseline"],
+    );
+    assert_eq!(status, 0, "{initial}");
+    let sites = initial["baselineRatchet"]["baselined"].as_array().unwrap();
+    assert_eq!(sites.len(), 1, "{initial}");
+    assert_eq!(sites[0]["file"], "offset/selected.sql", "{initial}");
+    let before = fs::read(&baseline).unwrap();
+    let (status, refreshed) = check(root, &["--config", "catalog-only.yml", "--write-baseline"]);
+    assert_eq!(status, 0, "{refreshed}");
+    assert_eq!(
+        refreshed["baselineRatchet"]["baselined"],
+        json!([]),
+        "{refreshed}"
+    );
+    assert_eq!(
+        refreshed["baselineRatchet"]["new"],
+        json!([]),
+        "{refreshed}"
+    );
+    assert_eq!(fs::read(&baseline).unwrap(), before);
+}

@@ -77,6 +77,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     paths: super::RuleGlobFilter,
     embedded: EmbeddedSqlOptions,
     unanalyzable: Mode,
+    delegate_sql_gaps: bool,
     checks: BTreeMap<String, Mode>,
     allow: Vec<Allow>,
     write_sets: Vec<WriteSet>,
@@ -98,6 +99,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         RULE_ID,
         |rule| {
             let mut compiled = compile(&rule.try_rule_options()?)?;
+            compiled.delegate_sql_gaps = rule.delegate_sql_gaps;
             let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
             compiled.schema_catalog_path = compiled
                 .schema_catalog_path
@@ -172,6 +174,7 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<CompiledO
         allow_audit: None,
         write_sets_audit: None,
         unanalyzable,
+        delegate_sql_gaps: false,
         checks: options.checks.clone(),
         allow: options.allow.clone(),
         write_sets: options.write_sets.clone(),

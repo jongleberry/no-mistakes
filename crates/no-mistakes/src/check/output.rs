@@ -6,6 +6,11 @@ use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 
+mod text;
+use text::{
+    diagnostic_line, print_baseline, print_skipped_rules_human, site_location, skipped_rule_label,
+};
+
 pub(super) fn print(results: &CheckResults, format: Format) {
     match format {
         Format::Json => print_check_json(results),
@@ -28,33 +33,36 @@ fn print_check_yml(results: &CheckResults) {
 }
 
 fn print_check_md(results: &CheckResults) {
-    println!("# no-mistakes check");
-    println!("## react");
+    diagnostic_line!("# no-mistakes check");
+    diagnostic_line!("## react");
     for v in &results.react {
-        println!("- `{}` `{}`: {}", v.file, v.component, v.rule);
+        diagnostic_line!("- `{}` `{}`: {}", v.file, v.component, v.rule);
     }
-    println!("## queues");
+    diagnostic_line!("## queues");
     for f in &results.queues {
-        println!("- `{}`:{} {}", f.file, f.line, f.message);
+        diagnostic_line!("- `{}`:{} {}", f.file, f.line, f.message);
     }
-    println!("## rules");
+    diagnostic_line!("## rules");
     for f in &results.rules {
-        println!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
+        diagnostic_line!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
     }
-    println!("## integration");
+    diagnostic_line!("## integration");
     for f in &results.integration {
-        println!("- `{}`:{} {}", f.file, f.line, f.message);
+        diagnostic_line!("- `{}`:{} {}", f.file, f.line, f.message);
     }
-    println!("## codebase");
+    diagnostic_line!("## codebase");
     for f in &results.codebase {
-        println!(
+        diagnostic_line!(
             "- `{}`:{} `{}` {}",
-            f.file, f.line, f.export_name, f.message
+            f.file,
+            f.line,
+            f.export_name,
+            f.message
         );
     }
-    println!("## advisories");
+    diagnostic_line!("## advisories");
     for f in &results.advisories {
-        println!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
+        diagnostic_line!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
     }
     if !results.skipped_rules.is_empty() {
         println!("## skippedRules");
@@ -62,23 +70,41 @@ fn print_check_md(results: &CheckResults) {
             println!("- `{}` ({})", skipped_rule_label(entry), entry.selector);
         }
     }
+    if let Some(report) = &results.baseline_ratchet {
+        diagnostic_line!("## Baseline ratchet");
+        print_baseline(report);
+    }
+}
+
+macro_rules! path_line {
+    ($($args:tt)*) => {
+        println!("{}", text::usable_path(&format!($($args)*)))
+    };
 }
 
 fn print_check_paths(results: &CheckResults) {
     for v in &results.react {
-        println!("{}", v.file);
+        path_line!("{}", v.file);
     }
     for f in &results.queues {
-        println!("{}:{}", f.file, f.line);
+        path_line!("{}:{}", f.file, f.line);
     }
     for f in &results.rules {
-        println!("{}:{}", f.file, f.line);
+        path_line!("{}:{}", f.file, f.line);
     }
     for f in &results.integration {
-        println!("{}:{}", f.file, f.line);
+        path_line!("{}:{}", f.file, f.line);
     }
     for f in &results.codebase {
-        println!("{}:{}:{}", f.file, f.line, f.export_name);
+        path_line!("{}:{}:{}", f.file, f.line, f.export_name);
+    }
+    if let Some(report) = &results.baseline_ratchet {
+        for site in &report.new {
+            path_line!("{}", site_location(site));
+        }
+        for entry in &report.stale {
+            path_line!("{}", entry.file);
+        }
     }
 }
 
@@ -92,11 +118,14 @@ fn print_check_human(results: &CheckResults) {
     print_codebase_human(&results.codebase);
     print_advisories_human(&results.advisories);
     print_skipped_rules_human(&results.skipped_rules);
+    if let Some(report) = &results.baseline_ratchet {
+        print_baseline(report);
+    }
 }
 
 fn print_queue_human(findings: &[CheckFinding]) {
     for f in findings {
-        println!(
+        path_line!(
             "{}[{}] {}:{} {}",
             f.kind,
             f.job.as_deref().unwrap_or("*"),
@@ -109,70 +138,39 @@ fn print_queue_human(findings: &[CheckFinding]) {
 
 fn print_rules_human(findings: &[RuleFinding]) {
     for f in findings {
-        println!("{} {}:{} {}", f.rule, f.file, f.line, f.message);
+        path_line!("{} {}:{} {}", f.rule, f.file, f.line, f.message);
     }
 }
 
 fn print_integration_human(findings: &[IntegrationFinding]) {
     for f in findings {
-        println!(
+        path_line!(
             "integration[{}:{}] {}:{} {}",
-            f.framework, f.suite, f.file, f.line, f.message
+            f.framework,
+            f.suite,
+            f.file,
+            f.line,
+            f.message
         );
     }
 }
 
 fn print_codebase_human(findings: &[UniqueExportFinding]) {
     for f in findings {
-        println!(
+        path_line!(
             "{}[{}] {}:{} {}",
-            f.rule, f.export_name, f.file, f.line, f.message
+            f.rule,
+            f.export_name,
+            f.file,
+            f.line,
+            f.message
         );
     }
 }
 
 fn print_advisories_human(findings: &[RuleFinding]) {
     for f in findings {
-        println!("advisory {} {}:{} {}", f.rule, f.file, f.line, f.message);
-    }
-}
-
-fn print_skipped_rules_human(
-    skipped: &[no_mistakes::codebase::rules::rule_selectors::SkippedRule],
-) {
-    if skipped.is_empty() {
-        return;
-    }
-    let noun = if skipped.len() == 1 { "rule" } else { "rules" };
-    let mut selectors = Vec::new();
-    for entry in skipped {
-        let kind = match entry.reason {
-            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::MatchedSkip => "skip",
-            no_mistakes::codebase::rules::rule_selectors::SkippedRuleReason::ExcludedByOnly => {
-                "only"
-            }
-        };
-        let label = format!("{kind}: {}", entry.selector);
-        if !selectors.contains(&label) {
-            selectors.push(label);
-        }
-    }
-    let rules = skipped
-        .iter()
-        .map(skipped_rule_label)
-        .collect::<Vec<_>>()
-        .join(", ");
-    println!(
-        "skipped {} {noun} ({}): {rules}",
-        skipped.len(),
-        selectors.join("; ")
-    );
-}
-
-fn skipped_rule_label(entry: &no_mistakes::codebase::rules::rule_selectors::SkippedRule) -> String {
-    match entry.application_index {
-        Some(index) => format!("{}#{index}", entry.rule),
-        None => entry.rule.clone(),
+        path_line!("advisory {} {}:{} {}", f.rule, f.file, f.line, f.message);
     }
 }
 

@@ -26,7 +26,7 @@ pub use execution::check;
 pub use execution::diagnostics_with_files_and_sources;
 super::diagnostic_source_rule_entrypoints!();
 
-fn effective_extensions(opts: &Options) -> Vec<&str> {
+pub(crate) fn effective_extensions(opts: &Options) -> Vec<&str> {
     if opts.extensions.is_empty() {
         DEFAULT_EXTENSIONS.to_vec()
     } else {

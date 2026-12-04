@@ -127,7 +127,7 @@ fn is_string_raw_tag(tag: &Expression<'_>, is_shadowed: &mut impl FnMut(&str) ->
 /// [`interpolating_untrusted_tag`], which does consult shadowing — to pick
 /// which quasi form (raw or cooked) reflects what `String.raw`'s own
 /// well-known semantics would actually produce.
-pub(super) fn is_string_raw_tag_spelling(tag: &Expression<'_>) -> bool {
+pub fn is_string_raw_tag_spelling(tag: &Expression<'_>) -> bool {
     let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(tag) else {
         return false;
     };

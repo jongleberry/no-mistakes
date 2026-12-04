@@ -1,0 +1,23 @@
+unanalyzableSql: report
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    exclude: [src/ignored.ts]
+    options:
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      include: ['src/**/*.ts']
+      sqlInclude: ['db/*.sql']
+  - rule: postgres-require-query-annotation
+    scope: repository
+    exclude: [src/ignored.ts]
+    options:
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      include: ['src/**/*.ts']
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    severity: advisory
+    options:
+      extensions: ['.ts']

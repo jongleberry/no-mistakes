@@ -1,0 +1,36 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      include: ['src/*.ts', 'db/native-catalog.sql']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+      trustedSqlTags:
+        - module: '@example/db'
+          name: sql
+      schemaCatalogPath: schema.json
+      bannedShapes: [vacuous-not-null-or]
+      sqlInclude: ['db/native-catalog.sql']
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      sqlInclude: ['db/*.sql']
+      include: ['src/*.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      include: ['src/*.rs']
+      importSpecifier: sqlx
+      executorNames: [query]
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      include: ['src/*.py']
+      importSpecifier: psycopg
+      executorNames: [execute]

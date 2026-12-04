@@ -47,7 +47,7 @@ pub(super) fn collect(
             let explain_absent = explain_selected
                 && prepared.as_ref().is_ok_and(|(_, sql)| sql.keyword_is_absent(Keyword::EXPLAIN));
             if explain_absent && !schema_selected && !dml_selected {
-                return (path.clone(), None, None, Some(Ok(Arc::default())));
+                return (path.clone(), None, None, Some(Ok(Arc::default())), None);
             }
             let mut statement_locations = Vec::new();
             let mut no_complete_statements = false;
@@ -79,6 +79,13 @@ pub(super) fn collect(
                     }
                 };
                 (statements, functions, failures, failed, prepared, statement_sources, statement_complete)
+            });
+            let ratchet_file = plan.baseline_ratchet.then(|| super::super::ratchet::native::ddl_only_scope(plan, root, path)).flatten().map(|ddl_only| {
+                let mut file = parsed.as_ref().ok().map(|(_, _, failures, _, prepared, _, _)| {
+                    super::super::ratchet::native::prepare(source.as_ref().unwrap(), prepared.tokens(), !failures.is_empty())
+                }).unwrap_or_default();
+                file.ddl_only = ddl_only;
+                file
             });
             let write_plans = (explain_selected && !explain_absent).then(|| {
                 parsed
@@ -175,10 +182,13 @@ pub(super) fn collect(
                     })
                     .map_err(|error| Arc::clone(*error))
             });
-            (path.clone(), schema, statements, write_plans)
+            (path.clone(), schema, statements, write_plans, ratchet_file)
         })
         .collect();
-    for (path, schema, statements, write_plans) in rows {
+    for (path, schema, statements, write_plans, ratchet_file) in rows {
+        if let Some(ratchet_file) = ratchet_file {
+            out.ratchet_native_files.insert(path.clone(), ratchet_file);
+        }
         if let Some(write_plans) = write_plans {
             out.explain_write_rollback.insert(path.clone(), write_plans);
         }

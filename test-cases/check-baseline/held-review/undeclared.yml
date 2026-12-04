@@ -1,0 +1,11 @@
+baselineRatchet: .no-mistakes-baseline.json
+reportUnusedDisableDirectives: ignore
+unanalyzable: report
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    options:
+      importSpecifier: '@example/db'
+      executorTypeNames: [Executor]
+      include: ['src/undeclared.ts']

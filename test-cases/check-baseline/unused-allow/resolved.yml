@@ -1,0 +1,6 @@
+version: 2
+baselineRatchet: baseline.json
+reportUnusedAllowEntries: advise
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository

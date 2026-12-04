@@ -116,3 +116,34 @@ fn compile_globs(patterns: &[String]) -> Option<GlobSet> {
     }
     any.then(|| builder.build().ok()).flatten()
 }
+
+pub(crate) fn job_state_baseline_paths(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    deleted: &[PathBuf],
+    session: &AnalysisSession,
+) -> std::collections::BTreeSet<PathBuf> {
+    let Some(policy) = config
+        .queues
+        .job_state_as_record
+        .as_ref()
+        .filter(|_| crate::check_tasks::queues_configured(config))
+    else {
+        return Default::default();
+    };
+    let test_scope = ConfiguredTestScope::from_session(root, config, files, session);
+    let allow = policy.allow_globset();
+    files
+        .iter()
+        .chain(deleted)
+        .filter(|path| {
+            crate::codebase::dependencies::extract::is_indexable(path)
+                && !test_scope.is_match(root, path)
+                && !allow
+                    .as_ref()
+                    .is_some_and(|allow| allow.is_match(super::relative_string(root, path)))
+        })
+        .cloned()
+        .collect()
+}

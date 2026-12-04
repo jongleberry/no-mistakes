@@ -1,0 +1,9 @@
+baselineRatchet: .no-mistakes-baseline.json
+reportUnusedDisableDirectives: report
+rules:
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      include: ["src/append.ts"]
+      importSpecifier: "@example/db"
+      executorNames: [execute]

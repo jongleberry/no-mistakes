@@ -113,4 +113,5 @@ export interface DiagnosticOperations {
   testsTargets: typeof Api.testsTargets;
   testsWhy: typeof Api.testsWhy;
   validateMermaidMarkdown: typeof Api.validateMermaidMarkdown;
+  writeCheckBaseline: typeof Api.writeCheckBaseline;
 }

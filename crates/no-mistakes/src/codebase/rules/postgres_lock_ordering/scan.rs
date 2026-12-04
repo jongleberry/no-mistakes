@@ -59,7 +59,7 @@ pub(super) fn scan_with_sources(
             verdicts::record(&rel, &source, file, opts, catalog, Some(statements), facts);
         }
         findings.extend(versions::findings_for_file(
-            &rel, &source, file, opts, catalog, statements, &mut dedup,
+            (&rel, &source), file, opts, catalog, statements, &mut dedup, prepared,
         )?);
     }
     findings.sort();

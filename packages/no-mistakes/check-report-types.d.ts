@@ -1,3 +1,4 @@
+import type { CheckBaselineReport } from "./check-baseline-types";
 import type { PostgresRawSqlTag } from "./postgres-raw-sql-tag-types";
 import type { PostgresSqlIdentifierAssertion } from "./postgres-sql-identifier-assertion-types";
 import type { QueueCheckFinding } from "./queue-report-types";
@@ -69,6 +70,8 @@ export interface SkippedRule {
 }
 
 export interface CheckReport {
+  /** Present when the repository config enables the baseline ratchet. */
+  baselineRatchet?: CheckBaselineReport;
   /** Present only when timings are requested. */
   timings?: CheckTiming[];
   react: ReactViolation[];

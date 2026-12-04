@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "composition": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unanalyzable": {
+            "baselined": 0,
+            "exempted": 1,
+            "new": 0,
+            "stale": 0
+          }
+        },
+        "exempted": [
+          {
+            "exemption": "Consumer verifies composed SQL.",
+            "file": "src/append.ts",
+            "fingerprint": "478e7874ddf71334d8501d52e49c0aeb",
+            "kind": "unanalyzable",
+            "line": 7,
+            "sourceLine": "execute(statement);"
+          }
+        ],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

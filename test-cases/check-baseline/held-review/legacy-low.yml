@@ -1,0 +1,9 @@
+effort: low
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      include: ['src/member.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]

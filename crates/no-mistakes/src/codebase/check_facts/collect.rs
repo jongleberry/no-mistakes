@@ -124,6 +124,7 @@ fn collect_check_facts_inner(
         postgres_executor_warning_scans: Arc::clone(&plan.postgres_executor_warning_scans),
         sql_application: None,
         sql_verdicts: None,
+        baseline_sql_gaps: None,
         sql_advisories: Arc::default(),
         accepted_statement_bounds: super::accepted_bounds::empty_sink(),
         companion_import_plans: Arc::clone(&plan.companion_import_plans),

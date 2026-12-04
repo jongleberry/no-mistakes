@@ -83,6 +83,10 @@ pub fn diagnostics_with_files_sources_and_facts(
             .as_ref()
             .map_or(facts as &dyn SqlFactContext, |view| view);
         let mut out = scan::collect(root, &options, &selected, sources, fact_ctx)?;
+        if rule.delegate_sql_gaps {
+            out.unanalyzable.clear();
+        }
+        out.unanalyzable.append(&mut out.rule_local_gaps);
         let mut ratchet = ratchet::apply(
             root,
             config,

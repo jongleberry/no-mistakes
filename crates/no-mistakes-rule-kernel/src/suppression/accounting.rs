@@ -31,6 +31,8 @@ pub struct SuppressedFinding {
     /// The deterministic diagnostic that would have been emitted.
     pub reason: String,
     pub directive: SuppressionDirective,
+    #[serde(skip)]
+    pub native_advisory: bool,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Serialize)]
@@ -86,6 +88,30 @@ pub fn suppress_domain_findings_with_source_locations<T>(
     describe: impl Fn(&T) -> SuppressionTarget<'_>,
     source_location: impl Fn(&T) -> Option<(&str, Option<usize>)>,
 ) -> Vec<SuppressedFinding> {
+    suppress_with_status(root, findings, sources, describe, source_location, |_| {
+        false
+    })
+}
+
+#[doc(hidden)]
+pub fn suppress_domain_findings_with_status<T>(
+    root: &Path,
+    findings: &mut Vec<T>,
+    sources: &impl SuppressionSources,
+    describe: impl Fn(&T) -> SuppressionTarget<'_>,
+    is_advisory: impl Fn(&T) -> bool,
+) -> Vec<SuppressedFinding> {
+    suppress_with_status(root, findings, sources, describe, |_| None, is_advisory)
+}
+
+fn suppress_with_status<T>(
+    root: &Path,
+    findings: &mut Vec<T>,
+    sources: &impl SuppressionSources,
+    describe: impl Fn(&T) -> SuppressionTarget<'_>,
+    source_location: impl Fn(&T) -> Option<(&str, Option<usize>)>,
+    is_advisory: impl Fn(&T) -> bool,
+) -> Vec<SuppressedFinding> {
     let mut sources = FindingSuppressions::new(root, sources);
     let mut suppressed = Vec::new();
     findings.retain(|finding| {
@@ -106,6 +132,7 @@ pub fn suppress_domain_findings_with_source_locations<T>(
                 |identity| format!("{} (component {identity})", target.reason),
             ),
             directive: project(directive),
+            native_advisory: is_advisory(finding),
         });
         false
     });

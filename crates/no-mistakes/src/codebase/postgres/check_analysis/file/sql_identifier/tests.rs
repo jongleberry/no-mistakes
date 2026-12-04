@@ -349,3 +349,60 @@ fn collect(
     )
     .unwrap_or_default()
 }
+
+#[test]
+fn recover_program_preserves_ratchet_profiles_and_calls_on_ts_syntax_error() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-baseline/ts-parse-error-broken");
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let mut plan = CheckFactPlan {
+        baseline_ratchet: true,
+        ..Default::default()
+    };
+    crate::codebase::postgres::configure_prepared_postgres_plan(&root, &config, &mut plan).unwrap();
+    super::super::super::configure_profiles(&root, &config, &mut plan).unwrap();
+    let path = root.join("src/queries.ts");
+    let source = std::sync::Arc::from(std::fs::read_to_string(&path).unwrap());
+    let payload = crate::ast::with_token_demand(&path, true, || {
+        crate::ast::with_recovered_program_status_observed(
+            &path,
+            source,
+            || {},
+            |program, src, err, fatal| {
+                assert!(err.is_some());
+                assert!(!fatal);
+                super::super::collect::recover_program(
+                    crate::codebase::postgres_analysis::FileInput {
+                        root: &root,
+                        path: &path,
+                        source: src,
+                        program,
+                        plan: &plan,
+                    },
+                    crate::codebase::postgres_analysis::RecoveryPath::Single,
+                )
+            },
+        )
+        .unwrap()
+    });
+    let facts = crate::codebase::check_facts::CheckFileFacts {
+        postgres_file: payload,
+        ..Default::default()
+    };
+    let pg = facts.postgres();
+    assert!(!pg.ratchet_profiles.is_empty(), "profiles empty");
+    assert!(!pg.embedded_sql.is_empty(), "embedded_sql empty");
+    assert!(
+        !pg.embedded_sql[0].1.calls.is_empty(),
+        "calls empty for {:?}",
+        pg.embedded_sql[0].0
+    );
+    let sources = crate::codebase::rules::source_store_for_files(std::slice::from_ref(&path));
+    let mut fact_map = crate::codebase::check_facts::CheckFactMap::default();
+    fact_map.ts.insert(path, std::sync::Arc::new(facts));
+    let sites = crate::codebase::postgres::ratchet::collect(&root, &sources, &fact_map);
+    assert_eq!(sites.len(), 2);
+    assert!(sites
+        .iter()
+        .any(|site| site.exemption.as_deref() == Some("Existing dynamic wrapper.")));
+}

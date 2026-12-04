@@ -2,7 +2,7 @@ use super::super::super::variants::{Recovered, ValueKind};
 use super::{unwrap_ts_wrappers, EmbeddedSqlKind, Expression, ScopeVisitor};
 use crate::embedded::EmbeddedSqlVariant;
 
-pub(super) fn argument(
+pub(in super::super) fn argument(
     visitor: &ScopeVisitor<'_>,
     argument: &Expression<'_>,
     kind: EmbeddedSqlKind,
@@ -40,7 +40,7 @@ pub(super) fn publish_for_argument(
     )
 }
 
-pub(super) fn publish(
+pub(in super::super) fn publish(
     recovered: Option<Vec<Recovered>>,
     kind: EmbeddedSqlKind,
 ) -> Vec<EmbeddedSqlVariant> {

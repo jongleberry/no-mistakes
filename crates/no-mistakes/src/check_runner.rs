@@ -7,8 +7,8 @@ pub mod results;
 mod run_all;
 
 pub use results::{empty_results, json_value, CheckResults};
-pub use run_all::run_all_with_sql_verdicts;
 pub use run_all::{run_all_with_evidence, run_all_with_options, AnalysisOptions};
+pub use run_all::{run_all_with_sql_verdicts, write_baseline};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "check_runner/coverage_effort/tests.rs"]

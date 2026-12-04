@@ -1,0 +1,9 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    options:
+      include: ['src/*.py']
+      importSpecifier: psycopg
+      executorNames: [execute]

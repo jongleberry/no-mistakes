@@ -45,15 +45,22 @@ pub use placeholders::{
 pub mod relative;
 pub mod undeclared;
 mod unproven;
+#[doc(hidden)]
+pub use bindings::member_query_receiver;
 pub use undeclared::{
     summarize_undeclared_executor_types, UndeclaredExecutorType, UndeclaredExecutorTypeSummary,
 };
-pub use unproven::{retain_unproven_spans, UnprovenMemberQuery};
+pub use unproven::{
+    has_diagnostic_leading_statement, member_query_text, query_text_alternatives,
+    retain_unproven_spans, UnprovenMemberQuery,
+};
 pub mod scoped_bindings;
 pub mod site_identity;
 mod source_positions;
 pub use source_positions::EmbeddedSqlSourcePosition;
 mod tags;
+#[doc(hidden)]
+pub use tags::is_string_raw_tag_spelling;
 mod text;
 pub use tags::matches_trusted_sql_import;
 pub(super) use text::unpublished_sql_text;
@@ -103,7 +110,7 @@ pub fn extract_embedded_sql_from_program_with_demand(
 }
 mod projection;
 pub use projection::extract_embedded_sql_from_program_with_projections;
-pub use projection::extract_with_scopes;
+pub use projection::{extract_with_scope_demand, extract_with_scopes, SqlProjectionDemand};
 
 mod fragment_debug;
 pub use fragment_debug::{CallSqlFragment, CallSqlFragmentAssembly, CallSqlPrefixEnd};

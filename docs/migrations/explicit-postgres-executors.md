@@ -146,7 +146,9 @@ through the local, and an escape after the binding does not rewrite them. A
 live alias such as `const db = ns` still uses call-time ordering. Configure
 `unanalyzableSql` to choose the policy for unanalyzable sites.
 
-`check` prints one non-failing stderr line when SQL-looking `.query` calls
+With the [baseline ratchet](../configuration/baseline-ratchet.md) enabled,
+`check` includes the gate findings in `baselineRatchet` and omits the stderr
+warning. Otherwise, `check` prints one non-failing stderr line when SQL-looking `.query` calls
 were not proven to be executors. The line is not a `warnings` entry, so the
 exit code stays 0 when it is the only notice:
 

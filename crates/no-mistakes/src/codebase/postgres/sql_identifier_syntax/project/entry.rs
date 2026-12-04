@@ -8,17 +8,17 @@ pub(crate) fn collect_with_scopes(
     ts: &TsFileFacts,
     source: &str,
     profiles: &[EmbeddedSqlOptions],
-    declared_types: &Declared,
-    declared_factories: &Declared,
+    declared: (&Declared, &Declared),
     scopes: &mut crate::codebase::postgres::embedded::scoped_bindings::PreparedScopes,
+    baseline_ratchet: bool,
 ) -> FileFacts {
     collect_prepared(
         program,
         ts,
         source,
         profiles,
-        declared_types,
-        declared_factories,
+        declared,
         scopes,
+        baseline_ratchet,
     )
 }

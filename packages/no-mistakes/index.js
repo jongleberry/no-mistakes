@@ -28,6 +28,7 @@ const jsonApis = createJsonApis({
   analyzeProject: "analyzeProjectJson",
   callSites: "callSitesJson",
   check: "checkJson",
+  writeCheckBaseline: "writeCheckBaselineJson",
   changesDiff: "changesDiffJson",
   complexity: "complexityJson",
   resolveConfig: "resolveConfigJson",
@@ -126,6 +127,7 @@ module.exports.extractExecutedPostgresSql = jsonApis.extractExecutedPostgresSql;
 module.exports.writePlanningImpactArtifacts = writePlanningImpactArtifacts;
 module.exports.callSites = jsonApis.callSites;
 module.exports.check = jsonApis.check;
+module.exports.writeCheckBaseline = jsonApis.writeCheckBaseline;
 module.exports.complexity = jsonApis.complexity;
 module.exports.resolveConfig = jsonApis.resolveConfig;
 module.exports.lockStatus = jsonApis.lockStatus;

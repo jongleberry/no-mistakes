@@ -12,7 +12,6 @@ use crate::codebase::rules::postgres_lock_reason::findings::{
     is_lock_category, statement_has_lock_work, unanalyzable_finding, FileOutcome, SiteIdentity,
     PARSE_GAP, ROUTINE_GAP,
 };
-use crate::codebase::rules::RuleFinding;
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use origins::merge_local_ts_reason;
 
@@ -51,7 +50,7 @@ pub(super) fn check_variant(
         variant_index,
         statement,
         &mut positions,
-        &mut ctx.out.unanalyzable,
+        ctx.out,
     );
     if statement.parse_failed || !statement_has_lock_work(ctx.options, statement) {
         return;
@@ -98,7 +97,7 @@ fn record_variant_gaps<'c>(
     variant_index: usize,
     statement: &SqlStatementFileFacts,
     positions: &mut Option<Positions<'c>>,
-    unanalyzable: &mut Vec<RuleFinding>,
+    out: &mut FileOutcome,
 ) {
     for (site, line) in statement.parse_failure_sites() {
         let report_line = if site_is_imported(statement, site) {
@@ -106,13 +105,13 @@ fn record_variant_gaps<'c>(
         } else {
             line
         };
-        unanalyzable.push(unanalyzable_finding(rel, report_line, PARSE_GAP));
+        out.unanalyzable.push(unanalyzable_finding(rel, report_line, PARSE_GAP));
     }
     for &line in &statement.lock_inventory_unanalyzed {
         let (_, report_line, _) = positions
             .get_or_insert_with(|| Positions::new(call, variant_index))
             .source(line, 1);
-        unanalyzable.push(unanalyzable_finding(rel, report_line, ROUTINE_GAP));
+        out.rule_local_gaps.push(unanalyzable_finding(rel, report_line, ROUTINE_GAP));
     }
 }
 

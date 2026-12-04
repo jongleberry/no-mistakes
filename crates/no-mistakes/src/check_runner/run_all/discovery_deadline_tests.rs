@@ -14,10 +14,13 @@ fn expired_discovery_deadline_stops_the_check_at_that_phase() {
         false,
         false,
         AnalysisOptions::default(),
-        || {
-            let _deadline = install_test_deadline(Duration::ZERO)?;
-            check_timeout()
-        },
+        (
+            || {
+                let _deadline = install_test_deadline(Duration::ZERO)?;
+                check_timeout()
+            },
+            false,
+        ),
     );
     let error = checked
         .err()

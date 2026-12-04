@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "columns": {
+        "ordered_at": { "dataType": "timestamp with time zone", "nullable": false }
+      }
+    }
+  }
+}

@@ -1,10 +1,13 @@
 use super::super::super::bindings::{callee_name, member_query_receiver, MEMBER_QUERY_OPT_IN};
 use super::super::super::relative::PendingRelativeCall;
+use super::super::super::EmbeddedSqlCall;
 use super::super::ScopeVisitor;
 use super::executor_call;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
-use oxc_span::GetSpan;
+
+mod unproven;
+use unproven::{record_unproven_member, unproven_site};
 
 pub(in crate::embedded::walk) fn record_executor_call(
     visitor: &mut ScopeVisitor<'_>,
@@ -25,6 +28,9 @@ pub(in crate::embedded::walk) fn record_executor_call(
     }
     if let Some(receiver) = member_query_receiver(call) {
         if !visitor.query_members {
+            if visitor.ratchet_member_sql && visitor.executor_options.selects_executors() {
+                record_unproven_member(visitor, call, receiver, true);
+            }
             return;
         }
         let namespace = visitor.namespace_expression(receiver);
@@ -48,17 +54,7 @@ pub(in crate::embedded::walk) fn record_executor_call(
         } else {
             let owners = visitor.relative_executor_owners(receiver);
             if owners.is_empty() {
-                let recovered = executor_call(visitor, call, "query".to_string());
-                if looks_like_statement(&recovered) {
-                    visitor.unproven_member_queries.push(
-                        crate::embedded::UnprovenMemberQuery::new(
-                            call.span,
-                            recovered.line,
-                            receiver.span(),
-                            visitor.source,
-                        ),
-                    );
-                }
+                record_unproven_member(visitor, call, receiver, false);
             }
             let sequence = visitor.next_seq;
             push_pending(visitor, call, "query", owners, Some(receiver));
@@ -88,16 +84,6 @@ pub(in crate::embedded::walk) fn record_executor_call(
     push_pending(visitor, call, ident.name.as_str(), owners, None);
 }
 
-fn looks_like_statement(call: &crate::embedded::EmbeddedSqlCall) -> bool {
-    call.sql_text
-        .as_deref()
-        .is_some_and(super::super::scope::has_diagnostic_leading_statement)
-        || call
-            .variants
-            .iter()
-            .any(|variant| super::super::scope::has_diagnostic_leading_statement(&variant.sql_text))
-}
-
 fn push_pending(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
@@ -115,23 +101,11 @@ fn push_pending(
         .insert(seq, (call.span.start, call.span.end));
     let mut recovered = executor_call(visitor, call, callee.to_string());
     super::super::transaction::annotate(visitor, call, &mut recovered, true);
-    let fragments = visitor.collect_call_fragments(call, &recovered);
-    if !fragments.is_empty() {
-        visitor
-            .call_fragment_state
-            .call_fragments
-            .insert((call.span.start, call.span.end), fragments);
-    }
-    if let Some(receiver) = receiver.filter(|_| looks_like_statement(&recovered)) {
-        visitor.diagnostic_member_queries.insert(
-            seq,
-            crate::embedded::UnprovenMemberQuery::new(
-                call.span,
-                recovered.line,
-                receiver.span(),
-                visitor.source,
-            ),
-        );
+    record_fragments(visitor, call, &recovered);
+    if let Some(site) =
+        receiver.and_then(|receiver| unproven_site(visitor, call, receiver, &recovered))
+    {
+        visitor.diagnostic_member_queries.insert(seq, site);
     }
     visitor.pending_calls.push(PendingRelativeCall {
         seq,
@@ -153,15 +127,23 @@ fn push_confirmed(
     }
     let mut recovered = executor_call(visitor, call, callee);
     super::super::transaction::annotate(visitor, call, &mut recovered, false);
-    let fragments = visitor.collect_call_fragments(call, &recovered);
+    record_fragments(visitor, call, &recovered);
+    visitor.calls.push(recovered);
+    visitor.call_spans.push((call.span.start, call.span.end));
+    visitor.note_executor_call(call);
+    seq
+}
+
+fn record_fragments(
+    visitor: &mut ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+    recovered: &EmbeddedSqlCall,
+) {
+    let fragments = visitor.collect_call_fragments(call, recovered);
     if !fragments.is_empty() {
         visitor
             .call_fragment_state
             .call_fragments
             .insert((call.span.start, call.span.end), fragments);
     }
-    visitor.calls.push(recovered);
-    visitor.call_spans.push((call.span.start, call.span.end));
-    visitor.note_executor_call(call);
-    seq
 }

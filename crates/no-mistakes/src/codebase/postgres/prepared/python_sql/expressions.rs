@@ -22,6 +22,19 @@ struct Expressions<'walk, 'source> {
 impl<'ast> Visitor<'ast> for Expressions<'_, '_> {
     fn visit_expr(&mut self, node: &'ast Expr) {
         match node {
+            Expr::StringLiteral(node) => {
+                if let Some(literals) = &mut self.collector.literals {
+                    let span = (node.range.start().to_u32(), node.range.end().to_u32());
+                    literals.insert(span, format!("string:{}", node.value.to_str()));
+                }
+            }
+            Expr::BytesLiteral(node) => {
+                if let Some(literals) = &mut self.collector.literals {
+                    let span = (node.range.start().to_u32(), node.range.end().to_u32());
+                    let bytes: Vec<u8> = node.value.bytes().collect();
+                    literals.insert(span, format!("bytes:{bytes:?}"));
+                }
+            }
             Expr::Named(node) => {
                 self.visit_expr(&node.value);
                 names::hide_target(self.names, &node.target);

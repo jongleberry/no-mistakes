@@ -2,7 +2,7 @@ use super::super::{executors::MemberQueryProof, imported};
 use super::{CollectedCalls, ScopeVisitor};
 use crate::embedded::{
     bindings::sql_statement_type_bindings, helpers, relative::PendingRelativeSpan,
-    scoped_bindings::ScopedExecutors, EmbeddedSqlOptions,
+    scoped_bindings::ScopedExecutors, EmbeddedSqlOptions, SqlProjectionDemand,
 };
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
@@ -14,9 +14,13 @@ pub(crate) fn collect_calls<'a>(
     scoped: &'a ScopedExecutors,
     provisional: &'a [PendingRelativeSpan],
     options: &EmbeddedSqlOptions,
-    demand: (bool, bool),
+    demand: SqlProjectionDemand,
 ) -> CollectedCalls {
-    let (head_calls_only, exact_sql_origins) = demand;
+    let SqlProjectionDemand {
+        head_calls_only,
+        exact_sql_origins,
+        ratchet_member_sql,
+    } = demand;
     let imported_namespace_names =
         super::super::namespace_imports::configured_namespaces(program, options);
     let imported_value_origins =
@@ -50,6 +54,7 @@ pub(crate) fn collect_calls<'a>(
         scalar_literals: Default::default(),
         head_calls_only,
         exact_sql_origins: exact_sql_origins || options.exact_constant_origins,
+        ratchet_member_sql,
         source,
         configured_module: options.import_specifier.clone(),
         executor_options: options,

@@ -1,0 +1,76 @@
+use super::super::advisories;
+use crate::codebase::rules::RuleFinding;
+use crate::config::v2::NoMistakesConfig;
+use std::path::Path;
+
+#[test]
+fn native_advisory_fingerprint_includes_every_statement_digest() {
+    use crate::codebase::check_facts::CheckFactMap;
+    use crate::config::v2::schema::{RuleDef, RuleScope, RuleSeverity};
+
+    let root = Path::new("/repo");
+    let config = NoMistakesConfig {
+        baseline_ratchet: Some("baseline.json".into()),
+        rules: vec![RuleDef {
+            rule: "postgres-explicit-columns".into(),
+            severity: RuleSeverity::Advisory,
+            scope: Some(RuleScope::Repository),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let finding = RuleFinding {
+        rule: "postgres-explicit-columns".into(),
+        file: "db/query.sql".into(),
+        line: 1,
+        message: "db/query.sql:1: SELECT * reads all columns".into(),
+        import: None,
+        target: None,
+        causes: Vec::new(),
+    };
+    let findings = [finding];
+    let facts = CheckFactMap {
+        baseline_sql_gaps: Some(Default::default()),
+        ..Default::default()
+    };
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let render = |findings: &[RuleFinding]| {
+        let mut sql =
+            advisories::SqlFingerprints::for_rule_findings(root, &facts, &config, findings);
+        advisories::sites(root, &sources, &facts, &config, findings, &[], &mut sql)
+            .into_iter()
+            .map(|site| site.fingerprint)
+            .collect::<Vec<_>>()
+    };
+    let without_evidence = render(&findings);
+    let finding = &findings[0];
+    let key = (
+        finding.rule.clone(),
+        finding.file.clone(),
+        finding.line,
+        finding.message.clone(),
+    );
+    let sink = facts.baseline_sql_gaps.as_ref().unwrap();
+    sink.native_findings
+        .entry(key.clone())
+        .or_default()
+        .insert((1, 1), "first".into());
+    let with_one_statement = render(&findings);
+    sink.native_findings
+        .entry(key)
+        .or_default()
+        .insert((1, 2), "second".into());
+    let with_both_statements = render(&findings);
+
+    assert_ne!(without_evidence, with_one_statement);
+    assert_eq!(with_both_statements.len(), 2);
+    assert_eq!(&with_both_statements[..1], &with_one_statement);
+    assert_ne!(with_both_statements[0], with_both_statements[1]);
+    let unrelated = RuleFinding {
+        file: "db/other.sql".into(),
+        ..finding.clone()
+    };
+    let with_unrelated = render(&[finding.clone(), finding.clone(), unrelated]);
+    assert_eq!(&with_unrelated[..2], &with_both_statements);
+    assert_eq!(with_unrelated.len(), 3);
+}

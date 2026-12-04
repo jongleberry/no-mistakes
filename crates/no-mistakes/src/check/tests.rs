@@ -38,6 +38,7 @@ fn cli_check_surfaces_precise_invalid_rule_option_type() {
         json: false,
         include_suppressed: false,
         include_runner_config_deadlines: false,
+        write_baseline: false,
         include_sql_verdicts: false,
         timings: false,
         verbose_timings: false,
@@ -76,4 +77,15 @@ fn incomplete_fact_extraction_fails_without_ordinary_findings() {
             "fact extraction panicked for first.ts: injected fact extraction failure",
         ));
     assert!(has_failures(&results));
+}
+
+#[test]
+fn check_baseline_write_requires_the_flag() {
+    use crate::{Cli, Command};
+    use clap::Parser;
+
+    let default = Cli::try_parse_from(["no-mistakes", "check"]).unwrap();
+    let write = Cli::try_parse_from(["no-mistakes", "check", "--write-baseline"]).unwrap();
+    assert!(matches!(default.command, Command::Check(args) if !args.write_baseline));
+    assert!(matches!(write.command, Command::Check(args) if args.write_baseline));
 }

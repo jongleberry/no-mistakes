@@ -14,7 +14,9 @@ pub(crate) fn last_statement_terminator(
         .last()
 }
 
-pub(super) fn located_chunks(original: &[TokenWithSpan]) -> impl Iterator<Item = &[TokenWithSpan]> {
+pub(in crate::parse) fn located_chunks(
+    original: &[TokenWithSpan],
+) -> impl Iterator<Item = &[TokenWithSpan]> {
     let mut boundary = StatementBoundary::default();
     original
         .split(move |token| boundary.terminator(&token.token))

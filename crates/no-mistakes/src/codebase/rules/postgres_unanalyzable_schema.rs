@@ -2,17 +2,14 @@
 use super::path_filter::{retain_scoped, RulePathFilter};
 use super::selected_rule_files;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::postgres_sql_paths;
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::{postgres::postgres_sql_paths, ts_source::relative_slash_path};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-/// Rules that consume migration facts from the lenient SQL parser. Catalog
-/// snapshot rules load JSONC and cannot contain a synthetic SQL marker.
+/// Rules that consume migration facts from lenient SQL parsing.
 pub const RULE_IDS: &[&str] = &[
     "postgres-constraint-validate",
     "postgres-fk-index",
@@ -79,17 +76,22 @@ fn diagnostics_for_ids(
     let mut output = AnalysisDiagnostics::default();
     for rule_id in rule_ids {
         for rule in config.rule_applications(rule_id) {
-            let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+            let policy = if rule.delegate_sql_gaps
+                && *rule_id == "postgres-no-generated-column-writes"
+            {
+                Unanalyzable::Ignore
+            } else {
+                config.effective_rule_analysis(rule)?.unanalyzable
+            };
             if policy == Unanalyzable::Ignore && !strict_read_errors {
                 continue;
             }
             let options: ScopeOptions = rule.try_rule_options()?;
             let catalog_mode = *rule_id == super::postgres_redundant_index::RULE_ID
                 && options.use_schema_catalog;
-            let catalog = &options.schema_catalog_path;
             if catalog_mode
                 && !(options.advise_narrower_partial_twins
-                    && RulePathFilter::matches_path(root, config, rule, catalog)?)
+                    && RulePathFilter::matches_path(root, config, rule, &options.schema_catalog_path)?)
             {
                 continue;
             }
@@ -134,6 +136,19 @@ fn diagnostics_for_ids(
     Ok(output)
 }
 
+pub(crate) fn uses_ddl_projection(rule_id: &str) -> bool {
+    matches!(
+        rule_id,
+        "postgres-constraint-validate"
+            | "postgres-fk-index"
+            | "postgres-identifier-length"
+            | "postgres-no-add-column"
+            | "postgres-redundant-index"
+            | "postgres-require-fk-on-delete"
+            | "postgres-require-named-constraints"
+    )
+}
+
 fn append_rule(
     root: &Path,
     rule_id: &str,
@@ -154,16 +169,7 @@ fn append_rule(
         } else {
             facts.postgres_schema_file(path)?
         };
-        let file = if matches!(
-            rule_id,
-            "postgres-constraint-validate"
-                | "postgres-fk-index"
-                | "postgres-identifier-length"
-                | "postgres-no-add-column"
-                | "postgres-redundant-index"
-                | "postgres-require-fk-on-delete"
-                | "postgres-require-named-constraints"
-        ) {
+        let file = if uses_ddl_projection(rule_id) {
             file.ddl_facts()
         } else {
             file

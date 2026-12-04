@@ -47,6 +47,7 @@ fn cached_invalid_utf8_accounts_directives_without_rereading_or_recovering_sourc
             assert_eq!(
                 suppressed,
                 vec![SuppressedFinding {
+                    native_advisory: false,
                     domain: "codebase".to_string(),
                     rule: rule.to_string(),
                     file: "public-target.yml".to_string(),

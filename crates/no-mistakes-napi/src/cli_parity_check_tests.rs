@@ -1,0 +1,101 @@
+use super::{check_json_impl, write_check_baseline_json_impl};
+use crate::options::test_json_arg;
+use serde_json::{json, Value};
+use std::path::PathBuf;
+
+#[test]
+fn check_baseline_writer_and_batched_check_share_the_cli_contract() {
+    let fixtures =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline");
+    let root = no_mistakes::test_support::materialize_saved_fixture(&fixtures.join("initial"));
+    let options = json!({"root": root.path()});
+    let written: Value = serde_json::from_str(
+        &write_check_baseline_json_impl(test_json_arg(options.to_string())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(written["baselineRatchet"]["baselineUpdated"], true);
+    assert_eq!(written["baselineRatchet"]["new"], json!([]));
+    assert!(root.path().join(".no-mistakes/.baseline.json").is_file());
+
+    let root = fixtures.join("current");
+    let standalone: Value = serde_json::from_str(
+        &check_json_impl(test_json_arg(json!({"root": root}).to_string())).unwrap(),
+    )
+    .unwrap();
+    let batched: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(test_json_arg(
+            json!({"root": root, "reports": [{"type": "check"}]}).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batched["reports"][0]["result"], standalone);
+    assert!(!standalone["baselineRatchet"]["new"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn check_baseline_without_enabled_checks_does_not_report_stale_debt() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline/current");
+    let config = "baseline-without-checks.yml";
+    let options = test_json_arg(json!({"root": root, "config": config}).to_string());
+    let batched: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(test_json_arg(
+            json!({"root": root, "config": config, "reports": [{"type": "check"}]}).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let standalone: Value =
+        serde_json::from_str(&check_json_impl(options.clone()).unwrap()).unwrap();
+    assert_eq!(batched["reports"][0]["result"], standalone);
+    assert_eq!(standalone["baselineRatchet"]["stale"], json!([]));
+    let error = write_check_baseline_json_impl(options).unwrap_err();
+    assert!(error
+        .reason
+        .contains("cannot write the check baseline without enabled checks"));
+}
+
+#[test]
+fn check_baseline_reports_stale_sites_after_complete_empty_discovery() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-baseline/empty-discovery");
+    let standalone: Value = serde_json::from_str(
+        &check_json_impl(test_json_arg(json!({"root": root}).to_string())).unwrap(),
+    )
+    .unwrap();
+    let batched: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(test_json_arg(
+            json!({"root": root, "reports": [{"type": "check"}]}).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batched["reports"][0]["result"], standalone);
+    assert_eq!(standalone["baselineRatchet"]["stale"][0]["file"], "src/deleted.ts");
+}
+
+#[test]
+fn check_baseline_preserves_sql_entries_with_only_advisory_checks() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline/current");
+    let config = "baseline-advisory-only.yml";
+    let standalone: Value = serde_json::from_str(
+        &check_json_impl(test_json_arg(json!({"root": root, "config": config}).to_string())).unwrap(),
+    )
+    .unwrap();
+    let batched: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(test_json_arg(
+            json!({"root": root, "config": config, "reports": [{"type": "check"}]}).to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batched["reports"][0]["result"], standalone);
+    let stale = standalone["baselineRatchet"]["stale"].as_array().unwrap();
+    assert_eq!(stale.len(), 1, "{standalone}");
+    assert_eq!(stale[0]["kind"], "advisory:no-empty-or-comments-only-files");
+}

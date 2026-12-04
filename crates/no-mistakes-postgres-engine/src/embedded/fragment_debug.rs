@@ -112,6 +112,7 @@ pub struct EmbeddedSqlFileFacts {
     /// When false, a later relative projection must not add member spans.
     /// Every configured rule for this profile excluded the file.
     pub record_unproven_spans: bool,
+    pub ratchet_unproven: Option<Vec<crate::embedded::UnprovenMemberQuery>>,
 }
 
 // Fragment alternatives are internal provenance, so the legacy public debug

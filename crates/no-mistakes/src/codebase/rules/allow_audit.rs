@@ -6,7 +6,11 @@ use crate::config::v2::{schema::RuleDef, DisableDirectivePolicy, NoMistakesConfi
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod baseline_scope;
+pub(crate) use baseline_scope::baseline_profiles;
 mod exceptions;
+mod finding;
+pub(crate) use finding::stale_finding;
 mod missing;
 mod scope;
 pub(crate) use exceptions::ExceptionAudit;
@@ -53,6 +57,7 @@ pub(crate) struct AllowAudit {
     mapping: bool,
     policy: DisableDirectivePolicy,
     policies: UnusedAllowPolicies,
+    baseline_profile: Option<String>,
 }
 
 impl AllowAudit {
@@ -65,6 +70,14 @@ impl AllowAudit {
         count: usize,
     ) -> Self {
         let policy = config.effective_unused_allow_policy(rule);
+        let anchor = if count == 0 || policy == DisableDirectivePolicy::Ignore {
+            ConfigAnchor::fallback()
+        } else {
+            ConfigAnchor::resolve(root, config, sources, rule)
+        };
+        let baseline_profile = (config.baseline_ratchet.is_some()
+            && policy == DisableDirectivePolicy::Advise)
+            .then(|| baseline_scope::profile(anchor.file(), rule));
         Self {
             usage: AllowUsage::new(count),
             missing: None,
@@ -72,11 +85,8 @@ impl AllowAudit {
                 .options
                 .get(option)
                 .is_some_and(serde_yaml::Value::is_mapping),
-            anchor: if count == 0 || policy == DisableDirectivePolicy::Ignore {
-                ConfigAnchor::fallback()
-            } else {
-                ConfigAnchor::resolve(root, config, sources, rule)
-            },
+            anchor,
+            baseline_profile,
             rule: rule.rule.clone(),
             option: option.to_string(),
             policy,
@@ -162,36 +172,21 @@ impl AllowAudit {
                 } else {
                     self.anchor.option_item_line(&self.option, index)
                 };
-                stale_finding(
+                let finding = stale_finding(
                     &self.anchor,
                     (&self.policies, self.policy),
                     &self.rule,
                     &self.option,
                     selector,
                     line,
-                )
+                );
+                if let Some(profile) = &self.baseline_profile {
+                    self.policies.record_profile(&finding, profile);
+                }
+                finding
             })
             .collect()
     }
-}
-
-pub(crate) fn stale_finding(
-    anchor: &ConfigAnchor,
-    (policies, policy): (&UnusedAllowPolicies, DisableDirectivePolicy),
-    rule: &str,
-    option: &str,
-    selector: String,
-    line: usize,
-) -> RuleFinding {
-    let finding = anchor.emit(
-        RULE_ID,
-        line,
-        format!("stale {rule} {option} entry `{selector}` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent"),
-        Some(rule.to_string()),
-        Some(selector),
-    );
-    policies.record(&finding, policy);
-    finding
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

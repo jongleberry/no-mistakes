@@ -1,0 +1,9 @@
+baselineRatchet: member-variants-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      include: ['src/member-variants.ts']
+      importSpecifier: '@example/db'
+      executorNames: [execute]

@@ -1,6 +1,16 @@
 use super::*;
 use no_mistakes::codebase::postgres::{EmbeddedSqlOptions, SqlRuleApplication};
 
+fn merge_sql(
+    advisories: &mut Vec<RuleFinding>,
+    root: &Path,
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+    verdicts: &[SqlObligationVerdict],
+) {
+    super::merge_sql(advisories, root, sources, facts, verdicts, None);
+}
+
 fn row() -> SqlObligationVerdict {
     SqlObligationVerdict {
         profile: EmbeddedSqlOptions::default(),

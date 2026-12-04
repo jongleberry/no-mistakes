@@ -26,6 +26,8 @@ pub(crate) use no_mistakes_postgres_sql::predicate_normalization;
 pub(crate) use offset::sql_offset_facts;
 pub(crate) mod prepared;
 mod profiles;
+pub(crate) use profiles::plan::assign_check_embedded_sql_options;
+pub(crate) mod ratchet;
 #[doc(hidden)]
 pub use profiles::configure_lock_inventory_helper_call_sites;
 pub(crate) use profiles::helper_call_site_files;
@@ -163,7 +165,10 @@ pub use verdict::{
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub(crate) use collect::{collect_prepared_schema_facts, compile_sql_include, matches_sql_include};
+pub(crate) use collect::{
+    collect_prepared_schema_facts, compile_sql_include, matches_sql_include,
+    matches_sql_include_relative,
+};
 
 pub(crate) use on_conflict::judge_subcheck as judge_idempotent_subcheck;
 pub(crate) use on_conflict::{judge_file_with_prepared_triggers, InstalledTriggers};

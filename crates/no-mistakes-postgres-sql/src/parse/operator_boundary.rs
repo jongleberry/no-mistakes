@@ -4,7 +4,7 @@ use super::distinct_group::{
 };
 use sqlparser::{
     dialect::{Dialect, PostgreSqlDialect},
-    tokenizer::{Location, Token, TokenWithSpan, Tokenizer, TokenizerError, Whitespace},
+    tokenizer::{Location, Token, TokenWithSpan, TokenizerError, Whitespace},
 };
 use std::{borrow::Cow, collections::BTreeMap};
 
@@ -164,45 +164,9 @@ fn remap(location: &mut Location, columns_by_line: &BTreeMap<u64, Vec<u64>>) {
     location.column -= count;
 }
 
-pub fn tokenize_with_location(
-    dialect: &dyn Dialect,
-    sql: &str,
-) -> Result<Vec<TokenWithSpan>, TokenizerError> {
-    let prepared = Prepared::new(sql);
-    let mut tokens = match Tokenizer::new(dialect, prepared.sql()).tokenize_with_location() {
-        Ok(tokens) => tokens,
-        Err(mut error) => {
-            prepared.restore_error(&mut error);
-            return Err(error);
-        }
-    };
-    prepared.restore(&mut tokens);
-    Ok(tokens)
-}
-
-pub fn tokenize(dialect: &dyn Dialect, sql: &str) -> Result<Vec<Token>, TokenizerError> {
-    tokenize_with_unescape(dialect, sql, true)
-}
-
-pub fn tokenize_with_unescape(
-    dialect: &dyn Dialect,
-    sql: &str,
-    unescape: bool,
-) -> Result<Vec<Token>, TokenizerError> {
-    let prepared = Prepared::new(sql);
-    let mut tokens = match Tokenizer::new(dialect, prepared.sql())
-        .with_unescape(unescape)
-        .tokenize_with_location()
-    {
-        Ok(tokens) => tokens,
-        Err(mut error) => {
-            prepared.restore_error(&mut error);
-            return Err(error);
-        }
-    };
-    prepared.restore(&mut tokens);
-    Ok(tokens.into_iter().map(|token| token.token).collect())
-}
+mod tokenize;
+pub(super) use tokenize::tokenize_located_with_unescape;
+pub use tokenize::{tokenize, tokenize_with_location, tokenize_with_unescape};
 
 #[cfg(test)]
 mod tests;

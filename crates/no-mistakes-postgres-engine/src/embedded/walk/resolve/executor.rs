@@ -2,7 +2,7 @@ use super::super::super::{first_call_argument, EmbeddedSqlCall, EmbeddedSqlKind}
 use super::{classify_init, BindingState, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{CallExpression, Expression};
-mod variants;
+pub(super) mod variants;
 fn legacy_executor_call(
     visitor: &ScopeVisitor<'_>,
     call: &CallExpression<'_>,

@@ -46,7 +46,8 @@ pub(super) fn scan(
         );
     }
     let mut findings = crate::codebase::rules::PostgresFindings::default();
-    let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
+    let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources)
+        .with_baseline_owners(prepared.baseline_sql_gaps.is_some());
     if context.wants_sql_verdicts() {
         verdicts::record(root, opts, &embedded, catalog, context)?;
     }
@@ -107,6 +108,7 @@ pub(super) fn scan(
             dedup.push_merged(&mut findings, file, site, source.as_deref(), finding);
         }
     }
+    dedup.record_baseline_owners(&findings, prepared);
     findings.sort();
     Ok(findings)
 }

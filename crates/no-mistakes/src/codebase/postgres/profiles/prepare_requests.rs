@@ -28,7 +28,13 @@ pub(super) fn dml_facts_requested(
     ["postgres-lock-inventory", "postgres-lock-reason"]
         .iter()
         .any(|id| rule_ids.contains(id) && !config.rule_applications(id).is_empty())
-        || (rule_ids.contains(&"postgres-no-duplicate-keyed-lookups") && has_sql_files)
+        || (has_sql_files
+            && rule_ids.iter().any(|id| {
+                matches!(
+                    *id,
+                    "postgres-no-duplicate-keyed-lookups" | "postgres-conflict-ordering"
+                )
+            }))
         || low_sql
         || (has_profiles
             && dml_ids

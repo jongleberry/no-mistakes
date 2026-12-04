@@ -3,7 +3,7 @@ use super::{EmbeddedSqlOptions, SqlSchemaFileFacts, SqlStatementFileFacts};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_source::SourceStore;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -11,7 +11,7 @@ use std::{
 mod embedded;
 mod explain_write_rollback;
 mod literal_sql;
-mod python_sql;
+pub(crate) mod python_sql;
 pub(crate) mod rust_sql;
 mod sql;
 
@@ -31,12 +31,15 @@ pub(crate) use fragments::PreparedSqlFragment;
 #[derive(Clone, Default)]
 pub(crate) struct PreparedPostgresFacts {
     pub(crate) explain_write_rollback: BTreeMap<PathBuf, Entry<ExplainWriteRollbackFile>>,
+    pub(crate) ratchet_native_files: BTreeMap<PathBuf, super::ratchet::native::RatchetNativeFile>,
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<SqlStatementFileFacts>>>,
     pub(crate) embedded_parse_failures: Vec<EmbeddedSqlParseFailure>,
     pub(crate) non_ts_embedded:
         BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
+    pub(crate) ratchet_non_ts: BTreeSet<(PathBuf, EmbeddedSqlOptions)>,
+    pub(crate) ratchet_python_literals: BTreeMap<PathBuf, python_sql::LiteralTokens>,
     pub fragments: BTreeMap<(PathBuf, EmbeddedSqlOptions), Entry<Vec<PreparedSqlFragment>>>,
 }
 
@@ -69,7 +72,11 @@ pub(crate) fn prepare(
     {
         sql::collect(root, files, sources, plan, &mut out);
     }
-    if plan.postgres_dml || plan.postgres_fragments || plan.postgres_variants {
+    if plan.postgres_dml
+        || plan.postgres_fragments
+        || plan.postgres_variants
+        || plan.baseline_ratchet
+    {
         embedded::collect(root, files, sources, plan, facts, demand, &mut out);
     }
     out
@@ -163,17 +170,18 @@ pub(crate) fn write_sql_paths(
     files: &[PathBuf],
     plan: &CheckFactPlan,
 ) -> Vec<PathBuf> {
-    let candidates: Vec<_> = files
+    let Ok(include) = crate::codebase::rules::path_filter::GlobMatcher::new(
+        &plan.postgres_write_sql_include,
+        "postgres-no-generated-column-writes include",
+    ) else {
+        return Vec::new();
+    };
+    files
         .iter()
-        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("sql"))
+        .filter(|path| path.extension().is_some_and(|ext| ext == "sql"))
+        .filter(|path| {
+            include.is_match(&crate::codebase::ts_source::relative_slash_path(root, path))
+        })
         .cloned()
-        .collect();
-    super::postgres_sql_paths(
-        root,
-        &candidates,
-        &super::PostgresSchemaOptions {
-            sql_include: plan.postgres_write_sql_include.clone(),
-        },
-    )
-    .unwrap_or_default()
+        .collect()
 }

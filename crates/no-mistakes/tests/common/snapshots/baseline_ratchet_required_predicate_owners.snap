@@ -1,0 +1,61 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "grown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/eligibility.mts",
+          "import": "q.id",
+          "line": 5,
+          "message": "src/eligibility.mts:5: SELECT on view_active_plans does not constrain required column id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return sql` AND EXISTS (SELECT 1 FROM view_active_plans q WHERE q.tier = 'b')`;",
+          "target": "view_active_plans"
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "src/eligibility.mts",
+            "fingerprint": "c8155b73aa32e57f0b49f2faa66ce985",
+            "kind": "advisory:postgres-required-predicates",
+            "line": 5,
+            "message": "src/eligibility.mts:5: SELECT on view_active_plans does not constrain required column id",
+            "sourceLine": "return sql` AND EXISTS (SELECT 1 FROM view_active_plans q WHERE q.tier = 'b')`;"
+          }
+        ],
+        "counts": {
+          "advisory:postgres-required-predicates": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 1,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/eligibility.mts",
+            "fingerprint": "c8155b73aa32e57f0b49f2faa66ce985",
+            "kind": "advisory:postgres-required-predicates",
+            "line": 5,
+            "message": "src/eligibility.mts:5: SELECT on view_active_plans does not constrain required column id",
+            "sourceLine": "return sql` AND EXISTS (SELECT 1 FROM view_active_plans q WHERE q.tier = 'b')`;"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

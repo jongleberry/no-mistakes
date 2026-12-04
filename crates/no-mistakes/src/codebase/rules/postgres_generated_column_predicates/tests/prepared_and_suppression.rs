@@ -44,6 +44,7 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             unproven_member_queries: Vec::new(),
             postgres_rule_ids: Vec::new(),
             record_unproven_spans: true,
+            ratchet_unproven: None,
         },
     ));
     facts.ts.insert(listed.clone(), std::sync::Arc::new(file));

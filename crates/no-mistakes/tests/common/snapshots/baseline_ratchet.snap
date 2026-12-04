@@ -1,0 +1,840 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "legacy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/new-advisory.ts",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "// Placeholder for returns."
+        },
+        {
+          "file": "src/reserved.ts",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": ""
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "line": 11,
+          "message": "src/orders.ts:11: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute(`/* list-returns */ SELECT id FROM archived_returns ${tail}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 18,
+          "message": "src/orders.ts:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute(tail);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 18,
+          "message": "src/orders.ts:18: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "execute(tail);",
+          "target": "annotation"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 22,
+          "message": "src/orders.ts:22: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute(loadDynamicQuery());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 22,
+          "message": "src/orders.ts:22: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "execute(loadDynamicQuery());",
+          "target": "annotation"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 7,
+          "message": "src/orders.ts:7: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/raw-template.ts",
+          "line": 3,
+          "message": "src/raw-template.ts:3: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/raw-template.ts",
+          "line": 3,
+          "message": "src/raw-template.ts:3: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '",
+          "target": "annotation"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/member-constant.ts",
+          "line": 4,
+          "receiver": "client",
+          "sourceLine": "client.query(changed);"
+        },
+        {
+          "file": "src/member-constant.ts",
+          "line": 7,
+          "receiver": "client",
+          "sourceLine": "client.query(same);"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "client"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT id FROM orders');"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT id FROM returns');"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 19,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT id FROM shipments'); // no-mistakes-unanalyzable: This is a search client."
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 10,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SELECT '\" + \"foo bar\" + \"'\");"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 14,
+          "receiver": "client",
+          "sourceLine": "client.query(`SELECT '$0${value}'`);"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "client.query(flag ? 'select id FROM invoices' : 'SELECT id FROM refunds');"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 3,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SELECT 'order'\", {"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 6,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT $1', { values: [1, ,] });"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 7,
+          "receiver": "client",
+          "sourceLine": "client.query(`SELECT \\u0069d FROM refunds`);"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SELECT  id FROM 'unclosed\");"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query(`SELECT (1)`);"
+        }
+      ],
+      "unprovenMemberQuerySql": 14,
+      "warnings": []
+    }
+  },
+  "low_members": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unproven-query": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 8,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/client.ts",
+            "fingerprint": "2ee27367716fa7377b626122da007243",
+            "kind": "unproven-query",
+            "line": 28,
+            "sourceLine": "client.query(tagged);"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "335c18146b2eaecd64d064a5d7f29844",
+            "kind": "unproven-query",
+            "line": 21,
+            "sourceLine": "client.query({ text: flag ? 'SELECT id FROM invoices' : 'SELECT id FROM refunds' });"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "342e7dd861c9ad6da683f964c4fb0fd4",
+            "kind": "unproven-query",
+            "line": 13,
+            "sourceLine": "client.query({ text: chained });"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "681ef0c27bf12ae52077753253a782ab",
+            "kind": "unproven-query",
+            "line": 4,
+            "sourceLine": "client.query(sql);"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "85a5dd2fee3ffe75de10b09aca598d80",
+            "kind": "unproven-query",
+            "line": 7,
+            "sourceLine": "client.query({ text: 'SELECT id FROM returns' });"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "a3acb5b5288d8b65ec3775220bb1a1a7",
+            "kind": "unproven-query",
+            "line": 12,
+            "sourceLine": "client.query(chained);"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "d541a9037c2bf10efce7647ea381f3cf",
+            "kind": "unproven-query",
+            "line": 5,
+            "sourceLine": "client.query('SELECT id FROM shipments');"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "f956c514ad1871fccfeac95691498b24",
+            "kind": "unproven-query",
+            "line": 23,
+            "sourceLine": "client.query(flag ? 'SELECT id FROM invoices' : 'DELETE FROM refunds');"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ratchet": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/new-advisory.ts",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "// Placeholder for returns."
+        },
+        {
+          "file": "src/reserved.ts",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": ""
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes/.baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "db/broken.sql",
+            "fingerprint": "3d9929cf0125074cffa39e5c06b6f449",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT    id"
+          },
+          {
+            "file": "db/escaped-unicode.sql",
+            "fingerprint": "9a9192b1bba3960ea7784f5172d4e004",
+            "kind": "unanalyzable",
+            "line": 2,
+            "sourceLine": "select U&'\\0062'  UESCAPE '!'"
+          },
+          {
+            "file": "db/lexical-format.sql",
+            "fingerprint": "8000b47c178b0e9e92668da7dc1256a7",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT  U&'\\0063' UESCAPE '!'"
+          },
+          {
+            "file": "db/operator-boundary.sql",
+            "fingerprint": "53f4910cab2103e29c56084429d7f43a",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT 1 - /* gap */ 2"
+          },
+          {
+            "file": "src/member-constant.ts",
+            "fingerprint": "5ce0b2f70f913866c73e64a0ca2ad786",
+            "kind": "unproven-query",
+            "line": 8,
+            "sourceLine": "client.query({ text: 'SELECT   id FROM items' });"
+          },
+          {
+            "file": "src/member-constant.ts",
+            "fingerprint": "b46c61fc89b41740b9b645877666ce3b",
+            "kind": "unproven-query",
+            "line": 7,
+            "sourceLine": "client.query(same);"
+          },
+          {
+            "file": "src/orders.ts",
+            "fingerprint": "56757b9cd87cbb0f198607db82f2ef26",
+            "kind": "unanalyzable",
+            "line": 7,
+            "sourceLine": "execute("
+          },
+          {
+            "file": "src/orders.ts",
+            "fingerprint": "bd1734db1ac2e346c7c3cc009261ff41",
+            "kind": "unproven-query",
+            "line": 13,
+            "sourceLine": "client"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "21a2cec7f7b4dedbc4bcdbd3de6454d8",
+            "kind": "unproven-query",
+            "line": 8,
+            "sourceLine": "client.query(\"SELECT  id FROM 'unclosed\");"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "3442c794c0c999fcb4a338968b9ea0c0",
+            "kind": "unproven-query",
+            "line": 7,
+            "sourceLine": "client.query(`SELECT \\u0069d FROM refunds`);"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "4018054c4d0b3ad68baeb6bfe8fdf049",
+            "kind": "unproven-query",
+            "line": 16,
+            "sourceLine": "client.query(flag ? 'select id FROM invoices' : 'SELECT id FROM refunds');"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "e099bf442e1edbdd14074b4365ad0b67",
+            "kind": "unproven-query",
+            "line": 9,
+            "sourceLine": "client.query(`SELECT (1)`);"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "f16e5a1c3aa68cd34209775647147637",
+            "kind": "unproven-query",
+            "line": 3,
+            "sourceLine": "client.query(\"SELECT 'order'\", {"
+          },
+          {
+            "file": "src/reserved.ts",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "kind": "advisory:no-empty-or-comments-only-files",
+            "line": 1,
+            "message": "file contains only comments — add real content or remove it",
+            "sourceLine": ""
+          }
+        ],
+        "counts": {
+          "advisory:no-empty-or-comments-only-files": {
+            "baselined": 1,
+            "exempted": 1,
+            "new": 2,
+            "stale": 1
+          },
+          "unanalyzable": {
+            "baselined": 5,
+            "exempted": 3,
+            "new": 9,
+            "stale": 10
+          },
+          "unproven-query": {
+            "baselined": 8,
+            "exempted": 2,
+            "new": 9,
+            "stale": 6
+          }
+        },
+        "exempted": [
+          {
+            "exemption": "Catalog import supplies an offline query fixture.",
+            "file": "src/orders.ts",
+            "fingerprint": "4a6bb6778e434c849a91203176193e14",
+            "kind": "unanalyzable",
+            "line": 18,
+            "sourceLine": "execute(tail);"
+          },
+          {
+            "exemption": "Filled by the generated adapter.",
+            "file": "src/exempt-advisory.ts",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "kind": "advisory:no-empty-or-comments-only-files",
+            "line": 1,
+            "message": "file contains only comments — add real content or remove it",
+            "sourceLine": "// no-mistakes-disable-file no-empty-or-comments-only-files: Filled by the generated adapter."
+          },
+          {
+            "exemption": "Staged parser migration fixture.",
+            "file": "db/exempt.sql",
+            "fingerprint": "3d9929cf0125074cffa39e5c06b6f449",
+            "kind": "unanalyzable",
+            "line": 2,
+            "sourceLine": "SELECT id FROM where;"
+          },
+          {
+            "exemption": "The imported validation sample includes a lexer error.",
+            "file": "db/lexical-exempt.sql",
+            "fingerprint": "ec20224ca15a7e9e74bfb61c385d5b0c",
+            "kind": "unanalyzable",
+            "line": 2,
+            "sourceLine": "SELECT id FROM 'unclosed"
+          },
+          {
+            "exemption": "This is a search client.",
+            "file": "src/orders.ts",
+            "fingerprint": "d541a9037c2bf10efce7647ea381f3cf",
+            "kind": "unproven-query",
+            "line": 19,
+            "sourceLine": "client.query('SELECT id FROM shipments'); // no-mistakes-unanalyzable: This is a search client."
+          },
+          {
+            "exemption": "This query is sent to a separate database.",
+            "file": "src/suppressed-member.ts",
+            "fingerprint": "d541a9037c2bf10efce7647ea381f3cf",
+            "kind": "unproven-query",
+            "line": 6,
+            "sourceLine": "client.query('SELECT id FROM shipments');"
+          }
+        ],
+        "new": [
+          {
+            "file": "db/action-list.sql",
+            "fingerprint": "5876d945f68d009f13f93bd46d46ac76",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "CREATE RULE r AS ON invalid TO orders DO (SELECT 1 SELECT 2);"
+          },
+          {
+            "file": "db/escaped-unicode.sql",
+            "fingerprint": "723ec78edc006845bbfe6f090367fa67",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT  U&'a' UESCAPE '!' FROM ;"
+          },
+          {
+            "file": "db/lexical-edit.sql",
+            "fingerprint": "55293093a9ff44521db1c1f79fd7aabd",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT id FROM 'unclosed"
+          },
+          {
+            "file": "db/quoted-unicode.sql",
+            "fingerprint": "22c3ac6abfe270a668236c7f0c2cb44e",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT \"U\"&'y', U&'a' FROM ;"
+          },
+          {
+            "file": "db/row-lock.sql",
+            "fingerprint": "df519a23965cdc5af6751e3ebb2fb50e",
+            "kind": "unanalyzable",
+            "line": 1,
+            "sourceLine": "SELECT id FROM orders FOR UPDATE +;"
+          },
+          {
+            "file": "src/member-constant.ts",
+            "fingerprint": "cb8e2b054efdeac0430c5ba45ea5ef5e",
+            "kind": "unproven-query",
+            "line": 4,
+            "sourceLine": "client.query(changed);"
+          },
+          {
+            "file": "src/member-constant.ts",
+            "fingerprint": "f861a4351804a5aa6256a7224e87075b",
+            "kind": "unproven-query",
+            "line": 9,
+            "sourceLine": "client.query({ text: 'SELECT id FROM shipments' });"
+          },
+          {
+            "file": "src/new-advisory.ts",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "kind": "advisory:no-empty-or-comments-only-files",
+            "line": 1,
+            "message": "file contains only comments — add real content or remove it",
+            "sourceLine": "// Placeholder for returns."
+          },
+          {
+            "file": "src/orders.ts",
+            "fingerprint": "14e8231db65200afdf72d0d21957ebac",
+            "kind": "unanalyzable",
+            "line": 22,
+            "sourceLine": "execute(loadDynamicQuery());"
+          },
+          {
+            "file": "src/orders.ts",
+            "fingerprint": "bd1734db1ac2e346c7c3cc009261ff41",
+            "kind": "unproven-query",
+            "line": 15,
+            "sourceLine": "client.query('SELECT id FROM orders');"
+          },
+          {
+            "file": "src/orders.ts",
+            "fingerprint": "dc4b34f91b76b50f8bb47b5f3f5d3df3",
+            "kind": "unanalyzable",
+            "line": 11,
+            "sourceLine": "execute(`/* list-returns */ SELECT id FROM archived_returns ${tail}`);"
+          },
+          {
+            "file": "src/orders.ts",
+            "fingerprint": "fa92f4c9d4d6c438962ecf49cc121eb7",
+            "kind": "unproven-query",
+            "line": 16,
+            "sourceLine": "client.query('SELECT id FROM returns');"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "0815599b84824274d71a98a60a6d2ade",
+            "kind": "unproven-query",
+            "line": 10,
+            "sourceLine": "client.query(\"SELECT '\" + \"foo bar\" + \"'\");"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "3dd6d82dfa7fe5fa51523e5451f5e1f2",
+            "kind": "unproven-query",
+            "line": 14,
+            "sourceLine": "client.query(`SELECT '$0${value}'`);"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "668405f91574b44804283121dd0106a0",
+            "kind": "unproven-query",
+            "line": 15,
+            "sourceLine": "client.query({ text: flag ? 'SELECT id FROM invoices' : 'SELECT id FROM returns' });"
+          },
+          {
+            "file": "src/query-options.ts",
+            "fingerprint": "806b7517107015e7a9abd01f6ded6c4d",
+            "kind": "unproven-query",
+            "line": 6,
+            "sourceLine": "client.query('SELECT $1', { values: [1, ,] });"
+          },
+          {
+            "file": "src/raw-template.ts",
+            "fingerprint": "a5ea8fbb098ca09f081228f7259076da",
+            "kind": "unanalyzable",
+            "line": 6,
+            "sourceLine": "execute(\"/* unfinished-query */ SELECT id FROM 'unfinished \");"
+          },
+          {
+            "file": "src/raw-template.ts",
+            "fingerprint": "d2873b498d6e186b39a6960e4f80cb9f",
+            "kind": "unanalyzable",
+            "line": 3,
+            "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '"
+          },
+          {
+            "file": "src/reasonless-advisory.ts",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "kind": "advisory:no-empty-or-comments-only-files",
+            "line": 1,
+            "message": "file contains only comments — add real content or remove it",
+            "sourceLine": "// no-mistakes-disable-file no-empty-or-comments-only-files"
+          },
+          {
+            "file": "src/suppressed-member.ts",
+            "fingerprint": "bd1734db1ac2e346c7c3cc009261ff41",
+            "kind": "unproven-query",
+            "line": 7,
+            "sourceLine": "client.query('SELECT id FROM orders');"
+          }
+        ],
+        "stale": [
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/member-constant.ts",
+            "fingerprint": "ca43bafa58ead6e5f5bda4ac000c8dd1",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "3442c794c0c999fcb4a338968b9ea0c0",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "4a6bb6778e434c849a91203176193e14",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "ce85f2bf244752d13cc5faf1bedb3912",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/query-options.ts",
+            "fingerprint": "335c18146b2eaecd64d064a5d7f29844",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/query-options.ts",
+            "fingerprint": "47bfce773d12861ffafdbdf86b353900",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/query-options.ts",
+            "fingerprint": "e9b5361ee15e85bc0aee46ee81a97463",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/query-options.ts",
+            "fingerprint": "fe8652b5734d6822465795539623032a",
+            "kind": "unproven-query"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/raw-template.ts",
+            "fingerprint": "1e17baccf5199186b99d8eaed6035bef",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/raw-template.ts",
+            "fingerprint": "2bfa387d8042be31df52a83b78a0b63e",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "db/action-list.sql",
+            "fingerprint": "96158cd25dc4c8ff62531776899dcf87",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "db/escaped-unicode.sql",
+            "fingerprint": "ad172542ee0e62162fc498404454d11d",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "db/lexical-edit.sql",
+            "fingerprint": "732af445310b168452aa34a5328f264b",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "db/quoted-unicode.sql",
+            "fingerprint": "3a6713f418c83f184a0c248a32ea6231",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "db/row-lock.sql",
+            "fingerprint": "90c91f7c4a15ad54b2dcd22313b2ae17",
+            "kind": "unanalyzable"
+          },
+          {
+            "count": 1,
+            "file": "src/removed-advisory.ts",
+            "fingerprint": "af47caa8e3c08349bde4e8c08fda5ec9",
+            "kind": "advisory:no-empty-or-comments-only-files"
+          }
+        ]
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/member-constant.ts",
+          "line": 4,
+          "receiver": "client",
+          "sourceLine": "client.query(changed);"
+        },
+        {
+          "file": "src/member-constant.ts",
+          "line": 7,
+          "receiver": "client",
+          "sourceLine": "client.query(same);"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 13,
+          "receiver": "client",
+          "sourceLine": "client"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT id FROM orders');"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT id FROM returns');"
+        },
+        {
+          "file": "src/orders.ts",
+          "line": 19,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT id FROM shipments'); // no-mistakes-unanalyzable: This is a search client."
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 10,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SELECT '\" + \"foo bar\" + \"'\");"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 14,
+          "receiver": "client",
+          "sourceLine": "client.query(`SELECT '$0${value}'`);"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 16,
+          "receiver": "client",
+          "sourceLine": "client.query(flag ? 'select id FROM invoices' : 'SELECT id FROM refunds');"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 3,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SELECT 'order'\", {"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 6,
+          "receiver": "client",
+          "sourceLine": "client.query('SELECT $1', { values: [1, ,] });"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 7,
+          "receiver": "client",
+          "sourceLine": "client.query(`SELECT \\u0069d FROM refunds`);"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 8,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SELECT  id FROM 'unclosed\");"
+        },
+        {
+          "file": "src/query-options.ts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query(`SELECT (1)`);"
+        }
+      ],
+      "unprovenMemberQuerySql": 14,
+      "warnings": []
+    }
+  }
+}

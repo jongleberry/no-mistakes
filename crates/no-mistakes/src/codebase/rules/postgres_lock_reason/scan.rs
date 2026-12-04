@@ -7,7 +7,6 @@ use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{compile_sql_include, SqlStatementFileFacts};
 use crate::codebase::rules::postgres_lock_inventory::options::LockScanTarget;
-use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
@@ -53,7 +52,7 @@ fn native(
         return Ok(out);
     };
     for statement in statements {
-        record_sql_gaps(rel, statement, &mut out.unanalyzable);
+        record_sql_gaps(rel, statement, &mut out);
     }
     if !statements
         .iter()
@@ -170,11 +169,11 @@ fn typescript(
     Ok(out)
 }
 
-fn record_sql_gaps(rel: &str, statement: &SqlStatementFileFacts, out: &mut Vec<RuleFinding>) {
+fn record_sql_gaps(rel: &str, statement: &SqlStatementFileFacts, out: &mut FileOutcome) {
     for (_, line) in statement.parse_failure_sites() {
-        out.push(unanalyzable_finding(rel, line, PARSE_GAP));
+        out.unanalyzable.push(unanalyzable_finding(rel, line, PARSE_GAP));
     }
     for &line in &statement.lock_inventory_unanalyzed {
-        out.push(unanalyzable_finding(rel, line, ROUTINE_GAP));
+        out.rule_local_gaps.push(unanalyzable_finding(rel, line, ROUTINE_GAP));
     }
 }

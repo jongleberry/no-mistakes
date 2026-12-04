@@ -73,6 +73,7 @@ pub struct SqlStarProjectionFact {
     pub qualified: bool,
     pub within_function: Option<String>,
     pub line: usize,
+    pub column: usize,
 }
 
 /// One base-table instance and the columns a predicate constrains on it.

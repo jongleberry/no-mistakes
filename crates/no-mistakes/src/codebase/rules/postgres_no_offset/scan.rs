@@ -70,11 +70,10 @@ pub(super) fn scan(
             );
         }
         let mut calls = all_calls.filter(|(_, _, call)| call.sql_text.is_some());
-        let source = if profile.is_some() {
-            Some(sources.read_source_path(path)?)
-        } else {
-            None
-        };
+        let source = profile
+            .is_some()
+            .then(|| sources.read_source_path(path))
+            .transpose()?;
         let mut ordinal = 0;
         let mut variant_ordinals = FxHashMap::default();
         for statement in statements {
@@ -82,11 +81,14 @@ pub(super) fn scan(
             let call = projected_call.as_ref().map(|(_, _, call)| call.as_ref());
             // Only a verified prefix was recovered; an opaque tail could add OFFSET.
             let opaque_tail = opts.fail_unanalyzable && statement.offset_uses.is_empty();
-            if let Some(call) = call.filter(|call| opaque_tail && dynamic_select_prefix(call)) {
+            if let Some(call) = call.filter(|call| {
+                opaque_tail
+                    && call.is_unanalyzable()
+                    && recovered_sql_may_select(call.sql_text.as_deref())
+            }) {
                 findings.push(unanalyzable(&rel, call));
             }
             let disabled_call = call.filter(|call| {
-                // Calls exist only for embedded profiles, whose source was read above.
                 let source = source.as_deref().unwrap();
                 crate::codebase::ts_source::matching_disable_directive(
                     source,
@@ -97,26 +99,29 @@ pub(super) fn scan(
             });
             for (offset_index, offset) in statement.offset_uses.iter().enumerate() {
                 let site = crate::codebase::postgres::statements::SqlFactSite::Offset(offset_index);
-                let position = statement
+                let pos = statement
                     .variant_locations
                     .as_ref()
-                    .and_then(|locations| locations.position(site.clone()));
-                let occurrence = offset_ordinal(
-                    &mut variant_ordinals,
-                    &mut ordinal,
-                    position.and_then(|position| position.source_offset),
-                );
+                    .and_then(|loc| loc.position(site.clone()))
+                    .and_then(|pos| pos.source_offset);
+                let occurrence = offset_ordinal(&mut variant_ordinals, &mut ordinal, pos);
                 let mut offset = *offset;
                 if let Some(call) = disabled_call {
-                    // Preserve existing executor directives through the common suppression pass.
                     offset.line = call.line as usize;
                 }
-                dedup.push(
+                let sql = call.and_then(|call| call.sql_text.as_deref());
+                let item = finding(&rel, &offset, occurrence);
+                dedup.push_and_record(
                     &mut findings,
                     statement,
                     site,
                     source.as_deref(),
-                    finding(&rel, &offset, occurrence),
+                    item,
+                    |f| {
+                        if let Some(sql) = sql {
+                            prepared.record_baseline_offset(f, sql);
+                        }
+                    },
                 );
             }
         }
@@ -154,13 +159,9 @@ fn offset_ordinal(
         *ordinal
     };
     match position {
-        Some(position) => *ordinals.entry(position).or_insert_with(add),
+        Some(pos) => *ordinals.entry(pos).or_insert_with(add),
         None => add(),
     }
-}
-
-fn dynamic_select_prefix(call: &EmbeddedSqlCall) -> bool {
-    call.is_unanalyzable() && recovered_sql_may_select(call.sql_text.as_deref())
 }
 
 fn unanalyzable(file: &str, call: &EmbeddedSqlCall) -> RuleFinding {

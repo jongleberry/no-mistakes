@@ -149,6 +149,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                         unproven_member_queries: Vec::new(),
                         postgres_rule_ids: Vec::new(),
                         record_unproven_spans: true,
+                        ratchet_unproven: None,
                     },
                 )],
                 ..Default::default()
@@ -268,6 +269,8 @@ fn missing_source_keeps_an_unsuppressed_relative_member() {
                 span: (4, 12),
                 line: 1,
                 receiver: "db".into(),
+                recovered_sql: Vec::new(),
+                ratchet_only: false,
             },
         )]),
         call_spans: std::collections::BTreeMap::from([(0, (4, 12))]),
@@ -326,11 +329,14 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
                     span,
                     line: 1,
                     receiver: "db".into(),
+                    recovered_sql: Vec::new(),
+                    ratchet_only: false,
                 },
             )
             .collect(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
+        ratchet_unproven: None,
     }
 }
 

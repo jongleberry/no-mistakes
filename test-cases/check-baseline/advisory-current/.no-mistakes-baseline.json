@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/queries.sql",
+      "fingerprint": "c675df1385afff22c375aab7a976ba1a",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/queries.sql",
+      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/siblings.sql",
+      "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/siblings.sql",
+      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/suppressed.sql",
+      "fingerprint": "0bb771e3d7c7a77060bbfc96b79952c0",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/suppressed.sql",
+      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "db/unicode.sql",
+      "fingerprint": "c10a449f522044b648efa6f4a6e97488",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "src/offset-origin.ts",
+      "fingerprint": "eca04d297e973c6d722d784d3392cc92",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "db/native-catalog.sql",
+      "fingerprint": "d8fe8c69080894547e5893578ca18e2f",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/cross.ts",
+      "fingerprint": "2308824154f59f50b3bbcdc0663c6da7",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/origin.ts",
+      "fingerprint": "d1c08c11f3e001bf5f867a059b56dd1f",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/queries.ts",
+      "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/queries.ts",
+      "fingerprint": "5579472710c488ee47f1d24874e3636d",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/same-line.ts",
+      "fingerprint": "2f3843dc8827e0be2abc0ad3b93ca952",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-sql-shape-policy",
+      "file": "src/same-line.ts",
+      "fingerprint": "5579472710c488ee47f1d24874e3636d",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/cross.ts",
+      "fingerprint": "2b1d417d06848716f9717deb3b895fca",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "666fbcd8ddfefca178ad2d965d2f0643",
+      "count": 1,
+      "analysisProfiles": [
+        "fddbe073b73c46965b3542034266a2ca"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "738d64293deed682745ef1f47cba4356",
+      "count": 1,
+      "analysisProfiles": [
+        "fddbe073b73c46965b3542034266a2ca"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "958e97da95a7b6497fb11263bd89fcbd",
+      "count": 1,
+      "analysisProfiles": [
+        "fddbe073b73c46965b3542034266a2ca"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "a6ef81d5867a87b45b542dbee8614d67",
+      "count": 1,
+      "analysisProfiles": [
+        "fddbe073b73c46965b3542034266a2ca"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.py",
+      "fingerprint": "ff4cd8ad068e358daf85ad56faee5164",
+      "count": 1,
+      "analysisProfiles": [
+        "fddbe073b73c46965b3542034266a2ca"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.rs",
+      "fingerprint": "3b1056c63a1b6a8a3149f955cc7a3b6d",
+      "count": 1,
+      "analysisProfiles": [
+        "7432e0d58306958ccb0de74bf1134103"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.rs",
+      "fingerprint": "4021f5f3d2ef51438d4f18a474b516e8",
+      "count": 1,
+      "analysisProfiles": [
+        "7432e0d58306958ccb0de74bf1134103"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/opaque.rs",
+      "fingerprint": "fc755fec723f965a3dd72432cbb3d371",
+      "count": 1,
+      "analysisProfiles": [
+        "7432e0d58306958ccb0de74bf1134103"
+      ]
+    }
+  ]
+}

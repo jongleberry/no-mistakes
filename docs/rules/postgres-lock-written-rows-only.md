@@ -606,6 +606,9 @@ unanalyzable policy: `unanalyzable: report` (default) fails, `advise` adds a
 non-failing advisory, and `ignore` omits the diagnostic. The legacy
 `unanalyzableSql` option accepts `fail`, `advise`, and `ignore`; `fail` means
 `report`. These policies never certify an unknown transaction as safe.
+With `baselineRatchet` enabled, the shared SQL baseline tracks opaque executor
+SQL and SQL parse failures. Unresolved row identity, transaction
+membership, and write-set proofs still follow the rule's unanalyzable policy.
 Dynamic relation names, key columns, aliases, and `FOR UPDATE OF` targets also
 follow this policy; recovered SQL placeholders cannot establish their identity.
 A possible earlier return or throw prevents a later write from proving that a

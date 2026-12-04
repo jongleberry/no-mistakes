@@ -1,0 +1,9 @@
+baselineRatchet: empty-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      sqlInclude: ['offset/*.sql']
+      schemaCatalogPath: catalog-only.json
+      useSchemaCatalog: true

@@ -45,6 +45,15 @@ fn parse_value(located: &[&TokenWithSpan]) -> Option<Expr> {
 }
 
 fn value_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, state: &mut BodyState) {
+    if state.control_depth == super::MAX_CONTROL_DEPTH {
+        return;
+    }
+    state.control_depth += 1;
+    collect_ranges(code, origin, ranges, state);
+    state.control_depth -= 1;
+}
+
+fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, state: &mut BodyState) {
     let body = unlabeled(code);
     let offset = origin + code.len() - body.len();
     let Some((first, tail)) = body.split_first() else {

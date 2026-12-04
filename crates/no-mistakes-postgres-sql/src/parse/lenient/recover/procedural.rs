@@ -28,6 +28,8 @@ mod sql;
 mod wrapper;
 pub(super) use wrapper::complete as complete_wrapper;
 
+const MAX_CONTROL_DEPTH: u8 = 64;
+
 /// Declaration sections last across semicolon chunks, including in nested blocks.
 #[derive(Default)]
 pub(crate) struct BodyState {

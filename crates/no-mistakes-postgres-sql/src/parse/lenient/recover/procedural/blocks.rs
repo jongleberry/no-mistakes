@@ -3,8 +3,7 @@ use sqlparser::tokenizer::Token;
 
 impl BodyState {
     pub(super) fn control(&mut self, code: &[&Token]) -> bool {
-        const MAX_CONTROL_DEPTH: u8 = 64;
-        if self.control_depth == MAX_CONTROL_DEPTH {
+        if self.control_depth == super::MAX_CONTROL_DEPTH {
             return false;
         }
         self.control_depth += 1;

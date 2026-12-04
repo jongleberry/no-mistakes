@@ -1,0 +1,3291 @@
+name: Merge queue Rust timing (before v2)
+
+on:
+  push:
+    branches: [ci/merge-queue-rust-timing-before-v2]
+
+permissions:
+  contents: read
+  actions: read
+
+# PRs share a group per PR so superseded runs are cancelled. Manual dispatches
+# use a per-run group (`dispatch-<run_id>`) so a push never replaces a pending
+# dispatch. Merge queue groups run on their own temporary ref, so each gets its
+# own group; they run tests without coverage, skip Package checks, and keep AST
+# analysis. Pushes, main included, group by ref without cancelling: a main push
+# builds and saves caches and runs Package checks (skipped in merge_group), while
+# other test, lint, and gate jobs are skipped (ci-push-cache-only.test.cjs lists
+# the jobs that run on main). Pushes to ci/cold-build and ci/warm-build-*
+# measure the full suite and run everything. A started main run finishes and
+# saves caches, and GitHub keeps only the newest waiting run, so superseded main
+# runs are skipped. macOS jobs add a per-run job-level group; the group uses the
+# literal job id because github.job is unset outside a step.
+concurrency:
+  group: ${{ github.workflow }}-${{ 'merge_group' == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || ('merge_group' == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref) }}
+  cancel-in-progress: ${{ 'merge_group' == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+  CARGO_INCREMENTAL: "0"
+  COLD_BUILD: ${{ (false || github.ref == 'refs/heads/ci/cold-build') && 'true' || 'false' }}
+  REUSE_BUILD_RUN_ID: ${{ '' || '' }}
+  # Quote "no": a bare YAML no is a boolean. Snapshot tests must fail on drift.
+  INSTA_UPDATE: "no"
+
+jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      timeout-policy-browser: ${{ steps.timeout-policy-browser-paths.outputs.changed }}
+      # Path metadata only; Rust and macOS use their own conservative scopes.
+      docs-only: ${{ 'merge_group' == 'pull_request' && steps.docs-only-paths.outputs.docs-only == 'true' }}
+      # The full platform API suites share Rust inputs, fixtures, and native bindings.
+      macos: ${{ steps.rust-paths.outputs.rust != 'false' }}
+      windows: ${{ steps.rust-paths.outputs.rust != 'false' }}
+      rust: ${{ steps.rust-paths.outputs.rust != 'false' }}
+      rust-coverage-packages: ${{ steps.rust-paths.outputs.rust-coverage-packages || 'null' }}
+      rust-coverage-core: ${{ !steps.rust-paths.outputs.rust-coverage-packages || steps.rust-paths.outputs.rust-coverage-packages == 'null' || contains(steps.rust-paths.outputs.rust-coverage-packages, '"no-mistakes"') }}
+      rust-lockfile: ${{ steps.rust-paths.outputs.rust-lockfile != 'false' }}
+      rust-invocation: ${{ steps.rust-paths.outputs.rust-invocation != 'false' }}
+      rust-complexity: ${{ steps.rust-paths.outputs.rust-complexity != 'false' }}
+      rust-coverage: ${{ steps.rust-paths.outputs.rust-coverage != 'false' }}
+      rust-postgres: ${{ steps.rust-paths.outputs.rust-postgres != 'false' }}
+      rust-rule-kernel: ${{ steps.rust-paths.outputs.rust-rule-kernel != 'false' }}
+      rust-napi: ${{ steps.rust-paths.outputs.rust-napi != 'false' }}
+      rust-ts-facts: ${{ steps.rust-paths.outputs.rust-ts-facts != 'false' }}
+
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Resolve diff base
+        id: diff-base
+        timeout-minutes: 2
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BASE_SHA=$(node .github/scripts/push-diff-base.cjs \
+            --event "merge_group" \
+            --workflow ci-merge-queue-rust-timing-before.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --branch "$GITHUB_REF_NAME" \
+            --head "$HEAD_SHA" \
+            --pr-base "$PR_BASE_SHA" \
+            --current-run-id "$GITHUB_RUN_ID")
+          echo "base-sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Check timeout-policy browser paths
+        id: timeout-policy-browser-paths
+        timeout-minutes: 2
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.diff-base.outputs.base-sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            node .github/scripts/timeout-policy-browser-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          for sha in "$BASE_SHA" "$HEAD_SHA"; do
+            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$sha"
+            fi
+          done
+
+          git diff --no-renames --name-status -z "$BASE_SHA" "$HEAD_SHA" |
+            node .github/scripts/timeout-policy-browser-scope.cjs >> "$GITHUB_OUTPUT"
+
+      - name: Check docs-only paths
+        id: docs-only-paths
+        timeout-minutes: 2
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.diff-base.outputs.base-sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          for sha in "$BASE_SHA" "$HEAD_SHA"; do
+            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$sha"
+            fi
+          done
+
+          git diff --no-renames --name-status -z "$BASE_SHA" "$HEAD_SHA" |
+            node .github/scripts/docs-only-scope.cjs >> "$GITHUB_OUTPUT"
+
+      - name: Check Rust paths
+        id: rust-paths
+        timeout-minutes: 2
+        shell: bash
+        env:
+          BASE_SHA: ${{ steps.diff-base.outputs.base-sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "merge_group" == push && ( "$GITHUB_REF_NAME" == ci/cold-build || "$GITHUB_REF_NAME" == ci/warm-build-* ) ]]; then
+            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          for sha in "$BASE_SHA" "$HEAD_SHA"; do
+            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null &&
+               ! git fetch --no-tags --depth=1 origin "$sha"; then
+              node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+
+          # Pull requests diff from the merge base. Pushes keep the endpoint comparison.
+          if [[ "merge_group" == "pull_request" ]]; then
+            attempts=0
+            while ! git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1; do
+              attempts=$((attempts + 1))
+              if (( attempts > 4 )); then
+                node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              if ! git fetch --no-tags --deepen=300 origin "$BASE_SHA" "$HEAD_SHA"; then
+                node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+          fi
+
+          if ! DIFF_BASE=$(node .github/scripts/pr-diff-scope.cjs --diff-base "merge_group" "$BASE_SHA" "$HEAD_SHA"); then
+            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! git diff --no-renames --name-status -z "$DIFF_BASE" "$HEAD_SHA" > "$RUNNER_TEMP/native-changes"; then
+            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node .github/scripts/rust-pr-scope.cjs < "$RUNNER_TEMP/native-changes" >> "$GITHUB_OUTPUT"
+  quality-source:
+    name: Source policy and tooling tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check committed binary files
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          escape_workflow_command_property() {
+            local value="$1"
+            value="${value//'%'/'%25'}"
+            value="${value//$'\r'/'%0D'}"
+            value="${value//$'\n'/'%0A'}"
+            value="${value//':'/'%3A'}"
+            value="${value//','/'%2C'}"
+            printf '%s' "$value"
+          }
+
+          matches="$(mktemp)"
+          trap 'rm -f "$matches"' EXIT
+
+          if git grep --cached -z -l -a -P '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]' -- . > "$matches"; then
+            :
+          else
+            status=$?
+            if [[ "$status" -eq 1 ]]; then
+              exit 0
+            fi
+            exit "$status"
+          fi
+
+          fail=0
+          while IFS= read -r -d '' path; do
+            metadata="$(git ls-files -s -- "$path")"
+            mode="${metadata%% *}"
+
+            if [[ "$mode" != 100644 && "$mode" != 100755 ]]; then
+              continue
+            fi
+
+            # Preserve the exact binary input used by the source-decoding regression.
+            if [[ "$path" == fixtures/symbols/signature-impact-encoding/tolerated/binary.mts &&
+                  "$(git rev-parse --verify ":$path")" == e0563b2d6bce0d1f255e8f20befd1e8acd9ca2d9 ]]; then
+              continue
+            fi
+
+            escaped_path="$(escape_workflow_command_property "$path")"
+            printf '::error file=%s::Committed binary file detected; remove it from Git or replace it with a text placeholder.\n' "$escaped_path"
+            fail=1
+          done < "$matches"
+          exit "$fail"
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+      - name: Retry pnpm and Node.js setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+      - name: Install pnpm dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check Rust validation parity
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/coverage-build-resources.test.cjs .github/scripts/release-rust-resources.test.cjs .github/scripts/release-rust-split.test.cjs .github/scripts/release-rust-split-workflow.test.cjs .github/scripts/rust-validation.test.cjs .github/scripts/publish-npm.test.cjs .github/scripts/build-native.test.cjs
+      - name: Test release push diagnostics
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/release-push.test.cjs
+      - name: Test release parity invocation without tooling dependencies
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/release-parity-invocation.test.cjs
+      - name: Test PostgreSQL setup policy
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s .github/actions/start-test-postgres -p 'test_*.py'
+      - name: Test Codex rules eval runner
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s evals
+      - name: Test Rust disk diagnostics
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/rust-disk-usage.test.cjs .github/scripts/drop-rust-test-executables.test.cjs
+      - name: Test resource sampling wrapper
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/with-resource-samples.test.cjs
+      - name: Read Python version for frontend memory accounting
+        id: accounting-python
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+          requirements_hash="${{ hashFiles('.github/scripts/frontend-memory-accounting/requirements.txt') }}"
+          {
+            echo "version=${version}"
+            echo "cache-primary-key=frontend-memory-accounting-wheels-v1-${RUNNER_OS}-${RUNNER_ARCH}-py${version}-${requirements_hash}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Restore frontend memory accounting wheels
+        id: accounting-wheels
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.accounting-python.outputs.cache-primary-key }}
+          path: ${{ runner.temp }}/frontend-memory-accounting-wheels
+      - name: Test frontend memory accounting
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "merge_group" != push || "$GITHUB_REF" != refs/heads/main ]]; then
+            node --test \
+              .github/scripts/frontend-memory-accounting/install-wheels.test.cjs \
+              .github/scripts/frontend-memory-accounting-workflow.test.cjs
+          fi
+          bash .github/scripts/frontend-memory-accounting/install-wheels.sh \
+            .github/scripts/frontend-memory-accounting/requirements.txt \
+            "$RUNNER_TEMP/frontend-memory-accounting-wheels" \
+            "$RUNNER_TEMP/frontend-memory-accounting-venv"
+          if [[ "merge_group" != push || "$GITHUB_REF" != refs/heads/main ]]; then
+            PYTHONDONTWRITEBYTECODE=1 \
+              "$RUNNER_TEMP/frontend-memory-accounting-venv/bin/python" \
+              .github/scripts/frontend-memory-accounting/test_accounting.py
+          fi
+      - name: Save frontend memory accounting wheels
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.accounting-wheels.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.accounting-python.outputs.cache-primary-key }}
+          path: ${{ runner.temp }}/frontend-memory-accounting-wheels
+      - name: Test benchmark workflow contracts
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/benchmark-handoff.test.cjs .github/scripts/benchmark-rustflags.test.cjs
+      - name: Test parallel CI contracts
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs .github/scripts/consumer-plugin-check.test.cjs
+      - name: Check repository documentation and consumer identifiers
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/repository-doc-policy.test.cjs
+      - name: Test documentation link scope and gateway handling
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/lychee-gateway.test.cjs .github/scripts/lychee-github-gateway.test.cjs .github/scripts/lychee-inputs.test.cjs
+      - name: Test bounded native runtime download
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s .github/scripts -p test_download_native_runtime.py
+      - name: Test native timing isolation and regression detection
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/native-api-timing.integration.test.cjs .github/scripts/native-api-shards.test.cjs .github/scripts/linux-api-shards-workflow.test.cjs
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  quality-rust:
+    name: Rust quality (${{ matrix.name }})
+    needs: changes
+    if: ${{ needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.name == 'PostgreSQL source identities' && 40 || 25 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: all-feature Clippy
+            command: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+            flags: -D warnings
+          - name: default-feature Clippy
+            command: cargo clippy --locked -p no-mistakes --all-targets -- -D warnings
+            flags: -D warnings
+          - name: release warnings
+            command: cargo clippy --locked --workspace --release --lib --bins --benches --no-default-features --features test-instrumentation -- -D warnings
+            flags: -D warnings
+          - name: no-default test check
+            command: cargo check --locked --tests --no-default-features -p no-mistakes
+            flags: -D warnings
+          - name: PostgreSQL source identities
+            command: bash .github/scripts/with-resource-samples.sh node .github/scripts/postgres-source-identities.cjs
+            flags: -D warnings
+          - name: coverage warnings
+            command: cargo check --locked --workspace --lib --tests --all-features
+            flags: -D warnings --cfg coverage
+    env:
+      RUSTFLAGS: ${{ matrix.flags }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+          components: ${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy, rustfmt' || '' }}
+      - name: Cache Rust quality artifacts
+        if: ${{ env.COLD_BUILD != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: ${{ matrix.name == 'release warnings' && 'rust-quality-release-check-v1' || 'linux-runtime-v1' }}
+          cache-workspace-crates: false
+          env-vars: NM_CI_RUST_CACHE_PROFILE
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' && (!('merge_group' == 'push' && github.ref == 'refs/heads/main') || matrix.name != 'PostgreSQL source identities') }}
+        env:
+          NM_CI_RUST_CACHE_PROFILE: ${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy-check' || '' }}
+      - name: Install nextest
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && (matrix.name == 'PostgreSQL source identities') }}
+        timeout-minutes: 3
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.151
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      - name: Run isolated Rust quality check
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') || (matrix.name != 'PostgreSQL source identities' && matrix.name != 'default-feature Clippy') }}
+        timeout-minutes: ${{ matrix.name == 'PostgreSQL source identities' && 30 || 18 }}
+        run: ${{ matrix.command }}
+      - name: Check Rust formatting
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && (!cancelled() && matrix.name == 'all-feature Clippy') }}
+        timeout-minutes: 2
+        run: cargo fmt --all -- --check
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ failure() || cancelled() }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "quality job failure"
+  quality-js:
+    name: JavaScript policy
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+      - name: Retry pnpm and Node.js setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+      - name: Install pnpm dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check JavaScript formatting
+        timeout-minutes: 2
+        run: pnpm run fmt:js:check
+      - name: Run JavaScript lint
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: pnpm run lint:js
+      - name: Check JavaScript duplication
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: pnpm run lint:duplicates
+      - name: Check spelling
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: pnpm run lint:spell
+  quality-links:
+    name: Documentation links
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 8
+    env:
+      LYCHEE_REPORT: lychee/out.md
+      LYCHEE_GATEWAY_WAIT: "10,20"
+      # docs/performance/2238/39488578982/README.md and tables.md are hash-locked by checksums.json.
+      LYCHEE_ARGS: >-
+        --no-progress
+        --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/'
+        --exclude-path ^fixtures/
+        --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$'
+        --files-from "$RUNNER_TEMP/lychee-inputs.txt"
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Select link sources
+        id: link-inputs
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          node .github/scripts/lychee-inputs.cjs > "$RUNNER_TEMP/lychee-inputs.txt"
+          node .github/scripts/lychee-inputs.cjs --offline > "$RUNNER_TEMP/lychee-offline-inputs.txt"
+          if [[ -s "$RUNNER_TEMP/lychee-inputs.txt" ]]; then
+            echo "has-inputs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No changed documentation link sources."
+          fi
+          if [[ -s "$RUNNER_TEMP/lychee-offline-inputs.txt" ]]; then
+            echo "has-offline-inputs=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run Lychee (internal links)
+        id: internal-links
+        if: ${{ steps.link-inputs.outputs.has-offline-inputs == 'true' }}
+        timeout-minutes: 2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --offline
+            --no-progress
+            --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/'
+            --exclude-path ^fixtures/
+            --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$'
+            --files-from "$RUNNER_TEMP/lychee-offline-inputs.txt"
+          fail: true
+          failIfEmpty: true
+          output: lychee/internal-out.md
+      - name: Run Lychee
+        id: links
+        if: ${{ steps.link-inputs.outputs.has-inputs == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: ${{ env.LYCHEE_ARGS }}
+          fail: true
+          failIfEmpty: ${{ 'merge_group' != 'pull_request' }}
+          token: ${{ github.token }}
+          output: lychee/out.md
+      - name: Retry transient gateway errors
+        if: ${{ steps.links.outcome == 'failure' }}
+        timeout-minutes: 2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/lychee-gateway.cjs
+      - name: Preserve final documentation link report
+        if: ${{ !cancelled() && steps.links.outcome == 'failure' }}
+        timeout-minutes: 1
+        run: |
+          if [ -f "$LYCHEE_REPORT" ]; then
+            cat "$LYCHEE_REPORT" >> "$GITHUB_STEP_SUMMARY"
+          fi
+  quality:
+    name: Lint and source checks
+    needs: [changes, quality-source, quality-rust, quality-js, quality-links]
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
+    steps:
+      - name: Require all component jobs
+        timeout-minutes: 1
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
+        run: |
+          node -e 'const jobs=JSON.parse(process.env.RESULTS); for(const [name,job] of Object.entries(jobs)) {if(job.result==="skipped" && process.env.RUST_REQUIRED==="false" && name==="quality-rust") continue; if(job.result!=="success") {console.error(name+": "+job.result);process.exitCode=1;}}'
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  packages:
+    name: Package checks
+    if: ${{ 'merge_group' != 'merge_group' }}
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+      - name: Retry pnpm and Node.js setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+
+      - name: Install Rust
+        if: ${{ needs.changes.outputs.rust == 'true' }}
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+
+      - name: Cache Rust build artifacts
+        if: ${{ needs.changes.outputs.rust == 'true' && env.COLD_BUILD != 'true' }}
+        timeout-minutes: 5
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          cache-workspace-crates: false
+          save-if: false
+          shared-key: linux-runtime-v1
+      - name: Install pnpm dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Check Cargo packages
+        if: ${{ needs.changes.outputs.rust == 'true' }}
+        timeout-minutes: 25
+        run: cargo publish --dry-run --locked --workspace
+
+      - name: Check npm packages
+        timeout-minutes: 2
+        run: pnpm run pack:check
+
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ failure() || cancelled() }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "package job failure"
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  linux-runtime:
+    name: Build Linux runtime (${{ matrix.role }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: cli
+            binary: target/debug/no-mistakes
+          - role: addon
+            binary: target/debug/no-mistakes.node
+    outputs:
+      artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate build artifact source
+        id: build-artifact-source
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/build-artifact-source.cjs
+
+      - name: Install Rust
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        id: linux-rust-toolchain
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+      - name: Cache Linux runtime artifacts
+        if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          cache-on-failure: false
+          workspaces: . -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Cache Linux workspace artifacts by source
+        id: linux-workspace-cache
+        if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: linux-runtime-workspace-v2-${{ matrix.role }}-${{ steps.linux-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
+          restore-keys: |
+            linux-runtime-workspace-v2-${{ matrix.role }}-${{ steps.linux-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
+            linux-runtime-workspace-v2-${{ matrix.role }}-${{ steps.linux-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
+          path: |
+            target/debug
+            target/.rustc_info.json
+            ${{ runner.temp }}/linux-cargo-inputs
+      - name: Restore verified Linux compiler input timestamps
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        shell: bash
+        run: node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
+      - name: Build Linux CLI
+        if: ${{ (matrix.role == 'cli') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 25
+        run: cargo build --locked -p no-mistakes --bin no-mistakes
+      - name: Build Linux N-API addon
+        if: ${{ (matrix.role == 'addon') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 25
+        run: |
+          cargo build --locked -p no-mistakes-napi
+          cp target/debug/libno_mistakes_napi.so target/debug/no-mistakes.node
+      - name: Record verified Linux compiler inputs
+        if: ${{ env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.linux-workspace-cache.outputs.cache-hit != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        shell: bash
+        run: node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
+      - name: Save verified workspace artifacts
+        if: ${{ (success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.linux-workspace-cache.outputs.cache-hit != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.linux-workspace-cache.outputs.cache-primary-key }}
+          path: |
+            target/debug
+            target/.rustc_info.json
+            ${{ runner.temp }}/linux-cargo-inputs
+      - name: Upload Linux runtime
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-runtime-${{ matrix.role }}
+          path: ${{ matrix.binary }}
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 1
+  javascript-shards:
+    name: JavaScript shard (${{ matrix.shard }}/2)
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+      - name: Retry pnpm and Node.js setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+      - name: Install pnpm dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Run JavaScript tests
+        if: ${{ 'merge_group' != 'merge_group' }}
+        timeout-minutes: 4
+        run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --reporter=blob
+      - name: Run plain JavaScript tests
+        if: ${{ 'merge_group' == 'merge_group' }}
+        timeout-minutes: 4
+        run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false
+      - name: Upload JavaScript shard report
+        timeout-minutes: 3
+        if: ${{ always() && 'merge_group' != 'merge_group' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: javascript-shard-${{ matrix.shard }}
+          path: .vitest/blob
+          include-hidden-files: true
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 1
+  javascript-coverage:
+    name: Merge JavaScript coverage
+    needs: javascript-shards
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && 'merge_group' != 'merge_group' && !cancelled() }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+      - name: Retry pnpm and Node.js setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+      - name: Install pnpm dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Download JavaScript shard reports
+        timeout-minutes: 5
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: javascript-shard-*
+          path: .vitest/blob
+          merge-multiple: true
+      - name: Write merged JavaScript LCOV
+        timeout-minutes: 5
+        run: pnpm exec vitest --merge-reports --coverage --reporter=default --reporter=github-actions
+      - name: Require all JavaScript shards
+        timeout-minutes: 3
+        if: ${{ always() }}
+        env:
+          SHARDS: ${{ needs.javascript-shards.result }}
+        run: test "$SHARDS" = success
+      - name: Upload JavaScript LCOV for the patch gate
+        if: ${{ 'merge_group' == 'pull_request' }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: javascript-patch-lcov
+          path: coverage/lcov.info
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 1
+  linux-api-tests:
+    name: Linux N-API tests (${{ matrix.shard }}/2)
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+    needs: linux-runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      NATIVE_API_SHARD: ${{ matrix.shard }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+      - name: Retry pnpm and Node.js setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+      - name: Install pnpm dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Download Linux runtime
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NATIVE_RUNTIME_RUN_ID: ${{ needs.linux-runtime.outputs.artifact-run-id }}
+        run: python3 .github/scripts/download-native-runtime.py linux-runtime-cli linux-runtime-addon
+      - name: Restore CLI executable mode
+        timeout-minutes: 3
+        run: chmod +x target/debug/no-mistakes
+      - name: Check the CLI and N-API lockfile contract
+        if: ${{ matrix.shard == 1 }}
+        timeout-minutes: 1
+        env:
+          NO_MISTAKES_TEST_CLI_PATH: target/debug/no-mistakes
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
+          # An inherited Git directory must not redirect fixture commands.
+          GIT_DIR: ${{ github.workspace }}/target/debug/no-mistakes.node
+        run: node --test crates/no-mistakes/tests/lockfile-contract.cjs
+      - name: Check the Node N-API package contract
+        if: ${{ matrix.shard == 1 }}
+        timeout-minutes: 1
+        env:
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
+        run: node --test crates/no-mistakes/tests/napi-contract.cjs
+      - name: Run real N-API API test
+        timeout-minutes: 4
+        id: real-napi
+        run: >-
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH="$GITHUB_WORKSPACE/target/debug/no-mistakes.node"
+          node .github/scripts/native-api-shards.cjs "$NATIVE_API_SHARD" 2 linux
+      - name: Report real N-API test durations
+        if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
+        timeout-minutes: 2
+        run: node .github/scripts/report-native-api-tests.cjs target/native-api-tests.json target
+      - name: Upload real N-API test durations
+        if: ${{ !cancelled() && hashFiles('target/native-api-tests.json') != '' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-api-tests-linux-${{ matrix.shard }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            target/native-api-tests.json
+            target/native-api-inventory.json
+            target/native-api-shard.json
+            target/native-api-tests-durations.csv
+            target/native-api-tests-summary.md
+
+  timeout-policy-browser-tests:
+    name: ${{ matrix.name }}
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Timeout-policy browser tests
+            runtime: node@24
+            artifact: timeout-policy-browser-lifecycle
+          - name: Timeout-policy browser tests (Node 24.22.2)
+            runtime: node@24.22.2
+            artifact: timeout-policy-browser-lifecycle-node-24.22.2
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: ${{ matrix.runtime }}
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+      - name: Retry pnpm and Node.js setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: ${{ matrix.runtime }}
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+
+      - name: Install pnpm dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install Chromium for timeout-policy browser tests
+        timeout-minutes: 5
+        # The runner image already ships Chromium's shared libraries; --with-deps
+        # only added optional CJK/X fonts from apt, whose mirror stalls this step.
+        run: pnpm exec playwright install chromium
+
+      - name: Run timeout-policy browser tests
+        timeout-minutes: 5
+        env:
+          SDK_CHILD_RECEIPT_FILE: ${{ runner.temp }}/timeout-policy-browser/receipts.jsonl
+          SDK_CHILD_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/timeout-policy-browser"
+          pnpm run test:timeout-policy-browser
+
+      - name: Upload timeout-policy browser lifecycle
+        if: ${{ always() }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ runner.temp }}/timeout-policy-browser
+          if-no-files-found: warn
+          retention-days: 7
+  native-test-build:
+    name: Native Rust compile (${{ matrix.name }})
+    needs: changes
+    if: ${{ needs.changes.outputs.windows == 'true' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-2025
+            target: x86_64-pc-windows-msvc
+
+    outputs:
+      artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
+    steps:
+      - name: Exclude workspace from Microsoft Defender
+        if: ${{ runner.os == 'Windows' && ('merge_group' != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $paths = @(
+            $env:GITHUB_WORKSPACE,
+            (Join-Path $env:USERPROFILE '.cargo'),
+            (Join-Path $env:USERPROFILE '.rustup')
+          )
+          foreach ($path in $paths) {
+            Add-MpPreference -ExclusionPath $path
+          }
+
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate build artifact source
+        id: build-artifact-source
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/build-artifact-source.cjs
+
+      - name: Install Rust
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        id: native-rust-toolchain
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo dependencies
+        if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: native-rust-tests-v1-x86_64-pc-windows-msvc
+          cache-targets: true
+          cache-bin: false
+          cache-workspace-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Precompile native Rust test targets
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 7
+        run: node .github/scripts/native-test-archive.cjs build
+
+      - name: Upload native-rust-archive
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-rust-archive-${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 1
+          path: |
+            target/native-test-artifacts
+
+      - name: Upload native-test-build-diagnostics
+        if: ${{ (always()) && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-test-build-diagnostics-${{ matrix.target }}
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 1
+          path: |
+            target/native-test-build-diagnostics
+
+
+  native-compile-profile:
+    name: Profile cold macOS Cargo unit reuse
+    if: ${{ 'merge_group' == 'workflow_dispatch' && false }}
+    concurrency:
+      group: ${{ format('ci-macos-{0}-native-compile-profile', github.run_id) }}
+      cancel-in-progress: false
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      CARGO_BUILD_JOBS: "3"
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+
+      - name: Test Cargo profiling reports and experiment driver
+        timeout-minutes: 2
+        run: node --test .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs
+
+      - name: Measure separate Cargo invocations with shared target artifacts
+        timeout-minutes: 25
+        run: node .github/scripts/native-compile-profile.cjs
+
+      - name: Upload cold compilation profile
+        if: ${{ always() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-compile-profile-aarch64-apple-darwin
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 1
+          path: |
+            target/native-compile-profile
+            target/native-build-diagnostics
+            target/native-test-build-diagnostics
+
+  native-rust-tests:
+    name: Native Rust tests (${{ matrix.os }}, ${{ matrix.shard }}/${{ matrix.total }})
+    needs: [changes, native-test-build]
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.windows == 'true' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            shard: 1
+            total: 1
+
+    steps:
+      - name: Exclude workspace from Microsoft Defender
+        if: ${{ runner.os == 'Windows' && ('merge_group' != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $paths = @(
+            $env:GITHUB_WORKSPACE,
+            (Join-Path $env:USERPROFILE '.cargo'),
+            (Join-Path $env:USERPROFILE '.rustup')
+          )
+          foreach ($path in $paths) {
+            Add-MpPreference -ExclusionPath $path
+          }
+
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download native-rust-archive
+        timeout-minutes: 6
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ needs.native-test-build.outputs.artifact-run-id }}
+          github-token: ${{ github.token }}
+          name: native-rust-archive-${{ matrix.target }}
+          path: target/native-test-artifacts
+
+      - name: Run platform-specific Rust tests
+        timeout-minutes: 5
+        shell: bash
+        run: node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
+      - name: Retain native Rust case execution inventory
+        if: ${{ always() }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-rust-cases-${{ matrix.target }}-${{ matrix.shard }}
+          path: |
+            target/native-rust-shard.json
+            target/native-rust-results.jsonl
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 1
+
+  native-rust-tests-macos:
+    name: Native Rust tests (${{ matrix.os }}, ${{ matrix.shard }}/${{ matrix.total }})
+    needs: changes
+    if: ${{ needs.changes.outputs.macos == 'true' }}
+    concurrency:
+      group: ${{ format('ci-macos-{0}-native-rust-tests-macos-{1}', github.run_id, matrix.shard) }}
+      cancel-in-progress: false
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+            shard: 1
+            total: 1
+    outputs:
+      built: ${{ steps.native-build-artifact.outcome == 'success' }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate build artifact source
+        id: build-artifact-source
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/build-artifact-source.cjs
+
+      - name: Install Rust
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        id: native-rust-toolchain
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo dependencies
+        if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: native-rust-tests-v1-aarch64-apple-darwin
+          cache-targets: true
+          cache-bin: false
+          cache-workspace-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Precompile native Rust test targets
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 7
+        shell: bash
+        run: node .github/scripts/native-test-archive.cjs build
+
+      - name: Upload native-rust-archive
+        id: native-build-artifact
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-rust-archive-${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          compression-level: 1
+          path: |
+            target/native-test-artifacts
+
+      - name: Upload native-test-build-diagnostics
+        if: ${{ (always()) && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-test-build-diagnostics-${{ matrix.target }}
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
+          compression-level: 1
+          path: |
+            target/native-test-build-diagnostics
+
+      - name: Download native-rust-archive
+        if: ${{ steps.build-artifact-source.outputs.reuse == 'true' }}
+        timeout-minutes: 6
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ steps.build-artifact-source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          name: native-rust-archive-${{ matrix.target }}
+          path: target/native-test-artifacts
+
+      - name: Run platform-specific Rust tests
+        id: native-rust-tests
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 5
+        shell: bash
+        run: node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
+
+      - name: Retain native Rust case execution inventory
+        if: ${{ !cancelled() && steps.native-rust-tests.outcome != 'skipped' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-rust-cases-${{ matrix.target }}-${{ matrix.shard }}
+          path: |
+            target/native-rust-shard.json
+            target/native-rust-results.jsonl
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          compression-level: 1
+
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        if: ${{ !cancelled() && !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+
+      - name: Retry pnpm and Node.js setup
+        id: pnpm-retry
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+
+      - name: Test native build diagnostics
+        if: ${{ !cancelled() && !('merge_group' == 'push' && github.ref == 'refs/heads/main') && (steps.pnpm-setup.outcome == 'success' || steps.pnpm-retry.outcome == 'success') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/build-native.test.cjs .github/scripts/cargo-cache-inputs.test.cjs
+
+
+  # Keep the cold-build and test budgets on one runner. The existing step deadlines still apply.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  native-api-tests:
+    name: Native API tests (${{ matrix.os }}, ${{ matrix.shard }}/${{ matrix.total }})
+    needs: changes
+    if: ${{ needs.changes.outputs.windows == 'true' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 65
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            shard: 1
+            total: 1
+            binary: ./target/debug/no-mistakes.exe
+            addon: target/debug/no_mistakes_napi.dll
+    outputs:
+      built: ${{ steps.native-build-artifact.outcome == 'success' }}
+    steps:
+      - name: Exclude workspace from Microsoft Defender
+        if: ${{ runner.os == 'Windows' && ('merge_group' != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $paths = @(
+            $env:GITHUB_WORKSPACE,
+            (Join-Path $env:USERPROFILE '.cargo'),
+            (Join-Path $env:USERPROFILE '.rustup')
+          )
+          foreach ($path in $paths) {
+            Add-MpPreference -ExclusionPath $path
+          }
+
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate build artifact source
+        id: build-artifact-source
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/build-artifact-source.cjs
+
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+
+      - name: Retry pnpm and Node.js setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+
+      - name: Install Rust
+        id: native-rust-toolchain
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo registry sources
+        if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
+          add-rust-environment-hash-key: false
+          cache-targets: false
+          cache-bin: false
+          cache-workspace-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cache native workspace artifacts by source
+        id: native-workspace-cache
+        if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: native-runtime-workspace-v2-${{ matrix.target }}-${{ steps.native-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
+          restore-keys: |
+            native-runtime-workspace-v2-${{ matrix.target }}-${{ steps.native-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
+            native-runtime-workspace-v2-${{ matrix.target }}-${{ steps.native-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
+          path: |
+            target/debug
+            target/.rustc_info.json
+            ${{ runner.temp }}/nm-cargo-inputs
+
+      # Linux `tests` owns the full suite. Native jobs only compile/run the
+      # OS-specific invocation tests (Job Objects, process groups, signals).
+      # One Cargo build compiles no-mistakes rlib once for both the CLI binary
+      # and the no-mistakes-napi cdylib.
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      - name: Build native CLI and N-API addon
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 35
+        shell: bash
+        env:
+          NATIVE_RUST_CACHE_HIT: ${{ steps.native-workspace-cache.outputs.cache-hit == 'true' && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          rm -rf target/native-build-diagnostics target/native-test-build-diagnostics
+          node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
+          node .github/scripts/build-native.cjs
+          if [[ "$COLD_BUILD" != true && "$GITHUB_REF" == refs/heads/main && "$NATIVE_RUST_CACHE_HIT" != true ]]; then
+            node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
+          fi
+          cp "${{ matrix.addon }}" target/debug/no-mistakes.node
+
+      - name: Save verified workspace artifacts
+        if: ${{ (success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.native-workspace-cache.outputs.cache-hit != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.native-workspace-cache.outputs.cache-primary-key }}
+          path: |
+            target/debug
+            target/.rustc_info.json
+            ${{ runner.temp }}/nm-cargo-inputs
+
+      - name: Upload native-runtime
+        id: native-build-artifact
+        if: ${{ 'merge_group' != 'pull_request' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-runtime-${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          compression-level: 1
+          path: |
+            ${{ matrix.binary }}
+            target/debug/no-mistakes.node
+
+      - name: Upload native build diagnostics
+        if: ${{ (always()) && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-build-diagnostics-${{ matrix.target }}
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
+          compression-level: 1
+          path: |
+            target/native-build-diagnostics
+
+      - name: Download native-runtime
+        if: ${{ steps.build-artifact-source.outputs.reuse == 'true' }}
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NATIVE_RUNTIME_RUN_ID: ${{ steps.build-artifact-source.outputs.run_id }}
+          NATIVE_RUNTIME_TARGET: ${{ matrix.target }}
+        run: python .github/scripts/download-native-runtime.py
+
+      - name: Install pnpm dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run native CLI smoke test
+        id: native-cli
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          chmod +x target/debug/no-mistakes* || true
+          ./target/debug/no-mistakes${{ runner.os == 'Windows' && '.exe' || '' }} --version
+
+      - name: Run real N-API API test
+        timeout-minutes: 10
+        id: real-napi
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          addon_path="$(node -e 'process.stdout.write(require("node:path").resolve("target/debug/no-mistakes.node"))')"
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.cjs ${{ matrix.shard }} ${{ matrix.total }}
+
+      - name: Report real N-API test durations
+        if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        # Hosted Windows wall time is noisy; retain warnings and all artifacts.
+        run: node .github/scripts/report-native-api-tests.cjs target/native-api-tests.json target ${{ runner.os == 'Windows' && '--report-only' || '' }}
+
+      - name: Upload real N-API test durations
+        if: ${{ !cancelled() && hashFiles('target/native-api-tests.json') != '' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-api-tests-${{ runner.os }}-${{ matrix.shard }}
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          path: |
+            target/native-api-tests.json
+            target/native-api-inventory.json
+            target/native-api-shard.json
+            target/native-api-tests-durations.csv
+            target/native-api-tests-summary.md
+
+      - name: Run CLI check on a saved fixture
+        if: ${{ !cancelled() && steps.native-cli.outcome == 'success' }}
+        timeout-minutes: 2
+        run: node .github/scripts/smoke.cjs windows cli ./target/debug/no-mistakes.exe
+
+      - name: Install Rust for CLI invocation tests
+        id: cli-rust-toolchain
+        if: ${{ !cancelled() && steps.native-cli.outcome == 'success' && steps.build-artifact-source.outputs.reuse == 'true' }}
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+
+      - name: Run platform CLI invocation tests
+        if: ${{ !cancelled() && steps.native-cli.outcome == 'success' && (steps.build-artifact-source.outputs.reuse != 'true' || steps.cli-rust-toolchain.outcome == 'success') }}
+        timeout-minutes: 5
+        env:
+          NO_MISTAKES_CLI_BIN: ${{ github.workspace }}/target/debug/no-mistakes.exe
+        run: node .github/scripts/smoke.cjs windows cli-rust
+
+  # Keep the cold-build and test budgets on one runner. The existing step deadlines still apply.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  native-api-tests-macos:
+    name: Native API tests (${{ matrix.os }}, ${{ matrix.shard }}/${{ matrix.total }})
+    needs: changes
+    if: ${{ needs.changes.outputs.macos == 'true' }}
+    concurrency:
+      group: ${{ format('ci-macos-{0}-native-api-tests-macos-{1}', github.run_id, matrix.shard) }}
+      cancel-in-progress: false
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 65
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+            shard: 1
+            total: 1
+            binary: ./target/debug/no-mistakes
+            addon: target/debug/libno_mistakes_napi.dylib
+    outputs:
+      built: ${{ steps.native-build-artifact.outcome == 'success' }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate build artifact source
+        id: build-artifact-source
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/build-artifact-source.cjs
+
+      - name: Set up pnpm and Node.js (attempt 1 of 2)
+        id: pnpm-setup
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          install: false
+
+      - name: Back off before Node.js setup attempt 2 of 2
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          # A timed-out cache restore can leave a partial store; the retry skips the cache.
+          rm -rf "$HOME/setup-pnpm/store"
+          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+
+      - name: Retry pnpm and Node.js setup
+        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
+        timeout-minutes: 3
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24
+          cache: false
+          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
+          install: false
+
+      - name: Install Rust
+        id: native-rust-toolchain
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo registry sources
+        if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
+          add-rust-environment-hash-key: false
+          cache-targets: false
+          cache-bin: false
+          cache-workspace-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cache native workspace artifacts by source
+        id: native-workspace-cache
+        if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: native-runtime-workspace-v2-${{ matrix.target }}-${{ steps.native-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-cgu64-${{ hashFiles('crates/**/*.rs') }}
+          restore-keys: |
+            native-runtime-workspace-v2-${{ matrix.target }}-${{ steps.native-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-cgu64-
+            native-runtime-workspace-v2-${{ matrix.target }}-${{ steps.native-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
+          path: |
+            target/debug
+            target/.rustc_info.json
+            ${{ runner.temp }}/nm-cargo-inputs
+
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      - name: Build native CLI and N-API addon
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 35
+        shell: bash
+        env:
+          NATIVE_RUST_CACHE_HIT: ${{ steps.native-workspace-cache.outputs.cache-hit == 'true' && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          rm -rf target/native-build-diagnostics target/native-test-build-diagnostics
+          node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
+          node .github/scripts/build-native.cjs
+          if [[ "$COLD_BUILD" != true && "$GITHUB_REF" == refs/heads/main && "$NATIVE_RUST_CACHE_HIT" != true ]]; then
+            node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
+          fi
+          cp "${{ matrix.addon }}" target/debug/no-mistakes.node
+
+      - name: Save verified workspace artifacts
+        if: ${{ (success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.native-workspace-cache.outputs.cache-hit != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.native-workspace-cache.outputs.cache-primary-key }}
+          path: |
+            target/debug
+            target/.rustc_info.json
+            ${{ runner.temp }}/nm-cargo-inputs
+
+      - name: Upload native-runtime
+        id: native-build-artifact
+        if: ${{ 'merge_group' != 'pull_request' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-runtime-${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          compression-level: 1
+          path: |
+            ${{ matrix.binary }}
+            target/debug/no-mistakes.node
+
+      - name: Upload native build diagnostics
+        if: ${{ (always()) && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-build-diagnostics-${{ matrix.target }}
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
+          compression-level: 1
+          path: |
+            target/native-build-diagnostics
+
+      - name: Download native-runtime
+        if: ${{ steps.build-artifact-source.outputs.reuse == 'true' }}
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NATIVE_RUNTIME_RUN_ID: ${{ steps.build-artifact-source.outputs.run_id }}
+          NATIVE_RUNTIME_TARGET: ${{ matrix.target }}
+        run: python .github/scripts/download-native-runtime.py
+
+      - name: Install pnpm dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run native CLI smoke test
+        id: native-cli
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          chmod +x target/debug/no-mistakes* || true
+          ./target/debug/no-mistakes${{ runner.os == 'Windows' && '.exe' || '' }} --version
+
+      - name: Run real N-API API test
+        timeout-minutes: 10
+        id: real-napi
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          addon_path="$(node -e 'process.stdout.write(require("node:path").resolve("target/debug/no-mistakes.node"))')"
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.cjs ${{ matrix.shard }} ${{ matrix.total }}
+
+      - name: Report real N-API test durations
+        if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        # Hosted Windows wall time is noisy; retain warnings and all artifacts.
+        run: node .github/scripts/report-native-api-tests.cjs target/native-api-tests.json target ${{ runner.os == 'Windows' && '--report-only' || '' }}
+
+      - name: Upload real N-API test durations
+        if: ${{ !cancelled() && hashFiles('target/native-api-tests.json') != '' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-api-tests-${{ runner.os }}-${{ matrix.shard }}
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          path: |
+            target/native-api-tests.json
+            target/native-api-inventory.json
+            target/native-api-shard.json
+            target/native-api-tests-durations.csv
+            target/native-api-tests-summary.md
+
+      - name: Run CLI check on a saved fixture
+        if: ${{ !cancelled() && steps.native-cli.outcome == 'success' }}
+        timeout-minutes: 2
+        run: node .github/scripts/smoke.cjs macos cli ./target/debug/no-mistakes
+
+      - name: Install Rust for CLI invocation tests
+        id: cli-rust-toolchain
+        if: ${{ !cancelled() && steps.native-cli.outcome == 'success' && steps.build-artifact-source.outputs.reuse == 'true' }}
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+
+      - name: Run platform CLI invocation tests
+        if: ${{ !cancelled() && steps.native-cli.outcome == 'success' && (steps.build-artifact-source.outputs.reuse != 'true' || steps.cli-rust-toolchain.outcome == 'success') }}
+        timeout-minutes: 5
+        env:
+          NO_MISTAKES_CLI_BIN: ${{ github.workspace }}/target/debug/no-mistakes
+        run: node .github/scripts/smoke.cjs macos cli-rust
+
+
+  standalone-build:
+    name: Build standalone library tests (${{ matrix.shard }}/3)
+    needs: changes
+    if: ${{ 'merge_group' != 'pull_request' && needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env: &standalone-env
+      CARGO_BUILD_JOBS: "1"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/standalone-lib/target
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_CODEGEN_UNITS: "4096"
+      CARGO_PROFILE_TEST_CODEGEN_UNITS: "4096"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    outputs:
+      artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate build artifact source
+        id: build-artifact-source
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/build-artifact-source.cjs
+
+      - name: Install Rust
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        id: standalone-rust-toolchain
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: &standalone-rust
+          toolchain: stable
+      - name: Cache Cargo registry sources
+        if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with: &standalone-registry
+          shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
+          add-rust-environment-hash-key: false
+          cache-targets: false
+          cache-bin: false
+          cache-workspace-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cache standalone-lib workspace artifacts by source
+        id: standalone-lib-workspace-cache
+        if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: &standalone-cache
+          key: standalone-lib-workspace-v2-${{ runner.os }}-${{ runner.arch }}-shard-${{ matrix.shard }}-${{ steps.standalone-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-cgu${{ env.CARGO_PROFILE_TEST_CODEGEN_UNITS }}-debug${{ env.CARGO_PROFILE_TEST_DEBUG }}-${{ hashFiles('.github/scripts/standalone-shard-rustc*.sh') }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
+          restore-keys: |
+            standalone-lib-workspace-v2-${{ runner.os }}-${{ runner.arch }}-shard-${{ matrix.shard }}-${{ steps.standalone-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-cgu${{ env.CARGO_PROFILE_TEST_CODEGEN_UNITS }}-debug${{ env.CARGO_PROFILE_TEST_DEBUG }}-${{ hashFiles('.github/scripts/standalone-shard-rustc*.sh') }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
+            standalone-lib-workspace-v2-${{ runner.os }}-${{ runner.arch }}-shard-${{ matrix.shard }}-${{ steps.standalone-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-cgu${{ env.CARGO_PROFILE_TEST_CODEGEN_UNITS }}-debug${{ env.CARGO_PROFILE_TEST_DEBUG }}-${{ hashFiles('.github/scripts/standalone-shard-rustc*.sh') }}-
+          path: |
+            target/standalone-lib/target/debug
+            target/standalone-lib/target/.rustc_info.json
+            ${{ runner.temp }}/nm-standalone-lib-cargo-inputs
+      - name: Install nextest
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with: &standalone-nextest
+          tool: cargo-nextest@0.9.151
+      - name: Build standalone library without a CLI
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 13
+        env:
+          STANDALONE_SHARD: ${{ matrix.shard }}
+          WORKSPACE_CACHE_KEY: ${{ steps.standalone-lib-workspace-cache.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$WORKSPACE_CACHE_KEY" ]]; then
+            node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-standalone-lib-cargo-inputs"
+          fi
+          printf 'standalone library build: cargo_jobs=%s dev_units=%s test_units=%s dev_debug=%s test_debug=%s incremental=%s shards=%s\n' \
+            "$CARGO_BUILD_JOBS" "$CARGO_PROFILE_DEV_CODEGEN_UNITS" "$CARGO_PROFILE_TEST_CODEGEN_UNITS" \
+            "$CARGO_PROFILE_DEV_DEBUG" "$CARGO_PROFILE_TEST_DEBUG" "$CARGO_INCREMENTAL" 3
+          bash .github/scripts/with-resource-samples.sh node .github/scripts/standalone-shards.cjs build target/standalone-bundle "$STANDALONE_SHARD"
+
+      - name: Record standalone compiler inputs for cache publication
+        if: ${{ env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.standalone-lib-workspace-cache.outputs.cache-hit != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        run: node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-standalone-lib-cargo-inputs"
+      - name: Save verified workspace artifacts
+        if: ${{ (success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.standalone-lib-workspace-cache.outputs.cache-hit != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.standalone-lib-workspace-cache.outputs.cache-primary-key }}
+          path: |
+            target/standalone-lib/target/debug
+            target/standalone-lib/target/.rustc_info.json
+            ${{ runner.temp }}/nm-standalone-lib-cargo-inputs
+      - name: Upload standalone library archive
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: standalone-library-${{ matrix.shard }}
+          path: target/standalone-bundle/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+
+  lockfile-tests:
+    name: Lockfile crate tests
+    needs: changes
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-lockfile == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Test the lockfile crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-lockfile
+
+  invocation-tests:
+    name: Invocation crate tests
+    needs: changes
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-invocation == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Test the invocation crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object
+
+  complexity-tests:
+    name: Complexity crate tests
+    needs: changes
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-complexity == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Test the metrics and quality crates
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
+
+  coverage-tests:
+    name: Coverage crate tests
+    needs: changes
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-coverage == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Test the coverage crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-coverage
+
+  rule-kernel-tests:
+    name: Rule kernel crate tests
+    needs: changes
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-rule-kernel == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Test the rule kernel crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-rule-kernel
+
+  napi-tests:
+    name: N-API crate tests
+    needs: changes
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-napi == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Cache Linux runtime artifacts
+        if: ${{ env.COLD_BUILD != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          cache-on-failure: false
+          workspaces: . -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Test the N-API crate
+        timeout-minutes: 12
+        run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation
+
+  postgres-tests:
+    name: PostgreSQL and TS analysis crate tests
+    needs: changes
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-postgres == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout
+        timeout-minutes: 4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 4
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Test the PostgreSQL and TS analysis crates
+        timeout-minutes: 12
+        run: >-
+          cargo test --locked --no-fail-fast
+          -p no-mistakes-ts-analysis
+          -p no-mistakes-postgres-sql
+          -p no-mistakes-postgres-engine
+          -p no-mistakes-postgres-rules
+
+  ts-facts-tests:
+    name: TS facts crate tests
+    needs: changes
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-ts-facts == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Test the TS facts crate (default features)
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-ts-facts
+      - name: Test the TS facts crate (test-instrumentation)
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation
+
+  standalone-pr:
+    name: Standalone PR library shard (${{ matrix.shard }}/3)
+    needs: changes
+    if: ${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: *standalone-env
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        id: standalone-rust-toolchain
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *standalone-rust
+      - name: Cache Cargo registry sources
+        if: ${{ env.COLD_BUILD != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with: *standalone-registry
+      - name: Cache standalone-lib workspace artifacts by source
+        id: standalone-lib-workspace-cache
+        if: ${{ env.COLD_BUILD != 'true' }}
+        timeout-minutes: 3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *standalone-cache
+      - name: Install nextest
+        timeout-minutes: 3
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with: *standalone-nextest
+      - name: Restore cached Cargo input timestamps
+        if: ${{ steps.standalone-lib-workspace-cache.outputs.cache-matched-key != '' }}
+        timeout-minutes: 2
+        run: node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-standalone-lib-cargo-inputs"
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Build and test standalone Rust library without a CLI
+        timeout-minutes: 20
+        run: bash .github/scripts/with-resource-samples.sh node .github/scripts/standalone-shards.cjs local ${{ matrix.shard }}
+
+  standalone-shards:
+    name: Standalone library shard (${{ matrix.shard }}/3)
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/standalone-lib/target
+      CARGO_INCREMENTAL: "0"
+    needs: standalone-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install nextest
+        timeout-minutes: 3
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Download standalone library archive
+        id: standalone-download
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ needs.standalone-build.outputs.artifact-run-id }}
+          github-token: ${{ github.token }}
+          name: standalone-library-${{ matrix.shard }}
+          path: target/standalone-bundle
+      - name: Retry standalone library archive download
+        if: ${{ !cancelled() && steps.standalone-download.outcome == 'failure' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ needs.standalone-build.outputs.artifact-run-id }}
+          github-token: ${{ github.token }}
+          name: standalone-library-${{ matrix.shard }}
+          path: target/standalone-bundle
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Test standalone Rust library without a CLI build
+        timeout-minutes: 6
+        run: node .github/scripts/standalone-shards.cjs run target/standalone-bundle ${{ matrix.shard }} 3
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  rust-coverage-build:
+    name: Build instrumented Rust tests${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' (lib)' || '' }}
+    needs: changes
+    if: ${{ 'merge_group' != 'merge_group' && needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      COVERAGE_GROUP: ${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}
+      COVERAGE_PACKAGES: ${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-packages || 'null' }}
+      CARGO_BUILD_JOBS: ${{ vars.COVERAGE_CARGO_BUILD_JOBS || ('merge_group' == 'pull_request' && '4' || '2') }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+      CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+    outputs:
+      artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate build artifact source
+        id: build-artifact-source
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/build-artifact-source.cjs
+
+      - name: Install Rust
+        id: coverage-rust-toolchain
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: &coverage-rust
+          toolchain: stable
+          components: llvm-tools-preview
+      - name: Cache Cargo registry sources
+        if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with: &coverage-registry
+          shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
+          add-rust-environment-hash-key: false
+          cache-targets: false
+          cache-bin: false
+          cache-workspace-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cache coverage workspace artifacts by source
+        id: coverage-workspace-cache
+        continue-on-error: true
+        if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: &coverage-cache
+          key: coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
+          # PRs can reuse trimmed v3 artifacts across source changes with identical build inputs.
+          # Keep the broader fallback for main and manual runs.
+          restore-keys: |-
+            coverage-workspace-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.coverage-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
+            ${{ 'merge_group' != 'pull_request' &&
+                format('coverage-workspace-v3-{0}-{1}-{2}-{3}-',
+                  runner.os, runner.arch, steps.coverage-rust-toolchain.outputs.cachekey, env.RUSTFLAGS) || '' }}
+          path: |
+            target/coverage/target/debug
+            target/coverage/target/.rustc_info.json
+            ${{ runner.temp }}/nm-coverage-cargo-inputs
+      - &verify-coverage-cache-inputs
+        name: Restore verified coverage compiler input timestamps
+        id: coverage-cache-inputs
+        if: ${{ steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-matched-key }}
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          if node .github/scripts/cargo-cache-inputs.cjs restore-required "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"; then
+            printf 'verified=true\n' >> "$GITHUB_OUTPUT"
+          else
+            node .github/scripts/discard-coverage-cache.cjs
+          fi
+      - &discard-unusable-coverage-cache
+        name: Discard unusable coverage cache restore
+        if: >-
+          ${{ !cancelled() && steps.coverage-workspace-cache.outcome != 'skipped' &&
+              (steps.coverage-workspace-cache.outcome != 'success' ||
+               !steps.coverage-workspace-cache.outputs.cache-matched-key ||
+               steps.coverage-cache-inputs.outcome == 'failure') }}
+        timeout-minutes: 2
+        run: node .github/scripts/discard-coverage-cache.cjs
+      - name: Install Rust coverage tools
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with: &coverage-tools
+          tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
+      - name: Identify restored coverage input manifest
+        id: coverage-library-key
+        if: >-
+          ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.coverage-cache-inputs.outputs.verified == 'true' && steps.coverage-workspace-cache.outputs.cache-hit == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          WORKSPACE_CACHE_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+        run: |
+          key=$(node .github/scripts/coverage-library-cache.cjs key "$RUNNER_TEMP" "$WORKSPACE_CACHE_KEY")
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - name: Restore instrumented library test executable
+        id: coverage-library-executable
+        if: >-
+          ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.coverage-library-key.outcome == 'success' && steps.coverage-library-key.outputs.key != '' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.coverage-library-key.outputs.key }}
+          path: ${{ runner.temp }}/nm-coverage-library-executable
+      - name: Test Rust coverage sharding
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-coverage-partition.test.cjs .github/scripts/coverage-library-cache.test.cjs .github/scripts/rust-profile-pooling.test.cjs .github/scripts/export-tests-dir-lcov.test.cjs
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      - name: Build and archive instrumented Rust tests
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 40
+        shell: bash
+        env:
+          RUSTC_WRAPPER: ${{ format('{0}/.github/scripts/coverage-rustc.sh', github.workspace) }}
+          CACHE_PRIMARY_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+          CACHE_MATCHED_KEY: ${{ steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-matched-key || '' }}
+          CACHE_HIT: ${{ steps.coverage-workspace-cache.outputs.cache-hit }}
+          LIBRARY_CACHE_HIT: ${{ steps.coverage-library-executable.outcome == 'success' && steps.coverage-library-executable.outputs.cache-hit == 'true' }}
+        run: |
+          set -euo pipefail
+          printf 'coverage cache: primary=%s matched=%s exact=%s\n' "$CACHE_PRIMARY_KEY" "$CACHE_MATCHED_KEY" "$CACHE_HIT"
+          printf 'Cargo jobs=%s incremental=%s\n' "$CARGO_BUILD_JOBS" "$CARGO_INCREMENTAL"
+          free -m
+          rustc -vV
+          # shellcheck disable=SC1090
+          source <(cargo llvm-cov show-env --sh)
+          if [[ "$LIBRARY_CACHE_HIT" == true ]]; then
+            node .github/scripts/coverage-library-cache.cjs restore "$CARGO_TARGET_DIR" "$RUNNER_TEMP" ||
+              echo "::warning::Coverage library executable cache unusable; Cargo will rebuild"
+          fi
+          printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
+          bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.cjs archive target/coverage-bundle
+          if [[ "merge_group" != pull_request && "$CACHE_HIT" != true ]]; then
+            node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
+          fi
+      - name: Stage instrumented library test executable
+        id: stage-coverage-library
+        if: >-
+          ${{ success() && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.coverage-library-executable.outputs.cache-hit != 'true' &&
+              (github.ref == 'refs/heads/main' || ('merge_group' == 'workflow_dispatch' && false)) }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          WORKSPACE_CACHE_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+          WORKSPACE_CACHE_HIT: ${{ steps.coverage-workspace-cache.outputs.cache-hit }}
+        run: |
+          if [[ "$WORKSPACE_CACHE_HIT" == true ]]; then
+            current="$RUNNER_TEMP/nm-coverage-current-inputs"
+            node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$current"
+            if ! cmp -s "$current/cargo-cache-inputs.json" "$RUNNER_TEMP/nm-coverage-cargo-inputs/cargo-cache-inputs.json"; then
+              echo 'Coverage inputs differ from the exact workspace cache manifest; skipping companion save'
+              exit 0
+            fi
+          fi
+          key=$(node .github/scripts/coverage-library-cache.cjs key "$RUNNER_TEMP" "$WORKSPACE_CACHE_KEY")
+          node .github/scripts/coverage-library-cache.cjs save "$CARGO_TARGET_DIR" "$RUNNER_TEMP" \
+            target/coverage-bundle/rust-tests.tar.zst
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - name: Trim coverage cache after archiving tests
+        if: ${{ success() && env.COLD_BUILD != 'true' && (github.ref == 'refs/heads/main' || ('merge_group' == 'workflow_dispatch' && false)) && steps.coverage-workspace-cache.outputs.cache-hit != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        id: trim-coverage-cache
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          du -sh "$CARGO_TARGET_DIR/debug"
+          bash .github/scripts/drop-rust-test-executables.sh "$CARGO_TARGET_DIR" --include-profile-binaries
+          du -sh "$CARGO_TARGET_DIR/debug"
+      - name: Save verified workspace artifacts
+        id: save-coverage-workspace
+        if: ${{ steps.trim-coverage-cache.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+          path: |
+            target/coverage/target/debug
+            target/coverage/target/.rustc_info.json
+            ${{ runner.temp }}/nm-coverage-cargo-inputs
+      - name: Save instrumented library test executable
+        if: >-
+          ${{ steps.stage-coverage-library.outcome == 'success' && steps.stage-coverage-library.outputs.key != '' &&
+              (steps.coverage-library-key.outputs.key == steps.stage-coverage-library.outputs.key ||
+               steps.save-coverage-workspace.outcome == 'success') }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.stage-coverage-library.outputs.key }}
+          path: ${{ runner.temp }}/nm-coverage-library-executable
+      - name: Upload instrumented Rust tests
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rust-coverage-build${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && '-lib' || '' }}
+          path: target/coverage-bundle
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ (failure()) && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "Rust coverage build failure" target
+
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  rust-coverage-build-integration:
+    name: Build instrumented Rust tests (integration)
+    needs: changes
+    if: ${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-coverage-core == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      COVERAGE_GROUP: integration
+      COVERAGE_PACKAGES: ${{ needs.changes.outputs.rust-coverage-packages }}
+      CARGO_BUILD_JOBS: "2"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+      CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+    outputs:
+      artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate build artifact source
+        id: build-artifact-source
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/build-artifact-source.cjs
+      - name: Install Rust
+        id: coverage-rust-toolchain
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with: *coverage-rust
+      - name: Cache Cargo registry sources
+        if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with: *coverage-registry
+      - name: Cache coverage workspace artifacts by source
+        id: coverage-workspace-cache
+        continue-on-error: true
+        if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *coverage-cache
+      - *verify-coverage-cache-inputs
+      - *discard-unusable-coverage-cache
+      - name: Install Rust coverage tools
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with: *coverage-tools
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      - name: Build and archive instrumented Rust tests
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 40
+        shell: bash
+        env:
+          RUSTC_WRAPPER: ${{ format('{0}/.github/scripts/coverage-rustc.sh', github.workspace) }}
+          CACHE_PRIMARY_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
+          CACHE_MATCHED_KEY: ${{ steps.coverage-workspace-cache.outcome == 'success' && steps.coverage-workspace-cache.outputs.cache-matched-key || '' }}
+          CACHE_HIT: ${{ steps.coverage-workspace-cache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          printf 'coverage cache: primary=%s matched=%s exact=%s\n' "$CACHE_PRIMARY_KEY" "$CACHE_MATCHED_KEY" "$CACHE_HIT"
+          printf 'Cargo jobs=%s incremental=%s\n' "$CARGO_BUILD_JOBS" "$CARGO_INCREMENTAL"
+          free -m
+          rustc -vV
+          # shellcheck disable=SC1090
+          source <(cargo llvm-cov show-env --sh)
+          printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
+          bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.cjs archive target/coverage-bundle
+      - name: Upload instrumented Rust tests
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rust-coverage-build-integration
+          path: target/coverage-bundle
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ (failure()) && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "Rust coverage build failure" target
+
+  rust-coverage-shards:
+    name: Rust coverage shard${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' lib' || '' }} (${{ matrix.shard }}/6)
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && 'merge_group' != 'merge_group' }}
+    needs: [changes, rust-coverage-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      COVERAGE_GROUP: ${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+      CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install nextest
+        timeout-minutes: 5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Download instrumented Rust tests (attempt 1 of 2)
+        id: coverage-download
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ needs.rust-coverage-build.outputs.artifact-run-id }}
+          github-token: ${{ github.token }}
+          name: rust-coverage-build${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && '-lib' || '' }}
+          path: target/coverage-bundle
+      - name: Back off before coverage download attempt 2 of 2
+        if: ${{ !cancelled() && steps.coverage-download.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          echo "Coverage download attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+      - name: Retry instrumented Rust test download
+        if: ${{ !cancelled() && steps.coverage-download.outcome == 'failure' }}
+        timeout-minutes: 4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ needs.rust-coverage-build.outputs.artifact-run-id }}
+          github-token: ${{ github.token }}
+          name: rust-coverage-build${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && '-lib' || '' }}
+          path: target/coverage-bundle
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Run Rust tests for coverage
+        timeout-minutes: 8
+        env:
+          SHARD_INDEX: ${{ matrix.shard }}
+          LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
+        run: node .github/scripts/rust-coverage-shards.cjs shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 6
+      - name: Retain profiles and execution diagnostics
+        if: ${{ always() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rust-coverage-shard-${{ env.COVERAGE_GROUP == 'lib' && 'lib-' || '' }}${{ matrix.shard }}
+          path: ${{ runner.temp }}/rust-coverage-shard
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 1
+          retention-days: 7
+
+  rust-coverage-shards-integration:
+    name: Rust coverage shard integration (${{ matrix.shard }}/6)
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+    needs: rust-coverage-build-integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      COVERAGE_GROUP: integration
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+      CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install nextest
+        timeout-minutes: 5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Download instrumented Rust tests (attempt 1 of 2)
+        id: coverage-download
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ needs.rust-coverage-build-integration.outputs.artifact-run-id }}
+          github-token: ${{ github.token }}
+          name: rust-coverage-build-integration
+          path: target/coverage-bundle
+      - name: Back off before coverage download attempt 2 of 2
+        if: ${{ !cancelled() && steps.coverage-download.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          echo "Coverage download attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
+          sleep 5
+      - name: Retry instrumented Rust test download
+        if: ${{ !cancelled() && steps.coverage-download.outcome == 'failure' }}
+        timeout-minutes: 4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ needs.rust-coverage-build-integration.outputs.artifact-run-id }}
+          github-token: ${{ github.token }}
+          name: rust-coverage-build-integration
+          path: target/coverage-bundle
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Run Rust tests for coverage
+        timeout-minutes: 8
+        env:
+          SHARD_INDEX: ${{ matrix.shard }}
+          LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
+        run: node .github/scripts/rust-coverage-shards.cjs shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 6
+      - name: Retain profiles and execution diagnostics
+        if: ${{ always() }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rust-coverage-shard-integration-${{ matrix.shard }}
+          path: ${{ runner.temp }}/rust-coverage-shard
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 1
+          retention-days: 7
+
+  # Keep the existing required check name on this fan-in job.
+  tests:
+    name: Rust tests and coverage
+    needs:
+      [
+        changes,
+        rust-coverage-build,
+        rust-coverage-build-integration,
+        rust-coverage-shards,
+        rust-coverage-shards-integration,
+      ]
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && 'merge_group' != 'merge_group' && !cancelled() && needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      COVERAGE_SPLIT: ${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' }}
+      COVERAGE_PACKAGES: ${{ 'merge_group' == 'pull_request' && needs.changes.outputs.rust-coverage-packages || 'null' }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+      CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+      - name: Install coverage tools
+        timeout-minutes: 5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151,cargo-crap
+      - name: Download instrumented Rust tests
+        if: ${{ env.COVERAGE_SPLIT != 'true' }}
+        timeout-minutes: 5
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ needs.rust-coverage-build.outputs.artifact-run-id }}
+          github-token: ${{ github.token }}
+          name: rust-coverage-build
+          path: target/coverage-bundle
+      - name: Restore report binaries without rebuilding
+        if: ${{ env.COVERAGE_SPLIT != 'true' }}
+        timeout-minutes: 3
+        run: |
+          node .github/scripts/rust-coverage-shards.cjs verify target/coverage-bundle
+          mkdir -p "$(dirname "$CARGO_LLVM_COV_TARGET_DIR")"
+          cargo nextest list --archive-file target/coverage-bundle/rust-tests.tar.zst \
+            --extract-to "$(dirname "$CARGO_LLVM_COV_TARGET_DIR")" \
+            --workspace-remap "$GITHUB_WORKSPACE" --list-type binaries-only --message-format json \
+            > target/coverage-bundle/binaries.json
+          node .github/scripts/rust-coverage-shards.cjs report-objects target/coverage-bundle target/coverage-bundle/binaries.json >> "$GITHUB_ENV"
+      - name: Download split instrumented Rust tests
+        if: ${{ env.COVERAGE_SPLIT == 'true' }}
+        timeout-minutes: 5
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: rust-coverage-build-*
+          path: target/coverage-bundle
+      - name: Restore split report binaries without rebuilding
+        if: ${{ env.COVERAGE_SPLIT == 'true' }}
+        timeout-minutes: 3
+        run: node .github/scripts/rust-coverage-shards.cjs restore-split target/coverage-bundle >> "$GITHUB_ENV"
+      - name: Download every shard profile and execution inventory
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: rust-coverage-shard-*
+          path: target/coverage-shards
+      - name: Merge shard profiles and require complete successful execution
+        id: rust-shard-collection
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: node .github/scripts/rust-coverage-shards.cjs collect target/coverage-bundle target/coverage-shards 6
+      - name: Require selected Rust snapshots to be referenced
+        if: ${{ !cancelled() && steps.rust-shard-collection.outcome == 'success' }}
+        timeout-minutes: 2
+        run: node .github/scripts/rust-snapshot-references.cjs target/coverage-shards/references.txt
+      - name: Write Rust coverage report
+        id: rust-coverage
+        if: ${{ !cancelled() && 'merge_group' == 'pull_request' && hashFiles('target/coverage/target/*.profraw') != '' }}
+        timeout-minutes: 5
+        run: |
+          mkdir -p target/llvm-cov
+          if [[ "$COVERAGE_SPLIT" == true ]]; then
+            # shellcheck disable=SC1090
+            source <(cargo llvm-cov show-env --sh)
+            cargo llvm-cov report --lcov --output-path target/llvm-cov/lcov.info
+          else
+            node .github/scripts/export-tests-dir-lcov.cjs --scoped \
+              "$CARGO_LLVM_COV_TARGET_DIR" "$GITHUB_WORKSPACE" \
+              target/llvm-cov/nextest-objects.json target/llvm-cov/lcov.info
+          fi
+
+      - name: Export Rust tests-command patch coverage
+        if: ${{ !cancelled() && steps.rust-coverage.outcome == 'success' && needs.changes.outputs.rust-coverage-core == 'true' }}
+        timeout-minutes: 5
+        run: |
+          # shellcheck disable=SC1090
+          source <(cargo llvm-cov show-env --sh)
+          node .github/scripts/export-tests-dir-lcov.cjs \
+            "$CARGO_LLVM_COV_TARGET_DIR" \
+            "$GITHUB_WORKSPACE" \
+            target/llvm-cov/nextest-objects.json \
+            target/llvm-cov/tests-dir.lcov
+
+      - name: Upload Rust LCOV for the patch gate
+        if: ${{ 'merge_group' == 'pull_request' && steps.rust-coverage.outcome == 'success' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rust-patch-lcov
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            target/llvm-cov/lcov.info
+            target/llvm-cov/tests-dir.lcov
+
+      - name: Enforce cyclomatic complexity threshold
+        timeout-minutes: 2
+        # Without LCOV, optimistic coverage makes CRAP equal cyclomatic complexity.
+        # Include workspace source even when coverage omits it (such as src/tests/).
+        run: cargo crap --workspace --missing optimistic --fail-above --threshold 30 --summary
+
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ failure() }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "Rust tests job failure" target
+
+      - name: Require successful Rust producer and all test shards
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        env:
+          BUILD_RESULT: ${{ needs.rust-coverage-build.result }}
+          INTEGRATION_BUILD_RESULT: ${{ needs.rust-coverage-build-integration.result }}
+          SHARD_RESULT: ${{ needs.rust-coverage-shards.result }}
+          INTEGRATION_SHARD_RESULT: ${{ needs.rust-coverage-shards-integration.result }}
+        run: |
+          test "$BUILD_RESULT" = success
+          test "$SHARD_RESULT" = success
+          if [ "$COVERAGE_SPLIT" = true ]; then
+            test "$INTEGRATION_BUILD_RESULT" = success
+            test "$INTEGRATION_SHARD_RESULT" = success
+          fi
+  docs-tests:
+    name: Docs tests
+    needs: changes
+    if: ${{ needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/doctests
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+      - name: Cache Rust doctest artifacts
+        if: ${{ env.COLD_BUILD != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: rust-doctests-v1
+          workspaces: . -> target/doctests
+          cache-workspace-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Start isolated PostgreSQL for catalog fixtures
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Build Rust doctest dependencies without running doctests
+        if: ${{ 'merge_group' == 'push' && github.ref == 'refs/heads/main' }}
+        timeout-minutes: 20
+        run: bash .github/scripts/rust-validation.sh doc-build
+      - name: Run Rust doctests
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 20
+        run: bash .github/scripts/rust-validation.sh doc
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ failure() }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "Rust doctest job failure" target/doctests
+
+  rust-tests-merge-group:
+    name: Rust tests (${{ matrix.group }}, merge queue)
+    needs: changes
+    if: ${{ 'merge_group' == 'merge_group' && needs.changes.outputs.rust == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: lib
+            flags: --lib
+          - group: integration
+            flags: --bins --test '*'
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+      - name: Cache Rust build artifacts
+        if: ${{ env.COLD_BUILD != 'true' }}
+        timeout-minutes: 5
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install nextest
+        timeout-minutes: 5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Run Rust tests
+        timeout-minutes: 18
+        env:
+          CARGO_BUILD_JOBS: "4"
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ format('bash {0}/.github/scripts/libtest-argv-runner.sh', github.workspace) }}
+        run: cargo nextest run --locked --workspace --all-features ${{ matrix.flags }} --no-fail-fast --retries 0 --ignore-default-filter
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ failure() }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "Rust merge-queue tests failure" target
+
+  coverage-patch:
+    name: Changed-line coverage
+    needs: [changes, linux-runtime, javascript-coverage, tests]
+    if: >-
+      ${{ !cancelled() &&
+          'merge_group' == 'pull_request' &&
+          needs.changes.result == 'success' &&
+          needs.linux-runtime.result == 'success' &&
+          needs.javascript-coverage.result == 'success' &&
+          (needs.tests.result == 'success' ||
+           (needs.tests.result == 'skipped' && needs.changes.outputs.rust == 'false')) }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 12
+    steps:
+      - name: Checkout tested revision
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download Linux CLI
+        timeout-minutes: 3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: linux-runtime-cli
+          path: .coverage-patch/runtime
+      - name: Download JavaScript LCOV
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: javascript-patch-lcov
+          path: .coverage-patch/javascript
+      - name: Download Rust LCOV
+        if: ${{ needs.changes.outputs.rust == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: rust-patch-lcov
+          path: .coverage-patch/rust
+      - name: Enforce patch coverage
+        timeout-minutes: 2
+        shell: bash
+        env:
+          RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
+          RUST_TESTS_DIR_REQUIRED: ${{ needs.changes.outputs.rust-coverage-core }}
+        run: bash .github/scripts/check-coverage-patch.sh
+
+  tests-gate:
+    name: Tests with coverage
+    needs:
+      [
+        changes,
+        quality,
+        docs-tests,
+        packages,
+        javascript-shards,
+        javascript-coverage,
+        coverage-patch,
+        linux-api-tests,
+        timeout-policy-browser-tests,
+        native-test-build,
+        native-rust-tests,
+        native-rust-tests-macos,
+        native-api-tests,
+        native-api-tests-macos,
+        tests,
+        rust-tests-merge-group,
+        standalone-build,
+        standalone-shards,
+        standalone-pr,
+        lockfile-tests,
+        invocation-tests,
+        complexity-tests,
+        coverage-tests,
+        rule-kernel-tests,
+        napi-tests,
+        postgres-tests,
+        ts-facts-tests,
+      ]
+    if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts/tests-gate.cjs
+          sparse-checkout-cone-mode: false
+      - name: Require all component jobs
+        timeout-minutes: 1
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          PATCH_REQUIRED: ${{ 'merge_group' == 'pull_request' }}
+          RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
+          LOCKFILE_REQUIRED: ${{ needs.changes.outputs.rust-lockfile }}
+          INVOCATION_REQUIRED: ${{ needs.changes.outputs.rust-invocation }}
+          COMPLEXITY_REQUIRED: ${{ needs.changes.outputs.rust-complexity }}
+          COVERAGE_REQUIRED: ${{ needs.changes.outputs.rust-coverage }}
+          POSTGRES_REQUIRED: ${{ needs.changes.outputs.rust-postgres }}
+          RULE_KERNEL_REQUIRED: ${{ needs.changes.outputs.rust-rule-kernel }}
+          NAPI_REQUIRED: ${{ needs.changes.outputs.rust-napi }}
+          TS_FACTS_REQUIRED: ${{ needs.changes.outputs.rust-ts-facts }}
+          MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
+          MACOS_EVENT: ${{ 'merge_group' }}
+          WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}
+        run: node .github/scripts/tests-gate.cjs
+  ast-analysis:
+    name: AST analysis
+    needs: linux-runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 11
+
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download Linux runtime
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 6
+        env:
+          NATIVE_RUNTIME_RUN_ID: ${{ needs.linux-runtime.outputs.artifact-run-id }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/download-native-runtime.py linux-runtime-cli
+      - name: Restore CLI executable mode
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 3
+        run: chmod +x target/debug/no-mistakes
+      - name: Run no-mistakes check
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: target/debug/no-mistakes check --timeout 90
+
+      - name: Restore ast-grep release zip
+        id: ast-grep-cache
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ast-grep-zip-0.44.1-611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd
+          path: ${{ runner.temp }}/ast-grep-zip
+
+      - name: Install ast-grep
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="$RUNNER_TEMP/ast-grep-zip"
+          zip="$dir/ast-grep.zip"
+          if [ ! -f "$zip" ]; then
+            mkdir -p "$dir"
+            for attempt in 1 2; do
+              timeout 60 gh release download 0.44.1 -R ast-grep/ast-grep -p app-x86_64-unknown-linux-gnu.zip -O "$zip" --clobber 2>"$dir/err" && break
+              cat "$dir/err" >&2
+              if grep -qE 'release not found|no assets match|HTTP (401|403|404)' "$dir/err"; then
+                echo "ast-grep release download failed permanently; check the tag and asset name" >&2
+                exit 1
+              fi
+              [ "$attempt" -lt 2 ] || { echo "ast-grep release download failed after $attempt attempts" >&2; exit 1; }
+              sleep 3
+            done
+            rm -f "$dir/err"
+          fi
+          echo "611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd  $zip" | sha256sum -c -
+          unzip -o "$zip" ast-grep -d "$RUNNER_TEMP/ast-grep-bin"
+          sudo install -m 0755 "$RUNNER_TEMP/ast-grep-bin/ast-grep" /usr/local/bin/ast-grep
+
+      - name: Save ast-grep release zip
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.ast-grep-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ast-grep-zip-0.44.1-611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd
+          path: ${{ runner.temp }}/ast-grep-zip
+
+      - name: Run ast-grep rule tests
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: ast-grep test --skip-snapshot-tests
+
+      - name: Run ast-grep scan
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        id: fixture-baseline
+        timeout-minutes: 2
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BASE_SHA=$(node .github/scripts/push-diff-base.cjs \
+            --event "merge_group" \
+            --workflow ci-merge-queue-rust-timing-before.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --branch "$GITHUB_REF_NAME" \
+            --head "$HEAD_SHA" \
+            --pr-base "$PR_BASE_SHA" \
+            --current-run-id "$GITHUB_RUN_ID")
+          baseline_args=(--require-empty-baseline)
+          if [[ -n "$BASE_SHA" && "$BASE_SHA" != "$HEAD_SHA" && "$BASE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            fi
+            baseline_args=(--base "$BASE_SHA")
+          else
+            BASE_SHA=""
+          fi
+          printf 'base-sha=%s\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
+          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg
+          python3 .ast-grep/check-inline-fixture-writes.py "${baseline_args[@]}"
+
+      - name: Verify test correspondence baseline
+        if: ${{ !('merge_group' == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        env:
+          BASE_SHA: 374abfc7a3521c2d44fdd8df8a30a5accb67dfb8
+        run: |
+          set -euo pipefail
+          if [[ "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            BASE_SHA=""
+          fi
+          if [[ "merge_group" == "pull_request" || "merge_group" == "merge_group" ]]; then
+            : "${BASE_SHA:?test correspondence baseline comparison requires a base SHA}"
+          fi
+          if [[ -n "$BASE_SHA" ]] && ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          fi
+          node .github/scripts/test-correspondence-baseline.cjs "$BASE_SHA"
+  retain-caches:
+    name: Retain CI caches
+    needs:
+      [
+        linux-runtime,
+        native-api-tests,
+        native-api-tests-macos,
+        native-test-build,
+        native-rust-tests-macos,
+        standalone-build,
+        rust-coverage-build,
+      ]
+    if: >-
+      ${{ always() && 'merge_group' == 'push' && github.ref == 'refs/heads/main' &&
+          (contains(needs.*.result, 'success') || needs.native-api-tests.outputs.built == 'true' ||
+           needs.native-api-tests-macos.outputs.built == 'true' ||
+           needs.native-rust-tests-macos.outputs.built == 'true') }}
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
+    uses: ./.github/workflows/cache-retention.yml
+    with:
+      best_effort: true

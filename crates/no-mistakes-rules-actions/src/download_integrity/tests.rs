@@ -152,3 +152,21 @@ fn word_scanner_handles_escaped_ansi_c_nested_heredocs_and_arithmetic_shift() {
     assert!(!pid_quote.unterminated_quote);
     assert_eq!(pid_quote.commands.len(), 2);
 }
+
+#[test]
+fn shell_writes_shadow_workflow_urls_without_hiding_literal_downloads() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-download-integrity/fixture/env-write-controls.yml"
+    ));
+    let findings = check(WORKFLOW, source);
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    assert_eq!(findings[0].line, 9);
+    assert!(findings[0]
+        .message
+        .contains("https://example.invalid/from-env"));
+    assert_eq!(findings[1].line, 34);
+    assert!(findings[1]
+        .message
+        .contains("https://example.invalid/literal"));
+}

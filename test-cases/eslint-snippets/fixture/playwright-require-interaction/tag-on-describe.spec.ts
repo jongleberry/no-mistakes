@@ -1,0 +1,26 @@
+import { expect, test } from "@playwright/test";
+
+const { describe } = test;
+
+test.describe("home @smoke", () => {
+  test("loads", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveTitle("Home");
+  });
+});
+
+describe("tagged option", { tag: "@smoke" }, () => {
+  test("loads", async ({ page }) => {
+    await page.goto("/tagged");
+    await expect(page).toHaveTitle("Tagged");
+  });
+});
+
+test.describe("outer", { tag: ["@slow", "@smoke"] }, () => {
+  test.describe("inner", () => {
+    test("loads", async ({ page }) => {
+      await page.goto("/nested");
+      await expect(page).toHaveTitle("Nested");
+    });
+  });
+});

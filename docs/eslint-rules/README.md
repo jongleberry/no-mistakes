@@ -55,6 +55,7 @@ cross-rule option reference is in [`eslint-plugin`](../eslint-plugin.md#rule-opt
 | [`playwright-prefer-get-by-test-id`](playwright-prefer-get-by-test-id.md)                               | Prefer `getByTestId` to exact test-id CSS selectors.          |
 | [`playwright-require-exported-component-attribute`](playwright-require-exported-component-attribute.md) | Require configured hooks in exported component JSX.           |
 | [`playwright-require-interactive-test-id`](playwright-require-interactive-test-id.md)                   | Require hooks on interactive JSX elements.                    |
+| [`playwright-require-interaction`](playwright-require-interaction.md)                                   | Require a user action in tests that navigate.                 |
 | [`playwright-selector-priority`](playwright-selector-priority.md)                                       | Prefer semantic Playwright locators.                          |
 | [`playwright-unique`](playwright-unique.md)                                                             | Reject duplicate literal test IDs in a file.                  |
 

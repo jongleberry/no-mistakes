@@ -68,6 +68,10 @@ declare namespace plugin {
     unanalyzable?: PlaywrightRuleUnanalyzable;
   }
 
+  export interface PlaywrightRequireInteractionOptions {
+    allowTags?: string[];
+  }
+
   export interface PlaywrightNoRawScrollPaginationOptions {
     cursorParams?: string[];
     scrollHelper?: string;

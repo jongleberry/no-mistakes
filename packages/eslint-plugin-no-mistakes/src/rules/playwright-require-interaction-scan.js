@@ -1,0 +1,141 @@
+"use strict";
+
+const { isFunction, traverse, unwrapExpression } = require("./async-ast");
+const { localFunction } = require("./async-consumer-local-proof");
+const { stableConstInitializer } = require("./async-target-bindings");
+const { resolveModuleBinding } = require("./module-binding");
+const { helperArguments } = require("./playwright-navigation-helper-arguments");
+const {
+  fixtureBindings,
+  navigationMemberName,
+  valueOf,
+} = require("./playwright-navigation-bindings");
+
+const ACTIONS = new Set([
+  "check",
+  "click",
+  "dblclick",
+  "dragTo",
+  "fill",
+  "press",
+  "pressSequentially",
+  "selectOption",
+  "setInputFiles",
+  "tap",
+  "type",
+  "uncheck",
+]);
+
+const SCAN_BUDGET = 512;
+
+function scanCallback(fn, context) {
+  const state = {
+    navigates: false,
+    acts: false,
+    opaque: false,
+    budget: SCAN_BUDGET,
+    active: new Set(),
+  };
+  inspect(fn, fixtureBindings(fn, context), context, state);
+  return { navigates: state.navigates, acts: state.acts, opaque: state.opaque };
+}
+
+function inspect(fn, bindings, context, state) {
+  if (!fn?.body || state.active.has(fn)) return;
+  if (state.budget <= 0) {
+    state.opaque = true;
+    return;
+  }
+  state.budget -= 1;
+  state.active.add(fn);
+  traverse(
+    context,
+    fn.body,
+    (child) => {
+      if (child.type === "CallExpression") noteCall(child, bindings, context, state);
+    },
+    fn,
+  );
+  state.active.delete(fn);
+}
+
+function noteCall(node, bindings, context, state) {
+  if (node.optional || !node.callee) return;
+  const callee = unwrapExpression(node.callee);
+  if (callee?.type === "MemberExpression" && !callee.optional) {
+    const receiver = valueOf(callee.object, context, bindings);
+    const method = receiver?.page ? navigationMemberName(callee, context) : null;
+    if (receiver?.kind === "page" && method === "goto") state.navigates = true;
+    if ((receiver?.kind === "page" || receiver?.kind === "locator") && ACTIONS.has(method)) {
+      state.acts = true;
+    }
+    if (pointerDevice(callee.object, context, bindings)) state.acts = true;
+  }
+  const local = localFunction(callee, context);
+  if (local) {
+    inspect(local, helperArguments(local, node, context, bindings), context, state);
+  } else if (foreignCallee(callee, context) && receivesPage(node, context, bindings)) {
+    state.opaque = true;
+  }
+  for (const argument of node.arguments ?? []) {
+    if (!argument || argument.type === "SpreadElement") continue;
+    const fn = unwrapExpression(argument);
+    if (isFunction(fn)) inspect(fn, bindings, context, state);
+  }
+}
+
+function foreignCallee(callee, context) {
+  const fact = resolveModuleBinding(callee, context);
+  return Boolean(fact?.source && fact.source !== "@playwright/test");
+}
+
+function receivesPage(call, context, bindings) {
+  for (const argument of call.arguments ?? []) {
+    if (!argument) continue;
+    if (argument.type === "SpreadElement" || carriesPage(argument, context, bindings)) return true;
+  }
+  return false;
+}
+
+function carriesPage(node, context, bindings) {
+  node = unwrapExpression(node);
+  if (!node) return false;
+  if (node.type === "ArrayExpression") {
+    return node.elements.some(
+      (element) =>
+        element && element.type !== "SpreadElement" && carriesPage(element, context, bindings),
+    );
+  }
+  const value = valueOf(node, context, bindings);
+  if (value?.kind === "page" || value?.kind === "locator") return true;
+  if (value?.kind !== "fixtures") return false;
+  for (const inner of value.fixtures.values()) {
+    if (inner?.kind === "page" || inner?.kind === "locator") return true;
+  }
+  return false;
+}
+
+function pointerDevice(node, context, bindings, seen = new Set()) {
+  node = unwrapExpression(node);
+  if (node?.type === "MemberExpression" && !node.optional) {
+    const receiver = valueOf(node.object, context, bindings);
+    if (receiver?.kind === "page") {
+      const name = navigationMemberName(node, context);
+      return name === "keyboard" || name === "mouse";
+    }
+  }
+  if (node?.type !== "Identifier" || seen.has(node)) return false;
+  seen.add(node);
+  const init = stableConstInitializer(node, context, new Set());
+  return init ? pointerDevice(init, context, bindings, seen) : false;
+}
+
+function mergeEffects(parts) {
+  return {
+    navigates: parts.some((part) => part.navigates),
+    acts: parts.some((part) => part.acts),
+    opaque: parts.some((part) => part.opaque),
+  };
+}
+
+module.exports = { mergeEffects, scanCallback };

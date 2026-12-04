@@ -222,6 +222,12 @@ fn pg_dump_schema_only_fixture_parses_cleanly_without_unanalyzable_statements() 
         "unexpected unanalyzable statements: {:#?}",
         loaded[0].1.ddl_facts().unanalyzable_statements
     );
+    assert!(loaded[0]
+        .1
+        .ddl_facts()
+        .setting_uses
+        .iter()
+        .any(|setting| { setting.name == "statement_timeout" && setting.line == 10 }));
     let refs: Vec<(&str, &_)> = loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
     let state = SchemaState::from_named_files(&refs);
     assert!(

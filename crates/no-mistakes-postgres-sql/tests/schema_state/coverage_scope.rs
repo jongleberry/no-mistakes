@@ -199,3 +199,34 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
         assert_eq!(coverage.category(category), &CategoryCoverage::Proven);
     }
 }
+
+#[test]
+fn unresolved_reference_marks_the_qualified_alter_target_only() {
+    let state = replay("foreign-key-unknown-path.sql");
+    assert!(!state
+        .relation("public", "source")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+    assert!(state
+        .relation("public", "unrelated")
+        .unwrap()
+        .coverage
+        .all_proven());
+}
+
+#[test]
+fn restriction_directive_preserves_same_line_transactions_and_following_settings() {
+    let file = "restrict-transaction.sql";
+    let files = load_sql_files(&fixture_dir("edge-cases"), &[file]);
+    let facts = &files[0].1;
+    assert!(facts
+        .ddl_facts()
+        .setting_uses
+        .iter()
+        .any(|setting| { setting.name == "statement_timeout" && setting.line == 4 }));
+    let state = SchemaState::from_named_files(&[(file, facts)]);
+    assert!(state.relation("public", "rolled_back").is_none());
+    assert!(state.relation("public", "retained").is_some());
+}

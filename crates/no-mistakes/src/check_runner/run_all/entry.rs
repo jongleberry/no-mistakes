@@ -1,6 +1,6 @@
 use no_mistakes::config::v2::Effort;
 
-pub use no_mistakes::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts};
+use no_mistakes::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts};
 
 #[derive(Default)]
 pub struct AnalysisOptions {

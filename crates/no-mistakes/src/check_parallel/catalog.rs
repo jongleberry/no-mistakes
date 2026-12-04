@@ -6,6 +6,14 @@ use no_mistakes::codebase::postgres::{catalog_checks, CatalogCheckInputs, Catalo
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::config::v2::NoMistakesConfig;
 
+pub fn catalog_checks_requested(config: &NoMistakesConfig, options: &AnalysisOptions) -> bool {
+    options.connection_env.is_some()
+        || !config.postgres_catalog.allow.is_empty()
+        || no_mistakes::codebase::postgres::SCHEMA_CATALOG_RULE_IDS
+            .iter()
+            .any(|id| config.rule_configured(id))
+}
+
 pub fn run_domain_checks_with_catalogs(
     inputs: DomainCheckInputs<'_>,
     options: &AnalysisOptions,
@@ -14,6 +22,7 @@ pub fn run_domain_checks_with_catalogs(
         root: inputs.root,
         config: inputs.config,
         facts: inputs.facts,
+        files: inputs.discovered_files,
         sources: &inputs.sources,
         request: CatalogCheckRequest {
             connection_env: options.connection_env.as_deref(),

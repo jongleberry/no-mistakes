@@ -1,8 +1,11 @@
-use crate::codebase::check_facts::CheckFactPlan;
+use super::Scope;
+use crate::codebase::check_facts::CheckFactMap;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use serde::Deserialize;
 use std::path::Path;
+mod plan;
+pub use plan::configure_catalog_supplement_plan;
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -65,6 +68,20 @@ pub(super) fn applications(config: &NoMistakesConfig) -> impl Iterator<Item = (u
             && rule.enabled
             && config.rule_has_effective_target(rule)
     })
+}
+
+pub(super) fn needs_saved_catalog(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    files: &[std::path::PathBuf],
+) -> Result<bool> {
+    if rule.rule == "postgres-lock-written-rows-only" {
+        return crate::codebase::rules::postgres_lock_written_rows_only::requires_schema_catalog(
+            root, config, rule, files,
+        );
+    }
+    Ok(true)
 }
 
 pub(super) fn selects_saved_catalog(
@@ -134,39 +151,6 @@ pub(super) fn migration_scope(
     patterns
 }
 
-pub fn configure_catalog_supplement_plan(
-    config: &NoMistakesConfig,
-    plan: &mut CheckFactPlan,
-) -> Result<()> {
-    let mut supplemental_paths = std::collections::BTreeSet::new();
-    let mut legacy_paths = std::collections::BTreeSet::new();
-    for (_, rule) in applications(config) {
-        let input: RuleInput = rule.try_rule_options()?;
-        if !input.uses_catalog(&rule.rule, true) {
-            continue;
-        }
-        let patterns = migration_scope(config, rule, &input);
-        if !input.schema_catalog_path.trim().is_empty() {
-            let path =
-                super::super::normalize_schema_catalog_path(input.schema_catalog_path.trim())?
-                    .to_string_lossy()
-                    .into_owned();
-            if patterns.is_empty() {
-                legacy_paths.insert(path);
-            } else {
-                supplemental_paths.insert(path);
-            }
-        }
-        plan.postgres_schema |= !patterns.is_empty();
-        plan.postgres_sql_include.extend(patterns);
-    }
-    plan.postgres_schema_catalog_paths
-        .retain(|path| !supplemental_paths.contains(path) || legacy_paths.contains(path));
-    plan.postgres_sql_include.sort();
-    plan.postgres_sql_include.dedup();
-    Ok(())
-}
-
 pub(super) fn requires_database(rule: &str) -> bool {
     matches!(
         rule,
@@ -191,4 +175,26 @@ pub(super) fn requires_database_indexes(rule: &str) -> bool {
         rule,
         "postgres-conflict-ordering" | "postgres-lock-ordering" | "postgres-redundant-index"
     )
+}
+
+pub(super) fn projection_scope(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    options: &RuleInput,
+    live: bool,
+    facts: &CheckFactMap,
+) -> Result<Option<Scope>> {
+    let migrations = migration_scope(config, rule, options);
+    let path = options.schema_catalog_path.trim().to_owned();
+    if !live && !path.is_empty() {
+        if !selects_saved_catalog(root, config, rule, &path)? {
+            return Ok(None);
+        }
+        if migrations.is_empty() {
+            facts.validate_saved_catalog_version(&path)?;
+            return Ok(None);
+        }
+    }
+    Ok(Some(Scope { migrations, path }))
 }

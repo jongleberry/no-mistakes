@@ -1,4 +1,4 @@
-use super::*;
+use super::{scope::migration_scope, *};
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
 };

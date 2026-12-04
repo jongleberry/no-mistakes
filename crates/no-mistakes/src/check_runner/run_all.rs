@@ -13,8 +13,8 @@ mod playwright;
 mod setup;
 pub(super) use entry::run_all_with_session_options;
 pub use entry::{
-    run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, write_baseline, AnalysisOptions,
-    CatalogConflictTreatment, CatalogConflicts,
+    run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, write_baseline,
+    AnalysisOptions,
 };
 fn run(
     session: &Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
@@ -72,11 +72,7 @@ fn run(
         needs_shared_facts,
         check_plan.filesystem_rules_enabled,
         no_mistakes::playwright::rules::configured(config),
-    ) && options.connection_env.is_none()
-        && config.postgres_catalog.allow.is_empty()
-        && no_mistakes::codebase::postgres::SCHEMA_CATALOG_RULE_IDS
-            .iter()
-            .all(|id| !config.rule_configured(id))
+    ) && !crate::check_parallel::catalog_checks_requested(config, &options)
         && !config.audits_disable_directives()
         && disable_directives.is_empty()
     {
@@ -143,38 +139,39 @@ fn run(
     }
     set_timeout_phase("check.analysis");
     check_timeout()?;
+    let inputs = DomainCheckInputs {
+        session: session.clone(),
+        root: &root,
+        config_path: &config_path,
+        tsconfig_path: &tsconfig_path,
+        react_enabled: check_plan.react_enabled,
+        queues_enabled: check_plan.queues_enabled,
+        integration_enabled: check_plan.integration_enabled,
+        unique_exports_enabled: check_plan.unique_exports_enabled,
+        filesystem_rules_enabled: check_plan.filesystem_rules_enabled,
+        discovered_files: &fs_files,
+        facts: &facts,
+        prepared_playwright: prepared.playwright.as_ref(),
+        prepared_react: &prepared.react,
+        prepared_graph: check_plan.prepared_graph.as_ref(),
+        dependency_graph: None,
+        prepared_tsconfig: &prepared.tsconfig,
+        prepared_tsconfig_catalog: &prepared.tsconfig_catalog,
+        visible_paths: prepared.visible_paths.as_ref(),
+        sources: Arc::clone(&sources),
+        inferred_roots: &prepared.inferred_roots,
+        config,
+        codebase_config: &prepared.codebase_config,
+        vitest_projects: prepared.vitest_projects.as_ref(),
+        playwright_projects: prepared.playwright_projects.as_ref(),
+        workflow_documents: prepared.workflow_documents.as_deref(),
+        tsconfig_gate_project_inputs: prepared.tsconfig_gate_project_inputs.as_ref(),
+        defer_suppression: include_suppressed
+            || config.audits_disable_directives()
+            || baseline.is_some(),
+    };
     let domain_checks = no_mistakes::perf_trace::trace("check.analysis", || {
-        run_domain_checks_with_catalogs(DomainCheckInputs {
-            session: session.clone(),
-            root: &root,
-            config_path: &config_path,
-            tsconfig_path: &tsconfig_path,
-            react_enabled: check_plan.react_enabled,
-            queues_enabled: check_plan.queues_enabled,
-            integration_enabled: check_plan.integration_enabled,
-            unique_exports_enabled: check_plan.unique_exports_enabled,
-            filesystem_rules_enabled: check_plan.filesystem_rules_enabled,
-            discovered_files: &fs_files,
-            facts: &facts,
-            prepared_playwright: prepared.playwright.as_ref(),
-            prepared_react: &prepared.react,
-            prepared_graph: check_plan.prepared_graph.as_ref(),
-            dependency_graph: None,
-            prepared_tsconfig: &prepared.tsconfig,
-            prepared_tsconfig_catalog: &prepared.tsconfig_catalog,
-            visible_paths: prepared.visible_paths.as_ref(),
-            sources: Arc::clone(&sources),
-            inferred_roots: &prepared.inferred_roots,
-            config,
-            codebase_config: &prepared.codebase_config,
-            vitest_projects: prepared.vitest_projects.as_ref(),
-            playwright_projects: prepared.playwright_projects.as_ref(),
-            workflow_documents: prepared.workflow_documents.as_deref(),
-            tsconfig_gate_project_inputs: prepared.tsconfig_gate_project_inputs.as_ref(),
-            defer_suppression: include_suppressed
-                || config.audits_disable_directives()
-                || baseline.is_some(),
-        }, &options)
+        run_domain_checks_with_catalogs(inputs, &options)
     })?;
     check_timeout()?;
     let mut results = results::finalize_domain_checks(results::FinalizeInput {

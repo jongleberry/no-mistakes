@@ -52,18 +52,20 @@ pub(super) fn scan(
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     findings.extend(catalog::stale_extras(&live, &opts.extras, anchor));
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
-    let has_temporary = schema.iter().any(|file| {
-        file.table_events.iter().any(|event| {
-            matches!(
-                event,
-                crate::codebase::postgres::SqlTableSchemaEvent::Create {
-                    temporary: true,
-                    ..
-                }
+    let schema_by_path: crate::fx::FxHashMap<_, _> = schema
+        .iter()
+        .map(|&file| {
+            (
+                file.path.as_path(),
+                (file, catalog::temporary_timeline(file, opts)),
             )
         })
-    });
-    if tracked.is_empty() && !has_temporary {
+        .collect();
+    let has_temporary_tracked = schema_by_path
+        .values()
+        .flat_map(|(_, timeline)| timeline)
+        .any(|snapshot| !snapshot.tracked.is_empty());
+    if tracked.is_empty() && !has_temporary_tracked {
         return Ok(findings);
     }
     if !tracked.is_empty() && context.wants_sql_verdicts() {
@@ -105,17 +107,16 @@ pub(super) fn scan(
                 );
             }
         }
-        let schema_file = schema.iter().find(|schema| schema.path == file.path);
-        let timeline = schema_file
-            .map(|schema| catalog::temporary_timeline(schema, opts))
-            .unwrap_or_default();
+        let schema_file = schema_by_path.get(file.path.as_path());
+        let timeline = schema_file.map_or(&[][..], |(_, timeline)| timeline.as_slice());
         let search_path = |use_: &crate::codebase::postgres::statements::SqlColumnUseFact| {
-            schema_file
-                .and_then(|schema| schema.search_path_before((use_.line, use_.position_column)))
+            schema_file.and_then(|(schema, _)| {
+                schema.search_path_before((use_.line, use_.position_column))
+            })
         };
         for (select_index, select) in file.selects.iter().enumerate() {
             for (column_index, use_) in select.column_uses.iter().enumerate() {
-                let active = catalog::active_catalog(&timeline, use_);
+                let active = catalog::active_catalog(timeline, use_);
                 for finding in column_findings_active(
                     &rel,
                     std::slice::from_ref(use_),
@@ -136,7 +137,7 @@ pub(super) fn scan(
             }
         }
         for (index, use_) in file.mutation_column_uses.iter().enumerate() {
-            let active = catalog::active_catalog(&timeline, use_);
+            let active = catalog::active_catalog(timeline, use_);
             for finding in column_findings_active(
                 &rel,
                 std::slice::from_ref(use_),

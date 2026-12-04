@@ -29,9 +29,6 @@ pub fn judge(
             .iter()
             .any(|relation| relation.eq_ignore_ascii_case(&star.relation));
         if !listed {
-            if catalog.view_relation(&star.relation).is_some() {
-                continue;
-            }
             let Some((min, max)) = relation_width(catalog, &star.relation) else {
                 unknown_relation = true;
                 continue;

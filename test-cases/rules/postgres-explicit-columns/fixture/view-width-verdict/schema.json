@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {},
+  "views": {
+    "summary": {
+      "definition": "SELECT 1 AS id, 2 AS total",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "total": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

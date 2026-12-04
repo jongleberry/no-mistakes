@@ -55,6 +55,13 @@ test("unproven helper results", ({ page }) => {
   void cycle();
 });
 
+test("ignores a reassigned fixture", ({ page }) => {
+  page = { getByTestId: () => 0 };
+  const save = (target) => target.getByTestId("save");
+  void save(page);
+  void page.getByTestId("save");
+});
+
 test("keeps an explicit non-locator argument", ({ page }) => {
   const save = (target = page) => target.getByTestId("save");
   void save({ getByTestId });

@@ -47,7 +47,15 @@ function parameterValue(param, argument, context, bindings, parameters, active, 
     return locatorValue(param.right, context, parameters, active, new Set(aliases));
   }
   if (argument == null) return null;
+  if (unwrapExpression(argument)?.type === "ObjectExpression") {
+    const objectValue = valueOf(argument, context, parameters);
+    if (objectValue?.kind === "fixtures") return objectValue;
+  }
   return locatorValue(argument, context, bindings, active, new Set(aliases));
+}
+
+function assignedAfterBinding(variable) {
+  return variable.references.some((reference) => reference.isWrite() && !reference.init);
 }
 
 function returnedExpression(fn) {
@@ -75,7 +83,8 @@ function locatorValue(node, context, bindings, active = new Set(), aliases = new
       : null;
   }
   if (node?.type === "Identifier") {
-    const bound = bindings.get(resolveVariable(node, context));
+    const variable = resolveVariable(node, context);
+    const bound = variable && !assignedAfterBinding(variable) ? bindings.get(variable) : undefined;
     if (bound) return bound;
     const init = unwrapExpression(stableConstInitializer(node, context, aliases));
     if (init?.type === "AwaitExpression") return valueOf(node, context, bindings);

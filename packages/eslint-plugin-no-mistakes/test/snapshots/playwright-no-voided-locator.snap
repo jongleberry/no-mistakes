@@ -320,6 +320,17 @@
           "messageId": "discarded",
           "ruleId": "no-mistakes/playwright-no-voided-locator",
           "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 28,
+          "endLine": 35,
+          "file": "test-cases/eslint-snippets/fixture/playwright-no-voided-locator/helpers.spec.ts",
+          "line": 35,
+          "message": "Use this Playwright locator in an assertion or action, or remove it.",
+          "messageId": "discarded",
+          "ruleId": "no-mistakes/playwright-no-voided-locator",
+          "severity": 2
         }
       ],
       "kind": "invalid",

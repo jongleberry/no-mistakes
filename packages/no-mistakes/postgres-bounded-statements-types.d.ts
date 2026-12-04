@@ -26,7 +26,7 @@ export interface PostgresColumnBound {
 
 /** Configuration for the `postgres-bounded-statements` check rule. */
 export interface PostgresBoundedStatementsOptions {
-  schemaCatalogPath: string;
+  schemaCatalogPath?: string;
   include?: string[];
   exclude?: string[];
   sqlInclude?: string[];

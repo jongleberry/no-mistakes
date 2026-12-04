@@ -32,8 +32,8 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   }
   const rustUpload = jobs.tests.steps.find((step) => step.with?.name === "rust-patch-lcov");
   assert.match(rustUpload.with.path, /target\/llvm-cov\/tests-dir\.lcov/);
-  const testsDirExport = jobs.tests.steps.find((step) =>
-    step.run?.includes(".github/scripts/export-tests-dir-lcov.cjs"),
+  const testsDirExport = jobs.tests.steps.find(
+    (step) => step.name === "Export Rust tests-command patch coverage",
   );
   assert.ok(testsDirExport, "tests job must export crates/no-mistakes/src/tests patch LCOV");
   assert.match(testsDirExport.run, /target\/llvm-cov\/tests-dir\.lcov/);
@@ -53,6 +53,12 @@ test("Rust shard profile artifacts reflect the archive group for scoped PRs", ()
     upload.with.name,
     "rust-coverage-shard-${{ env.COVERAGE_GROUP == 'lib' && 'lib-' || '' }}${{ matrix.shard }}",
   );
+});
+
+test("single-archive Rust coverage exports LCOV from the restored object inventory", () => {
+  const report = jobs.tests.steps.find((step) => step.name === "Write Rust coverage report");
+  assert.match(report.run, /else\s+node \.github\/scripts\/export-tests-dir-lcov\.cjs --scoped/);
+  assert.match(report.run, /nextest-objects\.json target\/llvm-cov\/lcov\.info/);
 });
 
 test("CI wires export-tests-dir-lcov tests into rust-coverage-build without ignore regex flags", () => {

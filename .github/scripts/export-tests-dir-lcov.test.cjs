@@ -12,7 +12,7 @@ const {
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { test } = require("node:test");
-const { exportTestsDirLcov } = require("./export-tests-dir-lcov.cjs");
+const { exportTestsDirLcov, exportScopedLcov } = require("./export-tests-dir-lcov.cjs");
 
 const fixtureDir = join(__dirname, "fixtures/export-tests-dir-lcov");
 
@@ -135,6 +135,23 @@ test("fails closed on missing profile, outside objects, missing source dir, or e
         exportTestsDirLcov(scenario.targetDir, scenario.workspace, scenario.objectsJson, output),
       /merged Rust coverage profile is missing/,
     );
+  } finally {
+    rmSync(scenario.temp, { recursive: true, force: true });
+  }
+});
+
+test("scoped LCOV merges raw profiles and reports archived objects without Cargo layout metadata", () => {
+  const scenario = buildInstrumentedScenario();
+  try {
+    rmSync(scenario.merged);
+    const output = join(scenario.workspace, "target/llvm-cov/lcov.info");
+    exportScopedLcov(scenario.targetDir, scenario.workspace, scenario.objectsJson, output);
+    const lcov = readFileSync(output, "utf8");
+    assert.match(lcov, /^SF:.*\/crates\/no-mistakes\/src\/tests\/plan\.rs$/m);
+    assert.match(lcov, /^DA:1,1$/m);
+    assert.match(lcov, /^SF:.*\/crates\/no-mistakes\/src\/other\/util\.rs$/m);
+    assert.match(lcov, /^DA:5,1$/m);
+    assert.doesNotMatch(lcov, /runner\.rs/);
   } finally {
     rmSync(scenario.temp, { recursive: true, force: true });
   }

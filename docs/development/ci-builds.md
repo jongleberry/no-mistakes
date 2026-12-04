@@ -156,8 +156,10 @@ Coverage reports pass every archived test executable explicitly to LLVM. Cargo's
 new output layout uses metadata markers to distinguish test binaries from build
 script outputs; the archive omits those markers. An implicit directory scan can
 therefore report only the CLI and lose valid unit-test mappings. The explicit
-object inventory feeds both LCOV exports, including the supplemental report for
-the production tests command.
+object inventory feeds LCOV exports. Single-archive PR runs merge profiles and
+export directly from the inventory because Cargo's scan can find no executable
+with enough metadata in the archive. Split runs also export the supplemental
+report for the production tests command.
 
 Build producers restore registry sources and compiler/Rust-source-keyed workspace
 caches. Compatible Linux development checks also share a dependency cache.

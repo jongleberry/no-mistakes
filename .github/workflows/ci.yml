@@ -2897,11 +2897,15 @@ jobs:
         timeout-minutes: 5
         run: |
           mkdir -p target/llvm-cov
-          # shellcheck disable=SC1090
-          source <(cargo llvm-cov show-env --sh)
-          cargo llvm-cov report \
-            --lcov \
-            --output-path target/llvm-cov/lcov.info
+          if [[ "$COVERAGE_SPLIT" == true ]]; then
+            # shellcheck disable=SC1090
+            source <(cargo llvm-cov show-env --sh)
+            cargo llvm-cov report --lcov --output-path target/llvm-cov/lcov.info
+          else
+            node .github/scripts/export-tests-dir-lcov.cjs --scoped \
+              "$CARGO_LLVM_COV_TARGET_DIR" "$GITHUB_WORKSPACE" \
+              target/llvm-cov/nextest-objects.json target/llvm-cov/lcov.info
+          fi
 
       - name: Export Rust tests-command patch coverage
         if: ${{ !cancelled() && steps.rust-coverage.outcome == 'success' && needs.changes.outputs.rust-coverage-core == 'true' }}

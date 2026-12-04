@@ -5,6 +5,7 @@ const {
   lstatSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -13,24 +14,22 @@ const {
 } = require("node:fs");
 const { basename, dirname, isAbsolute, join, relative, resolve, sep } = require("node:path");
 
-function resolveLlvmCov(env) {
-  if (env.LLVM_COV) {
-    if (!existsSync(env.LLVM_COV)) {
-      throw new Error(`LLVM_COV does not exist: ${env.LLVM_COV}`);
-    }
-    return env.LLVM_COV;
+function resolveLlvmTool(name, override) {
+  if (override) {
+    if (!existsSync(override)) throw new Error(`${name} does not exist: ${override}`);
+    return override;
   }
   const sysroot = spawnSync("rustc", ["--print", "sysroot"], { encoding: "utf8" });
   const version = spawnSync("rustc", ["-vV"], { encoding: "utf8" });
   if (sysroot.status !== 0 || version.status !== 0) {
-    throw new Error("unable to locate rustup llvm-cov binary via rustc");
+    throw new Error(`unable to locate rustup ${name} binary via rustc`);
   }
   const host = version.stdout.match(/^host: (.+)$/m)?.[1];
   if (!host) throw new Error("unable to determine rustc host target");
   const suffix = process.platform === "win32" ? ".exe" : "";
-  const candidate = join(sysroot.stdout.trim(), "lib/rustlib", host, "bin", `llvm-cov${suffix}`);
+  const candidate = join(sysroot.stdout.trim(), "lib/rustlib", host, "bin", `${name}${suffix}`);
   if (!existsSync(candidate)) {
-    throw new Error(`rustup llvm-cov binary is missing: ${candidate}`);
+    throw new Error(`rustup ${name} binary is missing: ${candidate}`);
   }
   return candidate;
 }
@@ -57,21 +56,33 @@ function validateObject(file, canonicalTarget) {
   return file;
 }
 
-function exportTestsDirLcov(
-  targetDir,
-  workspaceRoot,
-  objectsJsonPath,
-  outputPath,
-  env = process.env,
-) {
+function mergeRawProfiles(target, mergedProfile, env) {
+  const inputs = readdirSync(target, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".profraw"))
+    .map((entry) => join(target, entry.name))
+    .sort();
+  if (!inputs.length) throw new Error(`no raw Rust coverage profiles in ${target}`);
+  const llvmProfdata = resolveLlvmTool("llvm-profdata", env.LLVM_PROFDATA);
+  const result = spawnSync(llvmProfdata, ["merge", "-sparse", ...inputs, "-o", mergedProfile], {
+    env,
+    encoding: "utf8",
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`llvm-profdata merge exited ${result.status}: ${(result.stderr || "").trim()}`);
+  }
+}
+
+function exportLcov(targetDir, workspaceRoot, objectsJsonPath, outputPath, source, env, merge) {
   if (!targetDir || !workspaceRoot || !objectsJsonPath || !outputPath) {
     throw new Error(
-      "usage: export-tests-dir-lcov.cjs <target-dir> <workspace-root> <objects-json> <output-lcov>",
+      "usage: export-tests-dir-lcov.cjs [--scoped] <target-dir> <workspace-root> <objects-json> <output-lcov>",
     );
   }
   const resolvedTarget = resolve(targetDir);
   const resolvedWorkspace = resolve(workspaceRoot);
   const mergedProfile = join(resolvedTarget, `${basename(resolvedWorkspace)}.profdata`);
+  if (merge) mergeRawProfiles(resolvedTarget, mergedProfile, env);
   const profileStat = statSync(mergedProfile, { throwIfNoEntry: false });
   if (!profileStat?.isFile()) {
     throw new Error(`merged Rust coverage profile is missing: ${mergedProfile}`);
@@ -80,9 +91,9 @@ function exportTestsDirLcov(
     throw new Error(`merged Rust coverage profile is empty: ${mergedProfile}`);
   }
 
-  const sourceDir = join(resolvedWorkspace, "crates/no-mistakes/src/tests");
+  const sourceDir = join(resolvedWorkspace, source);
   if (!statSync(sourceDir, { throwIfNoEntry: false })?.isDirectory()) {
-    throw new Error(`production tests command directory is missing: ${sourceDir}`);
+    throw new Error(`Rust coverage source directory is missing: ${sourceDir}`);
   }
 
   const manifest = JSON.parse(readFileSync(objectsJsonPath, "utf8"));
@@ -105,7 +116,7 @@ function exportTestsDirLcov(
   );
   const includeFilenameRegex = `^(${includePrefixes.join("|")})`;
 
-  const llvmCov = resolveLlvmCov(env);
+  const llvmCov = resolveLlvmTool("llvm-cov", env.LLVM_COV);
   const resolvedOutput = resolve(outputPath);
   mkdirSync(dirname(resolvedOutput), { recursive: true });
   const tempOutput = `${resolvedOutput}.tmp-${process.pid}`;
@@ -136,11 +147,9 @@ function exportTestsDirLcov(
     const content = readFileSync(tempOutput, "utf8");
     const hasRecord = content
       .split("\n")
-      .some((line) => line.startsWith("SF:") && line.includes("/crates/no-mistakes/src/tests/"));
+      .some((line) => line.startsWith("SF:") && line.includes(`/${source}/`));
     if (!hasRecord) {
-      throw new Error(
-        `llvm-cov export produced no LCOV records under crates/no-mistakes/src/tests: ${outputPath}`,
-      );
+      throw new Error(`llvm-cov export produced no LCOV records under ${source}: ${outputPath}`);
     }
     renameSync(tempOutput, resolvedOutput);
   } catch (error) {
@@ -149,13 +158,23 @@ function exportTestsDirLcov(
   }
 }
 
+function exportTestsDirLcov(targetDir, workspaceRoot, objects, output, env = process.env) {
+  exportLcov(targetDir, workspaceRoot, objects, output, "crates/no-mistakes/src/tests", env, false);
+}
+
+function exportScopedLcov(targetDir, workspaceRoot, objects, output, env = process.env) {
+  exportLcov(targetDir, workspaceRoot, objects, output, "crates", env, true);
+}
+
 if (require.main === module) {
   try {
-    exportTestsDirLcov(process.argv[2], process.argv[3], process.argv[4], process.argv[5]);
+    const [first, ...rest] = process.argv.slice(2);
+    if (first === "--scoped") exportScopedLcov(...rest);
+    else exportTestsDirLcov(first, ...rest);
   } catch (error) {
-    console.error(`Rust tests-dir LCOV export failed: ${error.message}`);
+    console.error(`Rust LCOV export failed: ${error.message}`);
     process.exitCode = 1;
   }
 }
 
-module.exports = { exportTestsDirLcov };
+module.exports = { exportTestsDirLcov, exportScopedLcov };

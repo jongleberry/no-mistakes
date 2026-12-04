@@ -35,8 +35,7 @@ permissions:
 # PRs share a group per PR so superseded runs are cancelled. Manual dispatches
 # use a per-run group (`dispatch-<run_id>`) so a push never replaces a pending
 # dispatch. Merge queue groups run on their own temporary ref, so each gets its
-# own group; they run Rust tests uninstrumented (skipping coverage collection,
-# coverage merges, changed-line coverage, and Package checks) and keep AST
+# own group; they run tests without coverage, skip Package checks, and keep AST
 # analysis. Pushes, main included, group by ref without cancelling: a main push
 # builds and saves caches and runs Package checks (skipped in merge_group), while
 # other test, lint, and gate jobs are skipped (ci-push-cache-only.test.cjs lists
@@ -840,8 +839,13 @@ jobs:
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Run JavaScript tests
+        if: ${{ github.event_name != 'merge_group' }}
         timeout-minutes: 4
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --reporter=blob
+      - name: Run plain JavaScript tests
+        if: ${{ github.event_name == 'merge_group' }}
+        timeout-minutes: 4
+        run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false
       - name: Upload JavaScript shard report
         timeout-minutes: 3
         if: ${{ always() && github.event_name != 'merge_group' }}

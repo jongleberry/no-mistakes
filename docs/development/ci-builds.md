@@ -1294,8 +1294,10 @@ For each fixture it compares standalone CommonJS and ESM checks, batched
 reports from both facades, and the CLI report and exit status.
 
 When the `main` ruleset requires the merge queue, pull requests reach main only
-through it. The queue runs Test CI on the `merge_group` event with the full suite, on the exact commit main
-receives, and both required checks must pass there. Test CI still runs on each
+through it. Test CI runs both required checks on the exact commit main receives.
+On `merge_group`, JavaScript shards and the Rust workspace tests run without
+coverage instrumentation or LCOV export. Pull requests enforce changed-line
+coverage before entering the queue. Test CI still runs on each
 push to main, because pull request runs restore only caches saved on main:
 caches saved on a merge queue ref are not visible to pull requests. A push to main
 builds and saves caches only. It skips the tests, coverage gates, lints, and the

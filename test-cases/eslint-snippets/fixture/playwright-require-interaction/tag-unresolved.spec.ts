@@ -13,3 +13,12 @@ test("does not opt out of a different const tag", { tag: slow }, async ({ page }
   await page.goto("/slow");
   await expect(page).toHaveTitle("Slow");
 });
+
+test(
+  "does not keep a tag overwritten by a spread",
+  { tag: "@smoke", ...{ tag: "@regression" } },
+  async ({ page }) => {
+    await page.goto("/replaced");
+    await expect(page).toHaveTitle("Replaced");
+  },
+);

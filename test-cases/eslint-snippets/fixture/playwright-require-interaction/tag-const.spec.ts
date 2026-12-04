@@ -12,3 +12,23 @@ test("loads from a const tag list", { tag: tags }, async ({ page }) => {
   await page.goto("/reports");
   await expect(page).toHaveTitle("Reports");
 });
+
+const timing = { timeout: 1_000 };
+
+test(
+  "keeps a smoke tag when a later spread has no tag",
+  { tag: "@smoke", ...timing },
+  async ({ page }) => {
+    await page.goto("/kept");
+    await expect(page).toHaveTitle("Kept");
+  },
+);
+
+test(
+  "uses the tag written after a spread",
+  { ...{ tag: "@regression" }, tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/final");
+    await expect(page).toHaveTitle("Final");
+  },
+);

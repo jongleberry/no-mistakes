@@ -11,7 +11,7 @@ fn saved_ordering_catalog_still_binds_ordering_rules_with_replayable_migrations(
     let sources = source_store_for_files(&paths);
     let config = load_v2_config(&root, Some(&root.join("ordering-with-migrations.yml"))).unwrap();
     let mut plan = CheckFactPlan::default();
-    configure_catalog_supplement_plan(&config, &mut plan).unwrap();
+    configure_catalog_supplement_plan(&config, &mut plan, false).unwrap();
     let facts = collect_check_facts_with_graph_files_playwright_and_sources(
         &root,
         paths.to_vec(),

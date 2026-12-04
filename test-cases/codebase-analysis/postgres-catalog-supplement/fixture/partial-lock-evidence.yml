@@ -1,0 +1,12 @@
+postgresCatalog:
+  sqlInclude: [audit-accounts.sql]
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      include: [partial-evidence.ts]
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      checks:
+        table-lock: fail
+        prelock-to-read-prior-value: advise

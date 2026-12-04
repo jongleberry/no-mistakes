@@ -757,8 +757,10 @@ as release validation. The ceiling for the sampled `rustc` `top_rss` is 10240
 MiB.
 
 Each PR shard uses the same compiler flags, package selection and Cargo workspace
-cache as the archive producer. It restores verified input timestamps when a
-cache matches, starts the isolated PostgreSQL fixture server and runs
+cache as the archive producer. A cache miss uses four Cargo jobs to compile
+independent dependencies in parallel. A cache match keeps the archive
+producer's single-job limit and restores verified input timestamps. The PR
+shard starts the isolated PostgreSQL fixture server and runs
 `cargo nextest run --locked -p no-mistakes --lib` on the build runner. The
 scoped PostgreSQL job runs the default-feature PostgreSQL suites separately
 from the standalone shards. The instrumented workspace suites run the

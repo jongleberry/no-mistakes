@@ -68,7 +68,13 @@ test("PR standalone slices build and test in independent runners with the main c
   const restore = pr.steps.find(({ id }) => id === "standalone-lib-workspace-cache");
   assert.deepEqual(restore.with, main.steps.find(({ id }) => id === restore.id).with);
   assert.ok(pr.steps.every(({ uses }) => !uses?.startsWith("actions/upload-artifact@")));
-  assert.ok(pr.steps.at(-1).run.endsWith("standalone-shards.cjs local ${{ matrix.shard }}"));
+  const build = pr.steps.at(-1);
+  assert.ok(build.run.endsWith("standalone-shards.cjs local ${{ matrix.shard }}"));
+  assert.equal(main.env.CARGO_BUILD_JOBS, "1");
+  assert.equal(
+    build.env.CARGO_BUILD_JOBS,
+    "${{ steps.standalone-lib-workspace-cache.outputs.cache-matched-key == '' && '4' || env.CARGO_BUILD_JOBS }}",
+  );
   assert.ok(ci.jobs["tests-gate"].needs.includes("standalone-pr"));
 });
 

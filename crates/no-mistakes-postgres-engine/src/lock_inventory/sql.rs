@@ -2,6 +2,8 @@ use super::{FileInventory, Gap, LockHelperNames, Occurrence, PARSE_GAP, ROUTINE_
 use crate::statements::SqlStatementFileFacts;
 use no_mistakes_postgres_sql::SqlFunctionCallFact;
 
+pub(super) const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
+
 pub fn record_sql_statement(
     row: &mut FileInventory,
     statement: &SqlStatementFileFacts,
@@ -19,6 +21,8 @@ pub fn record_sql_statement(
     record_parse_failures(statement, &mut row.gaps);
     if !statement.parse_failed {
         row.sites.extend(sql_sites(helpers, statement));
+        row.gaps
+            .extend(unmatched_advisories(statement).map(|call| (call.line, ADVISORY_GAP)));
     }
 }
 
@@ -34,6 +38,24 @@ fn record_parse_failures(statement: &SqlStatementFileFacts, gaps: &mut Vec<Gap>)
             .iter()
             .map(|&line| (line, ROUTINE_GAP)),
     );
+}
+
+pub(super) fn unmatched_advisories(
+    statement: &SqlStatementFileFacts,
+) -> impl Iterator<Item = &SqlFunctionCallFact> {
+    let mut calls = statement
+        .function_calls
+        .iter()
+        .filter(|call| call.is_builtin_advisory_acquisition())
+        .peekable();
+    let matched: crate::fx::FxHashSet<_> = calls
+        .peek()
+        .into_iter()
+        .flat_map(|_| &statement.lock_inventory)
+        .filter(|lock| lock.category == "advisory-lock")
+        .map(|lock| (lock.line, lock.column))
+        .collect();
+    calls.filter(move |call| !matched.contains(&(call.line, call.column)))
 }
 
 fn sql_sites<'a>(

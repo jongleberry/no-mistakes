@@ -10,3 +10,7 @@ END $$;
 CREATE PROCEDURE wait_cte() LANGUAGE plpgsql AS $$ BEGIN
   WITH timer AS (SELECT pg_sleep(1)) SELECT * FROM timer;
 END $$;
+DO $$ BEGIN RAISE NOTICE '%', pg_sleep(1) USING HINT = pg_sleep_for('1 second')::text; END $$;
+DO $$ DECLARE result text; BEGIN result := pg_sleep_for('1 second')::text; END $$;
+DO $$ BEGIN WHILE pg_sleep(1) IS NULL LOOP NULL; END LOOP; END $$;
+DO $$ BEGIN ASSERT pg_sleep(1) IS NULL; END $$;

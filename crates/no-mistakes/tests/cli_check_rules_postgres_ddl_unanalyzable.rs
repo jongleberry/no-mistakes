@@ -269,6 +269,7 @@ fn procedural_bodies_are_skipped_but_unknown_sql_and_top_level_siblings_report()
             ("migrations/lexical-command-error.sql", 19),
             ("migrations/malformed-command-tail.sql", 7),
             ("migrations/malformed-do-suffix.sql", 2),
+            ("migrations/malformed-do-suffix.sql", 3),
             ("migrations/malformed-routine-headers.sql", 2),
             ("migrations/malformed-routine-headers.sql", 8),
             ("migrations/top-level-shapes.sql", 2),

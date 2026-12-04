@@ -57,3 +57,102 @@ fn malformed_regression_utility_neighbors_are_rejected() {
         assert!(!super::valid(&tokens), "{sql}");
     }
 }
+
+#[test]
+fn vacuum_boolean_options_accept_signed_zero_and_plus_one_only() {
+    for sql in [
+        "VACUUM (VERBOSE +1) events",
+        "VACUUM (VERBOSE +0) events",
+        "VACUUM (VERBOSE -0) events",
+    ] {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(super::valid(&tokens), "{sql}");
+    }
+    for sql in ["VACUUM (VERBOSE -1) events", "VACUUM (VERBOSE +2) events"] {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(!super::valid(&tokens), "{sql}");
+    }
+}
+
+#[test]
+fn escaped_and_unicode_string_continuations_preserve_decoding_and_boundaries() {
+    let valid_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/string-continuations-valid.sql"
+    ));
+    for sql in valid_fixture
+        .split(';')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let tokens = crate::parse::unicode::tokenize_with_location(sql, false);
+        assert!(super::valid(&tokens), "expected valid utility: {sql}");
+        if sql.starts_with("VACUUM") {
+            assert!(super::quiet(&tokens), "expected quiet utility: {sql}");
+        }
+        let with_semi = format!("{sql};");
+        let facts = crate::extract_migration_facts(&with_semi);
+        assert!(
+            facts
+                .unanalyzable_statements
+                .iter()
+                .all(|item| item.valid_unsupported),
+            "{sql}: {:?}",
+            facts.unanalyzable_statements
+        );
+    }
+
+    let invalid_fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/string-continuations-invalid.sql"
+    ));
+    for sql in invalid_fixture
+        .split(';')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let tokens = crate::parse::unicode::tokenize_with_location(sql, false);
+        assert!(!super::valid(&tokens), "expected invalid utility: {sql}");
+        assert!(!super::quiet(&tokens), "expected non-quiet utility: {sql}");
+    }
+
+    let many: Vec<_> = (0..2000)
+        .flat_map(|_| {
+            [
+                sqlparser::tokenizer::TokenWithSpan::wrap(
+                    sqlparser::tokenizer::Token::SingleQuotedString("x".to_string()),
+                ),
+                sqlparser::tokenizer::TokenWithSpan::wrap(sqlparser::tokenizer::Token::Whitespace(
+                    sqlparser::tokenizer::Whitespace::Newline,
+                )),
+            ]
+        })
+        .collect();
+    let code = super::strings::code_tokens(&many).unwrap();
+    assert_eq!(code.len(), 1);
+    assert_eq!(
+        code[0].as_ref(),
+        &sqlparser::tokenizer::Token::SingleQuotedString("x".repeat(2000))
+    );
+}
+
+#[test]
+fn a_string_after_leading_whitespace_has_no_preceding_fragment() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/literal-token.sql"
+    ));
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+        .tokenize_with_location()
+        .unwrap();
+    let code = super::strings::code_tokens(&tokens).unwrap();
+    assert_eq!(code.len(), 1);
+    assert_eq!(
+        code[0].as_ref(),
+        &sqlparser::tokenizer::Token::SingleQuotedString("control".to_owned())
+    );
+}

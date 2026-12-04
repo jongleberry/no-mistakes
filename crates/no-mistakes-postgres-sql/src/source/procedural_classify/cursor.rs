@@ -150,15 +150,16 @@ fn label_disagrees(open: &OpenLabel, close: Option<&LabelId>) -> bool {
 }
 
 fn same_label(open: &LabelId, close: &LabelId) -> bool {
-    stored_label(open) == stored_label(close)
+    stored_plpgsql_label(&open.value, open.quoted)
+        == stored_plpgsql_label(&close.value, close.quoted)
 }
 
-fn stored_label(label: &LabelId) -> String {
+pub(crate) fn stored_plpgsql_label(name: &str, quoted: bool) -> String {
     // PostgreSQL folds unquoted names, then truncates either form to 63 UTF-8 bytes.
-    let mut value = if label.quoted {
-        label.value.clone()
+    let mut value = if quoted {
+        name.to_owned()
     } else {
-        label.value.to_ascii_lowercase()
+        name.to_ascii_lowercase()
     };
     let mut end = value.len().min(63);
     while !value.is_char_boundary(end) {
@@ -178,7 +179,7 @@ fn label_id(token: &Token) -> Option<LabelId> {
     }
 }
 
-fn plpgsql_label_word(word: &sqlparser::tokenizer::Word) -> bool {
+pub(crate) fn plpgsql_label_word(word: &sqlparser::tokenizer::Word) -> bool {
     // PL/pgSQL reserves a smaller, different vocabulary than SQL column names.
     // PostgreSQL src/pl/plpgsql/src/pl_reserved_kwlist.h is the source of truth.
     const RESERVED: &[&str] = &[

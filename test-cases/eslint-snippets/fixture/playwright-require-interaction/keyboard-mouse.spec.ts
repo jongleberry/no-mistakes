@@ -26,3 +26,12 @@ test("moves through a mouse alias", async ({ page }) => {
   await page.goto("/canvas");
   await mouse.move(4, 5);
 });
+
+async function pressEnter(keyboard) {
+  await keyboard.press("Enter");
+}
+
+test("presses through a keyboard helper", async ({ page }) => {
+  await page.goto("/search");
+  await pressEnter(page.keyboard);
+});

@@ -125,7 +125,7 @@ function valueOf(node, context, bindings, seen = new Set()) {
     const member = receiver?.page ? navigationMemberName(node, context) : memberName(node);
     if (receiver?.kind === "fixtures") return receiver.fixtures.get(member);
     if (receiver?.kind === "page" && INPUT_DEVICES.has(member)) {
-      return { kind: "input", page: receiver.page };
+      return { kind: "input", page: receiver.page, device: member };
     }
     return null;
   }

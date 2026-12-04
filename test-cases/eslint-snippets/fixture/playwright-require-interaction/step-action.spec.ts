@@ -1,0 +1,29 @@
+import { expect, test } from "@playwright/test";
+
+async function run(action) {
+  await action();
+}
+
+test("clicks inside a step", async ({ page }) => {
+  await page.goto("/editor");
+  await test.step("save", async () => {
+    await page.getByRole("button", { name: "Save" }).click();
+  });
+});
+
+test("clicks through a callback helper", async ({ page }) => {
+  await page.goto("/editor");
+  await run(async () => {
+    await page.getByRole("button", { name: "Save" }).click();
+  });
+});
+
+test("clicks inside a poll", async ({ page }) => {
+  await page.goto("/editor");
+  await expect
+    .poll(async () => {
+      await page.getByRole("button", { name: "Save" }).click();
+      return "Saved";
+    })
+    .toBe("Saved");
+});

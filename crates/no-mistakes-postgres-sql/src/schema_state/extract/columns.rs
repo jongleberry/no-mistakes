@@ -70,7 +70,7 @@ pub(super) fn extract_column(
                     name: opt_name.or_else(|| check.name.as_ref().map(ident_key)),
                     column: super::check_naming_column(&check.expr),
                     definition: format!("CHECK ({})", check.expr),
-                    validated: true,
+                    validated: check.enforced != Some(false),
                     line: col_line,
                 });
             }
@@ -136,7 +136,7 @@ pub(super) fn extract_table_constraint(
             name: check.name.as_ref().map(ident_key),
             column: super::check_naming_column(&check.expr),
             definition: format!("CHECK ({})", check.expr),
-            validated,
+            validated: validated && check.enforced != Some(false),
             line,
         }),
         _ => None,

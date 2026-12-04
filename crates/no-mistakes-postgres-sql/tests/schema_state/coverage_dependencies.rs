@@ -173,3 +173,12 @@ fn opaque_index_mutation_selects_the_qualified_owner() {
         Some(("audit".into(), "events".into()))
     );
 }
+
+#[test]
+fn not_enforced_check_constraints_cannot_prove_validation() {
+    let state = replay("not-enforced-checks.sql");
+    let table = state.relation("public", "measurements").unwrap();
+    assert!(!table.check_constraints["inline_positive"].validated);
+    assert!(!table.check_constraints["table_positive"].validated);
+    assert!(table.check_constraints["active_positive"].validated);
+}

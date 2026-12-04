@@ -3,6 +3,8 @@ unanalyzable: error
 rules:
   - rule: postgres-no-offset
     scope: repository
+    options:
+      unanalyzableSql: error
   - rule: postgres-require-query-annotation
     scope: repository
     options:

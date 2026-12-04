@@ -184,15 +184,17 @@ fn each_loop_report_and_ignore_policies_and_allowance() {
         .iter()
         .any(|finding| finding.message.contains("each `fetch`")));
     let sinks = sinks();
+    for policy in [Unanalyzable::Report, Unanalyzable::Error] {
     let reported = project(
         "worker",
         Some(
             "fn load(items: &[&str]) {\n    for item in items {\n        item.fetch();\n    }\n}\n",
         ),
         "rs",
-        &ctx(&sinks, Unanalyzable::Report),
+        &ctx(&sinks, policy),
     );
     assert!(reported[0].causes.is_empty());
+    }
     let ignored = project(
         "worker",
         Some(

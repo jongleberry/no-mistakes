@@ -3058,10 +3058,16 @@ jobs:
         include:
           - group: lib
             flags: --lib
-            partition: 1/2
+            partition: 1/4
           - group: lib
             flags: --lib
-            partition: 2/2
+            partition: 2/4
+          - group: lib
+            flags: --lib
+            partition: 3/4
+          - group: lib
+            flags: --lib
+            partition: 4/4
           - group: integration
             flags: --bins --test '*'
             partition: 1/3

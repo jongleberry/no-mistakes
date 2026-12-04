@@ -1330,7 +1330,8 @@ The merge-queue Rust matrix uses nextest hash partitions within each target
 group. Every selected test belongs to one shard, and `Tests with coverage`
 waits for the complete matrix. Each shard builds independently with the
 shared Linux dependency cache, keeping an artifact producer and transfer
-off the critical path.
+off the critical path. The library group has four shards to shorten the last
+library test job, which held the required gate after the standalone build sped up.
 
 Two GitHub Actions runs replayed the merge-group job conditions on the
 same source tree after #5714. They reached `Tests with coverage` in 17m29s

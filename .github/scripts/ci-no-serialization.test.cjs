@@ -92,8 +92,10 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   assert.deepEqual(
     rust.strategy.matrix.include.map(({ group, flags, partition }) => [group, flags, partition]),
     [
-      ["lib", "--lib", "1/2"],
-      ["lib", "--lib", "2/2"],
+      ["lib", "--lib", "1/4"],
+      ["lib", "--lib", "2/4"],
+      ["lib", "--lib", "3/4"],
+      ["lib", "--lib", "4/4"],
       ["integration", "--bins --test '*'", "1/3"],
       ["integration", "--bins --test '*'", "2/3"],
       ["integration", "--bins --test '*'", "3/3"],

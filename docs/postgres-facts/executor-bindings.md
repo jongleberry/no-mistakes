@@ -71,6 +71,14 @@ declared factory, retains uncertainty at calls on its returned local executor.
 The default import does not prove which named export it represents. Rewrite
 these forms as named imports to enable the proof.
 
+Full SQL extraction keeps a string literal or interpolation-free template at
+a direct `.query` call on a proven local executor when the receiver is passed
+to a helper or exposed through a returned object. This includes a local factory
+whose relative import resolves inside the configured package. A visible write
+to `.query`, including through a local options object field, still makes
+subsequent calls uncertain. Detached methods, module namespace calls,
+and transaction lock analysis still require their respective receiver proofs.
+
 Receiver values used as proven SQL bind data or direct executor metadata do not
 create another SQL obligation. An ordinary aggregate or property read of an
 executor-bearing options value is not an escape by itself. Passing an executor,

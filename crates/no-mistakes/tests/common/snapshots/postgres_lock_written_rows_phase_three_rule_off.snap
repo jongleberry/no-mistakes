@@ -15,31 +15,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "fallthrough": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/query.ts",
-          "line": 101,
-          "message": "src/query.ts:101: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await tx.query(`DELETE FROM claims WHERE key = $1`, [key]);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 13,
-          "message": "src/query.ts:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await tx.query(`DELETE FROM claims WHERE key = $1`, [key]);",
-          "target": "unanalyzable"
-        }
-      ],
+      "rules": [],
       "unprovenMemberQuerySites": [
         {
           "file": "src/query.ts",

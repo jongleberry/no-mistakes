@@ -2,7 +2,7 @@ import type { TxExecutor } from '@example/db'
 
 // The parameter spelling is identical; declaration scopes are independent.
 export function escaped(tx: TxExecutor) {
-  sendAway(tx)
+  Object.assign(tx, { query: replacement })
   return tx.query('SELECT id FROM sibling_escaped')
 }
 

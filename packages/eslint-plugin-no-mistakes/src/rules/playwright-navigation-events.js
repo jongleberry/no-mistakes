@@ -77,7 +77,10 @@ function navigationEvent(call, context, bindings) {
       : { kind: "urlAssertion", confirmsAction: !negated, page: subject.page };
   }
   if (
-    (subject?.kind === "page" && (method === "toHaveTitle" || method === "toHaveScreenshot")) ||
+    (subject?.kind === "page" &&
+      (method === "toHaveTitle" ||
+        method === "toHaveScreenshot" ||
+        method === "toMatchAriaSnapshot")) ||
     (subject?.kind === "locator" && (LOCATOR_MATCHERS.has(method) || method === "toHaveScreenshot"))
   )
     return { kind: origin === "opaque" ? "opaque" : "assertion", page: subject.page };

@@ -58,11 +58,7 @@ pub(super) fn consume_with_comma(
     start_non_recursive_cte(current, tokens, index).unwrap_or(index)
 }
 
-fn consume_recursive_from(
-    current: &mut CteFrame,
-    tokens: &[TokenWithSpan],
-    index: usize,
-) -> usize {
+fn consume_recursive_from(current: &mut CteFrame, tokens: &[TokenWithSpan], index: usize) -> usize {
     if next_code(tokens, index).is_none() {
         current.expecting_cte = true;
         return index;

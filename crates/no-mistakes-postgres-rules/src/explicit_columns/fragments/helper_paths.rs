@@ -1,6 +1,9 @@
+use super::super::fragment_parse;
 use super::{CallSqlFragment, FileScanner, JoinedPieces};
-use crate::codebase::postgres::embedded::MAX_EMBEDDED_SQL_VARIANTS;
-use crate::fx::FxHashMap;
+use no_mistakes_postgres_engine::embedded::MAX_EMBEDDED_SQL_VARIANTS;
+use no_mistakes_postgres_engine::fx::FxHashMap;
+use sqlparser::keywords::Keyword;
+use sqlparser::tokenizer::Token;
 
 impl FileScanner<'_> {
     pub(super) fn scan_helper_appends<'a>(
@@ -87,5 +90,26 @@ fn helper_paths<'a>(group: &[&'a CallSqlFragment]) -> Option<Vec<Vec<&'a CallSql
 }
 
 pub(super) fn branches(fragment: &CallSqlFragment) -> &[(u32, bool)] {
-    fragment.append_owner.as_ref().map_or(&[], |owner| &owner.branches)
+    fragment
+        .append_owner
+        .as_ref()
+        .map_or(&[], |owner| &owner.branches)
+}
+
+pub(super) fn helper_head(sql: &str) -> &'static str {
+    let tokens = fragment_parse::tokenize(sql);
+    match fragment_parse::next_code(&tokens, 0).map(|(_, token)| &token.token) {
+        Some(Token::Word(word)) => match word.keyword {
+            Keyword::SELECT | Keyword::WITH | Keyword::VALUES => "",
+            Keyword::JOIN
+            | Keyword::INNER
+            | Keyword::LEFT
+            | Keyword::RIGHT
+            | Keyword::FULL
+            | Keyword::CROSS
+            | Keyword::NATURAL => "SELECT 1 FROM (VALUES (1)) ",
+            _ => "SELECT 1 ",
+        },
+        _ => "SELECT 1 ",
+    }
 }

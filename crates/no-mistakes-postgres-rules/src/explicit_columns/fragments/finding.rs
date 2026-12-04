@@ -1,10 +1,10 @@
-use super::advisory::{is_placeholder_relation, record_advisory, resolved_relations};
-use super::{FileScanner, JoinedPieces};
-use crate::codebase::rules::postgres_explicit_columns::scan::{
+use super::super::{
     finding::{relation_message, sql_finding},
     fragment_ast::FragmentStar,
     fragment_parse::FragmentContext,
 };
+use super::advisory::{advisory, is_placeholder_relation, resolved_relations};
+use super::{FileScanner, JoinedPieces};
 
 impl FileScanner<'_> {
     pub(super) fn resolve_star(
@@ -23,7 +23,11 @@ impl FileScanner<'_> {
         };
         let candidates = resolved_relations(star, ctx);
         if candidates.is_empty() {
-            if star.qualifier.as_deref().is_some_and(|q| pieces.declares(q)) {
+            if star
+                .qualifier
+                .as_deref()
+                .is_some_and(|q| pieces.declares(q))
+            {
                 return;
             }
             let detail = match &star.qualifier {
@@ -62,7 +66,8 @@ impl FileScanner<'_> {
             }
             if let Some(text) = relation_message(kind, verb, &relation, self.opts, self.catalog) {
                 if self.advise_only {
-                    self.assumed_narrowing.push((origin, line, star.returning, relation));
+                    self.assumed_narrowing
+                        .push((origin, line, star.returning, relation));
                 } else if self
                     .seen
                     .insert((origin, line, star.returning, relation.clone()))
@@ -110,15 +115,14 @@ impl FileScanner<'_> {
         detail: String,
     ) {
         if self.seen.insert((origin, line, returning, key.to_string())) {
-            record_advisory(
-                self.prepared,
+            self.advisories.push(advisory(
                 self.opts,
                 self.rel,
                 self.source,
                 line,
                 returning,
                 detail,
-            );
+            ));
         }
     }
 }

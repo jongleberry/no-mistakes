@@ -6,24 +6,26 @@ use sqlparser::tokenizer::{Location, Span, Token, TokenWithSpan, Tokenizer};
 
 mod clauses;
 mod context;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
 mod coverage_tests;
 mod cte_scope;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
 mod cte_scope_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
 mod edge_tests;
 mod joined;
 mod readers;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
+mod review_tests;
+#[cfg(test)]
 mod tests;
 mod token_scopes;
 mod tokens;
-pub(super) use joined::{has_raw_hole, narrowed_stars, star_key, StarKey};
 use context::extract_context_from_tokens;
 pub(super) use cte_scope::visible_ctes_for_stars;
-use readers::{read_cte_name, read_optional_alias, read_table_and_alias, skip_paren_group};
+pub(super) use joined::{has_raw_hole, narrowed_stars, star_key, StarKey};
 pub(super) use readers::is_select_star_prev;
+use readers::{read_cte_name, read_optional_alias, read_table_and_alias, skip_paren_group};
 pub(super) use token_scopes::in_closed_query;
 
 #[derive(Debug, Default)]

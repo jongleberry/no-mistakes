@@ -22,8 +22,10 @@ pub(super) fn extract_context_from_tokens(tokens: &[TokenWithSpan], ctx: &mut Fr
         }
         index = step_top_level(tokens, i, token, index, &mut state, ctx);
     }
-    ctx.ctes
-        .extend(super::cte_scope::visible_ctes_at_token(tokens, tokens.len()));
+    ctx.ctes.extend(super::cte_scope::visible_ctes_at_token(
+        tokens,
+        tokens.len(),
+    ));
 }
 
 fn step_top_level(

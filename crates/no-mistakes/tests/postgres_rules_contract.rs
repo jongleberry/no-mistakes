@@ -140,6 +140,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     };
     for file in [
         "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
+        "crates/no-mistakes-postgres-rules/src/explicit_columns/fragment_ast.rs",
         "crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
@@ -176,6 +177,11 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         ),
         vec!["rust-postgres-rules-validation"]
     );
+    assert!(cargo_checks(
+        "test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/dotted-alias.sql"
+    )
+    .iter()
+    .any(|name| name == "rust-postgres-rules-validation"));
     for bounds_fixture in [
         "test-cases/rules/postgres-bounded-statements/issue-3114-exact/fixture/r3-domain-basic.sql",
         "test-cases/rules/postgres-bounded-statements/issue-3151/fixture/schema.json",
@@ -195,4 +201,23 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
             .iter()
             .any(|name| name == "rust-postgres-rules-validation")
     );
+}
+
+#[test]
+fn explicit_columns_dispatches_prepared_embedded_stars() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-explicit-columns/fixture/embedded");
+    let findings = run_filesystem_rules(&root, None).unwrap();
+    let locations: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.rule == "postgres-explicit-columns")
+        .map(|finding| {
+            (
+                finding.file.as_str(),
+                finding.line,
+                finding.target.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(locations, [("src/query.ts", 4, Some("orders"))]);
 }

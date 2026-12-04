@@ -1,19 +1,41 @@
-use super::{compile_options, test_catalog, test_options, CheckFactMap, Options};
-use super::super::scan_embedded_fragments;
+use super::{evaluate_fragments, SchemaCatalog, StarPolicy};
+use no_mistakes_postgres_engine::EmbeddedSqlOptions;
+
+pub(super) fn test_options() -> StarPolicy {
+    StarPolicy {
+        embedded: EmbeddedSqlOptions::configured("@example/db", &[]),
+        max_columns: 2,
+        relations: vec!["wide".to_string()],
+        whole_row_functions: vec!["row_to_json".to_string()],
+        check_returning: true,
+    }
+}
+
+pub(super) fn test_catalog() -> SchemaCatalog {
+    SchemaCatalog::from_json(
+        r#"{
+            "formatVersion": 2,
+            "coverage": "complete",
+            "tables": {
+                "wide": { "columns": { "id": { "dataType": "uuid" } } },
+                "narrow": { "columns": { "id": { "dataType": "uuid" } } }
+            },
+            "views": {
+                "allowed_view": { "columns": { "id": { "dataType": "uuid" } } }
+            }
+        }"#,
+    )
+    .unwrap()
+}
 
 #[test]
 fn scan_fragments_respects_returning_option_cte_vs_target_and_per_occurrence_dedup() {
-    use crate::codebase::postgres::embedded::{
+    use no_mistakes_postgres_engine::embedded::{
         extract_embedded_sql_from_source, CallSqlFragment, EmbeddedSqlOptions,
     };
-    use crate::codebase::rules::PostgresFindings;
-    use crate::codebase::ts_source::{FileInventory, SourceStore};
     use std::path::Path;
-    use std::sync::Arc;
 
     let catalog = test_catalog();
-    let facts = CheckFactMap::default();
-    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
     let mut file = extract_embedded_sql_from_source(
         Path::new("/repo/src/a.ts"),
         "",
@@ -45,7 +67,13 @@ fn scan_fragments_respects_returning_option_cte_vs_target_and_per_occurrence_ded
         ),
         (
             (41, 50),
-            mk("wide SET a = 1 RETURNING *", 3, (41, 50), Some("UPDATE "), None),
+            mk(
+                "wide SET a = 1 RETURNING *",
+                3,
+                (41, 50),
+                Some("UPDATE "),
+                None,
+            ),
         ),
         (
             (0, 10),
@@ -59,7 +87,13 @@ fn scan_fragments_respects_returning_option_cte_vs_target_and_per_occurrence_ded
         ),
         (
             (11, 20),
-            mk("SELECT row_to_json(w.*) FROM wide w", 1, (11, 20), None, None),
+            mk(
+                "SELECT row_to_json(w.*) FROM wide w",
+                1,
+                (11, 20),
+                None,
+                None,
+            ),
         ),
         (
             (21, 30),
@@ -67,44 +101,29 @@ fn scan_fragments_respects_returning_option_cte_vs_target_and_per_occurrence_ded
         ),
         (
             (31, 40),
-            mk("SELECT q.*", 2, (31, 40), Some("SELECT 1 FROM (SELECT 1) AS q"), None),
+            mk(
+                "SELECT q.*",
+                2,
+                (31, 40),
+                Some("SELECT 1 FROM (SELECT 1) AS q"),
+                None,
+            ),
         ),
     ] {
         file.call_fragments.insert(span, vec![frag]);
     }
 
-    let mut findings = PostgresFindings::default();
-    scan_embedded_fragments(
-        Path::new("/repo"),
-        &test_options(),
-        &[&file],
-        &catalog,
-        &sources,
-        &facts,
-        &mut findings,
-    );
-    assert_eq!(findings.0.len(), 4);
-    assert_eq!(facts.sql_verdicts().len(), 1);
+    let options = test_options();
+    let result = evaluate_fragments(&file, "src/a.ts", None, &options, &catalog);
+    assert_eq!(result.findings.len(), 4);
+    assert_eq!(result.advisories.len(), 1);
 
-    let no_ret = compile_options(&Options {
-        import_specifier: "@example/db".to_string(),
-        schema_catalog_path: "db/schema.json".to_string(),
-        relations: vec!["wide".to_string()],
-        check_returning: Some(false),
-        ..Default::default()
-    })
-    .unwrap();
-    let mut findings2 = PostgresFindings::default();
-    scan_embedded_fragments(
-        Path::new("/repo"),
-        &no_ret,
-        &[&file],
-        &catalog,
-        &sources,
-        &CheckFactMap::default(),
-        &mut findings2,
-    );
-    assert_eq!(findings2.0.len(), 1);
+    let no_returning = StarPolicy {
+        check_returning: false,
+        ..test_options()
+    };
+    let result = evaluate_fragments(&file, "src/a.ts", None, &no_returning, &catalog);
+    assert_eq!(result.findings.len(), 1);
 
     let mut dedup_file = extract_embedded_sql_from_source(
         Path::new("/repo/src/dedup.ts"),
@@ -137,16 +156,7 @@ export function f(flag: boolean) {
         mk("SELECT * FROM wide", 3, (20, 30), None, Some(covered)),
         mk("SELECT * FROM wide", 4, (31, 40), None, Some(covered + 999)),
     ];
-    let (mut findings3, facts3) = (PostgresFindings::default(), CheckFactMap::default());
-    scan_embedded_fragments(
-        Path::new("/repo"),
-        &test_options(),
-        &[&dedup_file],
-        &catalog,
-        &sources,
-        &facts3,
-        &mut findings3,
-    );
-    assert_eq!(findings3.0.len(), 2);
-    assert_eq!(facts3.sql_verdicts().len(), 1);
+    let result = evaluate_fragments(&dedup_file, "src/dedup.ts", None, &options, &catalog);
+    assert_eq!(result.findings.len(), 2);
+    assert_eq!(result.advisories.len(), 1);
 }

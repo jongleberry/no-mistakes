@@ -1,41 +1,8 @@
-use super::advisory::{
-    check_executed_unresolved_star, is_placeholder_relation, resolved_relations,
-    ExecutedStarContext,
+use super::super::tests::{test_catalog, test_options};
+use super::{
+    executed_unresolved_star, is_placeholder_relation, resolved_relations, ExecutedStarContext,
 };
-use super::super::fragment_ast::FragmentStar;
-use super::super::fragment_parse::FragmentContext;
-use super::super::super::{compile_options, Options};
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::statements::SqlStarProjectionFact;
-use crate::codebase::postgres::SchemaCatalog;
-
-fn test_options() -> super::super::super::CompiledOptions {
-    compile_options(&Options {
-        import_specifier: "@example/db".to_string(),
-        schema_catalog_path: "db/schema.json".to_string(),
-        max_columns: Some(2),
-        relations: vec!["wide".to_string()],
-        ..Default::default()
-    })
-    .unwrap()
-}
-
-fn test_catalog() -> SchemaCatalog {
-    SchemaCatalog::from_json(
-        r#"{
-            "formatVersion": 2,
-            "coverage": "complete",
-            "tables": {
-                "wide": { "columns": { "id": { "dataType": "uuid" } } },
-                "narrow": { "columns": { "id": { "dataType": "uuid" } } }
-            },
-            "views": {
-                "allowed_view": { "columns": { "id": { "dataType": "uuid" } } }
-            }
-        }"#,
-    )
-    .unwrap()
-}
+use super::{FragmentContext, FragmentStar, SqlStarProjectionFact};
 
 #[test]
 fn placeholder_and_resolved_relations_cover_all_branches() {
@@ -65,7 +32,10 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         line: 1,
         column: 1,
     };
-    assert_eq!(resolved_relations(&direct, &ctx), vec![("wide".to_string(), false)]);
+    assert_eq!(
+        resolved_relations(&direct, &ctx),
+        vec![("wide".to_string(), false)]
+    );
 
     let ret_qualified = FragmentStar {
         returning: true,
@@ -215,7 +185,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         ]
     );
 
-    let dotted_ctx = super::super::fragment_parse::parse_context(
+    let dotted_ctx = super::super::super::fragment_parse::parse_context(
         r#"UPDATE public."audit.log" SET id = 1"#,
     );
     let dotted_star = FragmentStar {
@@ -232,7 +202,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         vec![(r#"public."audit.log""#.to_string(), true)]
     );
 
-    let join_ctx = super::super::fragment_parse::parse_context(
+    let join_ctx = super::super::super::fragment_parse::parse_context(
         "UPDATE target SET id = 1 FROM (wide w JOIN narrow n ON w.id = n.id) AS j",
     );
     let join_ret = FragmentStar {
@@ -267,7 +237,6 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
 fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
     let opts = test_options();
     let catalog = test_catalog();
-    let facts = CheckFactMap::default();
     let source = Some("line1\nline2\nline3");
 
     let star = |relation: &str, within_function: Option<&str>, line: usize| SqlStarProjectionFact {
@@ -278,8 +247,7 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
         column: 1,
     };
 
-    check_executed_unresolved_star(
-        &facts,
+    assert!(executed_unresolved_star(
         &opts,
         &catalog,
         ExecutedStarContext {
@@ -289,11 +257,10 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
             from_variant: true,
         },
         &star("sql_placeholder_1", Some("row_to_json"), 1),
-    );
-    assert!(facts.sql_verdicts().is_empty());
+    )
+    .is_none());
 
-    check_executed_unresolved_star(
-        &facts,
+    let returning = executed_unresolved_star(
         &opts,
         &catalog,
         ExecutedStarContext {
@@ -303,9 +270,12 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
             from_variant: false,
         },
         &star("sql_placeholder_1", None, 2),
-    );
-    check_executed_unresolved_star(
-        &facts,
+    )
+    .unwrap();
+    assert_eq!(returning.subcheck, "returning-star");
+    assert_eq!(returning.span, (6, 11));
+
+    let unknown = executed_unresolved_star(
         &opts,
         &catalog,
         ExecutedStarContext {
@@ -315,9 +285,12 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
             from_variant: true,
         },
         &star("unknown_table", None, 99),
-    );
-    check_executed_unresolved_star(
-        &facts,
+    )
+    .unwrap();
+    assert_eq!(unknown.subcheck, "select-star");
+    assert!(unknown.residual_reasons[0].contains("unknown_table"));
+
+    assert!(executed_unresolved_star(
         &opts,
         &catalog,
         ExecutedStarContext {
@@ -327,9 +300,9 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
             from_variant: true,
         },
         &star("allowed_view", None, 1),
-    );
-    check_executed_unresolved_star(
-        &facts,
+    )
+    .is_none());
+    assert!(executed_unresolved_star(
         &opts,
         &catalog,
         ExecutedStarContext {
@@ -339,9 +312,10 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
             from_variant: true,
         },
         &star("narrow", None, 1),
-    );
-    check_executed_unresolved_star(
-        &facts,
+    )
+    .is_none());
+
+    let placeholder = executed_unresolved_star(
         &opts,
         &catalog,
         ExecutedStarContext {
@@ -351,9 +325,12 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
             from_variant: false,
         },
         &star("sql_placeholder_2", None, 1),
-    );
-    check_executed_unresolved_star(
-        &facts,
+    )
+    .unwrap();
+    assert_eq!(placeholder.subcheck, "select-star");
+    assert_eq!(placeholder.span, (0, 5));
+
+    assert!(executed_unresolved_star(
         &opts,
         &catalog,
         ExecutedStarContext {
@@ -363,17 +340,23 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
             from_variant: true,
         },
         &star("wide", None, 1),
-    );
-
-    let verdicts = facts.sql_verdicts();
-    assert_eq!(verdicts.len(), 3);
-    assert_eq!(verdicts[0].subcheck, "select-star");
-    assert_eq!(verdicts[0].span, (0, 5));
-    assert_eq!(verdicts[1].subcheck, "returning-star");
-    assert_eq!(verdicts[1].span, (6, 11));
-    assert_eq!(verdicts[2].subcheck, "select-star");
-    assert!(verdicts[2].residual_reasons[0].contains("unknown_table"));
+    )
+    .is_none());
 }
 
-#[path = "scanner_tests.rs"]
-mod scanner_tests;
+#[test]
+fn correlated_fragment_star_keeps_physical_target_with_same_named_cte() {
+    use crate::explicit_columns::fragment_parse::{extract_fragment_stars, parse_context};
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/physical-target.sql",
+    );
+    let sql = std::fs::read_to_string(path).unwrap();
+    let stars = extract_fragment_stars(&sql, None);
+    assert_eq!(stars.len(), 1, "{stars:?}");
+    assert!(!stars[0].returning);
+    let ctx = parse_context(&sql);
+    assert_eq!(
+        resolved_relations(&stars[0], &ctx),
+        [("entries".to_owned(), true)]
+    );
+}

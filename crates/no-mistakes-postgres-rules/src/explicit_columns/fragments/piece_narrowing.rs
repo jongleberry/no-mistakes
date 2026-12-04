@@ -1,7 +1,7 @@
 use super::super::fragment_parse::{self, has_raw_hole, StarKey};
 use super::helper_paths::branches;
-use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
-use crate::fx::FxHashMap;
+use no_mistakes_postgres_engine::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use no_mistakes_postgres_engine::fx::FxHashMap;
 use no_mistakes_postgres_sql::idents::relation_part_key;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
@@ -22,14 +22,18 @@ pub(super) fn narrowed_alone(
         .filter(|(_, f)| f.assembly == CallSqlFragmentAssembly::Opaque || has_raw_hole(&f.sql))
         .collect();
     for (index, fragment) in fragments.iter().enumerate() {
-        if opaque.iter().rev().take_while(|(at, _)| *at >= index).any(|(_, tail)| {
-            compatible_arms(branches(fragment), tail)
-        }) {
+        if opaque
+            .iter()
+            .rev()
+            .take_while(|(at, _)| *at >= index)
+            .any(|(_, tail)| compatible_arms(branches(fragment), tail))
+        {
             continue;
         }
         let sql = &fragment.sql;
-        let statement = format!("{}{sql}", super::joined::helper_head(sql));
-        let Some(stars) = fragment_parse::narrowed_stars(&statement).filter(|stars| !stars.is_empty())
+        let statement = format!("{}{sql}", super::helper_paths::helper_head(sql));
+        let Some(stars) =
+            fragment_parse::narrowed_stars(&statement).filter(|stars| !stars.is_empty())
         else {
             continue;
         };

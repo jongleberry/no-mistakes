@@ -1,13 +1,14 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-mod scan;
+use no_mistakes_postgres_rules::explicit_columns::StarPolicy;
+pub use no_mistakes_postgres_rules::explicit_columns::RULE_ID;
 
-pub const RULE_ID: &str = "postgres-explicit-columns";
+mod scan;
 
 const DEFAULT_WHOLE_ROW: &[&str] = &[
     "row_to_json",
@@ -40,14 +41,10 @@ pub(in crate::codebase::rules) struct Options {
 
 pub(crate) struct CompiledOptions {
     schema: PostgresSchemaOptions,
-    embedded: EmbeddedSqlOptions,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
     schema_catalog_path: String,
-    max_columns: u32,
-    relations: Vec<String>,
-    whole_row_functions: Vec<String>,
-    check_returning: bool,
+    policy: StarPolicy,
 }
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
@@ -87,27 +84,29 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         schema: PostgresSchemaOptions {
             sql_include: opts.sql_include.clone(),
         },
-        embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
-            .with_extra_executor_names(opts.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&opts.exclude_executor_names)
-            .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
-            .with_trusted_sql_tags(&opts.trusted_sql_tags),
         fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
             RULE_ID,
             &opts.unanalyzable_sql,
         )?,
         advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
         schema_catalog_path: opts.schema_catalog_path.clone(),
-        max_columns,
-        relations: unique_names(&opts.relations, "relations", "relation")?,
-        whole_row_functions: match &opts.allow_whole_row_functions {
-            Some(values) => unique_names(values, "allowWholeRowFunctions", "function")?,
-            None => DEFAULT_WHOLE_ROW
-                .iter()
-                .map(|name| (*name).to_string())
-                .collect(),
+        policy: StarPolicy {
+            embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
+                .with_extra_executor_names(opts.extra_executor_names.as_deref())
+                .with_exclude_executor_names(&opts.exclude_executor_names)
+                .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
+                .with_trusted_sql_tags(&opts.trusted_sql_tags),
+            max_columns,
+            relations: unique_names(&opts.relations, "relations", "relation")?,
+            whole_row_functions: match &opts.allow_whole_row_functions {
+                Some(values) => unique_names(values, "allowWholeRowFunctions", "function")?,
+                None => DEFAULT_WHOLE_ROW
+                    .iter()
+                    .map(|name| (*name).to_string())
+                    .collect(),
+            },
+            check_returning: opts.check_returning.unwrap_or(true),
         },
-        check_returning: opts.check_returning.unwrap_or(true),
     })
 }
 

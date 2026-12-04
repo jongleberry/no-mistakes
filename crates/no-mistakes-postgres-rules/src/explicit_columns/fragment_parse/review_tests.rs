@@ -19,7 +19,7 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
         ("function-preceding-argument", Some("entries")),
     ] {
         let sql = std::fs::read_to_string(root.join(format!("{name}.sql"))).unwrap();
-        let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
+        let stars = super::extract_fragment_stars(&sql, None);
         assert_eq!(stars.len(), 1, "{name}: {stars:?}");
         assert_eq!(stars[0].relation.as_deref(), expected, "{name}");
     }
@@ -30,7 +30,7 @@ fn incomplete_fragments_resolve_distinct_dotted_aliases_and_enclosing_scopes() {
         "visible-join-redundant-wrapper.sql",
     ] {
         let sql = std::fs::read_to_string(root.join(name)).unwrap();
-        let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
+        let stars = super::extract_fragment_stars(&sql, None);
         assert!(stars.is_empty(), "{name}: {stars:?}");
     }
 }
@@ -40,7 +40,7 @@ fn incomplete_fragments_preserve_join_members_and_quoted_helper_names() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments");
     let sql = std::fs::read_to_string(root.join("correlated-join-alias.sql")).unwrap();
-    let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
+    let stars = super::extract_fragment_stars(&sql, None);
     let mut relations: Vec<_> = stars
         .iter()
         .filter_map(|star| star.relation.as_deref())
@@ -53,7 +53,7 @@ fn incomplete_fragments_preserve_join_members_and_quoted_helper_names() {
         ("actual-cte-outer-join.sql", &["narrow_tags"][..]),
     ] {
         let sql = std::fs::read_to_string(root.join(name)).unwrap();
-        let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
+        let stars = super::extract_fragment_stars(&sql, None);
         let mut relations: Vec<_> = stars
             .iter()
             .filter_map(|star| star.relation.as_deref())
@@ -63,26 +63,9 @@ fn incomplete_fragments_preserve_join_members_and_quoted_helper_names() {
     }
 
     let sql = std::fs::read_to_string(root.join("quoted-helper.sql")).unwrap();
-    let stars = super::super::fragment_parse::extract_fragment_stars(&sql, None);
+    let stars = super::extract_fragment_stars(&sql, None);
     assert_eq!(stars.len(), 1, "{stars:?}");
     assert_eq!(stars[0].within_function.as_deref(), Some("Serialize"));
-}
-
-#[test]
-fn correlated_fragment_star_keeps_physical_target_with_same_named_cte() {
-    use super::super::fragment_parse::{extract_fragment_stars, parse_context};
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/physical-target.sql",
-    );
-    let sql = std::fs::read_to_string(path).unwrap();
-    let stars = extract_fragment_stars(&sql, None);
-    assert_eq!(stars.len(), 1, "{stars:?}");
-    assert!(!stars[0].returning);
-    let ctx = parse_context(&sql);
-    assert_eq!(
-        super::advisory::resolved_relations(&stars[0], &ctx),
-        [("entries".to_owned(), true)]
-    );
 }
 
 #[test]
@@ -91,7 +74,7 @@ fn incomplete_fragments_share_cte_keys_with_successful_ast_parses() {
         .join("../../test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments");
     let prefix = std::fs::read_to_string(root.join("quoted-cte-prefix.sql")).unwrap();
     let body = std::fs::read_to_string(root.join("quoted-cte-body.sql")).unwrap();
-    let context = super::super::fragment_parse::parse_context(&prefix);
+    let context = super::parse_context(&prefix);
     let statements = no_mistakes_postgres_sql::parse::parse_postgres_sql(&body).unwrap();
     let mut stars = Vec::new();
     super::super::fragment_ast::collect_statements(&statements, false, &mut stars);
@@ -104,10 +87,13 @@ fn incomplete_fragments_share_cte_keys_with_successful_ast_parses() {
 
 #[test]
 fn non_recursive_cte_body_does_not_hide_same_named_physical_table() {
-    use super::super::fragment_parse::{extract_fragment_stars, parse_context};
+    use super::{extract_fragment_stars, parse_context};
 
     assert!(parse_context("WITH users AS (").ctes.is_empty());
-    assert_eq!(parse_context("WITH users AS (SELECT 1)").ctes, vec!["users"]);
+    assert_eq!(
+        parse_context("WITH users AS (SELECT 1)").ctes,
+        vec!["users"]
+    );
     assert_eq!(
         parse_context("WITH RECURSIVE users AS (").ctes,
         vec!["users"]
@@ -141,7 +127,7 @@ fn non_recursive_cte_body_does_not_hide_same_named_physical_table() {
     let empty: Vec<String> = Vec::new();
     // Unfinished nested CTE definitions are invalidated across opaque appends and raw holes.
     assert_eq!(
-        super::super::fragment_parse::visible_ctes_for_stars(
+        super::visible_ctes_for_stars(
             "SELECT id FROM (WITH users AS (SELECT id FROM users",
             ") SELECT * FROM users",
             std::slice::from_ref(&star),
@@ -150,7 +136,7 @@ fn non_recursive_cte_body_does_not_hide_same_named_physical_table() {
         vec![empty.clone()]
     );
     assert_eq!(
-        super::super::fragment_parse::visible_ctes_for_stars(
+        super::visible_ctes_for_stars(
             "SELECT id FROM (WITH users AS (SELECT id FROM users WHERE TRUE sql_placeholder_1",
             ") SELECT * FROM users",
             std::slice::from_ref(&star),
@@ -160,7 +146,7 @@ fn non_recursive_cte_body_does_not_hide_same_named_physical_table() {
     );
     // Top-level CTE definitions remain active across an opaque append inside their body.
     assert_eq!(
-        super::super::fragment_parse::visible_ctes_for_stars(
+        super::visible_ctes_for_stars(
             "WITH users AS (SELECT id FROM users",
             ") SELECT * FROM users",
             std::slice::from_ref(&star),

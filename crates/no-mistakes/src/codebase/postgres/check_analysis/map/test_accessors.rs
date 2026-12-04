@@ -7,7 +7,7 @@ impl CheckFactMap {
 
     pub(crate) fn postgres_catalogs_mut(
         &mut self,
-    ) -> &mut BTreeMap<String, Result<Arc<SchemaCatalog>, Arc<str>>> {
+    ) -> &mut BTreeMap<String, Result<Arc<SchemaCatalog>, Arc<anyhow::Error>>> {
         &mut self.postgres_map_mut().catalogs
     }
 

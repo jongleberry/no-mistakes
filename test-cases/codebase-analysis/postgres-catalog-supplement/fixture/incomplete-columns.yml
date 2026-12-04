@@ -1,0 +1,16 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: incomplete-columns.json
+      forbiddenColumnNames:
+        - pattern: "[A-Z]"
+          hint: Use snake case.
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedShapes: [not-in-subquery, disjoint-target-or]

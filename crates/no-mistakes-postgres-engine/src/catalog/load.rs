@@ -1,6 +1,17 @@
 use super::snapshot::Snapshot;
 use anyhow::{bail, Result};
 
+#[derive(Debug)]
+pub struct UnsupportedSavedCatalog(String);
+
+impl std::fmt::Display for UnsupportedSavedCatalog {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+
+impl std::error::Error for UnsupportedSavedCatalog {}
+
 const HINT: &str = "generate the catalog with `no-mistakes postgres catalog`";
 
 pub(super) fn jsonc_parse_options() -> jsonc_parser::ParseOptions {
@@ -19,15 +30,26 @@ pub(super) fn jsonc_parse_options() -> jsonc_parser::ParseOptions {
 }
 
 /// Read the single catalog format that `no-mistakes postgres catalog` writes.
-pub(super) fn parse_snapshot(path: &str, value: serde_json::Value) -> Result<Snapshot> {
+pub(super) fn parse_snapshot(
+    path: &str,
+    value: serde_json::Value,
+    saved: bool,
+) -> Result<Snapshot> {
     if value
         .get("formatVersion")
         .and_then(serde_json::Value::as_u64)
         != Some(2)
     {
-        bail!(
-            "schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; {HINT}"
-        );
+        if saved {
+            let schema = value
+                .get("schema")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("public");
+            return Err(UnsupportedSavedCatalog(format!(
+                "schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with {schema:?} and CATALOG_PATH with the path shown above"
+            )).into());
+        }
+        bail!("schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; {HINT}");
     }
     serde_path_to_error::deserialize(value).map_err(|error| {
         let field = error.path().to_string();
@@ -40,4 +62,35 @@ pub(super) fn parse_snapshot(path: &str, value: serde_json::Value) -> Result<Sna
             )
         }
     })
+}
+
+pub(super) fn read_snapshot(
+    root: &std::path::Path,
+    raw_path: &str,
+    sources: &dyn no_mistakes_ts_analysis::source_access::SourceAccess,
+) -> Result<(
+    std::path::PathBuf,
+    Snapshot,
+    super::locations::CatalogLocations,
+)> {
+    use anyhow::Context;
+    let path = super::catalog_path(root, raw_path)?;
+    let source = sources.read_path(&path).map_err(|error| {
+        anyhow::anyhow!(
+            "failed to read schemaCatalogPath {}: {error}",
+            path.display()
+        )
+    })?;
+    let parsed = jsonc_parser::parse_to_ast(
+        &source,
+        &jsonc_parser::CollectOptions::default(),
+        &jsonc_parse_options(),
+    )
+    .with_context(|| format!("schemaCatalogPath {} is not valid JSONC", path.display()))?;
+    let value = parsed
+        .value
+        .ok_or_else(|| anyhow::anyhow!("schemaCatalogPath {} is empty", path.display()))?;
+    let locations = super::locations::catalog_locations(&value, &source);
+    let snapshot = parse_snapshot(&path.display().to_string(), value.into(), true)?;
+    Ok((path, snapshot, locations))
 }

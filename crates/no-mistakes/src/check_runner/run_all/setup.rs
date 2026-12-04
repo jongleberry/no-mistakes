@@ -24,7 +24,7 @@ pub(super) fn build(
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     root: &Path,
     prepared: &PreparedCheckInputs,
-    deadlines: bool,
+    (deadlines, live_catalog): (bool, bool),
 ) -> Result<CheckPlan> {
     let config = &prepared.config;
     let queues_enabled = check_tasks::queues_configured(config);
@@ -121,6 +121,11 @@ pub(super) fn build(
     (no_mistakes::codebase::postgres_analysis::hooks().configure_profiles)(
         root, config, &mut plan,
     )?;
+    no_mistakes::codebase::postgres::configure_catalog_supplement_plan(
+        config,
+        &mut plan,
+        live_catalog,
+    )?;
     if integration_enabled || dynamic_import_rules || deadlines {
         plan.integration_runner_configs = Some(std::sync::Arc::new((if deadlines {
             no_mistakes::integration_tests::prepare_runner_configs_with_deadline_evidence
@@ -174,18 +179,3 @@ pub(super) fn build(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-pub(super) fn load_baseline(
-    root: &Path,
-    prepared: &PreparedCheckInputs,
-    sources: &no_mistakes::codebase::ts_source::SourceStore,
-    write: bool,
-) -> Result<Option<no_mistakes::check_ratchet::BaselineRun>> {
-    no_mistakes::check_ratchet::BaselineRun::load(
-        root,
-        sources,
-        &prepared.visible_paths,
-        prepared.config.baseline_ratchet.as_deref(),
-        write,
-    )
-}

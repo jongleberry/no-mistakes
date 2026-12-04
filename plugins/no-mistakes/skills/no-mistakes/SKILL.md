@@ -291,7 +291,18 @@ For Python PostgreSQL statement checks, configure the driver import, select
 `executorNames: [execute]`, and include the intended Python sources. See the
 [Python executor configuration](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/rules.md#python-psycopg-executors).
 
-For the schema catalog that PostgreSQL rules read through `schemaCatalogPath`, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; add `--coverage ordering` for only the facts conflict and lock ordering need. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
+PostgreSQL schema preparation starts from configured migration SQL. Use
+`no-mistakes check --root . --connection-env DATABASE_URL --format json` to
+supplement unknown facts from a live database without writing a catalog file.
+The async equivalent is `check({ root, connectionEnv: "DATABASE_URL" })`.
+`--catalog-conflicts warn|error` (`catalogConflicts`) defaults to `warn`;
+`--catalog-conflict-treatment skip|both|sql|database`
+(`catalogConflictTreatment`) defaults to `sql` and preserves proven migration
+facts. Inspect named skip warnings when database-only facts are unavailable. An incompatible saved catalog is an
+error: regenerate it with the installed version. See
+[schema supplements](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+For a saved supplement or human inspection, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; add `--coverage ordering` for only the facts conflict and lock ordering need. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
 
 To enforce primary-key and foreign-key column types, configure the
 `postgres-key-column-types` rule with a nonempty `allowedTypes` list and

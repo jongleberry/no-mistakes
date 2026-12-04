@@ -48,6 +48,7 @@ pub fn check_json(options: impl CheckJsonArg) -> Result<String> {
             include_sql_verdicts: options.include_sql_verdicts,
             only: options.only,
             skip: options.skip,
+            ..Default::default()
         },
     )?;
     Ok(crate::cli::json_string(&crate::check_runner::json_value(

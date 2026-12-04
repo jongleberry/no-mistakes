@@ -90,11 +90,16 @@ pub(crate) fn check_with_files_sources_and_facts(
         };
         let redundant = match catalog_findings.entry(path.clone()) {
             std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
-            std::collections::btree_map::Entry::Vacant(entry) => {
-                entry.insert(catalog::scan(schema)?)
-            }
+            std::collections::btree_map::Entry::Vacant(entry) => entry.insert(catalog::scan(
+                schema,
+                facts.catalog_projection_path(path).is_some(),
+            )?),
         };
-        findings.extend(catalog::findings(path, redundant, &compiled.eval));
+        findings.extend(catalog::findings(
+            facts.catalog_report_path(path),
+            redundant,
+            &compiled.eval,
+        ));
         Ok(findings)
     })
 }

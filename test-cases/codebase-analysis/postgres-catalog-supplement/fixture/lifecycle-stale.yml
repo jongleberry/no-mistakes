@@ -1,0 +1,14 @@
+postgresCatalog:
+  sqlInclude: [lifecycle.sql, lifecycle-stale.sql]
+rules:
+  - rule: postgres-status-with-lifecycle-timestamps
+    scope: repository
+    options:
+      schemaCatalogPath: lifecycle-stale.json
+      statusColumns: [status]
+      lifecycleVerbs: [sent, failed]
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      schemaCatalogPath: lifecycle-stale.json
+      allowedTypes: [uuid]

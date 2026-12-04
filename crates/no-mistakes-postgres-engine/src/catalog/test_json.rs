@@ -7,7 +7,7 @@ impl SchemaCatalog {
         let value = serde_json::from_str(json).context("schema catalog JSON is not valid")?;
         Self::from_snapshot(
             "schema.json",
-            super::load::parse_snapshot("schema.json", value)?,
+            super::load::parse_snapshot("schema.json", value, false)?,
         )
     }
 }

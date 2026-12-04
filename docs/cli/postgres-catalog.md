@@ -2,7 +2,8 @@
 
 # `postgres catalog`
 
-Generate a schema catalog directly from a live PostgreSQL schema. no-mistakes owns
+Generate a schema catalog directly from a live PostgreSQL schema for inspection
+or as an optional supplement to migration-derived schema facts. no-mistakes owns
 both the catalog format and this generator: the catalog is the only input format
 that `schemaCatalogPath` reads, and no-mistakes never reads an application's own
 schema snapshot.
@@ -30,8 +31,12 @@ deadline can bound the whole operation further. The CLI replaces its output
 atomically after a successful write, preserving an existing catalog if generation
 or writing fails.
 
-Use the output as `schemaCatalogPath`. A complete catalog works with every
-catalog-backed rule. Regenerate it after applying schema changes to a fresh test
+Use the output as optional `schemaCatalogPath` evidence. A complete catalog works
+with every catalog-backed rule. For a check without a saved file, pass
+`check --connection-env <NAME>` to generate the supplement in-process. Supplements
+fill unknown categories; conflicts with proven migration facts are reported under
+the check's conflict policy. See [schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+Regenerate it after applying schema changes to a fresh test
 database; the catalog describes observed state at generation time. Every
 catalog states its `coverage`, and a file that does not is a load error that
 tells you to run this command.

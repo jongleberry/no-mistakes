@@ -78,12 +78,12 @@ pub(crate) fn check_with_files_sources_and_facts(
         let options: Options = rule.try_rule_options()?;
         let compiled = compile::compile(&options, rule.message.clone())?;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        if filter.is_match(Path::new(&options.schema_catalog_path)) {
+        if facts.catalog_matches_path(&options.schema_catalog_path, |path| filter.is_match(path)) {
             let catalog = facts.postgres_schema_catalog(&options.schema_catalog_path)?;
             findings.extend(scan::scan(
                 catalog,
                 &compiled,
-                &options.schema_catalog_path,
+                facts.catalog_report_path(&options.schema_catalog_path),
             )?);
         }
     }

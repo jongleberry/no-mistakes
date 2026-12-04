@@ -1,0 +1,147 @@
+use super::{columns, constraints, indexes, partitions, CatalogConflict};
+use crate::catalog::snapshot::{SnapshotTable, SnapshotView};
+use no_mistakes_postgres_sql::{
+    idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelation,
+    SchemaRelationKind,
+};
+use serde::Serialize;
+use serde_json::json;
+use std::collections::BTreeSet;
+
+pub(super) fn merge(
+    relation: &SchemaRelation,
+    baseline: &mut SnapshotTable,
+    candidate: Option<&SnapshotTable>,
+    view: Option<&SnapshotView>,
+    conflicts: &mut Vec<CatalogConflict>,
+) -> BTreeSet<Category> {
+    let relation_name = format!(
+        "{}.{}",
+        pg_quote_ident(&relation.schema),
+        pg_quote_ident(&relation.name)
+    );
+    let mut context = Comparison {
+        relation: relation_name,
+        conflicts,
+    };
+    let candidate_kind = candidate
+        .map(|table| effective_kind(&table.relation_kind))
+        .or_else(|| {
+            view.map(|view| {
+                if view.materialized {
+                    "materialized view"
+                } else {
+                    "view"
+                }
+            })
+        });
+    if candidate_kind.is_some() || !catalog_omits_partition_leaf(relation) {
+        context.record(
+            ("table", None),
+            None,
+            &relation.provenance,
+            "relationKind",
+            &Some(baseline.relation_kind.as_str()),
+            &candidate_kind,
+        );
+    }
+    let Some(candidate) = candidate.filter(|candidate| {
+        effective_kind(&candidate.relation_kind) == effective_kind(&baseline.relation_kind)
+            || !relation.coverage.partitions.is_proven()
+    }) else {
+        return BTreeSet::new();
+    };
+    let provenance = relation
+        .comment_provenance
+        .as_ref()
+        .unwrap_or(&relation.provenance);
+    context.record(
+        ("table", None),
+        None,
+        provenance,
+        "comment",
+        &baseline.comment,
+        &candidate.comment,
+    );
+    columns::merge(relation, baseline, candidate, &mut context);
+    constraints::merge(relation, baseline, candidate, &mut context);
+    indexes::merge(relation, baseline, candidate, &mut context);
+    partitions::merge(relation, baseline, candidate, &mut context);
+    if relation.coverage.triggers.is_proven() {
+        for (name, trigger) in &candidate.triggers {
+            context.record(
+                ("trigger", Some(name)),
+                Some(Category::Triggers),
+                &relation.provenance,
+                "definition",
+                &None::<&str>,
+                &Some(trigger.definition.as_str()),
+            );
+        }
+    } else {
+        baseline.triggers.clone_from(&candidate.triggers);
+    }
+    // Phase zero records no RLS values. The catalog is the sole evidence.
+    baseline.row_security.clone_from(&candidate.row_security);
+
+    let mut available = BTreeSet::from(Category::ALL);
+    if candidate.columns.is_none() {
+        available.remove(&Category::Columns);
+    }
+    if baseline.row_security.is_none() {
+        available.remove(&Category::Rls);
+    }
+    available
+}
+
+fn effective_kind(kind: &str) -> &str {
+    if kind.is_empty() {
+        "table"
+    } else {
+        kind
+    }
+}
+
+// The catalog generator retains subpartitioned tables and leaves with local keys.
+// Replay leaves inherited constraints unknown and still records explicit local keys.
+pub(super) fn catalog_omits_partition_leaf(relation: &SchemaRelation) -> bool {
+    relation.partition_of.is_some()
+        && relation.kind == SchemaRelationKind::Table
+        && relation.coverage.partitions.is_proven()
+        && relation.primary_key.is_none()
+        && relation.foreign_keys.is_empty()
+}
+
+pub(super) struct Comparison<'a> {
+    relation: String,
+    conflicts: &'a mut Vec<CatalogConflict>,
+}
+
+impl Comparison<'_> {
+    pub(super) fn record<T: Serialize + PartialEq>(
+        &mut self,
+        object: (&str, Option<&str>),
+        category: Option<Category>,
+        migration: &SchemaProvenance,
+        field: &'static str,
+        migration_value: &T,
+        catalog_value: &T,
+    ) {
+        if migration_value != catalog_value {
+            let (kind, name) = object;
+            let object = name.map_or_else(
+                || format!("{kind}:{}", self.relation),
+                |name| format!("{kind}:{}.{name}", self.relation),
+            );
+            self.conflicts.push(CatalogConflict {
+                object,
+                relation: self.relation.clone(),
+                category,
+                migration: migration.clone(),
+                field,
+                migration_value: json!(migration_value),
+                catalog_value: json!(catalog_value),
+            });
+        }
+    }
+}

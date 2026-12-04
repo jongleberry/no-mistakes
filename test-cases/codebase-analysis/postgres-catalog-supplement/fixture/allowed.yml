@@ -1,0 +1,18 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+  conflicts: error
+  allow:
+    - object: 'column:public.accounts."sqlName"'
+      reason: A separately managed column is intentionally absent.
+    - object: 'column:public.accounts."dbName"'
+      reason: The database team manages this column.
+    - object: column:public.accounts.retired
+      reason: A previous exception can be removed.
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      forbiddenColumnNames:
+        - pattern: "^(sqlName|dbName)$"
+          hint: Use snake case.

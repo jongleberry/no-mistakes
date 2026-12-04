@@ -121,8 +121,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "missing-catalog-path": {
-    "exitCode": 2,
-    "stderr": "error: missing-catalog-path.yml:4: postgres-catalog-counts option schemaCatalogPath: required\n"
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-catalog-counts: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
   },
   "missing-sql-include": {
     "exitCode": 2,

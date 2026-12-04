@@ -597,7 +597,7 @@ and `importers` stay TypeScript.
 | `flow`                                     | `flow(options)`                                                                                                                                                                                                                                                            |
 | Global `--verbose-timings` | `collectDiagnostics(operation, ...args)` returns `{ result, diagnostics }` without stderr |
 | Global `--progress` | Pass `diagnosticsId` and poll `diagnosticsSnapshot({ id })`; stderr-free live snapshots |
-| `check` | `check(options)`, including configured `csp-allowed-origins`, `dependabot-cooldown-policy`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `playwright-no-serial`, `test-no-retries`, `terraform-iam-no-undocumented-wildcards`, `vitest-default-excludes`, and `vitest-project-policy` |
+| `check [--connection-env <NAME>] [--catalog-conflicts <warn\|error>] [--catalog-conflict-treatment <skip\|both\|sql\|database>]` | `check({ ...options, connectionEnv, catalogConflicts, catalogConflictTreatment })`, including configured `csp-allowed-origins`, `dependabot-cooldown-policy`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `playwright-no-serial`, `test-no-retries`, `terraform-iam-no-undocumented-wildcards`, `vitest-default-excludes`, and `vitest-project-policy` |
 | `check --write-baseline` | `writeCheckBaseline(options)` uses `writeCheckBaselineJson` and returns `CheckReport`. |
 | `config resolve [--view declared]`           | `resolveConfig(options)`                                                                                                                                                                                                                                                   |
 | `lock status` | `lockStatus()` (shared-lock probe of the selected location without waiting) |
@@ -709,10 +709,10 @@ See the [migration guide](migrations/deprecated-surfaces.md).
 | `version` | `version()` |
 | `collectDiagnostics` | `collectDiagnostics(operation, ...args)`; exported `DiagnosticOperations` preserves operation argument and result types |
 | `diagnosticsSnapshot` | `diagnosticsSnapshot({ id })` |
-| `analyzeProject` | `analyzeProject(options)`; import `AnalyzeProjectReportType` for report `type` instead of indexing `AnalyzeProjectReportRequest['type']` |
+| `analyzeProject` | `analyzeProject(options)` supports `connectionEnv`, `catalogConflicts`, and `catalogConflictTreatment` on each `type: "check"` report request; import `AnalyzeProjectReportType` for report `type` instead of indexing `AnalyzeProjectReportRequest['type']` |
 | `writePlanningImpactArtifacts` | `writePlanningImpactArtifacts(options)` |
 | `callSites` | `callSites(options)` |
-| `check` | `check(options)` uses `checkJson` for configured rules, including `queue-no-enqueue-in-transaction`, `playwright-no-serial` and `test-no-retries`. Reports may include `CheckReport.incomplete` (`CheckFailure[]`) and `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`). SQL-looking member queries that lack executor proof appear in `unprovenMemberQuerySites` (`UnprovenMemberQuerySite[]`). |
+| `check` | Async `check(options)` uses `checkJson` for configured rules; optional `connectionEnv`, `catalogConflicts`, and `catalogConflictTreatment` select [PostgreSQL schema supplements](node-api/postgres-catalog.md#schema-supplements-for-checks). This includes `queue-no-enqueue-in-transaction`, `playwright-no-serial` and `test-no-retries`. Reports may include `CheckReport.incomplete` (`CheckFailure[]`) and `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`). SQL-looking member queries that lack executor proof appear in `unprovenMemberQuerySites` (`UnprovenMemberQuerySite[]`). |
 | `writeCheckBaseline` | `writeCheckBaseline(options)` uses `writeCheckBaselineJson` and returns `CheckReport`. |
 | `ciEnv` | `ciEnv(options)` |
 | `ciImpact` | `ciImpact(options)` |

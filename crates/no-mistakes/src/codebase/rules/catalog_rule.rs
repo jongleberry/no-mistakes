@@ -20,7 +20,7 @@ pub(crate) fn run_catalog_rule<C>(
         else {
             return Ok(Vec::new());
         };
-        Ok(scan(compiled, catalog, &path))
+        Ok(scan(compiled, catalog, facts.catalog_report_path(&path)))
     })
 }
 

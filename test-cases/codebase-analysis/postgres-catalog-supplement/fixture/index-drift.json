@@ -1,0 +1,69 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "disputed": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "disputed_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX disputed_idx ON disputed USING btree (id)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": null,
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    },
+    "inventory": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "inventory_present_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX inventory_present_idx ON inventory USING btree (id) WHERE (id IS NOT NULL)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "id IS NOT NULL",
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    }
+  }
+}

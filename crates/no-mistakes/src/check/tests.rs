@@ -40,6 +40,9 @@ fn cli_check_surfaces_precise_invalid_rule_option_type() {
         include_runner_config_deadlines: false,
         write_baseline: false,
         include_sql_verdicts: false,
+        connection_env: None,
+        catalog_conflicts: Default::default(),
+        catalog_conflict_treatment: Default::default(),
         timings: false,
         verbose_timings: false,
     })

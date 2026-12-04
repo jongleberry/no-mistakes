@@ -195,3 +195,10 @@ mod configured_sql_tag_tests;
 mod sql_integration_tests;
 
 pub(crate) use prepared::supports_non_ts_sql;
+
+mod catalog_checks;
+#[doc(hidden)]
+pub use catalog_checks::{
+    catalog_checks, configure_catalog_supplement_plan, CatalogCheckInputs, CatalogCheckProjection,
+    CatalogCheckRequest,
+};

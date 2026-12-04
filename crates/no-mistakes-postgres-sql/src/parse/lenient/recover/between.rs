@@ -5,6 +5,7 @@ pub(super) fn normalize_symmetric(tokens: &mut Vec<TokenWithSpan>) -> bool {
     let mut previous = Keyword::NoKeyword;
     let mut modifier = false;
     let mut valid = true;
+    let mut after_period = false;
     tokens.retain(|token| {
         let keyword = match &token.token {
             Token::Word(word) if word.quote_style.is_none() => word.keyword,
@@ -14,7 +15,12 @@ pub(super) fn normalize_symmetric(tokens: &mut Vec<TokenWithSpan>) -> bool {
             valid = false;
         }
         modifier = previous == Keyword::BETWEEN && keyword == Keyword::SYMMETRIC;
-        previous = keyword;
+        previous = if after_period {
+            Keyword::NoKeyword
+        } else {
+            keyword
+        };
+        after_period = matches!(token.token, Token::Period);
         !modifier
     });
     valid

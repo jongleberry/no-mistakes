@@ -186,5 +186,11 @@ pub(super) fn keyword_statement(first: &Token, code: &[&Token]) -> Option<bool> 
     if is_loop_control {
         return Some(loop_control(&code[1..]));
     }
-    word(first, "RETURN").then_some(true)
+    word(first, "RETURN").then(|| match &code[1..] {
+        [] => true,
+        [next, expression @ ..] if word(next, "NEXT") => {
+            expression.is_empty() || assignment::expression(expression)
+        }
+        expression => assignment::expression(expression),
+    })
 }

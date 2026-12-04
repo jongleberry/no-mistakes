@@ -240,6 +240,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "procedural.sql",
+          "line": 15,
+          "message": "procedural.sql:15: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ BEGIN WHILE pg_sleep(1) IS NULL LOOP NULL; END LOOP; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 16,
+          "message": "procedural.sql:16: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ BEGIN ASSERT pg_sleep(1) IS NULL; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
           "line": 2,
           "message": "procedural.sql:2: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
           "rule": "postgres-sql-shape-policy",

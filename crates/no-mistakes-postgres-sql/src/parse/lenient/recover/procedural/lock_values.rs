@@ -116,7 +116,7 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
         raise_values(body, offset, &mut ranges.procedure);
         None
     } else if word(first, "ASSERT") {
-        append_parts(tail, offset + 1, &mut ranges.ordinary, Some);
+        append_parts(tail, offset + 1, &mut ranges.procedure, Some);
         None
     } else if word(first, "OPEN") {
         open_values(body, offset, &mut ranges.ordinary);
@@ -156,7 +156,9 @@ fn control_ranges(
     if let Some(at) = boundary(body, boundary_word) {
         if word(body[0], "WHEN") {
             append_parts(&body[1..at], offset + 1, &mut ranges.ordinary, Some);
-        } else if ["WHILE", "IF", "ELSIF", "ELSEIF"]
+        } else if word(body[0], "WHILE") {
+            ranges.procedure.push(offset + 1..offset + at);
+        } else if ["IF", "ELSIF", "ELSEIF"]
             .iter()
             .any(|name| word(body[0], name))
         {

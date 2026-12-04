@@ -1,6 +1,8 @@
 use super::paths::{is_dynamic_word, resolve_rel_path};
 use super::WorkingDir;
 use crate::codebase::rules::github_actions_download_integrity::words::{Command, Word};
+mod noops;
+pub(super) use noops::directory_noop;
 
 pub(super) fn is_directory_command(name: &str, args: &[Word], dynamic: bool) -> bool {
     matches!(name, "cd" | "pushd" | "popd")
@@ -27,6 +29,9 @@ impl DirectoryHistory {
     ) -> WorkingDir {
         if name == "dirs" {
             self.stack.clear();
+            return dir.clone();
+        }
+        if self.apply_noop(name, dir, command, at, conditional) {
             return dir.clone();
         }
         if conditional {
@@ -63,12 +68,7 @@ impl DirectoryHistory {
                     }
                 }
             }
-            "pushd"
-                if command
-                    .words
-                    .get(at + 1)
-                    .is_some_and(|word| word.text == "-n") =>
-            {
+            "pushd" if command.words.get(at + 1).is_some_and(|w| w.text == "-n") => {
                 self.stack.clear();
                 return dir.clone();
             }
@@ -186,6 +186,7 @@ fn resolve_cd_path(current: &WorkingDir, raw: &str) -> WorkingDir {
             resolve_rel_path(base, raw).map_or(WorkingDir::OutsideRepo, WorkingDir::Known)
         }
         WorkingDir::Dynamic(raw_dir) => WorkingDir::Dynamic(raw_dir.clone()),
+        WorkingDir::OutsideRepo if matches!(raw, "." | "./") => WorkingDir::OutsideRepo,
         WorkingDir::OutsideRepo => WorkingDir::Dynamic(raw.to_string()),
     }
 }

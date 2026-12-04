@@ -1,0 +1,23 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  pushd:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pushd other
+          pushd -n
+          popd
+          ./scripts/after-pushd-n.sh
+      - run: |
+          pushd other
+          pushd -n extra
+          popd
+          ./scripts/after-pushd-n-operand.sh
+      - run: |
+          pushd other
+          if true; then pushd -n; fi
+          pushd -n --
+          popd
+          ./scripts/build.sh

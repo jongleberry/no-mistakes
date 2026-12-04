@@ -1,10 +1,11 @@
-use super::super::super::shell_cmd;
 use super::super::{
     paths::{is_dynamic_word, unanalyzable},
     pipeline::{PipelineUncertainty, UncertainOption},
     ScriptHit,
 };
 use crate::codebase::rules::github_actions_download_integrity::words;
+
+const SET_OPTION_NAMES: &str = "allexport braceexpand emacs errexit errtrace functrace hashall +    histexpand history ignoreeof interactive-comments keyword monitor noclobber noexec noglob +    nolog notify nounset onecmd physical pipefail posix privileged verbose vi xtrace";
 
 fn last_pipe_setting(
     words: &[words::Word],
@@ -67,40 +68,73 @@ fn last_pipe_setting(
 }
 
 pub(in super::super) fn enables_monitor<'a>(options: impl Iterator<Item = &'a str>) -> bool {
-    monitor_may_be_enabled(options.map(|text| (text, false, false)))
+    monitor_may_be_enabled(options.map(|text| (text, false, false)), false)
 }
 
-fn monitor_may_be_enabled<'a>(mut options: impl Iterator<Item = (&'a str, bool, bool)>) -> bool {
+fn monitor_may_be_enabled<'a>(
+    options: impl Iterator<Item = (&'a str, bool, bool)>,
+    set_builtin: bool,
+) -> bool {
+    let mut options = options.peekable();
+    let mut enabled = false;
     while let Some((option, dynamic, may_split)) = options.next() {
         if dynamic || may_split {
             return true;
         }
         if matches!(option, "--" | "-") || !option.starts_with(['-', '+']) {
+            break;
+        }
+        if set_builtin && (option.starts_with("--") || option.starts_with("++")) {
             return false;
         }
         if matches!(option, "--rcfile" | "--init-file") {
             let _ = options.next();
             continue;
         }
-        if option
-            .strip_prefix('-')
-            .is_some_and(|flags| !flags.starts_with('-') && flags.contains('m'))
-        {
-            return true;
-        }
-        if shell_cmd::takes_option_name(option) {
-            if let Some((name, name_dynamic, name_may_split)) = options.next() {
-                if name_may_split
-                    || (option.starts_with('-')
-                        && option.ends_with('o')
-                        && (name_dynamic || name == "monitor"))
+        let is_minus = option.starts_with('-');
+        let Some(flags) = option
+            .strip_prefix(if is_minus { '-' } else { '+' })
+            .filter(|flags| !flags.starts_with(if is_minus { '-' } else { '+' }))
+        else {
+            continue;
+        };
+        for flag in flags.chars() {
+            // Bash validates short flag spellings before applying any of them.
+            if set_builtin && !"abefhkmnoprtuvxBCEHPT".contains(flag) {
+                return false;
+            }
+            match flag {
+                'm' => enabled = is_minus,
+                'o' => {
+                    if let Some(&(name, dynamic, may_split)) = options.peek() {
+                        if may_split || (is_minus && dynamic) {
+                            return true;
+                        }
+                        if dynamic {
+                            options.next();
+                        } else if !name.starts_with(['-', '+']) {
+                            options.next();
+                            if name == "monitor" {
+                                enabled = is_minus;
+                            } else if set_builtin
+                                && !SET_OPTION_NAMES.split_ascii_whitespace().any(|option| option == name)
+                            {
+                                return enabled;
+                            }
+                        }
+                    }
+                }
+                'O' if options
+                    .next()
+                    .is_some_and(|(_, dynamic, may_split)| dynamic || may_split) =>
                 {
                     return true;
                 }
+                _ => {}
             }
         }
     }
-    false
+    enabled
 }
 
 pub(in super::super) fn pipeline_setting(
@@ -112,13 +146,16 @@ pub(in super::super) fn pipeline_setting(
 ) -> Result<Option<bool>, PipelineUncertainty> {
     let args = &command.words[at + 1..];
     if name == "set"
-        && monitor_may_be_enabled(args.iter().map(|word| {
-            (
-                word.text.as_str(),
-                is_dynamic_word(word, command.dynamic),
-                word.expansion_may_split,
-            )
-        }))
+        && monitor_may_be_enabled(
+            args.iter().map(|word| {
+                (
+                    word.text.as_str(),
+                    is_dynamic_word(word, command.dynamic),
+                    word.expansion_may_split,
+                )
+            }),
+            true,
+        )
     {
         return Err(PipelineUncertainty {
             option: UncertainOption::Monitor,

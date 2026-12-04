@@ -1,6 +1,7 @@
 use super::scripts::{scan_script_in_shell, ScriptHit, ScriptHitKind, WorkingDir};
 
 mod later;
+mod piped_groups;
 mod shell_options;
 
 pub(super) fn scan_script(

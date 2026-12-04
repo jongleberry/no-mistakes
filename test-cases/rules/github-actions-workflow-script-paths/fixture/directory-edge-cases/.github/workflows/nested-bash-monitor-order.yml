@@ -1,0 +1,26 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - run: "bash -m +m -O lastpipe -c ': | cd scripts; ./monitor-cleared.sh'"
+      - run: "bash -o monitor +o monitor -O lastpipe -c ': | cd scripts; ./monitor-long-cleared.sh'"
+      - run: "bash +m -m -O lastpipe -c ': | cd scripts; ./monitor-re-enabled.sh'"
+      - run: |
+          shopt -s lastpipe
+          cd scripts
+          set -m +om pipefail -m
+          : | cd ..
+          ./after-clustered-om.sh
+      - shell: bash --norc -e {0}
+        run: |
+          set -o
+          ./scripts/after-set-o-list.sh
+      - run: |
+          shopt -s lastpipe
+          cd scripts
+          set -m +m -o -m
+          : | cd ..
+          ./after-set-o-before-m.sh

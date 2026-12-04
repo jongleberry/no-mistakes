@@ -1,0 +1,31 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  ts-node:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ts-node --cwd=scripts ./build.ts
+      - run: ts-node --cwd scripts ./build.ts
+      - run: ts-node --dir scripts ./build.ts
+      - run: ts-node --cwd . ./scripts/noop-cwd.ts
+      - run: ts-node --cwd=./ ./scripts/noop-cwd-eq.ts
+      - run: ts-node --cwd=scripts -e 'console.log(1)'
+      - run: ts-node -T -- scripts/escaped.ts
+      - run: ts-node -T
+      - run: ts-node --cwd=scripts --cwd=. ./scripts/override-cwd-dot.ts
+      - run: ts-node --cwd=scripts --eval='console.log(1)' arg
+      - run: ts-node --cwd=scripts -pe 'console.log(1)'
+      - run: ts-node --cwd=scripts -Te 'console.log(1)'
+      - run: ts-node --cwd=scripts --scopeDir src -e 'console.log(1)'
+      - run: ts-node --cwd=scripts --scope-dir src -e 'console.log(1)'
+      - run: ts-node --cwd=scripts --transpiler ts-node/transpilers/swc -e 'console.log(1)'
+      - run: ts-node --cwd=scripts --experimentalSpecifierResolution node -pe 'console.log(1)'
+      - run: ts-node --cwd=. --experimental-specifier-resolution node ./scripts/build.ts
+      - run: ts-node -pP tsconfig.json ./scripts/build.ts
+      - run: |
+          args='scripts ./build.ts'
+          ts-node --cwd $args
+      - run: |
+          args='scripts ./build.ts'
+          ts-node --cwd=$args

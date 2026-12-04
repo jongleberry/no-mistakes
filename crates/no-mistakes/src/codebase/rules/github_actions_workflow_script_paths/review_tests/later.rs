@@ -177,3 +177,32 @@ fn reusable_job_line_ignores_env_keys_and_other_jobs() {
     let source = "env:\n  build: 1\njobs:\n  setup:\n    steps:\n      - uses: actions/checkout@v4\n  build:\n    uses: ./workflows/b.yml\n";
     assert_eq!(super::super::reusable::job_uses_line(source, "build"), 8);
 }
+
+#[test]
+fn piped_if_preserves_enclosing_depth_across_function_headers_and_subshells() {
+    for body in [
+        "f () { if true; then :; fi; }",
+        "f(){ if true; then :; fi; }",
+        "function f { if true; then :; fi; }",
+        "function f() { if true; then :; fi; }",
+        "function f () { if true; then :; fi; }",
+        "function f(){ if true; then :; fi; }",
+        "f() ( if true; then :; fi )",
+    ] {
+        let script = format!(": | if true; then\n  {body}\n  cd ..\nfi\n./scripts/build.sh\n");
+        let hits = scan_script(&script, WorkingDir::Known(String::new()), &dirs());
+        assert!(
+            hits.iter().any(invocation("scripts/build.sh")),
+            "{body}: {hits:?}"
+        );
+    }
+    let ordinary = scan_script(
+        ": | if true; then\n  echo \"()\" if\n  cd scripts\nfi\n./scripts/after.sh\n",
+        WorkingDir::Known(String::new()),
+        &dirs(),
+    );
+    assert!(
+        ordinary.iter().any(invocation("scripts/after.sh")),
+        "{ordinary:?}"
+    );
+}

@@ -1,0 +1,75 @@
+on:
+  push:
+    paths: ['src/**']
+jobs:
+  piped:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          : | if cd scripts; then ./build.sh; fi
+          ./scripts/after-piped-if.sh
+      - run: |
+          : | cd scripts
+          ./scripts/after-plain-pipe-cd.sh
+      - run: |
+          if test -n "$FLAG"; then
+            : | if true; then :; fi
+            cd ..
+          fi
+          ./scripts/after-nested-piped-if.sh
+      - run: |
+          : | if true; then cd scripts; fi
+          { :; } | cat
+          ./scripts/after-adjacent-brace.sh
+      - run: |
+          : | if true; then
+            ( if true; then :; fi )
+            cd ..
+          fi
+          ./scripts/after-nested-unpiped-subshell.sh
+      - run: |
+          : | if true; then
+            f() { if true; then :; fi; }
+            cd ..
+          fi
+          ./scripts/after-nested-function-if.sh
+      - working-directory: scripts
+        run: |
+          set -o monitor -o invalid +m || :
+          shopt -s lastpipe
+          : | cd ..
+          ./build.sh
+      - working-directory: scripts
+        run: |
+          set -o monitor -Z +m || :
+          set -o monitor --invalid +m || :
+          shopt -s lastpipe
+          : | cd ..
+          ./scripts/build.sh
+      - run: |
+          : | case a in a) cd scripts; ./build.sh ;; esac
+          ./scripts/after-case.sh
+      - working-directory: scripts
+        run: |
+          shopt -s lastpipe
+          set -m +r
+          : | cd ..
+          ./build.sh
+      - run: set -o -m
+      - run: case build in build) ./scripts/build.sh ;; esac
+      - run: |
+          pattern=x
+          : | case x in "$pattern") ./scripts/build.sh ;; esac
+          : | case x in "$(./scripts/case-pattern.sh)") ./scripts/expanded-case.sh ;; esac
+      - shell: sh
+        run: |
+          : | case a in a) cd scripts; ./build.sh ;; esac
+          ./scripts/after-sh-case.sh
+      - shell: zsh
+        run: |
+          : | case a in a) cd scripts; ./build.sh ;; esac
+          ./after-zsh-case.sh
+      - run: |
+          pattern=x
+          : | case x in "$pattern"|if) cd scripts ;; esac
+          ./scripts/after-case-alternatives.sh

@@ -48,6 +48,10 @@ fn projection_id(profile: &EmbeddedSqlOptions, projection: &str) -> String {
     );
     for (key, enabled) in [
         ("trackTransactionHelpers", profile.track_transaction_helpers),
+        (
+            "preserveSqlReceiverIdentity",
+            profile.preserve_sql_receiver_identity,
+        ),
         ("trackShareLockWrites", profile.track_share_lock_writes),
         (
             "trackRuntimeLoopAppends",

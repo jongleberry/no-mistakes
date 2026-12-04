@@ -80,8 +80,9 @@ fn apply_event<'a>(
     use super::events::SqlSchemaEventKind as Kind;
     let provenance = SchemaProvenance::new(file, event.line);
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
-        resolve::poison_all_defined(
+        resolve::apply_opaque(
             state,
+            scope::qualified_alter_target(&event.kind),
             &steps::affected_categories(&event.kind),
             "statement target depends on an unknown search_path",
             &provenance,

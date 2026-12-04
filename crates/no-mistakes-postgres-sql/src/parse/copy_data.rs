@@ -57,9 +57,20 @@ pub(super) fn psql_restrict_end(bytes: &[u8], index: usize) -> Option<usize> {
     if rest.get(prefix).is_some_and(|b| !b.is_ascii_whitespace()) {
         return None;
     }
-    let mut end = index + prefix;
-    while end < bytes.len() && bytes[end] != b'\n' {
-        end += 1;
+    let args = &rest[prefix..];
+    let end = args
+        .iter()
+        .position(|byte| *byte == b'\n')
+        .unwrap_or(args.len());
+    let line = &args[..end];
+    let key = line
+        .split(|byte| byte.is_ascii_whitespace())
+        .find(|word| !word.is_empty())?;
+    if !key.iter().all(u8::is_ascii_alphanumeric) {
+        return None;
     }
-    Some(end)
+    let delimiter = (prefix == 9)
+        .then(|| line.windows(2).position(|pair| pair == b"\\\\"))
+        .flatten();
+    Some(index + prefix + delimiter.map_or(end, |offset| offset + 2))
 }

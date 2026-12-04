@@ -3,7 +3,6 @@
 use crate::parse::{normalize_copy_data_for_tokens, unicode::tokenize_raw_unicode};
 use crate::types::{SqlPolicyClause, SqlPolicyClauseUse, SqlSchemaFileFacts, SqlStatementKind};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
-use std::borrow::Cow;
 
 mod atomic;
 mod kinds;
@@ -87,7 +86,7 @@ fn direct(
 ) -> Vec<sqlparser::tokenizer::Span> {
     let mut do_spans = Vec::new();
     let normalized = normalize_copy_data_for_tokens(sql);
-    let tokens = tokenize_raw_unicode(sql);
+    let tokens = tokenize_raw_unicode(&normalized);
     for code in significant_chunks(&tokens) {
         let start = statement_start(&code, procedural);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
@@ -100,24 +99,10 @@ fn direct(
                 line: statement[0].span.start.line.max(1) as usize,
             });
         }
-        if matches!(normalized, Cow::Borrowed(_)) {
-            facts.clause_uses.extend(extension_version(statement));
-        }
+        facts.clause_uses.extend(extension_version(statement));
         settings::collect(statement, &code, &mut facts.setting_uses);
     }
-    // Keep the historical statement and setting projections when COPY has data.
-    if let Cow::Owned(normalized) = normalized {
-        let tokens = tokenize_raw_unicode(&normalized);
-        facts
-            .clause_uses
-            .extend(significant_chunks(&tokens).filter_map(|code| {
-                let start = statement_start(&code, procedural)?;
-                extension_version(&code[start..])
-            }));
-        atomic::record(&tokens, procedural, &mut facts.statement_kinds);
-    } else {
-        atomic::record(&tokens, procedural, &mut facts.statement_kinds);
-    }
+    atomic::record(&tokens, procedural, &mut facts.statement_kinds);
     do_spans
 }
 

@@ -5,6 +5,17 @@ use crate::schema_state::events::{
 mod search_path;
 pub(super) use search_path::depends_on_search_path;
 
+pub(super) fn qualified_alter_target(kind: &Kind) -> Option<&SqlQualifiedName> {
+    match kind {
+        Kind::AddColumn { table, .. } | Kind::AddConstraint { table, .. }
+            if table.schema.is_some() =>
+        {
+            Some(table)
+        }
+        _ => None,
+    }
+}
+
 pub(super) fn opaque_alter(
     state: &mut crate::schema_state::SchemaState,
     kind: &Kind,

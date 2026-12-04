@@ -21,7 +21,8 @@ impl Positions {
             Vec::new(),
             BTreeMap::new(),
         );
-        let tokens = super::super::super::parse::unicode::tokenize_raw_unicode(sql);
+        let normalized = crate::parse::normalize_copy_data_for_tokens(sql);
+        let tokens = crate::parse::unicode::tokenize_raw_unicode(&normalized);
         for (ordinal, statement) in tokens
             .split(|token| matches!(token.token, Token::SemiColon))
             .enumerate()

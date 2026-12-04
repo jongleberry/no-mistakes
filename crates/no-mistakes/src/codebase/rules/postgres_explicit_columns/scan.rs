@@ -2,6 +2,8 @@ use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::SqlStarProjectionFact;
 use crate::codebase::postgres::SchemaCatalog;
+use crate::codebase::rules::PostgresFindings;
+use crate::codebase::ts_source::SourceStore;
 use std::path::{Path, PathBuf};
 mod fragments;
 mod source;
@@ -23,7 +25,7 @@ pub(super) fn scan(
         files,
         &opts.schema,
         &opts.schema_catalog_path,
-        &opts.embedded,
+        &opts.policy.embedded,
         Some(prepared),
     )?;
     let catalog = inputs.catalog;

@@ -56,6 +56,9 @@ SELECT-list use, `IS NULL` / `IS NOT NULL`, a column wrapped in a function, or
 `GROUP BY`. An unqualified name that matches more than one joined relation is
 not reported.
 
+For native SQL, a statically known `search_path` selects the relation at
+the predicate's source position. A qualified reference uses its named schema.
+
 A standalone `TABLE orders ORDER BY created_at` is a query over `orders`, so
 its ordering of a generated column is checked like a SELECT query.
 

@@ -329,6 +329,12 @@ test("aggregate gates skip on a push to main and keep their required-check names
   assert.ok(!jobRuns("quality") && !jobRuns("tests-gate"));
 });
 
+test("Cargo package verification compiles packaged sources without debug symbols", () => {
+  const verify = ci.jobs.packages.steps.find(({ name }) => name === "Check Cargo packages");
+  assert.equal(verify.run, "cargo publish --dry-run --locked --workspace");
+  assert.equal(verify.env.CARGO_PROFILE_DEV_DEBUG, "0");
+});
+
 test("merge groups and pull requests are not matched by the push guard", () => {
   const guard = `!(${MAIN_PUSH})`;
   // The guard is false only for a push to main, so other events evaluate the rest of the condition.

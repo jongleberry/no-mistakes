@@ -47,8 +47,8 @@ pub(super) fn scan(
     }
     let queries = crate::codebase::check_facts::PathMembership::new(query_files);
     let live = catalog::live_columns(&schema);
-    let columns = catalog::column_index(&live);
     let tracked = catalog::tracked_columns(&live, opts);
+    let columns = catalog::column_index(&live).with_external_relations(&tracked);
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     findings.extend(catalog::stale_extras(&live, &opts.extras, anchor));
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);

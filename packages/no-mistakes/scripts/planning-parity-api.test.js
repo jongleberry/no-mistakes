@@ -118,11 +118,18 @@ test(
   "Node text renderers preserve the machine-readable invocation lock error",
   { skip: !compiled },
   async () => {
-    const { stdout } = await execute(
-      process.execPath,
-      [join(fixture, "text-lock.cjs"), join(fixture, "legacy-plan.json")],
-      { env: { ...process.env, "CARGO_BIN_EXE_no-mistakes": "planning-parity" } },
-    );
-    assert.equal(stdout.trim(), "2 structured lock errors");
+    const directory = await mkdtemp(join(tmpdir(), "no-mistakes-planning-lock-"));
+    const env = { ...process.env, NO_MISTAKES_LOCK_DIR: directory };
+    delete env["CARGO_BIN_EXE_no-mistakes"];
+    try {
+      const { stdout } = await execute(
+        process.execPath,
+        [join(fixture, "text-lock.cjs"), join(fixture, "legacy-plan.json")],
+        { env, timeout: 5_000 },
+      );
+      assert.equal(stdout.trim(), "2 structured lock errors");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   },
 );

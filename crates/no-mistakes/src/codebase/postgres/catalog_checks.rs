@@ -22,7 +22,7 @@ mod scope;
 mod state;
 use report::Reports;
 pub use scope::configure_catalog_supplement_plan;
-use scope::{applications, migration_scope, requires_database, RuleInput};
+use scope::{applications, projection_scope, requires_database, RuleInput};
 
 mod inputs;
 pub use inputs::{CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest};
@@ -54,6 +54,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         root,
         config,
         facts,
+        files,
         sources,
         request,
     } = input;
@@ -92,8 +93,11 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         let options: RuleInput = rule.try_rule_options()?;
         if !options.uses_catalog(&rule.rule, live.is_some()) {
             if cache::missing_lock_rewrite_evidence(rule) {
-                reports.warnings.insert("postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath".into());
+                reports.warnings.insert(cache::LOCK_EVIDENCE_WARNING.into());
             }
+            continue;
+        }
+        if live.is_none() && !scope::needs_saved_catalog(root, config, rule, files)? {
             continue;
         }
         let Some(scope) = projection_scope(root, config, rule, &options, live.is_some(), facts)?
@@ -121,6 +125,11 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         if let Some(key) = primary_key {
             bind_catalog(&mut effective.rules[index], key);
             projections.report_partial_evidence(key, rule, &mut reports);
+        } else if rule.rule == "postgres-lock-written-rows-only" {
+            bind_catalog(&mut effective.rules[index], "");
+            if cache::missing_lock_rewrite_evidence(rule) {
+                reports.warnings.insert(cache::LOCK_EVIDENCE_WARNING.into());
+            }
         } else if cache::retain_syntax_shapes(&mut effective.rules[index]) {
             reports.warnings.insert("postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable".into());
         } else if options.can_check_predicates_without_catalog(&rule.rule) {
@@ -163,28 +172,6 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         warnings,
         errors,
     }))
-}
-
-fn projection_scope(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    options: &RuleInput,
-    live: bool,
-    facts: &CheckFactMap,
-) -> Result<Option<Scope>> {
-    let migrations = migration_scope(config, rule, options);
-    let path = options.schema_catalog_path.trim().to_owned();
-    if !live && !path.is_empty() {
-        if !scope::selects_saved_catalog(root, config, rule, &path)? {
-            return Ok(None);
-        }
-        if migrations.is_empty() {
-            facts.validate_saved_catalog_version(&path)?;
-            return Ok(None);
-        }
-    }
-    Ok(Some(Scope { migrations, path }))
 }
 
 fn bind_catalog(rule: &mut RuleDef, key: &str) {

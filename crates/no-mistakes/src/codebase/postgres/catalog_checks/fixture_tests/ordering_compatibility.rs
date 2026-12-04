@@ -5,6 +5,7 @@ fn saved_ordering_catalog_still_binds_ordering_rules_with_replayable_migrations(
     let root = root();
     let paths = [
         root.join("01_accounts.sql"),
+        root.join("partial-evidence.ts"),
         root.join("ordering-with-migrations.json"),
     ];
     let sources = source_store_for_files(&paths);
@@ -23,6 +24,7 @@ fn saved_ordering_catalog_still_binds_ordering_rules_with_replayable_migrations(
         root: &root,
         config: &config,
         facts: &facts,
+        files: &paths,
         sources: &sources,
         request: CatalogCheckRequest {
             connection_env: None,

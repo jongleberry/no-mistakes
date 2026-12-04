@@ -10,6 +10,7 @@ pub struct CatalogCheckInputs<'a> {
     pub root: &'a Path,
     pub config: &'a NoMistakesConfig,
     pub facts: &'a CheckFactMap,
+    pub files: &'a [std::path::PathBuf],
     pub sources: &'a SourceStore,
     pub request: CatalogCheckRequest<'a>,
 }

@@ -24,4 +24,8 @@ test("locators returned by local helpers", ({ page }) => {
   void save();
   void save(undefined);
   void save(page);
+  const mobile = true;
+  void (mobile ? page.getByTestId("mobile") : page.getByTestId("desktop"));
+  const recursive = (target = recursive()) => page.getByTestId("save");
+  void recursive();
 });

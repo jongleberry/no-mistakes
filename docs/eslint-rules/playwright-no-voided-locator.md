@@ -4,8 +4,9 @@
 
 Creating a Playwright locator only describes how to find an element. Discarding
 it leaves the test with no assertion or action on that element.
-`playwright/no-unused-locators` accepts `void` as a use and misses bare
-locator statements.
+`playwright/no-unused-locators` reports a locator call that is itself a bare
+statement. It stays silent when that call is the operand of `void`, or when a
+locator is stored and then discarded.
 
 ## Disallowed
 

@@ -58,6 +58,10 @@ test("unproven helper results", ({ page }) => {
 test("keeps an explicit non-locator argument", ({ page }) => {
   const save = (target = page) => target.getByTestId("save");
   void save({ getByTestId });
+  const mobile = true;
+  void (mobile ? "mobile" : "desktop");
+  const recursive = (target = recursive()) => target;
+  void recursive();
 });
 
 function independent(page: { getByTestId(id: string): string }) {

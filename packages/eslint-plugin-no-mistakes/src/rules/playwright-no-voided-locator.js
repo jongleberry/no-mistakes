@@ -67,6 +67,13 @@ function returnedExpression(fn) {
 
 function locatorValue(node, context, bindings, active = new Set(), aliases = new Set()) {
   node = unwrapExpression(node);
+  if (node?.type === "ConditionalExpression") {
+    const consequent = locatorValue(node.consequent, context, bindings, active, aliases);
+    const alternate = locatorValue(node.alternate, context, bindings, active, aliases);
+    return consequent?.kind === "locator" || alternate?.kind === "locator"
+      ? { kind: "locator" }
+      : null;
+  }
   if (node?.type === "Identifier") {
     const bound = bindings.get(resolveVariable(node, context));
     if (bound) return bound;
@@ -92,18 +99,20 @@ function locatorValue(node, context, bindings, active = new Set(), aliases = new
   }
   const fn = isFunction(callee) ? callee : localFunction(callee, context);
   if (!fn || fn.async || fn.generator || active.has(fn)) return null;
-  const returned = returnedExpression(fn);
-  if (!returned) return null;
-  const parameters = new Map(bindings);
-  for (const [index, param] of fn.params.entries()) {
-    const argument = argumentAt(node.arguments, index);
-    const value = parameterValue(param, argument, context, bindings, parameters, active, aliases);
-    bindArgument(param, value, parameters, context);
-  }
   active.add(fn);
-  const result = locatorValue(returned, context, parameters, active);
-  active.delete(fn);
-  return result;
+  try {
+    const returned = returnedExpression(fn);
+    if (!returned) return null;
+    const parameters = new Map(bindings);
+    for (const [index, param] of fn.params.entries()) {
+      const argument = argumentAt(node.arguments, index);
+      const value = parameterValue(param, argument, context, bindings, parameters, active, aliases);
+      bindArgument(param, value, parameters, context);
+    }
+    return locatorValue(returned, context, parameters, active);
+  } finally {
+    active.delete(fn);
+  }
 }
 
 module.exports = rule(

@@ -308,9 +308,11 @@ Changes under `crates/no-mistakes-ts-analysis/` or
 `fixtures/tsconfig/workspace-resolution/` select both
 `cargo test --locked -p no-mistakes-ts-analysis` and
 `cargo test --locked -p no-mistakes --test suite_contracts ts_analysis_contract::`,
-which verifies the `AnalysisHooks`, `AnalysisSession`, `SourceStore`, resolver, and
-route-collection seam. Of the two TS analysis suites, changes under
-`fixtures/gitignore/non-git-discovery/` select only the contract suite. The other
+which verifies the prepared source, resolver, and route-collection boundaries
+and checks how the Playwright rules report duplicate selector occurrences. Of
+the two TS analysis suites, changes to the Playwright duplicate adapter and
+its CLI fixture, or to `fixtures/gitignore/non-git-discovery/`, select only
+the contract suite. The other
 `fixtures/tsconfig/` fixtures,
 `fixtures/test-plan/resource-impact/`,
 `crates/no-mistakes/fixtures/{fetch-http-helpers,ts-resolver,workspaces}/`, and the

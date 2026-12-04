@@ -351,8 +351,13 @@ checks:
         - crates/no-mistakes/src/codebase/ts_resolver.rs
         - crates/no-mistakes/src/codebase/ts_source/source_store/read.rs
         - crates/no-mistakes/src/routes.rs
+        - crates/no-mistakes/src/playwright/analysis/duplicates.rs
         - "fixtures/tsconfig/workspace-resolution/**"
         - "fixtures/gitignore/non-git-discovery/**"
+        - test-cases/check-runner/playwright-unique-test-ids/fixture/.no-mistakes.yml
+        - test-cases/check-runner/playwright-unique-test-ids/fixture/playwright.config.ts
+        - test-cases/check-runner/playwright-unique-test-ids/fixture/tests/e2e/app.spec.ts
+        - test-cases/check-runner/playwright-unique-test-ids/fixture/web/app/page.tsx
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "ts_analysis_contract::"]
       fileArgs: none
     - name: rust-ts-facts-validation

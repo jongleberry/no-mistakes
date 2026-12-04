@@ -1,5 +1,7 @@
-use super::super::entries::EntryIndex;
-use super::super::{BaselineEntry, BaselineSite};
+use super::{
+    validate, BaselineDocument, BaselineEntry, BaselineReport, BaselineSite, Coverage, EntryIndex,
+    VERSION,
+};
 use std::collections::BTreeSet;
 
 fn profiles(items: &[&str]) -> BTreeSet<String> {
@@ -102,10 +104,28 @@ fn matching_one_of_two_occurrences_keeps_the_other_allowance() {
     assert_eq!(remaining[0].analysis_profiles, profiles(&["a"]));
 }
 
+struct TestCoverage {
+    complete: bool,
+}
+
+impl Coverage for TestCoverage {
+    fn is_complete(&self) -> bool {
+        self.complete
+    }
+
+    fn retain_unchecked_profiles(&self, _site: &BaselineSite, _profiles: &mut BTreeSet<String>) {}
+
+    fn retain_unchecked_entry(&self, _entry: &mut BaselineEntry) -> bool {
+        assert!(
+            self.complete,
+            "incomplete coverage must not classify remaining entries"
+        );
+        false
+    }
+}
+
 #[test]
 fn overlapping_allowances_match_in_either_source_order() {
-    use super::super::{BaselineCoverage, BaselineReport};
-
     for order in [["a", "b"], ["b", "a"]] {
         let sites = order
             .iter()
@@ -120,9 +140,111 @@ fn overlapping_allowances_match_in_either_source_order() {
             "baseline.json".into(),
             vec![entry("fp", 1, &["a", "b"]), entry("fp", 1, &["a", "c"])],
             sites,
-            &BaselineCoverage::Incomplete,
+            &TestCoverage { complete: false },
         );
         assert_eq!(report.baselined.len(), 2);
         assert!(report.new.is_empty());
     }
+}
+
+#[test]
+fn validate_document_rejects_every_malformed_entry_shape() {
+    let valid_entry = BaselineEntry {
+        kind: "unanalyzable".to_string(),
+        file: "src/a.ts".to_string(),
+        fingerprint: "a".repeat(32),
+        count: 1,
+        analysis_profiles: BTreeSet::new(),
+    };
+    let check_err = |version, entries| {
+        assert!(validate(&BaselineDocument { version, entries }).is_err());
+    };
+    check_err(VERSION + 1, vec![valid_entry.clone()]);
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            file: "../escape.ts".to_string(),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            file: "src//a.ts".to_string(),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            kind: "unknown-kind".to_string(),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            kind: "advisory:   ".to_string(),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            fingerprint: "A".repeat(32),
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(
+        VERSION,
+        vec![BaselineEntry {
+            count: 0,
+            ..valid_entry.clone()
+        }],
+    );
+    check_err(VERSION, vec![valid_entry.clone(), valid_entry]);
+}
+
+#[test]
+fn refresh_prunes_stale_entries_without_accepting_new_sites() {
+    let coverage = TestCoverage { complete: true };
+    let mut exempt = site("fp-exempt", &[]);
+    exempt.exemption = Some("waived".into());
+    let (report, unchecked) = BaselineReport::compare(
+        "baseline.json".into(),
+        vec![entry("fp-stale", 2, &[])],
+        vec![site("fp-new", &[]), exempt],
+        &coverage,
+    );
+
+    assert_eq!(report.counts["sql"].stale, 2);
+    assert_eq!(report.stale[0].fingerprint, "fp-stale");
+    assert!(report.document(false, unchecked).entries.is_empty());
+
+    let report = report.mark_written(None, &coverage);
+    assert!(report.baseline_updated);
+    assert!(report.has_failures());
+    assert!(report.stale.is_empty());
+    assert_eq!(report.counts["sql"].stale, 0);
+    assert_eq!(report.new[0].fingerprint, "fp-new");
+    assert_eq!(report.exempted[0].fingerprint, "fp-exempt");
+}
+
+#[test]
+fn initial_write_moves_current_sites_to_baselined() {
+    let coverage = TestCoverage { complete: true };
+    let (report, unchecked) = BaselineReport::compare(
+        "baseline.json".into(),
+        Vec::new(),
+        vec![site("fp-current", &["active"])],
+        &coverage,
+    );
+    let document = report.document(true, unchecked);
+    assert_eq!(document.entries, vec![entry("fp-current", 1, &["active"])]);
+
+    let report = report.mark_written(Some(document.entries), &coverage);
+    assert!(report.baseline_updated);
+    assert!(!report.has_failures());
+    assert_eq!(report.counts["sql"].baselined, 1);
+    assert_eq!(report.baselined[0].fingerprint, "fp-current");
 }

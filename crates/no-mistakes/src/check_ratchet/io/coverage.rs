@@ -1,4 +1,6 @@
-use super::{BTreeSet, BaselineCoverage, BaselineRun, PathBuf, Result};
+use super::{BaselineCoverage, BaselineRun};
+use anyhow::Result;
+use std::{collections::BTreeSet, path::PathBuf};
 
 impl BaselineRun {
     #[doc(hidden)]

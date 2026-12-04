@@ -12,10 +12,9 @@ use crate::{
     config::v2::NoMistakesConfig,
 };
 use anyhow::Result;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::{Path, PathBuf},
-};
+use no_mistakes_rule_kernel::check_ratchet::Coverage;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 #[doc(hidden)]
 pub enum BaselineCoverage {
@@ -89,17 +88,6 @@ impl BaselineCoverage {
         })
     }
 
-    pub(super) fn retain_unchecked_profiles(
-        &self,
-        site: &BaselineSite,
-        profiles: &mut BTreeSet<String>,
-    ) {
-        if let Self::Complete { scopes, .. } = self {
-            let path = scopes.root.join(&site.file);
-            profiles.retain(|profile| !scopes.profile_covers(profile, &path, &site.file));
-        }
-    }
-
     pub(super) fn checked(&self, entry: &BaselineEntry) -> bool {
         let Self::Complete { native_sql, scopes } = self else {
             return false;
@@ -136,8 +124,21 @@ impl BaselineCoverage {
             true
         }
     }
+}
 
-    pub(super) fn retain_unchecked_entry(&self, entry: &mut BaselineEntry) -> bool {
+impl Coverage for BaselineCoverage {
+    fn is_complete(&self) -> bool {
+        matches!(self, Self::Complete { .. })
+    }
+
+    fn retain_unchecked_profiles(&self, site: &BaselineSite, profiles: &mut BTreeSet<String>) {
+        if let Self::Complete { scopes, .. } = self {
+            let path = scopes.root.join(&site.file);
+            profiles.retain(|profile| !scopes.profile_covers(profile, &path, &site.file));
+        }
+    }
+
+    fn retain_unchecked_entry(&self, entry: &mut BaselineEntry) -> bool {
         if self.checked(entry) {
             return false;
         }

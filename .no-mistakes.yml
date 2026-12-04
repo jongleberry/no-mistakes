@@ -276,6 +276,7 @@ checks:
         - fixtures/metrics/complexity/baseline-valid.json
         - fixtures/rules/suppression/repo-relative/safe.ts
         - crates/no-mistakes/src/codebase/rules/suppression.rs
+        - "test-cases/check-baseline/empty-discovery/**"
         - crates/no-mistakes/src/codebase/rules/path_filter.rs
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "rule_kernel_contract::"]
       fileArgs: none

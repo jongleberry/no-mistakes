@@ -78,3 +78,24 @@ test("the merge queue runs Test CI and main pushes keep running to refresh cache
   assert.ok(ci.on.push.branches.includes("main"));
   assert.equal(ci.concurrency["cancel-in-progress"], "${{ github.event_name == 'pull_request' }}");
 });
+
+test("the merge-queue Rust matrix runs every partition before the required gate", () => {
+  const rust = ci.jobs["rust-tests-merge-group"];
+  assert.equal(rust.needs, "changes");
+  assert.equal(rust.strategy["fail-fast"], false);
+  assert.deepEqual(
+    rust.strategy.matrix.include.map(({ group, flags, partition }) => [group, flags, partition]),
+    [
+      ["lib", "--lib", "1/2"],
+      ["lib", "--lib", "2/2"],
+      ["integration", "--bins --test '*'", "1/3"],
+      ["integration", "--bins --test '*'", "2/3"],
+      ["integration", "--bins --test '*'", "3/3"],
+    ],
+  );
+  const runTests = rust.steps.find(({ name }) => name === "Run Rust tests");
+  assert.equal(runTests.env.TEST_PARTITION, "${{ matrix.partition }}");
+  assert.match(runTests.run, /^cargo nextest run .* \$\{\{ matrix\.flags \}\}(?:\s|$)/);
+  assert.match(runTests.run, /--partition "hash:\$TEST_PARTITION"/);
+  assert.ok(ci.jobs["tests-gate"].needs.includes("rust-tests-merge-group"));
+});

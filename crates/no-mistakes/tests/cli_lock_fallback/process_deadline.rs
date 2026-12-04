@@ -6,11 +6,11 @@ use std::time::Duration;
 use wait_timeout::ChildExt;
 
 const NAPI_WORKER: &str =
-    "cli_lock_fallback::concurrency::process_deadline::unavailable_napi_lock_worker";
-const NAPI_WORKER_ENV: &str = "NO_MISTAKES_UNAVAILABLE_NAPI_LOCK";
+    "cli_lock_fallback::concurrency::process_deadline::process_only_napi_lock_worker";
+const NAPI_WORKER_ENV: &str = "NO_MISTAKES_PROCESS_ONLY_NAPI_LOCK";
 
 #[test]
-fn unavailable_napi_lock_keeps_process_deadline_ownership() {
+fn process_only_napi_lock_keeps_deadline_ownership() {
     let fixture = saved_fixture::materialize("invocation", "read-only-runtime");
     let root = fixture.path();
     let mut worker = ManagedChild(
@@ -47,11 +47,11 @@ fn unavailable_napi_lock_keeps_process_deadline_ownership() {
         .unwrap();
     assert!(status.success(), "{stdout}\n{stderr}");
     assert!(stdout.contains("protected deadline ownership"), "{stdout}");
-    assert!(stderr.contains("\"lockFile\":null"), "{stderr}");
+    assert!(stderr.is_empty(), "{stderr}");
 }
 
 #[test]
-fn unavailable_napi_lock_worker() {
+fn process_only_napi_lock_worker() {
     if std::env::var_os(NAPI_WORKER_ENV).is_none() {
         return;
     }

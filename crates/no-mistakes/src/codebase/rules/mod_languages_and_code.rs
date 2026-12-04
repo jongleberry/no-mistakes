@@ -29,6 +29,7 @@ pub mod required_companion_imports;
 pub mod required_entrypoint_reachability;
 pub mod rust_max_lines_per_file;
 pub mod rust_no_inline_allows;
+#[path = "rust_inline_test_items.rs"]
 pub mod rust_no_inline_tests;
 pub mod rust_rules_combined;
 pub mod server_route_client_boundary;

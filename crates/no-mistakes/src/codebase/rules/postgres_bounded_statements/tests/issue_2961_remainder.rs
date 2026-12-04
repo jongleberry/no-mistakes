@@ -1,10 +1,9 @@
 use super::fixture_root;
+use super::offenders;
 use crate::codebase::postgres::extract_sql_statement_facts;
 use crate::codebase::postgres::statements::SqlBoundKind;
 use crate::codebase::postgres::{CatalogObjectRef, SchemaCatalog};
-use crate::codebase::rules::postgres_bounded_statements::evaluate::{
-    offenders, offenders_with_views,
-};
+use crate::codebase::rules::postgres_bounded_statements::evaluate::offenders_with_views;
 use crate::codebase::rules::postgres_bounded_statements::view_bounds::{ViewBoundMode, ViewBounds};
 use std::collections::BTreeMap;
 

@@ -60,6 +60,28 @@ fn configured_rules_dispatch_saved_migrations_to_their_evaluators() {
 }
 
 #[test]
+fn prepared_bounds_dispatch_preserves_statement_findings() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-bounded-statements/issue-3445/fixture");
+    let findings = run_filesystem_rules(&root, None).unwrap();
+    let locations: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.rule == "postgres-bounded-statements")
+        .map(|finding| {
+            (
+                finding.file.as_str(),
+                finding.line,
+                finding.target.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        locations,
+        [2, 4, 6, 8].map(|line| ("statements.sql", line, Some("table:custom")))
+    );
+}
+
+#[test]
 fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cargo_checks = |file: &str| {
@@ -94,6 +116,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         names
     };
     for file in [
+        "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
         "test-cases/rules/postgres-redundant-index/fixture/catalog-view-locations/schema.json",
@@ -115,6 +138,20 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         cargo_checks("test-cases/rules/postgres-fk-index/fixture/pass/migrations/001.sql"),
         vec!["rust-postgres-rules-validation"]
     );
+    for bounds_fixture in [
+        "test-cases/rules/postgres-bounded-statements/issue-3114-exact/fixture/r3-domain-basic.sql",
+        "test-cases/rules/postgres-bounded-statements/issue-3151/fixture/schema.json",
+        "test-cases/rules/postgres-bounded-statements/domain-rows-precedence/sql/lookups.sql",
+        "test-cases/rules/postgres-bounded-statements/fixture/column-policy/sql/column-bounds.sql",
+        "test-cases/rules/postgres-bounded-statements/fixture/view-key-evidence/open.sql",
+    ] {
+        assert!(
+            cargo_checks(bounds_fixture)
+                .iter()
+                .any(|name| name == "rust-postgres-rules-validation"),
+            "{bounds_fixture}"
+        );
+    }
     assert!(
         cargo_checks("fixtures/postgres/identifier-length/max-bytes.sql")
             .iter()

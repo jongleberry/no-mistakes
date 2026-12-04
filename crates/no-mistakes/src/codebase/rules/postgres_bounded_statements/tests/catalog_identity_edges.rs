@@ -1,3 +1,4 @@
+use super::super::{check_with_files, check_with_files_sources_and_facts};
 use crate::codebase::postgres::{SchemaCatalog, SqlVerdictStatus};
 use crate::config::v2::NoMistakesConfig;
 use std::path::PathBuf;
@@ -33,10 +34,7 @@ fn schema_qualified_view_policy_never_borrows_same_named_table_keys() {
     .unwrap();
     facts.enable_sql_verdicts();
     // Recording the check fills sql verdicts. The finding itself is in the snapshot.
-    crate::codebase::rules::postgres_bounded_statements::check_with_files_sources_and_facts(
-        &root, &config, &files, &sources, &facts,
-    )
-    .unwrap();
+    check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
 
     let select_verdict = facts
         .sql_verdicts()
@@ -60,7 +58,7 @@ fn schema_qualified_policy_keys_need_matching_catalog_schema_fallback() {
     .unwrap();
     assert!(no_schema.view_relation("archive.active_accounts").is_none());
 
-    let error = crate::codebase::rules::postgres_bounded_statements::check_with_files(
+    let error = check_with_files(
         &root,
         &config("no-schema-view-policy.yml"),
         &files("catalog-no-schema.json", "bare-view.sql"),

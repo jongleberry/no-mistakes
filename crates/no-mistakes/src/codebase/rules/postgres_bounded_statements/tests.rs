@@ -15,23 +15,14 @@ mod ddl_search_path;
 mod domain_rows;
 mod domain_rows_alias;
 mod domain_rows_alias_shapes;
-mod domain_rows_precedence;
 mod domain_rows_tail;
 mod explicit_self_alias;
 mod fetch_expressions;
 mod fixture_configs;
 mod issue_2961;
 mod issue_2961_remainder;
-mod issue_3116;
-mod issue_3151;
-mod issue_3151_real;
-mod issue_3394;
-mod issue_3396;
 mod issue_3397_reopen;
 mod issue_3433;
-mod issue_3436;
-mod issue_3437;
-mod issue_3452;
 mod json_function_outputs;
 mod legacy_single_column;
 mod multi_table_arms;
@@ -43,9 +34,7 @@ mod partitions;
 mod pin_query_reads;
 mod prepared;
 mod prepared_inputs;
-mod propagation;
 mod recovered_table;
-mod recursive_depth;
 mod recursive_forward;
 mod referential;
 mod rejecting_having_projection;
@@ -63,7 +52,6 @@ mod table_only;
 mod table_source_association;
 mod temporary_bare_ownership;
 mod trigger_scope;
-mod view_key_evidence;
 mod wrapped_suppression;
 
 use super::check_with_files;
@@ -74,6 +62,13 @@ use crate::config::v2::{
     NoMistakesConfig,
 };
 use std::path::PathBuf;
+
+fn offenders(
+    fact: &crate::codebase::postgres::SqlBoundFact,
+    catalog: &SchemaCatalog,
+) -> Vec<super::evaluate::Offender> {
+    super::evaluate::offenders_with_views(fact, catalog, &super::view_bounds::ViewBounds::default())
+}
 
 fn catalog() -> SchemaCatalog {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

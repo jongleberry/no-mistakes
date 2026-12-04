@@ -7,21 +7,19 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-mod arrays;
 mod bodies;
-mod complete_sets;
 mod declared;
 pub(in crate::codebase) use bodies::{body_advice_requested, body_bounds_requested};
-mod column_bounds;
-mod evaluate;
-pub(crate) use evaluate::lookup::bound as bound_lookup_items;
+mod column_bound_advice;
+use no_mistakes_postgres_rules::bounded_statements::{
+    column_bounds, complete_sets, evaluate, view_bounds,
+};
 mod redundant_allow;
 mod scan;
-mod view_bounds;
 use std::collections::BTreeMap;
 use view_bounds::ViewBoundMode;
 
-pub const RULE_ID: &str = "postgres-bounded-statements";
+pub use no_mistakes_postgres_rules::bounded_statements::RULE_ID;
 
 pub(in crate::codebase) fn application_advice_requested(options: &serde_yaml::Value) -> bool {
     body_advice_requested(options)
@@ -157,6 +155,8 @@ fn statement_kinds(configured: Option<&[String]>) -> Result<Vec<SqlBoundKind>> {
     Ok(kinds)
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod catalog_scalar_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod options_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -168,9 +168,10 @@ pub(crate) fn benchmark_offenders(
     facts: &crate::codebase::postgres::SqlStatementFileFacts,
     catalog: &crate::codebase::postgres::SchemaCatalog,
 ) -> usize {
+    let views = view_bounds::ViewBounds::default();
     facts
         .bounds
         .iter()
-        .map(|fact| evaluate::offenders(fact, catalog).len())
+        .map(|fact| evaluate::offenders_with_views(fact, catalog, &views).len())
         .sum()
 }

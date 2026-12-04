@@ -1,5 +1,6 @@
 //! PostgreSQL rule evaluation over borrowed, request-scoped SQL facts.
 
+pub mod bounded_statements;
 pub mod constraint_validate;
 pub mod fk_index;
 pub mod identifier_length;

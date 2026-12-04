@@ -1,6 +1,6 @@
+use super::offenders;
 use super::{catalog, fixture_root};
 use crate::codebase::postgres::extract_sql_statement_facts;
-use crate::codebase::rules::postgres_bounded_statements::evaluate::offenders;
 
 #[test]
 fn returning_queries_use_catalog_target_proofs_and_preserve_negative_controls() {

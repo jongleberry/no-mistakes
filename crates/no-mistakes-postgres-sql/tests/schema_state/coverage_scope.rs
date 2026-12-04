@@ -20,13 +20,22 @@ fn unknown_search_path_blocks_unqualified_references_and_preserves_qualified_cha
             )
         })
         .collect::<Vec<_>>();
+    let items_target = ("public".into(), "items".into());
     assert_eq!(
         observed,
         vec![
             (8, None, Cat::ALL.as_slice()),
             (9, None, Cat::ALL.as_slice()),
-            (10, None, &[Cat::Columns, Cat::Constraints, Cat::Indexes]),
-            (11, None, &[Cat::Columns, Cat::Constraints, Cat::Indexes]),
+            (
+                10,
+                Some(&items_target),
+                &[Cat::Columns, Cat::Constraints, Cat::Indexes]
+            ),
+            (
+                11,
+                Some(&items_target),
+                &[Cat::Columns, Cat::Constraints, Cat::Indexes]
+            ),
             (12, None, Cat::ALL.as_slice()),
             (13, None, Cat::ALL.as_slice()),
             (14, None, Cat::ALL.as_slice()),

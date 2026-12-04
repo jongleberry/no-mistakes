@@ -48,6 +48,7 @@ fn prepare_disable_directives(
         root,
         config,
         files,
+        &prepared.visible_paths.paths_for(root),
         &prepared.visible_paths.source_store_for(root),
         Some(session),
     )

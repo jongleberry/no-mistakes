@@ -1,0 +1,49 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "reopened_audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/archived/source/notes.ts",
+          "line": 2,
+          "message": "directive names unknown rule `no-empty-or-comment-only-files`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line no-empty-or-comment-only-files: misspelled rule",
+          "target": "no-empty-or-comment-only-files"
+        },
+        {
+          "file": "web/dist/source/notes.ts",
+          "line": 1,
+          "message": "directive names unknown rule `no-empty-or-comment-only-files`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line no-empty-or-comment-only-files: misspelled rule",
+          "target": "no-empty-or-comment-only-files"
+        },
+        {
+          "file": "web/legacy/source/notes.ts",
+          "line": 1,
+          "message": "directive names unknown rule `no-empty-or-comment-only-files`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line no-empty-or-comment-only-files: misspelled rule",
+          "target": "no-empty-or-comment-only-files"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "matched-skip",
+          "rule": "no-empty-or-comments-only-files",
+          "selector": "no-empty-or-comments-only-files"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -62,9 +62,13 @@ pub(super) fn scan_scopes(
                     {
                         return None;
                     }
-                    let status = if audit_hygiene && ineffective {
+                    let known = known_rule(&named.rule);
+                    if scope.unknown_only && known {
+                        return None;
+                    }
+                    let status = if audit_hygiene && ineffective && !scope.unknown_only {
                         DirectiveStatus::IneffectivePlacement
-                    } else if !known_rule(&named.rule) {
+                    } else if !known {
                         DirectiveStatus::Unknown
                     } else if !audit_hygiene {
                         return None;

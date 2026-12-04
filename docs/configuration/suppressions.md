@@ -55,7 +55,10 @@ exempt directives for skipped rule applications during a partial run. If a
 retained application covers the same file, its directives are still audited.
 An `--only` run also exempts directives for omitted queue and integration
 checks. Unknown directive IDs still get reported in declared rule scopes
-within the check’s file inventory.
+within the check’s file inventory. This includes files that a skipped
+application explicitly includes under a directory excluded by
+`filesystem.skipDirectories`. Those extra files are scanned for unknown IDs
+only.
 
 An unreadable file in the audit scope is not silently skipped: it produces an
 `unused-disable-directive` read-failure diagnostic at line 1 with

@@ -1,7 +1,7 @@
 use no_mistakes::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
-mod preserved_roots;
+pub(crate) mod preserved_roots;
 mod project_reopen;
 mod views;
 

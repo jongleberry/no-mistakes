@@ -47,7 +47,7 @@ impl PreparedDisableDirectives {
         files: &[PathBuf],
         sources: &SourceStore,
     ) -> Result<Self> {
-        Self::prepare_with_session(root, config, files, sources, None)
+        Self::prepare_with_session(root, config, files, &[], sources, None)
     }
 
     #[doc(hidden)]
@@ -55,6 +55,7 @@ impl PreparedDisableDirectives {
         root: &Path,
         config: &NoMistakesConfig,
         files: &[PathBuf],
+        audit_candidates: &[PathBuf],
         sources: &SourceStore,
         session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {
@@ -63,8 +64,15 @@ impl PreparedDisableDirectives {
         if let Some(session) = session {
             session.record_work("check.directive-selector-index-builds", 1);
         }
-        let scopes =
-            scopes::comment_scopes(root, config, files, audit_hygiene, session, &exclusions)?;
+        let scopes = scopes::comment_scopes(
+            root,
+            config,
+            files,
+            audit_candidates,
+            audit_hygiene,
+            session,
+            &exclusions,
+        )?;
         let (comments, read_failures) =
             scan_scopes(root, &exclusions, &scopes, sources, audit_hygiene);
         Ok(Self {

@@ -34,6 +34,7 @@ impl RuleSelection {
             let Some(decision) = decision else { continue };
             if let Some((reason, selector)) = decision {
                 rule.enabled = false;
+                rule.selector_skipped = true;
                 applications
                     .entry(rule.rule.clone())
                     .or_default()

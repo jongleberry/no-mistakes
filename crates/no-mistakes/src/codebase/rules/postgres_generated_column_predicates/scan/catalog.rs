@@ -91,9 +91,19 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
 pub(super) struct ColumnIndex {
     pub(super) columns: BTreeMap<String, BTreeSet<String>>,
     bare_aliases: BTreeMap<String, String>,
+    pub(super) external_relations: BTreeSet<String>,
 }
 
 impl ColumnIndex {
+    pub(super) fn with_external_relations(mut self, tracked: &[Tracked]) -> Self {
+        self.external_relations = tracked
+            .iter()
+            .filter(|item| item.function.is_none())
+            .map(|item| item.identity.clone())
+            .collect();
+        self
+    }
+
     pub(super) fn resolve<'a>(&'a self, table: &'a str) -> &'a str {
         self.bare_aliases.get(table).map_or(table, String::as_str)
     }
@@ -110,6 +120,7 @@ pub(super) fn column_index(live: &LiveColumns) -> ColumnIndex {
             .iter()
             .map(|(table, columns)| (table.clone(), columns.columns.keys().cloned().collect()))
             .collect(),
+        external_relations: BTreeSet::new(),
         bare_aliases: live
             .iter()
             .filter_map(|(identity, table)| {

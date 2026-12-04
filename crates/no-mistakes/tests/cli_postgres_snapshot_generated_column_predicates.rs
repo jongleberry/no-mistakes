@@ -1,6 +1,19 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
+fn postgres_generated_column_predicates_external_extra_search_path_snapshot() {
+    let root = rules_path(
+        "postgres-generated-column-predicates",
+        "fixture",
+        "external-extra-search-path",
+    );
+    assert_saved_fixture(
+        "postgres_generated_column_predicates_external_extra_search_path",
+        &[("external_extra", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn postgres_generated_column_predicates_plain_temporary_table_snapshot() {
     let root = rules_path(
         "postgres-generated-column-predicates",

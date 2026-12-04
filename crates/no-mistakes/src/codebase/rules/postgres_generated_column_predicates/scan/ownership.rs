@@ -71,10 +71,16 @@ fn resolve<'a>(
         )
     });
     if explicit.is_some() {
-        let key = SqlCreationNamespace::mutation_key(explicit, table, None, |key| {
+        let known = |key: &str| {
             base.columns.contains_key(key)
+                || base.external_relations.contains(key)
                 || active.is_some_and(|index| index.columns.contains_key(key))
-        })?;
+        };
+        let key = match SqlCreationNamespace::mutation_key(explicit, table, None, known) {
+            Some(key) if known(&key) => key,
+            _ if base.external_relations.contains(table) => Cow::Borrowed(table),
+            other => other?,
+        };
         let index = active
             .filter(|index| index.columns.contains_key(key.as_ref()))
             .unwrap_or(base);

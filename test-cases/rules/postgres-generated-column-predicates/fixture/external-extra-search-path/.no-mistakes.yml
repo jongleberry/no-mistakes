@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    options:
+      executorNames: []
+      extraGeneratedColumns:
+        - {table: events, column: created_at, sourceColumn: id}

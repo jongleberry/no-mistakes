@@ -371,6 +371,20 @@ names no scanned file imports) is not available in these ESLint rules: they run 
 file and cannot know a name never matched anywhere. See the
 [migration notes](migrations/explicit-postgres-executors.md#reporting-unmatched-names).
 
+### `postgres-no-external-call-while-holding-client`
+
+Opt-in. An awaited call to `fetch` or to a client from `bullmq`, `ioredis`,
+`redis`, `@valkey/valkey-glide`, `@aws-sdk/client-s3`, or `openai` reports
+while a pooled client is still held. `externalModules?: string[]` adds exact
+module names to that list. `allowModules?: string[]` removes names from it.
+`allowReceivers?: string[]` names callee or receiver identifiers that stay
+quiet, such as a cheap local logger. `extraModules?: string[]` adds exact
+`Pool` module names to `pg`. `poolFactories?: string[]` names calls that
+return a pool. `transactionHelpers?: string[]` names calls whose callback
+holds a client; the default is none. A helper imported from another file stays
+quiet unless its module is external. See
+[the rule reference](eslint-rules/postgres-no-external-call-while-holding-client.md).
+
 ### `postgres-no-pool-query-while-holding-client`
 
 Opt-in. `checkoutHelpers?: string[]` names helpers this file does not define

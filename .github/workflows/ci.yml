@@ -2726,7 +2726,7 @@ jobs:
         timeout-minutes: 3
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: rust-coverage-shard-${{ github.event_name == 'pull_request' && 'lib-' || '' }}${{ matrix.shard }}
+          name: rust-coverage-shard-${{ env.COVERAGE_GROUP == 'lib' && 'lib-' || '' }}${{ matrix.shard }}
           path: ${{ runner.temp }}/rust-coverage-shard
           if-no-files-found: error
           overwrite: true

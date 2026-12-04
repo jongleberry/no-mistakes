@@ -30,9 +30,7 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
     const producer = jobs[job].steps.find((step) => step.with?.name === name);
     assert.match(producer.with.path, /lcov\.info/);
   }
-  const rustUpload = jobs.tests.steps.find(
-    (step) => step.with?.name === "rust-patch-lcov",
-  );
+  const rustUpload = jobs.tests.steps.find((step) => step.with?.name === "rust-patch-lcov");
   assert.match(rustUpload.with.path, /target\/llvm-cov\/tests-dir\.lcov/);
   const testsDirExport = jobs.tests.steps.find((step) =>
     step.run?.includes(".github/scripts/export-tests-dir-lcov.cjs"),
@@ -43,6 +41,18 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   assert.match(patch.steps.at(-1).env.RUST_TESTS_DIR_REQUIRED, /rust-coverage-core/);
   assert.equal(gate.name, "Tests with coverage");
   assert.ok(gate.needs.includes("coverage-patch"));
+});
+
+test("Rust shard profile artifacts reflect the archive group for scoped PRs", () => {
+  const shards = jobs["rust-coverage-shards"];
+  const upload = shards.steps.find(
+    (step) => step.name === "Retain profiles and execution diagnostics",
+  );
+  assert.match(shards.env.COVERAGE_GROUP, /rust-coverage-core/);
+  assert.equal(
+    upload.with.name,
+    "rust-coverage-shard-${{ env.COVERAGE_GROUP == 'lib' && 'lib-' || '' }}${{ matrix.shard }}",
+  );
 });
 
 test("CI wires export-tests-dir-lcov tests into rust-coverage-build without ignore regex flags", () => {
@@ -200,9 +210,7 @@ test("the gate uses the tested PR's first parent and merges every required repor
   assert.match(seen, /SF:\/repo\/crates\/no-mistakes\/src\/tests\/plan\.rs/);
   assert.ok(seen.includes(`SF:${repo}/crates/demo/src/lib.rs\nend_of_record`));
   for (const empty of ["lib.rs", "mod_renamed.rs", "traits.rs", "types.rs"]) {
-    assert.ok(
-      seen.includes(`SF:${repo}/crates/demo/src/${empty}\nend_of_record`),
-    );
+    assert.ok(seen.includes(`SF:${repo}/crates/demo/src/${empty}\nend_of_record`));
   }
   assert.ok(
     ["body.rs", "array_return.rs", "raw_ident.rs", "nested_array.rs"].every(
@@ -238,7 +246,10 @@ test("the gate script fails closed on missing input", () => {
     emptyTestsDir.stderr,
     /Missing or empty LCOV report: \.coverage-patch\/rust\/tests-dir\.lcov/,
   );
-  const scoped = runGate(repo, { GITHUB_EVENT_NAME: "pull_request", RUST_TESTS_DIR_REQUIRED: "false" });
+  const scoped = runGate(repo, {
+    GITHUB_EVENT_NAME: "pull_request",
+    RUST_TESTS_DIR_REQUIRED: "false",
+  });
   assert.equal(scoped.status, 0, scoped.stderr);
   const optional = runGate(repo, { GITHUB_EVENT_NAME: "pull_request", RUST_REQUIRED: "false" });
   assert.equal(optional.status, 0, optional.stderr);

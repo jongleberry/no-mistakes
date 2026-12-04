@@ -54,3 +54,16 @@ fn helper_effects_require_matching_executor_access_and_awaited_completion() {
         );
     }
 }
+
+#[test]
+fn typed_callback_requires_completed_write_to_cover_lock() {
+    let findings = check(&fixture("typed-callback-completion"), &config()).unwrap();
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    assert_eq!(findings[0].line, 5);
+    assert_eq!(
+        findings[0].target.as_deref(),
+        Some("row-lock-unwritten-relation")
+    );
+    assert_eq!(findings[1].line, 30);
+    assert_eq!(findings[1].target.as_deref(), Some("unanalyzable"));
+}

@@ -51,6 +51,8 @@ pub(super) fn scan_file(
                 if versions.len() == 1
                     && call.execution_unconditional
                     && (call.executor_transaction_known || call.execution_awaited)
+                    && (call.execution_awaited
+                        || !embedded.transaction_callbacks.parents.contains_key(&call.execution_scope))
                 {
                     if call.executor_transaction_known && !trigger_disabled.contains(&id) {
                         trigger_relations

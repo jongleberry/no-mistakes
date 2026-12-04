@@ -4,7 +4,7 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 use std::ops::Range;
 
-type ProjectedCall = (usize, Vec<Parameter>);
+type ProjectedCall = (usize, Vec<Parameter>, Option<(usize, String)>);
 
 #[derive(Default)]
 pub(in crate::embedded::walk) struct ProjectedBinds {
@@ -39,11 +39,19 @@ impl<'a> ScopeVisitor<'a> {
         walk::walk_call_expression(self, call);
         let captured = std::mem::replace(&mut self.helper_argument_capture, outer);
         let values = captured.map_or_else(Vec::new, |capture| capture.values);
-        for (index, parameters) in binds.confirmed {
-            self.calls[index].bound_parameters = resolve(parameters, &values);
+        for (index, parameters, receiver) in binds.confirmed {
+            let call = &mut self.calls[index];
+            if receiver_changed(receiver, &values) {
+                call.forget_transaction();
+            }
+            call.bound_parameters = resolve(parameters, &values);
         }
-        for (index, parameters) in binds.pending {
-            self.pending_calls[index].call.bound_parameters = resolve(parameters, &values);
+        for (index, parameters, receiver) in binds.pending {
+            let call = &mut self.pending_calls[index].call;
+            if receiver_changed(receiver, &values) {
+                call.forget_transaction();
+            }
+            call.bound_parameters = resolve(parameters, &values);
         }
         for invocation in &mut self.imported_lock_helpers[imported] {
             invocation.arguments.clone_from(&values);
@@ -90,4 +98,10 @@ fn resolve(parameters: Vec<Parameter>, values: &[Option<String>]) -> Vec<Option<
             Parameter::Unknown => None,
         })
         .collect()
+}
+
+fn receiver_changed(receiver: Option<(usize, String)>, values: &[Option<String>]) -> bool {
+    receiver.is_some_and(|(index, initial)| {
+        values.get(index).and_then(Option::as_deref) != Some(initial.as_str())
+    })
 }

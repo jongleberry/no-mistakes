@@ -131,10 +131,21 @@ impl<'a> ScopeVisitor<'a> {
             fact.execution_loop = self.execution_loop;
             fact.lock_helper = Some(Box::new((name.name.to_string(), query.line)));
             fact.local_lock_helper_offset = Some(query.span.0);
+            let receiver = query
+                .option_property
+                .is_none()
+                .then(|| {
+                    call.arguments
+                        .get(query.executor)
+                        .and_then(|argument| argument.as_expression())
+                        .and_then(|expression| super::transaction::identity(self, expression))
+                        .map(|identity| (query.executor, identity))
+                })
+                .flatten();
             if !owners.is_empty() {
                 binds
                     .pending
-                    .push((self.pending_calls.len(), query.parameters));
+                    .push((self.pending_calls.len(), query.parameters, receiver));
                 let seq = self.next_seq;
                 self.pending_calls.push(PendingRelativeCall {
                     seq,
@@ -150,7 +161,9 @@ impl<'a> ScopeVisitor<'a> {
                 .entry(query.span)
                 .or_default()
                 .push((self.calls.len(), from_transaction_caller));
-            binds.confirmed.push((self.calls.len(), query.parameters));
+            binds
+                .confirmed
+                .push((self.calls.len(), query.parameters, receiver));
             self.calls.push(fact);
             self.call_spans.push((call.span.start, call.span.end));
             if self.track_order {

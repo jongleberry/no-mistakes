@@ -252,6 +252,7 @@ fn postgres_lock_written_rows_helpers_check_json_snapshot() {
         &[
             ("unwritten", "helper-unwritten", "checks-fail.yml"),
             ("completion", "helper-completion", "checks-fail.yml"),
+            ("typed_callback_completion", "typed-callback-completion", "checks-fail.yml"),
             (
                 "imported_completion",
                 "helper-imported-completion",

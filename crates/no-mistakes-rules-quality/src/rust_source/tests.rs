@@ -58,30 +58,39 @@ fn line_budget_counts_rust_code_without_parsing() {
 
 #[test]
 fn rust_attributes_share_a_parse_and_keep_source_lines() {
-    for (family, file, expected) in [
+    for (family, file, parses, expected) in [
         (
             NO_INLINE_TESTS,
             "extra_attrs.rs",
+            1,
             &[(NO_INLINE_TESTS, 1), (NO_INLINE_ALLOWS, 2)][..],
         ),
-        (NO_INLINE_TESTS, "out_of_line.rs", &[][..]),
-        (NO_INLINE_TESTS, "path_cfg.rs", &[][..]),
-        (NO_INLINE_TESTS, "cfg_fn.rs", &[(NO_INLINE_TESTS, 1)][..]),
-        (NO_INLINE_TESTS, "cfg_use.rs", &[(NO_INLINE_TESTS, 1)][..]),
+        (NO_INLINE_TESTS, "out_of_line.rs", 1, &[][..]),
+        (NO_INLINE_TESTS, "path_cfg.rs", 0, &[][..]),
+        (NO_INLINE_TESTS, "cfg_fn.rs", 1, &[(NO_INLINE_TESTS, 1)][..]),
+        (
+            NO_INLINE_TESTS,
+            "cfg_use.rs",
+            1,
+            &[(NO_INLINE_TESTS, 1)][..],
+        ),
         (
             NO_INLINE_TESTS,
             "whitespace_cfg.rs",
+            1,
             &[(NO_INLINE_TESTS, 1)][..],
         ),
-        (NO_INLINE_ALLOWS, "expect.rs", &[][..]),
+        (NO_INLINE_ALLOWS, "expect.rs", 1, &[][..]),
         (
             NO_INLINE_ALLOWS,
             "path_allow.rs",
+            1,
             &[(NO_INLINE_ALLOWS, 1)][..],
         ),
         (
             NO_INLINE_ALLOWS,
             "namespaced_allow.rs",
+            1,
             &[(NO_INLINE_ALLOWS, 1)][..],
         ),
     ] {
@@ -101,7 +110,7 @@ fn rust_attributes_share_a_parse_and_keep_source_lines() {
                 syn::parse_file(source)
             },
         );
-        assert_eq!(calls.get(), 1, "{file}");
+        assert_eq!(calls.get(), parses, "{file}");
         assert_eq!(
             findings
                 .iter()

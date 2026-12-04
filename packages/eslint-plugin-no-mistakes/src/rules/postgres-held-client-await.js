@@ -18,7 +18,7 @@ const TRANSPARENT = new Set([
   "TypeCastExpression",
 ]);
 
-const COMBINATORS = new Set(["all", "allSettled", "race"]);
+const COMBINATORS = new Set(["all", "allSettled", "any", "race"]);
 const THEN_METHODS = new Set(["catch", "finally", "then"]);
 
 function parentMap(program, sourceCode) {

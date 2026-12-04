@@ -89,8 +89,8 @@ import { Pool } from "pg";
 const pool = new Pool({ host: "example.invalid" });
 const redis = new Redis("redis://example.invalid");
 
-export async function publishOrder(id: string) {
-  return withTransaction(pool, async (tx) => {
+export async function publishOrder(id: string, withTransaction: Function) {
+  return withTransaction(pool, async (tx: { query: Function }) => {
     await tx.query("select id from orders where id = $1", [id]);
     await redis.set("order:" + id, "1");
   });
@@ -283,12 +283,14 @@ receiver, and a destructured method are cannot-determine warnings.
 Only an awaited call counts. `return fetch(...)` without `await` does not.
 `await (response = fetch(url))` and `await globalThis.fetch(url)` count.
 `globalThis.fetch` does not count when `globalThis` is a local binding.
-`await Promise.all`, `await Promise.allSettled`, and `await Promise.race`
-count for array elements only when `Promise` is the global binding.
-`batch.all([fetch(url)])` does not await `fetch`. A `.then`, `.catch`, or
-`.finally` attached to a call is not a second external call. A callback
-passed to `.map`, `.then`, or `setTimeout` is not the held region, except a
-configured transaction callback and the callback form of `pool.connect`.
+`await Promise.all`, `await Promise.allSettled`, `await Promise.any`, and
+`await Promise.race` count for array elements only when `Promise` is the
+global binding. `batch.all([fetch(url)])` does not await `fetch`. A `.then`,
+`.catch`, or `.finally` attached to a call is not a second external call.
+A same-file helper that awaits a function argument is judged by the awaited
+calls in that function. A callback passed to `.map`, `.then`, or
+`setTimeout` is not the held region, except a configured transaction
+callback and the callback form of `pool.connect`.
 A helper's `connection.connect()` is external when the argument is a known
 external client, and stays quiet when that argument is a pool.
 

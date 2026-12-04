@@ -214,14 +214,16 @@ features. CI runs `cargo check --locked --tests --no-default-features -p no-mist
 to prevent integration tests from importing feature-disabled APIs. Default-feature
 Clippy and all-feature validation retain the Mermaid fixture and snapshot tests.
 
-Use the checkout-built CLI to obtain this repository's Rust validation
-command. The root configuration uses `supersedes`, which requires parser
+### Checkout-built validation
+
+Use the checkout-built CLI to plan and check this repository. The root configuration uses `supersedes`, which requires parser
 support newer than the released v0.109.129 CLI. Cargo builds the current
 CLI as needed:
 
 ```sh
 cargo run --locked -p no-mistakes --bin no-mistakes -- \
   impacted-checks <changed-file> --root . --format json
+cargo run --locked -p no-mistakes --bin no-mistakes -- check --root . --format json
 ```
 
 The Cargo test planner derives integration target names from source filenames.
@@ -232,7 +234,12 @@ integration-suite edits and edits to `crates/no-mistakes/Cargo.toml` select
 `cargo test --locked -p no-mistakes --all-features --lib --bins --tests`.
 The thin consumer contracts have their own routes. The root `Cargo.toml`,
 `Cargo.lock`, check configuration, and quality fixtures shared with N-API
-select the workspace command.
+select the workspace command, as do edits to `.cargo/workspace-validation.toml`.
+Edits to the shared invocation smoke harness select the focused CLI integration
+tests. Both commands use the Cargo config to run the shared smoke cases in the
+core suite with the executable path Cargo supplies for that build. The
+standalone macOS runner still exercises its private CLI build.
+
 Changes under `crates/no-mistakes-rules-actions/` select
 `cargo test --locked -p no-mistakes-rules-actions` and
 `node --test crates/no-mistakes/tests/actions-rules-contract.cjs`.

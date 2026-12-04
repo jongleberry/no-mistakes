@@ -176,16 +176,17 @@ in that PR.
 
 - Re-run focused impact/planning for changed files, then ask
   `impacted-checks <file...> --format json` for configured tests and generic
-  validation. Inspect warnings and fallback fields before treating an empty
-  result as complete.
+  validation. Use the [checkout-built CLI](CONTRIBUTING.md#checkout-built-validation)
+  and inspect warnings and fallback fields before treating an empty result as complete.
 - Prefer `--format json` for parseable output and `--format paths` only for
   trusted path lists. Do not parse human output or execute untrusted command
   text.
 
 ### Before handoff
 
-- Run `resolve-check` for changed TS/JS files and `check --format json` for
-  configured repository checks. Also run `playwright check --json` for
+- Run `resolve-check` for changed TS/JS files and use the
+  [checkout-built CLI](CONTRIBUTING.md#checkout-built-validation) for
+  `check --root . --format json`. Also run `playwright check --json` for
   Next.js route, selector, or Playwright changes.
 - For repeated in-process queries, use the async Node/N-API API—especially
   `analyzeProject()`—to share one request-scoped analysis rather than spawning

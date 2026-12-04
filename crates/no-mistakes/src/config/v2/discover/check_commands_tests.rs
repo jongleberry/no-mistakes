@@ -27,11 +27,6 @@ fn supersedes_rejects_missing_ambiguous_or_chained_targets() {
         ],
         vec![
             check("broad", &["small"]),
-            check("other", &["small"]),
-            check("small", &[]),
-        ],
-        vec![
-            check("broad", &["small"]),
             check("small", &["tiny"]),
             check("tiny", &[]),
         ],
@@ -44,6 +39,22 @@ fn supersedes_rejects_missing_ambiguous_or_chained_targets() {
         vec![check("broad", &[""]), check("", &[])],
     ] {
         assert!(validate_supersedes(&invalid).is_err(), "{invalid:?}");
+    }
+}
+
+#[test]
+fn duplicate_supersession_names_both_entries_and_the_fix() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/duplicate-supersession");
+    let error = crate::config::v2::load_v2_config(&root, None).unwrap_err();
+    let details = format!("{error:#}");
+    for expected in [
+        "(broad)",
+        "(other)",
+        "both reference small",
+        "Remove one reference.",
+    ] {
+        assert!(details.contains(expected), "{details}");
     }
 }
 

@@ -1,0 +1,5 @@
+commands:
+  - name: broad
+    command: [broad-tests]
+    fileArgs: none
+    supersedes: [small]

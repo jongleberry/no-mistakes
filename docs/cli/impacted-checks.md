@@ -76,7 +76,10 @@ Changed files may also be passed as positional arguments.
   entry. A covered entry omits `supersedes`. An `always: true`
   command runs even when no files changed and must use `fileArgs: none` without
   include/exclude globs.
-- Commands are deduped and sorted. If the test-plan engine triggers a fallback
+- Identical command arguments produce one check with the union of their files.
+  The first configured entry that covers another selected check supplies the
+  name. If a framework selected the same command, its kind remains `test`.
+  Commands are sorted. If the test-plan engine triggers a fallback
   (such as a global config change, an unresolved Vitest setup/`extends`
   declaration, or a fallback Playwright matcher), `fallback_triggered` is set
   and human/Markdown output includes `note: test selection fallback triggered`.

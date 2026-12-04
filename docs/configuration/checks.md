@@ -43,7 +43,9 @@ When both a superseding command and a covered command are selected, the plan
 retains the superseding command with both sets of changed files. This applies
 to commands selected through `always: true`, including an empty change list.
 Both command names must be unique in the configuration. Each covered entry
-omits `supersedes` and has one superseding entry.
+omits `supersedes` and has one superseding entry. Identical commands run once
+with the name of the first configured entry that covers another selected check.
+If a framework selects those command arguments, the report keeps `kind: test`.
 
 For Oxlint, declaration files need to match the configured globs too. Use the
 same script as CI when configuration changes or deleted files should revalidate

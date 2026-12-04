@@ -27,8 +27,9 @@ fn repository_report(files: &[&str]) -> ImpactedChecksReport {
         .filter(|file| !root.join(file).exists())
         .cloned()
         .collect();
-    let checks =
-        dedupe_checks(generic_checks(repository_config(), &changed_files, &missing).unwrap());
+    let config = repository_config();
+    let generic = generic_checks(config, &changed_files, &missing).unwrap();
+    let checks = merge_generic_checks(config, Vec::new(), generic);
     ImpactedChecksReport {
         changed_files,
         checks,

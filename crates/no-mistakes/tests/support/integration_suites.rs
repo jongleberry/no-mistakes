@@ -58,12 +58,21 @@ fn every_integration_source_is_registered_once() {
 
 fn repository_routes(paths: &[&str]) -> serde_json::Value {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    routes(&repo_root, paths)
+}
+
+fn routes(root: &Path, paths: &[&str]) -> serde_json::Value {
+    plan(root, paths, &["--generic-only"])
+}
+
+fn plan(root: &Path, paths: &[&str], flags: &[&str]) -> serde_json::Value {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .arg("impacted-checks")
         .args(paths)
         .arg("--root")
-        .arg(repo_root)
-        .args(["--generic-only", "--format", "json"])
+        .arg(root)
+        .args(["--format", "json"])
+        .args(flags)
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");

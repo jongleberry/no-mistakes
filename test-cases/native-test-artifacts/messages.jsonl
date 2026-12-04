@@ -1,3 +1,5 @@
+{building generated sources}
+sample build tool output
 {"reason":"compiler-message","message":{"rendered":"test diagnostic"}}
 {"reason":"compiler-artifact","executable":null,"target":{"name":"dep","kind":["lib"]},"profile":{"test":false}}
 {"reason":"compiler-artifact","executable":"/repo/target/debug/deps/macos_invocation-123","target":{"name":"macos_invocation","kind":["test"]},"profile":{"test":true}}

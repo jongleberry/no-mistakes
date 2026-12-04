@@ -1,0 +1,5 @@
+commands:
+  - name: other
+    command: [other-tests]
+    fileArgs: none
+    supersedes: [small]

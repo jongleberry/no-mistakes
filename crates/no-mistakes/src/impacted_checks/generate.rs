@@ -8,11 +8,11 @@ use crate::tests::Warning;
 use anyhow::Result;
 
 mod args;
-mod generic;
+pub(super) mod generic;
 mod prepare;
 pub(super) use args::plan_args_for;
 use args::{discover_phase, select_phase};
-pub(super) use generic::{dedupe_checks, dedupe_warnings, generic_checks};
+pub(super) use generic::{dedupe_warnings, generic_checks, merge_generic_checks};
 use prepare::prepare_impacted_checks;
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -87,13 +87,13 @@ fn generate_impacted_checks_with_timing_and_cache(
             &prepared.missing,
         )
     })?;
-    checks.extend(generic);
+    let checks = merge_generic_checks(prepared.config(), checks, generic);
 
     let stats = prepared.stats();
     debug_assert_eq!(stats.graph_builds, graph_builds);
     let report = ImpactedChecksReport {
         changed_files: prepared.changed_files,
-        checks: dedupe_checks(checks),
+        checks,
         warnings: dedupe_warnings(warnings),
         fallback_triggered,
         empty_result: None,

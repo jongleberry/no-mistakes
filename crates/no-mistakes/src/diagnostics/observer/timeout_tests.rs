@@ -36,11 +36,12 @@ fn held_snapshot_lock_subprocess_helper() {
 
 #[test]
 fn watchdog_exits_when_timing_or_progress_snapshot_lock_is_held() {
-    let directory = tempfile::tempdir().unwrap();
-    let _shared_lock =
-        crate::invocation::acquire_lock_at_path(&directory.path().join("invocation.lock")).unwrap();
-    let private_lock = directory.path().join("snapshot.lock");
     for mode in ["timings", "progress"] {
+        let directory = tempfile::tempdir().unwrap();
+        let _shared_lock =
+            crate::invocation::acquire_lock_at_path(&directory.path().join("invocation.lock"))
+                .unwrap();
+        let private_lock = directory.path().join("snapshot.lock");
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",

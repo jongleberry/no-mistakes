@@ -54,10 +54,11 @@ fn validate_supersedes(commands: &[super::super::schema::CheckCommandDef]) -> Re
             ambiguous.insert(command.name.as_str());
         }
     }
-    let mut targets = BTreeSet::new();
-    for command in commands
+    let mut owners = BTreeMap::new();
+    for (index, command) in commands
         .iter()
-        .filter(|command| !command.supersedes.is_empty())
+        .enumerate()
+        .filter(|(_, command)| !command.supersedes.is_empty())
     {
         if command.file_args != CheckFileArgs::None
             || command.name.is_empty()
@@ -75,9 +76,14 @@ fn validate_supersedes(commands: &[super::super::schema::CheckCommandDef]) -> Re
                 || ambiguous.contains(name.as_str())
                 || target.file_args != CheckFileArgs::None
                 || !target.supersedes.is_empty()
-                || !targets.insert(name.as_str())
             {
                 anyhow::bail!("checks.commands supersedes target {name} must be a unique whole-project check without supersedes");
+            }
+            if let Some((previous, owner)) = owners.insert(name.as_str(), (index, &command.name)) {
+                anyhow::bail!(
+                    "checks.commands[{previous}].supersedes ({owner}) and checks.commands[{index}].supersedes ({}) both reference {name}. Remove one reference.",
+                    command.name
+                );
             }
         }
     }

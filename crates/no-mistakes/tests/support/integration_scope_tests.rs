@@ -1,4 +1,4 @@
-use super::{repository_routes, Path};
+use super::{plan, repository_routes, routes, Path};
 
 #[test]
 fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
@@ -23,24 +23,32 @@ fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
         ),
         (
             "rust-workspace-validation",
+            &[".cargo/workspace-validation.toml"][..],
+            &["--workspace"][..],
+        ),
+        (
+            "rust-workspace-validation",
             &["Cargo.lock", modules[1]][..],
             &["--workspace"][..],
         ),
+        (
+            "rust-workspace-validation",
+            &[
+                "Cargo.lock",
+                "crates/no-mistakes/tests/common/saved_fixture.rs",
+            ][..],
+            &["--workspace"][..],
+        ),
     ] {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-            .arg("impacted-checks")
-            .args(files)
-            .arg("crates/no-mistakes/src/tests/plan/framework.rs")
-            .arg("--root")
-            .arg(&fixture)
-            .args(["--generic-only", "--format", "json"])
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{output:?}");
-        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let mut paths = files.to_vec();
+        paths.push("crates/no-mistakes/src/tests/plan/framework.rs");
+        let report = routes(&fixture, &paths);
         let mut command = vec!["cargo", "test", "--locked"];
         command.extend_from_slice(package_flags);
         command.extend(["--all-features", "--lib", "--bins", "--tests"]);
+        if package_flags == ["--workspace"] {
+            command.extend(["--config", ".cargo/workspace-validation.toml"]);
+        }
         assert_eq!(report["fallback_triggered"], false);
         assert_eq!(
             report["checks"],
@@ -62,7 +70,12 @@ fn fixture_config_mirrors_the_integration_validation_routes() {
             .filter(|check| {
                 matches!(
                     check["name"].as_str(),
-                    Some("rust-integration-validation" | "rust-workspace-validation")
+                    Some(
+                        "rust-integration-validation"
+                            | "rust-invocation-cli-validation"
+                            | "rust-invocation-macos-smoke"
+                            | "rust-workspace-validation"
+                    )
                 )
             })
             .cloned()
@@ -70,7 +83,7 @@ fn fixture_config_mirrors_the_integration_validation_routes() {
     };
     let fixture = repo_root.join("test-cases/impacted-checks/rust-integration-validation");
     let expected = configured(&repo_root);
-    assert_eq!(expected.len(), 2);
+    assert_eq!(expected.len(), 4);
     assert_eq!(configured(&fixture), expected);
 }
 
@@ -150,4 +163,66 @@ fn core_manifest_selects_the_napi_consumer_without_workspace_fallback() {
             "test-instrumentation"
         ])
     );
+}
+
+#[test]
+fn a_selected_superseding_check_keeps_its_name_when_commands_are_identical() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/superseding-command-name");
+    for (files, expected) in [
+        (&["lock", "suite"][..], "workspace"),
+        (&["another-suite", "lock", "suite"][..], "workspace"),
+        (&["another-suite", "lock"][..], "second-workspace"),
+        (&["lock"][..], "earlier"),
+    ] {
+        let report = routes(&fixture, files);
+        assert_eq!(
+            report["checks"],
+            serde_json::json!([{
+                "name": expected, "kind": "generic", "command": ["workspace-tests"], "files": files
+            }])
+        );
+    }
+}
+
+#[test]
+fn superseding_command_merges_framework_files_without_reclassifying_the_test() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/superseding-command-name");
+    let report = plan(&fixture, &["lint-config", "lint-setup", "src/foo.ts"], &[]);
+    assert_eq!(
+        report["checks"],
+        serde_json::json!([{
+            "name": "combined-vitest",
+            "kind": "test",
+            "command": ["vitest", "--project", "unit", "src/foo.test.ts"],
+            "files": ["lint-config", "lint-setup", "src/foo.test.ts"]
+        }])
+    );
+}
+
+#[test]
+fn resolver_only_edits_select_the_shared_cli_harness() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/rust-integration-validation");
+    let path = "crates/no-mistakes-invocation/tests/cli_invocation/workspace_cli.rs";
+    let report = routes(&fixture, &[path]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        report["checks"],
+        serde_json::json!([{
+            "name": "rust-invocation-cli-validation",
+            "kind": "generic",
+            "command": [
+                "cargo", "test", "--locked", "-p", "no-mistakes", "--test", "suite_cli_queries",
+                "--config", ".cargo/workspace-validation.toml", "cli_invocation::"
+            ],
+            "files": [path],
+        }])
+    );
+    let report = routes(&fixture, &["Cargo.lock", path]);
+    let checks = report["checks"].as_array().unwrap();
+    assert_eq!(checks.len(), 1);
+    assert_eq!(checks[0]["name"], "rust-workspace-validation");
+    assert_eq!(checks[0]["files"], serde_json::json!(["Cargo.lock", path]));
 }

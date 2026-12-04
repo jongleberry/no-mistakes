@@ -1,5 +1,7 @@
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
+const { mkdirSync, mkdtempSync, rmSync } = require("node:fs");
+const { cargoArtifact } = require("./native-test-artifacts.cjs");
 const { cliFixture, cliCases } = require("./smoke-tests.cjs");
 
 const root = path.resolve(__dirname, "../..");
@@ -38,34 +40,50 @@ function cargo(args, expected, env = process.env) {
 }
 
 function localMacCliRust(runCargo = cargo, env = process.env) {
-  const output = runCargo(
-    [
-      "build",
-      "--locked",
-      "-p",
-      "no-mistakes",
-      "--bin",
-      "no-mistakes",
-      "--message-format=json-render-diagnostics",
-    ],
-    undefined,
-    env,
+  const { target_directory: targetDir, build_directory: buildDir } = JSON.parse(
+    runCargo(["metadata", "--locked", "--no-deps", "--format-version", "1"], undefined, env),
   );
-  for (const line of output.split(/\r?\n/).filter(Boolean)) {
-    const message = JSON.parse(line);
-    if (
-      message.reason === "compiler-artifact" &&
-      message.target.name === "no-mistakes" &&
-      message.target.kind.includes("bin") &&
-      message.executable
-    ) {
-      return runCargo(cliCargoCommand("macos"), cliCases.macos.length, {
-        ...env,
-        NO_MISTAKES_CLI_BIN: message.executable,
-      });
+  mkdirSync(targetDir, { recursive: true });
+  const isolatedTarget = mkdtempSync(path.join(targetDir, "cli-smoke-"));
+  const buildEnv = /[{}]/.test(buildDir) ? env : { ...env, CARGO_BUILD_BUILD_DIR: buildDir };
+  try {
+    const output = runCargo(
+      [
+        "build",
+        "--locked",
+        "-p",
+        "no-mistakes",
+        "--bin",
+        "no-mistakes",
+        "--target-dir",
+        isolatedTarget,
+        "--message-format=json-render-diagnostics",
+      ],
+      undefined,
+      buildEnv,
+    );
+    for (const line of output.split(/\r?\n/)) {
+      const artifact = cargoArtifact(line);
+      if (artifact?.name === "no-mistakes" && artifact.kind.includes("bin")) {
+        const relative = path.relative(isolatedTarget, artifact.executable);
+        if (
+          !relative ||
+          path.isAbsolute(relative) ||
+          relative === ".." ||
+          relative.startsWith(`..${path.sep}`)
+        )
+          throw new Error("cargo build reported a CLI executable outside its isolated target");
+        return runCargo(cliCargoCommand("macos"), cliCases.macos.length, {
+          ...env,
+          NO_MISTAKES_LOCAL_SMOKE: "1",
+          NO_MISTAKES_LOCAL_SMOKE_CLI_BIN: artifact.executable,
+        });
+      }
     }
+    throw new Error("cargo build did not report the no-mistakes CLI executable");
+  } finally {
+    rmSync(isolatedTarget, { recursive: true, force: true });
   }
-  throw new Error("cargo build did not report the no-mistakes CLI executable");
 }
 
 function assertCliResult({ status, stdout, stderr }) {
@@ -97,7 +115,10 @@ function main(os, mode, argument) {
   if (mode === "cli") return cli(argument);
   if (mode === "cli-rust") return cargo(cliCargoCommand(os), cliCases[os].length);
   if (os === "macos" && mode === "local-cli-rust") {
-    if (process.platform !== "darwin") return;
+    if (process.platform !== "darwin") {
+      console.log(`SKIP macOS CLI smoke tests require macOS (current host: ${process.platform})`);
+      return;
+    }
     return localMacCliRust();
   }
   throw new Error("usage: smoke.cjs <macos|windows> <cli <binary>|cli-rust|local-cli-rust>");

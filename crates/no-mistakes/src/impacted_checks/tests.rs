@@ -1,6 +1,7 @@
 use super::frameworks::framework_present;
+use super::generate::generic::dedupe_checks;
 use super::generate::{
-    dedupe_checks, dedupe_warnings, generate_impacted_checks_with_stats, generic_checks,
+    dedupe_warnings, generate_impacted_checks_with_stats, generic_checks, merge_generic_checks,
     plan_args_for,
 };
 use super::*;

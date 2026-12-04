@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: ESLint rule implementation lives in src/rules/postgres-no-external-call-while-holding-client.js
 import tsParser from "@typescript-eslint/parser";
 import { expect, it } from "vitest";
 import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";

@@ -55,6 +55,18 @@ test("unproven helper results", ({ page }) => {
   void cycle();
 });
 
+test("ignores a replaced fixture page", (fixtures) => {
+  fixtures.page = { getByTestId: () => 0 };
+  void fixtures.page.getByTestId("save");
+});
+
+test("does not treat null as an omitted page", ({ page }) => {
+  const save = (target = page) => target.getByTestId("save");
+  const forward = (target) => save(target);
+  void save(null);
+  void forward(null);
+});
+
 test("ignores a reassigned fixture", ({ page }) => {
   page = { getByTestId: () => 0 };
   const save = (target) => target.getByTestId("save");

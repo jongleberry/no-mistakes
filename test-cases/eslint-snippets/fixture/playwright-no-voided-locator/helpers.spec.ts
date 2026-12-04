@@ -36,4 +36,20 @@ test("locators returned by local helpers", ({ page }) => {
     return page.getByTestId("save");
   }
   void saveObject({ page });
+  const forward = (target) => save(target);
+  void forward();
+  void forward(undefined);
+  const boxed = { page };
+  void saveObject(boxed);
+  function currentPage() {
+    return page;
+  }
+  void saveObject({ page: currentPage() });
+  const id = (value) => value;
+  void id(id(page.getByTestId("save")));
+});
+
+test("destructures the fixture page", (fixtures) => {
+  const { page } = fixtures;
+  void page.getByTestId("save");
 });

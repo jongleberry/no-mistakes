@@ -48,6 +48,7 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("local-global-this.js"),
       externalCase("helper-pool-connect.js"),
       externalCase("allowed-queue-helper.js", [{ allowReceivers: ["queue"] }]),
+      externalCase("imported-callback.js"),
     ],
     invalid: [
       externalCase("fetch-held.js"),
@@ -60,6 +61,8 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("queue-add.js"),
       externalCase("redis-set.js"),
       externalCase("promise-all.js"),
+      externalCase("promise-any.js"),
+      externalCase("invoke-fetch.js"),
       externalCase("then-chain.js"),
       externalCase("logical-fetch.js"),
       externalCase("local-helper.js"),

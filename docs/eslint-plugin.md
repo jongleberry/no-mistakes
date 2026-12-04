@@ -180,6 +180,11 @@ files (empty `checkedPathPatterns` checks every file).
 
 `selectorAttributes?: string[]`; default `["data-testid", "data-pw"]`.
 
+### `playwright-no-voided-locator`
+
+Opt-in. Reports Playwright locators discarded by `void` or a bare expression
+statement. This rule has no options. See [the rule reference](eslint-rules/playwright-no-voided-locator.md).
+
 ### `playwright-literals`
 
 `selectorAttributes?: string[]` (default `["data-testid", "data-pw"]`),

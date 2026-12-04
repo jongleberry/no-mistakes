@@ -1,0 +1,61 @@
+import { expect, test, type Page } from "@playwright/test";
+import { externalLocator, externalPage } from "./external.js";
+
+const consume = (value: unknown) => Boolean(value);
+
+function getByTestId(id: string) {
+  return id;
+}
+
+test("actions, assertions and opaque helpers", async ({ page }) => {
+  await page.getByTestId("save").click();
+  await expect(page.locator(".save")).toBeVisible();
+  void page.getByTestId("save").click();
+  void page.title();
+  consume(page.getByTestId("save"));
+  void getByTestId("save");
+  void externalLocator(page);
+  void externalPage.getByTestId("save");
+  void page.keyboard.locator(".save");
+  void page.first();
+  void page["notAMethod"]();
+
+  const pageLike = { getByTestId };
+  void pageLike.getByTestId("save");
+  void externalLocator(page)?.first();
+  void ((page) => page.getByTestId("save"))(pageLike);
+
+  let changing = page;
+  changing = externalPage;
+  void changing.getByTestId("save");
+});
+
+test("unproven helper results", ({ page }) => {
+  async function asyncLocator() {
+    return page.getByTestId("save");
+  }
+  function* generatorLocator() {
+    return page.getByTestId("save");
+  }
+  function conditionalLocator() {
+    if (Math.random() > 0.5) return "not a locator";
+    return page.getByTestId("save");
+  }
+  function empty() {}
+  function recurse(): ReturnType<Page["locator"]> {
+    return recurse();
+  }
+  const identity = (value: unknown) => value;
+  const cycle = () => identity(cycle());
+  void asyncLocator();
+  void generatorLocator();
+  void conditionalLocator();
+  void empty();
+  void recurse();
+  void cycle();
+});
+
+function independent(page: { getByTestId(id: string): string }) {
+  void page.getByTestId("save");
+}
+independent({ getByTestId });

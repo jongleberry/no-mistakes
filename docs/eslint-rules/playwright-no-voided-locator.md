@@ -1,0 +1,97 @@
+# `playwright-no-voided-locator`
+
+## Why
+
+Creating a Playwright locator only describes how to find an element. Discarding
+it leaves the test with no assertion or action on that element.
+`playwright/no-unused-locators` accepts `void` as a use and misses bare
+locator statements.
+
+## Disallowed
+
+```ts
+import { test } from "@playwright/test";
+
+test("save", ({ page }) => {
+  void page.getByTestId("save");
+  page.getByRole("button", { name: "Save" }).first();
+});
+```
+
+```ts
+import { test } from "@playwright/test";
+
+test("save", ({ page }) => {
+  const saveButton = () => page.locator(".save");
+  const save = saveButton();
+  void save;
+});
+```
+
+```ts
+import { test } from "@playwright/test";
+
+test("save", ({ page }) => {
+  const ready = Math.random() > 0.5;
+  ready && void page.getByTestId("save");
+  return void page.locator(".save");
+});
+```
+
+## Allowed
+
+```ts
+import { expect, test } from "@playwright/test";
+
+test("save", async ({ page }) => {
+  const save = page.getByTestId("save");
+  await expect(save).toBeEnabled();
+  await save.click();
+});
+```
+
+```ts
+import { test } from "@playwright/test";
+import { externalLocator } from "./external.js";
+
+declare function helper(locator: unknown): void;
+
+test("opaque", ({ page }) => {
+  void externalLocator(page);
+  helper(page.getByTestId("save"));
+});
+```
+
+Passing a locator to a helper is allowed. The rule follows Playwright fixture
+bindings, aliases, and helper returns it can resolve in the current file.
+It stays quiet when the locator's origin is in an imported module.
+
+## Options
+
+This rule has no options. Enable it explicitly with
+`"no-mistakes/playwright-no-voided-locator": "error"`.
+
+## Fix
+
+Use the locator in a web-first assertion or a Playwright action. Remove the
+expression if the test does not need it. The rule offers no autofix because
+the intended assertion or action depends on the test.
+
+## Suppression
+
+```ts
+import { test } from "@playwright/test";
+
+test("save", ({ page }) => {
+  // no-mistakes-disable-next-line playwright-no-voided-locator -- fixture demonstrates a discarded locator
+  void page.getByTestId("save");
+});
+```
+
+Use `no-mistakes-disable-line` on the same line, or place a
+`no-mistakes-disable-file` directive before the first token to suppress the rule
+for the file.
+
+## Related rules
+
+- [`test-no-unfailable-assertion`](test-no-unfailable-assertion.md) provides a type-aware advisory `discarded-locator` diagnostic.

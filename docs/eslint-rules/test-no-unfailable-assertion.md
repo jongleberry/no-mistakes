@@ -297,6 +297,7 @@ Oxlint ships `jest/no-restricted-matchers`, `vitest/no-restricted-matchers`,
 
 ## Related rules
 
+- [`playwright-no-voided-locator`](playwright-no-voided-locator.md) reports discarded Playwright locators through file-local bindings without type information.
 - [`test-no-error-message-matching`](test-no-error-message-matching.md) asserts structured error contracts instead of message text.
 - [`test-no-skips`](test-no-skips.md) prevents silent test skips from hiding failures.
 - [`test-no-wall-time-assertions`](test-no-wall-time-assertions.md) replaces nondeterministic wall-time assertions.

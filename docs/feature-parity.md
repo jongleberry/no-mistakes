@@ -212,6 +212,10 @@ defaults to `["asChild"]`; literal parent selectors cover the direct child,
 while ambiguous props or children remain checked. See
 [interactive test IDs](eslint-rules/playwright-require-interactive-test-id.md).
 
+The opt-in `playwright-no-voided-locator` plugin rule reports locators discarded
+by `void` or a bare expression statement. It adds no CLI or N-API command. See
+[discarded Playwright locators](eslint-rules/playwright-no-voided-locator.md).
+
 The opt-in ESLint/Oxlint `vitest-timeout-cap` rule checks effective Vitest
 configuration and test/hook timeout overrides in files selected by ESLint
 `files` globs. Its defaults cap configuration timeouts at 5,000 ms and

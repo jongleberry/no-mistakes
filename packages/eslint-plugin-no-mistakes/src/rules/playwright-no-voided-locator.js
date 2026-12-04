@@ -5,6 +5,7 @@ const { ruleSuppression } = require("../rule-suppression");
 const { findContainingFunction, isFunction, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
+const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { argumentAt } = require("./logical-call");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const {
@@ -37,6 +38,17 @@ const LOCATOR_CHAINS = new Set([
   "owner",
   "describe",
 ]);
+
+function parameterValue(param, argument, context, bindings, parameters, active, aliases) {
+  const omitted =
+    argument === undefined ||
+    (argument !== null && isDefinitelyUndefinedValue(argument, context.sourceCode));
+  if (omitted && param?.type === "AssignmentPattern") {
+    return locatorValue(param.right, context, parameters, active, new Set(aliases));
+  }
+  if (argument == null) return null;
+  return locatorValue(argument, context, bindings, active, new Set(aliases));
+}
 
 function returnedExpression(fn) {
   if (fn.body.type !== "BlockStatement") return fn.body;
@@ -85,7 +97,7 @@ function locatorValue(node, context, bindings, active = new Set(), aliases = new
   const parameters = new Map(bindings);
   for (const [index, param] of fn.params.entries()) {
     const argument = argumentAt(node.arguments, index);
-    const value = locatorValue(argument, context, bindings, active, new Set(aliases));
+    const value = parameterValue(param, argument, context, bindings, parameters, active, aliases);
     bindArgument(param, value, parameters, context);
   }
   active.add(fn);

@@ -55,6 +55,11 @@ test("unproven helper results", ({ page }) => {
   void cycle();
 });
 
+test("keeps an explicit non-locator argument", ({ page }) => {
+  const save = (target = page) => target.getByTestId("save");
+  void save({ getByTestId });
+});
+
 function independent(page: { getByTestId(id: string): string }) {
   void page.getByTestId("save");
 }

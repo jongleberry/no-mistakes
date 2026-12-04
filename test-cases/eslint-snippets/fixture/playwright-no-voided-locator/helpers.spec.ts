@@ -19,4 +19,9 @@ test("locators returned by local helpers", ({ page }) => {
     void page.getByText("Save");
   }
   nested();
+
+  const save = (target = page) => target.getByTestId("save");
+  void save();
+  void save(undefined);
+  void save(page);
 });

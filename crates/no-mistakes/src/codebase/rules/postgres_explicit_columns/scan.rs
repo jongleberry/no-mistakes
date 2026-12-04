@@ -2,13 +2,15 @@ use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::SchemaCatalog;
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::rules::PostgresFindings;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use std::path::{Path, PathBuf};
 
+mod fragments;
 mod source;
 mod verdicts;
 use no_mistakes_postgres_rules::explicit_columns::{
-    evaluate_fragments, executed_unresolved_star, sql_finding, star_findings, ExecutedStarContext,
+    executed_unresolved_star, sql_finding, star_findings, ExecutedStarContext,
 };
 use source::physical_source;
 
@@ -16,9 +18,9 @@ pub(super) fn scan(
     root: &Path,
     opts: &CompiledOptions,
     files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
     prepared: Option<&dyn SqlFactContext>,
-) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
+) -> anyhow::Result<PostgresFindings> {
     // Every entrypoint prepares request-owned SQL facts before reaching this scan.
     let prepared =
         prepared.ok_or_else(|| anyhow::anyhow!("prepared PostgreSQL facts are required"))?;
@@ -34,7 +36,7 @@ pub(super) fn scan(
     let native_statement_count = inputs.native_statement_count;
     let statements = inputs.statements;
     let embedded = inputs.embedded;
-    let mut findings = crate::codebase::rules::PostgresFindings::default();
+    let mut findings = PostgresFindings::default();
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     if prepared.wants_sql_verdicts() {
         verdicts::record(root, opts, &embedded, catalog, prepared)?;
@@ -182,19 +184,15 @@ pub(super) fn scan(
             }
         }
     }
-    for file in embedded {
-        if file.call_fragments.is_empty() && file.param_append_fragments.is_empty() {
-            continue;
-        }
-        let rel = relative_slash_path(root, &file.path);
-        let source =
-            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
-        let evaluation = evaluate_fragments(file, &rel, source.as_deref(), &opts.policy, catalog);
-        findings.extend(evaluation.findings);
-        for advisory in evaluation.advisories {
-            prepared.record_sql_advisory(advisory);
-        }
-    }
+    fragments::scan(
+        root,
+        opts,
+        &embedded,
+        catalog,
+        sources,
+        prepared,
+        &mut findings,
+    );
     findings.sort();
     Ok(findings)
 }

@@ -37,3 +37,10 @@ export async function receiverBeforeReassignment() {
     await lockBefore(tx, (tx = pool));
   });
 }
+
+export async function returned() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    await tx.query('SELECT id FROM items WHERE id = 5 FOR UPDATE');
+    return tx.query('UPDATE items SET value = 1 WHERE id = 5');
+  });
+}

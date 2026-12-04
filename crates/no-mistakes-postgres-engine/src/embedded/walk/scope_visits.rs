@@ -137,6 +137,7 @@ impl<'a> ScopeVisitor<'a> {
         self.enter_function(arrow.span.start, false);
         self.enter_plain_function(None, arrow.span.start);
         if let Some(result) = arrow.body.as_expression() {
+            self.note_returned_callback_call(result);
             // A concise return can expose a receiver to later property writes.
             self.revoke_query_receiver(result);
         }

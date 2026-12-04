@@ -3,7 +3,7 @@ use crate::check_tasks::{
     run_queue_check, run_rules_check, CodebaseCheckInputs,
 };
 mod catalog;
-pub use catalog::run_domain_checks_with_catalogs;
+pub use catalog::{catalog_checks_requested, run_domain_checks_with_catalogs};
 mod inputs;
 mod react_dispatch;
 pub use inputs::{DomainCheckInputs, DomainResults};

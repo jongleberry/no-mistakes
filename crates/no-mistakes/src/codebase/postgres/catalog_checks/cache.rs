@@ -158,6 +158,8 @@ pub(super) fn retain_syntax_shapes(rule: &mut RuleDef) -> bool {
     true
 }
 
+pub(super) const LOCK_EVIDENCE_WARNING: &str = "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath";
+
 pub(super) fn missing_lock_rewrite_evidence(rule: &RuleDef) -> bool {
     rule.rule == "postgres-lock-written-rows-only"
         && rule.options.get("checks").is_some_and(|checks| {

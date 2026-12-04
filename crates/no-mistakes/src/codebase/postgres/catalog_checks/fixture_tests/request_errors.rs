@@ -66,6 +66,7 @@ fn scope_planning_and_projection_reject_invalid_request_inputs() {
             root: &root,
             config,
             facts: &facts,
+            files: &[],
             sources: &sources,
             request: CatalogCheckRequest {
                 connection_env: None,

@@ -21,6 +21,7 @@ fn live_options_are_deferred_and_lock_rewrites_warn_without_evidence() {
         root: &root,
         config: &config,
         facts: &facts,
+        files: &[],
         sources: &sources,
         request: CatalogCheckRequest {
             connection_env: None,

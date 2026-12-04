@@ -1,0 +1,38 @@
+use super::{applications, migration_scope, RuleInput};
+use crate::codebase::check_facts::CheckFactPlan;
+use crate::config::v2::NoMistakesConfig;
+use anyhow::Result;
+
+pub fn configure_catalog_supplement_plan(
+    config: &NoMistakesConfig,
+    plan: &mut CheckFactPlan,
+) -> Result<()> {
+    let mut supplemental_paths = std::collections::BTreeSet::new();
+    let mut legacy_paths = std::collections::BTreeSet::new();
+    for (_, rule) in applications(config) {
+        let input: RuleInput = rule.try_rule_options()?;
+        if !input.uses_catalog(&rule.rule, true) {
+            continue;
+        }
+        let patterns = migration_scope(config, rule, &input);
+        if !input.schema_catalog_path.trim().is_empty() {
+            let path = crate::codebase::postgres::normalize_schema_catalog_path(
+                input.schema_catalog_path.trim(),
+            )?
+            .to_string_lossy()
+            .into_owned();
+            if patterns.is_empty() {
+                legacy_paths.insert(path);
+            } else {
+                supplemental_paths.insert(path);
+            }
+        }
+        plan.postgres_schema |= !patterns.is_empty();
+        plan.postgres_sql_include.extend(patterns);
+    }
+    plan.postgres_schema_catalog_paths
+        .retain(|path| !supplemental_paths.contains(path) || legacy_paths.contains(path));
+    plan.postgres_sql_include.sort();
+    plan.postgres_sql_include.dedup();
+    Ok(())
+}

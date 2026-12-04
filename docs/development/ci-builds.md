@@ -1318,6 +1318,12 @@ and GitHub keeps only the newest waiting run, so a main push superseded while
 waiting gets no run. Cancelling the run in progress would stop caches from
 being saved while merges land steadily.
 
+The merge-queue Rust matrix uses nextest hash partitions within each target
+group. Every selected test belongs to one shard, and `Tests with coverage`
+waits for the complete matrix. Each shard builds independently with the
+shared Linux dependency cache, keeping an artifact producer and transfer
+off the critical path.
+
 Test CI cancels superseded in-progress runs only for pull requests. Merge queue
 groups each run on their own temporary ref, so each gets its own concurrency
 group, and the macOS jobs use per-run slots on every event. Push branches group

@@ -3003,7 +3003,7 @@ jobs:
         run: bash .github/scripts/rust-disk-usage.sh "Rust doctest job failure" target/doctests
 
   rust-tests-merge-group:
-    name: Rust tests (${{ matrix.group }}, merge queue)
+    name: Rust tests (${{ matrix.group }}, merge queue, ${{ matrix.partition }})
     needs: changes
     if: ${{ github.event_name == 'merge_group' && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
@@ -3014,8 +3014,19 @@ jobs:
         include:
           - group: lib
             flags: --lib
+            partition: 1/2
+          - group: lib
+            flags: --lib
+            partition: 2/2
           - group: integration
             flags: --bins --test '*'
+            partition: 1/3
+          - group: integration
+            flags: --bins --test '*'
+            partition: 2/3
+          - group: integration
+            flags: --bins --test '*'
+            partition: 3/3
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -3048,7 +3059,10 @@ jobs:
         env:
           CARGO_BUILD_JOBS: "4"
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ format('bash {0}/.github/scripts/libtest-argv-runner.sh', github.workspace) }}
-        run: cargo nextest run --locked --workspace --all-features ${{ matrix.flags }} --no-fail-fast --retries 0 --ignore-default-filter
+          TEST_PARTITION: ${{ matrix.partition }}
+        run: >-
+          cargo nextest run --locked --workspace --all-features ${{ matrix.flags }}
+          --partition "hash:$TEST_PARTITION" --no-fail-fast --retries 0 --ignore-default-filter
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2

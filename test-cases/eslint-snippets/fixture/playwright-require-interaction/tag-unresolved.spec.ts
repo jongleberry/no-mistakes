@@ -7,6 +7,11 @@ test("does not follow a let tag list", { tag: tags }, async ({ page }) => {
   await expect(page).toHaveTitle("Home");
 });
 
+test("does not follow a spread of a let tag list", { tag: [...tags] }, async ({ page }) => {
+  await page.goto("/spread");
+  await expect(page).toHaveTitle("Spread");
+});
+
 const slow = ["@slow"];
 
 test("does not opt out of a different const tag", { tag: slow }, async ({ page }) => {

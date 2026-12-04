@@ -212,6 +212,8 @@ user action, including an action passed into a same-file callback or done
 inside `test.step` on a same-file `extend()`. A `trial: true` action does not
 count, and a later `trial` property replaces an earlier one. A callback a
 same-file helper passes onward is scanned with the arguments of that call. An
+immediately invoked function counts, and an omitted callback default counts
+when the helper calls it. A spread of a const tag array opts out. An
 imported helper that receives a keyboard or mouse stays quiet.
 It is plugin-only and adds no
 `no-mistakes` CLI or N-API command. See

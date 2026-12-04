@@ -126,6 +126,10 @@ test("postgres eslint options name the unanalyzable policy", () => {
   );
   assert.match(
     declarations,
+    /export interface PostgresNoExternalCallWhileHoldingClientOptions \{[\s\S]*?allowModules\?: string\[\];[\s\S]*?allowReceivers\?: string\[\];[\s\S]*?extraModules\?: string\[\];[\s\S]*?externalModules\?: string\[\];[\s\S]*?poolFactories\?: string\[\];[\s\S]*?transactionHelpers\?: string\[\];/,
+  );
+  assert.match(
+    declarations,
     /export interface PostgresNoPoolQueryWhileHoldingClientOptions \{[\s\S]*?checkoutHelpers\?: string\[\];[\s\S]*?extraModules\?: string\[\];[\s\S]*?poolFactories\?: string\[\];[\s\S]*?transactionHelpers\?: string\[\];/,
   );
   const index = readFileSync(join(pluginSrc, "index.d.ts"), "utf8");
@@ -138,6 +142,7 @@ test("postgres eslint options name the unanalyzable policy", () => {
     "PostgresNoExecutorAdapterOptions",
     "PostgresNoUnboundedQueryFanoutOptions",
     "PostgresPoolRequiresErrorListenerOptions",
+    "PostgresNoExternalCallWhileHoldingClientOptions",
     "PostgresNoPoolQueryWhileHoldingClientOptions",
   ]) {
     assert.match(index, new RegExp(`export type ${name} =\\s+PostgresOptions\\.${name};`));

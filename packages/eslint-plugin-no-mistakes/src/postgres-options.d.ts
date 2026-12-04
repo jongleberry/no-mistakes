@@ -45,6 +45,15 @@ export interface PostgresNoCorrelatedSqlBuilderOptions {
   tagNames?: string[];
 }
 
+export interface PostgresNoExternalCallWhileHoldingClientOptions {
+  allowModules?: string[];
+  allowReceivers?: string[];
+  extraModules?: string[];
+  externalModules?: string[];
+  poolFactories?: string[];
+  transactionHelpers?: string[];
+}
+
 export interface PostgresNoPoolQueryWhileHoldingClientOptions {
   checkoutHelpers?: string[];
   extraModules?: string[];

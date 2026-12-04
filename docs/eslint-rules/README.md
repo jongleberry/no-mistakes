@@ -70,6 +70,7 @@ cross-rule option reference is in [`eslint-plugin`](../eslint-plugin.md#rule-opt
 | [`postgres-no-manual-transaction`](postgres-no-manual-transaction.md)                   | Keep transaction lifecycle in a dedicated helper.                                         |
 | [`postgres-no-nonliteral-sql-registry-key`](postgres-no-nonliteral-sql-registry-key.md) | Suggest a throwing switch instead of a runtime registry key.                              |
 | [`postgres-no-unbounded-query-fanout`](postgres-no-unbounded-query-fanout.md)           | Bound concurrent mapped database queries.                                                 |
+| [`postgres-no-external-call-while-holding-client`](postgres-no-external-call-while-holding-client.md) | Reject an awaited call outside Postgres while a pooled client is held. |
 | [`postgres-no-pool-query-while-holding-client`](postgres-no-pool-query-while-holding-client.md) | Reject a second checkout while a client from that pool is held. |
 | [`postgres-pool-requires-error-listener`](postgres-pool-requires-error-listener.md) | Register an idle-client error listener beside each pool. |
 

@@ -2,6 +2,9 @@
 use crate::fx::FxHashMap;
 use crate::queue::extract_helpers::{binding_name, export_name, is_queue_package};
 use crate::queue::object_bindings::{Collector as ObjectBindingCollector, ObjectBindings};
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "object_bindings_test_hook.rs"]
+pub(in crate::queue) mod test_hook;
 use oxc_ast::ast::*;
 use oxc_ast::ast_kind::AstKind;
 use oxc_ast_visit::{walk, Visit};
@@ -29,7 +32,7 @@ pub(in crate::queue) fn queue_index<'a>(
     collector.visit_program(program);
     QueueIndex {
         processor_spans: collector.index.processor_spans(),
-        object_bindings: collector.object_bindings.bindings,
+        object_bindings: collector.object_bindings.into_bindings(),
     }
 }
 
@@ -41,6 +44,10 @@ struct Collector<'a, 'r> {
 
 impl<'a> Visit<'a> for Collector<'a, '_> {
     fn enter_node(&mut self, kind: AstKind<'a>) {
+        #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+        if matches!(kind, AstKind::Program(_)) {
+            test_hook::note_program_visit();
+        }
         self.object_bindings.enter_node(kind);
     }
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::queue::object_bindings::test_hook::take_program_visits;
+use crate::queue::extract_factory::index::test_hook::take_program_visits;
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
@@ -24,31 +24,8 @@ fn object_bindings_share_the_processor_pass_and_index_only_on_lookup() {
         let visitor =
             extract_queue_facts(&path, &source, &parsed.program, &[], &roles, false, None);
         assert_eq!(take_program_visits(), visits, "{file}");
-        assert_eq!(visitor.object_bindings.was_indexed(), indexed, "{file}");
+        assert_eq!(visitor.object_bindings.is_indexed(), indexed, "{file}");
     }
-}
-
-#[test]
-fn object_binding_lookups_reuse_the_named_group() {
-    let allocator = Allocator::default();
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/queue-ast-hop/job-scheduler-template/fixture/arrow-scope.ts");
-    let source = std::fs::read_to_string(path).unwrap();
-    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
-    assert!(parsed.diagnostics.is_empty());
-    take_program_visits();
-    let index = super::super::extract_factory::queue_index(&parsed.program, &Default::default());
-    let bindings = index.object_bindings;
-    assert!(!bindings.was_indexed());
-    assert_eq!(take_program_visits(), 1);
-
-    let options = bindings.named("options");
-    assert_eq!(options.len(), 4);
-    assert_eq!(bindings.named("wrap").len(), 2);
-    assert!(bindings.named("missing").is_empty());
-    let option = bindings.lookup("options", 0).unwrap();
-    assert!(std::ptr::eq(option, &options[0]));
-    assert!(std::ptr::eq(options, bindings.named("options")));
 }
 
 #[test]

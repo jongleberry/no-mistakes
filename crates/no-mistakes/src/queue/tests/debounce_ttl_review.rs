@@ -28,45 +28,21 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         .map(|&line| line_text(&source, line))
         .collect();
     for marker in [
-        "alias-number",
-        "spread-then-key",
         "bulk-const",
         "visible-child",
-        "shadow-ttl",
-        "satisfies-opts",
-        "assert-opts",
-        "computed-then-explicit",
         "bulk-as",
         "bulk-rest",
         "flow-as",
-        "null-spread",
         "bulk-push",
         "flow-child",
-        "spread-null-const",
         "bulk-elision",
-        "spread-getter-overridden",
-        "spread-replaced-inner-getter",
-        "computed-proto-replaces-getter",
-        "shorthand-proto-replaces-getter",
-        "method-proto-replaces-getter",
-        "spread-getter-then-literals",
-        "spread-replaced-getter-inline",
-        "spread-replaced-getter-nested",
-        "spread-getter-setter-then-spread",
-        "spread-setter-only-replaces-getter",
     ] {
         assert!(
             findings.iter().any(|line| line.contains(marker)),
             "{marker} should be a finding, findings={findings:?} abstained={abstained:?}"
         );
     }
-    for marker in [
-        "alias-absent",
-        "bulk-clean",
-        "\"plain\"",
-        "void-ttl",
-        "mysteryChild",
-    ] {
+    for marker in ["bulk-clean", "\"plain\"", "mysteryChild"] {
         assert!(
             findings.iter().all(|line| !line.contains(marker))
                 && abstained.iter().all(|line| !line.contains(marker)),
@@ -74,27 +50,11 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         );
     }
     for marker in [
-        "later-spread",
         "dynamicJobs",
         "getQueueOptions",
-        "cond-ttl",
-        "member-ttl",
-        "call-ttl",
-        "computed-key",
         "bulk-spread-rest",
-        "spread-bomb",
         "mutableJobs",
         "spread-queue",
-        "spread-unbound",
-        "spread-opaque-const",
-        "spread-call",
-        "computed-dedup-key",
-        "dedup-unbound",
-        "dedup-call",
-        "ttl-unbound",
-        "ttl-reassigned",
-        "ttl-no-init",
-        "ttl-deep-alias",
         "addBulk(bulkLetJobs)",
         "bulk-deep",
         "flow-ghost",
@@ -104,24 +64,6 @@ fn review_cases_find_known_ttl_and_abstain_when_unknown() {
         "addBulk(bulkOptionalJobs)",
         "addBulk(bulkDeclared)",
         "addBulk(lateJobs)",
-        "ttl-late",
-        "dedup-cycle",
-        "spread-budget",
-        "spread-getter-mutation",
-        "spread-alias-budget",
-        "options-alias-budget",
-        "prototype-initializer-keeps-getter",
-        "spread-getter-mutates-later",
-        "spread-getter-deleted-binding-keeps-getter",
-        "spread-getter-taints-replacement-binding",
-        "spread-getter-unreplaced-other-spread",
-        "spread-getter-saboteur-spread",
-        "spread-getter-proto-spread",
-        "spread-getter-computed-key-getter",
-        "spread-getter-noop-spread",
-        "spread-getter-opaque-spread",
-        "spread-getter-nested-opaque-spread",
-        "spread-direct-setter-keeps-getter",
         "flow-undeclared",
     ] {
         assert!(

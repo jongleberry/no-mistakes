@@ -1,13 +1,9 @@
-use oxc_ast::ast::{BindingPattern, Expression, ModuleExportName, TemplateLiteral};
+use oxc_ast::ast::{BindingPattern, Expression, ModuleExportName};
 use std::collections::HashMap;
 
-/// The processor parameter the queue checks treat as the active job.
-#[derive(Debug, Default, Clone)]
-pub(super) struct JobFrame {
-    pub object: Option<String>,
-    pub name_idents: Vec<String>,
-    pub id_idents: Vec<String>,
-}
+pub(super) use no_mistakes_ts_analysis::ts_queues::values::{
+    literal_expr, static_string, JobFrame,
+};
 
 pub(super) fn binding_name(pattern: &BindingPattern<'_>) -> Option<String> {
     if let BindingPattern::BindingIdentifier(id) = pattern {
@@ -28,27 +24,6 @@ pub(super) fn is_queue_package(source: &str) -> bool {
     matches!(source, "bullmq" | "glide-mq")
 }
 
-pub(super) fn static_string(expr: &Expression<'_>) -> Option<String> {
-    match expr {
-        Expression::StringLiteral(value) => Some(crate::ast::js_literal(value).into_owned()),
-        Expression::TemplateLiteral(template) => no_substitution_template(template),
-        _ => None,
-    }
-}
-
-pub(super) fn literal_expr(
-    expr: &Expression<'_>,
-    consts: &HashMap<String, String>,
-) -> Option<String> {
-    if let Some(value) = static_string(expr) {
-        return Some(value);
-    }
-    match expr {
-        Expression::Identifier(id) => consts.get(id.name.as_str()).cloned(),
-        _ => None,
-    }
-}
-
 pub(super) fn literal_or_import(
     expr: &Expression<'_>,
     consts: &HashMap<String, String>,
@@ -65,18 +40,6 @@ pub(super) fn literal_or_import(
     } else {
         (None, None)
     }
-}
-
-fn no_substitution_template(template: &TemplateLiteral<'_>) -> Option<String> {
-    if !template.expressions.is_empty() {
-        return None;
-    }
-    let mut text = String::new();
-    for quasi in &template.quasis {
-        quasi.value.cooked?;
-        text.push_str(crate::ast::template_quasi_text(quasi).as_ref());
-    }
-    Some(text)
 }
 
 pub(super) fn processor_specifier(

@@ -165,25 +165,10 @@ impl QueueVisitor<'_> {
     }
 
     pub fn tracks_job_object(&self, expr: &Expression<'_>) -> bool {
-        let Expression::Identifier(id) = expr else {
-            return false;
-        };
-        self.job_frames
-            .iter()
-            .any(|frame| frame.object.as_deref() == Some(id.name.as_str()))
+        no_mistakes_ts_analysis::ts_queues::values::tracks_job_object(&self.job_frames, expr)
     }
 
     pub fn tracks_job_token(&self, expr: &Expression<'_>) -> bool {
-        match expr {
-            Expression::Identifier(id) => self
-                .job_frames
-                .iter()
-                .any(|frame| frame.id_idents.iter().any(|name| name == id.name.as_str())),
-            Expression::StaticMemberExpression(member) => {
-                matches!(member.property.name.as_str(), "id" | "deduplicationId")
-                    && self.tracks_job_object(&member.object)
-            }
-            _ => false,
-        }
+        no_mistakes_ts_analysis::ts_queues::values::tracks_job_token(&self.job_frames, expr)
     }
 }

@@ -309,8 +309,11 @@ Changes under `crates/no-mistakes-ts-analysis/` or
 `cargo test --locked -p no-mistakes-ts-analysis` and
 `cargo test --locked -p no-mistakes --test suite_contracts ts_analysis_contract::`,
 which verifies the `AnalysisHooks`, `AnalysisSession`, `SourceStore`, resolver, and
-route-collection seam. Of the two TS analysis suites, changes under
-`fixtures/gitignore/non-git-discovery/` select only the contract suite. The other
+route-collection seam and runs the queue debounce TTL rule through a saved CLI
+fixture. The crate suite covers debounce evaluation and scope lookup using saved
+queue fixtures. Of the two TS analysis suites, changes under
+`fixtures/gitignore/non-git-discovery/` or
+`test-cases/queue-ast-hop/debounce-ttl-dynamic/fixture/` select only the contract suite. The other
 `fixtures/tsconfig/` fixtures,
 `fixtures/test-plan/resource-impact/`,
 `crates/no-mistakes/fixtures/{fetch-http-helpers,ts-resolver,workspaces}/`, and the

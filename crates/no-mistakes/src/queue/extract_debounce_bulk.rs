@@ -1,9 +1,9 @@
-use super::members::MemberLookup;
 use super::{check_opts_member, emit_verdict, DebounceTtlVerdict};
 use crate::queue::extract_helpers::literal_expr;
 use crate::queue::extract_job_id::referenced_symbol;
 use crate::queue::extract_visitor::QueueVisitor;
 use crate::queue::source::line_number;
+use no_mistakes_ts_analysis::ts_queues::debounce::{extract_member, MemberLookup};
 use oxc_ast::ast::{
     Argument, ArrayExpressionElement, CallExpression, Expression, IdentifierReference,
     ObjectExpression,
@@ -75,7 +75,7 @@ fn walk_element<'a>(
 }
 
 fn job_name<'a>(visitor: &QueueVisitor<'a>, object: &ObjectExpression<'a>) -> Option<String> {
-    match super::members::extract_member(
+    match extract_member(
         object,
         "name",
         &visitor.object_bindings,

@@ -337,6 +337,8 @@ checks:
         - "test-cases/codebase-analysis/ts-resolver/fixture/**"
         - "test-cases/ast-snippets/ts-http-calls/fixture/**"
         - "test-cases/ast-snippets/ts-queues/fixture/**"
+        - test-cases/queue-ast-hop/debounce-ttl-review/fixture/cases.ts
+        - test-cases/queue-ast-hop/job-scheduler-template/fixture/arrow-scope.ts
         - "test-cases/ast-snippets/ts-routes/fixture/**"
         - test-cases/lang-frontends/http-client-boundaries/fixture/optional-route-segments.tsv
       command: [cargo, test, --locked, -p, no-mistakes-ts-analysis]
@@ -345,6 +347,7 @@ checks:
       include:
         - "crates/no-mistakes-ts-analysis/**"
         - crates/no-mistakes/tests/ts_analysis_contract.rs
+        - "test-cases/queue-ast-hop/debounce-ttl-dynamic/fixture/**"
         - crates/no-mistakes/src/ts_analysis_hooks.rs
         - crates/no-mistakes/src/codebase/analysis_session/resolver.rs
         - crates/no-mistakes/src/codebase/ts_resolver.rs

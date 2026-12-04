@@ -53,7 +53,6 @@ impl SharedCheckContext {
         dependency_graph: Option<
             &std::sync::Arc<no_mistakes::codebase::dependencies::graph::DepGraph>,
         >,
-        _session: std::sync::Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
         include_suppressed: bool,
         include_runner_config_deadlines: bool,
         include_sql_verdicts: bool,

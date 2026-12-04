@@ -35,6 +35,7 @@ pub(super) fn legacy_policy(rule: &RuleDef) -> Result<Option<Unanalyzable>> {
     let mode = if rule.rule == "postgres-require-query-annotation" {
         match value {
             "report" => Some(Unanalyzable::Report),
+            "error" => Some(Unanalyzable::Error),
             "advise" => Some(Unanalyzable::Advise),
             "ignore" => Some(Unanalyzable::Ignore),
             _ => None,
@@ -42,6 +43,7 @@ pub(super) fn legacy_policy(rule: &RuleDef) -> Result<Option<Unanalyzable>> {
     } else if rule.rule == "postgres-lock-reason" {
         match value {
             "report" | "fail" => Some(Unanalyzable::Report),
+            "error" => Some(Unanalyzable::Error),
             "advise" => Some(Unanalyzable::Advise),
             "ignore" => Some(Unanalyzable::Ignore),
             _ => None,
@@ -62,6 +64,7 @@ pub(in super::super) fn project_sql_policy(value: &str) -> Option<Unanalyzable> 
 fn normalized_sql_policy(value: &str, report_mode: Option<Unanalyzable>) -> Option<Unanalyzable> {
     match value.trim().to_ascii_lowercase().as_str() {
         "fail" | "" => Some(Unanalyzable::Report),
+        "error" => Some(Unanalyzable::Error),
         "report" => report_mode,
         "advise" => Some(Unanalyzable::Advise),
         "ignore" => Some(Unanalyzable::Ignore),
@@ -114,4 +117,36 @@ pub(in super::super) fn sql_policy_rule(rule: &str) -> bool {
             | "postgres-no-mutable-sql-registry"
             | "postgres-no-unbounded-sql-identifier"
     )
+}
+
+impl NoMistakesConfig {
+    #[doc(hidden)]
+    pub fn delegate_sql_gaps_to_baseline(&mut self) -> Result<()> {
+        for rule in self.rules.iter_mut().filter(|rule| {
+            rule.enabled
+                && (sql_policy_rule(&rule.rule)
+                    || crate::codebase::rules::postgres_unanalyzable_schema::RULE_IDS
+                        .contains(&rule.rule.as_str()))
+        }) {
+            if sql_policy_rule(&rule.rule) && (rule.options.is_null() || rule.options.is_mapping())
+            {
+                validate_low_alias(rule)?;
+                if matches!(
+                    rule.rule.as_str(),
+                    "postgres-lock-written-rows-only"
+                        | "postgres-lock-reason"
+                        | "postgres-sql-shape-policy"
+                        | "postgres-no-generated-column-writes"
+                ) {
+                    rule.delegate_sql_gaps = true;
+                    continue;
+                }
+                rule.options["unanalyzableSql"] = "ignore".into();
+            }
+            if let Some(policy) = &mut rule.resolved_analysis {
+                policy.unanalyzable = Unanalyzable::Ignore;
+            }
+        }
+        Ok(())
+    }
 }

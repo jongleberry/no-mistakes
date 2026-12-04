@@ -221,3 +221,62 @@ fn canonical_policy_still_validates_explicit_aliases_before_overwriting() {
         Some("advise")
     );
 }
+
+#[test]
+fn shared_error_policy_resolves_and_advise_maps_to_report_for_schema() {
+    let config = config("error-policy.yml");
+    assert_eq!(config.unanalyzable, Some(Unanalyzable::Error));
+    assert_eq!(
+        config
+            .requested_rule_analysis(&config.rules[0])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Error
+    );
+    assert_eq!(
+        config.rules[0].options["unanalyzableSql"].as_str(),
+        Some("fail")
+    );
+    assert_eq!(
+        config
+            .requested_rule_analysis(&config.rules[1])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Error
+    );
+    assert_eq!(
+        config.rules[1].options["unanalyzableSql"].as_str(),
+        Some("report")
+    );
+    assert_eq!(
+        config
+            .requested_rule_analysis(&config.rules[2])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Error
+    );
+    assert_eq!(
+        config.rules[2].options["unanalyzableSql"].as_str(),
+        Some("fail")
+    );
+    assert_eq!(
+        config
+            .requested_rule_analysis(&config.rules[3])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Advise
+    );
+    assert_eq!(
+        config.rules[3].options["unanalyzableSql"].as_str(),
+        Some("advise")
+    );
+    assert_eq!(
+        config
+            .requested_rule_analysis(&config.rules[4])
+            .unwrap()
+            .unanalyzable
+            .schema_policy(),
+        Unanalyzable::Report
+    );
+    assert_eq!(project_sql_policy("error"), Some(Unanalyzable::Error));
+}

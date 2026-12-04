@@ -89,7 +89,8 @@ impl NoMistakesConfig {
                 .or(self.unanalyzable_sql)
                 .unwrap_or_else(|| default_unanalyzable(&rule.rule))
         };
-        if rule.rule == "postgres-grouping-not-aggregation" && unanalyzable == Unanalyzable::Report
+        if rule.rule == "postgres-grouping-not-aggregation"
+            && matches!(unanalyzable, Unanalyzable::Report | Unanalyzable::Error)
         {
             unanalyzable = Unanalyzable::Advise;
         }
@@ -97,36 +98,6 @@ impl NoMistakesConfig {
             effort,
             unanalyzable,
         })
-    }
-
-    #[doc(hidden)]
-    pub fn delegate_sql_gaps_to_baseline(&mut self) -> Result<()> {
-        for rule in self.rules.iter_mut().filter(|rule| {
-            rule.enabled
-                && (sql_policy_rule(&rule.rule)
-                    || crate::codebase::rules::postgres_unanalyzable_schema::RULE_IDS
-                        .contains(&rule.rule.as_str()))
-        }) {
-            if sql_policy_rule(&rule.rule) && (rule.options.is_null() || rule.options.is_mapping())
-            {
-                validate_low_alias(rule)?;
-                if matches!(
-                    rule.rule.as_str(),
-                    "postgres-lock-written-rows-only"
-                        | "postgres-lock-reason"
-                        | "postgres-sql-shape-policy"
-                        | "postgres-no-generated-column-writes"
-                ) {
-                    rule.delegate_sql_gaps = true;
-                    continue;
-                }
-                rule.options["unanalyzableSql"] = "ignore".into();
-            }
-            if let Some(policy) = &mut rule.resolved_analysis {
-                policy.unanalyzable = Unanalyzable::Ignore;
-            }
-        }
-        Ok(())
     }
 
     /// Read the post-validation policy used by both planning and rule execution.
@@ -156,22 +127,26 @@ impl NoMistakesConfig {
             let shared: Option<Unanalyzable> = option(rule, "unanalyzable")?;
             let has_alias = rule.options.get("unanalyzableSql").is_some();
             let inherited = self.unanalyzable.or(self.unanalyzable_sql);
-            let grouping_advisory_alias = rule.rule == "postgres-grouping-not-aggregation"
-                && rule
-                    .options
-                    .get("unanalyzableSql")
-                    .and_then(serde_yaml::Value::as_str)
-                    .is_some_and(|value| {
-                        ["fail", "report"]
+            let alias = rule
+                .options
+                .get("unanalyzableSql")
+                .and_then(serde_yaml::Value::as_str);
+            let normalize_alias = alias.is_some_and(|value| {
+                value.trim().eq_ignore_ascii_case("error")
+                    || (rule.rule == "postgres-grouping-not-aggregation"
+                        && ["fail", "report"]
                             .iter()
-                            .any(|mode| value.trim().eq_ignore_ascii_case(mode))
-                    });
-            if (shared.is_some() || (!has_alias && inherited.is_some()) || grouping_advisory_alias)
+                            .any(|mode| value.trim().eq_ignore_ascii_case(mode)))
+            });
+            if (shared.is_some() || (!has_alias && inherited.is_some()) || normalize_alias)
                 && sql_policy_rule(&rule.rule)
             {
                 let value = canonical_sql_policy(&rule.rule, policy.unanalyzable);
                 if self.rules[index].options.is_null() {
                     self.rules[index].options = serde_yaml::Value::Mapping(Default::default());
+                }
+                if policy.unanalyzable == Unanalyzable::Error && shared.is_none() {
+                    self.rules[index].options["unanalyzable"] = "error".into();
                 }
                 self.rules[index].options["unanalyzableSql"] = value.into();
             }
@@ -182,9 +157,17 @@ impl NoMistakesConfig {
 
 pub(super) fn canonical_sql_policy(rule: &str, policy: Unanalyzable) -> &'static str {
     match policy {
-        Unanalyzable::Report if rule == "postgres-grouping-not-aggregation" => "advise",
-        Unanalyzable::Report if rule == "postgres-require-query-annotation" => "report",
-        Unanalyzable::Report => "fail",
+        Unanalyzable::Report | Unanalyzable::Error
+            if rule == "postgres-grouping-not-aggregation" =>
+        {
+            "advise"
+        }
+        Unanalyzable::Report | Unanalyzable::Error
+            if rule == "postgres-require-query-annotation" =>
+        {
+            "report"
+        }
+        Unanalyzable::Report | Unanalyzable::Error => "fail",
         Unanalyzable::Advise => "advise",
         Unanalyzable::Ignore => "ignore",
     }

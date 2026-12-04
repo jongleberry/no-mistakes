@@ -44,6 +44,17 @@ impl RuleDef {
             if !super::super::analysis_policy::legacy_sql_options(&self.rule) {
                 super::super::analysis_policy::validate_low_alias(self)?;
                 options.remove("unanalyzableSql");
+            } else if super::super::analysis_policy::sql_policy_rule(&self.rule)
+                && options
+                    .get("unanalyzableSql")
+                    .and_then(serde_yaml::Value::as_str)
+                    .is_some_and(|value| value.trim().eq_ignore_ascii_case("error"))
+            {
+                use super::super::analysis_policy::{canonical_sql_policy, Unanalyzable};
+                options.insert(
+                    "unanalyzableSql".into(),
+                    canonical_sql_policy(&self.rule, Unanalyzable::Error).into(),
+                );
             }
         }
         if matches!(&options, serde_yaml::Value::Mapping(options) if options.is_empty()) {

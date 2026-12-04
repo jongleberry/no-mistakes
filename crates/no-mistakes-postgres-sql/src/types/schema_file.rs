@@ -127,6 +127,8 @@ pub struct SqlSchemaFileFacts {
     pub tables: Vec<SqlCreateTableMetadata>,
     /// Qualified CREATE/ALTER/DROP operations in statement order for live-column catalogs.
     pub table_events: Vec<SqlTableSchemaEvent>,
+    /// Ordered schema-state replay events extracted during the shared schema-facts pass.
+    pub schema_events: Vec<crate::schema_state::SqlSchemaEvent>,
     /// Distinguishes an empty execution projection from legacy hand-built facts.
     pub table_events_collected: bool,
     pub indexes: Vec<SqlCreateIndexMetadata>,

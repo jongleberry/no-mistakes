@@ -45,7 +45,7 @@ fn saved_refs_are_independent_of_credentials_across_policies_efforts_and_suppres
         ] {
             for configured in [false, true] {
                 let suffix = match policy {
-                    Unanalyzable::Report => "report",
+                    Unanalyzable::Report | Unanalyzable::Error => "report",
                     Unanalyzable::Advise => "advise",
                     Unanalyzable::Ignore => "ignore",
                 };

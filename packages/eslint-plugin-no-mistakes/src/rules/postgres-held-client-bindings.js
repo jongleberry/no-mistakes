@@ -2,7 +2,7 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { literalString } = require("./ast-property-name");
-const { resolveVariable } = require("./async-target-bindings");
+const { resolveRuntimeVariable, resolveVariable } = require("./async-target-bindings");
 
 function writtenBesides(variable, identifier) {
   if (!variable) return false;

@@ -387,6 +387,17 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node --test .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs .github/scripts/consumer-plugin-check.test.cjs
+      - name: Install Rust for coverage tooling tests
+        if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+      - name: Test Rust coverage sharding
+        if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: node --test .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-coverage-partition.test.cjs .github/scripts/coverage-library-cache.test.cjs .github/scripts/rust-profile-pooling.test.cjs .github/scripts/export-tests-dir-lcov.test.cjs
       - name: Check repository documentation and consumer identifiers
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -2509,10 +2520,6 @@ jobs:
         with:
           key: ${{ steps.coverage-library-key.outputs.key }}
           path: ${{ runner.temp }}/nm-coverage-library-executable
-      - name: Test Rust coverage sharding
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node --test .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-coverage-partition.test.cjs .github/scripts/coverage-library-cache.test.cjs .github/scripts/rust-profile-pooling.test.cjs .github/scripts/export-tests-dir-lcov.test.cjs
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
       - name: Build and archive instrumented Rust tests
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -3123,7 +3130,7 @@ jobs:
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
       - name: Download Linux CLI
         timeout-minutes: 3

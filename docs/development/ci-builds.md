@@ -1648,7 +1648,9 @@ was removed with Codecov.
 
 Test CI runs the [coverage-patch rule](../rules/coverage-patch.md) for pull
 requests. It compares the synthetic merge commit that produced coverage with
-its first parent. Merge-queue Rust tests run without instrumentation.
+its first parent, which a depth-two checkout includes. The source policy job
+runs the coverage tooling tests in parallel with the instrumented build.
+Merge-queue Rust tests run without instrumentation.
 
 The gate downloads the merged JavaScript LCOV and, when Rust runs, the Rust
 LCOV from the selected Cargo packages. When the selection includes

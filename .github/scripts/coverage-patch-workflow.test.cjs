@@ -19,7 +19,7 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
     /needs\.tests\.result == 'skipped' && needs\.changes\.outputs\.rust == 'false'/,
   );
   assert.deepEqual(patch.needs, ["changes", "linux-runtime", "javascript-coverage", "tests"]);
-  assert.equal(patch.steps[0].with["fetch-depth"], 0);
+  assert.equal(patch.steps[0].with["fetch-depth"], 2);
   assert.equal(patch.steps[0].with["persist-credentials"], false);
   const artifacts = patch.steps.flatMap((step) => (step.with?.name ? [step.with.name] : []));
   for (const [job, name] of [
@@ -61,16 +61,27 @@ test("single-archive Rust coverage exports LCOV from the restored object invento
   assert.match(report.run, /nextest-objects\.json target\/llvm-cov\/lcov\.info/);
 });
 
-test("CI wires export-tests-dir-lcov tests into rust-coverage-build without ignore regex flags", () => {
-  const shardingTestStep = jobs["rust-coverage-build"].steps.find(
+test("CI runs the coverage tooling tests on the required source policy lane", () => {
+  const sourceSteps = jobs["quality-source"].steps;
+  const shardingTestStep = sourceSteps.find(
     (step) => step.name === "Test Rust coverage sharding",
   );
-  assert.ok(shardingTestStep, "rust-coverage-build must keep the coverage sharding test step");
+  const llvm = sourceSteps.find((step) => step.with?.components === "llvm-tools-preview");
+  assert.ok(llvm && shardingTestStep);
+  assert.ok(sourceSteps.indexOf(llvm) < sourceSteps.indexOf(shardingTestStep));
+  assert.equal(llvm.if, shardingTestStep.if);
+  assert.ok(jobs.quality.needs.includes("quality-source"));
+  assert.ok(gate.needs.includes("quality"));
+  assert.ok(!jobs["rust-coverage-build"].needs.includes("quality-source"));
+  assert.ok(!jobs["rust-coverage-build"].steps.some((step) => step.name === shardingTestStep.name));
   assert.match(
     shardingTestStep.run,
     /^node --test\b[^\n]*\.github\/scripts\/export-tests-dir-lcov\.test\.cjs\b/,
   );
+  assert.match(shardingTestStep.run, /\.github\/scripts\/rust-profile-pooling\.test\.cjs\b/);
+});
 
+test("coverage jobs avoid filename exclusions at export", () => {
   for (const [jobName, job] of Object.entries(jobs)) {
     for (const step of job.steps ?? []) {
       if (typeof step.run === "string") {

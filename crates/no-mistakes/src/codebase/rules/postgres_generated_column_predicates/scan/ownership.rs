@@ -2,7 +2,9 @@ use super::clause_enabled;
 use super::messages::{message, sql_finding};
 use super::{ColumnIndex, CompiledOptions, Tracked};
 use crate::codebase::postgres::statements::SqlColumnUseFact;
+use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::borrow::Cow;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 pub(super) fn column_findings(
@@ -12,7 +14,7 @@ pub(super) fn column_findings(
     tracked: &[Tracked],
     columns: &ColumnIndex,
 ) -> Vec<RuleFinding> {
-    column_findings_active(file, uses, opts, tracked, columns, None)
+    column_findings_active(file, uses, opts, tracked, columns, None, None)
 }
 
 pub(super) fn column_findings_active(
@@ -22,13 +24,15 @@ pub(super) fn column_findings_active(
     tracked: &[Tracked],
     columns: &ColumnIndex,
     active: Option<(&[Tracked], &ColumnIndex)>,
+    search_path: Option<&SqlCreationNamespace>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for use_ in uses {
         if !clause_enabled(use_.clause, opts) {
             continue;
         }
-        let Some(table) = owner_active(use_, columns, active.map(|(_, index)| index)) else {
+        let Some(table) = owner_active(use_, columns, active.map(|(_, index)| index), search_path)
+        else {
             continue;
         };
         let tracked = active
@@ -51,37 +55,59 @@ pub(super) fn column_findings_active(
 }
 
 pub(super) fn owner(use_: &SqlColumnUseFact, columns: &ColumnIndex) -> Option<String> {
-    owner_active(use_, columns, None)
+    owner_active(use_, columns, None, None)
 }
 
 fn resolve<'a>(
     table: &'a str,
     base: &'a ColumnIndex,
     active: Option<&'a ColumnIndex>,
-) -> (&'a str, &'a ColumnIndex) {
+    search_path: Option<&SqlCreationNamespace>,
+) -> Option<(Cow<'a, str>, &'a ColumnIndex)> {
+    let explicit = search_path.filter(|path| {
+        matches!(
+            path,
+            SqlCreationNamespace::Single(_) | SqlCreationNamespace::Ordered(_)
+        )
+    });
+    if explicit.is_some() {
+        let key = SqlCreationNamespace::mutation_key(explicit, table, None, |key| {
+            base.columns.contains_key(key)
+                || active.is_some_and(|index| index.columns.contains_key(key))
+        })?;
+        let index = active
+            .filter(|index| index.columns.contains_key(key.as_ref()))
+            .unwrap_or(base);
+        return Some((key, index));
+    }
     if let Some(active) = active {
         let key = active.resolve(table);
         if active.columns.contains_key(key) {
-            return (key, active);
+            return Some((Cow::Borrowed(key), active));
         }
     }
-    (base.resolve(table), base)
+    Some((Cow::Borrowed(base.resolve(table)), base))
 }
 
 fn owner_active(
     use_: &SqlColumnUseFact,
     columns: &ColumnIndex,
     active: Option<&ColumnIndex>,
+    search_path: Option<&SqlCreationNamespace>,
 ) -> Option<String> {
     if !use_.table.is_empty() {
-        return Some(resolve(&use_.table, columns, active).0.to_owned());
+        return Some(
+            resolve(&use_.table, columns, active, search_path)?
+                .0
+                .into_owned(),
+        );
     }
     let mut hits = Vec::new();
     for table in use_.candidate_tables.as_ref()? {
-        let (key, index) = resolve(table, columns, active);
-        let cols = index.columns.get(key)?;
+        let (key, index) = resolve(table, columns, active, search_path)?;
+        let cols = index.columns.get(key.as_ref())?;
         if cols.contains(&use_.column) {
-            hits.push(key.to_owned());
+            hits.push(key.into_owned());
         }
     }
     if hits.len() == 1 {

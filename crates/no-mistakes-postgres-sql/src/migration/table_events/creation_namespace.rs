@@ -44,18 +44,19 @@ impl CreationNamespace {
                     {
                         SqlCreationNamespace::Ambient
                     }
-                    [Expr::Identifier(ident)] if ident.value != "$user" => {
-                        SqlCreationNamespace::Single(relation_part_key(&ident_key(ident)))
-                    }
-                    [Expr::Value(value)] => match &value.value {
-                        Value::SingleQuotedString(value)
-                            if !value.is_empty() && !value.contains('$') =>
-                        {
-                            SqlCreationNamespace::Single(relation_part_key(value))
-                        }
-                        _ => SqlCreationNamespace::Unresolved,
-                    },
-                    _ => SqlCreationNamespace::Unresolved,
+                    [value] => schema_value(value).map_or(
+                        SqlCreationNamespace::Unresolved,
+                        SqlCreationNamespace::Single,
+                    ),
+                    [] => SqlCreationNamespace::Unresolved,
+                    values => values
+                        .iter()
+                        .map(schema_value)
+                        .collect::<Option<Vec<_>>>()
+                        .map_or(
+                            SqlCreationNamespace::Unresolved,
+                            SqlCreationNamespace::Ordered,
+                        ),
                 };
                 if *scope == Some(ContextModifier::Local) {
                     if let Some(tx) = self.transaction.as_mut() {
@@ -153,5 +154,20 @@ impl CreationNamespace {
         if let Some(tx) = self.transaction.as_mut() {
             tx.local = None;
         }
+    }
+}
+
+fn schema_value(value: &Expr) -> Option<String> {
+    match value {
+        Expr::Identifier(ident) if ident.value != "$user" => {
+            Some(relation_part_key(&ident_key(ident)))
+        }
+        Expr::Value(value) => match &value.value {
+            Value::SingleQuotedString(value) if !value.is_empty() && !value.contains('$') => {
+                Some(relation_part_key(value))
+            }
+            _ => None,
+        },
+        _ => None,
     }
 }

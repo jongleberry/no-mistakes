@@ -8,6 +8,7 @@ pub enum SqlCreationNamespace {
     #[default]
     Ambient,
     Single(String),
+    Ordered(Vec<String>),
     Unresolved,
 }
 
@@ -16,7 +17,7 @@ impl SqlCreationNamespace {
         match self {
             Self::Ambient => declared,
             Self::Single(schema) => Some(schema),
-            Self::Unresolved => None,
+            Self::Ordered(_) | Self::Unresolved => None,
         }
     }
 
@@ -25,14 +26,22 @@ impl SqlCreationNamespace {
         scope: Option<&Self>,
         key: &'a str,
         declared: Option<&str>,
-        has_temporary: impl FnOnce(&str) -> bool,
+        mut exists: impl FnMut(&str) -> bool,
     ) -> Option<Cow<'a, str>> {
         let Some(scope) = scope.filter(|_| relation_suffix_key(key) == key) else {
             return Some(Cow::Borrowed(key));
         };
         let temporary = format!("pg_temp.{key}");
-        if has_temporary(&temporary) {
+        let explicit_temp = matches!(scope, Self::Ordered(schemas) if schemas.iter().any(|schema| schema == "pg_temp"));
+        if !explicit_temp && exists(&temporary) {
             return Some(Cow::Owned(temporary));
+        }
+        if let Self::Ordered(schemas) = scope {
+            return schemas
+                .iter()
+                .map(|schema| format!("{schema}.{key}"))
+                .find(|candidate| exists(candidate))
+                .map(Cow::Owned);
         }
         scope
             .schema(declared)

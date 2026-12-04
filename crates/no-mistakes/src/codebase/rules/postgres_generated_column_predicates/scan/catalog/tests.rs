@@ -307,6 +307,7 @@ fn same_line_drop_prevents_later_temporary_predicate_finding() {
                 &tracked,
                 &columns,
                 active,
+                None,
             )
             .len()
         })

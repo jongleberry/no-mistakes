@@ -105,11 +105,14 @@ pub(super) fn scan(
                 );
             }
         }
-        let timeline = schema
-            .iter()
-            .find(|schema| schema.path == file.path)
+        let schema_file = schema.iter().find(|schema| schema.path == file.path);
+        let timeline = schema_file
             .map(|schema| catalog::temporary_timeline(schema, opts))
             .unwrap_or_default();
+        let search_path = |use_: &crate::codebase::postgres::statements::SqlColumnUseFact| {
+            schema_file
+                .and_then(|schema| schema.search_path_before((use_.line, use_.position_column)))
+        };
         for (select_index, select) in file.selects.iter().enumerate() {
             for (column_index, use_) in select.column_uses.iter().enumerate() {
                 let active = catalog::active_catalog(&timeline, use_);
@@ -120,6 +123,7 @@ pub(super) fn scan(
                     &tracked,
                     &columns,
                     active,
+                    search_path(use_),
                 ) {
                     dedup.push(
                         &mut findings,
@@ -140,6 +144,7 @@ pub(super) fn scan(
                 &tracked,
                 &columns,
                 active,
+                search_path(use_),
             ) {
                 dedup.push(
                     &mut findings,

@@ -74,6 +74,11 @@ test("ignores a reassigned fixture", ({ page }) => {
   void page.getByTestId("save");
 });
 
+test("ignores an object default that is not a locator", () => {
+  const save = ({ target } = { target: { getByTestId } }) => target.getByTestId("save");
+  void save();
+});
+
 test("keeps an explicit non-locator argument", ({ page }) => {
   const save = (target = page) => target.getByTestId("save");
   void save({ getByTestId });

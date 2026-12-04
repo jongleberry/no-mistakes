@@ -21,7 +21,7 @@ it("snapshots diagnostics for discarded Playwright locators", async () => {
         { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
         {
           valid: [spec("accepted"), spec("suppressed"), spec("suppressed-file")],
-          invalid: [spec("void-test-id"), spec("forms"), spec("helpers")],
+          invalid: [spec("void-test-id"), spec("forms"), spec("helpers"), spec("branch-chain")],
         },
       ),
     }),

@@ -66,13 +66,16 @@ test("opaque", ({ page }) => {
 Passing a locator to a helper is allowed. The rule follows Playwright fixture
 bindings, aliases, and helper returns it can resolve in the current file.
 A missing argument and an explicit `undefined` use a same-file parameter
-default, including through another same-file helper. `null` does not. It
-follows `const { page } = fixtures`, an object argument such as `save({ page })`
-or `const boxed = { page }`, and a same-file helper that returns the page. A
-write to the fixture parameter, or to `fixtures.page`, drops that binding. A
-conditional reports when either branch is a locator. A helper with more than
-one return stays quiet. The rule also stays quiet when the locator's origin is
-in an imported module.
+default, including through another same-file helper. `null` does not. An object
+default such as `({ target } = { target: page })` binds `target` the same way
+as the object argument `save({ target: page })`. A property whose value is not
+a locator stays unresolved. It follows `const { page } = fixtures`, an object
+argument such as `save({ page })` or `const boxed = { page }`, and a same-file
+helper that returns the page. A write to the fixture parameter, or to
+`fixtures.page`, drops that binding. A conditional reports when either branch
+is a locator, including when both branches call the same helper. A helper with
+more than one return stays quiet. The rule also stays quiet when the locator's
+origin is in an imported module.
 
 ## Options
 

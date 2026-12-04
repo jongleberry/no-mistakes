@@ -6,6 +6,7 @@ const { resolveVariable, stableConstInitializer } = require("./async-target-bind
 const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { argumentAt } = require("./logical-call");
 const { navigationMemberName, valueOf, bindArgument } = require("./playwright-navigation-bindings");
+const { callMemory } = require("./playwright-no-voided-locator-calls");
 const { patternKey, staticString } = require("./playwright-static-call-alias");
 
 const LOCATOR_CREATORS = new Set([
@@ -145,10 +146,13 @@ function callLocator(node, fn, context, bindings, active, aliases) {
     if (isDefinitelyUndefinedValue(argument, context.sourceCode)) return { kind: "undefined" };
     return locatorValue(argument, context, bindings, active, new Set(aliases));
   });
+  const memory = callMemory(fn, bindings, explicit);
+  const stored = memory.read();
+  if (stored !== undefined) return stored;
   active.add(fn);
   try {
     const returned = returnedExpression(fn);
-    if (!returned) return null;
+    if (!returned) return memory.write(null);
     const parameters = new Map(bindings);
     for (const [index, param] of fn.params.entries()) {
       const supplied = explicit[index];
@@ -158,7 +162,7 @@ function callLocator(node, fn, context, bindings, active, aliases) {
           : supplied;
       bindArgument(param, value, parameters, context);
     }
-    return locatorValue(returned, context, parameters, active, new Set(aliases));
+    return memory.write(locatorValue(returned, context, parameters, active, new Set(aliases)));
   } finally {
     active.delete(fn);
   }

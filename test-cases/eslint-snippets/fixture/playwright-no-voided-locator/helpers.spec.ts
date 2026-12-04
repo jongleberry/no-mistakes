@@ -47,6 +47,11 @@ test("locators returned by local helpers", ({ page }) => {
   void saveObject({ page: currentPage() });
   const id = (value) => value;
   void id(id(page.getByTestId("save")));
+  const named = ({ target } = { target: page }) => target.getByTestId("save");
+  void named();
+  const other = { getByTestId: (_id: string) => "nope" };
+  const pick = (target: { getByTestId(id: string): unknown }) => target.getByTestId("save");
+  void (mobile ? pick(other) : pick(page));
 });
 
 test("destructures the fixture page", (fixtures) => {

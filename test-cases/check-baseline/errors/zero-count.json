@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unanalyzable",
+      "file": "src/placeholder.ts",
+      "fingerprint": "0123456789abcdef0123456789abcdef",
+      "count": 0
+    }
+  ]
+}

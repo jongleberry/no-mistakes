@@ -202,20 +202,26 @@ fn baseline_ratchet_rejects_staged_deletion_with_normalized_path() {
             "Track fixture baseline",
         ],
     );
-    git(root, &["rm", "-q", "--", ".no-mistakes/.baseline.json"]);
-    let output = invoke(
-        root,
-        "json",
-        &[
-            "--config",
-            "baseline-without-checks.yml",
-            "--write-baseline",
-        ],
-    );
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr)
-        .contains("restore the tracked check baseline before rewriting it"));
-    assert!(!root.join(".no-mistakes/.baseline.json").exists());
+    let baseline = root.join(".no-mistakes/.baseline.json");
+    fs::remove_file(&baseline).unwrap();
+    for stage in [false, true] {
+        if stage {
+            git(root, &["add", "-u", "--", ".no-mistakes/.baseline.json"]);
+        }
+        let output = invoke(
+            root,
+            "json",
+            &[
+                "--config",
+                "baseline-without-checks.yml",
+                "--write-baseline",
+            ],
+        );
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr)
+            .contains("restore the tracked check baseline before rewriting it"));
+        assert!(!baseline.exists());
+    }
 }
 
 #[test]
@@ -274,6 +280,29 @@ fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {
     let root = fixture("errors");
     for (config, error) in [
         ("invalid.yml", "duplicate check baseline entry"),
+        (
+            "unknown-version.yml",
+            "unsupported check baseline version 2",
+        ),
+        ("unknown-kind.yml", "unknown check baseline kind"),
+        ("empty-advisory-kind.yml", "unknown check baseline kind"),
+        (
+            "short-fingerprint.yml",
+            "invalid check baseline fingerprint",
+        ),
+        (
+            "uppercase-fingerprint.yml",
+            "invalid check baseline fingerprint",
+        ),
+        ("zero-count.yml", "check baseline count must be positive"),
+        (
+            "noncanonical-entry.yml",
+            "check baseline entry file must be normalized",
+        ),
+        (
+            "escaping-entry.yml",
+            "must be a non-empty repository-relative path",
+        ),
         ("malformed.yml", "read check baseline `malformed.json`"),
         (
             "escaping.yml",
@@ -281,6 +310,7 @@ fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {
         ),
         ("none.yml", "requires baselineRatchet"),
         ("directory.yml", "must be a regular file"),
+        ("file-parent.yml", "inspect baseline path"),
         (
             "config-fragment.yml",
             "baselineRatchet destination must be outside config discovery",
@@ -299,6 +329,23 @@ fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains(error), "{stderr}");
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn baseline_ratchet_rejects_a_symlink_to_a_file_outside_the_root() {
+    let root = fixture("errors");
+    let output = invoke(
+        &root,
+        "json",
+        &["--config", "outside-symlink.yml", "--write-baseline"],
+    );
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("baseline file must stay inside the repository"),
+        "{stderr}"
+    );
 }
 
 #[test]

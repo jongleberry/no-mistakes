@@ -1,4 +1,7 @@
-use super::{finding::{message, relation_width, width_straddles_limit}, StarPolicy};
+use super::{
+    finding::{message, relation_width, width_straddles_limit},
+    StarPolicy,
+};
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts};
 
 pub fn judge(

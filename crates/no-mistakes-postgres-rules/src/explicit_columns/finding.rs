@@ -107,7 +107,8 @@ pub fn fragment_uncertainty(
             format!("unknown-relation-width: {kind} on `{relation}` spans {min} to {max} columns depending on PostgreSQL version")
         });
     }
-    catalog.view_relation(relation).is_none().then(|| {
-        format!("unresolved relation `{relation}` for {kind} in SQL fragment")
-    })
+    catalog
+        .view_relation(relation)
+        .is_none()
+        .then(|| format!("unresolved relation `{relation}` for {kind} in SQL fragment"))
 }

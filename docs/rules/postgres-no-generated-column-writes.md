@@ -227,9 +227,10 @@ DML matches a unique surviving table name and skips ambiguous names. Findings
 include the schema when multiple live tables share a name. An unqualified CREATE
 can still supply a later qualified ALTER for that same unqualified table.
 Replay uses the active search path for unqualified ALTER and DROP after a
-tracked path change. Without path evidence, it uses an exact or unique
-surviving relation. Temporary relations retain precedence in the modeled
-scope. Qualify the statement to disambiguate permanent namesakes.
+tracked path change. For a literal ordered path, replay selects the first
+known matching relation in that order. A visible temporary relation takes
+precedence unless the path explicitly places `pg_temp` elsewhere. Without
+path evidence, replay uses an exact or unique surviving relation.
 Migration writes use the search path active at their statement position. If it
 leaves the target schema unresolved, a write that could assign a tracked
 generated or trigger-maintained column on a matching table follows

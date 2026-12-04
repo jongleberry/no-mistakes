@@ -142,6 +142,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT * FROM singleton WHERE derived = 'a';",
           "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 12,
+          "message": "sql/search-path.sql:12: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM path_items WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 13,
+          "message": "sql/search-path.sql:13: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM path_items CROSS JOIN path_peer WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 16,
+          "message": "sql/search-path.sql:16: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.path_items WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 8,
+          "message": "sql/search-path.sql:8: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM path_items WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 9,
+          "message": "sql/search-path.sql:9: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.path_items WHERE derived = 'a';",
+          "target": "derived"
         }
       ],
       "warnings": []

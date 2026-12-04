@@ -134,7 +134,7 @@ fn override_takes_precedence_and_unusable_cache_falls_back_to_private_temp() {
 }
 
 #[test]
-fn unavailable_isolated_lock_keeps_analysis_and_reports_no_path() {
+fn process_isolated_lock_works_without_a_writable_temp_directory() {
     let fixture = saved_fixture::materialize("invocation", "read-only-runtime");
     let root = fixture.path();
     let command = || {
@@ -155,16 +155,16 @@ fn unavailable_isolated_lock_keeps_analysis_and_reports_no_path() {
         .output()
         .unwrap();
     assert!(success_json(&analyzed)["rules"].is_array());
-    assert!(fallback_warning(&analyzed)["lockFile"].is_null());
+    assert!(analyzed.stderr.is_empty(), "{analyzed:?}");
     let status = command()
         .args(["lock", "status", "--format", "json"])
         .output()
         .unwrap();
     let result = success_json(&status);
-    assert_eq!(result["state"], "unavailable");
+    assert_eq!(result["state"], "free");
     assert!(result["lockFile"].is_null());
     assert!(result["holder"].is_null());
-    assert!(fallback_warning(&status)["lockFile"].is_null());
+    assert!(status.stderr.is_empty(), "{status:?}");
 }
 
 #[path = "cli_lock_fallback/concurrency.rs"]

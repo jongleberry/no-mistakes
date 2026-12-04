@@ -9,6 +9,10 @@ static RELEASED: Condvar = Condvar::new();
 pub(super) struct ProcessLock;
 
 impl ProcessLock {
+    pub(super) fn is_held() -> bool {
+        *HELD.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     pub(super) fn acquire(
         timeout: Option<Duration>,
         started: Instant,

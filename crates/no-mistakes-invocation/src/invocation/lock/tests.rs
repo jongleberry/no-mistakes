@@ -1,22 +1,23 @@
 use super::{acquire_lock, acquire_lock_from, classify_try_lock, TryLockOutcome};
-use crate::invocation::lock_location::{create_lock_directory, open_current_lock};
-use crate::invocation::{InvocationError, InvocationErrorKind};
+use crate::invocation::lock_location::create_lock_directory;
+use crate::invocation::{InvocationError, InvocationErrorKind, InvocationGuard, InvocationOptions};
 use std::fs::TryLockError;
 use std::path::Path;
 use std::time::Duration;
 
 #[test]
-fn cargo_test_binaries_use_a_per_process_lock_file() {
-    let path = open_current_lock().unwrap().path;
+fn cargo_test_invocations_leave_no_per_process_lock_files() {
+    let guard = InvocationGuard::acquire(InvocationOptions::default()).unwrap();
     assert_eq!(
-        path.file_name().unwrap().to_string_lossy(),
-        format!("{}.lock", std::process::id())
+        crate::invocation::lock_status().unwrap().state,
+        crate::invocation::LockState::Held
     );
-    assert!(
-        path.to_string_lossy().contains("no-mistakes-test-locks"),
-        "{}",
-        path.display()
-    );
+    drop(guard);
+
+    let directory = std::env::temp_dir().join("no-mistakes-test-locks");
+    let pid = std::process::id();
+    assert!(!directory.join(format!("{pid}.lock")).exists());
+    assert!(!directory.join(format!("{pid}.lock.holder")).exists());
 }
 
 #[test]

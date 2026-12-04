@@ -44,9 +44,6 @@ impl LockLocation {
 }
 
 pub(super) fn open_current_lock() -> Option<OpenedLock> {
-    if cfg!(test) || std::env::var_os("CARGO_BIN_EXE_no-mistakes").is_some() {
-        return open_test_lock();
-    }
     let mut locations = Vec::new();
     if let Some(directory) = std::env::var_os("NO_MISTAKES_LOCK_DIR").filter(|dir| !dir.is_empty())
     {
@@ -81,23 +78,8 @@ fn open_first_location(locations: impl IntoIterator<Item = LockLocation>) -> Opt
     None
 }
 
-fn test_lock_path() -> PathBuf {
-    std::env::temp_dir()
-        .join("no-mistakes-test-locks")
-        .join(format!("{}.lock", std::process::id()))
-}
-
-fn open_test_lock() -> Option<OpenedLock> {
-    let path = test_lock_path();
-    let result = create_lock_directory(path.parent().expect("test lock has a parent"))
-        .and_then(|()| open_lock_file(&path));
-    match result {
-        Ok(file) => Some(OpenedLock { path, file }),
-        Err(error) => {
-            warn(&[FailedLocation { path, error }], None);
-            None
-        }
-    }
+pub(super) fn uses_process_only_lock() -> bool {
+    cfg!(test) || std::env::var_os("CARGO_BIN_EXE_no-mistakes").is_some()
 }
 
 pub(super) fn create_lock_directory(directory: &Path) -> Result<()> {

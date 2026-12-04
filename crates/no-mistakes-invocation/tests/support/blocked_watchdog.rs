@@ -19,6 +19,7 @@ pub(super) fn assert_blocked_watchdog(helper: &str, control: &str, ready: &'stat
         Command::new(std::env::current_exe().unwrap())
             .args(["--exact", helper, "--nocapture"])
             .env(control, root.path())
+            .env("TMPDIR", root.path())
             .env(
                 "CARGO_BIN_EXE_no-mistakes",
                 std::env::current_exe().unwrap(),
@@ -80,6 +81,7 @@ pub(super) fn assert_blocked_watchdog(helper: &str, control: &str, ready: &'stat
     assert!(elapsed >= Duration::from_millis(900), "{elapsed:?}");
     assert!(elapsed < Duration::from_secs(5), "{elapsed:?} {stderr}");
     assert!(child.0.try_wait().unwrap().is_some());
+    assert!(!root.path().join("no-mistakes-test-locks").exists());
 }
 
 struct ManagedChild(Child);

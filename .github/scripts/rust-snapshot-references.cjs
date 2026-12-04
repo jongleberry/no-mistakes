@@ -1,9 +1,10 @@
-// Check executed insta references after the full workspace test run. A static
+// Check executed insta references for the packages whose tests ran. A static
 // name scan would miss dynamically named snapshots and references in helpers.
 const { execFileSync } = require("node:child_process");
 const { readFileSync, realpathSync, statSync, mkdtempSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
+const { extraOwnersForPath, parseCoveragePackages } = require("./rust-crate-scope.cjs");
 
 function canonical(filename) {
   let resolved = path.resolve(filename);
@@ -76,16 +77,33 @@ function check(referenceFile) {
     }),
   );
   const members = new Set(metadata.workspace_members);
-  const roots = metadata.packages
-    .filter((entry) => members.has(entry.id))
+  const packages = metadata.packages.filter((entry) => members.has(entry.id));
+  if (!packages.length) throw new Error("Cargo workspace has no packages to audit");
+  const selected = parseCoveragePackages(process.env.COVERAGE_PACKAGES);
+  if (selected?.some((name) => !packages.some((entry) => entry.name === name))) {
+    throw new Error("Rust coverage selection contains a package outside the workspace");
+  }
+  const roots = packages
+    .filter((entry) => !selected || selected.includes(entry.name))
     .map((entry) => path.dirname(entry.manifest_path));
-  if (!roots.length) throw new Error("Cargo workspace has no packages to audit");
   const workspace = metadata.workspace_root;
   // Git supplies the inventory, including new snapshots, without walking build
   // outputs. Snapshot fixtures outside workspace packages are not test artifacts.
   const files = snapshotFiles(workspace);
   const references = readFileSync(referenceFile, "utf8").split(/\r?\n/).filter(Boolean);
-  const orphaned = unreferencedSnapshots(files, references, roots);
+  const ordinary = [];
+  const crossCrate = [];
+  for (const file of files) {
+    const owners = selected
+      ? extraOwnersForPath(path.relative(workspace, file).split(path.sep).join("/"))
+      : [];
+    if (!owners.length) ordinary.push(file);
+    else if (owners.some((owner) => selected.includes(owner))) crossCrate.push(file);
+  }
+  const orphaned = [
+    ...unreferencedSnapshots(ordinary, references, roots),
+    ...unreferencedSnapshots(crossCrate, references, [workspace]),
+  ].sort();
   if (orphaned.length) {
     throw new Error(
       `Unreferenced Rust snapshots; restore their tests or remove the files:\n${orphaned

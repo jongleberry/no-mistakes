@@ -136,7 +136,7 @@ requirements. Apply them when optimizing core analysis or reporting performance.
 - CodSpeed comparisons require the same `ubuntu-24.04-arm` runner and expected
   base commit. Never change code for architecture/fallback mismatches. Inspect
   system call limitations and rerun unexpected unrelated outliers before assigning
-  a cause; preserve coverage floors and semantic guards throughout.
+  a cause. Preserve the changed-line coverage gate and semantic guards throughout.
 
 ### Active diagnostics ownership
 

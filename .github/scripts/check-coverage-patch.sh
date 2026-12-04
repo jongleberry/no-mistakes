@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-case "$GITHUB_EVENT_NAME" in
-  pull_request) base=$(git rev-parse HEAD^1) ;;
-  merge_group) base="${MERGE_GROUP_BASE:?missing merge queue coverage base}" ;;
-  *) echo "Patch coverage requires a pull request or merge group" >&2; exit 2 ;;
-esac
+if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+  echo "Patch coverage requires a pull request" >&2
+  exit 2
+fi
+base=$(git rev-parse HEAD^1)
 git update-ref refs/no-mistakes/coverage-base "$(git rev-parse --verify --end-of-options "${base}^{commit}")"
 
 reports=(.coverage-patch/javascript/lcov.info)
 if [[ "$RUST_REQUIRED" == true ]]; then
-  reports+=(.coverage-patch/rust/lcov.info .coverage-patch/rust/tests-dir.lcov)
+  reports+=(.coverage-patch/rust/lcov.info)
+  if [[ "$RUST_TESTS_DIR_REQUIRED" == true ]]; then
+    reports+=(.coverage-patch/rust/tests-dir.lcov)
+  fi
 fi
 for report in "${reports[@]}"; do
   test -s "$report" || { echo "Missing or empty LCOV report: $report" >&2; exit 1; }

@@ -64,11 +64,13 @@ The current validation graph is organized as follows:
 - Independent Linux CLI and N-API producers upload their binaries for the AST check and
   Linux real-addon tests. Ordinary JavaScript tests run in two parallel Vitest
   shards;
-  a merge job combines the blob reports and coverage before enforcing the
-  configured floors. Linux real-addon cases run in two isolated matrix jobs, using
+  a merge job combines the blob reports and exports LCOV for changed-line
+  coverage. Linux real-addon cases run in two isolated matrix jobs, using
   the shared case partitioning script even for tests registered through umbrella imports.
-- Rust coverage builds the instrumented library and integration targets in two
-  parallel PR jobs (`rust-coverage-build` and `rust-coverage-build-integration`).
+- PR Rust coverage archives the changed Cargo packages and their transitive
+  reverse dependencies. Changes that select `no-mistakes` split library and
+  integration targets across parallel producers. A smaller closure uses a
+  single archive with all its test targets.
   Each archive feeds its own six execution shards independently, so integration
   shards start as soon as integration compilation finishes instead of waiting for
   the library build. The PR shards use the slowest observed Nextest case times
@@ -81,14 +83,14 @@ The current validation graph is organized as follows:
   record the 90 slowest passing cases per group in milliseconds, keyed by
   Nextest binary ID and test name. The report checks
   each shard against its own archive, combines the two binary inventories, and
-  enforces coverage across both groups. On other events, one archive feeds six
-  execution shards. Documentation tests run independently with their own ordinary Cargo
+  exports patch LCOV from both groups. On diagnostic dispatches and measurement
+  pushes, one workspace archive feeds six execution shards. Documentation tests run independently with their own ordinary Cargo
   cache, so they cannot rebuild an uninstrumented library on the coverage
   producer before shards start. The collector checks complete execution and
   stages the downloaded raw profiles under shard-specific names. It hard-links
   the read-only profiles when the download and report directories share a
   filesystem and copies them across filesystems. Reporting uses those profiles
-  to produce LCOV and apply the coverage and complexity gates.
+  to produce LCOV for the patch gate after complete test execution.
 - Standalone library tests build without the CLI. Each of the three PR shards
   builds and runs its own test slice on one runner. On other events, three
   parallel producers each build one archive for the three test consumers.
@@ -154,9 +156,10 @@ Coverage reports pass every archived test executable explicitly to LLVM. Cargo's
 new output layout uses metadata markers to distinguish test binaries from build
 script outputs; the archive omits those markers. An implicit directory scan can
 therefore report only the CLI and lose valid unit-test mappings. The explicit
-object inventory is retained with the report diagnostics and applies to LCOV,
-summary totals, and missing-region details. The coverage floors and complexity
-gates remain unchanged.
+object inventory feeds LCOV exports. Single-archive PR runs merge profiles and
+export directly from the inventory because Cargo's scan can find no executable
+with enough metadata in the archive. Split runs also export the supplemental
+report for the production tests command.
 
 Build producers restore registry sources and compiler/Rust-source-keyed workspace
 caches. Compatible Linux development checks also share a dependency cache.
@@ -275,10 +278,12 @@ each per-crate job (`lockfile-tests`, `invocation-tests`, `complexity-tests`,
 job runs the SQL, engine, and rules suites alongside TS analysis to share
 compilation of their common dependencies. Workspace-level inputs, shared
 fixtures, unmapped paths, and manifest read failures fail open to running every
-crate job, while `tests-gate` only accepts a skipped per-crate job when its
+crate job and a full PR archive, while `tests-gate` only accepts a skipped per-crate job when its
 selection output is explicitly `false`. Pushes to `ci/cold-build` and
 `ci/warm-build-*` select every Rust job so both measurements run the same
 test scope, including repeat pushes with a previous successful diff base.
+Snapshot reference auditing uses the executed packages and the existing
+cross-crate snapshot-owner mappings. Release validation audits the whole workspace.
 
 ## Cache capacity and cold-build validation
 
@@ -364,7 +369,8 @@ completed source run's repository, workflow, event,
 and exact commit, then requires all eight unexpired build archives before
 downloading them. It reuses compiled
 binaries, not test results: every test runs again, and coverage profiles are
-collected and merged anew under the unchanged floors and CRAP gate. A normal
+collected and merged anew. That experiment used the project floors and CRAP gate
+in effect at the time. A normal
 PR cannot request cross-run reuse. Report warm artifact reuse separately from
 ordinary target-cache restoration, and include queue, setup, transfer, and
 aggregate time in end-to-end measurements. Never rerun jobs to obtain a better
@@ -408,7 +414,7 @@ normal producer deadlines remain unchanged.
 The artifact `native-compile-profile-aarch64-apple-darwin` contains phase wall
 times, all Cargo unit reports, runtime-versus-test comparisons, successive-target
 comparisons, and the original logs/timing reports. The ordinary producers,
-shards, required check names, coverage floors, and CRAP gate still run unchanged.
+shards and required checks stayed the same in the measured revision.
 The extra job is an explicit profiling experiment, not a replacement producer
 or an ordinary PR dependency. Compare complete runs, including queue and
 transfer time, before adopting a graph change.
@@ -1345,28 +1351,6 @@ keeps only the newest waiting `main` run). `Benchmarks` is not a required check,
 and cache retention tracks each handoff cache's source run by ID so an active
 run keeps its handoff.
 
-Rust coverage floors use one `cargo llvm-cov report --json --summary-only`
-export and [a totals checker](../../.github/scripts/rust-coverage-floors.cjs).
-The checker sums covered and total counts across export records and compares
-unrounded percentages with the existing line, function, and region floors.
-Missing or malformed totals fail the check. This avoids the extra table and
-full JSON passes performed by native `--fail-under-*` flags; LCOV generation
-for CRAP retains its existing settings.
-
-The `rust-coverage-summary` artifact retains `target/llvm-cov/summary.json` for
-seven days whenever the export exists and the job was not cancelled. Once LCOV
-generation succeeds, the summary export and floor checks run even after another
-quality gate fails, including CRAP. Both that failure and a coverage-floor failure
-remain job failures. Its per-file counts support diagnosis of uncovered
-regions without repeating the instrumented test run.
-
-When a floor fails, a separate five-minute export retains full region locations
-in the `rust-coverage-regions` artifact for seven days. This additional export
-reads existing CI profiles; it does not rerun tests. The passing path keeps the
-summary-only export. Use the per-file summary to rank gaps, then the full region
-locations to choose behavior fixtures for missed branches. Coverage floors stay
-at 98% when compiler changes alter region accounting.
-
 The lint/source job retains its 30-minute aggregate deadline and existing step
 deadlines. Before package verification moved to its own job, an observed combined
 run spent about twelve minutes on setup and checks before reaching the ten-minute
@@ -1380,7 +1364,7 @@ quality gates passed, and the Codecov upload (since removed) finished about 19 m
 after the first runner log. The former 20-minute job deadline then cancelled
 post-job cache cleanup. Those completed checks passed, but the aggregate job
 was still cancelled. The extra budget reserves cleanup time; step deadlines,
-98% coverage floors, and failure behavior are unchanged. These observations
+98% project floors then in use, and failure behavior stayed the same. These observations
 are censored job outcomes, not completed-job timing guarantees.
 
 The coverage test step has a 22-minute deadline and the job a 40-minute one.
@@ -1390,12 +1374,6 @@ deadline. In run 43087735058, every test binary passed, and the step was
 cancelled at 15 minutes 10 seconds while the last binary finished. No test hung;
 the suite is close to the deadline on slower runners. Setup takes about seven
 minutes before the step starts, so the job deadline grows with the step.
-
-After LCOV is generated, CI checks that the merged workspace profile exists,
-then moves only root-level raw coverage inputs to a run-specific directory under
-`RUNNER_TEMP`. This keeps later summary exports from merging those profiles
-again, avoids collisions in the cached Cargo target directory, and leaves the
-merged profile available to `cargo llvm-cov report`.
 
 To investigate slow Rust tests, the CI log reports elapsed time for each test
 binary. For individual library test timings under coverage, run the following
@@ -1637,8 +1615,8 @@ command. No tests are dropped and failures are never retried. Shared
 instrumentation helpers remain available independently of the selected test
 slice.
 
-The JavaScript coverage merge keeps its required local coverage and shard
-checks fatal. The fatal artifact upload that feeds the changed-line coverage
+The JavaScript coverage merge requires a successful export and successful
+shards. The fatal artifact upload that feeds the changed-line coverage
 gate has a one-minute step bound. An earlier best-effort Codecov upload (run
 45014849129 spent 236 seconds on it before the eight-minute job was cancelled)
 was removed with Codecov.
@@ -1646,15 +1624,13 @@ was removed with Codecov.
 ## Changed-line coverage
 
 Test CI runs the [coverage-patch rule](../rules/coverage-patch.md) for pull
-requests and merge groups. The job uses the checkout that produced coverage.
-For pull requests the base is the first parent of the synthetic merge commit.
-For merge groups it is the queue event's base commit.
+requests. It compares the synthetic merge commit that produced coverage with
+its first parent. Merge-queue Rust tests run without instrumentation.
 
 The gate downloads the merged JavaScript LCOV and, when Rust runs, the Rust
-LCOV plus the supplemental `tests-dir.lcov` report exported directly via
-`llvm-cov export` for `crates/no-mistakes/src/tests/` (using the same merged
-profile and binary inventory, without `--ignore-filename-regex` and without
-changing the repository-wide coverage-floor or CRAP reports). It feeds those
+LCOV from the selected Cargo packages. When the selection includes
+`no-mistakes`, it also requires the supplemental `tests-dir.lcov` export for
+`crates/no-mistakes/src/tests/` from the same profile and binary inventory. It feeds those
 reports into the rule and requires 90% coverage of changed, instrumented lines
 per scoped file. The
 [gate config](../../.github/coverage-patch.yml) selects Rust production sources
@@ -1667,8 +1643,8 @@ changed line is executable (anchored on the first executable changed line), or
 when the file cannot be analyzed (unsupported extension, unreadable, or
 unparseable); changes that add only declarations (no executable lines) pass
 without an LCOV record. The existing
-`Tests with coverage` job requires the patch result on both event types.
-The repository-wide coverage floors are still enforced by their producers.
+`Tests with coverage` job requires the patch result on pull requests.
+Test CI has no project-wide coverage gate.
 
 Codecov was removed once this gate was established
 ([#5009](https://github.com/jongleberry/no-mistakes/issues/5009)); no `codecov/*`

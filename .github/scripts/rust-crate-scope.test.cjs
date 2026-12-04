@@ -300,10 +300,11 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
   assert.equal(clippy.stderr.match(/selecting all crates/g)?.length, 1);
 });
 
-test("rust-pr-scope CLI emits per-crate outputs for scoped changes, docs-only, and --all", () => {
-  const lines = (rust, enabled) =>
+test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
+  const lines = (rust, enabled, packages = null) =>
     [
       `rust=${rust}`,
+      `rust-coverage-packages=${JSON.stringify(packages)}`,
       ...CRATE_JOBS.map(({ output }) => `${output}=${enabled.includes(output)}`),
       "",
     ].join("\n");
@@ -311,10 +312,18 @@ test("rust-pr-scope CLI emits per-crate outputs for scoped changes, docs-only, a
     [
       [],
       "M\0crates/no-mistakes-lockfile/src/lib.rs\0",
-      lines(true, ["rust-lockfile", "rust-napi"]),
+      lines(
+        true,
+        ["rust-lockfile", "rust-napi"],
+        ["no-mistakes", "no-mistakes-lockfile", "no-mistakes-napi"],
+      ),
     ],
-    [[], "M\0crates/no-mistakes/src/lib.rs\0", lines(true, ["rust-napi"])],
-    [[], "M\0README.md\0", lines(false, [])],
+    [
+      [],
+      "M\0crates/no-mistakes/src/lib.rs\0",
+      lines(true, ["rust-napi"], ["no-mistakes", "no-mistakes-napi"]),
+    ],
+    [[], "M\0README.md\0", lines(false, [], [])],
     [
       ["--all"],
       "",

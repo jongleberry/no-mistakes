@@ -40,7 +40,14 @@ test("doc-build warms the library build without combining --doc and --no-run", (
   const result = run(["doc-build"]);
   assert.equal(result.status, 0, result.stderr);
   const args = result.stdout.trim().split("\n");
-  assert.deepEqual(args, ["build", "--locked", "--workspace", "--all-features", "--lib", "--tests"]);
+  assert.deepEqual(args, [
+    "build",
+    "--locked",
+    "--workspace",
+    "--all-features",
+    "--lib",
+    "--tests",
+  ]);
   assert.ok(!(args.includes("--doc") && args.includes("--no-run")));
 });
 test("invalid modes and additional arguments fail before invoking cargo", () => {
@@ -113,11 +120,15 @@ test("release archives retain orphan auditing and ignore generated snapshots", (
       ),
       ["member/snapshots/orphan.snap"],
     );
-    const audit = (references) =>
+    const audit = (references, packages) =>
       spawnSync(
         process.execPath,
         [path.join(__dirname, "rust-snapshot-references.cjs"), path.join(archive, references)],
-        { cwd: archive, encoding: "utf8" },
+        {
+          cwd: archive,
+          encoding: "utf8",
+          env: { ...process.env, COVERAGE_PACKAGES: packages ?? "null" },
+        },
       );
     const orphan = audit("orphan-references.txt");
     assert.equal(orphan.status, 1, orphan.stderr);
@@ -125,6 +136,12 @@ test("release archives retain orphan auditing and ignore generated snapshots", (
       orphan.stderr,
       /Unreferenced Rust snapshots[\s\S]*member\/snapshots\/orphan\.snap/,
     );
+    const scopedOrphan = audit("orphan-references.txt", '["snapshot-reference-fixture"]');
+    assert.equal(scopedOrphan.status, 1, scopedOrphan.stderr);
+    assert.match(scopedOrphan.stderr, /member\/snapshots\/orphan\.snap/);
+    const invalid = audit("orphan-references.txt", '["different-package"]');
+    assert.equal(invalid.status, 1, invalid.stderr);
+    assert.match(invalid.stderr, /package outside the workspace/);
     const complete = audit("all-references.txt");
     assert.equal(complete.status, 0, complete.stderr);
     assert.equal(existsSync(path.join(archive, ".git")), false);

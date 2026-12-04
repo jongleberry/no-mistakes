@@ -1,4 +1,5 @@
 const { spawnSync } = require("node:child_process");
+const { parseCoveragePackages } = require("./rust-crate-scope.cjs");
 const { weightedRunArgs } = require("./rust-coverage-partition.cjs");
 const { createHash } = require("node:crypto");
 const {
@@ -87,6 +88,9 @@ function archive(directory, env = process.env, run = command) {
   const group = coverageGroup(env);
   if (resolve(env.CARGO_TARGET_DIR || ".") !== identity.target)
     throw new Error("Source cargo llvm-cov show-env --sh before archiving tests");
+  const packages = parseCoveragePackages(env.COVERAGE_PACKAGES);
+  const selection = packages ? packages.flatMap((name) => ["--package", name]) : ["--workspace"];
+  console.log(`Rust coverage packages: ${packages?.join(", ") ?? "workspace"}`);
   mkdirSync(directory, { recursive: true });
   if (existsSync(identity.target)) {
     for (const name of readdirSync(identity.target).filter((name) =>
@@ -102,7 +106,7 @@ function archive(directory, env = process.env, run = command) {
       "nextest",
       "archive",
       "--locked",
-      "--workspace",
+      ...selection,
       "--all-features",
       ...coverageTargets.get(group),
       "--archive-file",

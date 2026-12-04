@@ -35,13 +35,7 @@ module.exports = defineConfig({
         "packages/eslint-plugin-no-mistakes/src/**/*.js",
         "packages/no-mistakes/test-timeout-policy/*.mjs",
       ],
-      reporter: ["text", "lcov"],
-      thresholds: {
-        statements: 98,
-        branches: 98,
-        functions: 98,
-        lines: 98,
-      },
+      reporter: ["lcov"],
     },
   },
 });

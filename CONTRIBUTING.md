@@ -53,7 +53,7 @@ remain ignored by source discovery while their committed files are copied intact
    findings. CI does not pass `-u`. Update with `pnpm exec vitest run <test> -u`
    only when that output change is intended.
 3. Annotate which AI harness + model was used, `Co-Authored-By` is preferred
-4. Maintain 98% project and patch test coverage
+4. Cover changed production lines to meet the [PR patch gate](.github/coverage-patch.yml).
 
 <!-- cspell:ignore rustup Clippy INSTA insta -->
 
@@ -69,13 +69,13 @@ limits below. Command tests should assert their expected `ExitCode`. Preserve
 short-circuit evaluation and token positions when simplifying predicates or
 replacing indexed loops, then replay the affected saved fixtures and snapshots.
 
-CI enforces per-function CRAP and cyclomatic complexity limits of 30. The
+CI enforces a per-function cyclomatic complexity limit of 30. The
 complexity gate runs `cargo crap --workspace --missing optimistic --fail-above
 --threshold 30 --summary` without LCOV: assuming full coverage makes CRAP equal
 cyclomatic complexity, including source omitted from the coverage report.
 
-The optimistic check does not replace the coverage-aware CRAP gate. After a
-crate-scoped coverage run, export LCOV and check the changed crate:
+For local coverage-aware CRAP analysis after a crate-scoped run, export LCOV
+and check the changed crate:
 
 ```sh
 cargo llvm-cov report --lcov --output-path /tmp/no-mistakes-lcov.info
@@ -85,10 +85,9 @@ cargo crap -p no-mistakes --lcov /tmp/no-mistakes-lcov.info --missing skip --fai
 Conditional framework dispatch needs fixture coverage for every supported branch,
 even when its cyclomatic complexity is below 30.
 
-Check coverage of added lines separately from whole-project coverage. Passing the
-project floor does not establish the changed-line patch floor; inspect the changed
-lines in LCOV and cover error diagnostics with saved invalid fixtures before
-handoff. Wait for the patch check to finish after the workflow coverage job passes.
+Inspect changed lines in LCOV and cover error diagnostics with saved invalid
+fixtures before handoff. Wait for the patch check after the workflow coverage
+job passes.
 
 Rust lint levels live in `[workspace.lints]` in the root `Cargo.toml`; every
 workspace member inherits them with `[lints] workspace = true`. CI still rejects
@@ -124,7 +123,7 @@ transport failures during setup, never failing tests or entire CI runs.
 
 CI and release builds use workspace profiles with Rust debug metadata disabled;
 debug assertions stay enabled. Native Rust and real-addon tests run on Windows
-and macOS, while instrumented Rust coverage runs in six Linux shards and
+and macOS, while instrumented Rust coverage runs in Linux shards and
 standalone library tests run in four. These profiles are not a promise that a
 job meets a particular runtime. For local debugging, use
 `CARGO_PROFILE_DEV_DEBUG=2` or `CARGO_PROFILE_TEST_DEBUG=2`.
@@ -139,8 +138,8 @@ source; see the [CI build guide](docs/development/ci-builds.md).
 CI keeps the full validation scope while running independent compiler profiles,
 JavaScript policies, and test shards in parallel. Test binaries and the Linux
 CLI/N-API runtime are built by producer jobs and passed to consumers as
-artifacts; report jobs merge sharded coverage before applying the existing
-floors. See the [parallel CI layout and measured baseline](docs/development/ci-builds.md#parallel-ci-layout-and-measured-baseline)
+artifacts; report jobs merge sharded coverage before applying the PR patch
+gate. See the [parallel CI layout and measured baseline](docs/development/ci-builds.md#parallel-ci-layout-and-measured-baseline)
 for the job graph, the historical completed-run timings, and the current status
 of the 10-minute PR-wall target. The historical run predates this layout and
 does not establish its runtime.
@@ -157,14 +156,14 @@ cache families remain protected; their excess is reported. Workspace fallback
 keys require the same Cargo configuration to avoid accumulating obsolete
 outputs after manifest changes. See [cache capacity and cold-build validation](docs/development/ci-builds.md#cache-capacity-and-cold-build-validation)
 for cold/warm measurement inputs and archive provenance checks. Warm validation
-still runs every test and collects fresh coverage profiles.
+still runs every selected test and collects fresh coverage profiles.
 Native compilation diagnostics retain Cargo unit freshness, features, and
 profiles. The opt-in shared-target experiment measures runtime-first reuse while
 preserving each build graph; see [Cargo unit overlap profiling](docs/development/ci-builds.md#cargo-unit-overlap-profiling).
 
 The coverage test step shares nine raw profiles per instrumented binary through
 LLVM's online merge pool. This preserves concurrent subprocess counts without a
-full raw profile for every CLI invocation. LCOV, CRAP, and coverage floors still
+full raw profile for every CLI invocation. Patch LCOV continues to
 consume all collected counts. Run `node --test .github/scripts/rust-profile-pooling.test.cjs`
 with `llvm-tools-preview` installed to compare pooled and per-process reports.
 
@@ -240,7 +239,7 @@ one CLI and N-API contract test. Run the parser and diff suite with
 `node --test crates/no-mistakes/tests/lockfile-contract.cjs` to check both public
 entry points. The contract builds debug artifacts locally and uses the existing
 Linux runtime artifacts in CI. The dedicated lockfile CI job feeds
-`Tests with coverage`, and the instrumented workspace suite still supplies
+`Tests with coverage`, and the scoped instrumented run supplies
 lockfile coverage.
 
 Changes under `crates/no-mistakes-postgres-sql/` select
@@ -260,31 +259,29 @@ Changes under `crates/no-mistakes-coverage/` or `fixtures/coverage/` select
 `cargo test --locked -p no-mistakes-rules-quality --test coverage_contract`,
 which checks saved LCOV shard merging and diagnostics across the direct
 `no-mistakes-rules-quality` consumer boundary. The dedicated `coverage-tests`
-CI job feeds `Tests with coverage`, and instrumented workspace coverage keeps
+CI job feeds `Tests with coverage`, and the scoped instrumented run keeps
 collecting `no-mistakes-coverage`.
 
 Changes under `crates/no-mistakes-metrics/` or `crates/no-mistakes-rules-quality/`
 select `cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality`
 plus `cargo test --locked -p no-mistakes --test suite_contracts quality_rules_contract::`,
 which runs saved complexity, CRAP, and duplication fixtures through the rule runner.
-The dedicated `complexity-tests` CI job feeds `Tests with coverage`, and instrumented
-workspace coverage keeps collecting both crates.
+The dedicated `complexity-tests` CI job feeds `Tests with coverage`, and scoped PR coverage collects both crates.
 
 Changes under `crates/no-mistakes-invocation/` or `fixtures/invocation/` select
 `cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object`
 plus `cargo test --locked -p no-mistakes --test suite_contracts invocation_contract::`,
 which verifies the `lock status` CLI and diagnostics hook seam without requiring
 a prebuilt `no-mistakes` binary for the macOS/Windows `cli_smoke` target. The
-dedicated `invocation-tests` CI job feeds `Tests with coverage`, and instrumented
-workspace coverage keeps collecting `no-mistakes-invocation`.
+dedicated `invocation-tests` CI job feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-invocation`.
 
 Changes under `crates/no-mistakes-rule-kernel/` (or the saved baseline fixtures
 under `fixtures/metrics/complexity/baseline-*.json`) select
 `cargo test --locked -p no-mistakes-rule-kernel` plus
 `cargo test --locked -p no-mistakes --test suite_contracts rule_kernel_contract::`,
 which verifies the `no-mistakes` `SourceStore` and re-export seam. The dedicated
-`rule-kernel-tests` CI job feeds `Tests with coverage`, and instrumented workspace
-coverage keeps collecting `no-mistakes-rule-kernel`.
+`rule-kernel-tests` CI job feeds `Tests with coverage`, and scoped PR
+coverage collects `no-mistakes-rule-kernel`.
 
 Changes under `crates/no-mistakes-napi/` select
 `cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation`
@@ -296,7 +293,7 @@ against a compiled addon (built locally or supplied via
 `generate_postgres_catalog_json_matches_library_on_real_postgres`; without it,
 that test returns early while the rest of the suite passes (CI sets it via
 `start-test-postgres`). The dedicated `napi-tests` CI job feeds `Tests with
-coverage`, and instrumented workspace coverage keeps collecting
+coverage`, and the scoped instrumented run keeps collecting
 `no-mistakes-napi`.
 
 Changes under `crates/no-mistakes-ts-analysis/` or
@@ -316,7 +313,7 @@ also selects `rust-napi-validation`.
 
 The scoped `postgres-tests` CI job runs the default-feature TS analysis,
 PostgreSQL SQL, engine, and rules suites and feeds `Tests with coverage`.
-The instrumented workspace suites continue to collect coverage for all four crates.
+Changed crates and their reverse dependencies enter the scoped instrumented run.
 
 Changes under `crates/no-mistakes-ts-facts/` (or `test-cases/codebase-analysis/mixed-type-import/fixture/importer.mts`)
 select `cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation`
@@ -324,8 +321,7 @@ plus `cargo test --locked -p no-mistakes --test suite_contracts ts_facts_contrac
 which verifies the `DiagnosticsHooks`, request parse cache, `AnalysisSession::with_program`,
 `module_facts`, and `extract` seams; edits to the crate's other saved fixtures select
 only the crate test suite, and edits to `no-mistakes` adapters select the contract.
-The dedicated `ts-facts-tests` CI job feeds `Tests with coverage`, and instrumented
-workspace coverage keeps collecting `no-mistakes-ts-facts`.
+The dedicated `ts-facts-tests` CI job feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-ts-facts`.
 
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared

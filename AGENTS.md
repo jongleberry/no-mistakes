@@ -111,7 +111,7 @@ graph. Details:
 - Keep code comments rare: why and goals belong in `docs/*`. Comment only a
   non-obvious local invariant a reader would break (e.g. an odd fixture), in one
   line pointing to the doc. Prefer a regression test over a comment.
-- In coverage-gated code, run focused coverage early after adding defensive
+- For changed production code, run focused coverage early after adding defensive
   branches; prefer small helpers or refactors that avoid hard-to-cover ones.
 - When rejecting an automated review suggestion, add the rationale to the PR's
   Shepherd Journal before resolving the thread.
@@ -193,6 +193,6 @@ in that PR.
 
 ## Coverage
 
-- CI enforces the coverage floors (`RUST_COVERAGE_FAIL_UNDER_*` in `ci.yml`).
+- Pull requests enforce changed-line coverage through [the patch gate](.github/coverage-patch.yml).
 - **Never** use `cargo llvm-cov --ignore-filename-regex`. If a file cannot meet
   the gate, refactor it (extract logic, thin the entry point); no exceptions.

@@ -24,6 +24,7 @@ pub(super) fn permanent_target<'a>(
     scope: Option<&SqlCreationNamespace>,
     declared: Option<&str>,
     temporary: &mut BTreeSet<&'a str>,
+    permanent_exists: impl Fn(&str) -> bool,
 ) -> Option<Cow<'a, str>> {
     match event {
         SqlTableSchemaEvent::Create {
@@ -47,6 +48,20 @@ pub(super) fn permanent_target<'a>(
         | SqlTableSchemaEvent::DropColumn { relation_key, .. }
         | SqlTableSchemaEvent::Drop { relation_key, .. } => {
             let bare = relation_suffix_key(relation_key);
+            if matches!(scope, Some(SqlCreationNamespace::Ordered(_))) {
+                let key =
+                    SqlCreationNamespace::mutation_key(scope, relation_key, declared, |key| {
+                        key.strip_prefix("pg_temp.")
+                            .map_or_else(|| permanent_exists(key), |bare| temporary.contains(bare))
+                    })?;
+                if !key.starts_with("pg_temp.") {
+                    return Some(key);
+                }
+                if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
+                    temporary.remove(bare);
+                }
+                return None;
+            }
             let targets_temporary = relation_key.starts_with("pg_temp.")
                 || (bare == relation_key && temporary.contains(bare));
             if !targets_temporary {

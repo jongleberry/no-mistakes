@@ -15,17 +15,15 @@ pub(crate) fn before_migrations<'a>(
     schema: &[&SqlSchemaFileFacts],
 ) -> anyhow::Result<LiveTables<'a>> {
     let namespace = catalog.declared_schema().map(relation_part_key);
-    let changes = MigrationChanges::collect(schema, namespace.as_deref());
-    let schema = namespace;
     let mut tables = LiveTables {
-        namespace: schema.clone(),
+        namespace: namespace.clone(),
         ..Default::default()
     };
     for table in catalog.tables() {
         let Some(mut key) = parse_relation_identity(&table.name) else {
             continue;
         };
-        if let Some(schema) = schema
+        if let Some(schema) = namespace
             .as_deref()
             .filter(|_| relation_suffix_key(&key) == key)
         {
@@ -82,6 +80,7 @@ pub(crate) fn before_migrations<'a>(
             visible_by_bare: false,
         });
     }
+    let changes = MigrationChanges::collect(schema, namespace.as_deref(), &tables);
     let distinct_keys: BTreeSet<String> = tables
         .keys()
         .map(String::as_str)

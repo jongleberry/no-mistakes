@@ -2,44 +2,73 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { stableConstInitializer } = require("./async-target-bindings");
-const { patternKey } = require("./playwright-static-call-alias");
+const { patternKey, staticString } = require("./playwright-static-call-alias");
 
 function trialOnly(node, context) {
   return (node.arguments ?? []).some(
     (argument) =>
-      argument && argument.type !== "SpreadElement" && trialTrue(argument, context, new Set()),
+      argument &&
+      argument.type !== "SpreadElement" &&
+      trialValue(argument, context, new Set()) === true,
   );
 }
 
-function trialTrue(node, context, seen) {
+function trialValue(node, context, seen) {
   node = unwrapExpression(node);
-  if (node?.type === "ObjectExpression") {
-    return node.properties.some((property) => {
-      if (property?.type === "SpreadElement") return trialTrue(property.argument, context, seen);
-      if (
-        property?.type !== "Property" ||
-        property.computed ||
-        property.kind !== "init" ||
-        property.method
-      ) {
-        return false;
-      }
-      return patternKey(property) === "trial" && staticTrue(property.value, context, new Set());
-    });
-  }
-  if (node?.type !== "Identifier" || seen.has(node)) return false;
-  seen.add(node);
-  const init = stableConstInitializer(node, context, new Set());
-  return Boolean(init && trialTrue(init, context, seen));
+  if (node?.type === "ObjectExpression") return objectTrial(node, context, seen);
+  if (node?.type !== "Identifier") return undefined;
+  const init = stableConstInitializer(node, context, seen);
+  return init ? trialValue(init, context, seen) : undefined;
 }
 
-function staticTrue(node, context, seen) {
+function objectTrial(node, context, seen) {
+  let trial = null;
+  let known = true;
+  for (const property of node.properties) {
+    if (property?.type === "SpreadElement") {
+      const spread = trialValue(property.argument, context, new Set(seen));
+      if (spread === true || spread === false) {
+        trial = spread;
+        known = true;
+      } else if (spread !== null) {
+        trial = null;
+        known = false;
+      }
+      continue;
+    }
+    const key = propertyKey(property, context);
+    if (key === null || (key === "trial" && (property.kind !== "init" || property.method))) {
+      trial = null;
+      known = false;
+      continue;
+    }
+    if (key !== "trial") continue;
+    const value = staticBool(property.value, context, new Set());
+    if (value === undefined) {
+      trial = null;
+      known = false;
+      continue;
+    }
+    trial = value;
+    known = true;
+  }
+  return known ? trial : undefined;
+}
+
+function propertyKey(property, context) {
+  if (property?.type !== "Property") return null;
+  return property.computed ? staticString(property.key, context) : patternKey(property);
+}
+
+function staticBool(node, context, seen) {
   node = unwrapExpression(node);
-  if (node?.type === "Literal") return node.value === true;
-  if (node?.type !== "Identifier" || seen.has(node)) return false;
-  seen.add(node);
-  const init = stableConstInitializer(node, context, new Set());
-  return Boolean(init && staticTrue(init, context, seen));
+  if (node?.type === "Literal") {
+    if (node.value === true || node.value === false) return node.value;
+    return undefined;
+  }
+  if (node?.type !== "Identifier") return undefined;
+  const init = stableConstInitializer(node, context, seen);
+  return init ? staticBool(init, context, seen) : undefined;
 }
 
 module.exports = { trialOnly };

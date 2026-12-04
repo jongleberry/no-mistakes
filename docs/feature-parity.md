@@ -210,7 +210,9 @@ The opt-in ESLint rule `playwright-require-interaction` checks JavaScript and
 TypeScript Playwright tests that navigate with `page.goto` for at least one
 user action, including an action passed into a same-file callback or done
 inside `test.step` on a same-file `extend()`. A `trial: true` action does not
-count, and an imported helper that receives a keyboard or mouse stays quiet.
+count, and a later `trial` property replaces an earlier one. A callback a
+same-file helper passes onward is scanned with the arguments of that call. An
+imported helper that receives a keyboard or mouse stays quiet.
 It is plugin-only and adds no
 `no-mistakes` CLI or N-API command. See
 [require interaction](eslint-rules/playwright-require-interaction.md).

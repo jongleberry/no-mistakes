@@ -81,19 +81,20 @@ function noteCall(node, bindings, context, state) {
     if (pointerDevice(callee.object, context, bindings)) state.acts = true;
   }
   const forwarded = callbackBinding(callee, bindings, context);
-  if (forwarded) {
-    inspect(forwarded, helperArguments(forwarded, node, context, bindings), context, state);
-  }
+  if (forwarded) followBound(forwarded, node, bindings, context, state);
   const local = localFunction(callee, context);
-  if (local) {
-    const args = helperArguments(local, node, context, bindings);
-    bindCallbacks(local, node, args, bindings, context);
-    inspect(local, args, context, state);
-  } else if (foreignCallee(callee, context) && receivesPage(node, context, bindings)) {
+  if (local) followBound(local, node, bindings, context, state);
+  else if (foreignCallee(callee, context) && receivesPage(node, context, bindings)) {
     state.opaque = true;
   } else if (playwrightCallback(callee, context, state.resolveApi)) {
     scanCallbacks(node, bindings, context, state);
   }
+}
+
+function followBound(fn, call, bindings, context, state) {
+  const args = helperArguments(fn, call, context, bindings);
+  bindCallbacks(fn, call, args, bindings, context);
+  inspect(fn, args, context, state);
 }
 
 function foreignCallee(callee, context) {

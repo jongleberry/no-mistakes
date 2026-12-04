@@ -27,6 +27,14 @@ async function runAlias(cb) {
   await invoke();
 }
 
+test("clicks through a forwarded callback", async ({ page }) => {
+  function run(cb) {
+    cb(() => page.click("button"));
+  }
+  await page.goto("/editor");
+  await run((next) => next());
+});
+
 test("clicks through a callback alias", async ({ page }) => {
   await page.goto("/editor");
   await runAlias(async () => {

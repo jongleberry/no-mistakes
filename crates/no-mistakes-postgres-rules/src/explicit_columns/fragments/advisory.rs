@@ -59,9 +59,8 @@ pub fn executed_unresolved_star(
     {
         return None;
     }
-    fragment_uncertainty(catalog, &star.relation, opts.max_columns, kind).map(|detail| {
-        advisory(opts, rel, source, star.line.max(1), returning, detail)
-    })
+    fragment_uncertainty(catalog, &star.relation, opts.max_columns, kind)
+        .map(|detail| advisory(opts, rel, source, star.line.max(1), returning, detail))
 }
 
 pub(super) fn resolved_relations(

@@ -54,3 +54,10 @@ SET search_path TO audit, public;
 ALTER TABLE ordered_namesake ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;
 UPDATE audit.ordered_namesake SET derived = 2 WHERE id = 1;
 UPDATE public.ordered_namesake SET derived = 2 WHERE id = 1;
+
+CREATE TABLE audit.ordered_temp (id integer);
+CREATE TEMP TABLE ordered_temp (id integer, derived integer);
+SET search_path TO audit, pg_temp;
+ALTER TABLE ordered_temp ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE audit.ordered_temp SET derived = 2 WHERE id = 1;
+UPDATE pg_temp.ordered_temp SET derived = 2 WHERE id = 1;

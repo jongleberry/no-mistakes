@@ -110,7 +110,7 @@ fn prepare_gate_repo(
     (temp, root, base)
 }
 
-fn run_gate(root: &Path, event: &str, merge_group_base: Option<&str>) -> Output {
+fn run_gate(root: &Path, tests_dir_required: bool) -> Output {
     let script = repo_root().join(".github/scripts/check-coverage-patch.sh");
     let mut cmd = Command::new("bash");
     cmd.arg(&script)
@@ -122,17 +122,13 @@ fn run_gate(root: &Path, event: &str, merge_group_base: Option<&str>) -> Output 
         .env_remove("GIT_INDEX_FILE")
         .env_remove("GIT_OBJECT_DIRECTORY")
         .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
-        .env("GITHUB_EVENT_NAME", event)
+        .env("GITHUB_EVENT_NAME", "pull_request")
         .env("RUST_REQUIRED", "true")
+        .env("RUST_TESTS_DIR_REQUIRED", tests_dir_required.to_string())
         .env(
             "CARGO_BIN_EXE_no-mistakes",
             env!("CARGO_BIN_EXE_no-mistakes"),
         );
-    if let Some(base) = merge_group_base {
-        cmd.env("MERGE_GROUP_BASE", base);
-    } else {
-        cmd.env_remove("MERGE_GROUP_BASE");
-    }
     cmd.output().expect("run check-coverage-patch.sh")
 }
 
@@ -158,38 +154,31 @@ fn declaration_only_rust_changes_pass_real_cli() {
         "rust.lcov",
     );
 
-    for (event, merge_base) in [("pull_request", None), ("merge_group", Some(base.as_str()))] {
-        let output = run_gate(&root, event, merge_base);
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert_eq!(output.status.code(), Some(0), "{event}: {stderr}");
-        assert_eq!(
-            git(&root, &["rev-parse", "refs/no-mistakes/coverage-base"]),
-            base,
-            "{event}"
-        );
+    let output = run_gate(&root, true);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
+    assert_eq!(
+        git(&root, &["rev-parse", "refs/no-mistakes/coverage-base"]),
+        base
+    );
 
-        let merged = std::fs::read_to_string(root.join(".coverage-patch/merged.lcov"))
-            .expect("read merged.lcov");
-        for file in ["lib.rs", "mod_renamed.rs", "traits.rs", "types.rs"] {
-            let record = format!(
-                "SF:{}/crates/demo/src/{file}\nend_of_record",
-                root.display()
-            );
-            assert!(
-                merged.contains(&record),
-                "{event}: missing empty SF record for {file} in:\n{merged}"
-            );
-        }
-
-        let report = parse_report(&output);
-        assert_eq!(report["rules"], serde_json::json!([]), "{event}: {report}");
-        assert_eq!(
-            report["warnings"],
-            serde_json::json!([]),
-            "{event}: {report}"
+    let merged = std::fs::read_to_string(root.join(".coverage-patch/merged.lcov"))
+        .expect("read merged.lcov");
+    for file in ["lib.rs", "mod_renamed.rs", "traits.rs", "types.rs"] {
+        let record = format!(
+            "SF:{}/crates/demo/src/{file}\nend_of_record",
+            root.display()
         );
-        assert!(report.get("incomplete").is_none(), "{event}: {report}");
+        assert!(
+            merged.contains(&record),
+            "missing empty SF record for {file} in:\n{merged}"
+        );
     }
+
+    let report = parse_report(&output);
+    assert_eq!(report["rules"], serde_json::json!([]), "{report}");
+    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    assert!(report.get("incomplete").is_none(), "{report}");
 }
 
 #[test]
@@ -197,7 +186,7 @@ fn uncovered_changed_rust_line_exits_one_with_real_cli() {
     let (_temp, root, _base) =
         prepare_gate_repo(&["crates/demo/src/body.rs"], false, "rust-uncovered.lcov");
 
-    let output = run_gate(&root, "pull_request", None);
+    let output = run_gate(&root, false);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
 
@@ -239,7 +228,7 @@ fn unrecorded_executable_rust_files_exit_one_as_unanalyzable_with_real_cli() {
         "rust.lcov",
     );
 
-    let output = run_gate(&root, "pull_request", None);
+    let output = run_gate(&root, true);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
 

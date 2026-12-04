@@ -82,7 +82,7 @@ function noteCall(node, bindings, context, state) {
   }
   const forwarded = callbackBinding(callee, bindings, context);
   if (forwarded) followBound(forwarded, node, bindings, context, state);
-  const local = localFunction(callee, context);
+  const local = localFunction(callee, context) || (isFunction(callee) ? callee : null);
   if (local) followBound(local, node, bindings, context, state);
   else if (foreignCallee(callee, context) && receivesPage(node, context, bindings)) {
     state.opaque = true;
@@ -161,8 +161,11 @@ function scanCallbacks(node, bindings, context, state) {
 
 function bindCallbacks(fn, call, args, bindings, context) {
   for (const [index, param] of fn.params.entries()) {
-    const callback = callbackFunction(argumentAt(call.arguments, index), bindings, context);
     const name = param?.type === "AssignmentPattern" ? param.left : param;
+    const supplied = argumentAt(call.arguments, index);
+    const source =
+      param?.type === "AssignmentPattern" && supplied === undefined ? param.right : supplied;
+    const callback = callbackFunction(source, bindings, context);
     if (!callback || name?.type !== "Identifier") continue;
     const variable = resolveVariable(name, context);
     if (
@@ -207,11 +210,8 @@ function playwrightCallback(callee, context, resolveApi) {
 }
 
 function mergeEffects(parts) {
-  return {
-    navigates: parts.some((part) => part.navigates),
-    acts: parts.some((part) => part.acts),
-    opaque: parts.some((part) => part.opaque),
-  };
+  const flag = (key) => parts.some((part) => part[key]);
+  return { navigates: flag("navigates"), acts: flag("acts"), opaque: flag("opaque") };
 }
 
 module.exports = { mergeEffects, scanCallback };

@@ -165,12 +165,22 @@ function addTag(node, context, tags, seen = new Set()) {
   }
   if (node.type === "ArrayExpression") {
     for (const element of node.elements) {
-      if (element && element.type !== "SpreadElement") addTag(element, context, tags, seen);
+      if (!element) continue;
+      if (element.type === "SpreadElement") addSpread(element.argument, context, tags, seen);
+      else addTag(element, context, tags, seen);
     }
     return;
   }
   const value = staticString(node, context);
   if (value !== null) tags.add(value);
+}
+
+function addSpread(node, context, tags, seen) {
+  node = unwrapExpression(node);
+  if (node?.type === "ArrayExpression") return addTag(node, context, tags, seen);
+  if (node?.type !== "Identifier") return;
+  const init = stableConstInitializer(node, context, seen);
+  if (init) addSpread(init, context, tags, seen);
 }
 
 function contains(fn, node) {

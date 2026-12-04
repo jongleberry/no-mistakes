@@ -13,6 +13,11 @@ test("loads from a const tag list", { tag: tags }, async ({ page }) => {
   await expect(page).toHaveTitle("Reports");
 });
 
+test("loads from a spread tag list", { tag: [...tags] }, async ({ page }) => {
+  await page.goto("/spread");
+  await expect(page).toHaveTitle("Spread");
+});
+
 const smoke = { tag: "@smoke" };
 const timing = { timeout: 1_000 };
 

@@ -21,6 +21,13 @@ test("clicks when a later computed key hides trial", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click({ trial: true, [name]: 1 });
 });
 
+test("clicks inside an invoked function", async ({ page }) => {
+  await page.goto("/items");
+  await (async () => {
+    await page.getByRole("button", { name: "Save" }).click();
+  })();
+});
+
 test("clicks the page", async ({ page }) => {
   const screen = page;
   await screen.goto("/alias");

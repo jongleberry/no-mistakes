@@ -16,7 +16,7 @@ fn fixture(family: &str, path: &str) -> (PathBuf, PathBuf, String) {
 fn line_budget_counts_rust_code_without_parsing() {
     for (file, count) in [
         ("line-counts/empty.rs", 0usize),
-        ("line-counts/blank_and_comment.rs", 1),
+        ("line-counts/blank_and_comment.rs", 0),
         ("line-counts/block_comment.rs", 1),
         ("line-counts/char_slash.rs", 1),
         ("line-counts/doc_comment.rs", 1),

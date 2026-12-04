@@ -1,6 +1,12 @@
 {
   "ruleTester": [
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/aria-snapshot.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/suppressed.spec.ts",
       "findings": [],
       "kind": "valid",
@@ -40,6 +46,24 @@
       "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/branch-group-valid.spec.ts",
       "findings": [],
       "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/aria-snapshot-missing.spec.ts",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 29,
+          "endLine": 4,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/aria-snapshot-missing.spec.ts",
+          "line": 4,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
       "options": null
     },
     {

@@ -46,7 +46,8 @@ An awaited `page.goto()` starts a navigation. An awaited action such as
 `click()` or `press()` on a page, its locator, or its input device starts a
 navigation when followed by `page.waitForURL()` or a positive `expect(page).toHaveURL()`.
 The URL check serves as the boundary for that action. Follow it with a
-destination assertion such as a heading, title, or screenshot check. A URL
+destination assertion such as a heading, title, screenshot, or page-level
+ARIA snapshot (`expect(page).toMatchAriaSnapshot(...)`) check. A URL
 assertion can satisfy the rule after a direct `goto()`.
 
 ## Options

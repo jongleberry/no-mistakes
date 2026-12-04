@@ -21,6 +21,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
         { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
         {
           valid: [
+            spec("aria-snapshot"),
             spec("suppressed"),
             spec("suppressed-file"),
             spec("external-valid"),
@@ -30,6 +31,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("branch-group-valid"),
           ],
           invalid: [
+            spec("aria-snapshot-missing"),
             spec("direct"),
             spec("wrapped-step"),
             spec("external-invalid"),

@@ -116,14 +116,19 @@ export async function publishOrder(id: string) {
 }
 ```
 
-An untyped parameter in this file is a cannot-determine warning:
+A parameter whose type is declared in this file, and is not an external
+module, is a cannot-determine warning:
 
 ```ts
 import { Pool } from "pg";
 
 const pool = new Pool({ host: "example.invalid" });
 
-export async function publishOrder(id: string, destination: object) {
+interface OrderDestination {
+  push(id: string): Promise<void>;
+}
+
+export async function publishOrder(id: string, destination: OrderDestination) {
   const client = await pool.connect();
   try {
     await destination.push(id);
@@ -237,7 +242,8 @@ export async function publishOrder(id: string, audit: { flush(id: string): Promi
 external list. Default `[]`.
 
 `allowReceivers` is an optional array of callee names and receiver identifier
-names that stay quiet, such as `fetch` or a local logger. Default `[]`.
+names that stay quiet, such as `fetch` or a local logger, including inside a
+same-file helper. Default `[]`.
 
 `extraModules` is an optional array of exact module names whose `Pool`
 constructor counts as node-postgres. It adds to the built-in `pg` module.
@@ -275,10 +281,16 @@ annotation on a parameter in this file, a computed member of an unknown
 receiver, and a destructured method are cannot-determine warnings.
 
 Only an awaited call counts. `return fetch(...)` without `await` does not.
+`await (response = fetch(url))` and `await globalThis.fetch(url)` count.
+`globalThis.fetch` does not count when `globalThis` is a local binding.
 `await Promise.all`, `await Promise.allSettled`, and `await Promise.race`
-count for array elements. A callback passed to `.map`, `.then`, or
-`setTimeout` is not the held region, except a configured transaction callback
-and the callback form of `pool.connect`.
+count for array elements only when `Promise` is the global binding.
+`batch.all([fetch(url)])` does not await `fetch`. A `.then`, `.catch`, or
+`.finally` attached to a call is not a second external call. A callback
+passed to `.map`, `.then`, or `setTimeout` is not the held region, except a
+configured transaction callback and the callback form of `pool.connect`.
+A helper's `connection.connect()` is external when the argument is a known
+external client, and stays quiet when that argument is a pool.
 
 `release()` on only one branch of an `if`, or inside a loop, does not clear
 the hold after that statement. A same-file helper is judged by the awaited

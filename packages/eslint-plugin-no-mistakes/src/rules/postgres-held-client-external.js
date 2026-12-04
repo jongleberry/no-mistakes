@@ -4,7 +4,7 @@ const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
 const { isAwaited } = require("./postgres-held-client-await");
-const { globalFetch } = require("./postgres-held-client-bindings");
+const { globalFetch, unboundGlobal } = require("./postgres-held-client-bindings");
 const { classify } = require("./postgres-held-client-classify");
 const { parameterIndex } = require("./postgres-held-client-pool");
 
@@ -60,12 +60,16 @@ function allowed(call, env) {
 function describeMember(member, owner, context, env) {
   const method = memberPropertyName(member);
   const object = unwrapExpression(member.object);
+  if (
+    (method === "then" || method === "catch" || method === "finally") &&
+    object?.type === "CallExpression"
+  ) {
+    return null;
+  }
+  if (method === "fetch" && unboundGlobal(object, context, "globalThis")) return definite("fetch");
   if (owner && object?.type === "Identifier") {
     const index = parameterIndex(owner, object, context);
-    if (index >= 0) {
-      if (method && CHECKOUT.has(method)) return null;
-      return { certainty: "param", index, method: true, name: method || object.name };
-    }
+    if (index >= 0) return { certainty: "param", index, method: true, name: method || object.name };
   }
   const kind = valueKind(member.object, context, env);
   if (POSTGRES.has(kind.kind)) return null;
@@ -102,9 +106,11 @@ function describeCall(call, owner, context, env) {
 
 function mapArgument(effect, call, owner, context, env) {
   const args = call.arguments ?? [];
-  if (effect.index < 0 || effect.index >= args.length) return unknown(effect.name);
+  const checkout = effect.method && CHECKOUT.has(effect.name);
+  const unresolved = checkout ? null : unknown(effect.name);
+  if (effect.index < 0 || effect.index >= args.length) return unresolved;
   for (let position = 0; position <= effect.index; position += 1) {
-    if (!args[position] || args[position].type === "SpreadElement") return unknown(effect.name);
+    if (!args[position] || args[position].type === "SpreadElement") return unresolved;
   }
   const argument = unwrapExpression(args[effect.index]);
   if (owner && argument?.type === "Identifier") {
@@ -112,6 +118,7 @@ function mapArgument(effect, call, owner, context, env) {
     if (index >= 0) return { ...effect, index };
   }
   const kind = valueKind(argument, context, env);
+  if (checkout && kind.kind !== "external") return null;
   if (kind.kind === "external") {
     if (effect.method && argument?.type === "Identifier")
       return definite(`${argument.name}.${effect.name}`);
@@ -127,7 +134,7 @@ function awaitedCalls(fn, parents, context) {
   const walk = (node) => {
     if (!node || typeof node.type !== "string") return;
     if (isFunction(node) && node !== fn) return;
-    if (node.type === "CallExpression" && isAwaited(node, parents)) found.push(node);
+    if (node.type === "CallExpression" && isAwaited(node, parents, context)) found.push(node);
     for (const key of keys[node.type] ?? []) {
       const value = node[key];
       if (Array.isArray(value)) value.forEach(walk);
@@ -144,6 +151,7 @@ function functionEffects(fn, parents, context, env, stack) {
   const effects = [];
   try {
     for (const call of awaitedCalls(fn, parents, context)) {
+      if (allowed(call, env)) continue;
       const effect = describeCall(call, fn, context, env);
       if (!effect) continue;
       if (effect.certainty !== "local") {
@@ -173,7 +181,7 @@ function strongest(effects) {
 }
 
 function judgeExternalCall(call, held, context, env, parents, report) {
-  if (!call || held.size === 0 || !isAwaited(call, parents) || allowed(call, env)) return;
+  if (!call || held.size === 0 || !isAwaited(call, parents, context) || allowed(call, env)) return;
   const effect = describeCall(call, null, context, env);
   const hit =
     effect?.certainty === "local"

@@ -43,6 +43,7 @@ const rules = {
   "playwright-no-hoisted-unique-token": require("./rules/playwright-no-hoisted-unique-token"),
   "playwright-no-raw-scroll-pagination": require("./rules/playwright-no-raw-scroll-pagination"),
   "playwright-no-swallowed-visibility": require("./rules/playwright-no-swallowed-visibility"),
+  "playwright-no-voided-locator": require("./rules/playwright-no-voided-locator"),
   "playwright-prefer-get-by-test-id": require("./rules/playwright-prefer-get-by-test-id"),
   "playwright-require-exported-component-attribute": require("./rules/playwright-require-exported-component-attribute"),
   "playwright-require-interactive-test-id": require("./rules/playwright-require-interactive-test-id"),

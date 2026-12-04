@@ -206,8 +206,9 @@ navigation. Follows statically resolved helpers within the same file. See [the r
 Opt-in. Not enabled by `configs.recommended` or `configs.strict`.
 `allowTags` defaults to `["@smoke"]`. A test or enclosing `describe` whose
 Playwright `tag` option or title `@tag` token exactly matches one of those
-strings may navigate without a user action. A configured list replaces the
-default. See [the rule reference](eslint-rules/playwright-require-interaction.md).
+strings may navigate without a user action. A `const` options object or tag
+list is followed. A configured list replaces the default. See
+[the rule reference](eslint-rules/playwright-require-interaction.md).
 
 ### `playwright-no-browser-new-page`
 

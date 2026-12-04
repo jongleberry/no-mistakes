@@ -12,7 +12,10 @@ The test must also perform at least one user action, directly or through a
 same-file helper the analyzer can follow. User actions are `click`,
 `dblclick`, `fill`, `press`, `type`, `pressSequentially`, `selectOption`,
 `check`, `uncheck`, `setInputFiles`, `dragTo`, `tap`, and any call on
-`page.keyboard` or `page.mouse`. `hover` and `setChecked` are not user actions.
+`page.keyboard` or `page.mouse`, including when that device is passed to a
+same-file helper. `hover` and `setChecked` are not user actions. A function
+passed as an argument counts only when the callee calls it, or when Playwright
+calls it through `test.step` or `expect.poll`.
 
 Same-file `test.beforeEach` and `test.beforeAll` navigation counts as
 navigation for every test in that scope, and a user action there satisfies the
@@ -188,8 +191,9 @@ The rule is opt-in. It is not included in `configs.recommended` or
 `allowTags` defaults to `["@smoke"]`. A test or enclosing `describe` opts out
 when its Playwright `tag` option (a string or an array of strings) or a
 whitespace-delimited `@tag` token in its title exactly equals one of those
-strings. A configured list replaces the default; it does not append. An empty
-list disables tag opt-out.
+strings. A `const` binding of that options object, or of the tag string or
+array, is followed. A `let` or `var` binding is not. A configured list
+replaces the default; it does not append. An empty list disables tag opt-out.
 
 ```js
 {

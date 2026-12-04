@@ -2,7 +2,11 @@
 
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const {
+  isReassigned,
+  resolveVariable,
+  stableConstInitializer,
+} = require("./async-target-bindings");
 const {
   importRegistrar,
   memberApi,
@@ -87,8 +91,8 @@ function collectTags(call, context) {
     }
   }
   for (const arg of args) {
-    const node = unwrapExpression(arg);
-    if (node?.type !== "ObjectExpression") continue;
+    const node = optionsObject(arg, context);
+    if (!node) continue;
     for (const property of node.properties) {
       if (property?.type !== "Property" || property.kind === "get" || property.kind === "set") {
         continue;
@@ -100,12 +104,25 @@ function collectTags(call, context) {
   return tags;
 }
 
-function addTag(node, context, tags) {
+function optionsObject(node, context, seen = new Set()) {
+  node = unwrapExpression(node);
+  if (node?.type === "ObjectExpression") return node;
+  if (node?.type !== "Identifier") return null;
+  const init = stableConstInitializer(node, context, seen);
+  return init ? optionsObject(init, context, seen) : null;
+}
+
+function addTag(node, context, tags, seen = new Set()) {
   node = unwrapExpression(node);
   if (!node) return;
+  if (node.type === "Identifier") {
+    const init = stableConstInitializer(node, context, seen);
+    if (init) addTag(init, context, tags, seen);
+    return;
+  }
   if (node.type === "ArrayExpression") {
     for (const element of node.elements) {
-      if (element && element.type !== "SpreadElement") addTag(element, context, tags);
+      if (element && element.type !== "SpreadElement") addTag(element, context, tags, seen);
     }
     return;
   }

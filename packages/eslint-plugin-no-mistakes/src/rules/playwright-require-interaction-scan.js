@@ -2,7 +2,8 @@
 
 const { isFunction, traverse, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
-const { stableConstInitializer } = require("./async-target-bindings");
+const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
+const { argumentAt } = require("./logical-call");
 const { resolveModuleBinding } = require("./module-binding");
 const { helperArguments } = require("./playwright-navigation-helper-arguments");
 const {
@@ -27,6 +28,7 @@ const ACTIONS = new Set([
 ]);
 
 const SCAN_BUDGET = 512;
+const PLAYWRIGHT_CALLBACKS = { step: "test", poll: "expect" };
 
 function scanCallback(fn, context) {
   const state = {
@@ -71,16 +73,17 @@ function noteCall(node, bindings, context, state) {
     }
     if (pointerDevice(callee.object, context, bindings)) state.acts = true;
   }
+  const forwarded = callbackBinding(callee, bindings, context);
+  if (forwarded) inspect(forwarded, bindings, context, state);
   const local = localFunction(callee, context);
   if (local) {
-    inspect(local, helperArguments(local, node, context, bindings), context, state);
+    const args = helperArguments(local, node, context, bindings);
+    bindCallbacks(local, node, args, bindings, context);
+    inspect(local, args, context, state);
   } else if (foreignCallee(callee, context) && receivesPage(node, context, bindings)) {
     state.opaque = true;
-  }
-  for (const argument of node.arguments ?? []) {
-    if (!argument || argument.type === "SpreadElement") continue;
-    const fn = unwrapExpression(argument);
-    if (isFunction(fn)) inspect(fn, bindings, context, state);
+  } else if (playwrightCallback(callee, context)) {
+    scanCallbacks(node, bindings, context, state);
   }
 }
 
@@ -126,8 +129,61 @@ function pointerDevice(node, context, bindings, seen = new Set()) {
   }
   if (node?.type !== "Identifier" || seen.has(node)) return false;
   seen.add(node);
+  const variable = resolveVariable(node, context);
+  const bound = variable ? bindings.get(variable) : undefined;
+  if (bound?.kind === "input") return bound.device === "keyboard" || bound.device === "mouse";
   const init = stableConstInitializer(node, context, new Set());
   return init ? pointerDevice(init, context, bindings, seen) : false;
+}
+
+function scanCallbacks(node, bindings, context, state) {
+  for (const argument of node.arguments ?? []) {
+    const fn = callbackFunction(argument, bindings, context);
+    if (fn) inspect(fn, bindings, context, state);
+  }
+}
+
+function bindCallbacks(fn, call, args, bindings, context) {
+  for (const [index, param] of fn.params.entries()) {
+    const callback = callbackFunction(argumentAt(call.arguments, index), bindings, context);
+    const name = param?.type === "AssignmentPattern" ? param.left : param;
+    if (!callback || name?.type !== "Identifier") continue;
+    const variable = resolveVariable(name, context);
+    if (
+      variable &&
+      !variable.references.some((reference) => reference.isWrite() && !reference.init)
+    ) {
+      args.set(variable, { kind: "callback", fn: callback });
+    }
+  }
+}
+
+function callbackFunction(node, bindings, context) {
+  node = unwrapExpression(node);
+  if (!node || node.type === "SpreadElement") return null;
+  if (isFunction(node)) return node;
+  return localFunction(node, context) || callbackBinding(node, bindings, context);
+}
+
+function callbackBinding(node, bindings, context) {
+  if (node?.type !== "Identifier") return null;
+  const variable = resolveVariable(node, context);
+  const bound = variable ? bindings.get(variable) : undefined;
+  return bound?.kind === "callback" ? bound.fn : null;
+}
+
+function playwrightCallback(callee, context) {
+  const member = unwrapExpression(callee);
+  if (member?.type !== "MemberExpression" || member.optional) return false;
+  const name = navigationMemberName(member, context);
+  const ownerName = PLAYWRIGHT_CALLBACKS[name];
+  if (!ownerName) return false;
+  const owner = resolveModuleBinding(member.object, context);
+  return (
+    owner?.status === "export" &&
+    owner.source === "@playwright/test" &&
+    owner.exported === ownerName
+  );
 }
 
 function mergeEffects(parts) {

@@ -57,14 +57,14 @@ pub(super) fn parse_chunks_with_function_calls(
             statements.push(LocatedStatement::certify_do_body(&mut produced));
         }
         if produced.is_empty() || recognized == Some(false) {
-            if recognized == Some(true) {
+            if handled_procedural == Some((true, true)) {
                 continue;
             }
             if let Some(tokens) = &tokens {
                 statements.push(failure::marker(
                     tokens,
                     chunk_ordinal,
-                    recognized == Some(false),
+                    recognized,
                     &produced,
                     error_line,
                 ));
@@ -107,11 +107,8 @@ fn parse_chunk(
 ) -> Vec<LocatedStatement> {
     if let Some(body) = peel_do_body(&chunk) {
         let body = locations::align_do_body(&body, original);
-        let tokens = super::super::unicode::tokenize_escape_continuations(&body, false);
-        let lexed = !body.trim().is_empty() && !tokens.is_empty();
-        let produced =
-            procedural::filter_body(super::parse_with_sources(&body, true, false, true), !lexed);
-        *handled_procedural = Some(procedural::classify_do_body(&tokens, lexed, &produced));
+        let (produced, status) = procedural::recover_do_body(&body);
+        *handled_procedural = Some(status);
         return produced;
     }
     let mut parse_tokens = original.map_or_else(

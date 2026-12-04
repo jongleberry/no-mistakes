@@ -5,20 +5,49 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 use super::super::super::source::RelationRead;
 use super::super::LocatedStatement;
 
-pub(in super::super) fn classify_do_body(
-    tokens: &[TokenWithSpan],
-    lexed: bool,
-    produced: &[LocatedStatement],
-) -> (bool, bool) {
+pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (bool, bool)) {
+    let tokens = crate::parse::unicode::tokenize_escape_continuations(sql, false);
+    let lexed = !sql.trim().is_empty() && !tokens.is_empty();
+    let mut produced = super::filter_body(
+        super::super::super::parse_with_sources(sql, true, false, true),
+        !lexed,
+    );
     let recognized = lexed
-        && (super::complete_wrapper(tokens)
+        && (super::complete_wrapper(&tokens)
             || produced.iter().any(|item| item.recovery_failure.is_some()));
     let relation_free = recognized
         && produced
             .iter()
             .all(|item| item.function_projection && item.recovery_failure.is_none())
-        && omitted_queries_are_relation_free(tokens);
-    (recognized, relation_free)
+        && omitted_queries_are_relation_free(&tokens);
+    if let Some(raise) = raise_projection(&tokens) {
+        produced.push(raise);
+    }
+    (produced, (recognized, relation_free))
+}
+
+fn raise_projection(tokens: &[TokenWithSpan]) -> Option<LocatedStatement> {
+    if !tokens.iter().any(|item| word(&item.token, "RAISE")) {
+        return None;
+    }
+    let mut state = super::BodyState::default();
+    let mut functions = Vec::new();
+    for chunk in super::super::super::chunks::located_chunks(tokens) {
+        for expression in super::lock_values::raise_values_only(chunk, &mut state) {
+            crate::function_calls::collect_expression(&expression, &mut functions, None, false);
+        }
+    }
+    (!functions.is_empty()).then(|| {
+        use sqlparser::ast::{DiscardObject, Statement};
+        let mut projected = LocatedStatement::functions(
+            Statement::Discard {
+                object_type: DiscardObject::ALL,
+            },
+            false,
+        );
+        projected.recovered_functions = functions;
+        projected
+    })
 }
 
 // Control recovery can discard SQL nested inside expressions or cursor and loop headers.

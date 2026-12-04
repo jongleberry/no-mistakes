@@ -431,6 +431,23 @@ fn discarded_procedural_queries_block_do_certification() {
 }
 
 #[test]
+fn empty_relation_reading_do_keeps_vacuum_script_incomplete() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/procedural-relations-after-utility.sql"
+    ));
+    let facts = crate::extract_sql_statement_facts(sql);
+    assert!(facts.parse_failed);
+    assert!(facts
+        .parse_failures
+        .iter()
+        .any(|failure| failure.head == "DO" && failure.line == 2));
+    assert!(crate::extract_migration_facts(sql)
+        .unanalyzable_statements
+        .is_empty());
+}
+
+#[test]
 fn decoded_block_delimiters_leave_a_procedural_failure() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

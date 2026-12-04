@@ -10,6 +10,17 @@ test("clicks when trial is false", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click({ trial: false });
 });
 
+test("clicks when a later property clears trial", async ({ page }) => {
+  await page.goto("/items");
+  await page.getByRole("button", { name: "Save" }).click({ ...{ trial: true }, trial: false });
+});
+
+test("clicks when a later computed key hides trial", async ({ page }) => {
+  let name = "delay";
+  await page.goto("/items");
+  await page.getByRole("button", { name: "Save" }).click({ trial: true, [name]: 1 });
+});
+
 test("clicks the page", async ({ page }) => {
   const screen = page;
   await screen.goto("/alias");

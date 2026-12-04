@@ -14,12 +14,13 @@ same-file helper the analyzer can follow. User actions are `click`,
 `check`, `uncheck`, `setInputFiles`, `dragTo`, `tap`, and any call on
 `page.keyboard` or `page.mouse`, including when that device is passed to a
 same-file helper. `hover`, `setChecked`, and `page.touchscreen` are not user
-actions. A call whose options set `trial` to `true` does not count. A function
-passed as an argument counts only when the callee calls it, with that call's
-arguments bound, or when Playwright calls it through `test.step` or
-`expect.poll`. A `const` alias of that callback counts when the alias is
-called. A same-file `extend()` of `test` or `expect` still counts for those
-callbacks.
+actions. A call whose options set `trial` to `true` does not count. A later
+`trial` property replaces an earlier one, including one brought in by a spread.
+A function passed as an argument counts only when the callee calls it, with
+that call's arguments bound, including a callback the callee passes onward, or
+when Playwright calls it through `test.step` or `expect.poll`. A `const` alias
+of that callback counts when the alias is called. A same-file `extend()` of
+`test` or `expect` still counts for those callbacks.
 
 Same-file `test.beforeEach` and `test.beforeAll` navigation counts as
 navigation for every test in that scope, and a user action there satisfies the

@@ -170,87 +170,8 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
     );
 }
 
-#[test]
-fn test_correspondence_frontend_profiles_match_snapshot() {
-    let report = assert_saved_fixture_report(
-        "test_correspondence_frontends",
-        &[
-            case(
-                "frontends",
-                "test-cases/rules/test-correspondence/frontends",
-                ".no-mistakes.yml",
-            ),
-            case(
-                "dotnet-projects",
-                "test-cases/rules/test-correspondence/frontends",
-                "dotnet-projects.yml",
-            ),
-            case(
-                "dotnet-mixed",
-                "test-cases/rules/test-correspondence/frontends",
-                "dotnet-mixed.yml",
-            ),
-            case(
-                "dotnet-solution-projects",
-                "test-cases/rules/test-correspondence/frontends",
-                "dotnet-solution-projects.yml",
-            ),
-        ],
-        &[],
-        &[],
-    );
-    let import_only = "csharp/tests/Library.Tests/ImportOnlyTests.cs";
-    for key in ["dotnet-projects", "dotnet-solution-projects"] {
-        let projects = &report[key];
-        assert_eq!(projects["exitCode"], 1, "{projects}");
-        let findings = projects["report"]["rules"].as_array().unwrap();
-        assert_eq!(findings.len(), 1, "{projects}");
-        assert_eq!(findings[0]["file"], import_only, "{projects}");
-    }
-    let mixed = &report["dotnet-mixed"];
-    assert_eq!(mixed["exitCode"], 1, "{mixed}");
-    let mixed_findings = mixed["report"]["rules"].as_array().unwrap();
-    assert_eq!(mixed_findings.len(), 2, "{mixed}");
-    assert_eq!(
-        mixed_findings[0]["file"], "csharp/src/Library/Uncovered.cs",
-        "{mixed}"
-    );
-    let results = &report["frontends"];
-    assert_eq!(results["exitCode"], 1, "{results}");
-    let findings = results["report"]["rules"].as_array().unwrap();
-    let paths: std::collections::BTreeSet<_> = findings
-        .iter()
-        .filter_map(|finding| finding["file"].as_str())
-        .collect();
-    assert_eq!(
-        paths,
-        std::collections::BTreeSet::from([
-            import_only,
-            "python/tests/test_foreign.py",
-            "python/tests/test_other.py",
-            "python/tests/test_orphan.py",
-            "python_custom/tests/integration/scenario.py",
-            "go/constraint_test.go",
-            "go/generic_test.go",
-            "go/other_test.go",
-            "go/orphan_test.go",
-            "go/rng_test.go",
-            "go/shadowed_test.go",
-            "java/src/test/java/example/QualifiedOnlyTest.java",
-            "kotlin/src/test/kotlin/example/AliasOnlyTest.kt",
-            "kotlin/src/test/kotlin/example/ConstructorShadowTest.kt",
-            "kotlin/src/test/kotlin/example/CatchShadowTest.kt",
-            "kotlin/src/test/kotlin/example/EnumShadowTest.kt",
-            "kotlin/src/test/kotlin/example/DoWhileShadowTest.kt",
-            "kotlin/src/test/kotlin/example/PrivateFunctionTest.kt",
-            "kotlin/src/test/kotlin/example/QualifiedOnlyTest.kt",
-            "kotlin/src/test/kotlin/example/ShadowOnlyTest.kt",
-            "kotlin/src/test/kotlin/example/WhenShadowTest.kt",
-            "kotlin/src/test/kotlin/example/WidgetReceiverTest.kt",
-        ]),
-        "{results}"
-    );
-}
+#[path = "cli_test_correspondence_frontends.rs"]
+mod frontends;
 
 #[test]
 fn test_correspondence_go_expected_sources_stay_in_the_package_directory() {

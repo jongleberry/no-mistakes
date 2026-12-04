@@ -175,7 +175,7 @@
     "no-mistakes::suite_cli_rules cli_rrb_snapshot_policy::coverage_producer_assertion_owner_json_matches_snapshot": 5211,
     "no-mistakes::suite_cli_rules cli_rule_recall_audit::check_json_snapshot_rule_recall_audit": 7126,
     "no-mistakes::suite_cli_rules cli_snapshot_vitest_project_policy::vitest_project_policy_json_matches_snapshot": 10669,
-    "no-mistakes::suite_cli_rules cli_test_correspondence::test_correspondence_frontend_profiles_match_snapshot": 20918,
+    "no-mistakes::suite_cli_rules cli_test_correspondence::frontends::test_correspondence_frontend_profiles_match_snapshot": 20918,
     "no-mistakes::suite_contracts docs_rule_snippet_execution::rule_docs_execute_valid_and_counterexample_snippets": 11407,
     "no-mistakes::suite_contracts integration_suites::napi_changes_select_only_focused_rust_commands": 13583,
     "no-mistakes::suite_contracts integration_suites::napi_dedicated_fixtures_are_covered_by_validation_scope": 6545,

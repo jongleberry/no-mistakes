@@ -1,0 +1,9 @@
+tests:
+  kotlin: { packages: [kotlin] }
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["kotlin/**"]
+    options:
+      language: kotlin
+      direction: test-to-source

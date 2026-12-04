@@ -128,3 +128,45 @@ fn refuses_to_publish_a_baseline_from_incomplete_coverage() {
         .unwrap_err();
     assert!(error.to_string().contains("and a complete report"));
 }
+
+#[test]
+fn generic_advisory_coverage_respects_enabled_rule_paths() {
+    let root = Path::new("/repo");
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        "rules:\n  - rule: agents-md-max-size\n    scope: repository\n    include: ['docs/**']\n",
+    )
+    .unwrap();
+    let coverage = BaselineCoverage::planned(root, &config, &CheckFactPlan::default()).unwrap();
+
+    for (kind, file, checked) in [
+        ("advisory:agents-md-max-size", "docs/AGENTS.md", true),
+        ("advisory:agents-md-max-size", "src/AGENTS.md", false),
+        ("advisory:readme-max-size", "docs/README.md", false),
+    ] {
+        assert_eq!(
+            coverage.checked(&BaselineEntry {
+                kind: kind.into(),
+                file: file.into(),
+                fingerprint: "a".repeat(32),
+                count: 1,
+                analysis_profiles: BTreeSet::new(),
+            }),
+            checked,
+            "{kind}: {file}"
+        );
+    }
+}
+
+#[test]
+fn incomplete_coverage_preserves_all_unchecked_profiles() {
+    let profiles = BTreeSet::from(["profile-a".to_owned(), "profile-b".to_owned()]);
+    let mut entry = BaselineEntry {
+        kind: "unproven-query".into(),
+        file: "src/query.ts".into(),
+        fingerprint: "a".repeat(32),
+        count: 1,
+        analysis_profiles: profiles.clone(),
+    };
+    assert!(BaselineCoverage::Incomplete.retain_unchecked_entry(&mut entry));
+    assert_eq!(entry.analysis_profiles, profiles);
+}

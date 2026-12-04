@@ -285,7 +285,8 @@ Only an awaited call counts. `return fetch(...)` without `await` does not.
 `globalThis.fetch` does not count when `globalThis` is a local binding.
 `await Promise.all`, `await Promise.allSettled`, `await Promise.any`, and
 `await Promise.race` count for array elements only when `Promise` is the
-global binding. `batch.all([fetch(url)])` does not await `fetch`. A `.then`,
+global binding. A type assertion on that array, such as `as const`, still
+counts. `batch.all([fetch(url)])` does not await `fetch`. A `.then`,
 `.catch`, or `.finally` attached to a call is not a second external call.
 A same-file helper that awaits a function argument is judged by the awaited
 calls in that function. A callback passed to `.map`, `.then`, or

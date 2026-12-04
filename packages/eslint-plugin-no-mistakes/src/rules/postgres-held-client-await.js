@@ -84,9 +84,22 @@ function globalPromise(node, context) {
   return variable.defs.every((definition) => definition.type === "ImplicitGlobalVariable");
 }
 
+function combinatorCall(array, parents) {
+  let current = array;
+  const seen = new Set();
+  let parent = parents.get(current);
+  while (parent && !seen.has(current) && TRANSPARENT.has(parent.type)) {
+    seen.add(current);
+    current = parent;
+    parent = parents.get(current);
+  }
+  if (parent?.type === "CallExpression" && parent.arguments?.includes(current)) return parent;
+  return null;
+}
+
 function combinatorAwaited(array, parents, context) {
-  const call = parents.get(array);
-  if (call?.type !== "CallExpression" || !call.arguments?.includes(array)) return false;
+  const call = combinatorCall(array, parents);
+  if (!call) return false;
   const callee = unwrapExpression(call.callee);
   if (callee?.type !== "MemberExpression" || !COMBINATORS.has(memberPropertyName(callee))) {
     return false;

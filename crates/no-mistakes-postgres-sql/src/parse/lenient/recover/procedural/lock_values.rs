@@ -11,18 +11,18 @@ use commands::{
 #[derive(Default)]
 struct ValueRanges {
     ordinary: RangeList,
-    raise: RangeList,
+    procedure: RangeList,
 }
 
 pub(super) fn lock_values(tokens: &[TokenWithSpan], state: &mut BodyState) -> Vec<Expr> {
     values(tokens, state, false)
 }
 
-pub(super) fn raise_values_only(tokens: &[TokenWithSpan], state: &mut BodyState) -> Vec<Expr> {
+pub(super) fn projected_values(tokens: &[TokenWithSpan], state: &mut BodyState) -> Vec<Expr> {
     values(tokens, state, true)
 }
 
-fn values(tokens: &[TokenWithSpan], state: &mut BodyState, raise_only: bool) -> Vec<Expr> {
+fn values(tokens: &[TokenWithSpan], state: &mut BodyState, projected_only: bool) -> Vec<Expr> {
     let normalized = super::ranges::normalize(tokens);
     let located: Vec<_> = normalized
         .iter()
@@ -34,8 +34,8 @@ fn values(tokens: &[TokenWithSpan], state: &mut BodyState, raise_only: bool) -> 
     ranges
         .ordinary
         .into_iter()
-        .filter(|_| !raise_only)
-        .chain(ranges.raise)
+        .filter(|_| !projected_only)
+        .chain(ranges.procedure)
         .filter_map(|range| parse_value(&located[range]))
         .collect()
 }
@@ -80,9 +80,10 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
             .iter()
             .any(|token| matches!(token, Token::LBracket))
         {
-            ranges.ordinary.push(offset..offset + at);
+            ranges.procedure.push(offset..offset + at);
         }
-        Some(at + 1)
+        ranges.procedure.push(offset + at + 1..offset + body.len());
+        None
     } else if ["ELSE", "LOOP", "EXCEPTION"]
         .iter()
         .any(|name| word(first, name))
@@ -112,7 +113,7 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
     } else if word(first, "EXIT") || word(first, "CONTINUE") {
         boundary(body, "WHEN").map(|at| at + 1)
     } else if word(first, "RAISE") {
-        raise_values(body, offset, &mut ranges.raise);
+        raise_values(body, offset, &mut ranges.procedure);
         None
     } else if word(first, "ASSERT") {
         append_parts(tail, offset + 1, &mut ranges.ordinary, Some);

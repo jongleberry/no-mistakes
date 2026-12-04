@@ -296,7 +296,8 @@ external client, and stays quiet when that argument is a pool.
 
 `release()` on only one branch of an `if`, or inside a loop, does not clear
 the hold after that statement. A same-file helper is judged by the awaited
-calls in its body.
+calls in its body. An immediately invoked function in this file is judged
+the same way.
 
 ## Suppression
 

@@ -99,6 +99,7 @@ function describeCall(call, owner, context, env) {
   if (callee.type === "MemberExpression") return describeMember(callee, owner, context, env);
   if (callee.type === "Identifier") return describeIdentifier(callee, owner, context, env);
   const kind = valueKind(callee, context, env);
+  if (kind.kind === "local-function") return { certainty: "local", fn: kind.fn };
   if (kind.kind === "external") return definite(kind.name || "call");
   if (kind.kind === "unknown") return unknown("call");
   return null;

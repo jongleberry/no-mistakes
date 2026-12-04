@@ -23,7 +23,7 @@ export interface PostgresCatalogCountShape {
 
 /** Configuration options for the `postgres-catalog-counts` rule. */
 export interface PostgresCatalogCountsOptions {
-  schemaCatalogPath: string;
+  schemaCatalogPath?: string;
   baselineFile: string;
   sqlInclude?: string[];
   shapes?: PostgresCatalogCountShape[];

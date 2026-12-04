@@ -396,7 +396,7 @@ test("bounded statement options export key fan-out contracts", () => {
   assert.match(types, /materializedBodies\?: PostgresMaterializedBodyPolicy;/);
   assert.match(types, /viewBounds\?: Record<string, PostgresViewBoundMode>;/);
   assert.match(types, /maxDomainRows\?: number;/);
-  assert.match(types, /schemaCatalogPath: string;/);
+  assert.match(types, /schemaCatalogPath\?: string;/);
   assert.ok(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(
       'export type * from "./postgres-bounded-statements-types";',
@@ -684,6 +684,7 @@ test("catalog count options expose the baseline and named selectors", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-counts-types.d.ts"), "utf8");
   assert.match(types, /export interface PostgresCatalogCountsOptions/);
   assert.match(types, /export type PostgresCatalogCountSqlShape/);
+  assert.match(types, /schemaCatalogPath\?: string;/);
   assert.match(types, /sqlInclude\?: string\[\];/);
   assert.match(types, /baselineFile: string;/);
   assert.match(types, /select: PostgresCatalogCountSelector;/);
@@ -773,7 +774,7 @@ test("materialized-view shape options export their named allowance contracts", (
   );
   assert.match(types, /export interface PostgresMaterializedViewShapeOptions/);
   assert.doesNotMatch(types, /\bmode\??:/);
-  assert.match(types, /schemaCatalogPath: string;/);
+  assert.match(types, /schemaCatalogPath\?: string;/);
   assert.match(types, /minAdditionalIndexes\?: number;/);
   assert.match(types, /windowFunctions\?: string\[\];/);
   assert.match(types, /export interface PostgresMaterializedViewBaseTableAllowance/);
@@ -787,6 +788,7 @@ test("materialized-view shape options export their named allowance contracts", (
 test("table shape options export catalog comment evidence", () => {
   const types = readFileSync(join(packageRoot, "postgres-table-shape-types.d.ts"), "utf8");
   assert.match(types, /export interface PostgresTableShapeOptions/);
+  assert.match(types, /schemaCatalogPath\?: string;/);
   assert.match(types, /export interface PostgresTableShape/);
   assert.match(types, /matchColumns\?: string\[\];/);
   assert.match(types, /matchDefaultOnlyRangePartition\?: boolean;/);

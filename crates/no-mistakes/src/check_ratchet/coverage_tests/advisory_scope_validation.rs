@@ -1,6 +1,7 @@
 use super::super::{BaselineCoverage, BaselineEntry};
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::config::v2::NoMistakesConfig;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 #[test]

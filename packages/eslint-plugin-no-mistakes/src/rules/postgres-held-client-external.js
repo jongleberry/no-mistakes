@@ -119,6 +119,7 @@ function mapArgument(effect, call, owner, context, env) {
   }
   const kind = valueKind(argument, context, env);
   if (checkout && kind.kind !== "external") return null;
+  if (kind.kind === "local-function") return { certainty: "local", fn: kind.fn };
   if (kind.kind === "external") {
     if (effect.method && argument?.type === "Identifier")
       return definite(`${argument.name}.${effect.name}`);
@@ -161,7 +162,9 @@ function functionEffects(fn, parents, context, env, stack) {
       for (const nested of functionEffects(effect.fn, parents, context, env, stack)) {
         if (nested.certainty === "param") {
           const mapped = mapArgument(nested, call, fn, context, env);
-          if (mapped) effects.push(mapped);
+          if (mapped?.certainty === "local") {
+            effects.push(...functionEffects(mapped.fn, parents, context, env, stack));
+          } else if (mapped) effects.push(mapped);
         } else effects.push(nested);
       }
     }
@@ -186,9 +189,14 @@ function judgeExternalCall(call, held, context, env, parents, report) {
   const hit =
     effect?.certainty === "local"
       ? strongest(
-          functionEffects(effect.fn, parents, context, env, new Set()).map((item) =>
-            item.certainty === "param" ? mapArgument(item, call, null, context, env) : item,
-          ),
+          functionEffects(effect.fn, parents, context, env, new Set()).flatMap((item) => {
+            const mapped =
+              item.certainty === "param" ? mapArgument(item, call, null, context, env) : item;
+            if (mapped?.certainty === "local") {
+              return functionEffects(mapped.fn, parents, context, env, new Set());
+            }
+            return mapped ? [mapped] : [];
+          }),
         )
       : effect;
   if (!hit || (hit.certainty !== "definite" && hit.certainty !== "unknown")) return;

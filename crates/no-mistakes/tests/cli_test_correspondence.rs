@@ -197,7 +197,7 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
             ),
         ],
         &[],
-        &[],
+        &["--timeout", "60"],
     );
     let import_only = "csharp/tests/Library.Tests/ImportOnlyTests.cs";
     for key in ["dotnet-projects", "dotnet-solution-projects"] {

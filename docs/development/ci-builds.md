@@ -1326,6 +1326,15 @@ waits for the complete matrix. Each shard builds independently with the
 shared Linux dependency cache, keeping an artifact producer and transfer
 off the critical path.
 
+Two GitHub Actions runs replayed the merge-group job conditions on the
+same source tree after #5714. They reached `Tests with coverage` in 17m29s
+before sharding and 8m57s after.
+Combined Rust runner time rose from 26m49s to 33m12s. Both runs passed the same
+Rust tests by binary and name. The sharded run's slowest Rust job finished
+three seconds after the macOS native API job.
+[Baseline run](https://github.com/jongleberry/no-mistakes/actions/runs/47269757420)
+and [sharded run](https://github.com/jongleberry/no-mistakes/actions/runs/47269758223).
+
 Test CI cancels superseded in-progress runs only for pull requests. Merge queue
 groups each run on their own temporary ref, so each gets its own concurrency
 group, and the macOS jobs use per-run slots on every event. Push branches group

@@ -7,6 +7,7 @@ const { argumentAt } = require("./logical-call");
 const { resolveModuleBinding } = require("./module-binding");
 const { helperArguments } = require("./playwright-navigation-helper-arguments");
 const { createResolver } = require("./playwright-require-interaction-api");
+const { trialOnly } = require("./playwright-require-interaction-trial");
 const {
   fixtureBindings,
   navigationMemberName,
@@ -70,7 +71,11 @@ function noteCall(node, bindings, context, state) {
     const receiver = valueOf(callee.object, context, bindings);
     const method = receiver?.page ? navigationMemberName(callee, context) : null;
     if (receiver?.kind === "page" && method === "goto") state.navigates = true;
-    if ((receiver?.kind === "page" || receiver?.kind === "locator") && ACTIONS.has(method)) {
+    if (
+      (receiver?.kind === "page" || receiver?.kind === "locator") &&
+      ACTIONS.has(method) &&
+      !trialOnly(node, context)
+    ) {
       state.acts = true;
     }
     if (pointerDevice(callee.object, context, bindings)) state.acts = true;
@@ -99,7 +104,13 @@ function foreignCallee(callee, context) {
 function receivesPage(call, context, bindings) {
   for (const argument of call.arguments ?? []) {
     if (!argument) continue;
-    if (argument.type === "SpreadElement" || carriesPage(argument, context, bindings)) return true;
+    if (
+      argument.type === "SpreadElement" ||
+      carriesPage(argument, context, bindings) ||
+      pointerDevice(argument, context, bindings)
+    ) {
+      return true;
+    }
   }
   return false;
 }
@@ -169,11 +180,14 @@ function callbackFunction(node, bindings, context) {
   return localFunction(node, context) || callbackBinding(node, bindings, context);
 }
 
-function callbackBinding(node, bindings, context) {
-  if (node?.type !== "Identifier") return null;
+function callbackBinding(node, bindings, context, seen = new Set()) {
+  if (node?.type !== "Identifier" || seen.has(node)) return null;
+  seen.add(node);
   const variable = resolveVariable(node, context);
   const bound = variable ? bindings.get(variable) : undefined;
-  return bound?.kind === "callback" ? bound.fn : null;
+  if (bound?.kind === "callback") return bound.fn;
+  const init = stableConstInitializer(node, context, new Set());
+  return init ? callbackBinding(unwrapExpression(init), bindings, context, seen) : null;
 }
 
 function playwrightCallback(callee, context, resolveApi) {

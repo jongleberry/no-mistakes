@@ -110,8 +110,9 @@ function optionTag(node, context, seen = new Set()) {
   let known = true;
   for (const property of node.properties) {
     if (property?.type === "SpreadElement") {
-      const spread = optionsObject(property.argument, context, seen);
-      const inner = spread ? optionTag(spread, context, seen) : undefined;
+      const branch = new Set(seen);
+      const spread = optionsObject(property.argument, context, branch);
+      const inner = spread ? optionTag(spread, context, branch) : undefined;
       if (inner) {
         tags = inner;
         known = true;

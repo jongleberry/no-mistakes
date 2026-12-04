@@ -60,6 +60,7 @@ it("snapshots navigation tests that must perform a user action", async () => {
             spec("expect-alias"),
             spec("extended-test"),
             spec("touchscreen"),
+            spec("trial"),
             spec("require-binding"),
           ],
         },

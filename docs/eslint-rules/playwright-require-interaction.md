@@ -14,10 +14,12 @@ same-file helper the analyzer can follow. User actions are `click`,
 `check`, `uncheck`, `setInputFiles`, `dragTo`, `tap`, and any call on
 `page.keyboard` or `page.mouse`, including when that device is passed to a
 same-file helper. `hover`, `setChecked`, and `page.touchscreen` are not user
-actions. A function passed as an argument counts only when the callee calls
-it, with that call's arguments bound, or when Playwright calls it through
-`test.step` or `expect.poll`. A same-file `extend()` of `test` or `expect`
-still counts for those callbacks.
+actions. A call whose options set `trial` to `true` does not count. A function
+passed as an argument counts only when the callee calls it, with that call's
+arguments bound, or when Playwright calls it through `test.step` or
+`expect.poll`. A `const` alias of that callback counts when the alias is
+called. A same-file `extend()` of `test` or `expect` still counts for those
+callbacks.
 
 Same-file `test.beforeEach` and `test.beforeAll` navigation counts as
 navigation for every test in that scope, and a user action there satisfies the
@@ -28,9 +30,9 @@ The rule follows same-file helpers, including aliases of `test`, `describe`,
 `expect`, and the `page` fixture from `@playwright/test`. A same-named local
 function that is not that import stays quiet. An imported helper whose body is
 in another module stays quiet: if the test itself calls `page.goto` and the
-only possible action is an imported call that receives the page or a locator,
-the rule does not report. If the test calls `page.goto`, nothing acts, and
-nothing opaque runs, it reports.
+only possible action is an imported call that receives the page, a locator, or
+a keyboard or mouse, the rule does not report. If the test calls `page.goto`,
+nothing acts, and nothing opaque runs, it reports.
 
 ## Disallowed
 
@@ -196,7 +198,8 @@ whitespace-delimited `@tag` token in its title exactly equals one of those
 strings. A `const` binding of that options object, or of the tag string or
 array, is followed. A `let` or `var` binding is not. In one options object,
 a later `tag` property replaces an earlier one, including through a resolved
-object spread. An unresolved spread drops that object's tag, so a stale
+object spread. Spreading the same const options object more than once still
+uses that object's tag. An unresolved spread drops that object's tag, so a stale
 earlier value does not opt the test out. A configured list replaces the
 default; it does not append. An empty list disables tag opt-out.
 

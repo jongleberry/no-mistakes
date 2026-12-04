@@ -76,8 +76,8 @@ function returnedExpression(fn) {
 function locatorValue(node, context, bindings, active = new Set(), aliases = new Set()) {
   node = unwrapExpression(node);
   if (node?.type === "ConditionalExpression") {
-    const consequent = locatorValue(node.consequent, context, bindings, active, aliases);
-    const alternate = locatorValue(node.alternate, context, bindings, active, aliases);
+    const consequent = locatorValue(node.consequent, context, bindings, active, new Set(aliases));
+    const alternate = locatorValue(node.alternate, context, bindings, active, new Set(aliases));
     return consequent?.kind === "locator" || alternate?.kind === "locator"
       ? { kind: "locator" }
       : null;

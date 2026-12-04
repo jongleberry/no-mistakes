@@ -67,6 +67,8 @@ test("keeps an explicit non-locator argument", ({ page }) => {
   void save({ getByTestId });
   const mobile = true;
   void (mobile ? "mobile" : "desktop");
+  const alias = page;
+  void (mobile ? alias.url() : alias.title());
   const recursive = (target = recursive()) => target;
   void recursive();
 });

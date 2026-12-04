@@ -5,4 +5,5 @@ rules:
     options:
       baselineFile: baseline.json
       sqlInclude: ['**/*.sql']
-      executorNames: []
+      importSpecifier: "@example/db"
+      executorNames: [query]

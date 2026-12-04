@@ -61,7 +61,7 @@ impl LocatedStatement {
 
     #[doc(hidden)]
     pub fn complete_for_inventory(&self) -> bool {
-        self.complete || self.partition_complete
+        self.utility_recovery.is_none() && (self.complete || self.partition_complete)
     }
 
     pub(super) fn plain(statement: Statement) -> Self {

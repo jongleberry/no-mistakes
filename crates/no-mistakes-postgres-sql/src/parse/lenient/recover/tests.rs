@@ -464,3 +464,16 @@ fn decoded_block_delimiters_leave_a_procedural_failure() {
         assert_eq!(failures[0].head, "DO");
     }
 }
+
+#[test]
+fn omitted_reads_and_invalid_controls_keep_procedural_recovery_incomplete() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/procedural-incomplete-read-or-lock.sql"
+    ));
+    assert_eq!(sql.lines().count(), 6);
+    for statement in sql.lines() {
+        let facts = crate::extract_sql_statement_facts(statement);
+        assert!(facts.parse_failed, "{statement}");
+    }
+}

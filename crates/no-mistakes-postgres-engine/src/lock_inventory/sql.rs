@@ -2,6 +2,8 @@ use super::{FileInventory, Gap, LockHelperNames, Occurrence, PARSE_GAP, ROUTINE_
 use crate::statements::SqlStatementFileFacts;
 use no_mistakes_postgres_sql::SqlFunctionCallFact;
 
+pub(super) const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
+
 pub fn record_sql_statement(
     row: &mut FileInventory,
     statement: &SqlStatementFileFacts,
@@ -19,7 +21,8 @@ pub fn record_sql_statement(
     record_parse_failures(statement, &mut row.gaps);
     if !statement.parse_failed {
         row.sites.extend(sql_sites(helpers, statement));
-        record_unmatched_advisories(statement, &mut row.gaps);
+        row.gaps
+            .extend(unmatched_advisories(statement).map(|call| (call.line, ADVISORY_GAP)));
     }
 }
 
@@ -37,47 +40,22 @@ fn record_parse_failures(statement: &SqlStatementFileFacts, gaps: &mut Vec<Gap>)
     );
 }
 
-fn record_unmatched_advisories(statement: &SqlStatementFileFacts, gaps: &mut Vec<Gap>) {
+pub(super) fn unmatched_advisories(
+    statement: &SqlStatementFileFacts,
+) -> impl Iterator<Item = &SqlFunctionCallFact> {
     let mut calls = statement
         .function_calls
         .iter()
-        .filter(|call| {
-            let [schema @ .., name] = call.name_parts.as_slice() else {
-                return false;
-            };
-            (schema.is_empty() || schema == ["pg_catalog"])
-                && matches!(
-                    name.as_str(),
-                    "pg_advisory_lock"
-                        | "pg_advisory_lock_shared"
-                        | "pg_advisory_xact_lock"
-                        | "pg_advisory_xact_lock_shared"
-                        | "pg_try_advisory_lock"
-                        | "pg_try_advisory_lock_shared"
-                        | "pg_try_advisory_xact_lock"
-                        | "pg_try_advisory_xact_lock_shared"
-                )
-        })
+        .filter(|call| call.is_builtin_advisory_acquisition())
         .peekable();
-    if calls.peek().is_none() {
-        return;
-    }
-    let matched: crate::fx::FxHashSet<_> = statement
-        .lock_inventory
-        .iter()
+    let matched: crate::fx::FxHashSet<_> = calls
+        .peek()
+        .into_iter()
+        .flat_map(|_| &statement.lock_inventory)
         .filter(|lock| lock.category == "advisory-lock")
         .map(|lock| (lock.line, lock.column))
         .collect();
-    gaps.extend(
-        calls
-            .filter(|call| !matched.contains(&(call.line, call.column)))
-            .map(|call| {
-                (
-                    call.line,
-                    "advisory lock call could not be matched to its SQL source",
-                )
-            }),
-    );
+    calls.filter(move |call| !matched.contains(&(call.line, call.column)))
 }
 
 fn sql_sites<'a>(

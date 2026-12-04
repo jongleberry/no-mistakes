@@ -19,7 +19,7 @@ pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (b
         && produced
             .iter()
             .all(|item| item.function_projection && item.recovery_failure.is_none())
-        && omitted_queries_are_relation_free(&tokens);
+        && omitted_queries_are_safe(&tokens);
     if let Some(projection) = expression_projection(&tokens) {
         produced.push(projection);
     }
@@ -28,7 +28,10 @@ pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (b
 
 fn expression_projection(tokens: &[TokenWithSpan]) -> Option<LocatedStatement> {
     if !tokens.iter().any(|item| {
-        word(&item.token, "RAISE") || matches!(item.token, Token::Assignment | Token::Eq)
+        ["RAISE", "ASSERT", "WHILE"]
+            .iter()
+            .any(|name| word(&item.token, name))
+            || matches!(item.token, Token::Assignment | Token::Eq)
     }) {
         return None;
     }
@@ -53,7 +56,7 @@ fn expression_projection(tokens: &[TokenWithSpan]) -> Option<LocatedStatement> {
 }
 
 // Control recovery can discard SQL nested inside expressions or cursor and loop headers.
-fn omitted_queries_are_relation_free(tokens: &[TokenWithSpan]) -> bool {
+fn omitted_queries_are_safe(tokens: &[TokenWithSpan]) -> bool {
     let code: Vec<_> = tokens
         .iter()
         .map(|item| &item.token)
@@ -65,7 +68,9 @@ fn omitted_queries_are_relation_free(tokens: &[TokenWithSpan]) -> bool {
         let token = code[at];
         let query_start = matches!(previous, Token::LParen)
             || ["FOR", "IS", "IN"].iter().any(|name| word(previous, name));
-        if query_start && word(token, "TABLE")
+        if word(previous, "EXECUTE") && word(token, "format")
+            || word(previous, "PERFORM") && word(token, "FROM")
+            || query_start && word(token, "TABLE")
             || (word(previous, "FOR") || word(previous, "IN")) && word(token, "EXECUTE")
         {
             return false;
@@ -81,14 +86,23 @@ fn omitted_queries_are_relation_free(tokens: &[TokenWithSpan]) -> bool {
             continue;
         }
         let end = at + query_end(&code[at..]);
-        if !commands::parsed_statement(&code[at..end])
-            .is_some_and(|statement| statement.visit_erased(&mut RelationRead).is_continue())
-        {
+        if !commands::parsed_statement(&code[at..end]).is_some_and(omitted_query_is_safe) {
             return false;
         }
         at = end;
     }
     true
+}
+
+fn omitted_query_is_safe(statement: sqlparser::ast::Statement) -> bool {
+    if statement.visit_erased(&mut RelationRead).is_break() {
+        return false;
+    }
+    let mut calls = Vec::new();
+    crate::function_calls::collect(&statement, &mut calls);
+    !calls
+        .iter()
+        .any(crate::SqlFunctionCallFact::is_builtin_advisory_acquisition)
 }
 
 fn query_end(query: &[&Token]) -> usize {

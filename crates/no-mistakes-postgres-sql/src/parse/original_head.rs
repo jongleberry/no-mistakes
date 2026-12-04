@@ -88,7 +88,7 @@ fn restore(
             } else {
                 None
             };
-            if matches!(failure.head.as_str(), "DO" | "RAISE") {
+            if matches!(failure.head.as_str(), "DO" | "RAISE" | "ASSERT") {
                 return Some((original, failure.head.clone(), ratchet_text));
             }
             let mut head = String::new();

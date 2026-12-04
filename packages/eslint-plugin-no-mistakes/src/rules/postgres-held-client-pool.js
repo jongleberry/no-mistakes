@@ -3,7 +3,8 @@
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
-const { calleeName, classify, writtenBesides } = require("./postgres-held-client-classify");
+const { calleeName, classify } = require("./postgres-held-client-classify");
+const { identifierCheckout, memberCheckout } = require("./postgres-held-client-extract");
 
 function paramId(param) {
   if (param?.type === "TSParameterProperty") return paramId(param.parameter);
@@ -73,7 +74,10 @@ function effectsOf(fn, context, env, stack = new Set()) {
     const kind = classify(callee, context, env, new Set());
     if (kind.kind !== "local-function" || kind.fn === fn) return;
     for (const effect of effectsOf(kind.fn, context, env, stack)) {
-      const mapped = effect.type === "param" ? argumentEffect(node.arguments, effect.index, fn, context, env) : effect;
+      const mapped =
+        effect.type === "param"
+          ? argumentEffect(node.arguments, effect.index, fn, context, env)
+          : effect;
       if (mapped) effects.push(mapped);
     }
   };
@@ -111,92 +115,6 @@ function strongest(effects, held) {
   return unknown;
 }
 
-function memberCheckout(member, context, env) {
-  if (member?.type !== "MemberExpression") return null;
-  const method = memberPropertyName(member);
-  if (method === "query" || method === "connect") {
-    return receiverEffect(member.object, null, context, env);
-  }
-  if (method) return null;
-  const effect = receiverEffect(member.object, null, context, env);
-  if (effect?.type === "pool" || effect?.type === "unknown") return { type: "unknown" };
-  return null;
-}
-
-function staticPropertyName(property) {
-  if (!property || property.type !== "Property" || property.computed) return null;
-  if (property.key?.type === "Identifier") return property.key.name;
-  if (property.key?.type === "Literal" && typeof property.key.value === "string") {
-    return property.key.value;
-  }
-  return null;
-}
-
-function patternHit(pattern, target) {
-  if (!pattern || !target) return null;
-  if (pattern.type === "Identifier") return pattern === target ? { kind: "id" } : null;
-  if (pattern.type === "AssignmentPattern") return patternHit(pattern.left, target);
-  if (pattern.type === "ObjectPattern") {
-    for (const property of pattern.properties ?? []) {
-      if (!property) continue;
-      if (property.type === "RestElement") {
-        if (patternHit(property.argument, target)) return { kind: "opaque" };
-        continue;
-      }
-      if (property.type !== "Property") continue;
-      const hit = patternHit(property.value, target);
-      if (!hit) continue;
-      if (hit.kind !== "id") return { kind: "opaque" };
-      return property.computed
-        ? { kind: "dynamic" }
-        : { kind: "member", method: staticPropertyName(property) };
-    }
-    return null;
-  }
-  if (pattern.type === "ArrayPattern") {
-    for (const element of pattern.elements ?? []) {
-      if (element && patternHit(element, target)) return { kind: "opaque" };
-    }
-  }
-  return null;
-}
-
-function destructureCheckout(definition, context, env) {
-  const hit = patternHit(definition.node?.id, definition.name);
-  if (!hit) return { type: "unknown" };
-  if (hit.kind !== "member") return { type: "unknown" };
-  const init = unwrapExpression(definition.node.init);
-  if (!init) return { type: "unknown" };
-  if (hit.method === "query" || hit.method === "connect") {
-    return receiverEffect(init, null, context, env);
-  }
-  if (!hit.method) {
-    const effect = receiverEffect(init, null, context, env);
-    if (effect?.type === "pool" || effect?.type === "unknown") return { type: "unknown" };
-  }
-  return null;
-}
-
-function identifierCheckout(id, context, env) {
-  if (id?.type !== "Identifier") return null;
-  const variable = resolveVariable(id, context);
-  const definition = variable?.defs.length === 1 ? variable.defs[0] : null;
-  if (!definition || definition.type !== "Variable") {
-    return variable && variable.defs.length !== 1 ? { type: "unknown" } : null;
-  }
-  if (writtenBesides(variable, id)) {
-    const init = unwrapExpression(definition.node?.init);
-    if (init?.type === "MemberExpression" || definition.node?.id?.type !== "Identifier") {
-      return { type: "unknown" };
-    }
-    return null;
-  }
-  if (definition.node?.id?.type !== "Identifier") return destructureCheckout(definition, context, env);
-  const init = unwrapExpression(definition.node.init);
-  if (init?.type === "MemberExpression") return memberCheckout(init, context, env);
-  return null;
-}
-
 function localFunction(callee, context, env) {
   if (callee?.type !== "Identifier") return null;
   const kind = classify(callee, context, env, new Set());
@@ -205,7 +123,11 @@ function localFunction(callee, context, env) {
 
 function judgeCheckout(call, held, context, env) {
   const name = calleeName(call.callee);
-  if (!name || !env.checkoutHelpers.has(name) || localFunction(unwrapExpression(call.callee), context, env)) {
+  if (
+    !name ||
+    !env.checkoutHelpers.has(name) ||
+    localFunction(unwrapExpression(call.callee), context, env)
+  ) {
     return null;
   }
   const effects = [];
@@ -246,7 +168,9 @@ function judgePoolCall(call, held, context, env, report) {
   const fn = localFunction(callee, context, env);
   if (fn) {
     const effects = effectsOf(fn, context, env).map((effect) =>
-      effect.type === "param" ? argumentEffect(call.arguments, effect.index, null, context, env) : effect,
+      effect.type === "param"
+        ? argumentEffect(call.arguments, effect.index, null, context, env)
+        : effect,
     );
     const hit = strongest(effects.filter(Boolean), held);
     if (hit) report(call, hit);

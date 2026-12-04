@@ -19,9 +19,7 @@ function poolCase(name, options) {
     code: fixture(`${rule}/${name}`),
     filename: `${rule}/${name}`,
     options,
-    languageOptions: {
-      ...(name.endsWith(".ts") ? { parser: tsParser } : {}),
-    },
+    ...(name.endsWith(".ts") ? { languageOptions: { parser: tsParser } } : {}),
   };
 }
 
@@ -82,7 +80,9 @@ it("exports the rule for explicit opt-in", () => {
 
 it("validates checkout, factory, transaction, and module options", () => {
   const code = fixture(`${rule}/held-query.js`);
-  expect(() => messages(code, rule, { checkoutHelpers: "loadHeldLines" })).toThrow(/should be array/);
+  expect(() => messages(code, rule, { checkoutHelpers: "loadHeldLines" })).toThrow(
+    /should be array/,
+  );
   expect(() => messages(code, rule, { extraModules: [true] })).toThrow(/should be string/);
   expect(() => messages(code, rule, { poolFactories: "createPool" })).toThrow(/should be array/);
   expect(() => messages(code, rule, { transactionHelpers: [1] })).toThrow(/should be string/);

@@ -1,0 +1,164 @@
+"use strict";
+
+const { isFunction, unwrapExpression } = require("./async-ast");
+const {
+  addHold,
+  asFunction,
+  bindClient,
+  connectCallback,
+  judge,
+  normal,
+  releaseKey,
+  transactionCallback,
+  without,
+} = require("./postgres-held-client-holds");
+
+function execFunction(fn, held, state) {
+  const { execList } = require("./postgres-held-client-statements");
+  if (!isFunction(fn) || state.stack.has(fn)) return;
+  if (held.map.size === 0 && state.seen.has(fn)) return;
+  if (held.map.size === 0) state.seen.add(fn);
+  state.stack.add(fn);
+  try {
+    if (fn.body?.type === "BlockStatement") execList(fn.body.body, held, state);
+    else if (fn.body) execExpression(fn.body, held, state);
+  } finally {
+    state.stack.delete(fn);
+  }
+}
+
+function execClass(node, state) {
+  for (const member of node.body?.body ?? []) {
+    if (!member) continue;
+    if (isFunction(member.value)) execFunction(member.value, normal(new Map()), state);
+    if (member.type === "PropertyDefinition" && member.value) {
+      execExpression(member.value, normal(new Map()), state);
+    }
+    if (member.type === "StaticBlock") execList(member.body, normal(new Map()), state);
+  }
+}
+
+function execCall(node, held, state) {
+  const special =
+    transactionCallback(node, state.context, state.env) ??
+    connectCallback(node, state.context, state.env);
+  let current = execExpression(node.callee, held, state);
+  for (const arg of node.arguments ?? []) {
+    if (!arg || current.mode !== "normal") continue;
+    if (
+      special &&
+      (arg === special.argument || asFunction(arg, state.context, state.env) === special.fn)
+    ) {
+      continue;
+    }
+    current = execExpression(arg, current, state);
+  }
+  if (current.mode !== "normal") return current;
+  judge(node, current, state);
+  const released = releaseKey(node, current, state.context);
+  if (released) current = without(current, released);
+  if (special) execFunction(special.fn, addHold(current, special, state.context), state);
+  return current;
+}
+
+function execExpression(node, held, state) {
+  const current = unwrapExpression(node);
+  if (!current || held.mode !== "normal") return held;
+  if (isFunction(current)) {
+    execFunction(current, normal(new Map()), state);
+    return held;
+  }
+  switch (current.type) {
+    case "CallExpression":
+      return execCall(current, held, state);
+    case "AssignmentExpression": {
+      if (current.operator !== "=") {
+        execExpression(current.left, held, state);
+        execExpression(current.right, held, state);
+        return held;
+      }
+      const next = execExpression(current.right, held, state);
+      const left = unwrapExpression(current.left);
+      return next.mode === "normal"
+        ? bindClient(left, current.right, next, state.context, state.env)
+        : next;
+    }
+    case "SequenceExpression":
+      return (current.expressions ?? []).reduce(
+        (flow, expression) => execExpression(expression, flow, state),
+        held,
+      );
+    case "AwaitExpression":
+    case "YieldExpression":
+    case "UnaryExpression":
+    case "UpdateExpression":
+      return execExpression(current.argument, held, state);
+    case "LogicalExpression":
+    case "BinaryExpression":
+      execExpression(current.left, held, state);
+      execExpression(current.right, held, state);
+      return held;
+    case "ConditionalExpression":
+      execExpression(current.test, held, state);
+      execExpression(current.consequent, held, state);
+      execExpression(current.alternate, held, state);
+      return held;
+    case "ArrayExpression":
+      return (current.elements ?? []).reduce(
+        (flow, element) => (element ? execExpression(element, flow, state) : flow),
+        held,
+      );
+    case "ObjectExpression":
+      return (current.properties ?? []).reduce((flow, property) => {
+        if (!property || flow.mode !== "normal") return flow;
+        if (property.type === "SpreadElement")
+          return execExpression(property.argument, flow, state);
+        const key = property.computed ? execExpression(property.key, flow, state) : flow;
+        return property.value ? execExpression(property.value, key, state) : key;
+      }, held);
+    case "NewExpression":
+    case "TaggedTemplateExpression":
+      return walkNode(
+        current,
+        held,
+        state,
+        current.type === "NewExpression" ? ["callee", "arguments"] : ["tag", "quasi"],
+      );
+    case "TemplateLiteral":
+      return (current.expressions ?? []).reduce(
+        (flow, expression) => execExpression(expression, flow, state),
+        held,
+      );
+    case "MemberExpression": {
+      const object = execExpression(current.object, held, state);
+      return current.computed ? execExpression(current.property, object, state) : object;
+    }
+    case "ClassExpression":
+      execClass(current, state);
+      return held;
+    case "Identifier":
+    case "Literal":
+    case "ThisExpression":
+    case "Super":
+    case "MetaProperty":
+      return held;
+    default:
+      return walkNode(current, held, state);
+  }
+}
+
+function walkNode(node, held, state, onlyKeys) {
+  let current = held;
+  const keys = onlyKeys ?? state.context.sourceCode?.visitorKeys?.[node.type] ?? [];
+  for (const key of keys) {
+    const value = node[key];
+    const children = Array.isArray(value) ? value : value ? [value] : [];
+    for (const child of children) {
+      if (!child?.type || current.mode !== "normal") continue;
+      current = execExpression(child, current, state);
+    }
+  }
+  return current;
+}
+
+module.exports = { execClass, execExpression, execFunction };

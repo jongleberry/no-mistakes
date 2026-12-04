@@ -208,7 +208,26 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
 
 function formatScopeOutputs(selection) {
   const lines = CRATE_JOBS.map(({ output }) => `${output}=${selection.jobs[output]}`);
-  return [`rust=${selection.rust}`, ...lines, ""].join("\n");
+  const packages = selection.all ? null : [...selection.selectedCrates].sort();
+  return [
+    `rust=${selection.rust}`,
+    `rust-coverage-packages=${JSON.stringify(packages)}`,
+    ...lines,
+    "",
+  ].join("\n");
+}
+
+function parseCoveragePackages(value = "null") {
+  const packages = JSON.parse(value);
+  if (packages === null) return null;
+  if (
+    !Array.isArray(packages) ||
+    packages.length === 0 ||
+    packages.some((name) => typeof name !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(name))
+  ) {
+    throw new Error("Expected null or a nonempty list of Cargo package names for coverage");
+  }
+  return packages;
 }
 
 module.exports = {
@@ -221,5 +240,6 @@ module.exports = {
   loadWorkspaceGraph,
   isRustIndependentPath,
   ownersForPath,
+  parseCoveragePackages,
   selectRustCrates,
 };

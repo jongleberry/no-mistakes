@@ -47,7 +47,7 @@ test("JavaScript coverage rejects any unsuccessful shard result", () => {
   }
 });
 
-test("Rust tests and coverage rejects any unsuccessful producer or shard on push and PR", () => {
+test("Rust tests and coverage rejects any unsuccessful required producer or shard", () => {
   const step = job("tests").split(
     "      - name: Require successful Rust producer and all test shards\n",
   )[1];
@@ -59,26 +59,26 @@ test("Rust tests and coverage rejects any unsuccessful producer or shard on push
     INTEGRATION_BUILD_RESULT: "success",
     INTEGRATION_SHARD_RESULT: "success",
   };
-  for (const eventName of ["push", "pull_request"]) {
+  for (const split of ["false", "true"]) {
     for (const dependency of Object.keys(passed)) {
       for (const fixture of results) {
         const child = spawnSync("bash", ["-e", "-c", script], {
           env: {
             ...process.env,
-            EVENT_NAME: eventName,
+            COVERAGE_SPLIT: split,
             ...passed,
             [dependency]: fixture.result,
           },
         });
         const required =
-          eventName === "pull_request" ||
+          split === "true" ||
           dependency === "BUILD_RESULT" ||
           dependency === "SHARD_RESULT";
         const expected = required ? fixture.exit : 0;
         assert.equal(
           child.status,
           expected,
-          `event=${eventName}, ${dependency}: ${fixture.result}`,
+          `split=${split}, ${dependency}: ${fixture.result}`,
         );
       }
     }
@@ -201,11 +201,7 @@ test("required names and every full test family remain in the aggregate", () => 
     assert.doesNotMatch(job(name), /docs-only.*!= 'true'/);
 });
 
-test("JavaScript shards merge coverage under the normal unchanged threshold configuration", () => {
-  assert.match(
-    job("javascript-shards"),
-    /--config \.github\/scripts\/vitest-shard.config.cjs --shard=/,
-  );
+test("JavaScript shards merge LCOV with the same Vitest configuration", () => {
   const shards = job("javascript-shards");
   assert.match(shards, /shard: \[1, 2\]/);
   assert.match(shards, /--shard=\$\{\{ matrix\.shard \}\}\/2/);

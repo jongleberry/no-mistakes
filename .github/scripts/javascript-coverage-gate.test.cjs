@@ -7,8 +7,9 @@ const workflow = readWorkflow(path.join(__dirname, "../workflows/ci.yml"));
 const job = workflow.jobs["javascript-coverage"];
 const step = (name) => job.steps.find((entry) => entry.name === name);
 
-test("local JavaScript coverage and shard failures remain fatal", () => {
-  const merge = step("Enforce merged JavaScript coverage");
+test("JavaScript patch LCOV export and shard failures remain fatal", () => {
+  assert.equal(require("../../vitest.config.js").test.coverage.thresholds, undefined);
+  const merge = step("Write merged JavaScript LCOV");
   const shards = step("Require all JavaScript shards");
   assert.match(merge.run, /--merge-reports --coverage/);
   assert.equal(merge["continue-on-error"] ?? false, false);

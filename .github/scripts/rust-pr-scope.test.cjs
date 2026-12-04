@@ -90,6 +90,7 @@ test("empty, mixed, deleted and renamed inputs stay conservative", () => {
     result.stdout,
     [
       "rust=true",
+      "rust-coverage-packages=null",
       "rust-lockfile=true",
       "rust-invocation=true",
       "rust-complexity=true",

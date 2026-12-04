@@ -78,6 +78,28 @@ test("archive preserves every existing workspace test target and feature", () =>
     assert.throws(() => archive(bundle, { ...env, CARGO_TARGET_DIR: "/wrong" }, run), /show-env/);
   }));
 
+test("archive passes only the selected packages to Nextest", () =>
+  scenario(({ bundle, env, run, calls }) => {
+    archive(bundle, { ...env, COVERAGE_PACKAGES: '["no-mistakes-napi"]' }, run);
+    assert.deepEqual(calls[0].args, [
+      "nextest",
+      "archive",
+      "--locked",
+      "--package",
+      "no-mistakes-napi",
+      "--all-features",
+      "--lib",
+      "--bins",
+      "--tests",
+      "--archive-file",
+      join(bundle, "rust-tests.tar.zst"),
+    ]);
+    assert.throws(
+      () => archive(bundle, { ...env, COVERAGE_PACKAGES: '["--workspace"]' }, run),
+      /Cargo package/,
+    );
+  }));
+
 test("archive integrity and embedded source/target paths are checked before execution", () =>
   scenario(({ bundle, env, run }) => {
     archive(bundle, env, run);

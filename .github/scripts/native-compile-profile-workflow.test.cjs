@@ -36,15 +36,12 @@ test("shared compilation profiling is an explicit cold experiment, without cache
   assert.match(job, /target\/native-test-build-diagnostics/);
 });
 
-test("profiling preserves normal native producers, tests, coverage floors, and required names", () => {
+test("profiling preserves normal native producers, tests, and required names", () => {
   for (const consumer of ["native-rust-tests-macos", "native-api-tests-macos"])
     assert.doesNotMatch(
       workflowJob(source, consumer),
       /profile_native_compile|native-compile-profile/,
     );
-  assert.match(source, /RUST_COVERAGE_FAIL_UNDER_LINES: "98"/);
-  assert.match(source, /RUST_COVERAGE_FAIL_UNDER_FUNCTIONS: "98"/);
-  assert.match(source, /RUST_COVERAGE_FAIL_UNDER_REGIONS: "98"/);
   assert.match(source, /name: Tests with coverage/);
   assert.match(source, /name: AST analysis/);
   assert.doesNotMatch(source, /--ignore-filename-regex/);

@@ -106,7 +106,7 @@ test("quality and package work retain independent bounded component budgets", ()
     assert.match(workflowJob("quality"), new RegExp(name));
 });
 
-test("coverage report fan-in preserves every floor after sharded test execution", () => {
+test("coverage report fan-in archives the LCOV used by patch coverage", () => {
   const observed = JSON.parse(
     readFileSync(
       path.join(root, "test-cases/rust-validation/fixture/rust-coverage-job-timing.json"),
@@ -123,18 +123,15 @@ test("coverage report fan-in preserves every floor after sharded test execution"
     "historical compile, test and report wall time does not bound report-only fan-in",
   );
   assert.equal(jobBudgetSeconds(job), 900);
-  assert.equal(stepBudgetSeconds(job, "Enforce Rust coverage floors"), 300);
-  assert.match(job, /cargo llvm-cov report --json --summary-only/);
-  assert.match(job, /node \.github\/scripts\/rust-coverage-floors\.cjs/);
+  assert.equal(stepBudgetSeconds(job, "Write Rust coverage report"), 300);
+  assert.match(job, /--output-path target\/llvm-cov\/lcov.info/);
+  assert.doesNotMatch(job, /--fail-under|--summary-only|cargo crap --lcov/);
   assert.match(
     job,
     /rust-coverage-shards\.cjs report-objects target\/coverage-bundle target\/coverage-bundle\/binaries\.json >> "\$GITHUB_ENV"/,
   );
   assert.ok(job.indexOf(" report-objects ") < job.indexOf("- name: Write Rust coverage report"));
-  assert.match(job, /target\/llvm-cov\/nextest-objects\.rsp/);
-  const workflow = readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8");
-  for (const dimension of ["LINES", "FUNCTIONS", "REGIONS"])
-    assert.match(workflow, new RegExp(`RUST_COVERAGE_FAIL_UNDER_${dimension}: "98"`));
+  assert.match(job, /target\/llvm-cov\/nextest-objects\.json/);
 });
 
 test("coverage compilation and execution shards have separate failure-aware jobs", () => {
@@ -155,11 +152,11 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.match(build, /rust-coverage-shards\.cjs archive/);
   assert.match(buildIntegration, /rust-coverage-shards\.cjs archive/);
   assert.match(buildIntegration, /COVERAGE_GROUP: integration/);
-  assert.match(shards, /needs: rust-coverage-build$/m);
+  assert.match(shards, /needs: \[changes, rust-coverage-build\]$/m);
   assert.match(shardsIntegration, /needs: rust-coverage-build-integration/);
   assert.match(shards, /fail-fast: false/);
   assert.match(shardsIntegration, /fail-fast: false/);
-  const groupExpr = `COVERAGE_GROUP: ${"${{"} github.event_name == 'pull_request' && 'lib' || 'all' }}`;
+  const groupExpr = `COVERAGE_GROUP: ${"${{"} github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}`;
   assert.ok(build.includes(groupExpr));
   assert.ok(shards.includes(groupExpr));
   assert.match(shards, /shard: \[1, 2, 3, 4, 5, 6\]/);
@@ -176,7 +173,7 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   );
   assert.match(
     workflowJob("tests"),
-    /needs: \[changes, rust-coverage-build, rust-coverage-build-integration, rust-coverage-shards, rust-coverage-shards-integration\]/,
+    /needs:\s*\[\s*changes,\s*rust-coverage-build,\s*rust-coverage-build-integration,\s*rust-coverage-shards,\s*rust-coverage-shards-integration,?\s*\]/,
   );
 });
 
@@ -269,7 +266,7 @@ test("standalone library deadline reserves cold-cache time beyond the censored p
   assert.match(shards, /standalone-shards\.cjs run/);
 });
 
-test("CI archive and release validation preserve the locked full-workspace test scope", () => {
+test("CI archive and release validation preserve the locked test targets", () => {
   for (const name of ["rust-coverage-build", "rust-coverage-shards", "tests"]) {
     const job = workflowJob(name);
     const expected = "${{ github.workspace }}/target/coverage/target";

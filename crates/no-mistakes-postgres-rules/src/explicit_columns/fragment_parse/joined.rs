@@ -1,6 +1,6 @@
 use super::super::fragment_ast;
 use super::super::fragment_ast::FragmentStar;
-use crate::fx::FxHashMap;
+use no_mistakes_postgres_engine::fx::FxHashMap;
 use no_mistakes_postgres_sql::parse::parse_postgres_sql;
 
 /// Identity of a star in a joined statement: its line and what it resolves to.
@@ -90,5 +90,5 @@ fn strip_placeholders(sql: &str) -> String {
     out
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
 mod tests;

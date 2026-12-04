@@ -21,11 +21,11 @@ fn compiled(yaml: &str) -> Result<CompiledOptions> {
 #[test]
 fn defaults_require_only_the_catalog_path() {
     let opts = compiled("schemaCatalogPath: db/schema.json").unwrap();
-    assert_eq!(opts.max_columns, 12);
-    assert!(opts.check_returning);
-    assert!(opts.relations.is_empty());
+    assert_eq!(opts.policy.max_columns, 12);
+    assert!(opts.policy.check_returning);
+    assert!(opts.policy.relations.is_empty());
     assert!(opts.schema.sql_include.is_empty());
-    assert_eq!(opts.whole_row_functions.len(), 5);
+    assert_eq!(opts.policy.whole_row_functions.len(), 5);
     assert!(opts.fail_unanalyzable);
 }
 
@@ -35,9 +35,9 @@ fn zero_max_columns_and_explicit_returning_are_kept() {
         "schemaCatalogPath: db/schema.json\nmaxColumns: 0\ncheckReturning: false\nallowWholeRowFunctions: []\n",
     )
     .unwrap();
-    assert_eq!(opts.max_columns, 0);
-    assert!(!opts.check_returning);
-    assert!(opts.whole_row_functions.is_empty());
+    assert_eq!(opts.policy.max_columns, 0);
+    assert!(!opts.policy.check_returning);
+    assert!(opts.policy.whole_row_functions.is_empty());
 }
 
 #[test]

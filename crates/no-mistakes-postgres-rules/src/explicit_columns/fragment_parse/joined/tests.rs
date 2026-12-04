@@ -3,7 +3,9 @@ use super::*;
 #[test]
 fn placeholders_are_dropped_only_as_whole_words() {
     assert_eq!(
-        strip_placeholders("WHERE a = b sql_placeholder_12) x sql_placeholder_ my_sql_placeholder_3"),
+        strip_placeholders(
+            "WHERE a = b sql_placeholder_12) x sql_placeholder_ my_sql_placeholder_3"
+        ),
         "WHERE a = b ) x sql_placeholder_ my_sql_placeholder_3"
     );
 }
@@ -38,9 +40,8 @@ fn narrowing_tells_stars_on_one_line_apart() {
 
 #[test]
 fn narrowing_counts_survivors_among_identical_stars() {
-    let keys = narrowed_stars(
-        "SELECT u.id, v.* FROM (SELECT * FROM users) u, (SELECT * FROM users) v",
-    )
-    .unwrap();
+    let keys =
+        narrowed_stars("SELECT u.id, v.* FROM (SELECT * FROM users) u, (SELECT * FROM users) v")
+            .unwrap();
     assert_eq!(keys.values().copied().collect::<Vec<_>>(), vec![1]);
 }

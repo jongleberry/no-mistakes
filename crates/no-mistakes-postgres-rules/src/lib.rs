@@ -2,6 +2,7 @@
 
 pub mod bounded_statements;
 pub mod constraint_validate;
+pub mod explicit_columns;
 pub mod fk_index;
 pub mod identifier_length;
 pub mod no_add_column;

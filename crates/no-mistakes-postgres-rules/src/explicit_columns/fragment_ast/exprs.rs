@@ -45,15 +45,7 @@ pub(super) fn walk_expr_stars(
             }
             for when in conditions {
                 walk_expr_stars(&when.condition, rels, scope, returning, None, pos, out);
-                walk_expr_stars(
-                    &when.result,
-                    rels,
-                    scope,
-                    returning,
-                    enclosing_fn,
-                    pos,
-                    out,
-                );
+                walk_expr_stars(&when.result, rels, scope, returning, enclosing_fn, pos, out);
             }
             if let Some(other) = else_result {
                 walk_expr_stars(other, rels, scope, returning, enclosing_fn, pos, out);

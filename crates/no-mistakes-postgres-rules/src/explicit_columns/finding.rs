@@ -1,9 +1,9 @@
-use super::{CompiledOptions, RULE_ID};
-use crate::codebase::postgres::statements::SqlStarProjectionFact;
-use crate::codebase::postgres::SchemaCatalog;
+use super::{StarPolicy, RULE_ID};
+use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_sql::statements::SqlStarProjectionFact;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-pub(super) fn sql_finding(file: &str, line: usize, message: &str, target: &str) -> RuleFinding {
+pub fn sql_finding(file: &str, line: usize, message: &str, target: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         rule: RULE_ID.to_string(),
@@ -15,24 +15,18 @@ pub(super) fn sql_finding(file: &str, line: usize, message: &str, target: &str) 
     }
 }
 
-pub(super) fn star_findings(
+pub fn star_findings(
     file: &str,
     stars: &[SqlStarProjectionFact],
     kind: &str,
     verb: &str,
-    opts: &CompiledOptions,
+    opts: &StarPolicy,
     catalog: &SchemaCatalog,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for star in stars {
-        if let Some(function) = &star.within_function {
-            if opts
-                .whole_row_functions
-                .iter()
-                .any(|allowed| allowed.eq_ignore_ascii_case(function))
-            {
-                continue;
-            }
+        if opts.allows_whole_row(star.within_function.as_deref()) {
+            continue;
         }
         let Some(text) = message(kind, verb, star, opts, catalog) else {
             continue;
@@ -46,7 +40,7 @@ pub(super) fn message(
     kind: &str,
     verb: &str,
     star: &SqlStarProjectionFact,
-    opts: &CompiledOptions,
+    opts: &StarPolicy,
     catalog: &SchemaCatalog,
 ) -> Option<String> {
     relation_message(kind, verb, &star.relation, opts, catalog)
@@ -56,7 +50,7 @@ pub(super) fn relation_message(
     kind: &str,
     verb: &str,
     relation: &str,
-    opts: &CompiledOptions,
+    opts: &StarPolicy,
     catalog: &SchemaCatalog,
 ) -> Option<String> {
     let listed = opts

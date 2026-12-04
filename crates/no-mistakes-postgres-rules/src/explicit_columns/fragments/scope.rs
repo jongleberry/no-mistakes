@@ -71,3 +71,6 @@ pub(super) fn cte_reaches(depths: &[PieceDepth], from: usize, to: usize, head: P
     }
     !head.terminates && open + head.min >= 0
 }
+
+#[cfg(test)]
+mod tests;

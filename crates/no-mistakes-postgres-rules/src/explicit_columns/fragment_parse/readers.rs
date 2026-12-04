@@ -163,7 +163,11 @@ pub(super) fn is_bare_star_prev(tokens: &[TokenWithSpan], pi: usize, t: &TokenWi
         || is_select_star_prev(tokens, pi, t)
 }
 
-pub(in super::super) fn is_select_star_prev(tokens: &[TokenWithSpan], pi: usize, t: &TokenWithSpan) -> bool {
+pub(in super::super) fn is_select_star_prev(
+    tokens: &[TokenWithSpan],
+    pi: usize,
+    t: &TokenWithSpan,
+) -> bool {
     is_kw(t, Keyword::SELECT)
         || is_kw(t, Keyword::DISTINCT)
         || is_kw(t, Keyword::ALL)

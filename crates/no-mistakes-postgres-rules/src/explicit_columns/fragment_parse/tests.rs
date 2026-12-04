@@ -262,7 +262,8 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
     assert_eq!(open_returning.len(), 1);
     assert!(open_returning[0].returning);
 
-    let comma_returning = extract_fragment_stars(", *", Some("UPDATE entries SET a = 1 RETURNING id"));
+    let comma_returning =
+        extract_fragment_stars(", *", Some("UPDATE entries SET a = 1 RETURNING id"));
     assert_eq!(comma_returning.len(), 1);
     assert!(comma_returning[0].returning);
 
@@ -273,10 +274,8 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
     assert_eq!(after_exists.len(), 1);
     assert_eq!(after_exists[0].relation.as_deref(), Some("wide"));
 
-    let alias_over_cte = extract_fragment_stars(
-        "WITH w AS (SELECT 1) SELECT w.* FROM wide AS w WHERE",
-        None,
-    );
+    let alias_over_cte =
+        extract_fragment_stars("WITH w AS (SELECT 1) SELECT w.* FROM wide AS w WHERE", None);
     assert_eq!(alias_over_cte.len(), 1);
     assert_eq!(alias_over_cte[0].relation.as_deref(), Some("wide"));
 
@@ -305,10 +304,8 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
     let multi_rels: Vec<_> = multi_from.iter().map(|s| s.relation.as_deref()).collect();
     assert_eq!(multi_rels, vec![Some("narrow"), Some("wide")]);
 
-    let quoted_alias = extract_fragment_stars(
-        r#"SELECT w.* FROM narrow AS "W", wide AS w WHERE"#,
-        None,
-    );
+    let quoted_alias =
+        extract_fragment_stars(r#"SELECT w.* FROM narrow AS "W", wide AS w WHERE"#, None);
     assert_eq!(quoted_alias.len(), 1);
     assert_eq!(quoted_alias[0].relation.as_deref(), Some("wide"));
 
@@ -321,7 +318,10 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
 
     let grouped_fn = extract_fragment_stars("SELECT row_to_json((w.*)) FROM wide w WHERE", None);
     assert_eq!(grouped_fn.len(), 1);
-    assert_eq!(grouped_fn[0].within_function.as_deref(), Some("row_to_json"));
+    assert_eq!(
+        grouped_fn[0].within_function.as_deref(),
+        Some("row_to_json")
+    );
 
     let fn_in_subquery = extract_fragment_stars(
         "SELECT (SELECT count(v.*) FROM allowed_view v) FROM wide v WHERE",
@@ -356,9 +356,8 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
     assert_eq!(comma_sel.len(), 1);
     assert_eq!(comma_sel[0].relation.as_deref(), Some("wide"));
 
-    let upsert_ctx = parse_context(
-        "INSERT INTO wide (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET id = 1",
-    );
+    let upsert_ctx =
+        parse_context("INSERT INTO wide (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET id = 1");
     assert_eq!(upsert_ctx.mutation_target, Some(("wide".to_string(), None)));
 
     let ancestor_cte = extract_fragment_stars(
@@ -382,7 +381,10 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
         None,
     );
     let token_rels: Vec<_> = token_edges.iter().map(|s| s.relation.as_deref()).collect();
-    assert_eq!(token_rels, vec![Some("public.wide"), Some("public.wide"), None]);
+    assert_eq!(
+        token_rels,
+        vec![Some("public.wide"), Some("public.wide"), None]
+    );
 
     let bare_no_from = extract_fragment_stars("SELECT * WHERE", None);
     assert_eq!(bare_no_from.len(), 1);
@@ -402,7 +404,9 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
     assert!(extract_fragment_stars(", w.*", Some("UPDATE wide SET a = 1")).is_empty());
     assert!(extract_fragment_stars(", w.*", Some("INSERT INTO wide VALUES (1)")).is_empty());
 
-    assert!(extract_fragment_stars("SELECT q.* FROM (SELECT id FROM wide) AS q WHERE", None).is_empty());
+    assert!(
+        extract_fragment_stars("SELECT q.* FROM (SELECT id FROM wide) AS q WHERE", None).is_empty()
+    );
 
     let schema_fn = extract_fragment_stars("SELECT app.render(w.*) FROM wide w WHERE", None);
     assert_eq!(schema_fn.len(), 1);
@@ -417,8 +421,14 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
         extract_fragment_stars(", * WHERE", Some("UPDATE entries SET a = 1 RETURNING id")).len(),
         1
     );
-    assert_eq!(extract_fragment_stars(", * WHERE", Some("SELECT id")).len(), 1);
-    assert_eq!(extract_fragment_stars("* FROM wide WHERE", Some("SELECT ")).len(), 1);
+    assert_eq!(
+        extract_fragment_stars(", * WHERE", Some("SELECT id")).len(),
+        1
+    );
+    assert_eq!(
+        extract_fragment_stars("* FROM wide WHERE", Some("SELECT ")).len(),
+        1
+    );
     assert_eq!(
         extract_fragment_stars("* WHERE", Some("UPDATE entries SET a = 1 RETURNING ")).len(),
         1
@@ -437,10 +447,8 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
     let paren_join_rels: Vec<_> = paren_join.iter().map(|s| s.relation.as_deref()).collect();
     assert_eq!(paren_join_rels, vec![Some("wide"), Some("narrow")]);
 
-    let corr_tok = extract_fragment_stars(
-        "SELECT (SELECT row_to_json(w.*)) FROM wide w WHERE",
-        None,
-    );
+    let corr_tok =
+        extract_fragment_stars("SELECT (SELECT row_to_json(w.*)) FROM wide w WHERE", None);
     assert_eq!(corr_tok.len(), 1);
     assert_eq!(corr_tok[0].relation.as_deref(), Some("wide"));
 
@@ -458,7 +466,8 @@ fn context_and_token_fallback_handle_prefixes_ctes_commas_and_subqueries() {
     assert_eq!(unmatched_paren.len(), 1);
     assert_eq!(unmatched_paren[0].relation, None);
 
-    let join_using = extract_fragment_stars("SELECT * FROM narrow JOIN wide USING (id) WHERE", None);
+    let join_using =
+        extract_fragment_stars("SELECT * FROM narrow JOIN wide USING (id) WHERE", None);
     let join_using_rels: Vec<_> = join_using.iter().map(|s| s.relation.as_deref()).collect();
     assert_eq!(join_using_rels, vec![Some("narrow"), Some("wide")]);
 

@@ -1,6 +1,6 @@
 use super::super::fragment_parse::{self, has_raw_hole, StarKey};
-use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
-use crate::fx::FxHashMap;
+use no_mistakes_postgres_engine::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use no_mistakes_postgres_engine::fx::FxHashMap;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, Tokenizer};

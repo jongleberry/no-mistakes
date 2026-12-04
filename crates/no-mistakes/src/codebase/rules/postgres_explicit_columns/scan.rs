@@ -1,18 +1,15 @@
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::statements::SqlStarProjectionFact;
 use crate::codebase::postgres::SchemaCatalog;
 use crate::codebase::ts_source::relative_slash_path;
 use std::path::{Path, PathBuf};
 
-mod finding;
-mod fragment_ast;
-mod fragment_parse;
-mod fragments;
 mod source;
 mod verdicts;
-use finding::{message, sql_finding, star_findings};
+use no_mistakes_postgres_rules::explicit_columns::{
+    evaluate_fragments, executed_unresolved_star, sql_finding, star_findings, ExecutedStarContext,
+};
 use source::physical_source;
 
 pub(super) fn scan(
@@ -30,7 +27,7 @@ pub(super) fn scan(
         files,
         &opts.schema,
         &opts.schema_catalog_path,
-        &opts.embedded,
+        &opts.policy.embedded,
         Some(prepared),
     )?;
     let catalog = inputs.catalog;
@@ -59,12 +56,13 @@ pub(super) fn scan(
     }
     for (file_index, file) in statements.into_iter().enumerate() {
         let rel = relative_slash_path(root, &file.path);
-        let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
+        let source =
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
         if opts.advise_unanalyzable && file_index < native_statement_count {
             crate::codebase::rules::native_sql_advice::record_parse_failures(
                 prepared,
                 RULE_ID,
-                &opts.embedded,
+                &opts.policy.embedded,
                 &rel,
                 source.as_deref().unwrap_or_default(),
                 file,
@@ -97,22 +95,23 @@ pub(super) fn scan(
                     std::slice::from_ref(star),
                     "SELECT *",
                     "reads",
-                    opts,
+                    &opts.policy,
                     catalog,
                 );
                 if produced.is_empty() && file_index >= native_statement_count {
-                    fragments::check_executed_unresolved_star(
-                        prepared,
-                        opts,
+                    if let Some(advisory) = executed_unresolved_star(
+                        &opts.policy,
                         catalog,
-                        fragments::ExecutedStarContext {
+                        ExecutedStarContext {
                             rel: &physical_rel,
                             source: physical_source.as_deref(),
                             returning: false,
                             from_variant,
                         },
                         star,
-                    );
+                    ) {
+                        prepared.record_sql_advisory(advisory);
+                    }
                 }
                 for finding in produced {
                     dedup.push_and_record(
@@ -134,7 +133,7 @@ pub(super) fn scan(
                 }
             }
         }
-        if opts.check_returning {
+        if opts.policy.check_returning {
             for (star_index, star) in file.returning_stars.iter().enumerate() {
                 let site = SqlFactSite::ReturningStar(star_index);
                 let (physical_rel, physical_source) =
@@ -144,22 +143,23 @@ pub(super) fn scan(
                     std::slice::from_ref(star),
                     "RETURNING *",
                     "returns",
-                    opts,
+                    &opts.policy,
                     catalog,
                 );
                 if produced.is_empty() && file_index >= native_statement_count {
-                    fragments::check_executed_unresolved_star(
-                        prepared,
-                        opts,
+                    if let Some(advisory) = executed_unresolved_star(
+                        &opts.policy,
                         catalog,
-                        fragments::ExecutedStarContext {
+                        ExecutedStarContext {
                             rel: &physical_rel,
                             source: physical_source.as_deref(),
                             returning: true,
                             from_variant,
                         },
                         star,
-                    );
+                    ) {
+                        prepared.record_sql_advisory(advisory);
+                    }
                 }
                 for finding in produced {
                     dedup.push_and_record(
@@ -182,15 +182,19 @@ pub(super) fn scan(
             }
         }
     }
-    fragments::scan_embedded_fragments(
-        root,
-        opts,
-        &embedded,
-        catalog,
-        sources,
-        prepared,
-        &mut findings,
-    );
+    for file in embedded {
+        if file.call_fragments.is_empty() && file.param_append_fragments.is_empty() {
+            continue;
+        }
+        let rel = relative_slash_path(root, &file.path);
+        let source =
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
+        let evaluation = evaluate_fragments(file, &rel, source.as_deref(), &opts.policy, catalog);
+        findings.extend(evaluation.findings);
+        for advisory in evaluation.advisories {
+            prepared.record_sql_advisory(advisory);
+        }
+    }
     findings.sort();
     Ok(findings)
 }

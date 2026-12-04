@@ -2,10 +2,9 @@ use super::super::finding::relation_message;
 use super::super::fragment_ast::FragmentStar;
 use super::super::fragment_parse::find_qualified;
 use super::super::fragment_parse::FragmentContext;
-use super::super::{CompiledOptions, RULE_ID};
-use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::statements::SqlStarProjectionFact;
-use crate::codebase::postgres::{SchemaCatalog, SqlObligationVerdict, SqlVerdictStatus};
+use super::super::{StarPolicy, RULE_ID};
+use no_mistakes_postgres_engine::{SchemaCatalog, SqlObligationVerdict, SqlVerdictStatus};
+use no_mistakes_postgres_sql::statements::SqlStarProjectionFact;
 
 pub(crate) fn is_placeholder_relation(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
@@ -15,45 +14,38 @@ pub(crate) fn is_placeholder_relation(name: &str) -> bool {
             .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
 }
 
-pub(in super::super) struct ExecutedStarContext<'a> {
-    pub(in super::super) rel: &'a str,
-    pub(in super::super) source: Option<&'a str>,
-    pub(in super::super) returning: bool,
-    pub(in super::super) from_variant: bool,
+pub struct ExecutedStarContext<'a> {
+    pub rel: &'a str,
+    pub source: Option<&'a str>,
+    pub returning: bool,
+    pub from_variant: bool,
 }
 
-pub(in super::super) fn check_executed_unresolved_star(
-    prepared: &dyn SqlFactContext,
-    opts: &CompiledOptions,
+pub fn executed_unresolved_star(
+    opts: &StarPolicy,
     catalog: &SchemaCatalog,
     ctx: ExecutedStarContext<'_>,
     star: &SqlStarProjectionFact,
-) {
+) -> Option<SqlObligationVerdict> {
     let ExecutedStarContext {
         rel,
         source,
         returning,
         from_variant,
     } = ctx;
-    if star.within_function.as_ref().is_some_and(|func| {
-        opts.whole_row_functions
-            .iter()
-            .any(|allowed| allowed.eq_ignore_ascii_case(func))
-    }) {
-        return;
+    if opts.allows_whole_row(star.within_function.as_deref()) {
+        return None;
     }
     let kind = if returning { "RETURNING *" } else { "SELECT *" };
     if is_placeholder_relation(&star.relation) {
-        record_advisory(
-            prepared,
+        return Some(advisory(
             opts,
             rel,
             source,
             star.line.max(1),
             returning,
             format!("unresolved interpolated relation for {kind}; use a closed union of table-name literals or list explicit columns"),
-        );
-        return;
+        ));
     }
     if from_variant
         && relation_message(
@@ -67,8 +59,7 @@ pub(in super::super) fn check_executed_unresolved_star(
         && catalog.relation(&star.relation).is_none()
         && catalog.view_relation(&star.relation).is_none()
     {
-        record_advisory(
-            prepared,
+        return Some(advisory(
             opts,
             rel,
             source,
@@ -78,8 +69,9 @@ pub(in super::super) fn check_executed_unresolved_star(
                 "unresolved relation `{}` for {kind} in SQL fragment",
                 star.relation
             ),
-        );
+        ));
     }
+    None
 }
 
 pub(super) fn resolved_relations(
@@ -141,17 +133,16 @@ fn find_join_alias(ctx: &FragmentContext, q: &str) -> Vec<(String, bool)> {
         .collect()
 }
 
-pub(super) fn record_advisory(
-    prepared: &dyn SqlFactContext,
-    opts: &CompiledOptions,
+pub(super) fn advisory(
+    opts: &StarPolicy,
     rel: &str,
     source: Option<&str>,
     line: usize,
     returning: bool,
     reason: String,
-) {
+) -> SqlObligationVerdict {
     let span = line_span(source.unwrap_or_default(), line);
-    prepared.record_sql_advisory(SqlObligationVerdict {
+    SqlObligationVerdict {
         profile: opts.embedded.clone(),
         rule: RULE_ID.into(),
         application: None,
@@ -169,7 +160,7 @@ pub(super) fn record_advisory(
         known_prefix: None,
         helper_lines: Vec::new(),
         residual_reasons: vec![reason],
-    });
+    }
 }
 
 fn line_span(source: &str, line: usize) -> (u32, u32) {
@@ -189,3 +180,6 @@ fn line_span(source: &str, line: usize) -> (u32, u32) {
     }
     (start as u32, source.len() as u32)
 }
+
+#[cfg(test)]
+mod tests;

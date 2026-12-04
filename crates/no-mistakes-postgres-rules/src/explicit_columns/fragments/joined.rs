@@ -1,9 +1,8 @@
 use super::super::fragment_ast::FragmentStar;
 use super::super::fragment_parse::{self, FragmentContext, StarKey};
-use crate::codebase::postgres::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
-use crate::fx::FxHashMap;
-use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::Token;
+use super::helper_paths::helper_head;
+use no_mistakes_postgres_engine::embedded::{CallSqlFragment, CallSqlFragmentAssembly};
+use no_mistakes_postgres_engine::fx::FxHashMap;
 use std::cell::RefCell;
 
 pub(super) enum Keep {
@@ -38,7 +37,11 @@ impl JoinedPieces {
     }
 
     fn build(fragments: &[CallSqlFragment], unseen_head: bool) -> Self {
-        let head = if unseen_head { helper_head(&fragments[0].sql) } else { "" };
+        let head = if unseen_head {
+            helper_head(&fragments[0].sql)
+        } else {
+            ""
+        };
         let mut text = String::from(head);
         let starts = piece_start_lines(fragments);
         for fragment in fragments {
@@ -184,17 +187,4 @@ fn piece_start_lines(fragments: &[CallSqlFragment]) -> Vec<usize> {
             Some(start)
         })
         .collect()
-}
-
-pub(super) fn helper_head(sql: &str) -> &'static str {
-    let tokens = fragment_parse::tokenize(sql);
-    match fragment_parse::next_code(&tokens, 0).map(|(_, token)| &token.token) {
-        Some(Token::Word(word)) => match word.keyword {
-            Keyword::SELECT | Keyword::WITH | Keyword::VALUES => "",
-            Keyword::JOIN | Keyword::INNER | Keyword::LEFT | Keyword::RIGHT | Keyword::FULL
-            | Keyword::CROSS | Keyword::NATURAL => "SELECT 1 FROM (VALUES (1)) ",
-            _ => "SELECT 1 ",
-        },
-        _ => "SELECT 1 ",
-    }
 }

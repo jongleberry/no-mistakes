@@ -35,6 +35,14 @@ test("clicks through an omitted callback default", async ({ page }) => {
   await act();
 });
 
+test("clicks through an explicit undefined callback default", async ({ page }) => {
+  function act(cb = () => page.click("button")) {
+    return cb();
+  }
+  await page.goto("/editor");
+  await act(undefined);
+});
+
 test("clicks through a forwarded callback", async ({ page }) => {
   function run(cb) {
     cb(() => page.click("button"));

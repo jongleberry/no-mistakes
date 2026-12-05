@@ -3,6 +3,7 @@
 const { isFunction, traverse, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
+const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { argumentAt } = require("./logical-call");
 const { resolveModuleBinding } = require("./module-binding");
 const { helperArguments } = require("./playwright-navigation-helper-arguments");
@@ -103,17 +104,10 @@ function foreignCallee(callee, context) {
 }
 
 function receivesPage(call, context, bindings) {
-  for (const argument of call.arguments ?? []) {
-    if (!argument) continue;
-    if (
-      argument.type === "SpreadElement" ||
-      carriesPage(argument, context, bindings) ||
-      pointerDevice(argument, context, bindings)
-    ) {
-      return true;
-    }
-  }
-  return false;
+  return (call.arguments ?? []).some(
+    (argument) =>
+      argument && (argument.type === "SpreadElement" || carriesPage(argument, context, bindings)),
+  );
 }
 
 function carriesPage(node, context, bindings) {
@@ -126,30 +120,22 @@ function carriesPage(node, context, bindings) {
     );
   }
   const value = valueOf(node, context, bindings);
-  if (value?.kind === "page" || value?.kind === "locator") return true;
-  if (value?.kind !== "fixtures") return false;
-  for (const inner of value.fixtures.values()) {
-    if (inner?.kind === "page" || inner?.kind === "locator") return true;
-  }
-  return false;
+  if (isOpaqueValue(value)) return true;
+  return (
+    value?.kind === "fixtures" && [...value.fixtures.values()].some((inner) => isOpaqueValue(inner))
+  );
 }
 
-function pointerDevice(node, context, bindings, seen = new Set()) {
-  node = unwrapExpression(node);
-  if (node?.type === "MemberExpression" && !node.optional) {
-    const receiver = valueOf(node.object, context, bindings);
-    if (receiver?.kind === "page") {
-      const name = navigationMemberName(node, context);
-      return name === "keyboard" || name === "mouse";
-    }
-  }
-  if (node?.type !== "Identifier" || seen.has(node)) return false;
-  seen.add(node);
-  const variable = resolveVariable(node, context);
-  const bound = variable ? bindings.get(variable) : undefined;
-  if (bound?.kind === "input") return bound.device === "keyboard" || bound.device === "mouse";
-  const init = stableConstInitializer(node, context, new Set());
-  return init ? pointerDevice(init, context, bindings, seen) : false;
+function isOpaqueValue(value) {
+  return value?.kind === "page" || value?.kind === "locator" || isPointerInput(value);
+}
+
+function isPointerInput(value) {
+  return value?.kind === "input" && (value.device === "keyboard" || value.device === "mouse");
+}
+
+function pointerDevice(node, context, bindings) {
+  return isPointerInput(valueOf(node, context, bindings));
 }
 
 function scanCallbacks(node, bindings, context, state) {
@@ -163,8 +149,9 @@ function bindCallbacks(fn, call, args, bindings, context) {
   for (const [index, param] of fn.params.entries()) {
     const name = param?.type === "AssignmentPattern" ? param.left : param;
     const supplied = argumentAt(call.arguments, index);
-    const source =
-      param?.type === "AssignmentPattern" && supplied === undefined ? param.right : supplied;
+    const omitted =
+      supplied === undefined || isDefinitelyUndefinedValue(supplied, context.sourceCode);
+    const source = param?.type === "AssignmentPattern" && omitted ? param.right : supplied;
     const callback = callbackFunction(source, bindings, context);
     if (!callback || name?.type !== "Identifier") continue;
     const variable = resolveVariable(name, context);

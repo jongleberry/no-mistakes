@@ -337,8 +337,10 @@ another write, a computed member, and a nested or rest destructure are
 cannot-determine warnings.
 
 `release()` on only one branch of an `if` leaves the client held. `release()`
-inside a loop does not clear the hold after the loop, because the loop may not
-run. A callback passed to `.map`, `.then`, or `setTimeout` is not treated as
+inside a `while` or `for` does not clear the hold after the loop, because that
+loop may not run. `release()` in a `do…while` body does, when the body always
+releases. `const alias = client; alias.release()` releases `client`. A
+callback passed to `.map`, `.then`, or `setTimeout` is not treated as
 running while the client is held. `pool.query.bind(pool)` is not followed.
 
 `const db = pool` is the same pool. `pool.connect((error, client, done) => {})`

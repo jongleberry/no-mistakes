@@ -470,6 +470,13 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
   assert.equal(run({ ...dispatch, "actions-rules-tests": { result: "skipped" } }, env).status, 1);
   assert.equal(
     run(
+      { ...pr, "actions-rules-tests": { result: "skipped" } },
+      { ...prEnv, ACTIONS_RULES_REQUIRED: "true" },
+    ).status,
+    1,
+  );
+  assert.equal(
+    run(
       { ...crate, "rust-tests-merge-group": { result: "skipped" } },
       { ACTIONS_RULES_REQUIRED: "true" },
     ).status,

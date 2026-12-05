@@ -1,0 +1,85 @@
+import tsParser from "@typescript-eslint/parser";
+import { expect, it } from "vitest";
+import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
+import { fixture, messages, plugin } from "./helpers.mjs";
+
+const rule = "postgres-no-external-call-while-holding-client";
+const languageOptions = { ecmaVersion: 2024, sourceType: "module" };
+const configured = [
+  {
+    allowModules: ["@example/logger"],
+    allowReceivers: ["audit"],
+    extraModules: ["@example/pg"],
+    externalModules: ["@example/metrics", "@example/logger"],
+    poolFactories: ["createPool"],
+    transactionHelpers: ["withTransaction"],
+  },
+];
+
+function externalCase(name, options) {
+  return {
+    code: fixture(`${rule}/${name}`),
+    filename: `${rule}/${name}`,
+    options,
+    ...(name.endsWith(".ts") ? { languageOptions: { parser: tsParser } } : {}),
+  };
+}
+
+it("snapshots awaited calls outside Postgres while a client is held", async () => {
+  const suite = {
+    valid: [
+      externalCase("client-query.js"),
+      externalCase("after-release.js"),
+      externalCase("return-fetch.js"),
+      externalCase("console-log.js"),
+      externalCase("imported-helper.js"),
+      externalCase("pool-query.js"),
+      externalCase("before-connect.js"),
+      externalCase("suppressed.js"),
+      externalCase("disabled-file.js"),
+      externalCase("imported-factory.js"),
+      externalCase("extra-module.ts"),
+      externalCase("metrics-module.js"),
+      externalCase("allowed-module.js", configured),
+      externalCase("allowed-receiver.js", configured),
+    ],
+    invalid: [
+      externalCase("fetch-held.js"),
+      externalCase("return-await-fetch.js"),
+      externalCase("queue-add.js"),
+      externalCase("redis-set.js"),
+      externalCase("promise-all.js"),
+      externalCase("then-chain.js"),
+      externalCase("logical-fetch.js"),
+      externalCase("local-helper.js"),
+      externalCase("transaction-redis.js", configured),
+      externalCase("untyped-parameter.js"),
+      externalCase("computed-method.js"),
+      externalCase("annotated-queue.ts"),
+      externalCase("metrics-module.js", configured),
+      externalCase("extra-module.ts", configured),
+      externalCase("imported-factory.js", configured),
+      externalCase("allowed-receiver.js"),
+    ],
+  };
+  await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
+    "snapshots/postgres-no-external-call-while-holding-client.snap",
+  );
+});
+
+it("exports the rule for explicit opt-in", () => {
+  expect(plugin.rules[rule].meta.docs.recommended).toBe(false);
+  expect(plugin.configs.recommended.rules[`no-mistakes/${rule}`]).toBeUndefined();
+  expect(plugin.configs.strict.rules[`no-mistakes/${rule}`]).toBeUndefined();
+});
+
+it("validates external-call options", () => {
+  const code = fixture(`${rule}/fetch-held.js`);
+  expect(() => messages(code, rule, { allowModules: "ioredis" })).toThrow(/should be array/);
+  expect(() => messages(code, rule, { allowReceivers: [1] })).toThrow(/should be string/);
+  expect(() => messages(code, rule, { externalModules: "bullmq" })).toThrow(/should be array/);
+  expect(() => messages(code, rule, { extraModules: [true] })).toThrow(/should be string/);
+  expect(() => messages(code, rule, { poolFactories: "createPool" })).toThrow(/should be array/);
+  expect(() => messages(code, rule, { transactionHelpers: [1] })).toThrow(/should be string/);
+  expect(() => messages(code, rule, { modules: ["pg"] })).toThrow(/unexpected property/i);
+});

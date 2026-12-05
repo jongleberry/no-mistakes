@@ -128,13 +128,18 @@ test("run propagates child non-zero exit code, signals, and spawn errors", (t) =
   assert.equal(signaled, "SIGTERM");
   assert.equal(applyChildOutcome({ status: null, signal: null }), 1);
 
+  const existingSample = path.join(fixtureRoot, ".github/scripts/sample.test.cjs");
   assert.throws(
     () =>
-      runNodeTests(["unit", "--", "a.test.cjs"], {
+      runNodeTests(["unit", "--", existingSample], {
         env: {},
         spawn: () => ({ error: new Error("enoent") }),
       }),
     /enoent/,
+  );
+  assert.throws(
+    () => runNodeTests(["unit", "--", path.join(work, "missing.test.cjs")]),
+    /Missing test file:/,
   );
 });
 

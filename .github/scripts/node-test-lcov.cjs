@@ -42,6 +42,9 @@ function runNodeTests(argv, options = {}) {
   }
   const part = validatePartName(argv[0]);
   const testFiles = argv.slice(2);
+  for (const file of testFiles) {
+    if (!fs.existsSync(file)) throw new Error(`Missing test file: ${file}`);
+  }
   const { env = process.env, execPath = process.execPath, spawn = spawnSync } = options;
   const lcovDir = resolveLcovDir(env);
   if (lcovDir) fs.mkdirSync(lcovDir, { recursive: true });

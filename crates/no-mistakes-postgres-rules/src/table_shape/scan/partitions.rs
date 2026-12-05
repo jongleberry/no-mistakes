@@ -1,5 +1,5 @@
 use super::{report, shape_text, CatalogObjectRef, CatalogTable, RuleFinding, Shape};
-use crate::codebase::postgres::PartitionStrategy;
+use no_mistakes_postgres_engine::PartitionStrategy;
 
 pub(super) fn matches(
     findings: &mut Vec<RuleFinding>,

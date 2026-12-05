@@ -1,55 +1,18 @@
 mod parse;
+mod types;
 
 use super::{BannedOptions, ColumnOptions, Options, ShapeOptions, TriggerOptions, RULE_ID};
-use crate::codebase::postgres::{AllowList, TriggerEvent, TriggerTiming};
-use anyhow::{bail, Result};
+use anyhow::{bail, ensure, Result};
+use no_mistakes_postgres_engine::{require_catalog_path, AllowList, TriggerEvent};
 use parse::{
     foreign_key_mode, parse_events, parse_on_delete, parse_timing, present_type, regex_of,
 };
-use regex::Regex;
 
-pub(super) struct Shape {
-    pub(super) name: String,
-    pub(super) table_pattern: Regex,
-    pub(super) match_columns: Vec<String>,
-    pub(super) comment_reason_tokens: Vec<String>,
-    pub(super) match_default_only_range_partition: bool,
-    pub(super) report_duplicate_column_sets: bool,
-    pub(super) columns: Vec<RequiredColumn>,
-    pub(super) primary_key_types: Vec<String>,
-    pub(super) forbidden: Vec<String>,
-    pub(super) triggers: Vec<TriggerNeed>,
-}
+pub use types::Compiled;
+pub(super) use types::{Banned, RequiredColumn, Shape, TriggerNeed};
 
-pub(super) struct RequiredColumn {
-    pub(super) name: Option<String>,
-    pub(super) name_pattern: Option<Regex>,
-    pub(super) pattern_source: String,
-    pub(super) data_type: Option<String>,
-    pub(super) nullable: Option<bool>,
-    pub(super) foreign_key: Option<bool>,
-    pub(super) on_delete: Option<String>,
-    pub(super) references: Option<Vec<String>>,
-}
-
-pub(super) struct TriggerNeed {
-    pub(super) function: String,
-    pub(super) timing: TriggerTiming,
-    pub(super) events: Vec<TriggerEvent>,
-    pub(super) for_each_row: bool,
-}
-
-pub(super) struct Banned {
-    pub(super) pattern: Regex,
-    pub(super) source: String,
-    pub(super) message: String,
-}
-
-pub(in crate::codebase::rules) fn compile(
-    opts: &Options,
-    message: Option<String>,
-) -> Result<super::Compiled> {
-    crate::codebase::postgres::require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
+pub fn compile(opts: &Options, message: Option<String>) -> Result<Compiled> {
+    require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
     let mut names = Vec::new();
     let mut shapes = Vec::new();
     for shape in &opts.shapes {
@@ -68,10 +31,19 @@ pub(in crate::codebase::rules) fn compile(
         .iter()
         .map(compile_banned)
         .collect::<Result<Vec<_>>>()?;
-    Ok(super::Compiled {
+    let usage_active = opts.report_unreferenced_objects || opts.report_write_only_columns;
+    if usage_active {
+        ensure!(
+            !opts.sql_include.is_empty(),
+            "{RULE_ID} option sqlInclude: select production SQL files"
+        );
+    }
+    Ok(Compiled {
         schema_catalog_path: opts.schema_catalog_path.clone(),
         shapes,
-        usage: super::usage::Options::compile(opts)?,
+        sql_include: opts.sql_include.clone(),
+        unreferenced: opts.report_unreferenced_objects,
+        write_only: opts.report_write_only_columns,
         report_discriminant_triggers: opts.report_discriminant_triggers,
         report_duplicate_count_owners: opts.report_duplicate_count_owners,
         banned,
@@ -129,9 +101,6 @@ fn compile_column(column: &ColumnOptions) -> Result<RequiredColumn> {
     match (column.name.as_ref(), column.name_pattern.as_ref()) {
         (Some(name), None) if !name.trim().is_empty() => {}
         (None, Some(pattern)) if !pattern.trim().is_empty() => {}
-        (Some(_), Some(_)) | (None, None) => {
-            bail!("{RULE_ID} option requiredColumns: exactly one of name or namePattern");
-        }
         _ => bail!("{RULE_ID} option requiredColumns: exactly one of name or namePattern"),
     }
     let references = match &column.references {

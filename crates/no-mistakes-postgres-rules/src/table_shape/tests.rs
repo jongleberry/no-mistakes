@@ -1,0 +1,231 @@
+use super::*;
+use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+fn fixture_dir(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-table-shape/fixture")
+        .join(name)
+}
+
+fn eval_fixture(
+    dir: &Path,
+    usage: Option<&SqlCatalogUsage>,
+) -> Vec<no_mistakes_rule_kernel::finding::RuleFinding> {
+    let yaml: serde_yaml::Value =
+        serde_yaml::from_str(&std::fs::read_to_string(dir.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
+    let options: Options = serde_yaml::from_value(yaml["rules"][0]["options"].clone()).unwrap();
+    let compiled = compile(&options, None).unwrap();
+    let catalog =
+        SchemaCatalog::from_json(&std::fs::read_to_string(dir.join("schema.json")).unwrap())
+            .unwrap();
+    evaluate(compiled, &catalog, usage).unwrap()
+}
+
+#[test]
+fn option_errors_name_the_field() {
+    let cases = [
+        ("shapes: []\n", "option schemaCatalogPath: required"),
+        ("schemaCatalogPath: ' '\n", "option schemaCatalogPath: required"),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: ' '\n    tablePattern: x\n",
+            "option name: required",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: same\n    tablePattern: a\n  - name: same\n    tablePattern: b\n",
+            "option name: duplicate entry same",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: ''\n",
+            "option tablePattern: required",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: '('\n",
+            "option tablePattern: invalid regex (:",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - {}\n",
+            "option requiredColumns: exactly one of name or namePattern",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: id\n        namePattern: x\n",
+            "option requiredColumns: exactly one of name or namePattern",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: id\n        references: []\n",
+            "option references: must not be empty",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: id\n        references: [' ']\n",
+            "option references: blank table",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: ' '\n",
+            "option requiredColumns: exactly one of name or namePattern",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nbannedTablePatterns:\n  - pattern: ' '\n    message: because\n",
+            "option pattern: required",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: id\n        onDelete: whenever\n",
+            "option onDelete: unknown value whenever",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: id\n        foreignKey: false\n        onDelete: cascade\n",
+            "option foreignKey: false conflicts with references or onDelete",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    primaryKeyTypes: ['']\n",
+            "option primaryKeyTypes: empty string",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nbannedTablePatterns:\n  - pattern: '('\n    message: because\n",
+            "option pattern: invalid regex (:",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nbannedTablePatterns:\n  - pattern: x\n    message: ' '\n",
+            "option message: required",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredTriggers:\n      - function: ' '\n",
+            "option function: required",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredTriggers:\n      - function: fn\n        timing: whenever\n",
+            "option timing: unknown value whenever",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredTriggers:\n      - function: fn\n        events: []\n",
+            "option events: must not be empty",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredTriggers:\n      - function: fn\n        events: [merge]\n",
+            "option events: unknown event merge",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: id\n        type: ' '\n",
+            "option type: required",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredTriggers:\n      - function: fn\n        events: [truncate]\n",
+            "option forEachRow: truncate triggers are FOR EACH STATEMENT",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nreportUnreferencedObjects: true\n",
+            "option sqlInclude: select production SQL files",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nallow:\n  - object: table:orders\n    reason: ' '\n",
+            "option allow: entry table:orders needs a reason",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nallow:\n  - object: nope\n    reason: because\n",
+            "option allow: invalid object ref nope",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nallow:\n  - object: table:orders\n    reason: one\n  - object: table:orders\n    reason: two\n",
+            "option allow: duplicate entry table:orders",
+        ),
+    ];
+    for (raw, expected) in cases {
+        let options: Options = serde_yaml::from_str(raw).unwrap();
+        let error = compile(&options, None).err().expect(expected);
+        assert!(
+            error.to_string().contains(expected),
+            "{expected} not in {error}"
+        );
+    }
+}
+
+#[test]
+fn has_name_matches_quote_ident_catalog_names() {
+    let bare = BTreeSet::from(["my function".to_string()]);
+    assert!(name::has_name(&bare, "\"my function\""));
+    assert!(!name::has_name(&bare, "\"other function\""));
+    let qualified = BTreeSet::from(["public.my function".to_string()]);
+    assert!(name::has_name(&qualified, "public.\"my function\""));
+}
+
+#[test]
+fn evaluate_saved_fixtures_preserves_shape_and_catalog_findings() {
+    assert!(eval_fixture(&fixture_dir("pass"), None).is_empty());
+
+    let fail_findings = eval_fixture(&fixture_dir("fail"), None);
+    assert_eq!(fail_findings.len(), 1);
+    assert_eq!(
+        fail_findings[0].target.as_deref(),
+        Some("table:order_history")
+    );
+
+    let stale = eval_fixture(&fixture_dir("fail-stale-allow"), None);
+    assert!(stale[0]
+        .message
+        .contains("stale postgres-table-shape allow entry: table:missing"));
+
+    let comment_targets: BTreeSet<_> = eval_fixture(&fixture_dir("comment-evidence"), None)
+        .into_iter()
+        .map(|finding| finding.target.unwrap())
+        .collect();
+    assert_eq!(
+        comment_targets,
+        BTreeSet::from(["table:pending_cursors".into(), "table:work_missing".into()])
+    );
+
+    let partition_targets: BTreeSet<_> = eval_fixture(&fixture_dir("default-only-range"), None)
+        .into_iter()
+        .map(|finding| finding.target.unwrap())
+        .collect();
+    assert_eq!(
+        partition_targets,
+        BTreeSet::from(["table:audit_events".into(), "table:legacy_events".into()])
+    );
+
+    let duplicate_findings = eval_fixture(&fixture_dir("duplicate-column-sets"), None);
+    assert_eq!(duplicate_findings.len(), 1);
+    assert_eq!(
+        duplicate_findings[0].target.as_deref(),
+        Some("table:backfill_cursors")
+    );
+
+    let discriminant_targets: BTreeSet<_> =
+        eval_fixture(&fixture_dir("discriminant-triggers"), None)
+            .into_iter()
+            .map(|finding| finding.target.unwrap())
+            .collect();
+    assert_eq!(
+        discriminant_targets,
+        BTreeSet::from([
+            "trigger:jobs.bare_reversed_guard".into(),
+            "trigger:jobs.dollar_guard".into(),
+            "trigger:jobs.escaped_guard".into(),
+            "trigger:jobs.raise_alias_guard".into(),
+            "trigger:jobs.typed_guard".into(),
+        ])
+    );
+
+    let count_findings = eval_fixture(&fixture_dir("count-owners"), None);
+    assert_eq!(count_findings.len(), 1);
+    assert_eq!(
+        count_findings[0].target.as_deref(),
+        Some("column:projects.live_count")
+    );
+}
+
+#[test]
+fn evaluate_usage_reports_unreferenced_and_ambiguous_allow() {
+    let dir = fixture_dir("ambiguous-column-allow");
+    let sql = std::fs::read_to_string(dir.join("checks.sql")).unwrap();
+    let statements = no_mistakes_postgres_sql::parse_postgres_sql(&sql).unwrap();
+    let usage = SqlCatalogUsage::collect(&statements);
+    let findings = eval_fixture(&dir, Some(&usage));
+    assert!(
+        findings.iter().any(|finding| finding
+            .message
+            .contains("stale postgres-table-shape allow entry: column:tenant.orders.id.")),
+        "{findings:#?}"
+    );
+}

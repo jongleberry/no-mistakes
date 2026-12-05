@@ -1,0 +1,74 @@
+use no_mistakes_postgres_engine::AllowEntry;
+use serde::Deserialize;
+
+mod check;
+mod compile;
+mod name;
+mod scan;
+mod usage;
+
+pub use compile::{compile, Compiled};
+pub use scan::evaluate;
+
+pub const RULE_ID: &str = "postgres-table-shape";
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Options {
+    schema_catalog_path: String,
+    shapes: Vec<ShapeOptions>,
+    sql_include: Vec<String>,
+    report_unreferenced_objects: bool,
+    report_write_only_columns: bool,
+    report_discriminant_triggers: bool,
+    report_duplicate_count_owners: bool,
+    banned_table_patterns: Vec<BannedOptions>,
+    allow: Vec<AllowEntry>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+struct ShapeOptions {
+    name: String,
+    table_pattern: String,
+    match_columns: Vec<String>,
+    comment_reason_tokens: Vec<String>,
+    match_default_only_range_partition: bool,
+    report_duplicate_column_sets: bool,
+    required_columns: Vec<ColumnOptions>,
+    primary_key_types: Vec<String>,
+    forbidden_columns: Vec<String>,
+    required_triggers: Vec<TriggerOptions>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+struct ColumnOptions {
+    name: Option<String>,
+    name_pattern: Option<String>,
+    #[serde(rename = "type")]
+    data_type: Option<String>,
+    nullable: Option<bool>,
+    foreign_key: Option<bool>,
+    on_delete: Option<String>,
+    references: Option<Vec<String>>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+struct TriggerOptions {
+    function: String,
+    timing: Option<String>,
+    events: Option<Vec<String>>,
+    for_each_row: Option<bool>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct BannedOptions {
+    pattern: String,
+    message: String,
+}
+
+#[cfg(test)]
+mod tests;

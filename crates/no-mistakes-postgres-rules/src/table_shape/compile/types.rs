@@ -1,0 +1,66 @@
+use no_mistakes_postgres_engine::{AllowList, TriggerEvent, TriggerTiming};
+use regex::Regex;
+
+pub struct Compiled {
+    pub(in super::super) schema_catalog_path: String,
+    pub(in super::super) shapes: Vec<Shape>,
+    pub(in super::super) sql_include: Vec<String>,
+    pub(in super::super) unreferenced: bool,
+    pub(in super::super) write_only: bool,
+    pub(in super::super) report_discriminant_triggers: bool,
+    pub(in super::super) report_duplicate_count_owners: bool,
+    pub(in super::super) banned: Vec<Banned>,
+    pub(in super::super) allow: AllowList,
+    pub(in super::super) message: Option<String>,
+}
+
+impl Compiled {
+    pub fn schema_catalog_path(&self) -> &str {
+        &self.schema_catalog_path
+    }
+
+    pub fn sql_include(&self) -> &[String] {
+        &self.sql_include
+    }
+
+    pub fn usage_active(&self) -> bool {
+        self.unreferenced || self.write_only
+    }
+}
+
+pub(in super::super) struct Shape {
+    pub(in super::super) name: String,
+    pub(in super::super) table_pattern: Regex,
+    pub(in super::super) match_columns: Vec<String>,
+    pub(in super::super) comment_reason_tokens: Vec<String>,
+    pub(in super::super) match_default_only_range_partition: bool,
+    pub(in super::super) report_duplicate_column_sets: bool,
+    pub(in super::super) columns: Vec<RequiredColumn>,
+    pub(in super::super) primary_key_types: Vec<String>,
+    pub(in super::super) forbidden: Vec<String>,
+    pub(in super::super) triggers: Vec<TriggerNeed>,
+}
+
+pub(in super::super) struct RequiredColumn {
+    pub(in super::super) name: Option<String>,
+    pub(in super::super) name_pattern: Option<Regex>,
+    pub(in super::super) pattern_source: String,
+    pub(in super::super) data_type: Option<String>,
+    pub(in super::super) nullable: Option<bool>,
+    pub(in super::super) foreign_key: Option<bool>,
+    pub(in super::super) on_delete: Option<String>,
+    pub(in super::super) references: Option<Vec<String>>,
+}
+
+pub(in super::super) struct TriggerNeed {
+    pub(in super::super) function: String,
+    pub(in super::super) timing: TriggerTiming,
+    pub(in super::super) events: Vec<TriggerEvent>,
+    pub(in super::super) for_each_row: bool,
+}
+
+pub(in super::super) struct Banned {
+    pub(in super::super) pattern: Regex,
+    pub(in super::super) source: String,
+    pub(in super::super) message: String,
+}

@@ -3,74 +3,9 @@ const { execFileSync } = require("node:child_process");
 const { readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { test } = require("node:test");
-const { workflowJob } = require("./workflow-contract.cjs");
 const { libraryShardCoverage } = require("./standalone-shard-modules.cjs");
-const evidence = require("./fixtures/standalone-build-resources.json");
 
 const root = join(__dirname, "../..");
-const workflow = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
-const producer = workflowJob(workflow, "standalone-build");
-const docs = readFileSync(join(root, "docs/development/ci-builds.md"), "utf8");
-
-test("standalone library compilation stays inside the 16 GB runner", () => {
-  assert.ok(evidence.before.peakRssMib > evidence.ceilingRssMib);
-  assert.ok(evidence.after.peakRssMib < evidence.ceilingRssMib);
-  assert.ok(evidence.after.peakRssMib < evidence.before.peakRssMib);
-  assert.ok(evidence.noSwapFailure.peakRssMib > evidence.ceilingRssMib);
-  assert.equal(evidence.noSwapFailure.oomKills, 1);
-  const settings = producer.split("    steps:\n")[0];
-  for (const [key, value] of Object.entries(evidence.settings))
-    assert.match(settings, new RegExp(`${key}: "${value}"`));
-  assert.doesNotMatch(settings, /CARGO_PROFILE_(?:DEV|TEST)_DEBUG: "(?!0")/);
-  assert.match(
-    producer,
-    /printf 'standalone library build: cargo_jobs=%s dev_units=%s test_units=%s dev_debug=%s test_debug=%s incremental=%s shards=%s\\n'/,
-  );
-  assert.match(producer, /"\$CARGO_INCREMENTAL" 3/);
-  const shards = workflowJob(workflow, "standalone-shards");
-  assert.match(shards, /shard: \[1, 2, 3\]/);
-  assert.match(shards, /Standalone library shard \(\$\{\{ matrix\.shard \}\}\/3\)/);
-  assert.match(
-    shards,
-    /standalone-shards\.cjs run target\/standalone-bundle \$\{\{ matrix\.shard \}\} 3/,
-  );
-  const helper = readFileSync(join(root, ".github/scripts/standalone-shards.cjs"), "utf8");
-  assert.match(helper, /const SHARDS = 3/);
-  assert.match(helper, /NM_TEST_SHARD/);
-  assert.match(helper, /standalone-shard-rustc\.sh/);
-  assert.doesNotMatch(helper, /--partition/);
-  const wrapper = readFileSync(join(root, ".github/scripts/standalone-shard-rustc.sh"), "utf8");
-  assert.match(wrapper, /no_mistakes/);
-  assert.match(wrapper, /no_mistakes_postgres_sql/);
-  assert.match(wrapper, /"-A" "dead_code"/);
-  assert.match(wrapper, /"-A" "unused_imports"/);
-  for (const value of Object.values(evidence.localFourCpu)) {
-    assert.ok(value > 0);
-    assert.match(docs, new RegExp(String(value)));
-  }
-  assert.ok(evidence.localFourCpu.codegenUnits4096RssMib > evidence.ceilingRssMib);
-  assert.ok(evidence.localFourCpu.codegenUnits16384RssMib > evidence.ceilingRssMib);
-  assert.ok(evidence.localFourCpu.libraryWithoutTestModulesRssMib < evidence.ceilingRssMib);
-  assert.ok(evidence.localFourCpu.shardPeakRssMib < evidence.ceilingRssMib);
-  assert.match(
-    producer,
-    /bash \.github\/scripts\/with-resource-samples\.sh node \.github\/scripts\/standalone-shards\.cjs build target\/standalone-bundle/,
-  );
-  assert.ok(
-    producer.indexOf("standalone library build:") < producer.indexOf("with-resource-samples.sh"),
-  );
-  assert.match(
-    producer,
-    /cgu\$\{\{ env\.CARGO_PROFILE_TEST_CODEGEN_UNITS \}\}-debug\$\{\{ env\.CARGO_PROFILE_TEST_DEBUG \}\}/,
-  );
-  assert.match(docs, new RegExp(evidence.before.runId));
-  assert.match(docs, new RegExp(String(evidence.before.peakRssMib)));
-  assert.match(docs, new RegExp(evidence.after.runId));
-  assert.match(docs, new RegExp(String(evidence.after.peakRssMib)));
-  assert.match(docs, new RegExp(evidence.noSwapFailure.runId));
-  assert.match(docs, new RegExp(String(evidence.ceilingRssMib)));
-  for (const value of Object.values(evidence.settings)) assert.match(docs, new RegExp(value));
-});
 
 function rustFiles(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+#
+# Library and unit-test code under crates/*/src must build without a CLI
+# binary so `cargo test -p <crate> --lib` works locally (#2362, #2419). Cargo
+# defines CARGO_BIN_EXE_* only for integration tests under tests/, so reading
+# it at compile time from src fails the library build.
+id: no-cli-binary-in-library-tests
+language: rust
+severity: error
+message: >-
+  Library and unit-test code under crates/*/src must not locate the CLI
+  binary: env!/option_env!("CARGO_BIN_EXE_*") only exists for integration tests,
+  so it breaks `cargo test -p <crate> --lib`. Call the library function
+  directly, or move the test under the crate's tests/ directory where
+  CARGO_BIN_EXE_<name> is defined.
+rule:
+  any:
+    - kind: macro_invocation
+      regex: '\b(env|option_env)\s*!\s*[(\[{]\s*r?#*"CARGO_BIN_EXE_'
+    - pattern: $CMD::cargo_bin($$$ARGS)
+    - pattern: cargo_bin($$$ARGS)
+    - kind: macro_invocation
+      regex: '\bcargo_bin(_cmd)?\s*[!(]'
+files:
+  - "crates/*/src/**/*.rs"

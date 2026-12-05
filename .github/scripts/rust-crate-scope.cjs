@@ -34,7 +34,6 @@ const RUST_INDEPENDENT_PREFIXES = ["test-cases/eslint-snippets/"];
 // Any other fixtures/ or test-cases/ path fails open to all crates.
 const EXTRA_PATH_OWNERS = [
   [".github/scripts/rust-markdown-inputs.txt", ["no-mistakes"]],
-  [".github/scripts/standalone-shards.cjs", ["no-mistakes"]],
   ["docs/cli/diagnostics.md", ["no-mistakes"]],
   ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
   [`${SNAPSHOT_DIR}/postgres_positional_suffixes_direct.snap`, ["no-mistakes-postgres-engine"]],
@@ -203,19 +202,15 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
       crates.some((crate) => !workspaceGraph.names.has(crate) || selectedCrates.has(crate)),
     ]),
   );
-  // The focused suite and runtime contract cover crate-only GitHub Actions changes.
-  const standalone = direct.size !== 1 || !direct.has("no-mistakes-rules-actions");
-  return { rust: true, all: false, selectedCrates, jobs, standalone };
+  return { rust: true, all: false, selectedCrates, jobs };
 }
 
 function formatScopeOutputs(selection) {
   const lines = CRATE_JOBS.map(({ output }) => `${output}=${selection.jobs[output]}`);
-  const standalone = selection.standalone ?? selection.rust;
   const packages = selection.all ? null : [...selection.selectedCrates].sort();
   return [
     `rust=${selection.rust}`,
     `rust-coverage-packages=${JSON.stringify(packages)}`,
-    `rust-standalone=${standalone}`,
     ...lines,
     "",
   ].join("\n");

@@ -177,95 +177,6 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   );
 });
 
-test("standalone library deadline reserves cold-cache time beyond the censored passing suite", () => {
-  const data = JSON.parse(
-    readFileSync(
-      path.join(root, "test-cases/rust-validation/fixture/standalone-lib-budget-observations.json"),
-      "utf8",
-    ),
-  );
-  const stepName = "Test standalone Rust library without a CLI build";
-  const elapsed = (start, end) => (Date.parse(end) - Date.parse(start)) / 1000;
-  const stepOf = (entry) => entry.steps.find((item) => item.name === stepName);
-  const logs = (entry) => entry.observedLogLines.join("\n");
-  const cargoSeconds = (text) => {
-    const match = text.match(
-      /Finished `test` profile \[unoptimized\] target\(s\) in (?:(\d+)m )?(\d+)s/,
-    );
-    assert.ok(match, "log must include the cargo finished line");
-    return Number(match[1] || 0) * 60 + Number(match[2]);
-  };
-  const suite = (text) => {
-    const match = text.match(
-      /test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;[\s\S]*finished in (\d+\.\d+)s/,
-    );
-    assert.ok(match, "log must include the library suite result");
-    return { passed: Number(match[1]), ignored: Number(match[2]), seconds: Number(match[3]) };
-  };
-
-  assert.equal(data.coldCacheObservations.length, 3);
-  const passedCounts = [];
-  const coldDurations = data.coldCacheObservations.map((entry) => {
-    assert.equal(entry.cacheFullMatch, false);
-    assert.equal(entry.jobConclusion, "success");
-    assert.equal(stepOf(entry).conclusion, "success");
-    assert.match(logs(entry), /full match: false/);
-    const result = suite(logs(entry));
-    assert.equal(result.ignored, 3);
-    passedCounts.push(result.passed);
-    const wall = elapsed(stepOf(entry).startedAt, stepOf(entry).completedAt);
-    const work = cargoSeconds(logs(entry)) + result.seconds;
-    assert.ok(Math.abs(wall - work) <= 3, `${entry.runUrl} wall ${wall} work ${work}`);
-    return wall;
-  });
-  assert.deepEqual(passedCounts, [13311, 13319, 13311]);
-  assert.equal(Math.max(...coldDurations), 562);
-  const coldRequired = Math.max(...coldDurations) + data.coldCacheReserveSeconds;
-  assert.equal(coldRequired, 682);
-
-  const censored = data.censoredObservation;
-  assert.equal(censored.cacheFullMatch, true);
-  assert.equal(censored.jobConclusion, "failure");
-  assert.equal(stepOf(censored).conclusion, "failure");
-  assert.match(logs(censored), /full match: true/);
-  assert.match(logs(censored), /timed out after 10 minutes/);
-  const censoredSuite = suite(logs(censored));
-  assert.equal(censoredSuite.passed, 13319);
-  assert.equal(censoredSuite.ignored, 3);
-  assert.equal(cargoSeconds(logs(censored)), 301);
-  assert.equal(censoredSuite.seconds, 298.63);
-  const censoredWork = cargoSeconds(logs(censored)) + censoredSuite.seconds;
-  assert.ok(censoredWork > 590);
-  assert.ok(censoredWork < elapsed(stepOf(censored).startedAt, stepOf(censored).completedAt));
-  const censoredRequired = censoredWork + data.coldCacheReserveSeconds;
-  assert.ok(censoredRequired > 600, "the former ten-minute step cannot hold the reserve");
-
-  const beforeStep = [...data.coldCacheObservations, censored].map((entry) =>
-    elapsed(entry.startedAt, stepOf(entry).startedAt),
-  );
-  assert.equal(Math.max(...beforeStep), 42);
-  const build = workflowJob("standalone-build");
-  const shards = workflowJob("standalone-shards");
-  const gate = workflowJob("tests-gate");
-  assert.equal(
-    stepBudgetSeconds(build, "Build standalone library without a CLI"),
-    current.standaloneBuildStep,
-  );
-  assert.match(build, /shard: \[1, 2, 3\]/);
-  const stepBudget = stepBudgetSeconds(shards, stepName);
-  assert.equal(stepBudget, 360);
-  assert.ok(coldRequired > stepBudget);
-  assert.ok(censoredRequired > stepBudget);
-  assert.equal(jobBudgetSeconds(build), current.standaloneBuildJob);
-  assert.equal(jobBudgetSeconds(shards), 480);
-  assert.equal(jobBudgetSeconds(gate), 180);
-  for (const dep of ["changes", "standalone-build", "standalone-shards"])
-    assert.ok(gate.includes(dep), dep);
-  assert.match(shards, /shard: \[1, 2, 3\]/);
-  assert.match(shards, /fail-fast: false/);
-  assert.match(shards, /standalone-shards\.cjs run/);
-});
-
 test("CI archive and release validation preserve the locked test targets", () => {
   for (const name of ["rust-coverage-build", "rust-coverage-shards", "tests"]) {
     const job = workflowJob(name);
@@ -355,7 +266,7 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
       for (const result of ["failure", "cancelled", "skipped"]) {
         const output = runGate(
           { ...successful, [dependency]: { result } },
-          dependency === "standalone-pr" || dependency === "tests"
+          dependency === "tests"
             ? "pull_request"
             : dependency === "rust-tests-merge-group"
               ? "merge_group"
@@ -380,16 +291,13 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
     "native-api-tests",
     "native-api-tests-macos",
     "tests",
-    "standalone-build",
-    "standalone-shards",
-    "standalone-pr",
   ])
     assert.ok(gate.includes(job));
   const workflow = readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8");
   assert.doesNotMatch(workflow, /needs\.changes\.outputs\.docs-only/);
 });
 
-test("coverage and standalone producers retain content-verified workspace caches without raw profiles", () => {
+test("the coverage producer retains content-verified workspace caches without raw profiles", () => {
   for (const [name, profile, target, toolchain, compile, restoreMode] of [
     [
       "rust-coverage-build",
@@ -398,14 +306,6 @@ test("coverage and standalone producers retain content-verified workspace caches
       "coverage-rust-toolchain",
       "node .github/scripts/rust-coverage-shards.cjs archive",
       "restore-required",
-    ],
-    [
-      "standalone-build",
-      "standalone-lib",
-      "target/standalone-lib/target",
-      "standalone-rust-toolchain",
-      "node .github/scripts/standalone-shards.cjs build",
-      "restore",
     ],
   ]) {
     const body = workflowJob(name);
@@ -453,7 +353,6 @@ test("workspace producers prefer matching manifests before compatible fallbacks"
     "linux-runtime",
     "native-api-tests",
     "native-api-tests-macos",
-    "standalone-build",
   ];
   for (const name of producers) {
     const body = workflowJob(name);

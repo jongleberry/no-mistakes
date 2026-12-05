@@ -233,7 +233,6 @@ test("Clippy skips independent lint fixtures and includes external Rust inputs",
   const expected = ["--package=no-mistakes", "--package=no-mistakes-napi"];
   assert.deepEqual(clippyArgs([{ path: rustFixture }], { graph }), expected);
   for (const filePath of [
-    ".github/scripts/standalone-shards.cjs",
     ".github/scripts/rust-markdown-inputs.txt",
     "docs/cli/diagnostics.md",
   ]) {
@@ -323,11 +322,10 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
 });
 
 test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
-  const lines = (rust, enabled, packages = null, standalone = rust) =>
+  const lines = (rust, enabled, packages = null) =>
     [
       `rust=${rust}`,
       `rust-coverage-packages=${JSON.stringify(packages)}`,
-      `rust-standalone=${standalone}`,
       ...CRATE_JOBS.map(({ output }) => `${output}=${enabled.includes(output)}`),
       "",
     ].join("\n");
@@ -353,7 +351,6 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
         true,
         ["rust-actions-rules", "rust-napi"],
         ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions"],
-        false,
       ),
     ],
     [
@@ -418,16 +415,12 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
   assert.ok(contractsStep?.run?.includes(".github/scripts/rust-crate-scope.test.cjs"));
 });
 
-test("the standalone PR shards can skip only when selection explicitly says so", () => {
-  assert.equal(
-    workflow.jobs["standalone-pr"].if,
-    "${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-standalone == 'true' }}",
-  );
-  const skipped = { "standalone-pr": { result: "skipped" } };
-  assert.equal(runTestsGate(skipped).status, 1);
-  assert.equal(runTestsGate(skipped, { STANDALONE_REQUIRED: "false" }).status, 0);
-  const failed = { "standalone-pr": { result: "failure" } };
-  assert.equal(runTestsGate(failed, { STANDALONE_REQUIRED: "false" }).status, 1);
+test("the coverage gate has no standalone library job to wait for or skip", () => {
+  assert.equal(workflow.jobs["standalone-pr"], undefined);
+  assert.equal(workflow.jobs.changes.outputs["rust-standalone"], undefined);
+  assert.equal(runTestsGate({ changes: { result: "success" } }).status, 0);
+  const stale = { "standalone-pr": { result: "skipped" } };
+  assert.equal(runTestsGate(stale, { RUST_REQUIRED: "true" }).status, 1);
 });
 
 test("the PostgreSQL job runs all four default-feature crate suites", () => {
@@ -586,37 +579,6 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     assert.match(run.run, /\$\{#package_args\[@\]\} -eq 0/);
   });
 
-  test("standalone library jobs narrow in the queue and the gate accepts exactly that skip", () => {
-    assert.match(
-      queueCi.jobs["standalone-build"].if,
-      /github\.event_name != 'merge_group' \|\| needs\.changes\.outputs\.rust-standalone == 'true'/,
-    );
-    const gate = (results, env) =>
-      spawnSync(process.execPath, [path.join(__dirname, "tests-gate.cjs")], {
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          PATCH_REQUIRED: "false",
-          RUST_REQUIRED: "true",
-          MACOS_REQUIRED: "true",
-          WINDOWS_REQUIRED: "true",
-          MACOS_EVENT: "merge_group",
-          RESULTS: JSON.stringify(results),
-          ...env,
-        },
-      }).status;
-    const skipped = {
-      "standalone-build": { result: "skipped" },
-      "standalone-shards": { result: "skipped" },
-    };
-    assert.equal(gate(skipped, { STANDALONE_REQUIRED: "false" }), 0);
-    assert.equal(gate(skipped, { STANDALONE_REQUIRED: "true" }), 1);
-    assert.equal(
-      gate({ "standalone-build": { result: "failure" } }, { STANDALONE_REQUIRED: "false" }),
-      1,
-    );
-  });
-
   test("the push backstop runs the same partitions over the whole workspace", () => {
     assert.deepEqual(Object.keys(backstop.on).sort(), ["push", "workflow_dispatch"]);
     assert.deepEqual(backstop.on.push, { branches: ["main"] });
@@ -651,12 +613,12 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
 
   test("a failed push backstop opens or updates a ci issue with the run linked", () => {
     const report = backstop.jobs["report-failure"];
-    assert.deepEqual(report.needs, ["rust-tests", "standalone-library"]);
+    assert.deepEqual(report.needs, ["rust-tests", "library-default-features"]);
     assert.deepEqual(report.permissions, { issues: "write" });
     assert.match(report.if, /github\.event_name == 'push'/);
     assert.equal(report.env.COMMIT_URL.endsWith("/commit/${{ github.sha }}"), true);
     assert.match(report.if, /needs\.rust-tests\.result == 'failure'/);
-    assert.match(report.if, /needs\.standalone-library\.result == 'failure'/);
+    assert.match(report.if, /needs\.library-default-features\.result == 'failure'/);
     assert.equal(
       report.env.RUN_URL,
       "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
@@ -671,13 +633,27 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     );
   });
 
-  test("the backstop also runs the default-feature standalone library the queue can skip", () => {
-    const lane = backstop.jobs["standalone-library"];
+  test("the backstop compiles the default-feature library tests in three shards", () => {
+    const lane = backstop.jobs["library-default-features"];
+    assert.equal(backstop.jobs["standalone-library"], undefined);
     assert.deepEqual(lane.strategy.matrix.shard, [1, 2, 3]);
-    assert.match(
-      step(lane, "Build and test standalone Rust library without a CLI").run,
-      /standalone-shards\.cjs local \$\{\{ matrix\.shard \}\}/,
+    const test = step(lane, "Test the library with default features");
+    assert.equal(
+      test.env.RUSTC_WORKSPACE_WRAPPER,
+      "${{ github.workspace }}/.github/scripts/standalone-shard-rustc.sh",
     );
-    assert.match(lane.env.CARGO_TARGET_DIR, /target\/standalone-lib\/target$/);
+    assert.match(test.run, /NM_TEST_SHARD=\$\(\(SHARD - 1\)\)/);
+    assert.match(test.run, /cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0/);
+    assert.doesNotMatch(test.run, /--all-features|--features|--workspace|--bins|--tests/);
+    // The exit status must come from nextest, not from a pipe or process substitution that can race.
+    assert.match(test.run, /\|\| status=\$\?/);
+    assert.match(test.run, /time -v -o time\.log/);
+    assert.doesNotMatch(test.run, />\(|\| tee/);
+    assert.match(test.run, /env -u CARGO_BIN_EXE_no-mistakes/);
+    assert.match(test.run, /target\/debug\/no-mistakes\b/);
+    assert.match(test.run, /exit "\$status"/);
+    assert.equal(lane.env.CARGO_BUILD_JOBS, "4");
+    assert.equal(lane.env.CARGO_PROFILE_TEST_CODEGEN_UNITS, "4096");
+    assert.equal(lane.env.CARGO_TARGET_DIR, undefined);
   });
 }

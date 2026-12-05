@@ -307,6 +307,31 @@ now fails, and paths cannot be added back to that baseline. AST analysis uses
 a distinct diff base when available. Without one, it requires an empty
 baseline directly.
 
+### `no-cli-binary-in-library-tests`
+
+Library and unit-test code under `crates/*/src/` must build without a CLI
+binary so `cargo test -p <crate> --lib` works locally (the invariant from
+[#2362](https://github.com/jongleberry/no-mistakes/pull/2362) and
+[#2419](https://github.com/jongleberry/no-mistakes/pull/2419)). The rule rejects
+`env!("CARGO_BIN_EXE_*")` and `option_env!("CARGO_BIN_EXE_*")` (also
+`std::`-qualified or nested inside another macro such as `assert!`), and
+`assert_cmd` `cargo_bin`, `cargo_bin!` and `cargo_bin_cmd!` lookups there, including raw-string and bracket-delimited `env!` forms and qualified `cargo_bin(...)` calls nested in macro arguments. Cargo defines `CARGO_BIN_EXE_<name>` only when it
+builds integration tests under a crate's `tests/` directory, so the rule does
+not scan them and the CLI suites keep using `env!("CARGO_BIN_EXE_no-mistakes")`.
+
+Runtime reads and writes of the variable name stay allowed: production code may
+test whether it is set, and unit tests that re-run their own test binary may set
+or remove it, because neither needs a built CLI.
+
+Counterexample, rejected:
+
+```rust
+let bin = env!("CARGO_BIN_EXE_no-mistakes");
+```
+
+Fix: call the library function directly, or move the test under the crate's
+`tests/` directory. The rule has no inline suppression.
+
 ## Adding more rules of this shape
 
 1. `ast-grep new rule -y -l rust <id>` from the repo root creates a stub in

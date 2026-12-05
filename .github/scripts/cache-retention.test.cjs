@@ -518,7 +518,6 @@ test("budget eviction includes the retired macOS harness in workspace access ord
   assert.deepEqual(
     result.remove.map((cache) => [cache.id, cache.reason]),
     [
-      [71, "budget-workspace"],
       [73, "budget-workspace"],
       [77, "superseded native-test-harness-workspace-v2-aarch64-apple-darwin"],
       [78, "budget-workspace"],
@@ -528,32 +527,35 @@ test("budget eviction includes the retired macOS harness in workspace access ord
   assert.equal(result.after, 7 * 1024 ** 3);
   assert.equal(result.withinBudget, true);
   const keptIds = result.kept.map((cache) => cache.id);
-  assert.deepEqual(keptIds, [72, 76]);
+  assert.deepEqual(keptIds, [71, 76]);
   assert.deepEqual(plan([...versions].reverse(), fixture.states).remove, result.remove);
   const excess = plan(versions, fixture.states, 4 * 1024 ** 3);
   assert.deepEqual(
     excess.remove.map((cache) => cache.id),
-    [71, 72, 73, 77, 78, 79],
+    [71, 73, 77, 78, 79],
   );
   assert.equal(excess.after, 5 * 1024 ** 3);
   assert.equal(excess.withinBudget, false);
   assert.match(summary(excess), /Budget remains exceeded/);
-  assert.match(summary(excess), /5 budget-workspace evictions/);
+  assert.match(summary(excess), /4 budget-workspace evictions/);
   const active = plan([...versions, ...fixture.benchmarks], fixture.states, 0);
   assert.ok(!active.remove.some((cache) => [21, 22, 23].includes(cache.id)));
 });
 
-test("parallel standalone and platform dependency caches retain separate generations", () => {
-  const caches = require("../../test-cases/cache-retention/parallel-standalone-macos-dependencies.json");
+test("retired standalone library caches are removed beside current platform dependency generations", () => {
+  const caches = require("../../test-cases/cache-retention/retired-standalone-macos-dependencies.json");
   const result = plan(caches, {});
   assert.deepEqual(
     result.kept.map(({ id }) => id),
-    [91, 92, 93, 95, 97],
+    [95, 97],
   );
   assert.deepEqual(
     result.remove.map(({ id, reason }) => [id, reason]),
     [
-      [90, "superseded standalone-lib-workspace-v2-Linux-X64-shard-1"],
+      [90, "retired producer cache generation"],
+      [91, "retired producer cache generation"],
+      [92, "retired producer cache generation"],
+      [93, "retired producer cache generation"],
       [94, "superseded dependencies:native-rust-tests-macos"],
       [96, "superseded dependencies:native-rust-tests-windows"],
     ],
@@ -609,12 +611,12 @@ test("budget pressure evicts by queue minutes saved per GiB, never one platform 
     plan(caches, {}, budget * gib)
       .remove.map(({ id }) => id)
       .sort((a, b) => a - b);
-  assert.deepEqual(ids(4), []);
-  assert.deepEqual(ids(3.5), [13]);
-  assert.deepEqual(ids(3), [13, 14]);
+  assert.deepEqual(ids(3.6), []);
+  assert.deepEqual(ids(3), [13]);
+  assert.deepEqual(ids(2.5), [13, 14]);
   assert.deepEqual(ids(1.5), [12, 13, 14]);
-  assert.deepEqual(ids(1), [12, 13, 14, 15]);
-  assert.deepEqual(ids(0), [11, 12, 13, 14, 15]);
+  assert.deepEqual(ids(0.5), [12, 13, 14, 15]);
+  assert.deepEqual(ids(0), [12, 13, 14, 15]);
 });
 
 test("orphaned coverage library executables follow their workspace out of the cache", () => {

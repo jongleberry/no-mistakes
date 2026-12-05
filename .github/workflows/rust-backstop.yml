@@ -92,15 +92,15 @@ jobs:
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "Rust backstop failure" target
 
-  # The queue skips the standalone (default-feature, no-CLI) library build for a change
-  # confined to no-mistakes-rules-actions; this lane covers that build mode on main.
-  standalone-library:
-    name: Standalone library (full workspace, ${{ matrix.shard }}/3)
+  # Test CI no longer builds the default-feature library without a CLI; this job runs
+  # those unit tests on main, split into compile shards to stay under the 16 GB runner.
+  # See docs/development/ci-builds.md. no-cli-binary-in-library-tests bans CLI lookups.
+  library-default-features:
+    name: Library tests (default features, no CLI, ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       CARGO_BUILD_JOBS: "4"
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target/standalone-lib/target
       CARGO_PROFILE_DEV_CODEGEN_UNITS: "4096"
       CARGO_PROFILE_TEST_CODEGEN_UNITS: "4096"
       CARGO_PROFILE_DEV_DEBUG: "0"
@@ -128,16 +128,32 @@ jobs:
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
-      - name: Build and test standalone Rust library without a CLI
+      - name: Test the library with default features
         timeout-minutes: 20
-        run: node .github/scripts/standalone-shards.cjs local ${{ matrix.shard }}
+        env:
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ format('bash {0}/.github/scripts/libtest-argv-runner.sh', github.workspace) }}
+          RUSTC_WORKSPACE_WRAPPER: ${{ github.workspace }}/.github/scripts/standalone-shard-rustc.sh
+          SHARD: ${{ matrix.shard }}
+        run: |
+          export NM_TEST_SHARD=$((SHARD - 1))
+          status=0
+          env -u CARGO_BIN_EXE_no-mistakes /usr/bin/time -v -o time.log \
+            cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0 || status=$?
+          grep "Maximum resident set size" time.log || true
+          for cli in target/debug/no-mistakes target/debug/no-mistakes.exe; do
+            if [[ -e "$cli" ]]; then
+              echo "::error::the default-feature library tests built the CLI at $cli"
+              status=1
+            fi
+          done
+          exit "$status"
 
   # A failed push run only notifies the pusher, who may be a merge queue bot, so a miss would go
   # unseen. Open one `ci` issue, then comment on it for later failures, with the run linked.
   report-failure:
     name: Report backstop failure
-    needs: [rust-tests, standalone-library]
-    if: ${{ always() && github.event_name == 'push' && (needs.rust-tests.result == 'failure' || needs.standalone-library.result == 'failure') }}
+    needs: [rust-tests, library-default-features]
+    if: ${{ always() && github.event_name == 'push' && (needs.rust-tests.result == 'failure' || needs.library-default-features.result == 'failure') }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:

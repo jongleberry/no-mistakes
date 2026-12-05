@@ -1,1 +1,0 @@
-standalone-shard-rustc.sh

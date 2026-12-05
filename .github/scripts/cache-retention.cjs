@@ -18,9 +18,12 @@ function handoff(key) {
 function workspace(key, version) {
   return key.match(
     new RegExp(
-      `^(linux-runtime-workspace-v${version}-(?:cli|addon)|native-(?:runtime|test-harness)-workspace-v${version}-(?:x86_64-pc-windows-msvc|aarch64-apple-darwin)|standalone-lib-workspace-v${version}-Linux-X64(?:-shard-[123])?|coverage-workspace-v${version}-Linux-X64)-`,
+      `^(linux-runtime-workspace-v${version}-(?:cli|addon)|native-(?:runtime|test-harness)-workspace-v${version}-(?:x86_64-pc-windows-msvc|aarch64-apple-darwin)|coverage-workspace-v${version}-Linux-X64)-`,
     ),
   );
+}
+function retiredStandaloneWorkspace(key) {
+  return /^standalone-lib-workspace-v\d+-/.test(key);
 }
 function coverageWorkspaceV3(key) {
   return /^coverage-workspace-v3-Linux-X64-/.test(key);
@@ -95,7 +98,7 @@ function family(key, common = new Set()) {
     return { name: `dependencies:${scope}:${identity}`, preferred: Number(canonical) };
   }
   match = key.match(
-    /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|standalone-lib-v2|rust-doctests-v1|rust-quality-release-check-v1)-([\w]+-[\w]+)-([a-f0-9]{8,64})-[a-f0-9]{8,64}$/,
+    /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|rust-doctests-v1|rust-quality-release-check-v1)-([\w]+-[\w]+)-([a-f0-9]{8,64})-[a-f0-9]{8,64}$/,
   );
   if (match) return { name: `dependencies:${match[1]}:${match[2]}:${match[3]}`, preferred: 1 };
   return undefined;
@@ -147,7 +150,7 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
       continue;
     }
     if (cache.ref !== "refs/heads/main") continue;
-    if (obsoleteDependency(cache.key) || workspace(cache.key, 1)) {
+    if (obsoleteDependency(cache.key) || workspace(cache.key, 1) || retiredStandaloneWorkspace(cache.key)) {
       remove.push({ ...cache, reason: "retired producer cache generation" });
       continue;
     }

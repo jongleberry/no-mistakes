@@ -35,7 +35,7 @@ slowest required chain intact (baseline 30-run non-cancelled PR medians:
   The sweep stays off the required checks' critical path.
 
 Parallel test shards (`javascript-shards`, `linux-api-tests`,
-`rust-coverage-shards`, `standalone-shards`) remain parallel.
+`rust-coverage-shards`) remain parallel.
 
 ## Parallel CI layout and measured baseline
 
@@ -109,9 +109,10 @@ The current validation graph is organized as follows:
   only pull requests download it. It produces no shard, profile, or LCOV.
   [`coverage-patch-workflow.test.cjs`](../../.github/scripts/coverage-patch-workflow.test.cjs)
   locks these conditions.
-- Standalone library tests build without the CLI. Each of the three PR shards
-  builds and runs its own test slice on one runner. On other events, three
-  parallel producers each build one archive for the three test consumers.
+- Library unit tests must not depend on a built CLI. The former standalone
+  library jobs (see [Retired standalone library jobs](#retired-standalone-library-jobs))
+  no longer run; an ast-grep rule and the default-feature Clippy entry keep
+  that invariant.
 - Pull requests and main use the same path gate for the full macOS and Windows
   Rust and API suites. All three outputs (`rust`, `macos`, and `windows`) use
   the [Rust path allowlist selector](../../.github/scripts/rust-pr-scope.cjs).
@@ -138,7 +139,7 @@ The current validation graph is organized as follows:
   with a deadline, and the small Job Object harness exercises CRLF and UTF-16
   console behavior. Linux coverage retains the portable CLI cases. Windows
   fork PRs skip the Defender exclusion step.
-- `Tests with coverage` aggregates native, JavaScript, and standalone component
+- `Tests with coverage` aggregates native and JavaScript component
   jobs. It accepts native skips when their path output is false and rejects
   failures or unexplained skips. The two macOS jobs retain per-run concurrency
   slots on PRs and dispatch, and per-job supersession slots on main. The
@@ -181,7 +182,7 @@ report for the production tests command.
 
 Build producers restore registry sources and compiler/Rust-source-keyed workspace
 caches. Compatible Linux development checks also share a dependency cache.
-Native, standalone, and coverage producers avoid a second compiled-dependency
+Native and coverage producers avoid a second compiled-dependency
 cache: their full workspace snapshots already contain those artifacts. The workspace cache contains both Cargo
 artifacts and a manifest of tracked input content hashes. After preparing the
 runtime crate types, a helper restores old timestamps only for unchanged input
@@ -258,7 +259,7 @@ producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
   (runs 46506008009 and 46507363337; measured in [#5082](https://github.com/jongleberry/no-mistakes/pull/5082)).
 
 The coverage build keeps the default codegen units and debug info: unlike the
-standalone library job, changing them could change instrumented region counts.
+former standalone library job, changing them could change instrumented region counts.
 
 The Linux Clippy, release-warning and coverage-warning rows restore only the
 shared Cargo registry sources and recompile check metadata. Run `47303845022`
@@ -277,7 +278,7 @@ setting up pnpm and keeps running in parallel with Rust compilation.
 ## Rust input allowlist
 
 The [allowlist](../../.github/scripts/rust-input-scope.cjs) names the repository
-paths that Rust, coverage, standalone and native jobs read. Clippy uses its compile-input subset
+paths that Rust, coverage and native jobs read. Clippy uses its compile-input subset
 (`isRustSourceInput`), so a documentation or script change never selects a lint run.
 
 | Input | Paths |
@@ -287,7 +288,7 @@ paths that Rust, coverage, standalone and native jobs read. Clippy uses its comp
 | Markdown | Only the folders in the [input list](../../.github/scripts/rust-markdown-inputs.txt) |
 | Self-checks and installs | `.no-mistakes.yml`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `vitest.config.js` |
 | Node bindings | `packages/no-mistakes/`, `tests/js/` (the Linux native API tests and the shared Vitest setup), the `packages/no-mistakes-*` platform packages, and the eslint plugin registry (`src/index.js`, `src/index.d.ts`) |
-| CI | `.github/workflows/ci.yml` and `release.yml`, `.github/actions/`, `.github/coverage-patch.yml`, and the cargo, coverage, native, nextest, rust, standalone and related scripts (not their `.test.` files) |
+| CI | `.github/workflows/ci.yml` and `release.yml`, `.github/actions/`, `.github/coverage-patch.yml`, and the cargo, coverage, native, nextest, rust and related scripts (not their `.test.` files) |
 
 Every other path skips Rust validation on a pull request. The merge queue is the
 backstop: `merge_group` runs always use the full scope (the diff base is empty,
@@ -376,7 +377,7 @@ do not crowd out workspace snapshots. Different platforms, architectures, Node
 runtimes, and unknown key formats remain separate.
 
 Two best-effort jobs apply repository-wide retention on a main push.
-`retain-caches-linux` starts when the Linux, standalone and coverage producers
+`retain-caches-linux` starts when the Linux and coverage producers
 finish, so the previous Linux generation is deleted minutes after the new one is
 saved instead of after the slower macOS and Windows producers. `retain-caches`
 runs after all producers finish, if at least one published build outputs or
@@ -396,7 +397,7 @@ macOS and Windows native jobs run on pull requests and in the merge queue, so
 no platform goes first. Eviction follows queue minutes saved per GiB held,
 lowest first: Linux runtime workspaces (cold Linux producers still finish before
 the coverage and native chains), then Windows native caches, the coverage
-workspace and executable, macOS native caches, and the standalone shards last;
+workspace and executable, and macOS native caches last;
 least recently accessed first within each rank. A cold macOS or Windows producer
 costs 15m versus 3m and 9m versus 2.5m (runs `43389713210` and `43393167734`).
 Open PRs, unknown
@@ -647,26 +648,6 @@ tests run after the Rust inventory upload, so a setup retry cannot block the
 Rust archive or test steps. Coverage shards overwrite their diagnostic artifact
 if GitHub Actions reruns the shard in the same workflow run.
 
-### Standalone archive transfers
-
-On pushes and manual dispatches, the [standalone archive producer](../../.github/scripts/standalone-shards.cjs)
-defines the full `cargo nextest archive` command, including `--archive-file`
-and shard-specific compile settings. It uses long-distance archive compression to
-reduce repeated shard downloads while preserving symbol names for panic diagnostics.
-Debug metadata is already disabled;
-stripping symbols would remove those diagnostics. Each producer publishes one
-artifact with its archive and a revision manifest. Each test runner downloads
-the artifact for its shard. Warm dispatches validate
-that all three artifacts are present and unexpired.
-
-The [standalone shard workflow](../../.github/workflows/ci.yml) bounds the initial
-download separately from one fresh attempt after failure, within the existing
-combined transfer budget. This lets a stalled request terminate before consuming
-the entire budget. The retry requests the same validated producer artifact and
-overwrites its partial files. Exhausted retries fail the shard and its aggregate
-gate; cancellation does not start another download. The action owns transport
-retries; a fresh attempt restarts the transfer rather than resuming partial bytes.
-
 ### Native Rust test selection
 
 The Windows and macOS archive builders select `no-mistakes-invocation` and
@@ -794,11 +775,11 @@ function names; reproduce them with a local build that sets
 For local debugging, set `CARGO_PROFILE_DEV_DEBUG=2` or
 `CARGO_PROFILE_TEST_DEBUG=2` when invoking Cargo to restore debugger symbols.
 
-## Standalone library compiler budget
+## Library test compile shards
 
 <!-- cspell:ignore nm_shard_all nm_shard_postgres_source NM_TEST_SHARD codegen nextest CODEGEN dead_code unused_imports -->
 
-`Build standalone library tests` compiles the default-feature library test
+`Build standalone library tests` (retired, see below) compiled the default-feature library test
 target across three 16 GB `ubuntu-latest` runners. Workspace dev and test profiles
 already set `debug = 0`, so this peak is not debugger metadata. Run
 `44867392510` recorded one `rustc` at 13,086 MiB (`top_rss=13086MiB`) while
@@ -835,34 +816,53 @@ which is what local `cargo test` and clippy do. `crates/no-mistakes-invocation/b
 always sets `nm_shard_all`, and `crates/no-mistakes-postgres-sql/build.rs` watches
 `NM_POSTGRES_SQL_TEST_SHARD` (used only by the `postgres-source` slice) rather
 than `NM_TEST_SHARD`, so Cargo keeps both sibling library artifacts fresh when
-`NM_TEST_SHARD` cycles across `0`, `1`, and `2`. For pushes and manual
-dispatches, each parallel runner archives its `no-mistakes` library slice
-using `cargo nextest archive --locked -p no-mistakes --lib`. The producer
-writes `standalone-0.tar.zst`, `standalone-1.tar.zst`, and
-`standalone-2.tar.zst`.
-Each consumer runs one of those archives and does not hash-partition it. Cargo
-uses a distinct workspace compiler wrapper path for each shard. Each runner
-restores its own workspace snapshot and input timestamps when available, builds
-any missing dependencies, and publishes its own snapshot on main. Each runner
-executes one archive command with a separate step deadline inside its 25-minute
-job. The job sets `CARGO_BUILD_JOBS=1`, `CARGO_INCREMENTAL=0`,
-`CARGO_PROFILE_DEV_DEBUG=0`, `CARGO_PROFILE_TEST_DEBUG=0`,
-`CARGO_PROFILE_DEV_CODEGEN_UNITS=4096`, and
-`CARGO_PROFILE_TEST_CODEGEN_UNITS=4096`. The cache key includes the test
-profile's codegen units and debug level. The build step prints the active
-values, including `shards=3`, and samples `[resources]` on the same interval
-as release validation. The ceiling for the sampled `rustc` `top_rss` is 10240
-MiB.
+`NM_TEST_SHARD` cycles across `0`, `1`, and `2`. The retired job used one
+workspace compiler wrapper path per shard, `CARGO_BUILD_JOBS=1`,
+`CARGO_INCREMENTAL=0`, zero debug info and 4096 codegen units; the ceiling for
+the sampled `rustc` `top_rss` was 10240 MiB.
 
-Each PR shard uses the same compiler flags, package selection and Cargo workspace
-cache as the archive producer. A cache miss uses four Cargo jobs to compile
-independent dependencies in parallel. A cache match keeps the archive
-producer's single-job limit and restores verified input timestamps. The PR
-shard starts the isolated PostgreSQL fixture server and runs
-`cargo nextest run --locked -p no-mistakes --lib` on the build runner. The
-scoped PostgreSQL job runs the default-feature PostgreSQL suites separately
-from the standalone shards. The instrumented workspace suites run the
-PostgreSQL crate tests and their consumer contracts.
+The compile shards now serve the `PostgreSQL source identities` entry and
+local builds. The scoped PostgreSQL job runs the default-feature PostgreSQL
+suites. The instrumented workspace suites run the PostgreSQL crate tests and
+their consumer contracts.
+
+## Retired standalone library jobs
+
+[#5799](https://github.com/jongleberry/no-mistakes/issues/5799) removed
+`Build standalone library tests` (three shards), `Standalone library shard`
+(three shards) and the pull-request `Standalone PR library shard` from pull
+request, merge-queue and main runs, together with their `standalone-lib`
+workspace cache family, retention entries, `tests-gate` handling, the
+`rust-standalone` selector output and the archive artifacts. They guarded one
+invariant from #2362 and #2419: library unit tests must not depend on a built
+CLI binary, so `cargo test -p <crate> --lib` works locally. The main test and
+coverage builds always build the CLI and enable every feature, so they could not
+see such a regression. The merge-queue run `47496138450` spent 9m10s compiling
+shard 1 cold, and the jobs were often the slowest chain.
+
+A separate job that only changes flags was judged not worth its cost. Each
+guarantee moved:
+
+- The ast-grep rule `no-cli-binary-in-library-tests` rejects `env!` and
+  `option_env!` of `CARGO_BIN_EXE_*`, and `assert_cmd` style `cargo_bin` lookups,
+  under `crates/*/src/`. Cargo defines `CARGO_BIN_EXE_*` only for integration
+  tests under `tests/`, which the rule does not scan. It runs in `ast-analysis`
+  with the other ast-grep rules, and `ast-grep test` locks its cases.
+- Default-feature compilation of library and test code stays in the
+  `default-feature Clippy` entry of `Rust quality`
+  (`cargo clippy --locked -p no-mistakes --all-targets -- -D warnings`), which
+  already compiled every target, tests included, with default features.
+  `ci-no-serialization.test.cjs` locks that command.
+- Running the default-feature library tests stays available locally with
+  `cargo test -p no-mistakes --lib`. The instrumented suites still run the same
+  tests with every feature. The `Rust backstop` workflow
+  ([#5791](https://github.com/jongleberry/no-mistakes/pull/5791)) runs the
+  default-feature library tests after each push to main in three
+  `Library tests (default features, no CLI)` compile shards.
+
+The old retention generations (`standalone-lib-workspace-v*` and
+`v*-rust-standalone-lib-v2`) are deleted by the next retention run as retired
+producer caches.
 
 ### PR Rust profiles and caches
 
@@ -871,7 +871,6 @@ PostgreSQL crate tests and their consumer contracts.
 | Linux runtime CLI and addon   | `dev`                                                                              | Separate workspace snapshots with verified input timestamps         |
 | macOS and Windows native API  | `dev` for the CLI and addon, `test` for CLI invocation cases                       | Platform runtime snapshots and the real built or downloaded CLI     |
 | macOS and Windows native Rust | `test` for `no-mistakes-invocation`                                                | Dependency caches and exact-commit test archives                    |
-| Standalone library shards     | `test`, default features                                                           | Standalone workspace snapshot with verified input timestamps        |
 | Instrumented Rust tests       | `test`, all features                                                               | Coverage-specific workspace snapshot with verified input timestamps |
 | Documentation tests           | `test`                                                                             | Dependency artifacts in a separate doc-test cache                   |
 | Package checks                | `dev` without debug symbols for Cargo publish verification                         | Dependency-only cache, with separate package-verification outputs   |
@@ -1040,7 +1039,7 @@ without changing host packages or contacting a database:
 python3 -m unittest discover -s .github/actions/start-test-postgres -p 'test_*.py'
 ```
 
-These tests run in the lint job. The standalone library, coverage, and release
+These tests run in the lint job. The coverage and release
 jobs still start a real isolated server before running their catalog tests.
 
 Browser timeout-policy qualification retains its 18 acceptance and rejection
@@ -1415,7 +1414,7 @@ entries, which save no cache), `linux-runtime`, `ast-analysis` (ast-grep release
 zip), `docs-tests` (builds the workspace libraries that documentation tests reuse with `rust-validation.sh
 doc-build` and runs no documentation tests, so that cache stays fresh),
 `native-test-build`, `native-rust-tests-macos`, `native-api-tests`,
-`native-api-tests-macos`, `standalone-build`, `rust-coverage-build`, and
+`native-api-tests-macos`, `rust-coverage-build`, and
 `retain-caches`; each runs only its build and cache steps.
 [`ci-push-cache-only.test.cjs`](../../.github/scripts/ci-push-cache-only.test.cjs)
 locks this set. Main pushes
@@ -1432,8 +1431,7 @@ merge group. The diff feeds the crate selector, so the
 `Rust tests (lib|integration, merge queue, N/M)` matrix runs `cargo nextest run`
 on the changed packages plus their reverse dependencies (`-p` arguments from
 [`rust-package-args.cjs`](../../.github/scripts/rust-package-args.cjs)) instead of
-`--workspace`, and the standalone library build and shards run only when
-`rust-standalone` is true, as on a pull request. A base that is missing, is not
+`--workspace`. A base that is missing, is not
 an ancestor of the merge-group commit, or cannot be fetched falls back to full
 scope, as does any change to `Cargo.lock`, the workspace `Cargo.toml`,
 `rust-toolchain.toml`, `.cargo/`, or `.github/` (shared CI scripts, workflows,
@@ -1446,30 +1444,30 @@ selected package has an integration test, and exits cleanly when nothing is
 left. A merge group with no Rust-relevant path skips the Rust jobs, and
 `tests-gate` accepts a skip only when the matching scope output is `false`.
 Required check names are unchanged. macOS and Windows jobs share the Rust scope,
-as they already do on pull requests. A merge-queue run on December 5, 2026 took
-9m58s: the library shards and the standalone build, each 7 to 8 minutes, were
-the critical path, and the next-slowest job (Windows N-API tests) finished in
-3m10s. A group whose selected packages leave `rust-standalone` false (a change
-confined to `no-mistakes-rules-actions`) skips the standalone build and could
-finish near that mark; any other selection still builds the standalone shards,
-which compile `no-mistakes`, so the saving there is the nextest matrix only. A
-selection that includes `no-mistakes` compiles most of the workspace but tests
-only the selected packages and their reverse dependencies; a full-scope group
-tests the whole workspace.
+as they already do on pull requests. A merge-queue run on December 5, 2026
+(run `47496796744`) took 9m58s: the library shards and the standalone build, each
+7 to 8 minutes, were the critical path, and the next-slowest job (Windows N-API
+tests) finished in 3m10s. The standalone build has since been removed from the
+queue ([Retired standalone library jobs](#retired-standalone-library-jobs)), so
+the nextest matrix is the Rust critical path. A selection that includes
+`no-mistakes` compiles most of the workspace but tests only the selected
+packages and their reverse dependencies; a full-scope group tests the whole
+workspace.
 
 The backstop for a selector miss is the
 [`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It runs
 the same seven partitions over `--workspace` on every push to main (and on
-manual dispatch), plus the three default-feature standalone library shards. The
-queue skips the standalone library build for a change confined to
-`no-mistakes-rules-actions`, a dependency of `no-mistakes`: that focused suite
-and the CLI and N-API contracts still run, but nothing in the queue then tests
-the default-feature library-without-CLI mode. Keeping the standalone build for
-that case would put its 7-minute build plus 2-minute shard back on every
-such group, which is the whole saving, so the gap is accepted for the queue and
-the backstop's standalone lane covers it on main. The user chose a push trigger
-over a four-hour schedule so a miss is reported right after the merge that
-caused it, not sampled. The workflow is separate from Test CI because Test CI
+manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
+shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default
+features, `NM_TEST_SHARD` set to its compile shard, `CARGO_BUILD_JOBS=4`, 4096 codegen
+units, a 20-minute step timeout and no cache save. One compile of the whole target peaks at
+12.5 to 14.7 GiB (see [Library test compile shards](#library-test-compile-shards)),
+so the shards stay. The step prints each job's peak resident memory, runs nextest without `CARGO_BIN_EXE_no-mistakes`, and fails if `target/debug/no-mistakes` exists afterwards, so the run proves the no-CLI guarantee. These shards are
+the post-merge check for the library-without-CLI mode that the queue and
+pull requests no longer build; the ast-grep rule `no-cli-binary-in-library-tests`
+and the `default-feature Clippy` check guard it before a merge. The backstop runs
+on push rather than on a four-hour schedule so a miss is reported right after the
+merge that caused it, not sampled. The workflow is separate from Test CI because Test CI
 only builds caches on a push to main. Its concurrency group
 (`rust-backstop-${{ github.ref }}`, `cancel-in-progress: false`) never cancels
 a running backstop, and GitHub keeps at most one pending run, so a burst of
@@ -1488,7 +1486,7 @@ group. Every selected test belongs to one shard, and `Tests with coverage`
 waits for the complete matrix. Each shard builds independently with the
 shared Linux dependency cache, keeping an artifact producer and transfer
 off the critical path. The library group has four shards to shorten the last
-library test job, which held the required gate after the standalone build sped up.
+library test job, which held the required gate once the standalone build was no longer the slowest job.
 
 Two GitHub Actions runs replayed the merge-group job conditions on the
 same source tree after #5714. They reached `Tests with coverage` in 17m29s

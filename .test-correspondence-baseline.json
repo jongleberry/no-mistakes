@@ -40,7 +40,6 @@
   [".github/scripts/rust-profile-pooling.test.cjs", ".github/scripts/rust-profile-pooling.test.cjs: test has no corresponding source in its expected location", null],
   [".github/scripts/rust-validation.test.cjs", ".github/scripts/rust-validation.test.cjs: test has no corresponding source in its expected location", null],
   [".github/scripts/standalone-build-resources.test.cjs", ".github/scripts/standalone-build-resources.test.cjs: test has no corresponding source in its expected location", null],
-  [".github/scripts/standalone-download.test.cjs", ".github/scripts/standalone-download.test.cjs: test has no corresponding source in its expected location", null],
   [".github/scripts/with-resource-samples.test.cjs", ".github/scripts/with-resource-samples.test.cjs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes-invocation/src/invocation/deadline/expiry_reference_tests.rs", "crates/no-mistakes-invocation/src/invocation/deadline/expiry_reference_tests.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes-invocation/src/invocation/deadline/tests/cli.rs", "crates/no-mistakes-invocation/src/invocation/deadline/tests/cli.rs: test has no corresponding source in its expected location", null],

@@ -7,7 +7,6 @@ const source = readFileSync(path.join(__dirname, "../workflows/ci.yml"), "utf8")
 const producers = [
   "linux-runtime",
   "native-test-build",
-  "standalone-build",
   "rust-coverage-build",
   "rust-coverage-build-integration",
 ];
@@ -15,7 +14,6 @@ const consumers = {
   "linux-api-tests": "linux-runtime",
   "ast-analysis": "linux-runtime",
   "native-rust-tests": "native-test-build",
-  "standalone-shards": "standalone-build",
   "rust-coverage-shards": "rust-coverage-build",
   "rust-coverage-shards-integration": "rust-coverage-build-integration",
   tests: "rust-coverage-build",

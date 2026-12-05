@@ -1,0 +1,162 @@
+name: Rust backstop
+
+# The merge queue runs only the Rust packages a merge group changes, plus their
+# reverse dependencies. This run tests the whole workspace on every push to main with
+# the same uninstrumented nextest partitions, so a selector miss shows up right after
+# it lands. See docs/development/ci-builds.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-backstop-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+  CARGO_INCREMENTAL: "0"
+  INSTA_UPDATE: "no"
+
+jobs:
+  rust-tests:
+    name: Rust tests (${{ matrix.group }}, full workspace, ${{ matrix.partition }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: lib
+            flags: --lib
+            partition: 1/4
+          - group: lib
+            flags: --lib
+            partition: 2/4
+          - group: lib
+            flags: --lib
+            partition: 3/4
+          - group: lib
+            flags: --lib
+            partition: 4/4
+          - group: integration
+            flags: --bins --test '*'
+            partition: 1/3
+          - group: integration
+            flags: --bins --test '*'
+            partition: 2/3
+          - group: integration
+            flags: --bins --test '*'
+            partition: 3/3
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+      - name: Cache Rust build artifacts
+        timeout-minutes: 5
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          save-if: "false"
+      - name: Install nextest
+        timeout-minutes: 5
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Run Rust tests
+        timeout-minutes: 18
+        env:
+          CARGO_BUILD_JOBS: "4"
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ format('bash {0}/.github/scripts/libtest-argv-runner.sh', github.workspace) }}
+          TEST_PARTITION: ${{ matrix.partition }}
+        run: |
+          cargo nextest run --locked --workspace --all-features ${{ matrix.flags }} \
+            --partition "hash:$TEST_PARTITION" --no-fail-fast --retries 0 --no-tests pass --ignore-default-filter
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ failure() }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "Rust backstop failure" target
+
+  # The queue skips the standalone (default-feature, no-CLI) library build for a change
+  # confined to no-mistakes-rules-actions; this lane covers that build mode on main.
+  standalone-library:
+    name: Standalone library (full workspace, ${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "4"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/standalone-lib/target
+      CARGO_PROFILE_DEV_CODEGEN_UNITS: "4096"
+      CARGO_PROFILE_TEST_CODEGEN_UNITS: "4096"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+      - name: Install nextest
+        timeout-minutes: 3
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Build and test standalone Rust library without a CLI
+        timeout-minutes: 20
+        run: node .github/scripts/standalone-shards.cjs local ${{ matrix.shard }}
+
+  # A failed push run only notifies the pusher, who may be a merge queue bot, so a miss would go
+  # unseen. Open one `ci` issue, then comment on it for later failures, with the run linked.
+  report-failure:
+    name: Report backstop failure
+    needs: [rust-tests, standalone-library]
+    if: ${{ always() && github.event_name == 'push' && (needs.rust-tests.result == 'failure' || needs.standalone-library.result == 'failure') }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+    steps:
+      - name: Open or update the backstop failure issue
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          title="Rust backstop failed on main"
+          existing=$(gh issue list --state open --label ci --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")
+          body="The full-workspace Rust run on main failed at commit ${COMMIT_URL}: ${RUN_URL}. The merge queue narrows Rust tests to changed packages, so a failure here can mean the selector missed a test. See docs/development/ci-builds.md."
+          if [[ -n "$existing" ]]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --label ci --body "$body"
+          fi

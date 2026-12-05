@@ -99,6 +99,7 @@ jobs:
         shell: bash
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -112,6 +113,15 @@ jobs:
             --pr-base "$PR_BASE_SHA" \
             --current-run-id "$GITHUB_RUN_ID")
           echo "base-sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          # Only the Rust scope narrows a merge group, from the queue's base commit.
+          RUST_BASE_SHA=$BASE_SHA
+          if [[ "$GITHUB_EVENT_NAME" == merge_group ]]; then
+            RUST_BASE_SHA=$(node .github/scripts/push-diff-base.cjs \
+              --event merge_group \
+              --head "$HEAD_SHA" \
+              --merge-group-base "$MERGE_GROUP_BASE_SHA")
+          fi
+          echo "rust-base-sha=$RUST_BASE_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Check timeout-policy browser paths
         id: timeout-policy-browser-paths
@@ -166,7 +176,7 @@ jobs:
         timeout-minutes: 2
         shell: bash
         env:
-          BASE_SHA: ${{ steps.diff-base.outputs.base-sha }}
+          BASE_SHA: ${{ steps.diff-base.outputs.rust-base-sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
@@ -386,7 +396,7 @@ jobs:
       - name: Test parallel CI contracts
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-input-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs .github/scripts/consumer-plugin-check.test.cjs
+        run: node --test .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/standalone-shards.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/standalone-download.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-package-args.test.cjs .github/scripts/rust-input-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs .github/scripts/consumer-plugin-check.test.cjs
       - name: Install Rust for coverage tooling tests
         if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 5
@@ -2004,7 +2014,7 @@ jobs:
   standalone-build:
     name: Build standalone library tests (${{ matrix.shard }}/3)
     needs: changes
-    if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true' }}
+    if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true' && (github.event_name != 'merge_group' || needs.changes.outputs.rust-standalone == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -3119,10 +3129,29 @@ jobs:
         env:
           CARGO_BUILD_JOBS: "4"
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ format('bash {0}/.github/scripts/libtest-argv-runner.sh', github.workspace) }}
+          COVERAGE_PACKAGES: ${{ needs.changes.outputs.rust-coverage-packages }}
+          TEST_GROUP: ${{ matrix.group }}
           TEST_PARTITION: ${{ matrix.partition }}
-        run: >-
-          cargo nextest run --locked --workspace --all-features ${{ matrix.flags }}
-          --partition "hash:$TEST_PARTITION" --no-fail-fast --retries 0 --ignore-default-filter
+        run: |
+          set -euo pipefail
+          integration_flag=()
+          target_flags=(${{ matrix.flags }})
+          if [[ "$TEST_GROUP" == integration ]]; then
+            integration_flag=(--integration)
+            has_test_targets=$(node .github/scripts/rust-package-args.cjs --has-test-targets)
+            if [[ "$has_test_targets" == no ]]; then
+              target_flags=(--bins)
+            fi
+          fi
+          # Assign first so a selector failure fails the job instead of reading as an empty selection.
+          package_line=$(node .github/scripts/rust-package-args.cjs "${integration_flag[@]+"${integration_flag[@]}"}")
+          read -ra package_args <<< "$package_line"
+          if [[ ${#package_args[@]} -eq 0 ]]; then
+            echo "No selected package has a bin or integration test target; nothing to run."
+            exit 0
+          fi
+          cargo nextest run --locked "${package_args[@]}" --all-features "${target_flags[@]}" \
+            --partition "hash:$TEST_PARTITION" --no-fail-fast --retries 0 --no-tests pass --ignore-default-filter
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2

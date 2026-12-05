@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "key": "coverage-workspace-v3-Linux-X64-tc-flags-old",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 1073741824,
+    "created_at": "2026-12-03T08:00:00Z",
+    "last_accessed_at": "2026-12-04T08:00:00Z"
+  },
+  {
+    "id": 2,
+    "key": "coverage-lib-executable-v2-coverage-workspace-v3-Linux-X64-tc-flags-old-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 107374182,
+    "created_at": "2026-12-03T08:00:00Z",
+    "last_accessed_at": "2026-12-04T08:00:00Z"
+  },
+  {
+    "id": 3,
+    "key": "coverage-workspace-v3-Linux-X64-tc-flags-new",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 1073741824,
+    "created_at": "2026-12-05T08:00:00Z",
+    "last_accessed_at": "2026-12-05T08:00:00Z"
+  },
+  {
+    "id": 4,
+    "key": "coverage-lib-executable-v2-coverage-workspace-v3-Linux-X64-tc-flags-new-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 107374182,
+    "created_at": "2026-12-05T08:00:00Z",
+    "last_accessed_at": "2026-12-05T08:00:00Z"
+  },
+  {
+    "id": 5,
+    "key": "coverage-lib-executable-v2-coverage-workspace-v3-Linux-X64-tc-flags-missing-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 107374182,
+    "created_at": "2026-12-05T08:00:00Z",
+    "last_accessed_at": "2026-12-05T08:00:00Z"
+  }
+]

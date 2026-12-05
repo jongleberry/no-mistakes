@@ -1,0 +1,42 @@
+[
+  {
+    "id": 11,
+    "key": "standalone-lib-workspace-v2-Linux-X64-shard-1-2026112520dd--D warnings-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 429496729,
+    "created_at": "2026-12-04T08:00:00Z",
+    "last_accessed_at": "2026-12-01T00:00:00Z"
+  },
+  {
+    "id": 12,
+    "key": "coverage-workspace-v3-Linux-X64-2026112520dd--D warnings-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 1073741824,
+    "created_at": "2026-12-04T08:00:00Z",
+    "last_accessed_at": "2026-12-01T01:00:00Z"
+  },
+  {
+    "id": 13,
+    "key": "linux-runtime-workspace-v2-cli-2026112520dd--D warnings-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 644245094,
+    "created_at": "2026-12-04T08:00:00Z",
+    "last_accessed_at": "2026-12-01T02:00:00Z"
+  },
+  {
+    "id": 14,
+    "key": "native-runtime-workspace-v2-x86_64-pc-windows-msvc-2026112520dd--D warnings-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 1342177280,
+    "created_at": "2026-12-04T08:00:00Z",
+    "last_accessed_at": "2026-12-04T00:00:00Z"
+  },
+  {
+    "id": 15,
+    "key": "native-runtime-workspace-v2-aarch64-apple-darwin-2026112520dd--D warnings-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "ref": "refs/heads/main",
+    "size_in_bytes": 805306368,
+    "created_at": "2026-12-04T08:00:00Z",
+    "last_accessed_at": "2026-12-04T01:00:00Z"
+  }
+]

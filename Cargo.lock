@@ -1717,7 +1717,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-tree-sitter-dockerfile"
-version = "0.109.129"
+version = "0.109.130"
 dependencies = [
  "cc",
  "tree-sitter",

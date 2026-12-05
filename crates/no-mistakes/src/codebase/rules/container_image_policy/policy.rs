@@ -13,6 +13,7 @@ pub(super) fn finding(rel: &str, line: usize, target: &str, detail: String) -> R
         message: format!("{rel}:{line}: {detail}"),
         import: None,
         target: Some(target.to_owned()),
+        uncovered_lines: Vec::new(),
     }
 }
 

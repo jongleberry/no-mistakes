@@ -10,34 +10,7 @@ const {
   writtenBesides,
 } = require("./postgres-held-client-classify");
 const { boundClient } = require("./postgres-held-client-extract");
-
-function normal(map) {
-  return { map, mode: "normal" };
-}
-
-function stopped(map, mode) {
-  return { map, mode };
-}
-
-function unionMaps(states) {
-  const map = new Map();
-  for (const state of states) {
-    if (!state) continue;
-    for (const [key, value] of state.map) map.set(key, value);
-  }
-  return map;
-}
-
-function unionNormal(states, fallback) {
-  const live = states.filter((state) => state?.mode === "normal");
-  if (live.length > 0) return normal(unionMaps(live));
-  const present = states.length ? states : [fallback];
-  for (const mode of ["break", "continue"]) {
-    const matched = present.filter((state) => state?.mode === mode);
-    if (matched.length > 0) return stopped(unionMaps(matched), mode);
-  }
-  return stopped(unionMaps(present), "return");
-}
+const { normal, stopped, unionMaps, unionNormal } = require("./postgres-held-client-join");
 
 function paramId(param) {
   if (param?.type === "TSParameterProperty") return paramId(param.parameter);

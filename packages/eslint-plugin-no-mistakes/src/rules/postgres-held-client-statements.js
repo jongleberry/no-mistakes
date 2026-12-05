@@ -18,6 +18,13 @@ function execList(statements, held, state) {
   return current;
 }
 
+function continueState(body) {
+  if (body?.mode === "normal") return body;
+  if (body?.mode === "continue") return normal(body.map);
+  if (body?.extra?.mode === "continue") return normal(body.extra.map);
+  return null;
+}
+
 function execLoop(statement, held, state) {
   let entry = held;
   if (statement.init) {
@@ -29,9 +36,7 @@ function execLoop(statement, held, state) {
   if (entry.mode !== "normal") return entry;
   if (statement.type === "DoWhileStatement") {
     const body = revisit(statement, entry, execStatement(statement.body, entry, state), state);
-    if (statement.test) {
-      execExpression(statement.test, body.mode === "normal" ? body : entry, state);
-    }
+    if (statement.test) execExpression(statement.test, continueState(body) ?? entry, state);
     if (body.mode === "return") return body;
     return normal(body.map);
   }
@@ -40,6 +45,8 @@ function execLoop(statement, held, state) {
   if (entry.mode !== "normal") return entry;
   const body = revisit(statement, entry, execStatement(statement.body, entry, state), state);
   if (statement.update && body.mode === "normal") execExpression(statement.update, body, state);
+  // A `return` leaves the loop only on the zero-iteration path.
+  if (body.mode === "return") return normal(entry.map);
   // A loop can exit without running a `release()` that sits in its body.
   return normal(unionMaps([entry, body]));
 }
@@ -57,45 +64,46 @@ function revisit(statement, entry, body, state) {
 function execTry(statement, held, state) {
   const afterTry = execStatement(statement.block, held, state);
   const paths = [];
+  const abrupt = [];
   if (afterTry.mode === "normal") paths.push(afterTry);
+  else abrupt.push(afterTry);
   if (statement.handler?.body) {
     const catchHeld = afterTry.mode === "normal" ? held : normal(unionMaps([held, afterTry]));
     const afterCatch = execStatement(statement.handler.body, catchHeld, state);
     if (afterCatch.mode === "normal") paths.push(afterCatch);
+    else abrupt.push(afterCatch);
   }
-  if (!statement.finalizer) return unionNormal(paths, held);
+  const pending = paths.length > 0 ? unionNormal(paths, held) : unionNormal(abrupt, held);
+  if (!statement.finalizer) return pending;
   // A throw inside `try` can skip a `release()` that is not in `finally`.
   const finallyEntry =
     paths.length > 0 ? normal(unionMaps(paths)) : normal(unionMaps([held, afterTry]));
   const afterFinally = execStatement(statement.finalizer, finallyEntry, state);
   if (afterFinally.mode !== "normal") return afterFinally;
-  if (paths.length === 0) return stopped(afterFinally.map, "return");
-  return normal(afterFinally.map);
+  if (pending.mode === "normal") return normal(afterFinally.map);
+  const result = stopped(afterFinally.map, pending.mode);
+  if (pending.extra) result.extra = pending.extra;
+  return result;
 }
 
 function execSwitch(statement, held, state) {
   const entry = execExpression(statement.discriminant, held, state);
   if (entry.mode !== "normal") return entry;
   const exits = [];
-  let falling = entry;
-  let open = false;
+  let falling = null;
+  let selector = entry;
   for (const item of statement.cases ?? []) {
     if (!item) continue;
-    // A case can be entered directly or by falling through, so both states apply.
-    falling = open ? normal(unionMaps([entry, falling])) : entry;
-    open = true;
-    if (item.test) falling = execExpression(item.test, falling, state);
-    falling = execList(item.consequent, falling, state);
-    if (falling.mode === "break") {
-      exits.push(normal(falling.map));
-      open = false;
-    } else if (falling.mode !== "normal") {
-      exits.push(falling);
-      open = false;
-    }
+    // A case test affects later tests and the no-match exit, not a fallthrough body.
+    if (item.test) selector = execExpression(item.test, selector, state);
+    const opened = falling ? normal(unionMaps([selector, falling])) : selector;
+    const after = execList(item.consequent, opened, state);
+    if (after.mode === "break") exits.push(normal(after.map));
+    else if (after.mode !== "normal") exits.push(after);
+    falling = after.mode === "normal" ? after : null;
   }
-  if (open) exits.push(falling);
-  if (!(statement.cases ?? []).some((item) => item && !item.test)) exits.push(entry);
+  if (falling) exits.push(falling);
+  if (!(statement.cases ?? []).some((item) => item && !item.test)) exits.push(selector);
   return unionNormal(exits, entry);
 }
 
@@ -124,9 +132,12 @@ function execStatement(statement, held, state) {
       execClass(statement, held, state);
       return held;
     case "ReturnStatement":
-    case "ThrowStatement":
       if (statement.argument) execExpression(statement.argument, held, state);
       return stopped(held.map, "return");
+    case "ThrowStatement": {
+      const thrown = execExpression(statement.argument, held, state);
+      return stopped(thrown.map, "return");
+    }
     case "BreakStatement":
       return stopped(held.map, "break");
     case "ContinueStatement":

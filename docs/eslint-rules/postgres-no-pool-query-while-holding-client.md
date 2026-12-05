@@ -300,8 +300,10 @@ export async function publishOrder(id: string) {
 ```
 
 `checkoutHelpers` is an optional array of function names this file does not
-define. A call to one of those names reports while a client is held. A
-same-file function with that name is judged by its body instead. Default `[]`.
+define. A call to one of those names reports while a client is held, including
+through a same-file wrapper that passes the pool along. A call that passes a
+different known pool stays quiet. A same-file function with that name is judged
+by its body instead. Default `[]`.
 
 `extraModules` is an optional array of exact module names whose `Pool`
 constructor counts as node-postgres. It adds to the built-in `pg` module.
@@ -347,7 +349,13 @@ a client held at the class is still held. An instance field or method does
 not. `const holder = { pool }; holder.pool.query()` is the same pool. A
 spread or computed property on that object is cannot-determine. A callback
 passed to `.map`, `.then`, or `setTimeout` is not treated as running while the
-client is held. `pool.query.bind(pool)` is not followed.
+client is held. `pool.query.bind(pool)` is not followed. `query.call(pool)` and
+`connect.call(pool)` count when the method was taken from that pool. A
+comparison such as `client.release() === undefined` releases the client.
+`flag && client.release()` does not, because the call can be skipped. A case
+test runs only on the path that tests it, not on fallthrough. A `break` or
+`continue` inside `try` stays that completion when `finally` completes
+normally. A `return` inside `while` or `for` is not a hold after the loop.
 
 `const db = pool` is the same pool. `pool.connect((error, client, done) => {})`
 holds `client` until `done()` or `client.release()`.

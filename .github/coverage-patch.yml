@@ -13,6 +13,7 @@ rules:
       - 'packages/no-mistakes/scripts/smoke-published-native.js'
       - 'packages/eslint-plugin-no-mistakes/src/**/*.js'
       - 'packages/no-mistakes/test-timeout-policy/*.mjs'
+      - '.github/scripts/**/*.cjs'
     exclude: &patch_exclude
       # These modules compile only on Windows. Native Windows tests still run.
       - 'crates/no-mistakes-invocation/src/invocation/child/process_tree/windows.rs'
@@ -30,6 +31,10 @@ rules:
       # Test submodule declared under cfg(test) in prepared_plan/tests.rs.
       - 'crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs'
       - 'packages/no-mistakes/test-timeout-policy/*.test.mjs'
+      # reason: node --test suites exercise the scripts and are not production CI scripts.
+      - '.github/scripts/**/*.test.cjs'
+      # reason: fixture modules exist only as test inputs and are excluded from LCOV export.
+      - '.github/scripts/fixtures/**'
     options:
       base: refs/no-mistakes/coverage-base
       lcovFiles: [.coverage-patch/merged.lcov]

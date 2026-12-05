@@ -243,7 +243,10 @@ test("ref-keyed workflows do not use github.event.before directly and wire push-
   assert.ok(checkedRefKeyed >= 1, "expected at least one ref-keyed workflow to verify");
 
   const ci = readFileSync(path.join(workflowsDir, "ci.yml"), "utf8");
-  assert.match(ci, /node --test[^\n]*push-diff-base\.test\.cjs/);
+  assert.match(
+    ci,
+    /node \.github\/scripts\/node-test-lcov\.cjs run [^\n]*-- [^\n]*push-diff-base\.test\.cjs/,
+  );
 });
 
 test("merge_group uses the queue base commit only when it is passed and an ancestor of the head", () => {

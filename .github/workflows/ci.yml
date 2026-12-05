@@ -316,15 +316,15 @@ jobs:
       - name: Check Rust validation parity
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/coverage-build-resources.test.cjs .github/scripts/release-rust-resources.test.cjs .github/scripts/release-rust-split.test.cjs .github/scripts/release-rust-split-workflow.test.cjs .github/scripts/rust-validation.test.cjs .github/scripts/publish-npm.test.cjs .github/scripts/build-native.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run rust-validation-parity -- .github/scripts/coverage-build-resources.test.cjs .github/scripts/release-rust-resources.test.cjs .github/scripts/release-rust-split.test.cjs .github/scripts/release-rust-split-workflow.test.cjs .github/scripts/rust-validation.test.cjs .github/scripts/publish-npm.test.cjs .github/scripts/build-native.test.cjs
       - name: Test release push diagnostics
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/release-push.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run release-push -- .github/scripts/release-push.test.cjs
       - name: Test release parity invocation without tooling dependencies
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/release-parity-invocation.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run release-parity-invocation -- .github/scripts/release-parity-invocation.test.cjs
       - name: Test PostgreSQL setup policy
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -336,11 +336,11 @@ jobs:
       - name: Test Rust disk diagnostics
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/rust-disk-usage.test.cjs .github/scripts/drop-rust-test-executables.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run rust-disk-diagnostics -- .github/scripts/rust-disk-usage.test.cjs .github/scripts/drop-rust-test-executables.test.cjs
       - name: Test resource sampling wrapper
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/with-resource-samples.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run with-resource-samples -- .github/scripts/with-resource-samples.test.cjs
       - name: Read Python version for frontend memory accounting
         id: accounting-python
         timeout-minutes: 1
@@ -367,9 +367,9 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
-            node --test \
+            node .github/scripts/node-test-lcov.cjs run frontend-memory-accounting -- \
               .github/scripts/frontend-memory-accounting/install-wheels.test.cjs \
-              .github/scripts/frontend-memory-accounting-workflow.test.cjs
+              .github/scripts/frontend-memory-accounting/frontend-memory-accounting-workflow.test.cjs
           fi
           bash .github/scripts/frontend-memory-accounting/install-wheels.sh \
             .github/scripts/frontend-memory-accounting/requirements.txt \
@@ -391,11 +391,11 @@ jobs:
       - name: Test benchmark workflow contracts
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/benchmark-handoff.test.cjs .github/scripts/benchmark-rustflags.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run benchmark-contracts -- .github/scripts/benchmark-handoff.test.cjs .github/scripts/benchmark-rustflags.test.cjs
       - name: Test parallel CI contracts
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-package-args.test.cjs .github/scripts/rust-input-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs .github/scripts/consumer-plugin-check.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run parallel-ci-contracts -- .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-package-args.test.cjs .github/scripts/rust-input-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs .github/scripts/consumer-plugin-check.test.cjs .github/scripts/node-test-lcov.test.cjs
       - name: Install Rust for coverage tooling tests
         if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 5
@@ -406,15 +406,15 @@ jobs:
       - name: Test Rust coverage sharding
         if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-coverage-partition.test.cjs .github/scripts/coverage-library-cache.test.cjs .github/scripts/rust-profile-pooling.test.cjs .github/scripts/export-tests-dir-lcov.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run rust-coverage-sharding -- .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-coverage-partition.test.cjs .github/scripts/coverage-library-cache.test.cjs .github/scripts/rust-profile-pooling.test.cjs .github/scripts/export-tests-dir-lcov.test.cjs
       - name: Check repository documentation and consumer identifiers
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/repository-doc-policy.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run repository-doc-policy -- .github/scripts/repository-doc-policy.test.cjs
       - name: Test documentation link scope and gateway handling
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/lychee-gateway.test.cjs .github/scripts/lychee-github-gateway.test.cjs .github/scripts/lychee-inputs.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run lychee -- .github/scripts/lychee-gateway.test.cjs .github/scripts/lychee-github-gateway.test.cjs .github/scripts/lychee-inputs.test.cjs
       - name: Test bounded native runtime download
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -422,7 +422,21 @@ jobs:
       - name: Test native timing isolation and regression detection
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/native-api-timing.integration.test.cjs .github/scripts/native-api-shards.test.cjs .github/scripts/linux-api-shards-workflow.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run native-timing -- .github/scripts/native-api-timing.integration.test.cjs .github/scripts/native-api-shards.test.cjs .github/scripts/linux-api-shards-workflow.test.cjs
+      - name: Merge GitHub scripts LCOV
+        if: ${{ github.event_name == 'pull_request' }}
+        timeout-minutes: 1
+        run: node .github/scripts/node-test-lcov.cjs merge .coverage-patch/scripts/parts .coverage-patch/scripts/lcov.info
+      - name: Upload GitHub scripts LCOV for the patch gate
+        if: ${{ github.event_name == 'pull_request' }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: github-scripts-patch-lcov
+          path: .coverage-patch/scripts/lcov.info
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 1
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
   quality-rust:
     name: Rust quality (${{ matrix.name }})
@@ -2956,12 +2970,13 @@ jobs:
 
   coverage-patch:
     name: Changed-line coverage
-    needs: [changes, linux-runtime, javascript-coverage, tests]
+    needs: [changes, linux-runtime, quality-source, javascript-coverage, tests]
     if: >-
       ${{ !cancelled() &&
           github.event_name == 'pull_request' &&
           needs.changes.result == 'success' &&
           needs.linux-runtime.result == 'success' &&
+          needs.quality-source.result == 'success' &&
           needs.javascript-coverage.result == 'success' &&
           (needs.tests.result == 'success' ||
            (needs.tests.result == 'skipped' && needs.changes.outputs.rust == 'false')) }}
@@ -2986,6 +3001,12 @@ jobs:
         with:
           name: javascript-patch-lcov
           path: .coverage-patch/javascript
+      - name: Download GitHub scripts LCOV
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: github-scripts-patch-lcov
+          path: .coverage-patch/scripts
       - name: Download Rust LCOV
         if: ${{ needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 2
@@ -2999,6 +3020,7 @@ jobs:
         env:
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
           RUST_TESTS_DIR_REQUIRED: ${{ needs.changes.outputs.rust-coverage-core }}
+          SCRIPTS_COVERAGE_REQUIRED: "true"
         run: bash .github/scripts/check-coverage-patch.sh
 
   tests-gate:

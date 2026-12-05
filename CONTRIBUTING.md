@@ -69,7 +69,8 @@ limits below. Command tests should assert their expected `ExitCode`. Preserve
 short-circuit evaluation and token positions when simplifying predicates or
 replacing indexed loops, then replay the affected saved fixtures and snapshots.
 
-CI enforces a per-function cyclomatic complexity limit of 30 on changed functions.
+CI enforces CRAP (max 30) for changed functions in covered Rust source, and a
+complexity max of 30 for every function in Rust test modules and build scripts.
 The PR patch gate also runs the repository's [`crap`](docs/rules/crap.md) rule
 with `scope: { kind: diff }` over the same files as `coverage-patch`, so a
 changed function is scored with the merged patch LCOV. The ceilings are in

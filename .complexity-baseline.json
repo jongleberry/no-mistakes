@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "crates/no-mistakes/src/codebase/dependencies/output/tests/edge_kinds.rs",
+      "symbol": "serialized_edge_kinds_are_documented",
+      "max": 71,
+      "reason": "Existing test function above the 30 ceiling; split it to remove this entry"
+    }
+  ]
+}

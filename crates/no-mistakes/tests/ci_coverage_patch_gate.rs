@@ -57,6 +57,11 @@ fn prepare_gate_repo(
         root.join(".crap-baseline.json"),
     )
     .expect("copy .crap-baseline.json");
+    std::fs::copy(
+        source_root.join(".complexity-baseline.json"),
+        root.join(".complexity-baseline.json"),
+    )
+    .expect("copy .complexity-baseline.json");
 
     git(&root, &["init", "-q", "-b", "main"]);
     git(&root, &["config", "user.email", "ci@example.test"]);

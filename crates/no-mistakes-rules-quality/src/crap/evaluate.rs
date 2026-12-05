@@ -1,4 +1,6 @@
-use super::{CompiledCrapOptions, CrapScope, LineCoverage, RULE_ID};
+use super::coverage::LineHits;
+use super::finding::{finding, prefix_message};
+use super::{CompiledCrapOptions, CrapScope, LineCoverage, UnknownCoverage, RULE_ID};
 use crate::complexity::FileComplexityInput;
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
@@ -123,11 +125,17 @@ fn score_function(
     saved: Option<u32>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<f64> {
-    let Some(hits) =
-        request
-            .coverage
-            .line_hits(&function.file, function.start_line, function.end_line)
-    else {
+    super::ceiling::check(request, function, output);
+    let known = request
+        .coverage
+        .line_hits(&function.file, function.start_line, function.end_line);
+    let known_coverage = known.is_some();
+    let Some(hits) = known.or_else(|| {
+        (request.options.unknown_coverage == UnknownCoverage::Complexity
+            && !request.coverage.is_unusable(&function.file)
+            && !request.coverage.has_record(&function.file))
+        .then(LineHits::assumed_covered)
+    }) else {
         let message = format!(
             "function `{}` has no usable LCOV line coverage in its source span",
             function.name
@@ -139,21 +147,27 @@ fn score_function(
         return None;
     };
     let fraction = hits.fraction();
+    let coverage = if known_coverage {
+        format!("{:.1}% line coverage", fraction * 100.0)
+    } else {
+        "unknown line coverage scored as covered".to_owned()
+    };
     let complexity = f64::from(function.complexity);
     let score = complexity * complexity * (1.0 - fraction).powi(3) + complexity;
     let threshold = request.options.limits.threshold_for(&function.file);
     let limit = saved.unwrap_or(threshold);
     if hits.exceeds_score(function.complexity, limit) {
         let message = format!(
-            "function `{}` has CRAP score {score:.2} (complexity {}, {:.1}% line coverage), above limit {limit}; add tests or simplify branching",
-            function.name, function.complexity, fraction * 100.0,
+            "function `{}` has CRAP score {score:.2} (complexity {}, {coverage}), above limit {limit}; add tests or simplify branching",
+            function.name, function.complexity,
         );
         output
             .findings
             .push(finding(function, request.message.unwrap_or(&message)));
         None
     } else {
-        (!hits.exceeds_score(function.complexity, threshold)).then_some(score)
+        // An assumed score is no evidence that a saved exception is stale.
+        (known_coverage && !hits.exceeds_score(function.complexity, threshold)).then_some(score)
     }
 }
 fn append_stale(
@@ -178,22 +192,4 @@ fn append_stale(
         result.line = 1;
     }
     output.findings.push(result);
-}
-fn prefix_message(custom: Option<&str>, detail: String) -> String {
-    match custom {
-        Some(prefix) => format!("{prefix}: {detail}"),
-        None => detail,
-    }
-}
-fn finding(function: &FunctionComplexity, message: impl Into<String>) -> RuleFinding {
-    RuleFinding {
-        rule: RULE_ID.to_owned(),
-        file: function.file.clone(),
-        line: function.start_line as usize,
-        message: message.into(),
-        import: None,
-        target: Some(function.name.clone()),
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-    }
 }

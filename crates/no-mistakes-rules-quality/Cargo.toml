@@ -13,10 +13,10 @@ no-mistakes-coverage.workspace = true
 no-mistakes-metrics.workspace = true
 no-mistakes-rule-kernel.workspace = true
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [dev-dependencies]
 insta = "1.49.0"
-serde_json = "1"
 
 [lints]
 workspace = true

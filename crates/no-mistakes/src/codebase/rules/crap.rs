@@ -6,11 +6,11 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
-use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
+use no_mistakes_rule_kernel::baseline::{read_baseline_with, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::crap::{
-    evaluate_with_diagnostic_filter, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest,
+    evaluate_with_diagnostic_filter, parse_crap_baseline_json, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest,
     LineCoverage,
 };
 use std::collections::BTreeMap;
@@ -75,7 +75,7 @@ fn run_application(
     session: Option<&AnalysisSession>,
     rule: &RuleDef,
 ) -> Result<AnalysisDiagnostics> {
-    let options = validate_options(rule.try_rule_options()?)?;
+    let mut options = validate_options(rule.try_rule_options()?)?;
     let filter = RulePathFilter::new(root, config, rule)?;
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;
@@ -89,9 +89,13 @@ fn run_application(
     )?;
     let mut baseline_problem = None;
     let baseline = match options.limits.baseline_file.as_deref() {
-        Some(file) => match read_baseline_file(root, RULE_ID, file, sources)
-            .and_then(|doc| BaselineIndex::build(RULE_ID, Some(&doc), &options.limits.exceptions))
-        {
+        Some(file) => match read_baseline_with(root, RULE_ID, file, sources, parse_crap_baseline_json)
+            .and_then(|saved| {
+                let index =
+                    BaselineIndex::build(RULE_ID, Some(&saved.file), &options.limits.exceptions)?;
+                options.complexity_ceilings = saved.ceilings;
+                Ok(index)
+            }) {
             Ok(baseline) => baseline,
             Err(error) => {
                 baseline_problem = Some(RuleFinding {
@@ -145,22 +149,22 @@ fn load_coverage(root: &Path, files: &[String], sources: &SourceStore) -> LineCo
     let root_label = root.to_string_lossy();
     let mut coverage = LineCoverage::new(&root_label);
     for file in files {
-        let path = root.join(file);
-        let Some(path) = sources.validated_regular_path(root, &path) else {
-            return LineCoverage::new(&root_label);
+        let Some(bytes) = read_lcov(root, file, sources) else {
+            return LineCoverage::unavailable(&root_label);
         };
-        match sources.read_path(&path) {
-            Ok(text) => coverage.add_lcov(text.as_bytes()),
-            Err(error) => {
-                let Some(invalid) = error
-                    .get_ref()
-                    .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())
-                else {
-                    return LineCoverage::new(&root_label);
-                };
-                coverage.add_lcov(invalid.as_bytes());
-            }
-        }
+        coverage.add_lcov(&bytes);
     }
     coverage
+}
+
+/// Invalid UTF-8 is tolerated (the parser reports it); any other read failure is `None`.
+fn read_lcov(root: &Path, file: &str, sources: &SourceStore) -> Option<Vec<u8>> {
+    let path = sources.validated_regular_path(root, &root.join(file))?;
+    match sources.read_path(&path) {
+        Ok(text) => Some(text.as_bytes().to_vec()),
+        Err(error) => error
+            .get_ref()
+            .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())
+            .map(|invalid| invalid.as_bytes().to_vec()),
+    }
 }

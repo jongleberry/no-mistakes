@@ -1,7 +1,7 @@
 rules:
   - rule: coverage-patch
     scope: repository
-    include:
+    include: &patch_include
       - 'crates/**/src/**/*.rs'
       - 'packages/no-mistakes/planning-impact-artifacts.js'
       - 'packages/no-mistakes/planning-impact-artifacts-files.js'
@@ -13,7 +13,7 @@ rules:
       - 'packages/no-mistakes/scripts/smoke-published-native.js'
       - 'packages/eslint-plugin-no-mistakes/src/**/*.js'
       - 'packages/no-mistakes/test-timeout-policy/*.mjs'
-    exclude:
+    exclude: &patch_exclude
       # These modules compile only on Windows. Native Windows tests still run.
       - 'crates/no-mistakes-invocation/src/invocation/child/process_tree/windows.rs'
       - 'crates/no-mistakes-invocation/src/invocation/deadline/output/stdio/windows.rs'
@@ -34,3 +34,30 @@ rules:
       base: refs/no-mistakes/coverage-base
       lcovFiles: [.coverage-patch/merged.lcov]
       min: 90
+  # Scores only functions the diff touches: PR coverage is partial because of test
+  # selection, so an untouched function's missing LCOV must not fail the PR.
+  # Rust keeps the 30 ceiling of the cargo-crap step in ci.yml. The JavaScript
+  # ceiling is 90: the worst score on main when this rule was added was 81 (a fully
+  # covered function of complexity 81), plus headroom. Lower it as those are split.
+  - rule: crap
+    scope: repository
+    include: *patch_include
+    exclude: *patch_exclude
+    options:
+      scope: { kind: diff, base: refs/no-mistakes/coverage-base }
+      lcovFiles: [.coverage-patch/merged.lcov]
+      # coverage-patch already fails a changed file with no LCOV record, so crap
+      # does not report the missing coverage again. It scores such a function as
+      # fully covered, so complexity above the ceiling still fails the PR.
+      unanalyzable: ignore
+      unknownCoverage: complexity
+      # 21 existing Rust functions have complexity 31-40. Each entry's max is the CRAP
+      # score at 0% coverage (complexity squared plus complexity), so unchanged
+      # complexity passes at any coverage. Its maxComplexity is today's complexity, so a
+      # touched function fails when its complexity grows, however well it is covered.
+      # New code keeps the 30 ceiling. Remove entries as the functions are split.
+      baselineFile: .crap-baseline.json
+      max: 30
+      thresholds:
+        - paths: ['packages/**']
+          max: 90

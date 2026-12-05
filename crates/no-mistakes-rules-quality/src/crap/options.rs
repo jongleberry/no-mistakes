@@ -1,7 +1,7 @@
 use super::RULE_ID;
 use crate::complexity::{CompiledComplexityOptions, ComplexityRuleOptions, FolderThreshold};
 use anyhow::{ensure, Result};
-use no_mistakes_rule_kernel::baseline::{relative_baseline_path, BaselineEntry};
+use no_mistakes_rule_kernel::baseline::{relative_baseline_path, BaselineEntry, BaselineIndex};
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -15,6 +15,16 @@ pub enum CrapScope {
     Diff {
         base: String,
     },
+}
+
+/// How a function with no usable LCOV line coverage is scored.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UnknownCoverage {
+    #[default]
+    Unanalyzable,
+    /// Score the function as fully covered, so its CRAP score is its complexity.
+    Complexity,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -34,12 +44,17 @@ pub struct CrapRuleOptions {
     pub lcov_files: Vec<String>,
     #[serde(default)]
     pub scope: CrapScope,
+    #[serde(default)]
+    pub unknown_coverage: UnknownCoverage,
 }
 
 pub struct CompiledCrapOptions {
     pub limits: CompiledComplexityOptions,
     pub lcov_files: Vec<String>,
     pub scope: CrapScope,
+    pub unknown_coverage: UnknownCoverage,
+    /// Filled from the baseline file's `maxComplexity` entries by the caller.
+    pub complexity_ceilings: BaselineIndex,
 }
 
 impl CompiledCrapOptions {
@@ -85,6 +100,8 @@ impl CompiledCrapOptions {
             limits,
             lcov_files,
             scope,
+            unknown_coverage: raw.unknown_coverage,
+            complexity_ceilings: BaselineIndex::default(),
         })
     }
 }

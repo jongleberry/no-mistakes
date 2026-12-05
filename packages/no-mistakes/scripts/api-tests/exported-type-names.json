@@ -89,6 +89,7 @@
   "CoverageProducerFunction",
   "CrapRuleOptions",
   "CrapScope",
+  "CrapUnknownCoverage",
   "CspAllowedOriginsOptions",
   "DataPwHit",
   "DataPwOptions",

@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: [src/before.ts]
+    options:
+      max: 1
+      baselineFile: ceilings.json
+      lcovFiles: [baseline-coverage.lcov]

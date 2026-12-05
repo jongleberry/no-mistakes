@@ -44,6 +44,19 @@ pub fn read_baseline_file(
     file: &str,
     sources: &impl RuleSources,
 ) -> Result<BaselineFile> {
+    read_baseline_with(root, rule_id, file, sources, |raw| {
+        parse_baseline_json(rule_id, raw)
+    })
+}
+
+/// Like [`read_baseline_file`], for a rule that parses its own superset of the format.
+pub fn read_baseline_with<T>(
+    root: &Path,
+    rule_id: &str,
+    file: &str,
+    sources: &impl RuleSources,
+    parse: impl FnOnce(&str) -> Result<T>,
+) -> Result<T> {
     let rel = relative_baseline_path(rule_id, "baselineFile", file)?;
     let path = root.join(rel);
     let canonical_root = root.canonicalize().context("resolve repository root")?;
@@ -70,5 +83,5 @@ pub fn read_baseline_file(
         .read_path(&path)
         .map_err(|error| anyhow!("{error}"))
         .with_context(context)?;
-    parse_baseline_json(rule_id, &raw).with_context(context)
+    parse(&raw).with_context(context)
 }

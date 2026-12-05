@@ -208,3 +208,9 @@ fn duplicate_relation_keys_fail_before_fragment_deserialization() {
     );
     assert!(error.contains("duplicate key accountId"), "{error}");
 }
+
+#[test]
+fn repository_config_discovery_accepts_the_checked_in_data_files() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    super::load_v2_config(&root, None).expect("the repository's own config must load");
+}

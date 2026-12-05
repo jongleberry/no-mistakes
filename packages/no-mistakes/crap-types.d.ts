@@ -6,6 +6,15 @@ export type CrapScope =
   | { kind: "file"; paths: string[] }
   | { kind: "diff"; base: string };
 
+/**
+ * How a function with no usable LCOV line coverage is scored. `unanalyzable`
+ * follows the rule's unanalyzable policy; `complexity` scores it as fully
+ * covered, so its CRAP score equals its complexity. This applies only to a
+ * function with no LCOV record; malformed or unreadable reports still follow
+ * the unanalyzable policy.
+ */
+export type CrapUnknownCoverage = "unanalyzable" | "complexity";
+
 /** Options for the opt-in CRAP check rule. */
 export interface CrapRuleOptions extends Omit<ComplexityRuleOptions, "max"> {
   /** Default score ceiling (30). */
@@ -14,4 +23,6 @@ export interface CrapRuleOptions extends Omit<ComplexityRuleOptions, "max"> {
   lcovFiles?: string[];
   /** Functions to score (defaults to project scope). */
   scope?: CrapScope;
+  /** Scoring for functions with unknown coverage (defaults to `unanalyzable`). */
+  unknownCoverage?: CrapUnknownCoverage;
 }

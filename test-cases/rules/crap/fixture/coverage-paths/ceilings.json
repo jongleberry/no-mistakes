@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "src/before.ts", "symbol": "before", "max": 100, "maxComplexity": 1 }
+  ]
+}

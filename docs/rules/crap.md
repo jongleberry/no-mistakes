@@ -36,8 +36,14 @@ rules:
 Pass repository-relative LCOV paths in `lcovFiles`. The rule merges shards
 before scoring. A `DA` record counts as one executable line, and a positive hit
 count marks it covered. Missing or unusable data follows the configured
-`analysis.unanalyzable` policy. A function with no executable LCOV records has
-unknown coverage. A function with zero hits has zero coverage. When an LCOV
+`analysis.unanalyzable` policy. A function in a file with no LCOV record has
+unknown coverage. Set `options.unknownCoverage: complexity` to score such a
+function as fully covered instead, so its CRAP score equals its complexity and
+it fails only when complexity alone exceeds its ceiling. The fallback applies
+only when the merged LCOV has no record for the function's file: a recorded file
+whose function span has no executable lines, and unusable LCOV, still follow the
+policy, and an assumed score never marks a saved exception stale. The default,
+`unanalyzable`, follows the policy above. A function with zero hits has zero coverage. When an LCOV
 parse diagnostic has no source path, coverage is unusable for every function
 selected by the rule.
 
@@ -53,11 +59,24 @@ matches no eligible source follows the rule's unanalyzable policy.
 Use positive integer ceilings for the default `max` (30), folder thresholds
 (first match wins), and per-symbol entries in the shared version 1 baseline.
 Set `baselineFile` to a repository-relative path such as
-`.no-mistakes/crap-baseline.json`. An unreadable or invalid baseline produces a
+`.crap-baseline.json`. An unreadable or invalid baseline produces a
 finding on that file. Evaluation continues with the configured thresholds and
 inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
 `max`, and optional `reason` format. Use `countOptionalChaining: true` to count
 optional chaining as a decision point, as with [complexity](complexity.md).
+
+A baseline `max` limits the CRAP score, which falls as coverage rises, so it does
+not stop a covered function from growing more complex. A baseline file entry
+(not an inline `exceptions` entry) may also set `maxComplexity`, a positive
+complexity ceiling. A selected function fails when its complexity exceeds its
+`maxComplexity`, whatever its coverage and CRAP limit, so an entry with `max` of
+complexity squared plus complexity (the score at 0% coverage) and `maxComplexity`
+of today's complexity lets unchanged complexity pass at any coverage while growth
+still fails. Other rules' baselines reject `maxComplexity`. Keep the baseline file
+outside `.no-mistakes/`, which only accepts config fragments. Closure symbols
+such as `parse::closure#2` are numbered by position, so an entry for one can
+move to a different closure when another is added before it (tracked in
+[#5805](https://github.com/jongleberry/no-mistakes/issues/5805)).
 Project and file scopes
 report baseline entries whose symbols disappeared from fully analyzed files.
 In diff scope, Rust opaque-macro diagnostics follow their enclosing callable.

@@ -1,5 +1,6 @@
 use no_mistakes_coverage::{
-    merge_into, parse_lcov_bytes, CoverageReport, NormalizeOptions, ParseOptions,
+    merge_into, parse_lcov_bytes, CoverageReport, NormalizeOptions, ParseDiagnosticKind,
+    ParseOptions,
 };
 use std::collections::BTreeSet;
 
@@ -8,6 +9,7 @@ pub struct LineCoverage {
     report: CoverageReport,
     unusable: BTreeSet<String>,
     has_unattributed_diagnostics: bool,
+    unattributable_records: bool,
     options: ParseOptions,
 }
 
@@ -17,6 +19,7 @@ impl LineCoverage {
             report: CoverageReport::new(),
             unusable: BTreeSet::new(),
             has_unattributed_diagnostics: false,
+            unattributable_records: false,
             options: ParseOptions::with_normalize(NormalizeOptions::default().with_root(root)),
         }
     }
@@ -24,6 +27,7 @@ impl LineCoverage {
     pub fn add_lcov(&mut self, source: &[u8]) {
         let parsed = parse_lcov_bytes(source, &self.options);
         for diagnostic in parsed.diagnostics {
+            self.unattributable_records |= diagnostic.kind == ParseDiagnosticKind::InvalidPath;
             if let Some(path) = diagnostic.record_path {
                 self.unusable.insert(path);
             } else {
@@ -31,6 +35,25 @@ impl LineCoverage {
             }
         }
         merge_into(&mut self.report, &parsed.report);
+    }
+
+    /// Coverage for a report that could not be read: nothing in it is evidence about any function.
+    pub fn unavailable(root: &str) -> Self {
+        let mut coverage = Self::new(root);
+        coverage.unattributable_records = true;
+        coverage
+    }
+
+    /// True when any merged report holds a record for `file`.
+    pub(super) fn has_record(&self, file: &str) -> bool {
+        self.report.files.contains_key(file)
+    }
+
+    /// True when LCOV for `file` was malformed, so missing lines are not evidence of no records.
+    pub(super) fn is_unusable(&self, file: &str) -> bool {
+        self.has_unattributed_diagnostics
+            || self.unattributable_records
+            || self.unusable.contains(file)
     }
 
     pub(super) fn line_hits(&self, file: &str, start: u32, end: u32) -> Option<LineHits> {
@@ -51,6 +74,11 @@ pub(super) struct LineHits {
 }
 
 impl LineHits {
+    /// Evidence for a function whose coverage is unknown, scored as fully covered.
+    pub(super) const fn assumed_covered() -> Self {
+        Self { hit: 1, total: 1 }
+    }
+
     pub(super) fn fraction(&self) -> f64 {
         f64::from(self.hit) / f64::from(self.total)
     }

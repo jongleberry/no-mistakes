@@ -27,6 +27,7 @@ const VALIDATION_FILES = new Set([
   "pnpm-workspace.yaml",
   "vitest.config.js",
   ".github/coverage-patch.yml",
+  ".crap-baseline.json",
   ".github/workflows/ci.yml",
   ".github/workflows/release.yml",
   ".github/scripts/fixtures/rust-coverage-timings.json",

@@ -14,18 +14,22 @@ rule:
   any:
     - kind: attribute_item
       all:
-        - regex: '^#\[\s*cfg(_attr)?\s*\(.*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
+        - regex: '(?s)^#\[\s*cfg(_attr)?\s*\(.*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
         - not:
             regex: '\btest\b'
     - kind: inner_attribute_item
       all:
-        - regex: '^#!\[\s*cfg(_attr)?\s*\(.*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
+        - regex: '(?s)^#!\[\s*cfg(_attr)?\s*\(.*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
         - not:
             regex: '\btest\b'
     - kind: macro_invocation
-      regex: '\bcfg\s*!\s*[(\[{][^)\]}]*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
+      regex: '(?s)^cfg\s*!\s*[(\[{].*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
     - kind: use_declaration
-      regex: '\bstd::os::(unix|windows|fd|linux|macos)\b'
+      any:
+        - regex: '(?s)\bstd::os::(unix|windows|fd|linux|macos)\b'
+        - regex: '(?s)\bstd::\{[^;]*\bos::(unix|windows|fd|linux|macos)\b'
+        - regex: '(?s)\bstd::os::\{[^;]*\b(unix|windows|fd|linux|macos)\b'
+        - regex: '(?s)\bstd::\{[^;]*\bos::\{[^;]*\b(unix|windows|fd|linux|macos)\b'
     - kind: scoped_identifier
       regex: '^std::os::(unix|windows|fd|linux|macos)(::|$)'
 files:
@@ -34,7 +38,10 @@ ignores:
   # Platform crate itself owns OS-specific adapters.
   - "crates/no-mistakes-invocation/**"
   # Test-only files remain exempt until #5824 moves Windows path tests into the platform crate.
-  - "crates/*/src/**/tests/**"
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs"
   - "crates/*/src/**/*_tests.rs"
   - "crates/*/src/**/tests_*.rs"
   - "crates/*/src/**/tests.rs"

@@ -4,11 +4,17 @@ valid:
     #[cfg(test)]
     mod tests;
   - |
-    #[cfg(all(test, unix, any(nm_shard_all, nm_shard_0)))]
+    #[cfg(all(
+        test,
+        unix,
+        any(nm_shard_all, nm_shard_0),
+    ))]
     mod tests;
   - |
     #[cfg(feature = "mermaid-validation")]
     mod mermaid;
+  - |
+    use std::{path::Path, io};
   - |
     fn neutral(path: &std::path::Path) -> bool {
         no_mistakes_invocation::platform::fs::is_executable(path)
@@ -18,23 +24,43 @@ invalid:
     #[cfg(unix)]
     fn unix_only() {}
   - |
+    #[cfg(all(
+        unix,
+        feature = "example",
+    ))]
+    fn multiline_unix() {}
+  - |
     #[cfg(windows)]
     fn windows_only() {}
   - |
     #[cfg(target_os = "macos")]
     fn macos_only() {}
   - |
-    #[cfg_attr(windows, expect(dead_code))]
+    #[cfg_attr(
+        windows,
+        expect(dead_code)
+    )]
     fn gated_attr() {}
   - |
     #![cfg(unix)]
     fn file_level() {}
   - |
     fn check_host() -> bool {
-        cfg!(windows)
+        cfg!(all(not(feature = "example"), windows))
     }
   - |
     use std::os::unix::fs::PermissionsExt;
+  - |
+    use std::{os::unix::fs::PermissionsExt, path::Path};
+  - |
+    use std::os::{unix::fs::PermissionsExt, windows::fs::OpenOptionsExt};
+  - |
+    use std::{
+        os::{
+            unix::fs::PermissionsExt,
+        },
+        path::Path,
+    };
   - |
     fn make_link(a: &std::path::Path, b: &std::path::Path) {
         let _ = std::os::unix::fs::symlink(a, b);

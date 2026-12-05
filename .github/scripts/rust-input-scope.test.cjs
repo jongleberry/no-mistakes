@@ -158,3 +158,33 @@ test("rust-pr-scope skips Rust and every crate job for JS dependency and Vitest 
     assert.equal(result.stdout, expected);
   }
 });
+
+test("no-platform-cfg-outside-platform-crate keeps src/tests production files in scope", () => {
+  const platformRule = parse(
+    readFileSync(
+      path.join(repoRoot, ".ast-grep/rules/no-platform-cfg-outside-platform-crate.yml"),
+      "utf8",
+    ),
+  );
+  const inScope = (file) =>
+    platformRule.files.some((glob) => path.posix.matchesGlob(file, glob)) &&
+    !platformRule.ignores.some((glob) => path.posix.matchesGlob(file, glob));
+  for (const production of [
+    "crates/no-mistakes/src/tests/mod.rs",
+    "crates/no-mistakes/src/tests/plan.rs",
+    "crates/no-mistakes/src/diagnostics/memory.rs",
+    "crates/no-mistakes-napi/src/filesystem.rs",
+  ]) {
+    assert.equal(inScope(production), true, production);
+  }
+  for (const ignored of [
+    "crates/no-mistakes-invocation/src/platform/fs/unix.rs",
+    "crates/no-mistakes/src/tests/args/tests.rs",
+    "crates/no-mistakes/src/tests/why_tests.rs",
+    "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs",
+    "crates/no-mistakes/src/tests/configured_plan/tests/changed_test_policy.rs",
+    "crates/no-mistakes-napi/src/tests/check.rs",
+  ]) {
+    assert.equal(inScope(ignored), false, ignored);
+  }
+});

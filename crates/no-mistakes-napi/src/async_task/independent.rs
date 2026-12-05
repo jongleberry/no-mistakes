@@ -44,7 +44,6 @@ fn run_json(
 
 // JS handles are confined to this thin promise boundary. CPU/JSON work still
 // executes off the event loop; settling uses napi's threadsafe deferred queue.
-#[cfg(not(coverage))]
 mod promise {
     use super::Executor;
     use napi::bindgen_prelude::{Buffer, Object};
@@ -94,7 +93,6 @@ mod promise {
         Ok(promise)
     }
 }
-#[cfg(not(coverage))]
 pub(crate) use promise::json;
 
 #[cfg(test)]

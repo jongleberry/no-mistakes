@@ -1843,3 +1843,18 @@ Test CI has no project-wide coverage gate.
 Codecov was removed once this gate was established
 ([#5009](https://github.com/jongleberry/no-mistakes/issues/5009)); no `codecov/*`
 status is posted or required.
+
+### Rust `cfg(not(coverage))` exclusions
+
+Production Rust crates, including `no-mistakes-napi` and its `filesystem::tasks`
+module, compile without `#[cfg(not(coverage))]` exclusions so instrumented
+builds match the production surface and remain in `coverage-patch` and `crap`
+scope. One test-only `#[cfg(not(coverage))]` gate remains:
+
+- [`crates/no-mistakes/src/edge_index/tests.rs`](../../crates/no-mistakes/src/edge_index/tests.rs)
+  (`direct_adjacency_constructor_and_invariant_cover_both_map_states`): a
+  panicking generic constructor call causes LLVM to subtract downstream LCOV
+  counters to zero, so `#[cfg(coverage)]` exercises
+  `test_support::assert_adjacency_maps_are_consistent` directly while
+  `#[cfg(not(coverage))]` retains the `EdgeIndex::from_adjacency_maps_by`
+  panic contract test.

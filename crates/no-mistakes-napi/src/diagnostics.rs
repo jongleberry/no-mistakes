@@ -1,6 +1,5 @@
-#[cfg(not(coverage))]
 use super::async_task;
-#[cfg(all(not(test), not(coverage)))]
+#[cfg(not(test))]
 use napi_derive::napi;
 
 json_binding!(

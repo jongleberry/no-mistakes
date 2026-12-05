@@ -1,15 +1,5 @@
-#![cfg_attr(
-    all(coverage, not(test)),
-    expect(
-        dead_code,
-        unused_imports,
-        reason = "Coverage omits native registration while retaining the Rust API implementations."
-    )
-)]
-
-#[cfg(not(coverage))]
 use napi::bindgen_prelude::AsyncTask;
-#[cfg(all(not(test), not(coverage)))]
+#[cfg(not(test))]
 use napi_derive::napi;
 
 #[macro_use]
@@ -26,7 +16,6 @@ mod cli_parity;
 pub(crate) mod codebase;
 mod diagnostics;
 pub(crate) use diagnostics::diagnostics_snapshot_impl;
-#[cfg(not(coverage))]
 pub use diagnostics::diagnostics_snapshot_json;
 mod changes_diff;
 mod complexity;
@@ -40,26 +29,20 @@ pub(crate) use queue::{
 #[cfg(test)]
 mod lock_status_tests;
 mod lockfile_diff;
-#[cfg(not(coverage))]
 pub(crate) use changes_diff::changes_diff_json_impl;
 #[cfg(feature = "mermaid-validation")]
 mod mermaid;
 pub(crate) mod options;
 mod postgres_source;
 mod typescript_modules;
-#[cfg(not(coverage))]
 pub use complexity::complexity_json;
-#[cfg(not(coverage))]
 pub use postgres_source::extract_executed_postgres_sql_json;
-#[cfg(not(coverage))]
 pub use postgres_source::parse_postgres_sql_json;
-#[cfg(not(coverage))]
 pub use typescript_modules::analyze_typescript_modules_json;
 mod project;
 pub mod queries;
 mod queue;
 
-#[cfg(not(coverage))]
 use async_task::{JsonValueTask, VersionTask};
 pub(crate) use cli_parity::{
     check_json_impl, ci_env_json_impl, ci_impact_json_impl, ci_topology_impact_json_impl,
@@ -73,13 +56,10 @@ pub(crate) use codebase::{
     dependencies_json_impl, dependents_json_impl, import_usages_json_impl, related_json_impl,
     symbols_json_impl,
 };
-#[cfg(not(coverage))]
 pub use infra_swift::{
     infra_outputs_json, infra_resource_refs_json, infra_test_for_json, swift_importers_json,
     swift_test_targets_json,
 };
-// json_binding! is compiled out under coverage; tests and analyzeProject
-// command reports still call the impl.
 pub(crate) use lock_status::lock_status_json_impl;
 pub(crate) use lockfile_diff::lockfile_diff_json_impl;
 #[cfg(feature = "mermaid-validation")]

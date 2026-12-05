@@ -143,6 +143,7 @@ test("production src/tests files stay in patch scope while test directories stay
     "crates/no-mistakes/src/tests/graph.rs",
     "crates/no-mistakes/src/tests/plan/generate.rs",
     "crates/no-mistakes/src/plan.rs",
+    "crates/no-mistakes-napi/src/filesystem/tasks.rs",
   ]) {
     assert.equal(scoped(production), true, production);
   }
@@ -155,7 +156,6 @@ test("production src/tests files stay in patch scope while test directories stay
     "crates/no-mistakes/src/codebase/rules/coverage_patch/tests/foo.rs",
     "crates/no-mistakes-napi/src/tests/check.rs",
     "crates/no-mistakes/src/tests.rs",
-    "crates/no-mistakes-napi/src/filesystem/tasks.rs",
   ]) {
     assert.equal(scoped(excluded), false, excluded);
   }

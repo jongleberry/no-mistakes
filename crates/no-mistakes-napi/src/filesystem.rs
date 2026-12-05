@@ -189,9 +189,7 @@ fn platform_rename_no_replace(_from: &Path, _to: &Path) -> io::Result<bool> {
     ))
 }
 
-#[cfg(not(coverage))]
 mod tasks;
-#[cfg(not(coverage))]
 pub use tasks::{
     AcquirePlanningArtifactLockTask, ReleasePlanningArtifactLockTask, RenameNoReplaceTask,
 };

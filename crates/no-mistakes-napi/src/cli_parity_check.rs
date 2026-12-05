@@ -2,7 +2,6 @@ pub(crate) fn check_json_impl(options: serde_json::Value) -> napi::Result<String
     run_check(options, no_mistakes::check_runner::run_all_with_options)
 }
 
-#[cfg(any(not(coverage), test))]
 pub(crate) fn write_check_baseline_json_impl(options: serde_json::Value) -> napi::Result<String> {
     run_check(options, no_mistakes::check_runner::write_baseline)
 }

@@ -34,11 +34,7 @@ fn escaped_wait_candidates_stay_inside_the_configured_wait_scope() {
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let mut plan = crate::codebase::check_facts::CheckFactPlan {
         queue: true,
-        queue_factory_roles: config
-            .queues
-            .factories
-            .clone()
-            .with_project_wait_scopes(&config),
+        queue_factory_roles: config.queue_factory_roles(),
         ..Default::default()
     };
     configure_family_path_scopes(&root, &files, &config, &sources, &mut plan).unwrap();

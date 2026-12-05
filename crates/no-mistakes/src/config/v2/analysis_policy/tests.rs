@@ -1,4 +1,5 @@
 use super::*;
+use serde::Deserialize;
 use std::path::PathBuf;
 
 fn config(name: &str) -> NoMistakesConfig {

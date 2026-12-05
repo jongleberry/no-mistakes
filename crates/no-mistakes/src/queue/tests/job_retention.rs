@@ -127,7 +127,7 @@ fn unbounded_job_retention_config_round_trip_and_validation() {
     #[derive(serde::Serialize)]
     struct NoneWrap {
         #[serde(
-            serialize_with = "crate::config::v2::schema::queues_retention::serialize_unbounded_retention"
+            serialize_with = "no_mistakes_rule_kernel::config::queues::retention::serialize_unbounded_retention"
         )]
         v: Option<UnboundedJobRetentionConfig>,
     }
@@ -209,7 +209,7 @@ fn queue_include_tests_config_round_trip_and_validation() {
     #[derive(serde::Serialize)]
     struct NoneWrap {
         #[serde(
-            serialize_with = "crate::config::v2::schema::queues_top::queues_include_tests::serialize_include_tests"
+            serialize_with = "no_mistakes_rule_kernel::config::queues::include_test_files::serialize_include_tests"
         )]
         v: Option<QueueIncludeTestsConfig>,
     }

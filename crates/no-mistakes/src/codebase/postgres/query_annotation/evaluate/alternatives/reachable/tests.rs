@@ -5,7 +5,8 @@ use crate::codebase::postgres::query_annotation::evaluate::ArgumentObjects;
 fn reachability_entrypoints_resolve_observer_once_each() {
     use crate::diagnostics::{with_observer, InvocationObserver};
 
-    let current_lookup_count = crate::diagnostics::context::tests::current_lookup_count;
+    let current_lookup_count =
+        no_mistakes_rule_kernel::diagnostics::context::lookup_counter::current_lookup_count;
 
     let scopes: [Scope; 0] = [];
     let objects = ArgumentObjects::default();

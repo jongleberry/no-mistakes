@@ -92,13 +92,7 @@ fn analyze_project_inner<T>(
     };
     let roles = loaded_config
         .as_ref()
-        .map(|config| {
-            config
-                .queues
-                .factories
-                .clone()
-                .with_project_wait_scopes(config)
-        })
+        .map(|config| config.queue_factory_roles())
         .unwrap_or_default();
     let files = visible_files
         .into_iter()

@@ -20,6 +20,7 @@ fn active_progress_signal_subprocess_helper() {
     };
     use crate::diagnostics::{InvocationObserver, ProgressGuard, TimingKind};
     let observer = (mode != "plain").then(|| InvocationObserver::with_progress(false, true));
+    crate::diagnostics::platform_hooks::ensure_registered();
     let _scope = observer.as_ref().map(|observer| {
         crate::diagnostics::InvocationGuard::install(std::sync::Arc::clone(observer))
     });

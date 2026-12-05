@@ -82,11 +82,7 @@ fn aggregate_queue_check_reports_selected_parse_failures_without_negative_findin
     let mut plan = crate::codebase::check_facts::CheckFactPlan {
         queue: true,
         queue_factory_names: config.queues.factories.queue_names(),
-        queue_factory_roles: config
-            .queues
-            .factories
-            .clone()
-            .with_project_wait_scopes(&config),
+        queue_factory_roles: config.queue_factory_roles(),
         ..Default::default()
     };
     crate::codebase::check_facts::configure_family_path_scopes(

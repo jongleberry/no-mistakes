@@ -85,11 +85,7 @@ fn prepared_catalog_queue_analysis_resolves_workspace_exports_wildcards() {
     let mut plan = CheckFactPlan {
         queue: true,
         queue_factory_names: config.queues.factories.queue_names(),
-        queue_factory_roles: config
-            .queues
-            .factories
-            .clone()
-            .with_project_wait_scopes(&config),
+        queue_factory_roles: config.queue_factory_roles(),
         ..Default::default()
     };
     configure_family_path_scopes(&root, &files, &config, &sources, &mut plan).unwrap();
@@ -139,11 +135,7 @@ fn configured_test_scopes_excluded_and_same_file_workers_match() {
     let mut plan = CheckFactPlan {
         queue: true,
         queue_factory_names: config.queues.factories.queue_names(),
-        queue_factory_roles: config
-            .queues
-            .factories
-            .clone()
-            .with_project_wait_scopes(&config),
+        queue_factory_roles: config.queue_factory_roles(),
         ..Default::default()
     };
     configure_family_path_scopes(&canonical, &files, &config, &sources, &mut plan).unwrap();

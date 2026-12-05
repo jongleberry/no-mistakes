@@ -166,12 +166,7 @@ fn check_fact_plan(
     Ok(no_mistakes::codebase::check_facts::CheckFactPlan {
         queue,
         queue_factory_names: traversal.config().queues.factories.queue_names(),
-        queue_factory_roles: traversal
-            .config()
-            .queues
-            .factories
-            .clone()
-            .with_project_wait_scopes(traversal.config()),
+        queue_factory_roles: traversal.config().queue_factory_roles(),
         react,
         react_usages,
         symbols: symbols || react_usages,

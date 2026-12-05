@@ -25,11 +25,7 @@ fn queue_plan(root: &Path) -> CheckFactPlan {
     CheckFactPlan {
         queue: true,
         queue_factory_names: config.queues.factories.queue_names(),
-        queue_factory_roles: config
-            .queues
-            .factories
-            .clone()
-            .with_project_wait_scopes(&config),
+        queue_factory_roles: config.queue_factory_roles(),
         ..Default::default()
     }
 }

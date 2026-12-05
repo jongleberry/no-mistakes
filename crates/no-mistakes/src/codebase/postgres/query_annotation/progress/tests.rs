@@ -79,7 +79,8 @@ fn disabled_timing_does_not_read_the_clock() {
 fn timed_reachability_counts_only_for_detailed_observation() {
     const LABEL: &str = "postgres.annotation.reachability_walk";
     const COUNTER: &str = "postgres.annotation.reachability_walks";
-    let lookups = crate::diagnostics::context::tests::current_lookup_count;
+    let lookups =
+        no_mistakes_rule_kernel::diagnostics::context::lookup_counter::current_lookup_count;
     with_observer(None, || {
         let before = lookups();
         assert!(timing_and_count(LABEL, COUNTER).is_none());

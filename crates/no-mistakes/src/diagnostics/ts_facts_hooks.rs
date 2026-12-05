@@ -39,4 +39,8 @@ pub(crate) fn ensure_registered() {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod fallback_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod hot_files_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

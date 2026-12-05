@@ -8,34 +8,39 @@ pub use crate::changes::config::{ChangeCategory, ChangeRule, ChangesConfig, IdRu
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 mod applications;
-mod strict_rule_options;
-pub(crate) use strict_rule_options::{invalid_option, OptionLocation};
 mod postgres_column_checks;
 pub use postgres_column_checks::*;
-mod ci_checks;
 mod effects;
 mod infra_config;
 pub mod loaded_path;
 mod provenance;
-pub(crate) mod unused_allow_policies;
 pub use provenance::ConfigProvenance;
-pub(crate) mod postgres_executors;
 mod project_postgres;
-mod queues;
 mod react_traits;
 pub use react_traits::ReactTraitsConfig;
 mod rule_targets;
-mod string_or_list;
 mod tests_config;
-pub use ci_checks::{CheckCommandDef, CheckFileArgs, ChecksConfig, CiConfig};
 pub use effects::{EffectKindConfig, EffectReturnedMemberConfig, EffectTargetConfig};
 pub use infra_config::{InfraConfig, TerraformConfig, TerraformTestConvention};
+pub use no_mistakes_rule_kernel::config::ci_checks::{
+    CheckCommandDef, CheckFileArgs, ChecksConfig, CiConfig,
+};
+pub use no_mistakes_rule_kernel::config::queues::{
+    EnqueueFactory, EnqueuePropertySelector, EnqueueSelector, JobRetentionKey, JobSchedulerFactory,
+    JobStateAsRecordConfig, ProjectWaitScopes, QueueConfig, QueueFactoryRoles,
+    QueueIncludeTestsConfig, QueueNameFactory, QueueWaitPatterns, QueuesTopLevelConfig,
+    UnboundedJobRetentionConfig, WorkerFactory,
+};
+pub(crate) use no_mistakes_rule_kernel::config::rules::{
+    invalid_option, postgres_executors, unused_allow_policies,
+};
+pub use no_mistakes_rule_kernel::config::rules::{
+    DisableDirectivePolicy, PostgresPolymorphicTargetAllowEntry, PostgresPolymorphicTargetOptions,
+    RuleDef, RuleScope, RuleSeverity, RuleTestTargets, StringOrList,
+};
+pub use no_mistakes_rule_kernel::validate_options::OptionLocation;
 pub use project_postgres::{
     ProjectPostgresConfig, ProjectPostgresExecutors, ProjectPostgresTrustedSqlTag,
-};
-pub use queues::{
-    EnqueueFactory, EnqueuePropertySelector, EnqueueSelector, JobSchedulerFactory,
-    ProjectWaitScopes, QueueFactoryRoles, QueueNameFactory, QueueWaitPatterns, WorkerFactory,
 };
 pub use tests_config::{
     DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoConfig, HttpClientHelper,
@@ -118,16 +123,6 @@ pub struct NoMistakesConfig {
     pub changes: ChangesConfig,
 }
 
-#[path = "schema/queues_job_state.rs"]
-pub(crate) mod queues_job_state;
-#[path = "schema/queues_retention.rs"]
-pub(crate) mod queues_retention;
-#[path = "schema/queues_top.rs"]
-pub(crate) mod queues_top;
-pub use queues_job_state::JobStateAsRecordConfig;
-pub use queues_retention::{JobRetentionKey, UnboundedJobRetentionConfig};
-pub use queues_top::{QueueIncludeTestsConfig, QueuesTopLevelConfig};
-
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct FilesystemConfig {
@@ -170,33 +165,11 @@ pub enum ProjectType {
     CloudflareWorkers,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
-#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
-pub struct QueueConfig {
-    pub enqueues: Vec<String>,
-    pub workers: Vec<String>,
-    pub cluster: Option<String>,
-    /// Files whose `addAndWait` / `waitUntilFinished` calls are checked.
-    /// Empty means every scanned file.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub wait_scopes: Vec<String>,
-}
-
 include!("schema_trpc.rs");
 
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
-#[serde(untagged)]
-pub enum StringOrList {
-    One(String),
-    Many(Vec<String>),
-}
-include!("schema/rules.rs");
-
-#[derive(Debug, Clone, Copy, Deserialize, Serialize, Default, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum DisableDirectivePolicy {
-    #[default]
-    Advise,
-    Report,
-    Ignore,
-}
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "schema/postgres_executors/tests.rs"]
+mod postgres_executors_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "schema/queues_patterns/tests.rs"]
+mod queues_patterns_tests;

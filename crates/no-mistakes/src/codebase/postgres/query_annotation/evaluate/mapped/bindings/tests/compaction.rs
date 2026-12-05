@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::postgres::query_annotation::evaluate::Scope;
 
 #[test]
 fn compaction_remaps_existing_readers_without_full_reconstruction() {

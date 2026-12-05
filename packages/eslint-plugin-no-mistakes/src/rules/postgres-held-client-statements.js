@@ -176,7 +176,9 @@ function execStatement(statement, held, state) {
     case "DebuggerStatement":
       return held;
     case "WithStatement": {
-      const body = execStatement(statement.body, held, state);
+      const object = execExpression(statement.object, held, state);
+      if (object.mode !== "normal") return object;
+      const body = execStatement(statement.body, object, state);
       return normal(unionMaps([held, body]));
     }
     default:

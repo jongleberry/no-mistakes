@@ -1,4 +1,4 @@
-use super::super::sql::{unmatched_advisories, ADVISORY_GAP};
+use super::super::sql::ADVISORY_GAP;
 use super::super::{Gap, PARSE_GAP, ROUTINE_GAP};
 use super::{EmbeddedSqlCall, Positions, SqlFactSite, SqlStatementFileFacts};
 use std::collections::{BTreeMap, BTreeSet};
@@ -70,10 +70,10 @@ impl AlternativeGaps {
             *counts.entry(gap).or_insert(0) += 1;
         }
         if !truncated && !statement.parse_failed {
-            for advisory in unmatched_advisories(statement) {
+            for &(sql_line, sql_column) in &statement.lock_inventory_unmatched_advisories {
                 let (_, line, _) = positions
                     .get_or_insert_with(|| Positions::new(call, variant_index))
-                    .source(advisory.line, advisory.column);
+                    .source(sql_line, sql_column);
                 *counts.entry((line, ADVISORY_GAP)).or_insert(0) += 1;
             }
         }

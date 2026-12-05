@@ -21,8 +21,12 @@ pub fn record_sql_statement(
     record_parse_failures(statement, &mut row.gaps);
     if !statement.parse_failed {
         row.sites.extend(sql_sites(helpers, statement));
-        row.gaps
-            .extend(unmatched_advisories(statement).map(|call| (call.line, ADVISORY_GAP)));
+        row.gaps.extend(
+            statement
+                .lock_inventory_unmatched_advisories
+                .iter()
+                .map(|&(line, _)| (line, ADVISORY_GAP)),
+        );
     }
 }
 
@@ -38,24 +42,6 @@ fn record_parse_failures(statement: &SqlStatementFileFacts, gaps: &mut Vec<Gap>)
             .iter()
             .map(|&line| (line, ROUTINE_GAP)),
     );
-}
-
-pub(super) fn unmatched_advisories(
-    statement: &SqlStatementFileFacts,
-) -> impl Iterator<Item = &SqlFunctionCallFact> {
-    let mut calls = statement
-        .function_calls
-        .iter()
-        .filter(|call| call.is_builtin_advisory_acquisition())
-        .peekable();
-    let matched: crate::fx::FxHashSet<_> = calls
-        .peek()
-        .into_iter()
-        .flat_map(|_| &statement.lock_inventory)
-        .filter(|lock| lock.category == "advisory-lock")
-        .map(|lock| (lock.line, lock.column))
-        .collect();
-    calls.filter(move |call| !matched.contains(&(call.line, call.column)))
 }
 
 fn sql_sites<'a>(

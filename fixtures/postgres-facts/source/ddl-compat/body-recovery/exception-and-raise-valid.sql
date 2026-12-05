@@ -14,3 +14,4 @@ DO $$ DECLARE BEGIN NULL; END; $$;
 DO $$ <<outer_block>> DECLARE BEGIN NULL; END outer_block; $$;
 DO $$ BEGIN RAISE NOTICE '%', 2 BETWEEN SYMMETRIC 3 AND 1; END; $$;
 DO $$ BEGIN RAISE NOTICE '%', 2 BETWEEN 1 AND 3; END; $$;
+DO $$ DECLARE return integer; BEGIN return := 1; END; $$;

@@ -74,6 +74,14 @@ complexity gate runs `cargo crap --workspace --missing optimistic --fail-above
 --threshold 30 --summary` without LCOV: assuming full coverage makes CRAP equal
 cyclomatic complexity, including source omitted from the coverage report.
 
+The PR patch gate also runs the repository's [`crap`](docs/rules/crap.md) rule
+with `scope: { kind: diff }` over the same files as `coverage-patch`, so a
+changed function is scored with the merged patch LCOV. Rust functions may not
+exceed 30; JavaScript under `packages/` may not exceed 90, the highest score on
+main when the rule was added. A function with unknown coverage is skipped there
+(`unanalyzable: ignore`) because `coverage-patch` already fails a changed file
+with no LCOV record.
+
 For local coverage-aware CRAP analysis after a crate-scoped run, export LCOV
 and check the changed crate:
 

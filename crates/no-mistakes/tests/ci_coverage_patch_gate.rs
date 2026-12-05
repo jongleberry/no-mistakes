@@ -276,3 +276,25 @@ fn unrecorded_executable_rust_files_exit_one_as_unanalyzable_with_real_cli() {
         "{report}"
     );
 }
+
+#[test]
+fn fully_covered_but_complex_changed_function_fails_crap_with_real_cli() {
+    let (_temp, root, _base) =
+        prepare_gate_repo(&["crates/demo/src/branchy.rs"], false, "rust-branchy.lcov");
+
+    let output = run_gate(&root, false);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
+
+    let report = parse_report(&output);
+    let findings = report["rules"].as_array().expect("rules array");
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["rule"], "crap");
+    assert_eq!(findings[0]["file"], "crates/demo/src/branchy.rs");
+    assert!(
+        findings[0]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("CRAP score 32.00")),
+        "{report}"
+    );
+}

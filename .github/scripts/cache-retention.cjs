@@ -112,9 +112,9 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
       .filter((match) => match?.[1] === "linux-runtime-v1")
       .map((match) => `${match[2]}:${match[3]}`),
   );
-  const mainKeys = new Set(
-    caches.filter((cache) => cache.ref === "refs/heads/main").map((cache) => cache.key),
-  );
+  const currentCoverage = caches
+    .filter((cache) => cache.ref === "refs/heads/main" && coverageWorkspaceV3(cache.key))
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id)[0]?.key;
   const groups = new Map();
   const remove = [];
   let before = 0;
@@ -143,7 +143,7 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
       continue;
     }
     const owner = coverageExecutableWorkspace(cache.key);
-    if (owner && !mainKeys.has(owner)) {
+    if (owner && owner !== currentCoverage) {
       remove.push({ ...cache, reason: ORPHANED_EXECUTABLE });
       continue;
     }

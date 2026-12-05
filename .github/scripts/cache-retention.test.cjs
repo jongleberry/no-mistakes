@@ -623,7 +623,7 @@ test("orphaned coverage library executables follow their workspace out of the ca
     result.remove.map(({ id, reason }) => [id, reason]),
     [
       [1, "superseded coverage-workspace-Linux-X64"],
-      [2, "superseded coverage-lib-executable-Linux-X64"],
+      [2, "orphaned coverage library executable"],
       [5, "orphaned coverage library executable"],
     ],
   );
@@ -633,4 +633,17 @@ test("orphaned coverage library executables follow their workspace out of the ca
   );
   const evicted = plan(caches, {}, 0.5 * 1024 ** 3).remove.map(({ id }) => id);
   assert.deepEqual(evicted, [1, 2, 3, 4, 5]);
+});
+
+test("a newer executable for a superseded workspace does not displace the retained companion", () => {
+  const caches = require("../../test-cases/cache-retention/superseded-workspace-executable.json");
+  const result = plan(caches, {});
+  assert.deepEqual(
+    result.remove.map(({ id }) => id),
+    [21, 22],
+  );
+  assert.deepEqual(
+    result.kept.map(({ id }) => id),
+    [23, 24],
+  );
 });

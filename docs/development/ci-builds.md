@@ -212,15 +212,19 @@ multi-job pipelines share their newly built outputs through artifacts, while
 fresh Windows and macOS Native API PR builds use their binaries directly on the
 build runner and skip `Upload native-runtime`.
 
-On pull requests, Rust coverage prefers the exact source key and can fall back
-to a trimmed v3 archive with the same runner platform, compiler, Rust flags,
-manifests, and lockfile. The saved compiler-input hashes let the restore step
-backdate unchanged files while leaving changed files fresh for Cargo to rebuild.
-The three-minute restore deadline bounds download and extraction. If the restore
-fails or the compiler-input manifest is missing or rejected, the producer
-discards the cached target and builds with the registry cache available. Main and
-manual runs can also fall back across manifest changes when the compiler and Rust
-flags match.
+On pull requests, main pushes, and manual runs, Rust coverage prefers the exact
+source key, falls back to a trimmed v3 archive with the same runner platform,
+compiler, Rust flags, manifests, and lockfile, and can also fall back across
+manifest changes when the compiler and Rust flags match. The saved
+compiler-input hashes let the restore step backdate unchanged files while
+leaving changed files fresh for Cargo to rebuild. The three-minute restore
+deadline bounds download and extraction. If the restore fails or the
+compiler-input manifest is missing or rejected, the producer discards the
+cached target and builds with the registry cache available. Allowing the
+manifest-free fallback on pull requests avoids full target rebuilds on
+`Cargo.toml` edits (such as run `47515120112`, which missed a cache saved on
+`main` seven minutes earlier and took 403 s for `Build instrumented Rust tests
+(lib)`).
 
 The library producer removes test executables from the workspace archive before
 saving it on main or during an explicit seed dispatch. It can restore the
@@ -258,8 +262,23 @@ producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
   and 9m00s and 7m44s with 2 jobs
   (runs 46506008009 and 46507363337; measured in [#5082](https://github.com/jongleberry/no-mistakes/pull/5082)).
 
-The coverage build keeps the default codegen units and debug info: unlike the
-former standalone library job, changing them could change instrumented region counts.
+The coverage build keeps default debug info and default `codegen-units` for
+dependency crates (preserving warm `coverage-workspace-v3` fingerprints), while
+setting `profile.dev.package.no-mistakes.codegen-units=64` and
+`profile.test.package.no-mistakes.codegen-units=64` in
+[`.github/scripts/rust-coverage-shards.cjs`](../../.github/scripts/rust-coverage-shards.cjs).
+PR coverage gates (`Changed-line coverage` and CRAP) consume line coverage
+(`DA:` / `LF` / `LH`), which stayed invariant across CGUs in LCOV parity checks
+even though per-CGU generic instantiations can add function-coverage entries. Raising
+`no-mistakes` CGUs from 16 to 64 reduced warm `.rs`-change `Build instrumented
+Rust tests (lib)` from 428 s (`47509248846`) to 316 s (`47585258080`, `4m 00s`
+Cargo, `peak_used_mib=9609`, `peak_top_rss_mib=8772`) and total PR wall time
+from 757 s to 638 s. A `256`-CGU comparison was slower in both warm
+(`47582265843`: 407 s lib build, 705 s total) and cold (`47583639736`: 494 s
+lib build) runs, while `CGU=64` with `COLD_BUILD=true` (bypassing both target
+and Cargo registry caches) completed `Build instrumented Rust tests (lib)` in
+451 s (`47586512711`, `7m 04s` Cargo, `peak_used_mib=9557`, vs `peak_used_mib=11374`
+at `CGU=16` in `47515120112` with registry cache warm).
 
 The Linux Clippy, release-warning and coverage-warning rows restore only the
 shared Cargo registry sources and recompile check metadata. Run `47303845022`

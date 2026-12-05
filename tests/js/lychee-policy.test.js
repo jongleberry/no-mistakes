@@ -37,6 +37,11 @@ test("Lychee ignores only the CodSpeed profile blocked by Vercel", () => {
   assert.doesNotMatch(workflow, /--accept[^\n]*(?:429|4xx)/);
 });
 
+// checksums.json locks these bytes, and ci.yml excludes them from Lychee.
+const HASH_LOCKED_NOTES = new Set([
+  "docs/performance/2238/39488578982/README.md",
+  "docs/performance/2238/39488578982/tables.md",
+]);
 const ACTIONS_RUN_LINK = /https?:\/\/github\.com\/[\w.-]+\/no-mistakes\/(?:actions\/)?runs\/\d/u;
 
 test("Markdown cites pull requests, not Actions run pages", () => {
@@ -46,8 +51,10 @@ test("Markdown cites pull requests, not Actions run pages", () => {
   })
     .split("\0")
     .filter(Boolean);
-  const offenders = files.filter((file) =>
-    ACTIONS_RUN_LINK.test(readFileSync(join(repoRoot, file), "utf8")),
+  const offenders = files.filter(
+    (file) =>
+      !HASH_LOCKED_NOTES.has(file) &&
+      ACTIONS_RUN_LINK.test(readFileSync(join(repoRoot, file), "utf8")),
   );
   assert.deepEqual(
     offenders,

@@ -633,13 +633,20 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     );
   });
 
-  test("the backstop runs the default-feature library tests without a CLI build", () => {
+  test("the backstop compiles the default-feature library tests in three shards", () => {
     const lane = backstop.jobs["library-default-features"];
     assert.equal(backstop.jobs["standalone-library"], undefined);
-    assert.equal(lane.strategy, undefined);
-    const run = step(lane, "Test the library with default features").run;
-    assert.equal(run, "cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0");
-    assert.doesNotMatch(run, /--all-features|--features|--workspace|--bins|--tests/);
+    assert.deepEqual(lane.strategy.matrix.shard, [1, 2, 3]);
+    const test = step(lane, "Test the library with default features");
+    assert.equal(
+      test.env.RUSTC_WORKSPACE_WRAPPER,
+      "${{ github.workspace }}/.github/scripts/standalone-shard-rustc.sh",
+    );
+    assert.match(test.run, /NM_TEST_SHARD=\$\(\(SHARD - 1\)\)/);
+    assert.match(test.run, /cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0/);
+    assert.doesNotMatch(test.run, /--all-features|--features|--workspace|--bins|--tests/);
+    assert.equal(lane.env.CARGO_BUILD_JOBS, "4");
+    assert.equal(lane.env.CARGO_PROFILE_TEST_CODEGEN_UNITS, "4096");
     assert.equal(lane.env.CARGO_TARGET_DIR, undefined);
   });
 }

@@ -857,8 +857,8 @@ guarantee moved:
   `cargo test -p no-mistakes --lib`. The instrumented suites still run the same
   tests with every feature. The `Rust backstop` workflow
   ([#5791](https://github.com/jongleberry/no-mistakes/pull/5791)) runs the
-  default-feature library tests after each push to main in its
-  `Library tests (default features, no CLI)` job.
+  default-feature library tests after each push to main in three
+  `Library tests (default features, no CLI)` compile shards.
 
 The old retention generations (`standalone-lib-workspace-v*` and
 `v*-rust-standalone-lib-v2`) are deleted by the next retention run as retired
@@ -1457,9 +1457,13 @@ workspace.
 The backstop for a selector miss is the
 [`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It runs
 the same seven partitions over `--workspace` on every push to main (and on
-manual dispatch), plus one `Library tests (default features, no CLI)` job that
-runs `cargo nextest run --locked -p no-mistakes --lib` with default features. That
-job is the post-merge check for the library-without-CLI mode that the queue and
+manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
+shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default
+features, `NM_TEST_SHARD` set to its compile shard, `CARGO_BUILD_JOBS=4`, 4096 codegen
+units, a 20-minute step timeout and no cache save. One unsharded compile peaks at
+12.5 to 14.7 GiB (see [Library test compile shards](#library-test-compile-shards)),
+so the shards stay. The step prints each job's peak resident memory. These shards are
+the post-merge check for the library-without-CLI mode that the queue and
 pull requests no longer build; the ast-grep rule `no-cli-binary-in-library-tests`
 and the `default-feature Clippy` check guard it before a merge. The backstop runs
 on push rather than on a four-hour schedule so a miss is reported right after the

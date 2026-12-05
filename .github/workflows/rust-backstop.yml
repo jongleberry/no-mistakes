@@ -93,17 +93,22 @@ jobs:
         run: bash .github/scripts/rust-disk-usage.sh "Rust backstop failure" target
 
   # Test CI no longer builds the default-feature library without a CLI; this job runs
-  # those unit tests on main. The ast-grep rule no-cli-binary-in-library-tests bans CLI lookups.
+  # those unit tests on main, split into compile shards to stay under the 16 GB runner.
+  # See docs/development/ci-builds.md. no-cli-binary-in-library-tests bans CLI lookups.
   library-default-features:
-    name: Library tests (default features, no CLI)
+    name: Library tests (default features, no CLI, ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     env:
-      CARGO_BUILD_JOBS: "1"
+      CARGO_BUILD_JOBS: "4"
       CARGO_PROFILE_DEV_CODEGEN_UNITS: "4096"
       CARGO_PROFILE_TEST_CODEGEN_UNITS: "4096"
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -124,10 +129,15 @@ jobs:
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
       - name: Test the library with default features
-        timeout-minutes: 22
+        timeout-minutes: 20
         env:
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ format('bash {0}/.github/scripts/libtest-argv-runner.sh', github.workspace) }}
-        run: cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0
+          RUSTC_WORKSPACE_WRAPPER: ${{ github.workspace }}/.github/scripts/standalone-shard-rustc.sh
+          SHARD: ${{ matrix.shard }}
+        run: |
+          export NM_TEST_SHARD=$((SHARD - 1))
+          /usr/bin/time -v cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0 2> >(tee time.log >&2)
+          grep "Maximum resident set size" time.log
 
   # A failed push run only notifies the pusher, who may be a merge queue bot, so a miss would go
   # unseen. Open one `ci` issue, then comment on it for later failures, with the run linked.

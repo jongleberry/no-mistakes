@@ -7,25 +7,28 @@ function execClass(node, held, state) {
   const { execExpression, execFunction } = require("./postgres-held-client-walk");
   const { execList } = require("./postgres-held-client-statements");
   let current = node.superClass ? execExpression(node.superClass, held, state) : held;
-  for (const member of node.body?.body ?? []) {
+  const members = node.body?.body ?? [];
+  for (const member of members) {
     if (!member || current.mode !== "normal") break;
     if (member.computed && member.key) {
       current = execExpression(member.key, current, state);
-      if (current.mode !== "normal") break;
     }
+  }
+  for (const member of members) {
+    if (!member || current.mode !== "normal") break;
     if (member.type === "StaticBlock") {
       current = execList(member.body, current, state);
-      continue;
-    }
-    if (isFunction(member.value)) {
-      execFunction(member.value, normal(new Map()), state);
-      continue;
-    }
-    if (member.static === true && member.value) {
+    } else if (member.static === true && member.value && !isFunction(member.value)) {
       current = execExpression(member.value, current, state);
-      continue;
     }
-    if (member.value) execExpression(member.value, normal(new Map()), state);
+  }
+  for (const member of members) {
+    if (!member) continue;
+    if (member.type !== "StaticBlock" && isFunction(member.value)) {
+      execFunction(member.value, normal(new Map()), state);
+    } else if (member.static !== true && member.value) {
+      execExpression(member.value, normal(new Map()), state);
+    }
   }
   return current;
 }

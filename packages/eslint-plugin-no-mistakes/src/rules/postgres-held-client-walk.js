@@ -2,6 +2,7 @@
 
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { execClass } = require("./postgres-held-client-class");
+const { dropReleased, execFunction } = require("./postgres-held-client-fn");
 const {
   addHold,
   asFunction,
@@ -10,51 +11,26 @@ const {
   judge,
   normal,
   releaseKey,
-  unionMaps,
-  unionNormal,
   transactionCallback,
   without,
 } = require("./postgres-held-client-holds");
+const { unionNormal, unionState } = require("./postgres-held-client-join");
 
-function parameterDefault(param) {
-  return param?.type === "AssignmentPattern" ? param.right : null;
+function recordThrow(held, state) {
+  const top = state.throwStacks?.at(-1);
+  if (!top || !held?.map) return;
+  const joined = unionState([top, held]);
+  top.map = joined.map;
+  top.bindings = joined.bindings;
 }
 
-function withDefaults(fn, held, state, arity) {
-  if (typeof arity !== "number" || held.mode !== "normal") return held;
-  let current = held;
-  for (
-    let index = arity;
-    index < (fn.params?.length ?? 0) && current.mode === "normal";
-    index += 1
-  ) {
-    const value = parameterDefault(fn.params[index]);
-    if (value) current = execExpression(value, current, state);
-  }
-  if (current === held || current.mode !== "normal") return held;
-  return normal(unionMaps([held, current]));
-}
-
-function execFunction(fn, held, state, arity) {
-  const { execList } = require("./postgres-held-client-statements");
-  if (!isFunction(fn) || state.stack.has(fn)) return;
-  if (held.map.size === 0 && state.seen.has(fn)) return;
-  if (held.map.size === 0) state.seen.add(fn);
-  state.stack.add(fn);
-  const entry = withDefaults(fn, held, state, arity);
-  try {
-    if (fn.body?.type === "BlockStatement") execList(fn.body.body, entry, state);
-    else if (fn.body) execExpression(fn.body, entry, state);
-  } finally {
-    state.stack.delete(fn);
-  }
-}
-
-function execCall(node, held, state) {
+function execCall(node, held, state, awaited = false) {
   const special =
     transactionCallback(node, state.context, state.env) ??
     connectCallback(node, state.context, state.env);
-  let current = execExpression(node.callee, held, state);
+  const calleeNode = unwrapExpression(node.callee);
+  const iifeFn = !special && isFunction(calleeNode) ? calleeNode : null;
+  let current = iifeFn ? held : execExpression(node.callee, held, state);
   for (const arg of node.arguments ?? []) {
     if (!arg || current.mode !== "normal") continue;
     if (
@@ -66,12 +42,17 @@ function execCall(node, held, state) {
     current = execExpression(arg, current, state);
   }
   if (current.mode !== "normal") return current;
-  judge(node, current, state);
   const released = releaseKey(node, current, state.context);
+  if (!released) recordThrow(current, state);
+  judge(node, current, state);
   if (released) current = without(current, released);
-  const helper = unwrapExpression(node.callee);
-  if (current.mode === "normal" && helper?.type === "Identifier") {
-    const fn = asFunction(helper, state.context, state.env);
+  if (iifeFn) {
+    const exit = execFunction(iifeFn, current, state, node.arguments?.length, node.arguments);
+    if ((!iifeFn.async || awaited) && exit?.mode === "normal") return exit;
+    return current;
+  }
+  if (current.mode === "normal" && calleeNode?.type === "Identifier") {
+    const fn = asFunction(calleeNode, state.context, state.env);
     if (fn) current = dropReleased(current, fn, state.context);
   }
   if (special) {
@@ -80,26 +61,7 @@ function execCall(node, held, state) {
   return current;
 }
 
-function dropReleased(held, fn, context) {
-  const statements =
-    fn.body?.type === "BlockStatement" ? (fn.body.body ?? []) : fn.body ? [fn.body] : [];
-  let current = held;
-  for (const statement of statements) {
-    const expression =
-      statement?.type === "ExpressionStatement"
-        ? unwrapExpression(statement.expression)
-        : statement?.type === "CallExpression"
-          ? statement
-          : null;
-    if (expression?.type !== "CallExpression") return current;
-    const key = releaseKey(expression, current, context);
-    if (!key) return current;
-    current = without(current, key);
-  }
-  return current;
-}
-
-function execExpression(node, held, state) {
+function execExpression(node, held, state, awaited = false) {
   const current = unwrapExpression(node);
   if (!current || held.mode !== "normal") return held;
   if (isFunction(current)) {
@@ -108,7 +70,7 @@ function execExpression(node, held, state) {
   }
   switch (current.type) {
     case "CallExpression":
-      return execCall(current, held, state);
+      return execCall(current, held, state, awaited);
     case "AssignmentExpression": {
       const left = unwrapExpression(current.left);
       let next = held;
@@ -121,7 +83,11 @@ function execExpression(node, held, state) {
         next = execExpression(current.left, held, state);
       }
       if (next.mode !== "normal") return next;
+      const beforeRight = next;
       next = execExpression(current.right, next, state);
+      if (current.operator === "||=" || current.operator === "&&=" || current.operator === "??=") {
+        return unionNormal([beforeRight, next], beforeRight);
+      }
       if (current.operator !== "=" || next.mode !== "normal") return next;
       return bindClient(left, current.right, next, state.context, state.env);
     }
@@ -131,6 +97,8 @@ function execExpression(node, held, state) {
         held,
       );
     case "AwaitExpression":
+      recordThrow(held, state);
+      return execExpression(current.argument, held, state, true);
     case "YieldExpression":
     case "UnaryExpression":
     case "UpdateExpression":
@@ -150,8 +118,9 @@ function execExpression(node, held, state) {
       return unionNormal([consequent, alternate], tested);
     }
     case "ArrayExpression":
-      return (current.elements ?? []).reduce(
-        (flow, element) => (element ? execExpression(element, flow, state) : flow),
+    case "TemplateLiteral":
+      return (current.elements ?? current.expressions ?? []).reduce(
+        (flow, item) => (item ? execExpression(item, flow, state) : flow),
         held,
       );
     case "ObjectExpression":
@@ -163,18 +132,10 @@ function execExpression(node, held, state) {
         return property.value ? execExpression(property.value, key, state) : key;
       }, held);
     case "NewExpression":
+      recordThrow(held, state);
+      return walkNode(current, held, state, ["callee", "arguments"]);
     case "TaggedTemplateExpression":
-      return walkNode(
-        current,
-        held,
-        state,
-        current.type === "NewExpression" ? ["callee", "arguments"] : ["tag", "quasi"],
-      );
-    case "TemplateLiteral":
-      return (current.expressions ?? []).reduce(
-        (flow, expression) => execExpression(expression, flow, state),
-        held,
-      );
+      return walkNode(current, held, state, ["tag", "quasi"]);
     case "MemberExpression": {
       const object = execExpression(current.object, held, state);
       return current.computed ? execExpression(current.property, object, state) : object;
@@ -206,4 +167,4 @@ function walkNode(node, held, state, onlyKeys) {
   return current;
 }
 
-module.exports = { execClass, execExpression, execFunction };
+module.exports = { execClass, execExpression, execFunction, recordThrow };

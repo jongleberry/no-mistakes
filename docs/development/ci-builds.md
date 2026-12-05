@@ -1460,7 +1460,7 @@ the same seven partitions over `--workspace` on every push to main (and on
 manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
 shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default
 features, `NM_TEST_SHARD` set to its compile shard, `CARGO_BUILD_JOBS=4`, 4096 codegen
-units, a 20-minute step timeout and no cache save. One unsharded compile peaks at
+units, a 20-minute step timeout and no cache save. One compile of the whole target peaks at
 12.5 to 14.7 GiB (see [Library test compile shards](#library-test-compile-shards)),
 so the shards stay. The step prints each job's peak resident memory. These shards are
 the post-merge check for the library-without-CLI mode that the queue and

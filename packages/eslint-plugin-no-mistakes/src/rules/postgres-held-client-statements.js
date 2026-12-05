@@ -71,7 +71,8 @@ function execSwitch(statement, held, state) {
   let open = false;
   for (const item of statement.cases ?? []) {
     if (!item) continue;
-    if (!open) falling = entry;
+    // A case can be entered directly or by falling through, so both states apply.
+    falling = open ? normal(unionMaps([entry, falling])) : entry;
     open = true;
     if (item.test) falling = execExpression(item.test, falling, state);
     falling = execList(item.consequent, falling, state);
@@ -110,7 +111,7 @@ function execStatement(statement, held, state) {
       execFunction(statement, normal(new Map()), state);
       return held;
     case "ClassDeclaration":
-      execClass(statement, state);
+      execClass(statement, held, state);
       return held;
     case "ReturnStatement":
     case "ThrowStatement":

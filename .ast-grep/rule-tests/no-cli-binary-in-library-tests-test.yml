@@ -34,3 +34,24 @@ invalid:
     fn spawns_cli() {
         let cmd = assert_cmd::Command::cargo_bin("no-mistakes").unwrap();
     }
+  - |
+    fn spawns_cli() {
+        let bin = std::env!("CARGO_BIN_EXE_no-mistakes");
+    }
+  - |
+    fn spawns_cli() {
+        let bin = std::option_env!("CARGO_BIN_EXE_no-mistakes");
+    }
+  - |
+    fn spawns_cli() {
+        assert!(std::path::Path::new(env!("CARGO_BIN_EXE_no-mistakes")).exists());
+    }
+  - |
+    fn spawns_cli() {
+        let cmd = assert_cmd::cargo_bin_cmd!("no-mistakes");
+    }
+  - |
+    use assert_cmd::cargo::cargo_bin;
+    fn spawns_cli() {
+        let bin = cargo_bin("no-mistakes");
+    }

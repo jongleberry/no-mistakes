@@ -3,8 +3,7 @@
 # Library and unit-test code under crates/*/src must build without a CLI
 # binary so `cargo test -p <crate> --lib` works locally (#2362, #2419). Cargo
 # defines CARGO_BIN_EXE_* only for integration tests under tests/, so reading
-# it at compile time from src fails the library build. Standalone CI jobs that
-# used to catch this were replaced by this rule (#5799).
+# it at compile time from src fails the library build.
 id: no-cli-binary-in-library-tests
 language: rust
 severity: error
@@ -16,12 +15,11 @@ message: >-
   CARGO_BIN_EXE_<name> is defined.
 rule:
   any:
-    - all:
-        - any:
-            - pattern: env!($NAME)
-            - pattern: option_env!($NAME)
-        - regex: CARGO_BIN_EXE_
+    - kind: macro_invocation
+      regex: '\b(env|option_env)!\s*\(\s*"CARGO_BIN_EXE_'
     - pattern: $CMD::cargo_bin($$$ARGS)
-    - pattern: cargo_bin!($$$ARGS)
+    - pattern: cargo_bin($$$ARGS)
+    - kind: macro_invocation
+      regex: '\bcargo_bin(_cmd)?!'
 files:
   - "crates/*/src/**/*.rs"

@@ -1,5 +1,6 @@
 use super::common::{
-    file_paths, fixture, has_path_with_via, has_queue_job_with_via, run_json, via_kinds,
+    file_paths, fixture, has_path_with_via, has_queue_job_with_via, run_json,
+    run_json_without_toolchains, via_kinds,
 };
 use std::collections::BTreeSet;
 
@@ -493,7 +494,7 @@ fn swift_relationship_edges_and_test_filter_work() {
 #[test]
 fn dotnet_relationship_edges_and_test_filter_work() {
     let root = fixture("dotnet-test-plan");
-    let dependents = run_json(
+    let dependents = run_json_without_toolchains(
         &root,
         &[
             "dependents",

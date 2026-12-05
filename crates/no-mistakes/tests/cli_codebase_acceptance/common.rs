@@ -44,10 +44,25 @@ pub fn assert_success(output: &Output) {
 }
 
 pub fn run_json(root: &Path, args: &[&str]) -> Value {
+    run_json_with_path(root, args, None)
+}
+
+/// Runs with an empty `PATH` so the .NET frontend uses its static project
+/// parser instead of spawning `dotnet msbuild` (see #5763).
+pub fn run_json_without_toolchains(root: &Path, args: &[&str]) -> Value {
+    run_json_with_path(root, args, Some(""))
+}
+
+fn run_json_with_path(root: &Path, args: &[&str], path: Option<&str>) -> Value {
     let root_arg = root.to_string_lossy();
     let mut command_args = Vec::from(args);
     command_args.extend(["--root", root_arg.as_ref(), "--format", "json"]);
-    let output = run(&command_args);
+    let mut command = Command::new(bin());
+    command.args(&command_args);
+    if let Some(path) = path {
+        command.env("PATH", path);
+    }
+    let output = command.output().expect("no-mistakes should run");
     assert_success(&output);
     serde_json::from_str(&stdout(&output)).unwrap_or_else(|e| {
         panic!("invalid JSON: {e}\nstdout: {}", stdout(&output));

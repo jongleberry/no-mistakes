@@ -21,5 +21,6 @@ pub(super) fn check_limit(
         message: format!("{code_lines} code lines (max {limit}) - split into smaller modules"),
         import: None,
         target: None,
+        uncovered_lines: Vec::new(),
     })
 }

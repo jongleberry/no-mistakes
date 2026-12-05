@@ -18,7 +18,8 @@ pub(super) fn findings_from_parsed(
     visitor
         .findings
         .into_iter()
-        .map(|finding| RuleFinding { causes: Vec::new(),
+        .map(|finding| RuleFinding {
+            causes: Vec::new(),
             rule: RULE_ID.to_string(),
             file: file.clone(),
             line: finding.line,
@@ -28,6 +29,7 @@ pub(super) fn findings_from_parsed(
             ),
             import: None,
             target: None,
+            uncovered_lines: Vec::new(),
         })
         .collect()
 }

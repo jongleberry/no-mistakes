@@ -3,7 +3,7 @@
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
-const { globalFetch } = require("./postgres-held-client-bindings");
+const { globalFetch, writtenBesides } = require("./postgres-held-client-bindings");
 
 function currentClassify(node, context, env, seen) {
   return require("./postgres-held-client-classify").classify(node, context, env, seen);
@@ -45,7 +45,11 @@ function returnsPool(fn, context, env) {
         const variable = resolveVariable(value, context);
         const index = variable ? parameterIndex(fn, variable) : -1;
         if (index >= 0) {
-          found.push({ kind: "param", index });
+          found.push(
+            writtenBesides(variable, value)
+              ? { kind: "unknown", reason: "reassigned" }
+              : { kind: "param", index },
+          );
           return;
         }
       }

@@ -22,7 +22,7 @@ test("CI reports and gates stop on workflow cancellation and still run after fai
   }
   assert.match(
     job("javascript-coverage"),
-    /^    if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && github\.event_name != 'merge_group' && !cancelled\(\) \}\}$/m,
+    /^    if: \$\{\{ github\.event_name == 'pull_request' && !cancelled\(\) \}\}$/m,
     "javascript-coverage",
   );
   assert.match(

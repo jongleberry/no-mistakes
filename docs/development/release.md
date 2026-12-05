@@ -220,11 +220,15 @@ parallel job on a clean checkout with default Cargo parallelism, because it
 verify-builds every published crate from scratch and used to exhaust a step
 deadline behind the Rust job's single-worker cap. The Rust job still installs
 and builds the JavaScript fixtures used by Rust tests. The JavaScript job retains
-formatting, lint, spelling, Chromium browser tests, the full coverage-gated test
+formatting, lint, spelling, Chromium browser tests, the full JavaScript test
 suite, and npm package dry runs. Like CI, release runs `pnpm run test:ci` with
 a five minute step deadline, followed by `pnpm run --if-present test:timeout-policy-browser`
 under its own five minute deadline. Together these cover the full JavaScript
-suite without adding the browser suites to the coverage step's deadline. A resumed
+suite without adding the browser suites to the coverage step's deadline. Current
+source defines no coverage floors in the shared Vitest config, so `test:ci` only
+fails on test failures there. Release keeps invoking `pnpm run test:ci` unchanged
+because a resumed older tag may still carry its own floors in its own config, and
+that gate must keep applying to it. A resumed
 older tag whose manifest has no browser-test script skips only that absent
 script. When the script exists, its test failures still fail validation.
 

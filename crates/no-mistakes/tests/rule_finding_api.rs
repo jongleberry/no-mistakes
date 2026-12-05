@@ -10,7 +10,7 @@ fn baseline(name: &str) -> String {
 }
 
 #[test]
-fn public_rule_finding_keeps_its_seven_field_literal_json_and_value_traits() {
+fn public_rule_finding_keeps_its_literal_json_and_value_traits() {
     // This integration target compiles as a downstream library consumer.
     let finding = RuleFinding {
         rule: "postgres-no-offset".into(),

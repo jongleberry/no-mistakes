@@ -240,3 +240,34 @@ fn restriction_directive_preserves_same_line_transactions_and_following_settings
     assert!(state.relation("public", "rolled_back").is_none());
     assert!(state.relation("public", "retained").is_some());
 }
+
+#[test]
+fn skipped_create_under_unknown_path_blocks_later_conditional_create() {
+    let state = replay("skipped_create_if_not_exists.sql");
+    assert!(state.relation("public", "unknown_shadow").is_none());
+    assert!(state
+        .relation("public", "other_table")
+        .unwrap()
+        .coverage
+        .all_proven());
+    assert!(!state
+        .relation("public", "stable")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    assert!(state
+        .opaque_statements
+        .iter()
+        .any(|item| item.target == Some(("public".into(), "unknown_shadow".into()))));
+}
+
+#[test]
+fn set_local_inside_do_applies_within_do_and_resets_afterwards() {
+    let state = replay("do_local_search_path.sql");
+    assert!(state.relation("billing", "inside_do").is_some());
+    assert!(state.relation("public", "inside_do").is_none());
+    assert!(state.relation("public", "after_do").is_some());
+    assert!(state.relation("billing", "inside_tx_after_do").is_some());
+    assert!(state.relation("public", "after_tx").is_some());
+}

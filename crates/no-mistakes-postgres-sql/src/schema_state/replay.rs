@@ -29,9 +29,10 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
         sequences: BTreeMap::new(),
         opaque_statements: Vec::new(),
     };
+    let mut ctx = columns::ReplayContext::default();
     for (file, facts) in ordered {
         state.search_path = default_search_path();
-        replay_file(&mut state, file, facts.ddl_facts());
+        replay_file(&mut state, &mut ctx, file, facts.ddl_facts());
         steps::discard_temporary(&mut state);
     }
     state
@@ -41,7 +42,12 @@ fn default_search_path() -> Vec<String> {
     vec!["public".to_string()]
 }
 
-fn replay_file(state: &mut SchemaState, file: &str, facts: &SqlSchemaFileFacts) {
+fn replay_file(
+    state: &mut SchemaState,
+    ctx: &mut columns::ReplayContext,
+    file: &str,
+    facts: &SqlSchemaFileFacts,
+) {
     let mut steps: Vec<Step<'_>> =
         Vec::with_capacity(facts.schema_events.len() + facts.unanalyzable_statements.len());
     steps.extend(facts.schema_events.iter().map(Step::Event));
@@ -56,22 +62,28 @@ fn replay_file(state: &mut SchemaState, file: &str, facts: &SqlSchemaFileFacts) 
     let mut tx = columns::TxState::default();
     let mut pending = scope::PendingForeignKeys::default();
     let mut previous = None;
+    let mut active_do = None;
     for step in steps {
         let order = step.sort_key().0;
-        if previous != Some(order) {
+        if columns::sync_do_scope(&mut active_do, order, state, &mut tx) || previous != Some(order)
+        {
             pending.flush(state, file);
             previous = Some(order);
         }
         match step {
-            Step::Event(event) => apply_event(state, &mut tx, &mut pending, file, event),
+            Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
             Step::Unanalyzable(stmt) => resolve::apply_unanalyzable(state, file, stmt),
         }
     }
     pending.flush(state, file);
+    if active_do.is_some() {
+        tx.end_implicit_do(state);
+    }
 }
 
 fn apply_event<'a>(
     state: &mut SchemaState,
+    ctx: &mut columns::ReplayContext,
     tx: &mut columns::TxState,
     pending: &mut scope::PendingForeignKeys<'a>,
     file: &str,
@@ -80,6 +92,7 @@ fn apply_event<'a>(
     use super::events::SqlSchemaEventKind as Kind;
     let provenance = SchemaProvenance::new(file, event.line);
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
+        ctx.record_ambiguous_create(&event.kind);
         resolve::apply_opaque(
             state,
             scope::qualified_alter_target(&event.kind),
@@ -103,7 +116,7 @@ fn apply_event<'a>(
             default,
             local,
         } => tx.set_search_path(state, schemas, *default, *local, default_search_path),
-        Kind::CreateTable(create) => apply_table::create_table(state, create, &provenance),
+        Kind::CreateTable(create) => apply_table::create_table(state, ctx, create, &provenance),
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
             pending.apply_or_defer(state, &event.kind, &provenance)
         }

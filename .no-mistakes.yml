@@ -132,7 +132,7 @@ checks:
         - "fixtures/postgres/identifier-length/**"
         - "fixtures/postgres/object-naming/external-enum-scope/**"
         - "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/**"
-        - "test-cases/rules/postgres-column-naming/fixture/**"
+        - "test-cases/rules/postgres-column-naming/fixture/{pass,fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/**"
         - "test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/**"
         - "test-cases/rules/postgres-fk-index/fixture/**"

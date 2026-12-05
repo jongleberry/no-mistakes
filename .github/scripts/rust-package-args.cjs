@@ -1,16 +1,41 @@
 // Prints the cargo package selection for uninstrumented Rust test jobs.
 // COVERAGE_PACKAGES is null (whole workspace) or a JSON list of package names.
-// See docs/development/ci-builds.md.
+// With --integration, packages without a bin or integration test target are dropped:
+// cargo rejects `--test '*'` when no selected package has an integration test.
+// An empty line means nothing is left to run. See docs/development/ci-builds.md.
 
+const { execFileSync } = require("node:child_process");
 const { parseCoveragePackages } = require("./rust-crate-scope.cjs");
 
-function packageArgs(value) {
+function hasIntegrationTargets(metadata, name) {
+  const pkg = metadata.packages.find((candidate) => candidate.name === name);
+  if (!pkg) throw new Error(`Cargo metadata has no package ${name}`);
+  return pkg.targets.some(({ kind }) => kind.includes("bin") || kind.includes("test"));
+}
+
+function packageArgs(value, { integration = false, metadata } = {}) {
   const packages = parseCoveragePackages(value);
-  return packages ? packages.flatMap((name) => ["-p", name]) : ["--workspace"];
+  if (!packages) return ["--workspace"];
+  const selected = integration
+    ? packages.filter((name) => hasIntegrationTargets(metadata(), name))
+    : packages;
+  return selected.flatMap((name) => ["-p", name]);
+}
+
+function cargoMetadata() {
+  const stdout = execFileSync("cargo", ["metadata", "--no-deps", "--format-version", "1"], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return JSON.parse(stdout);
 }
 
 if (require.main === module) {
-  process.stdout.write(`${packageArgs(process.env.COVERAGE_PACKAGES).join(" ")}\n`);
+  const integration = process.argv.includes("--integration");
+  let cached;
+  const metadata = () => (cached ??= cargoMetadata());
+  const args = packageArgs(process.env.COVERAGE_PACKAGES, { integration, metadata });
+  process.stdout.write(`${args.join(" ")}\n`);
 }
 
 module.exports = { packageArgs };

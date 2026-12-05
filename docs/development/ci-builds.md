@@ -1443,7 +1443,7 @@ so adding one there would start every Test CI job on each tick. And a push-time
 run would repeat the full 7-job matrix for every merge, which gives back the
 runner time the queue now saves, while the backstop's cost is fixed at six runs
 a day. A selector miss then fails a scheduled run within four hours, rather than
-waiting for a later merge group to touch the missed crate. [`rust-merge-queue-scope.test.cjs`](../../.github/scripts/rust-merge-queue-scope.test.cjs)
+waiting for a later merge group to touch the missed crate. [`rust-crate-scope.test.cjs`](../../.github/scripts/rust-crate-scope.test.cjs)
 locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.
 

@@ -32,3 +32,32 @@ test("empty lists and option-shaped names are rejected", () => {
     assert.notEqual(run(value).status, 0, value);
   }
 });
+
+test("--integration keeps only packages with a bin or integration test target", () => {
+  const metadata = () => ({
+    packages: [
+      { name: "lib-only", targets: [{ kind: ["lib"] }] },
+      { name: "with-tests", targets: [{ kind: ["lib"] }, { kind: ["test"] }] },
+      { name: "with-bin", targets: [{ kind: ["bin"] }] },
+    ],
+  });
+  const names = '["lib-only","with-tests","with-bin"]';
+  assert.deepEqual(packageArgs(names, { integration: true, metadata }), [
+    "-p",
+    "with-tests",
+    "-p",
+    "with-bin",
+  ]);
+  assert.deepEqual(packageArgs('["lib-only"]', { integration: true, metadata }), []);
+  assert.deepEqual(packageArgs("null", { integration: true, metadata }), ["--workspace"]);
+  assert.throws(() => packageArgs('["missing"]', { integration: true, metadata }), /no package/);
+});
+
+test("--integration against the real workspace drops a lib-only crate", () => {
+  const result = spawnSync(process.execPath, [script, "--integration"], {
+    encoding: "utf8",
+    env: { ...process.env, COVERAGE_PACKAGES: '["no-mistakes-lockfile","no-mistakes"]' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "-p no-mistakes\n");
+});

@@ -49,7 +49,10 @@ function effectKey(effect, fn, context, env) {
     const args = (effect.call.arguments ?? []).map((argument) =>
       argumentKey(argument, fn, context, env),
     );
-    return `invoke:${effect.index}:${args.join(",")}`;
+    const bridges = (effect.bridges ?? []).map(
+      (bridge) => `${bridge.ownerFn?.start ?? 0}@${bridge.call.start}`,
+    );
+    return `invoke:${effect.index}:${args.join(",")}:${effect.ownerFn?.start ?? 0}:${bridges.join(">")}`;
   }
   if (effect.certainty === "param") return `param:${effect.index}:${effect.method}:${effect.name}`;
   return `${effect.certainty}:${effect.name}`;

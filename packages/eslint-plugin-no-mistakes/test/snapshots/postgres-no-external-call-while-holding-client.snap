@@ -224,6 +224,18 @@
     "options": null
   },
   {
+    "file": "postgres-no-external-call-while-holding-client/sequence-array-discard.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/logical-and-left.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
     "file": "postgres-no-external-call-while-holding-client/fetch-held.js",
     "findings": [
       {
@@ -795,6 +807,42 @@
         "endLine": 9,
         "file": "postgres-no-external-call-while-holding-client/sequence-fetch.js",
         "line": 9,
+        "message": "This awaited call to fetch keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/conditional-array-fetch.js",
+    "findings": [
+      {
+        "column": 29,
+        "endColumn": 74,
+        "endLine": 8,
+        "file": "postgres-no-external-call-while-holding-client/conditional-array-fetch.js",
+        "line": 8,
+        "message": "This awaited call to fetch keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/bridge-routes-fetch.js",
+    "findings": [
+      {
+        "column": 11,
+        "endColumn": 31,
+        "endLine": 25,
+        "file": "postgres-no-external-call-while-holding-client/bridge-routes-fetch.js",
+        "line": 25,
         "message": "This awaited call to fetch keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
         "messageId": "externalCall",
         "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",

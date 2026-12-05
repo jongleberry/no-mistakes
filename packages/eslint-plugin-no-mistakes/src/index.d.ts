@@ -200,6 +200,9 @@ declare namespace plugin {
   export type PostgresPoolRequiresErrorListenerOptions =
     PostgresOptions.PostgresPoolRequiresErrorListenerOptions;
 
+  export type PostgresNoExternalCallWhileHoldingClientOptions =
+    PostgresOptions.PostgresNoExternalCallWhileHoldingClientOptions;
+
   export type PostgresNoPoolQueryWhileHoldingClientOptions =
     PostgresOptions.PostgresNoPoolQueryWhileHoldingClientOptions;
 

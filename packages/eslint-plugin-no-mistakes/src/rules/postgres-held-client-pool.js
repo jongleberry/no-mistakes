@@ -162,4 +162,4 @@ function judgePoolCall(call, held, context, env, report) {
   if (checkout) report(call, checkout);
 }
 
-module.exports = { effectsOf, invokedCall, judgePoolCall, receiverEffect };
+module.exports = { effectsOf, invokedCall, judgePoolCall, parameterIndex, receiverEffect };

@@ -46,6 +46,11 @@ for (const [name, { result }] of Object.entries(jobs)) {
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
     if (macos && process.env.MACOS_REQUIRED === "false") continue;
     if (windows && process.env.WINDOWS_REQUIRED === "false") continue;
+    if (
+      name === "timeout-policy-browser-tests" &&
+      process.env.TIMEOUT_POLICY_BROWSER_REQUIRED === "false"
+    )
+      continue;
   }
   console.error(`${name}: ${result}`);
   process.exitCode = 1;

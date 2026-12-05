@@ -75,20 +75,6 @@ test("coverage builds retain memory-pressure and exact cache restoration diagnos
     assert.ok(sampler.includes(metric), metric);
 });
 
-test("only the proven intermittent historical Actions page is exempt from Lychee", () => {
-  const patterns = readFileSync(join(root, ".lycheeignore"), "utf8")
-    .split(/\r?\n/)
-    .filter((line) => line && !line.startsWith("#"))
-    .map((line) => new RegExp(line));
-  assert.equal(patterns.filter((pattern) => pattern.test(evidence.historicalActionsUrl)).length, 1);
-  for (const url of evidence.mustRemainChecked)
-    assert.equal(
-      patterns.some((pattern) => pattern.test(url)),
-      false,
-      url,
-    );
-});
-
 test("PR coverage falls back only across source changes in trimmed caches", () => {
   const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
   for (const name of ["rust-coverage-build", "rust-coverage-build-integration"]) {

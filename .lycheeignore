@@ -1,19 +1,5 @@
-# Historical Actions pages cited by the development and performance docs.
-# GitHub returned 200 for these URLs on main (run 40995649570, 2026-10-30)
-# and 404 on 2026-10-31. The measurements stay in the docs.
-^https://github\.com/jonathanong/no-mistakes/actions/runs/38332918032$
-^https://github\.com/jonathanong/no-mistakes/actions/runs/38333716822$
-^https://github\.com/jonathanong/no-mistakes/actions/runs/39074247358$
-^https://github\.com/jonathanong/no-mistakes/actions/runs/38330395062$
-^https://github\.com/jonathanong/no-mistakes/actions/runs/38338859408$
-^https://github\.com/jonathanong/no-mistakes/actions/runs/39090131971/job/117566867392$
-^https://github\.com/jonathanong/no-mistakes/runs/116245579477$
 # Vercel challenge returns 429 for HEAD and GET on this README project profile (verified 2026-11-12).
 ^https://app[.]codspeed[.]io/jonathanong/no-mistakes[?]utm_source=badge$
-
-# Historical Actions measurement: CI returned HTTP 502 after gateway retries
-# in run 44004134708; verified HTTP 200 and a successful run via API on 2026-11-17.
-^https://github\.com/jonathanong/no-mistakes/actions/runs/43349743109$
 
 # AWS documentation answers automated clients with 403 Forbidden (run
 # 46086187267, 2026-11-28), so lychee cannot check it. Keep the links.

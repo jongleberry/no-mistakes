@@ -5,12 +5,5 @@
   "runnerRamGiB": 16,
   "cargoBuildJobsVariable": "COVERAGE_CARGO_BUILD_JOBS",
   "cargoBuildJobs": { "pullRequest": 4, "other": 2 },
-  "integrationCargoBuildJobs": 2,
-  "historicalActionsUrl": "https://github.com/jonathanong/no-mistakes/actions/runs/43349743109",
-  "mustRemainChecked": [
-    "https://github.com/jonathanong/no-mistakes/actions/runs/433497431090",
-    "https://github.com/jonathanong/no-mistakes/issues/3514",
-    "https://github.com/jonathanong/no-mistakes/pull/3533",
-    "https://github.com/another/project/actions/runs/43349743109"
-  ]
+  "integrationCargoBuildJobs": 2
 }

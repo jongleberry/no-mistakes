@@ -74,7 +74,7 @@ The current validation graph is organized as follows:
   Each archive feeds its own six execution shards independently, so integration
   shards start as soon as integration compilation finishes instead of waiting for
   the library build. The PR shards use the slowest observed Nextest case times
-  from [run 47097163092](https://github.com/jongleberry/no-mistakes/actions/runs/47097163092)
+  from run 47097163092 ([#5454](https://github.com/jongleberry/no-mistakes/pull/5454))
   in the [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json).
   Each shard lists the tests in its own archive, then the planner assigns the
   largest estimates first to the currently lightest shard. Unlisted cases use
@@ -235,10 +235,9 @@ producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
   is the maximum of 15-second samples, so a shorter spike can exceed it. On
   2026-11-30, the `Build instrumented Rust tests` job on merge-queue runs took
   14m19s with 1 job
-  ([run 46502258059](https://github.com/jongleberry/no-mistakes/actions/runs/46502258059/job/142145114555))
+  (run 46502258059)
   and 9m00s and 7m44s with 2 jobs
-  ([run 46506008009](https://github.com/jongleberry/no-mistakes/actions/runs/46506008009/job/142156878290),
-  [run 46507363337](https://github.com/jongleberry/no-mistakes/actions/runs/46507363337/job/142161447405)).
+  (runs 46506008009 and 46507363337; measured in [#5082](https://github.com/jongleberry/no-mistakes/pull/5082)).
 
 The coverage build keeps the default codegen units and debug info: unlike the
 standalone library job, changing them could change instrumented region counts.
@@ -528,7 +527,7 @@ cache states and include scheduling overhead.
 Keep setup below 30% of each test shard's wall time, measured from job start
 to the start of the test step. The wall-time denominator includes test execution,
 reporting, and cleanup. Queue time is separate. Main run
-[`46045845814`](https://github.com/jongleberry/no-mistakes/actions/runs/46045845814)
+`46045845814` ([#4764](https://github.com/jongleberry/no-mistakes/pull/4764))
 spent a combined 422 seconds running the Windows Rust shards, 336 seconds running
 the Windows API shards, and 184 seconds running the Linux N-API shards. Dividing
 the Linux N-API test time evenly across two runners projects a setup share of
@@ -583,7 +582,7 @@ The native watchdog uses a FIFO directly, and both workers run the same
 handshake, timeout, exit-code, phase, and elapsed-time assertions. Native smoke
 uses the built executable for CLI-specific tests that need platform behavior.
 
-Main run [`46045845814`](https://github.com/jongleberry/no-mistakes/actions/runs/46045845814)
+Main run `46045845814` ([#4764](https://github.com/jongleberry/no-mistakes/pull/4764))
 spent 457 seconds in Windows Rust precompile and 440 seconds in macOS Rust
 precompile. Those samples include the full CLI and snapshot harnesses. They are
 recorded in the [native timing baseline](../../.github/scripts/native-rust-costs.json).
@@ -806,7 +805,7 @@ working directory.
 
 ## Windows release build timings
 
-On November 27, 2026, [release run 46054077976](https://github.com/jongleberry/no-mistakes/actions/runs/46054077976/job/140692427880)
+On November 27, 2026, release run 46054077976 ([#4773](https://github.com/jongleberry/no-mistakes/pull/4773))
 took 46m39s in its Windows native job. Defender exclusion succeeded in four
 seconds. Cache setup and a miss took 13 seconds, and Cargo began compiling
 16 seconds after updating the registry index. The run’s
@@ -816,7 +815,7 @@ Neither unit reports a separate linker duration. The PostgreSQL SQL and
 `sqlparser` dependency units took 7m55s and 5m06s respectively, with some
 overlap across the dependency graph.
 
-The [Windows CI comparison](https://github.com/jongleberry/no-mistakes/actions/runs/46034650109/job/140627081592)
+The Windows CI comparison (run 46034650109, [#4773](https://github.com/jongleberry/no-mistakes/pull/4773))
 also excluded the workspace from Defender and used the default MSVC linker.
 Its registry cache hit and its compiled workspace cache missed. Cargo took
 7m03s with the unoptimized development profile.
@@ -1339,10 +1338,10 @@ before sharding and 8m57s after.
 Combined Rust runner time rose from 26m49s to 33m12s. Both runs passed the same
 Rust tests by binary and name. The sharded run's slowest Rust job finished
 three seconds after the macOS native API job.
-[Baseline run](https://github.com/jongleberry/no-mistakes/actions/runs/47269757420)
-and [sharded run](https://github.com/jongleberry/no-mistakes/actions/runs/47269758223).
+Baseline run 47269757420 and sharded run 47269758223, measured in
+[#5721](https://github.com/jongleberry/no-mistakes/pull/5721).
 
-On December 4, 2026, a [paired library replay](https://github.com/jongleberry/no-mistakes/actions/runs/47287237498)
+On December 4, 2026, a paired library replay (run 47287237498, [#5758](https://github.com/jongleberry/no-mistakes/pull/5758))
 ran two and four shards in the same workflow on one revision. All six runners
 missed the dependency cache. The library lane finished in 10m28s with two shards
 and 8m09s with four. Both arms passed the same 16,159 tests by binary and name.

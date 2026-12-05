@@ -71,15 +71,9 @@ test("Rust tests and coverage rejects any unsuccessful required producer or shar
           },
         });
         const required =
-          split === "true" ||
-          dependency === "BUILD_RESULT" ||
-          dependency === "SHARD_RESULT";
+          split === "true" || dependency === "BUILD_RESULT" || dependency === "SHARD_RESULT";
         const expected = required ? fixture.exit : 0;
-        assert.equal(
-          child.status,
-          expected,
-          `split=${split}, ${dependency}: ${fixture.result}`,
-        );
+        assert.equal(child.status, expected, `split=${split}, ${dependency}: ${fixture.result}`);
       }
     }
   }
@@ -137,7 +131,7 @@ for (const name of ["quality", "tests-gate"]) {
             ...process.env,
             MACOS_REQUIRED: "",
             MACOS_EVENT:
-              dependency === "standalone-pr"
+              dependency === "standalone-pr" || dependency === "tests"
                 ? "pull_request"
                 : dependency === "rust-tests-merge-group"
                   ? "merge_group"

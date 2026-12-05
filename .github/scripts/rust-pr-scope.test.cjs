@@ -155,15 +155,15 @@ test("Rust validation uses the same path scope on every event and merges skip wi
     assert.match(job(name), /if: \$\{\{ needs.changes.outputs.rust == 'true' \}\}/);
   assert.match(
     job("rust-coverage-build"),
-    /if: \$\{\{ github\.event_name != 'merge_group' && needs\.changes\.outputs\.rust == 'true' \}\}/,
+    /if: >-\n\s+\$\{\{ needs\.changes\.outputs\.rust == 'true' &&/,
   );
   assert.match(
     job("rust-tests-merge-group"),
-    /if: \$\{\{ github\.event_name == 'merge_group' && needs\.changes\.outputs\.rust == 'true' \}\}/,
+    /if: \$\{\{ github\.event_name != 'pull_request' && !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && needs\.changes\.outputs\.rust == 'true' \}\}/,
   );
   assert.match(
     job("tests"),
-    /^    if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && github\.event_name != 'merge_group' && !cancelled\(\) && needs.changes.outputs.rust == 'true' \}\}$/m,
+    /^    if: \$\{\{ github\.event_name == 'pull_request' && !cancelled\(\) && needs.changes.outputs.rust == 'true' \}\}$/m,
   );
   assert.match(workflow, /node --test[^\n]*rust-pr-scope.test.cjs/);
   assert.match(job("tests-gate"), /name: Tests with coverage\n/);

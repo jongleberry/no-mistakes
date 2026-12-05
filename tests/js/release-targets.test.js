@@ -434,7 +434,10 @@ test("both native API jobs run the compiled download-integrity regression when i
     assert.equal(job.strategy.matrix.include.length, 1);
     assert.ok(jobs["tests-gate"].needs.includes(name));
     const run = job.steps.find((step) => step.id === "real-napi");
-    assert.equal(run.if, "${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}");
+    assert.equal(
+      run.if,
+      "${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}",
+    );
     assert.match(run.run, /node \.github\/scripts\/native-api-shards\.cjs/);
   }
 });
@@ -506,7 +509,7 @@ test("release publication requires both parallel validation suites", () => {
     "pnpm run fmt:js:check",
     "pnpm run lint:js",
     "pnpm run lint:spell",
-    "pnpm run test:ci",
+    "pnpm run test:ci --coverage.enabled=false",
     "pnpm run --if-present test:timeout-policy-browser",
   ]) {
     assert.ok(js.includes(`run: ${command}\n`), command);

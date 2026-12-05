@@ -78,7 +78,6 @@ async function resolveSource(env, fetchRun = fetch) {
     "standalone-library-1",
     "standalone-library-2",
     "standalone-library-3",
-    "rust-coverage-build",
   ];
   if (
     !Number.isInteger(inventory?.total_count) ||

@@ -27,7 +27,7 @@
     "head_branch": "ci/cold-build"
   },
   "artifactInventory": {
-    "total_count": 10,
+    "total_count": 9,
     "artifacts": [
       {
         "name": "linux-runtime-cli",
@@ -71,11 +71,6 @@
       },
       {
         "name": "standalone-library-3",
-        "expired": false,
-        "expires_at": "2099-01-01T00:00:00Z"
-      },
-      {
-        "name": "rust-coverage-build",
         "expired": false,
         "expires_at": "2099-01-01T00:00:00Z"
       }

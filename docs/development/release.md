@@ -221,14 +221,13 @@ verify-builds every published crate from scratch and used to exhaust a step
 deadline behind the Rust job's single-worker cap. The Rust job still installs
 and builds the JavaScript fixtures used by Rust tests. The JavaScript job retains
 formatting, lint, spelling, Chromium browser tests, the full JavaScript test
-suite, and npm package dry runs. Like CI, release runs `pnpm run test:ci` with
+suite, and npm package dry runs. Like CI, release runs `pnpm run test:ci --coverage.enabled=false` with
 a five minute step deadline, followed by `pnpm run --if-present test:timeout-policy-browser`
 under its own five minute deadline. Together these cover the full JavaScript
-suite without adding the browser suites to the coverage step's deadline. Current
-source defines no coverage floors in the shared Vitest config, so `test:ci` only
-fails on test failures there. Release keeps invoking `pnpm run test:ci` unchanged
-because a resumed older tag may still carry its own floors in its own config, and
-that gate must keep applying to it. A resumed
+suite without adding the browser suites to the test step's deadline. Coverage
+reporting and checks run only on pull requests, so release runs `test:ci` with
+`--coverage.enabled=false`, which also skips any coverage floor a resumed older
+tag's own Vitest config defines. A resumed
 older tag whose manifest has no browser-test script skips only that absent
 script. When the script exists, its test failures still fail validation.
 
@@ -248,14 +247,14 @@ version `0.109.76` (`780878045e4e369309b0817108d9d25c65379dcc`) on
 took 0.63 seconds before execution; compilation had already completed in 822
 seconds. Per-harness test results identify the serial execution cost:
 
-| Target | Observed seconds |
-| --- | ---: |
-| Library unit tests | 398.40 |
-| Binary unit tests | 15.49 |
-| PostgreSQL integration tests | 275.37 |
-| Other completed integration harnesses | 50.39 |
-| Rules integration harness | At least 171.57; cancelled |
-| Test plans, contracts, Windows harness | Not started |
+| Target                                 |           Observed seconds |
+| -------------------------------------- | -------------------------: |
+| Library unit tests                     |                     398.40 |
+| Binary unit tests                      |                      15.49 |
+| PostgreSQL integration tests           |                     275.37 |
+| Other completed integration harnesses  |                      50.39 |
+| Rules integration harness              | At least 171.57; cancelled |
+| Test plans, contracts, Windows harness |                Not started |
 
 The combined step reached its 900-second deadline while tests were still
 progressing. Logs span 912.52 seconds including cancellation grace. Unit targets

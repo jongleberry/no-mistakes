@@ -355,9 +355,11 @@ test("push and merge group triggers are unchanged", () => {
   assert.deepEqual(ci.on.push.branches, ["main", "ci/cold-build", "ci/warm-build-*"]);
 });
 
-test("merge_group skips coverage and packages while running uninstrumented Rust tests and AST analysis", () => {
-  for (const id of ["packages", "rust-coverage-build", "rust-coverage-shards", "tests"]) {
-    assert.match(expr(ci.jobs[id].if), /github\.event_name != 'merge_group'/, id);
+test("merge_group runs no coverage and packages while running uninstrumented Rust tests and AST analysis", () => {
+  assert.match(expr(ci.jobs.packages.if), /github\.event_name != 'merge_group'/);
+  for (const id of ["rust-coverage-build", "rust-coverage-shards", "tests"]) {
+    assert.doesNotMatch(expr(ci.jobs[id].if), /merge_group/, id);
+    assert.match(expr(ci.jobs[id].if), /pull_request|refs\/heads\/main/, id);
   }
   assert.match(expr(ci.jobs["javascript-coverage"].if), /github\.event_name == 'pull_request'/);
   assert.match(expr(ci.jobs["actions-rules-tests"].if), /github\.event_name != 'merge_group'/);
@@ -365,7 +367,7 @@ test("merge_group skips coverage and packages while running uninstrumented Rust 
   assert.doesNotMatch(expr(ci.jobs["coverage-patch"].if), /merge_group/);
   assert.equal(
     expr(ci.jobs["rust-tests-merge-group"].if),
-    "github.event_name == 'merge_group' && needs.changes.outputs.rust == 'true'",
+    "github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true'",
   );
   assert.equal(ci.jobs["ast-analysis"].if, undefined);
   assert.match(expr(ci.jobs["tests-gate"].if), /!cancelled\(\)/);
@@ -446,8 +448,8 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
       {
         ...base,
         packages: { result: "success" },
-        tests: { result: "success" },
-        "rust-tests-merge-group": { result: "skipped" },
+        tests: { result: "skipped" },
+        "rust-tests-merge-group": { result: "success" },
       },
       {
         MACOS_EVENT: "workflow_dispatch",
@@ -460,9 +462,9 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
   const dispatch = {
     ...base,
     packages: { result: "success" },
-    tests: { result: "success" },
+    tests: { result: "skipped" },
     "javascript-coverage": { result: "success" },
-    "rust-tests-merge-group": { result: "skipped" },
+    "rust-tests-merge-group": { result: "success" },
     "actions-rules-tests": { result: "success" },
   };
   const env = {

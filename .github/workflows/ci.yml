@@ -1243,7 +1243,6 @@ jobs:
           path: |
             target/native-test-build-diagnostics
 
-
   native-compile-profile:
     name: Profile cold macOS Cargo unit reuse
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.profile_native_compile }}
@@ -1514,7 +1513,6 @@ jobs:
         if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (steps.pnpm-setup.outcome == 'success' || steps.pnpm-retry.outcome == 'success') }}
         timeout-minutes: 2
         run: node --test .github/scripts/build-native.test.cjs .github/scripts/cargo-cache-inputs.test.cjs
-
 
   # Keep the cold-build and test budgets on one runner. The existing step deadlines still apply.
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
@@ -2010,7 +2008,6 @@ jobs:
           NO_MISTAKES_CLI_BIN: ${{ github.workspace }}/target/debug/no-mistakes
         run: node .github/scripts/smoke.cjs macos cli-rust
 
-
   standalone-build:
     name: Build standalone library tests (${{ matrix.shard }}/3)
     needs: changes
@@ -2123,7 +2120,6 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
-
 
   lockfile-tests:
     name: Lockfile crate tests
@@ -2427,7 +2423,15 @@ jobs:
   rust-coverage-build:
     name: Build instrumented Rust tests${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' (lib)' || '' }}
     needs: changes
-    if: ${{ github.event_name != 'merge_group' && needs.changes.outputs.rust == 'true' }}
+    # Outside pull requests this job only populates or measures the instrumented build caches that PR builds restore; it reports no coverage.
+    if: >-
+      ${{ needs.changes.outputs.rust == 'true' &&
+          (github.event_name == 'pull_request' ||
+           (github.event_name == 'push' &&
+            (github.ref == 'refs/heads/main' ||
+             github.ref == 'refs/heads/ci/cold-build' ||
+             startsWith(github.ref, 'refs/heads/ci/warm-build-'))) ||
+           (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -2727,7 +2731,7 @@ jobs:
 
   rust-coverage-shards:
     name: Rust coverage shard${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' lib' || '' }} (${{ matrix.shard }}/6)
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && github.event_name != 'merge_group' }}
+    if: ${{ github.event_name == 'pull_request' }}
     needs: [changes, rust-coverage-build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2799,7 +2803,7 @@ jobs:
 
   rust-coverage-shards-integration:
     name: Rust coverage shard integration (${{ matrix.shard }}/6)
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    if: ${{ github.event_name == 'pull_request' }}
     needs: rust-coverage-build-integration
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2880,7 +2884,7 @@ jobs:
         rust-coverage-shards,
         rust-coverage-shards-integration,
       ]
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && github.event_name != 'merge_group' && !cancelled() && needs.changes.outputs.rust == 'true' }}
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -3069,7 +3073,7 @@ jobs:
   rust-tests-merge-group:
     name: Rust tests (${{ matrix.group }}, merge queue, ${{ matrix.partition }})
     needs: changes
-    if: ${{ github.event_name == 'merge_group' && needs.changes.outputs.rust == 'true' }}
+    if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:

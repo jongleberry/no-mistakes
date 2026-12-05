@@ -27,8 +27,8 @@ slowest required chain intact (baseline 30-run non-cancelled PR medians:
 - `cargo fmt --all -- --check`: previously a separate `ubuntu-latest` matrix
   entry in `quality-rust` (13s check, 26s total, 9m04s median wait); folded as
   a post-Clippy `if: ${{ !cancelled() }}` step in `all-feature Clippy` (2m26s
-  + 13s = ~2m39s, well below the 5m57s sibling `PostgreSQL source identities`
-  matrix entry).
+  - 13s = ~2m39s, well below the 5m57s sibling `PostgreSQL source identities`
+    matrix entry).
 - `retain-caches` performs a single repository-wide sweep after the main-push
   producers finish. The seven equivalent calls in run `46045845814` each
   took 17–25 seconds, with 82–88% spent before the retention script started.
@@ -86,14 +86,29 @@ The current validation graph is organized as follows:
   record the 90 slowest passing cases per group in milliseconds, keyed by
   Nextest binary ID and test name. The report checks
   each shard against its own archive, combines the two binary inventories, and
-  exports patch LCOV from both groups. On diagnostic dispatches and measurement
-  pushes, one workspace archive feeds six execution shards. Documentation tests run independently with their own ordinary Cargo
+  exports patch LCOV from both groups. Documentation tests run independently with their own ordinary Cargo
   cache, so they cannot rebuild an uninstrumented library on the coverage
   producer before shards start. The collector checks complete execution and
   stages the downloaded raw profiles under shard-specific names. It hard-links
   the read-only profiles when the download and report directories share a
   filesystem and copies them across filesystems. Reporting uses those profiles
   to produce LCOV for the patch gate after complete test execution.
+- Coverage reporting and coverage checks run only on pull requests. The Rust
+  coverage shards, the `Rust tests and coverage` report and complexity check,
+  the integration producer, the JavaScript coverage merge, and `Changed-line
+  coverage` carry `github.event_name == 'pull_request'`. Merge-queue runs, pushes,
+  dispatches, and `release.yml` collect no coverage (release runs
+  `pnpm run test:ci --coverage.enabled=false`). Every other event runs the Rust
+  tests uninstrumented in the `rust-tests-merge-group` matrix (its name still says
+  merge queue) and `tests-gate` requires that matrix everywhere except on pull
+  requests, where it requires `Rust tests and coverage`. The one non-PR coverage
+  producer is `Build instrumented Rust tests`, kept only to populate caches that
+  PR builds restore (pushes to main, a dispatch with `seed_coverage_cache`) and
+  to measure cold and warm builds (`ci/cold-build`, `ci/warm-build-*`). A warm
+  dispatch no longer requires or consumes the `rust-coverage-build` archive:
+  only pull requests download it. It produces no shard, profile, or LCOV.
+  [`coverage-patch-workflow.test.cjs`](../../.github/scripts/coverage-patch-workflow.test.cjs)
+  locks these conditions.
 - Standalone library tests build without the CLI. Each of the three PR shards
   builds and runs its own test slice on one runner. On other events, three
   parallel producers each build one archive for the three test consumers.
@@ -444,7 +459,7 @@ target restores. After that run succeeds, dispatch the exact same commit with
 `reuse_build_run=<cold run ID>`. If the dispatch trigger is not yet available on
 the default branch, push that commit to `ci/cold-build`, followed after success
 by `ci/warm-build-<cold run ID>`. These explicit measurement refs run the full
-validation graph without optional benchmarks. Ordinary PR behavior is unchanged.
+validation graph without optional benchmarks and without coverage shards. Ordinary PR behavior is unchanged.
 
 Warm validation retains Rust and LLVM tool installation for the profile-pooling
 self-test, even when compilation is skipped. The warm path validates the
@@ -851,16 +866,16 @@ PostgreSQL crate tests and their consumer contracts.
 
 ### PR Rust profiles and caches
 
-| Job | Cargo profile | Reuse |
-| --- | --- | --- |
-| Linux runtime CLI and addon | `dev` | Separate workspace snapshots with verified input timestamps |
-| macOS and Windows native API | `dev` for the CLI and addon, `test` for CLI invocation cases | Platform runtime snapshots and the real built or downloaded CLI |
-| macOS and Windows native Rust | `test` for `no-mistakes-invocation` | Dependency caches and exact-commit test archives |
-| Standalone library shards | `test`, default features | Standalone workspace snapshot with verified input timestamps |
-| Instrumented Rust tests | `test`, all features | Coverage-specific workspace snapshot with verified input timestamps |
-| Documentation tests | `test` | Dependency artifacts in a separate doc-test cache |
-| Package checks | `dev` without debug symbols for Cargo publish verification | Dependency-only cache, with separate package-verification outputs |
-| Rust quality | `dev` checks, `test` for source-identity tests, release configuration for warnings | Dependency artifacts and a separate release metadata cache |
+| Job                           | Cargo profile                                                                      | Reuse                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Linux runtime CLI and addon   | `dev`                                                                              | Separate workspace snapshots with verified input timestamps         |
+| macOS and Windows native API  | `dev` for the CLI and addon, `test` for CLI invocation cases                       | Platform runtime snapshots and the real built or downloaded CLI     |
+| macOS and Windows native Rust | `test` for `no-mistakes-invocation`                                                | Dependency caches and exact-commit test archives                    |
+| Standalone library shards     | `test`, default features                                                           | Standalone workspace snapshot with verified input timestamps        |
+| Instrumented Rust tests       | `test`, all features                                                               | Coverage-specific workspace snapshot with verified input timestamps |
+| Documentation tests           | `test`                                                                             | Dependency artifacts in a separate doc-test cache                   |
+| Package checks                | `dev` without debug symbols for Cargo publish verification                         | Dependency-only cache, with separate package-verification outputs   |
+| Rust quality                  | `dev` checks, `test` for source-identity tests, release configuration for warnings | Dependency artifacts and a separate release metadata cache          |
 
 Cargo verifies packages from their extracted source trees, which do not
 inherit the workspace's debug setting. The package check sets it explicitly
@@ -946,13 +961,13 @@ attempts populated dependency artifacts, so elapsed times are not cold-cache
 comparisons. Each row has one observation; censored attempts have no eligible
 completed RSS maximum and do not establish a tail bound.
 
-| Validation observation | Outcome | Elapsed | Maximum process RSS | Cgroup peak |
-| --- | --- | --- | --- | --- |
-| Four Cargo jobs, 16 generation units | OOM-killed | Censored at 81 s | Unavailable | 12 GiB limit |
-| One Cargo job, 16 generation units | OOM-killed | Censored at 258 s | Unavailable | 12 GiB limit |
-| One Cargo job, 256 generation units | Completed, exit 0 | 387.22 s | 11,848,820 KiB (11.30 GiB) | 12 GiB, no OOM events |
-| Full test scope, four harness threads, one Rayon worker | Completed, exit 0 | 381.98 s | 1,604,336 KiB (1.53 GiB) | 2.84 GiB |
-| Documentation test scope | Completed, exit 0 | 3.78 s | 1,349,992 KiB (1.29 GiB) | 1.32 GiB |
+| Validation observation                                  | Outcome           | Elapsed           | Maximum process RSS        | Cgroup peak           |
+| ------------------------------------------------------- | ----------------- | ----------------- | -------------------------- | --------------------- |
+| Four Cargo jobs, 16 generation units                    | OOM-killed        | Censored at 81 s  | Unavailable                | 12 GiB limit          |
+| One Cargo job, 16 generation units                      | OOM-killed        | Censored at 258 s | Unavailable                | 12 GiB limit          |
+| One Cargo job, 256 generation units                     | Completed, exit 0 | 387.22 s          | 11,848,820 KiB (11.30 GiB) | 12 GiB, no OOM events |
+| Full test scope, four harness threads, one Rayon worker | Completed, exit 0 | 381.98 s          | 1,604,336 KiB (1.53 GiB)   | 2.84 GiB              |
+| Documentation test scope                                | Completed, exit 0 | 3.78 s            | 1,349,992 KiB (1.29 GiB)   | 1.32 GiB              |
 
 The successful build's cgroup reached its limit and reclaimed memory; its peak
 is a bounded observation, not an unconstrained hosted peak. The largest sampled
@@ -1392,8 +1407,8 @@ caches saved on a merge queue ref are not visible to pull requests. A push to ma
 builds and saves caches only. It skips the tests, coverage gates, lints, and the
 aggregate `Lint and source checks` and `Tests with coverage` jobs, so main has
 no separate green signal from Test CI: the merge queue is the gate. Pushes to
-`ci/cold-build` and `ci/warm-build-*` measure the full suite and still run
-everything. The jobs that still run on a push to main are `changes`,
+`ci/cold-build` and `ci/warm-build-*` measure the full suite, with Rust tests
+uninstrumented, and still run everything else. The jobs that still run on a push to main are `changes`,
 `quality-source` (pnpm and wheel caches), `quality-rust` (Clippy and check
 caches, except the `default-feature Clippy` and PostgreSQL source identities
 entries, which save no cache), `linux-runtime`, `ast-analysis` (ast-grep release
@@ -1664,7 +1679,6 @@ individually, retaining each async CJS, ESM, batch, and CLI assertion. The
 warnings, and missing or malformed reports still fail everywhere. The larger
 API step budget does not change any test deadline or the timing gate.
 
-
 ## Linux real-addon aggregate budget measurement
 
 Main run `44093497081` (job 134076443238) on source `44ce3c4aec` recorded 895
@@ -1705,32 +1719,32 @@ not disjoint phases and must not be added together.
 <details>
 <summary>Per-file observed timings</summary>
 
-| File | Tests | CI body (s) | Local serial body (s) | Local worker native load (ms) |
-| --- | ---: | ---: | ---: | ---: |
-| `real-napi-api.test.js` | 552 | 167.621 | 72.948 | 2.594 |
-| `vitest-project-setups-api.test.js` | 69 | 16.772 | 9.267 | 2.979 |
-| `postgres-expression-arbiter-api.test.js` | 34 | 12.669 | 4.860 | 2.430 |
-| `guarded-array-receiver-api.test.js` | 28 | 8.578 | 3.148 | 2.371 |
-| `foreign-receiver-declaration-order-api.test.js` | 23 | 8.457 | 2.881 | 2.523 |
-| `preserved-provenance-api.test.js` | 34 | 6.769 | 3.425 | 2.418 |
-| `sql-verdicts-api.test.js` | 42 | 4.939 | 3.173 | 2.263 |
-| `forward-receiver-alias-api.test.js` | 12 | 4.676 | 2.319 | 2.605 |
-| `unused-disable-directives-api.test.js` | 12 | 1.640 | 0.982 | 2.453 |
-| `postgres-procedural-loop-coverage-api.test.js` | 8 | 0.847 | 0.436 | 2.379 |
-| `local-action-checkout-api.test.js` | 6 | 0.709 | 0.446 | 2.314 |
-| `postgres-source-api.test.js` | 36 | 0.644 | 0.344 | 2.389 |
-| `namespace-types-api.test.js` | 2 | 0.569 | 0.349 | 2.593 |
-| `compiled-api-runtime.test.js` | 7 | 0.497 | 0.329 | 2.254 |
-| `type-import-order-api.test.js` | 1 | 0.419 | 0.251 | 2.383 |
-| `annex-b-for-in-api.test.js` | 1 | 0.353 | 0.211 | 2.298 |
-| `forbidden-dependencies-globs-api.test.js` | 1 | 0.324 | 0.193 | 2.445 |
-| `exported-value-receiver-api.test.js` | 3 | 0.304 | 0.183 | 2.421 |
-| `lexical-member-replacement-api.test.js` | 2 | 0.246 | 0.161 | 2.303 |
-| `doc-consistency-api.test.js` | 2 | 0.194 | 0.120 | 2.448 |
-| `planning-impact-cli.test.js` | 17 | 0.097 | 0.057 | 2.281 |
-| `postgres-quantified-api.test.js` | 1 | 0.059 | 0.030 | 2.292 |
-| `postgres-procedural-utility-completeness-api.test.js` | 1 | 0.039 | 0.022 | 2.434 |
-| `postgres-procedural-occurrence-api.test.js` | 1 | 0.032 | 0.021 | 2.382 |
+| File                                                   | Tests | CI body (s) | Local serial body (s) | Local worker native load (ms) |
+| ------------------------------------------------------ | ----: | ----------: | --------------------: | ----------------------------: |
+| `real-napi-api.test.js`                                |   552 |     167.621 |                72.948 |                         2.594 |
+| `vitest-project-setups-api.test.js`                    |    69 |      16.772 |                 9.267 |                         2.979 |
+| `postgres-expression-arbiter-api.test.js`              |    34 |      12.669 |                 4.860 |                         2.430 |
+| `guarded-array-receiver-api.test.js`                   |    28 |       8.578 |                 3.148 |                         2.371 |
+| `foreign-receiver-declaration-order-api.test.js`       |    23 |       8.457 |                 2.881 |                         2.523 |
+| `preserved-provenance-api.test.js`                     |    34 |       6.769 |                 3.425 |                         2.418 |
+| `sql-verdicts-api.test.js`                             |    42 |       4.939 |                 3.173 |                         2.263 |
+| `forward-receiver-alias-api.test.js`                   |    12 |       4.676 |                 2.319 |                         2.605 |
+| `unused-disable-directives-api.test.js`                |    12 |       1.640 |                 0.982 |                         2.453 |
+| `postgres-procedural-loop-coverage-api.test.js`        |     8 |       0.847 |                 0.436 |                         2.379 |
+| `local-action-checkout-api.test.js`                    |     6 |       0.709 |                 0.446 |                         2.314 |
+| `postgres-source-api.test.js`                          |    36 |       0.644 |                 0.344 |                         2.389 |
+| `namespace-types-api.test.js`                          |     2 |       0.569 |                 0.349 |                         2.593 |
+| `compiled-api-runtime.test.js`                         |     7 |       0.497 |                 0.329 |                         2.254 |
+| `type-import-order-api.test.js`                        |     1 |       0.419 |                 0.251 |                         2.383 |
+| `annex-b-for-in-api.test.js`                           |     1 |       0.353 |                 0.211 |                         2.298 |
+| `forbidden-dependencies-globs-api.test.js`             |     1 |       0.324 |                 0.193 |                         2.445 |
+| `exported-value-receiver-api.test.js`                  |     3 |       0.304 |                 0.183 |                         2.421 |
+| `lexical-member-replacement-api.test.js`               |     2 |       0.246 |                 0.161 |                         2.303 |
+| `doc-consistency-api.test.js`                          |     2 |       0.194 |                 0.120 |                         2.448 |
+| `planning-impact-cli.test.js`                          |    17 |       0.097 |                 0.057 |                         2.281 |
+| `postgres-quantified-api.test.js`                      |     1 |       0.059 |                 0.030 |                         2.292 |
+| `postgres-procedural-utility-completeness-api.test.js` |     1 |       0.039 |                 0.022 |                         2.434 |
+| `postgres-procedural-occurrence-api.test.js`           |     1 |       0.032 |                 0.021 |                         2.382 |
 
 </details>
 
@@ -1741,7 +1755,6 @@ CLI SHA-256
 The local sample used the complete original Linux file inventory. Test setup,
 artifact downloads, dependency installation, and producer compilation are
 outside the measured commands. Coverage remains measured in CI.
-
 
 ### Verified Linux runtime transfer
 

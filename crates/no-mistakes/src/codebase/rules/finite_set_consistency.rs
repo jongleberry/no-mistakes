@@ -121,6 +121,7 @@ fn finding(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: set.file.clone(),
         line: set.line,

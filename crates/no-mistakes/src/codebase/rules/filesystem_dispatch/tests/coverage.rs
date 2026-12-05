@@ -43,6 +43,7 @@ fn dispatch_uses_fallback_for_an_unknown_rule() {
     ) -> anyhow::Result<Vec<RuleFinding>> {
         Ok(vec![RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: "fallback".to_string(),
             file: "fixture.txt".to_string(),
             line: 1,

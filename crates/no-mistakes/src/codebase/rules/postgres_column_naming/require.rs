@@ -49,6 +49,7 @@ pub(super) fn stale_exempt(
         .filter(|entry| !exempt_matches(catalog, compiled, require, &entry.pattern))
         .map(|entry| RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: super::RULE_ID.to_string(),
             file: path.clone(),
             line: 1,

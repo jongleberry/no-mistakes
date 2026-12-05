@@ -65,7 +65,7 @@ fn finding(
             export.name,
         ), |message| format!("{message}: `{}`", export.name)),
         import: None,
-        target: Some(export.name.clone()),
+        target: Some(export.name.clone()), uncovered_lines: Vec::new()
     }
 }
 
@@ -84,6 +84,7 @@ fn uncertain(
     let detail = format!("cannot analyze production export importers: {reason}{advice}");
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_owned(),
         file: relative_slash_path(root, file),
         line: line.max(1),

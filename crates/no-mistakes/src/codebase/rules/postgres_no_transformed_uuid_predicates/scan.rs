@@ -127,6 +127,7 @@ pub(super) fn finding(file: &str, table: &str, use_: &SqlTransformedColumnUseFac
     if use_.comparison_peer.is_some() {
         return RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.into(),
             file: file.into(),
             line,
@@ -150,6 +151,7 @@ pub(super) fn finding(file: &str, table: &str, use_: &SqlTransformedColumnUseFac
     };
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: file.into(),
         line,
@@ -172,6 +174,6 @@ fn row_constructor(expr: &sqlparser::ast::Expr) -> bool {
 pub(super) fn unknown(file: &str, line: usize) -> RuleFinding {
     RuleFinding { causes: Vec::new(), rule: RULE_ID.into(), file: file.into(), line,
         message: format!("{file}:{line}: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore"),
-        import: None, target: Some("unanalyzable".into()),
+        import: None, target: Some("unanalyzable".into()), uncovered_lines: Vec::new()
     }
 }

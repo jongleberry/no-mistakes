@@ -127,6 +127,7 @@ fn scan_workspace(
         let file = relative_slash_path(root, &dir.join("package.json"));
         findings.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: file.clone(),
             line: 1,

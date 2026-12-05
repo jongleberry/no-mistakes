@@ -120,6 +120,7 @@ impl<'a> ViewReport<'a> {
                 source,
                 RuleFinding {
                     causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
                     rule: RULE_ID.to_owned(),
                     file: file.to_owned(),
                     line,

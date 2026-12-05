@@ -34,7 +34,7 @@ fn cli_check_surfaces_precise_invalid_rule_option_type() {
         effort: None,
         only: Vec::new(),
         skip: Vec::new(),
-        format: Format::Human,
+        format: CheckFormat::Human,
         json: false,
         include_suppressed: false,
         include_runner_config_deadlines: false,
@@ -88,4 +88,31 @@ fn check_baseline_write_requires_the_flag() {
     let write = Cli::try_parse_from(["no-mistakes", "check", "--write-baseline"]).unwrap();
     assert!(matches!(default.command, Command::Check(args) if !args.write_baseline));
     assert!(matches!(write.command, Command::Check(args) if args.write_baseline));
+}
+
+#[test]
+fn github_annotations_escape_data_and_properties() {
+    let finding =
+        |file: &str, rule: &str, message: &str| no_mistakes::codebase::rules::RuleFinding {
+            rule: rule.into(),
+            file: file.into(),
+            line: 7,
+            message: message.into(),
+            import: None,
+            target: None,
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        };
+    let mut results = check_runner::empty_results([None]);
+    results
+        .rules
+        .push(finding("a,b:c.ts", "r:1", "100%\r\nnext: ::x"));
+    results.advisories.push(finding("d.ts", "adv", "soft"));
+    assert_eq!(
+        output::github::lines(&results),
+        [
+            "::error file=a%2Cb%3Ac.ts,line=7,title=r%3A1::100%25%0D%0Anext: ::x",
+            "::warning file=d.ts,line=7,title=adv::soft",
+        ]
+    );
 }

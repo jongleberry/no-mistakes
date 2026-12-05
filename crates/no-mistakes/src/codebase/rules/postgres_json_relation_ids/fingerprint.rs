@@ -36,7 +36,7 @@ pub(super) fn scan(
                     line,
                     message: format!("{file}:{line}: column {}.{} matches fingerprintNamePattern and is part of UNIQUE key {key}; confirm a relational key exists, or allow the column with a reason", table.name, column.name),
                     import: None,
-                    target: Some(format!("column:{}.{}", table.name, column.name)),
+                    target: Some(format!("column:{}.{}", table.name, column.name)), uncovered_lines: Vec::new()
                 });
             }
         }

@@ -109,9 +109,28 @@ Use this before finishing an agent edit when the repository has configured
 rules. `check` runs React, queue, integration, filesystem, Playwright, unique
 export, and codebase rules that are enabled in config.
 
-Key options: `--root`, `--config`, `--tsconfig`, `--format` (default `human`),
+Key options: `--root`, `--config`, `--tsconfig`, `--format`
+(`json`, `yml`, `md`, `paths`, `human`, `github`; default `human`),
 `--json`, `--effort <low|max>`, `--only <selector>`, and `--skip <selector>`.
 The default effort is `max`, preserving current analysis.
+
+### GitHub annotations
+
+`check --format github` prints one GitHub Actions workflow command per finding
+and nothing else on stdout, so a workflow step can show findings inline on the
+pull request diff:
+
+```text
+::error file=src/main.ts,line=3,title=coverage-patch::test line 3: 1/2 instrumented changed lines are covered; at least 100% required
+```
+
+Rule, queue, integration, codebase, and React findings are `::error`;
+advisories are `::warning`. The `title` is the rule (or queue kind). A React
+finding has no line. The renderer applies GitHub's escaping: `%`, CR, and LF in
+the message become `%25`, `%0D`, `%0A`, and properties (`file`, `title`) also
+escape `:` as `%3A` and `,` as `%2C`. The exit code is the same as for every
+other format. `--format github` is a `check` format only; the structured
+equivalent for Node callers is the `check()` report.
 
 ### Selecting rules with `--only` and `--skip`
 

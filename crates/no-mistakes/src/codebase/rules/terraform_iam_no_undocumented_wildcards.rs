@@ -176,6 +176,7 @@ fn build_finding(
         import: None,
         target: unanalyzable.then(|| "unanalyzable".to_owned()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }
 

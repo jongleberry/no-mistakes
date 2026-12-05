@@ -174,6 +174,7 @@ fn finding(
     };
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: verdict.rule.clone(),
         file: verdict.file.clone(),
         line,

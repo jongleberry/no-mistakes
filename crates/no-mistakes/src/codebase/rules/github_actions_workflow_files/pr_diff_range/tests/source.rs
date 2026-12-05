@@ -18,6 +18,7 @@ pub(super) fn check_source_with_options(
             let line = error.location().map_or(1, |loc| loc.line());
             let note = RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: rel.to_string(),
                 line,

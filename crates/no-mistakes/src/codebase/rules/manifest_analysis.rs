@@ -76,7 +76,7 @@ pub(super) fn unavailable(
     ClassifiedFinding::Unanalyzable(RuleFinding { causes: Vec::new(),
         rule: rule.to_owned(), file: file.clone(), line: 1,
         message: format!("{file}: cannot verify dependency policy because this manifest could not be read or parsed: {error}. Repair the manifest or restore read access."),
-        import: None, target: Some("unanalyzable".to_owned()),
+        import: None, target: Some("unanalyzable".to_owned()), uncovered_lines: Vec::new()
     })
 }
 

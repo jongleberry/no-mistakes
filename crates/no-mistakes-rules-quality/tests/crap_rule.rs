@@ -375,6 +375,7 @@ fn preserves_same_line_opaque_macro_findings_with_custom_message() {
                 import: None,
                 target: Some("unanalyzable".to_owned()),
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
             },
         )
         .collect();

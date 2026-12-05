@@ -81,6 +81,7 @@ fn finding(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         line: references::finding_line(root, file, allowed, sources),
         file: file.to_owned(),

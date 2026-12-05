@@ -139,6 +139,7 @@ fn finding(root: &Path, application: &RuleDef, class: &ClassDeclaration) -> Rule
     );
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &class.file),
         line: class.line.max(1) as usize,

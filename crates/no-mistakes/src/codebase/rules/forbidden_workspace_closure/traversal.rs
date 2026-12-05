@@ -132,7 +132,7 @@ impl FindingSink<'_> {
                 self.start, target
             ),
             import: Some(chain_text),
-            target: Some(target.to_string()),
+            target: Some(target.to_string()), uncovered_lines: Vec::new()
         });
     }
 }

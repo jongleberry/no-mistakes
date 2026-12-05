@@ -92,6 +92,7 @@ pub(super) fn check_content_with_deferred_suppression(
     if line_count > max_lines {
         findings.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: file.clone(),
             line: 1,
@@ -106,6 +107,7 @@ pub(super) fn check_content_with_deferred_suppression(
     if char_count > max_chars {
         findings.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file,
             line: 1,
@@ -141,6 +143,7 @@ fn check_advisory_content(
     }
     Some(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, path),
         line: 1,

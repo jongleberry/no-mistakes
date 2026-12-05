@@ -61,6 +61,26 @@ Counterexample: a new return statement has zero hits, leaving one of two changed
 instrumented lines covered. With `min: 90`, the finding points to that return
 statement. To fix it, add a test that exercises it, then regenerate the LCOV reports.
 
+A failing file produces one finding. Its `line` is the first uncovered changed
+line, its `uncoveredLines` field lists every uncovered changed line in order,
+and the default message names them as compact ranges:
+
+```json
+{
+  "file": "src/main.ts",
+  "line": 2,
+  "message": "test lines 2-3, 7: 0/3 instrumented changed lines are covered; at least 100% required",
+  "rule": "coverage-patch",
+  "target": "uncovered-lines",
+  "uncoveredLines": [2, 3, 7]
+}
+```
+
+A custom `message` replaces the text only; `uncoveredLines` is always present.
+Use `check --format github` to turn each finding into a GitHub Actions
+annotation on its file and first uncovered line
+([docs](../cli/check.md#github-annotations)).
+
 ## Options
 
 The Git base, LCOV paths, and threshold have no defaults. The baseline and
@@ -80,8 +100,9 @@ exceptions default to no allowances.
 Suppress a finding with `no-mistakes-disable-next-line coverage-patch`,
 `no-mistakes-disable-line coverage-patch`, or
 `no-mistakes-disable-file coverage-patch` in the source language's comment syntax.
-Suppression caveat: line suppression hides the finding at that line. It does
-not change the coverage calculation for the file.
+Suppression caveat: line suppression hides the finding at that line, which is
+the first uncovered line, so it hides the whole file's finding. It does not
+change the coverage calculation for the file.
 
 Node callers can use async `check()` or the check report from
 `analyzeProject()` with the same YAML and LCOV files. The package exports

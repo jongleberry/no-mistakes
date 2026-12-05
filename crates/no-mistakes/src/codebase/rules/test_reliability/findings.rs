@@ -81,6 +81,7 @@ pub(super) fn source_findings(
                     import: None,
                     target: Some(target.into()),
                     causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
                 });
             }
             continue;
@@ -100,6 +101,7 @@ pub(super) fn source_findings(
                 import: None,
                 target: Some("unresolved".into()),
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
             });
             continue;
         }
@@ -148,6 +150,7 @@ pub(super) fn findings_for<'a>(
                 import: None,
                 target: Some(target.into()),
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
             })
         })
         .collect()

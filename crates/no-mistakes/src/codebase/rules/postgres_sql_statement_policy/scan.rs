@@ -40,6 +40,7 @@ pub(super) fn scan(
             }
             findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: rel.clone(),
                 line: statement.line.max(1),
@@ -128,6 +129,7 @@ pub(super) fn scan(
                         source.as_deref(),
                         RuleFinding {
                             causes: Vec::new(),
+                            uncovered_lines: Vec::new(),
                             rule: RULE_ID.into(),
                             file: rel.clone(),
                             line: statement.line.max(1),
@@ -165,6 +167,7 @@ fn statement_message(file: &str, line: usize, kind: &str, embedded: bool) -> Str
 fn unanalyzable(file: &str, line: usize) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: file.into(),
         line,
@@ -185,6 +188,7 @@ fn settings(
         .filter(|setting| opts.settings.contains(&setting.name))
         .map(|setting| RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.into(),
             file: file.into(),
             line: setting.line.max(1),

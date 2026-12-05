@@ -17,6 +17,7 @@ pub(super) fn proven(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line: line as usize,
@@ -56,7 +57,7 @@ pub(super) fn unproven(
             "per-item call is unanalyzable: {construct} `{callee}` has no proven target"
         ),
         import: Some(callee.to_string()),
-        target: None,
+        target: None, uncovered_lines: Vec::new()
     })
 }
 

@@ -90,7 +90,7 @@ fn cli_effort_override_preserves_policy_exit_status_on_saved_sql() {
                 effort: Some(effort),
                 only: Vec::new(),
                 skip: Vec::new(),
-                format: Format::Json,
+                format: CheckFormat::Json,
                 json: false,
                 include_suppressed: false,
                 include_runner_config_deadlines: false,

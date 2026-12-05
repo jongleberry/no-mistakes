@@ -119,5 +119,6 @@ fn finding(
         import: Some(specifier.to_owned()),
         target,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }

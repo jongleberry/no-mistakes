@@ -39,6 +39,7 @@ fn recent_rules_consumed_suppressions_are_used_and_shadowed_comments_remain_unus
         .iter()
         .map(|rule| RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: rule.rule.clone(),
             file: "recent-rules.mts".into(),
             line: 6,

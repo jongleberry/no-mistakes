@@ -64,7 +64,7 @@ pub(super) fn malformed_finding(root: &Path, path: &Path, error: &str, kind: &st
         line: 1,
         message: format!("{kind} could not be analyzed{detail}, so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope."),
         import: None,
-        target: Some("unanalyzable".to_string()),
+        target: Some("unanalyzable".to_string()), uncovered_lines: Vec::new()
     }
 }
 
@@ -125,7 +125,7 @@ pub(super) fn incomplete_component(component: super::types::Component) -> RuleFi
         line: component.line,
         message: format!("Storybook coverage of `{}` is unknown because a selected story could not be analyzed. Fix the malformed story syntax or read error and rerun the check to establish coverage, or add a documented component exemption.", component.export_name),
         import: None,
-        target: Some("unanalyzable".to_string()),
+        target: Some("unanalyzable".to_string()), uncovered_lines: Vec::new()
     }
 }
 

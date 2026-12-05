@@ -166,6 +166,7 @@ fn unavailable(file: &str, line: usize, message: &str) -> RuleFinding {
         import: None,
         target: Some("unanalyzable".to_owned()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }
 

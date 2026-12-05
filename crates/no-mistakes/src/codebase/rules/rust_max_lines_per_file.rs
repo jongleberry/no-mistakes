@@ -39,6 +39,7 @@ pub(crate) fn check_source_with_deferred_suppression(
     }
     Some(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, path),
         line: 1,

@@ -25,6 +25,7 @@ pub(super) fn missing_finding(
     };
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, file),
         line: site.line.max(1) as usize,
@@ -51,6 +52,7 @@ pub(super) fn unanalyzable_finding(
     };
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, file),
         line: line.max(1) as usize,

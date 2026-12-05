@@ -58,7 +58,7 @@ pub(super) fn check(
             rule: RULE_ID.into(), file: relative_slash_path(root, &declaration.path), line: declaration.line,
             message: format!("Vitest declaration {key}: literal {value} is forbidden by {}; use an allowed literal or a computed expression to keep configuration policy explicit",
                 if forbidden { "declared.forbiddenValues" } else { "declared.forbidLiteralKinds" }),
-            import: None, target: None,
+            import: None, target: None, uncovered_lines: Vec::new()
         })
     }).collect();
     output

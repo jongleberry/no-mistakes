@@ -11,7 +11,7 @@ pub(super) fn inherited(rel: &str, line: usize, job: &str, grants: &[String]) ->
             grants.join(", ")
         ),
         import: None,
-        target: Some(job.to_owned()),
+        target: Some(job.to_owned()), uncovered_lines: Vec::new()
     }
 }
 
@@ -24,13 +24,14 @@ pub(super) fn unresolved(rel: &str, line: usize, job: &str, reason: &str) -> Rul
             "{rel}:{line}: cannot determine job permissions ({reason}). Use literal permission values and a mapping of jobs so inherited write access can be checked."
         ),
         import: None,
-        target: Some(job.to_owned()),
+        target: Some(job.to_owned()), uncovered_lines: Vec::new()
     }
 }
 
 pub(super) fn missing_workflow(rel: &str, line: usize) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_owned(),
         file: rel.to_owned(),
         line,

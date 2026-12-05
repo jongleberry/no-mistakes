@@ -14,6 +14,9 @@ pub struct RuleFinding {
     /// Structured reasons the rule could not prove its result; empty for ordinary findings.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub causes: Vec<FindingCause>,
+    /// Every uncovered changed line behind a `coverage-patch` finding, sorted; empty for other rules.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub uncovered_lines: Vec<usize>,
 }
 
 /// One uncertainty cause behind a finding. Lint prerequisites name the dependent analyzer in `callee`.

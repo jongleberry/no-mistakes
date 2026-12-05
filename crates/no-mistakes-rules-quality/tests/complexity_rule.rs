@@ -220,6 +220,7 @@ fn evaluate_routes_unanalyzable_by_policy_and_skips_stale_checks_for_broken_file
         import: None,
         target: Some("unanalyzable".to_string()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     };
     let inputs = vec![FileComplexityInput {
         file: "src/broken.rs".to_string(),
@@ -403,6 +404,7 @@ fn evaluate_preserves_same_line_opaque_macro_findings_with_custom_message() {
             import: None,
             target: Some("unanalyzable".to_string()),
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         })
         .collect();
     let options = CompiledComplexityOptions::compile(ComplexityRuleOptions::default()).unwrap();

@@ -25,6 +25,7 @@ pub(super) fn clause_finding(
     };
     Some(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: file.into(),
         line,

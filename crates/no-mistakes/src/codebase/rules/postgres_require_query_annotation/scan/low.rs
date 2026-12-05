@@ -109,6 +109,7 @@ pub(super) fn scan(
                 findings.push_at(
                     RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file: rel.clone(),
                         line: call.line as usize,
@@ -125,6 +126,7 @@ pub(super) fn scan(
                 findings.push_at(
                     RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file: rel.clone(),
                         line: call.line as usize,

@@ -6,6 +6,7 @@ use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 
+pub(super) mod github;
 mod text;
 use text::{
     diagnostic_line, print_baseline, print_skipped_rules_human, site_location, skipped_rule_label,
@@ -18,6 +19,12 @@ pub(super) fn print(results: &CheckResults, format: Format) {
         Format::Md => print_check_md(results),
         Format::Paths => print_check_paths(results),
         Format::Human => print_check_human(results),
+    }
+}
+
+pub(super) fn print_github(results: &CheckResults) {
+    for line in github::lines(results) {
+        println!("{line}");
     }
 }
 

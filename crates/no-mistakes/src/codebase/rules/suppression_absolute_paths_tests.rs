@@ -11,6 +11,7 @@ fn request_sources_only_suppress_registered_absolute_paths() {
     let sources = source_store_for_files(&[root.join("safe.md")]);
     let mut findings = vec![RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: "my-rule".to_string(),
         file: external.display().to_string(),
         line: 1,
@@ -49,6 +50,7 @@ fn registered_external_symlink_must_resolve_within_its_trusted_root() {
     );
     let mut findings = vec![RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: MARKDOWN_REACHABILITY.to_string(),
         file: escaped.display().to_string(),
         line: 1,

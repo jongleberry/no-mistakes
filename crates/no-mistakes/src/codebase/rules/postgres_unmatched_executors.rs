@@ -143,6 +143,7 @@ fn unmatched(
         .filter(|name| !matched.contains(*name))
         .map(|name| RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: ctx.rule_id.to_string(),
             file: ctx.config_file.to_string(),
             line: 1,

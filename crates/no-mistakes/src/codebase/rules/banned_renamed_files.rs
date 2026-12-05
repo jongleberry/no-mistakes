@@ -90,6 +90,7 @@ pub(crate) fn check_file(
         })
         .map(|banned| RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: rel.clone(),
             line: 1,

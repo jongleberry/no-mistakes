@@ -153,6 +153,7 @@ fn finding_for(
     };
     Some(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: file.to_owned(),
         line: array.line,

@@ -79,6 +79,7 @@ pub(super) fn check_parsed(
         } => {
             out.undecidable.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: rel.to_string(),
                 line: locate(ctx.doc, path),
@@ -109,6 +110,7 @@ fn judge(ctx: &Ctx<'_>, owner: &Mapping, path: &[Seg], scope: &str, out: &mut Ou
         let detail = shape_detail(raw_env, "a non-mapping value");
         out.undecidable.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: rel.to_string(),
             line: locate(ctx.doc, &at),
@@ -125,6 +127,7 @@ fn judge(ctx: &Ctx<'_>, owner: &Mapping, path: &[Seg], scope: &str, out: &mut Ou
         at.extend([Seg::Key("env".into()), Seg::Key("<<".into())]);
         out.undecidable.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: rel.to_string(),
             line: locate(ctx.doc, &at),
@@ -173,6 +176,7 @@ fn judge(ctx: &Ctx<'_>, owner: &Mapping, path: &[Seg], scope: &str, out: &mut Ou
         };
         target.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: rel.to_string(),
             line: locate(ctx.doc, &at),

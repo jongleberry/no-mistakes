@@ -157,5 +157,6 @@ pub(super) fn finding(relative: &str, line: usize, target: &str, message: String
         import: None,
         target: Some(target.into()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }

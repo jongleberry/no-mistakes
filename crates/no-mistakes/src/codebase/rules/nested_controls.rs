@@ -179,6 +179,7 @@ fn check_file(
             import: None,
             target,
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         };
         if matches!(location.kind, Kind::Unanalyzable(_)) {
             diagnostics.unanalyzable(policy, finding);

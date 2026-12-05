@@ -127,6 +127,7 @@ pub(super) fn finding(
     let file = relative_slash_path(root, path);
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.clone(),
         line,

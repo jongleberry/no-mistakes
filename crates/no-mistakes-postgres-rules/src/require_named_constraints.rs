@@ -12,6 +12,7 @@ pub fn evaluate(root: &Path, facts: &[&SqlSchemaFileFacts]) -> Vec<RuleFinding> 
         for constraint in &file.unnamed_constraints {
             findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: rel.clone(),
                 line: constraint.line.max(1),

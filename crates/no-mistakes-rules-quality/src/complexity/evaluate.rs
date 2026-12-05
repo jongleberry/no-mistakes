@@ -134,6 +134,7 @@ fn append_stale_baseline_findings(
                 import: None,
                 target: Some("stale-baseline".to_string()),
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
             });
         }
     }
@@ -148,5 +149,6 @@ fn complexity_finding(file: &str, line: u32, name: &str, message: String) -> Rul
         import: None,
         target: Some(name.to_string()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }

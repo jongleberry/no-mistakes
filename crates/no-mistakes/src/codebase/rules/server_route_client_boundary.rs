@@ -96,7 +96,7 @@ fn client_findings_for_file(root: &Path, path: &Path, facts: &FileFacts) -> Vec<
             line,
             message: "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous".to_string(),
             import: None,
-            target: None,
+            target: None, uncovered_lines: Vec::new()
         })
         .collect()
 }

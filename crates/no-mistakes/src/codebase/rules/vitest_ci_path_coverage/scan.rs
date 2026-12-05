@@ -174,5 +174,5 @@ pub(super) fn mapped_filter_names(opts: &Options, project: &str) -> Vec<String> 
 }
 pub(super) fn missing_mapping_finding(file: &str, unit: &CoverageUnit) -> RuleFinding {
     RuleFinding { causes: Vec::new(),
-        rule: RULE_ID.to_string(), file: file.to_string(), line: 1, message: format!("Vitest project `{}` {} paths are not mapped to any CI path filter; configure options.projectFilters.{}", unit.project, unit.source.label(), unit.project), import: None, target: Some(unit.project.clone()) }
+        rule: RULE_ID.to_string(), file: file.to_string(), line: 1, message: format!("Vitest project `{}` {} paths are not mapped to any CI path filter; configure options.projectFilters.{}", unit.project, unit.source.label(), unit.project), import: None, target: Some(unit.project.clone()), uncovered_lines: Vec::new() }
 }

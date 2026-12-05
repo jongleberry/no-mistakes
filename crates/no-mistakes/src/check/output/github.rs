@@ -1,0 +1,81 @@
+//! `--format github`: one GitHub Actions workflow command per finding.
+//! See docs/cli/check.md#github-annotations.
+
+use crate::check_runner::CheckResults;
+
+fn data(value: &str) -> String {
+    value
+        .replace('%', "%25")
+        .replace('\r', "%0D")
+        .replace('\n', "%0A")
+}
+
+fn property(value: &str) -> String {
+    data(value).replace(':', "%3A").replace(',', "%2C")
+}
+
+fn annotation(level: &str, file: &str, line: Option<usize>, title: &str, message: &str) -> String {
+    let line = line.map_or(String::new(), |line| format!(",line={line}"));
+    format!(
+        "::{level} file={}{line},title={}::{}",
+        property(file),
+        property(title),
+        data(message)
+    )
+}
+
+pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
+    let mut out = Vec::new();
+    for v in &results.react {
+        let message = v.detail.as_deref().unwrap_or(&v.rule);
+        let message = format!("{}: {message}", v.component);
+        out.push(annotation("error", &v.file, None, &v.rule, &message));
+    }
+    for f in &results.queues {
+        out.push(annotation(
+            "error",
+            &f.file,
+            Some(f.line),
+            &f.kind,
+            &f.message,
+        ));
+    }
+    for f in &results.rules {
+        out.push(annotation(
+            "error",
+            &f.file,
+            Some(f.line),
+            &f.rule,
+            &f.message,
+        ));
+    }
+    for f in &results.integration {
+        let title = format!("integration:{}", f.framework);
+        out.push(annotation(
+            "error",
+            &f.file,
+            Some(f.line as usize),
+            &title,
+            &f.message,
+        ));
+    }
+    for f in &results.codebase {
+        out.push(annotation(
+            "error",
+            &f.file,
+            Some(f.line as usize),
+            &f.rule,
+            &f.message,
+        ));
+    }
+    for f in &results.advisories {
+        out.push(annotation(
+            "warning",
+            &f.file,
+            Some(f.line),
+            &f.rule,
+            &f.message,
+        ));
+    }
+    out
+}

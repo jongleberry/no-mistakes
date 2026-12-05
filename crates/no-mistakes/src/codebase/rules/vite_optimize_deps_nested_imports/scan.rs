@@ -93,6 +93,7 @@ fn invalid_mappings(
         }
         findings.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: file.clone(),
             line: entry.line,
@@ -131,6 +132,7 @@ fn uncovered(
             }
             findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: import.file.clone(),
                 line: import.line,
@@ -160,6 +162,7 @@ fn skip_child(
 fn duplicate_package(root: &Path, path: &Path, name: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, path),
         line: 1,
@@ -174,6 +177,7 @@ fn duplicate_package(root: &Path, path: &Path, name: &str) -> RuleFinding {
 fn config_gap(file: &str, line: usize, reason: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,

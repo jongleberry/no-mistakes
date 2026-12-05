@@ -8,6 +8,31 @@ mod output;
 mod run;
 use run::run_selected_checks;
 
+/// `check` output formats: the shared ones plus GitHub Actions annotations.
+#[derive(Debug, Clone, Copy, PartialEq, clap::ValueEnum)]
+pub(crate) enum CheckFormat {
+    Json,
+    Md,
+    Yml,
+    Paths,
+    Human,
+    /// One `::error`/`::warning` workflow command per finding.
+    Github,
+}
+
+impl CheckFormat {
+    fn shared(self) -> Option<Format> {
+        match self {
+            Self::Json => Some(Format::Json),
+            Self::Md => Some(Format::Md),
+            Self::Yml => Some(Format::Yml),
+            Self::Paths => Some(Format::Paths),
+            Self::Human => Some(Format::Human),
+            Self::Github => None,
+        }
+    }
+}
+
 #[derive(Args, Debug)]
 pub(crate) struct CheckArgs {
     /// Project root directory.
@@ -28,7 +53,7 @@ pub(crate) struct CheckArgs {
     /// Skip configured rules matching a selector (rule ID, `group:<name>`, or `requires:schemaCatalogPath`). Repeatable; wins over `--only`.
     #[arg(long = "skip", value_name = "SELECTOR")]
     pub(crate) skip: Vec<String>,
-    /// Output format: json, yml, md, paths, human.
+    /// Output format: json, yml, md, paths, human, github.
     #[arg(
         long,
         value_enum,
@@ -36,7 +61,7 @@ pub(crate) struct CheckArgs {
         global = true,
         conflicts_with = "json"
     )]
-    format: Format,
+    format: CheckFormat,
     /// Shorthand for --format json.
     #[arg(long, global = true, conflicts_with = "format")]
     json: bool,
@@ -89,8 +114,15 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
     }
 
     let has_failures = has_failures(&results);
-    let format = if args.json { Format::Json } else { args.format };
-    output::print(&results, format);
+    let format = if args.json {
+        CheckFormat::Json
+    } else {
+        args.format
+    };
+    match format.shared() {
+        Some(shared) => output::print(&results, shared),
+        None => output::print_github(&results),
+    }
 
     Ok(if has_failures {
         ExitCode::from(1)

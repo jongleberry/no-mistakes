@@ -67,6 +67,7 @@ pub(crate) fn finding(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: rule.to_string(),
         file: relative_slash_path(root, file),
         line: line as usize,

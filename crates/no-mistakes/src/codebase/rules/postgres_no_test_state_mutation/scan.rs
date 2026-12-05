@@ -160,7 +160,7 @@ fn finding(file: &str, line: usize, operation: &str) -> RuleFinding {
             "{file}:{line}: executed test SQL uses {operation}; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests"
         ),
         import: None,
-        target: Some(operation.into()),
+        target: Some(operation.into()), uncovered_lines: Vec::new()
     }
 }
 
@@ -174,6 +174,6 @@ fn unknown(file: &str, line: usize) -> RuleFinding {
             "{file}:{line}: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template"
         ),
         import: None,
-        target: Some("unanalyzable-sql".into()),
+        target: Some("unanalyzable-sql".into()), uncovered_lines: Vec::new()
     }
 }

@@ -26,7 +26,7 @@ pub(crate) fn findings_from_parsed(
             line,
             message: "inline #[cfg(test)] item - move test-only code to a sibling test module and keep only #[cfg(test)] mod tests; in source".to_string(),
             import: None,
-            target: None,
+            target: None, uncovered_lines: Vec::new()
         })
         .collect()
 }

@@ -9,6 +9,7 @@ pub(in crate::codebase::rules::postgres_sql_shape_policy) fn finding(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,

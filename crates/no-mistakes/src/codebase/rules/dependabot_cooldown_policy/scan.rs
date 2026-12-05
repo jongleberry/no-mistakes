@@ -133,6 +133,7 @@ impl Update<'_> {
         let message = format!("{prefix}{}: {fix}.", self.label);
         RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_owned(),
             file: self.file.to_owned(),
             line,

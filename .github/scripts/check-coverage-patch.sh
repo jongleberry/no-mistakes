@@ -34,4 +34,40 @@ git diff --name-only --diff-filter=AMR "$base" HEAD | { grep -E '^crates/.*/src/
 
 cli=.coverage-patch/runtime/no-mistakes
 chmod +x "$cli"
-"$cli" check --root "$PWD" --config .github/coverage-patch.yml --format json --profile ci --timings --progress
+report=.coverage-patch/report.json
+status=0
+"$cli" check --root "$PWD" --config .github/coverage-patch.yml --format json --profile ci --timings --progress >"$report" || status=$?
+cat "$report"
+
+# Render annotations and the step summary from the JSON above instead of a second
+# `--format github` analysis run: one run keeps stdout JSON for callers and costs
+# no extra pass. Annotations go to stderr so stdout stays a single JSON document.
+# Escaping matches `check --format github` (docs/cli/check.md#github-annotations).
+if command -v jq >/dev/null 2>&1 && jq -e . "$report" >/dev/null 2>&1; then
+  jq -r '
+    def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
+    def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
+    ((.rules // [])[] |
+      "::error file=\(.file | prop),line=\(.line),title=\(.rule | prop)::\(.message | data)"),
+    ((.incomplete // [])[] |
+      "::error title=\(.consumer | prop)::\(.message | data)")
+  ' "$report" >&2 || true
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    jq -r '
+      def ranges:
+        reduce .[] as $n ([]; if length > 0 and .[-1][1] + 1 == $n
+          then .[-1][1] = $n else . + [[$n, $n]] end)
+        | map(if .[0] == .[1] then "\(.[0])" else "\(.[0])-\(.[1])" end)
+        | join(", ");
+      (.rules // []) as $rules
+      | if ($rules | length) == 0 and ((.incomplete // []) | length) == 0 then empty else
+          "### Changed-line coverage\n",
+          "| File | Uncovered changed lines |",
+          "| --- | --- |",
+          ($rules[] | "| `\(.file)` | \(if .uncoveredLines then (.uncoveredLines | ranges) else "line \(.line): \(.message)" end | gsub("\\|"; "\\|")) |"),
+          ((.incomplete // [])[] | "| (\(.consumer)) | \(.message | gsub("\\|"; "\\|")) |")
+        end
+    ' "$report" >>"$GITHUB_STEP_SUMMARY" || true
+  fi
+fi
+exit "$status"

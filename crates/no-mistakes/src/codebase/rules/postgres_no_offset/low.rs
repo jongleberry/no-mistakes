@@ -133,6 +133,6 @@ fn unknown(file: &str, call: &SqlCall) -> RuleFinding {
             call.line
         ),
         import: None,
-        target: Some("unanalyzable".into()),
+        target: Some("unanalyzable".into()), uncovered_lines: Vec::new()
     }
 }

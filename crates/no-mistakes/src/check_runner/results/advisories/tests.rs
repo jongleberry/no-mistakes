@@ -144,6 +144,7 @@ fn unrecorded_unused_allow_policy_falls_back_to_repo_default_only() {
         import: import.map(str::to_string),
         target: Some("src/a.js".into()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     };
     let app = |policy| {
         RuleDef {

@@ -173,6 +173,7 @@ fn finding(
         import: None,
         target,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }
 

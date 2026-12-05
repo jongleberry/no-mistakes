@@ -110,6 +110,7 @@ fn alias_finding(
 fn stale_finding(path: &str, list: &str, object: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: path.to_string(),
         line: 1,

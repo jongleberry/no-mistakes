@@ -184,6 +184,7 @@ fn finish(
 pub(super) fn finding(file: &str, line: usize, message: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,

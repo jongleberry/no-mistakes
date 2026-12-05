@@ -163,7 +163,7 @@ fn scan_sha_lines(
                         "{file}:{line}: test source embeds a full Git SHA; assert a generated or SHA-shaped ref instead"
                     ),
                     import: None,
-                    target: None,
+                    target: None, uncovered_lines: Vec::new()
                 })
                 .collect::<Vec<_>>()
         })

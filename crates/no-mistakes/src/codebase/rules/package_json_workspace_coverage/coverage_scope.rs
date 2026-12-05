@@ -166,6 +166,7 @@ pub(super) fn package_findings(
     if unnamed {
         findings.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: rel.clone(),
             line: 1,
@@ -181,6 +182,7 @@ pub(super) fn package_findings(
     }
     findings.push(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.clone(),
         line: 1,

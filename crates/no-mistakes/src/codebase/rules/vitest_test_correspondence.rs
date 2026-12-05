@@ -160,6 +160,7 @@ fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Result<Vec<RuleFindin
             if !found {
                 findings.push(RuleFinding {
                     causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
                     rule: RULE_ID.to_string(),
                     file: rel.clone(),
                     line: 1,
@@ -189,6 +190,7 @@ fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Result<Vec<RuleFindin
                         {
                             findings.push(RuleFinding {
                                 causes: Vec::new(),
+                                uncovered_lines: Vec::new(),
                                 rule: RULE_ID.to_string(),
                                 file: rel.clone(),
                                 line: 1,

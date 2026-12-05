@@ -33,7 +33,7 @@ pub(crate) fn findings_from_parsed(
                 finding.lints
             ),
             import: None,
-            target: None,
+            target: None, uncovered_lines: Vec::new()
         })
         .collect()
 }

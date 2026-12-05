@@ -14,6 +14,7 @@ fn invalid_utf8_file_directive_still_suppresses() {
         import: None,
         target: None,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }];
     super::suppress_rule_findings_with_sources(&root, &mut findings, &sources);
     assert!(findings.is_empty(), "{findings:?}");

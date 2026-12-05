@@ -20,6 +20,7 @@ pub fn evaluate(root: &Path, facts: &[&SqlSchemaFileFacts]) -> Vec<RuleFinding> 
                 .unwrap_or("foreign key");
             findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: rel.clone(),
                 line: fk.line.max(1),

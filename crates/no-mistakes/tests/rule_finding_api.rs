@@ -20,6 +20,7 @@ fn public_rule_finding_keeps_its_seven_field_literal_json_and_value_traits() {
         import: None,
         target: Some("offset".into()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     };
     let expected: serde_json::Value = serde_json::from_str(&baseline("expected.json")).unwrap();
     assert_eq!(serde_json::to_value(&finding).unwrap(), expected);

@@ -131,6 +131,7 @@ fn compare(
             import: None,
             target: Some(shape.name),
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         });
     }
     findings.extend(previous.into_keys().map(|name| RuleFinding {
@@ -141,6 +142,7 @@ fn compare(
         import: None,
         target: Some(name),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }));
     Ok(findings)
 }

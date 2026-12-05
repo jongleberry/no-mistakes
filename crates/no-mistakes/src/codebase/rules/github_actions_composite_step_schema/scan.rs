@@ -107,13 +107,14 @@ fn unsupported_key_finding(rel: &str, line: usize, label: &str, key: &str) -> Ru
             "composite action step \"{label}\" sets \"{key}\", which GitHub does not support on composite-action steps; remove it and set it on the calling workflow step instead."
         ),
         import: None,
-        target: Some(key.to_string()),
+        target: Some(key.to_string()), uncovered_lines: Vec::new()
     }
 }
 
 fn invalid_yaml_finding(rel: &str, err: &serde_yaml::Error) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.to_string(),
         line: yaml_parse_line(err),

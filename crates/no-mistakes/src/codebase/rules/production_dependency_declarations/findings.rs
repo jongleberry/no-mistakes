@@ -16,6 +16,7 @@ pub(super) fn dev_only(
     let rel = relative_slash_path(root, file);
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.clone(),
         line: line as usize,
@@ -41,6 +42,7 @@ pub(super) fn undeclared(
     let rel = relative_slash_path(root, file);
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.clone(),
         line: line as usize,

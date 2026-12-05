@@ -118,6 +118,7 @@ impl Baselines {
                         import: Some(super::RULE_ID.to_owned()),
                         target: Some(file.clone()),
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                     };
                     policies.record(&finding, loaded.policy);
                     finding

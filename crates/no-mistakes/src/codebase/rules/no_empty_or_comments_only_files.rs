@@ -101,6 +101,7 @@ fn check_source(path: &Path, root: &Path, content: &str) -> Vec<RuleFinding> {
     };
     vec![RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file,
         line: 1,

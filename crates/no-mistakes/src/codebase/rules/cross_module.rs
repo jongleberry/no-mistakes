@@ -122,6 +122,7 @@ impl Reporter<'_> {
             import: None,
             target: Some(target.unwrap_or("unanalyzable").to_owned()),
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         };
         if target.is_some() {
             output.findings.push(finding);

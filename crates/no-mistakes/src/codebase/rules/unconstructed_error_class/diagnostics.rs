@@ -48,7 +48,7 @@ pub(super) fn unknown_constructs(
         line: site.line.max(1) as usize,
         message: message(application, &format!("Cannot resolve {}, so error-class construction coverage is incomplete. Replace the dynamic constructor with a statically named class or an analyzable import, then rerun the check.", constructor_subject(&site.source_callee, graph.constructor_expression(&site.file, site.offset)))),
         import: None,
-        target: Some("unanalyzable".to_string()),
+        target: Some("unanalyzable".to_string()), uncovered_lines: Vec::new()
     }).collect()
 }
 

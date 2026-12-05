@@ -61,6 +61,7 @@ fn make_finding(root: &Path, path: &Path) -> RuleFinding {
     let msg = format!("{rel}: shellcheck found issues (run shellcheck manually for details)");
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel,
         line: 1,

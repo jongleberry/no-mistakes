@@ -19,6 +19,7 @@ pub(in crate::check_runner::results) fn demote(
     *queues = failing_queues;
     advisories.extend(advisory_queues.into_iter().map(|finding| RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: "queues-check".to_string(),
         file: finding.file,
         line: finding.line,
@@ -47,6 +48,7 @@ pub(in crate::check_runner::results) fn demote(
         let finding = prepared.finding;
         RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: finding.rule,
             file: finding.file,
             line: finding.line as usize,

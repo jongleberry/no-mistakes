@@ -104,6 +104,7 @@ pub(super) fn finding(file: &str, assertion: &ValueAssertion, message: String) -
     };
     no_mistakes_rule_kernel::finding::RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: super::RULE_ID.to_string(),
         file: file.to_string(),
         line: 1,

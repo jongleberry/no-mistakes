@@ -27,6 +27,7 @@ fn native_advisory_fingerprint_includes_every_statement_digest() {
         import: None,
         target: None,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     };
     let findings = [finding];
     let facts = CheckFactMap {

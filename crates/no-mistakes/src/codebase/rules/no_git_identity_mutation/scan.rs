@@ -69,6 +69,7 @@ pub(super) fn check_source(
             let line = newline_count + 1 + usize::from(starts_at_newline);
             findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: file.clone(),
                 line,

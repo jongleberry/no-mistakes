@@ -152,5 +152,6 @@ fn finding(file: &str, line: usize, target: String, message: String) -> RuleFind
         import: None,
         target: Some(target),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }

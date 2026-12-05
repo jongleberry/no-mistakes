@@ -99,6 +99,7 @@ pub(super) fn emit_unproven(
 fn positional_finding(file: &str, line: usize, table: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,

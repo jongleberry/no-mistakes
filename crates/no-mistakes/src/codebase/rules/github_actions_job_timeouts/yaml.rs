@@ -40,6 +40,7 @@ pub(super) fn key_line(source: &str, key: &str) -> usize {
 pub(super) fn finding(file: &str, line: usize, message: String, target: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,

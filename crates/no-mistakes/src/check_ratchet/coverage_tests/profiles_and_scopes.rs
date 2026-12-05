@@ -133,6 +133,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         import: None,
         target: None,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     };
     let mut sql_fp = super::super::advisories::SqlFingerprints::default();
     let s1 = super::super::advisories::sites(

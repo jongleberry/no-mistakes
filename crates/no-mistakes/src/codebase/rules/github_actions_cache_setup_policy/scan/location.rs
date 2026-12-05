@@ -44,5 +44,6 @@ pub(super) fn finding(rel: &str, line: usize, target: &str, detail: &str) -> Rul
         target: Some(target.to_owned()),
         import: None,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }

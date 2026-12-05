@@ -24,6 +24,7 @@ pub(super) fn check_file(
         Ok(value) => check_parsed(&rel, &source, &value, opts),
         Err(err) => vec![RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: rel.clone(),
             line: err.line(),

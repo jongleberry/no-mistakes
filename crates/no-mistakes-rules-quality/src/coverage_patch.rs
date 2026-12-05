@@ -91,27 +91,45 @@ impl PatchCoverage {
         {
             return Some(Vec::new());
         }
+        let covered = total - missed.len();
         let message = message.map_or_else(
-        || format!(
-            "test this changed line: {}/{} instrumented changed lines are covered; at least {min}% required",
-            total - missed.len(),
-            total
-        ),
-        str::to_owned,
-    );
-        Some(
-            missed
-                .into_iter()
-                .map(|line| RuleFinding {
-                    rule: RULE_ID.to_owned(),
-                    file: file.to_owned(),
-                    line: line as usize,
-                    message: message.clone(),
-                    import: None,
-                    target: Some(TARGET.to_owned()),
-                    causes: Vec::new(),
-                })
-                .collect(),
-        )
+            || {
+                format!(
+                    "test {}: {covered}/{total} instrumented changed lines are covered; at least {min}% required",
+                    describe_lines(&missed)
+                )
+            },
+            str::to_owned,
+        );
+        Some(vec![RuleFinding {
+            rule: RULE_ID.to_owned(),
+            file: file.to_owned(),
+            line: missed[0] as usize,
+            message,
+            import: None,
+            target: Some(TARGET.to_owned()),
+            causes: Vec::new(),
+            uncovered_lines: missed.iter().map(|&line| line as usize).collect(),
+        }])
     }
+}
+
+/// Renders sorted line numbers compactly, e.g. `lines 12-14, 20`.
+fn describe_lines(lines: &[u32]) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    let mut start = 0;
+    while start < lines.len() {
+        let mut end = start;
+        while end + 1 < lines.len() && lines[end + 1] == lines[end] + 1 {
+            end += 1;
+        }
+        parts.push(if end == start {
+            lines[start].to_string()
+        } else {
+            format!("{}-{}", lines[start], lines[end])
+        });
+        start = end + 1;
+    }
+    let noun = if lines.len() == 1 { "line" } else { "lines" };
+    format!("{noun} {}", parts.join(", "))
 }

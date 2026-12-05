@@ -617,10 +617,15 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     );
   });
 
-  test("the scheduled backstop runs the same partitions over the whole workspace", () => {
-    assert.deepEqual(Object.keys(backstop.on).sort(), ["schedule", "workflow_dispatch"]);
-    assert.equal(backstop.on.schedule.length, 1);
-    assert.match(backstop.on.schedule[0].cron, /^\d+ \*\/[1-6] \* \* \*$/);
+  test("the push backstop runs the same partitions over the whole workspace", () => {
+    assert.deepEqual(Object.keys(backstop.on).sort(), ["push", "workflow_dispatch"]);
+    assert.deepEqual(backstop.on.push, { branches: ["main"] });
+    assert.equal(backstop.concurrency.group, "rust-backstop-${{ github.ref }}");
+    assert.equal(
+      step(backstop.jobs["rust-tests"], "Cache Rust build artifacts").with["save-if"],
+      "false",
+      "the backstop restores caches and never saves conflicting keys",
+    );
     assert.deepEqual(backstop.permissions, { contents: "read" });
     assert.equal(backstop.concurrency["cancel-in-progress"], false);
     const queue = queueCi.jobs["rust-tests-merge-group"];
@@ -644,11 +649,12 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
       assert.ok(fullRun.run.includes(flag), flag);
   });
 
-  test("a failed scheduled backstop opens or updates a ci issue with the run linked", () => {
+  test("a failed push backstop opens or updates a ci issue with the run linked", () => {
     const report = backstop.jobs["report-failure"];
     assert.deepEqual(report.needs, ["rust-tests", "standalone-library"]);
     assert.deepEqual(report.permissions, { issues: "write" });
-    assert.match(report.if, /github\.event_name == 'schedule'/);
+    assert.match(report.if, /github\.event_name == 'push'/);
+    assert.equal(report.env.COMMIT_URL.endsWith("/commit/${{ github.sha }}"), true);
     assert.match(report.if, /needs\.rust-tests\.result == 'failure'/);
     assert.match(report.if, /needs\.standalone-library\.result == 'failure'/);
     assert.equal(

@@ -1442,9 +1442,9 @@ selection that includes `no-mistakes` compiles most of the workspace but tests
 only the selected packages and their reverse dependencies; a full-scope group
 tests the whole workspace.
 
-The backstop for a selector miss is the scheduled
+The backstop for a selector miss is the
 [`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It runs
-the same seven partitions over `--workspace` on main every four hours (and on
+the same seven partitions over `--workspace` on every push to main (and on
 manual dispatch), plus the three default-feature standalone library shards. The
 queue skips the standalone library build for a change confined to
 `no-mistakes-rules-actions`, a dependency of `no-mistakes`: that focused suite
@@ -1452,19 +1452,19 @@ and the CLI and N-API contracts still run, but nothing in the queue then tests
 the default-feature library-without-CLI mode. Keeping the standalone build for
 that case would put its 7-minute build plus 2-minute shard back on every
 such group, which is the whole saving, so the gap is accepted for the queue and
-the backstop's standalone lane covers it on main. A failed scheduled run opens
+the backstop's standalone lane covers it on main. The user chose a push trigger
+over a four-hour schedule so a miss is reported right after the merge that
+caused it, not sampled. The workflow is separate from Test CI because Test CI
+only builds caches on a push to main. Its concurrency group
+(`rust-backstop-${{ github.ref }}`, `cancel-in-progress: false`) never cancels
+a running backstop, and GitHub keeps at most one pending run, so a burst of
+merges collapses into the running run plus one run for the newest commit. The
+backstop only restores the Rust cache (`save-if: "false"`), so it does not
+compete with Test CI's push-time cache saves for a key. A failed push run opens
 (or comments on) an open `ci` issue titled "Rust backstop failed on main" with
-the run linked, because a failed scheduled run notifies only whoever last
-edited the cron line. A scheduled workflow was chosen over running the matrix on
-every push to main for two reasons. Test CI does not use a `schedule` trigger,
-so adding one there would start every Test CI job on each tick. And a push-time
-run would repeat the full 7-job matrix for every merge, which gives back the
-runner time the queue now saves, while the backstop's cost is fixed at six runs
-a day. A scheduled run tests whatever main holds when it starts, so it samples
-the branch every four hours rather than guaranteeing a result within four hours:
-a miss that main fixes before the next tick goes unseen. It still reports a
-miss that persists, without waiting for a later merge group to touch the
-missed crate. [`rust-crate-scope.test.cjs`](../../.github/scripts/rust-crate-scope.test.cjs)
+the run and the commit linked, because a failed push run notifies only the
+pusher, often the merge queue.
+[`rust-crate-scope.test.cjs`](../../.github/scripts/rust-crate-scope.test.cjs)
 locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.
 

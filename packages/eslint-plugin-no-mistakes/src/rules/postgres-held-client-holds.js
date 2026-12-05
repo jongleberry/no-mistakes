@@ -29,8 +29,13 @@ function unionMaps(states) {
 
 function unionNormal(states, fallback) {
   const live = states.filter((state) => state?.mode === "normal");
-  if (live.length === 0) return stopped(unionMaps(states.length ? states : [fallback]), "return");
-  return normal(unionMaps(live));
+  if (live.length > 0) return normal(unionMaps(live));
+  const present = states.length ? states : [fallback];
+  for (const mode of ["break", "continue"]) {
+    const matched = present.filter((state) => state?.mode === mode);
+    if (matched.length > 0) return stopped(unionMaps(matched), mode);
+  }
+  return stopped(unionMaps(present), "return");
 }
 
 function paramId(param) {
@@ -149,8 +154,20 @@ function releaseKey(call, held, context) {
   if (callee?.type !== "MemberExpression" || memberPropertyName(callee) !== "release") return null;
   const object = unwrapExpression(callee.object);
   if (object?.type !== "Identifier") return null;
-  const variable = resolveVariable(object, context);
-  return variable && held.map.has(variable) ? variable : null;
+  let currentId = object;
+  const seen = new Set();
+  while (currentId?.type === "Identifier") {
+    const variable = resolveVariable(currentId, context);
+    if (!variable || seen.has(variable)) return null;
+    if (held.map.has(variable)) return variable;
+    seen.add(variable);
+    if (writtenBesides(variable, currentId)) return null;
+    const definition = variable.defs?.length === 1 ? variable.defs[0] : null;
+    const init = unwrapExpression(definition?.node?.init);
+    if (definition?.type !== "Variable" || init?.type !== "Identifier") return null;
+    currentId = init;
+  }
+  return null;
 }
 
 function bindClient(id, init, held, context, env) {
@@ -158,7 +175,7 @@ function bindClient(id, init, held, context, env) {
   const checkout = connectCheckout(init, context, env);
   if (!checkout) return held;
   const variable = resolveVariable(id, context);
-  if (!variable || writtenBesides(variable, id)) return held;
+  if (!variable) return held;
   const map = new Map(held.map);
   map.set(variable, {
     name: id.name,

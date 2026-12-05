@@ -109,6 +109,7 @@ fn github_annotations_escape_data_and_properties() {
         .push(finding("a,b:c.ts", "r:1", "100%\r\nnext: ::x"));
     results.advisories.push(finding("d.ts", "adv", "soft"));
     results.advisories.push(finding("e.sql", "adv", "dup"));
+    results.advisories.push(finding("e.sql", "adv", "kept"));
     let site = |message: Option<&str>, line: usize| no_mistakes::check_ratchet::BaselineSite {
         kind: "unanalyzable".into(),
         file: "e.sql".into(),
@@ -119,7 +120,12 @@ fn github_annotations_escape_data_and_properties() {
         analysis_profiles: Default::default(),
     };
     results.baseline_ratchet = Some(no_mistakes::check_ratchet::BaselineReport {
-        new: vec![site(Some("opaque"), 3), site(None, 3), site(Some("dup"), 7)],
+        new: vec![
+            site(Some("opaque"), 3),
+            site(None, 3),
+            site(Some("dup"), 7),
+            site(Some("other"), 7),
+        ],
         stale: vec![no_mistakes::check_ratchet::BaselineEntry {
             kind: "unproven-query".into(),
             file: "f.sql".into(),
@@ -134,9 +140,11 @@ fn github_annotations_escape_data_and_properties() {
         [
             "::error file=a%2Cb%3Ac.ts,line=7,title=r%3A1::100%25%0D%0Anext: ::x",
             "::warning file=d.ts,line=7,title=adv::soft",
+            "::warning file=e.sql,line=7,title=adv::kept",
             "::error file=e.sql,line=3,title=unanalyzable::New unanalyzable: opaque",
             "::error file=e.sql,line=3,title=unanalyzable::New unanalyzable: new baseline site",
             "::error file=e.sql,line=7,title=unanalyzable::New unanalyzable: dup",
+            "::error file=e.sql,line=7,title=unanalyzable::New unanalyzable: other",
             "::error file=f.sql,title=unproven-query::Stale baseline entry (2); prune with no-mistakes check --write-baseline",
         ]
     );

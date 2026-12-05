@@ -19,7 +19,9 @@ valid:
   - 'fn check() { let _ = fs::read(root.join("evals/prompt.json")); }'
   - 'fn check() { let _ = repo_root().join("test-cases/eslint-snippets/Cargo.toml"); }'
   - 'fn check() { let _ = repo_root().join("docs/cli"); }'
+  - 'fn check() { let _ = repo_root().join("tests/js/setup.js"); }'
 invalid:
+  - 'fn check() { let _ = repo_root().join(".github/../evals/.cargo/../x.json"); }'
   - 'fn check() { let _ = repo_root().join("fixtures/../plugins/no-mistakes/skills/no-mistakes/agents/openai.yaml"); }'
   - 'fn check() { let _ = repo_root().join("docs/LICENSE"); }'
   - 'fn check() { let _ = repo_root().join(".github/scripts/rust-x/data.json"); }'

@@ -4,6 +4,7 @@ const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const { test } = require("node:test");
 const { parse } = require("yaml");
+const { linuxFiles, platformFiles } = require("./native-api-files.cjs");
 const { isRustInput, isRustSourceInput } = require("./rust-input-scope.cjs");
 
 const repoRoot = path.resolve(__dirname, "../..");
@@ -20,7 +21,6 @@ const SKIPPED = [
   ".ast-grep/rules/example.yml",
   ".test-correspondence-baseline.json",
   "docs/work-evidence/example/validation.json",
-  "tests/js/example.test.js",
   "packages/eslint-plugin-no-mistakes/src/rules/example.js",
   "plugins/no-mistakes/skills/no-mistakes/agents/openai.yaml",
   ".github/workflows/labeler.yml",
@@ -30,6 +30,8 @@ const SKIPPED = [
 const INPUTS = [
   "clippy.toml",
   ".config/nextest.toml",
+  "tests/js/setup.js",
+  "tests/js/compiled-api-runtime.test.js",
   ".no-mistakes.yml",
   "package.json",
   "pnpm-lock.yaml",
@@ -115,3 +117,7 @@ for (const file of SKIPPED) {
 for (const file of INPUTS) {
   test(`allowlist runs ${file}`, () => assert.equal(isRustInput(file), true));
 }
+
+test("every native API test file is a Rust input", () => {
+  for (const file of [...platformFiles, ...linuxFiles]) assert.equal(isRustInput(file), true, file);
+});

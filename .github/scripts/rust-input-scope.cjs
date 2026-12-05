@@ -1,6 +1,4 @@
-// Allowlist of repository paths that Rust validation reads. See docs/development/ci-builds.md.
-// The AST rule .ast-grep/rules/no-unscoped-repository-input-read.yml keeps this list in step with
-// the repository paths that Rust sources read, and rust-input-scope.test.cjs checks the two agree.
+// Allowlist of repository paths that Rust validation reads; see docs/development/ci-builds.md.
 
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
@@ -37,6 +35,7 @@ const VALIDATION_FILES = new Set([
 ]);
 const VALIDATION_PREFIXES = [
   ".config/",
+  "tests/js/",
   ".github/actions/",
   ".github/scripts/fixtures/coverage-patch-gate/",
 ];

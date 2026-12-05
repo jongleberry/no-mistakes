@@ -99,4 +99,24 @@ function identifierCheckout(id, context, env, seen = new Set()) {
   return null;
 }
 
-module.exports = { identifierCheckout, memberCheckout };
+function boundClient(id, checkout, context) {
+  const info = {
+    name: id?.type === "Identifier" ? id.name : "client",
+    poolKey: checkout.poolKey,
+    unknownPool: checkout.unknownPool,
+  };
+  if (id?.type === "Identifier") {
+    const variable = resolveVariable(id, context);
+    return variable ? { key: variable, info } : null;
+  }
+  if (id?.type !== "ObjectPattern") return null;
+  for (const property of id.properties ?? []) {
+    if (staticPropertyName(property) !== "release") continue;
+    let value = property.value;
+    if (value?.type === "AssignmentPattern") value = value.left;
+    if (value?.type === "Identifier") info.releaseVariable = resolveVariable(value, context);
+  }
+  return { key: id, info };
+}
+
+module.exports = { boundClient, identifierCheckout, memberCheckout };

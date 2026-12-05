@@ -9,6 +9,7 @@ const {
   connectCheckout,
   writtenBesides,
 } = require("./postgres-held-client-classify");
+const { boundClient } = require("./postgres-held-client-extract");
 
 function normal(map) {
   return { map, mode: "normal" };
@@ -171,22 +172,17 @@ function releaseKey(call, held, context) {
 }
 
 function bindClient(id, init, held, context, env) {
-  if (id?.type !== "Identifier") return held;
   const checkout = connectCheckout(init, context, env);
-  if (!checkout) return held;
-  const variable = resolveVariable(id, context);
-  if (!variable) return held;
+  const bound = checkout ? boundClient(id, checkout, context) : null;
+  if (!bound) return held;
   const map = new Map(held.map);
-  map.set(variable, {
-    name: id.name,
-    poolKey: checkout.poolKey,
-    unknownPool: checkout.unknownPool,
-  });
+  map.set(bound.key, bound.info);
   return normal(map);
 }
 
 function judge(call, held, state) {
-  if (held.map.size === 0 || held.mode !== "normal") return;
+  if (held.map.size === 0 || held.mode !== "normal" || state.judged.has(call)) return;
+  state.judged.add(call);
   const previous = state.env.held;
   state.env.held = held.map;
   try {

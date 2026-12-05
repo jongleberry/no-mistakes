@@ -64,7 +64,31 @@ function execCall(node, held, state) {
   judge(node, current, state);
   const released = releaseKey(node, current, state.context);
   if (released) current = without(current, released);
+  const helper = unwrapExpression(node.callee);
+  if (current.mode === "normal" && helper?.type === "Identifier") {
+    const fn = asFunction(helper, state.context, state.env);
+    if (fn) current = dropReleased(current, fn, state.context);
+  }
   if (special) execFunction(special.fn, addHold(current, special, state.context), state);
+  return current;
+}
+
+function dropReleased(held, fn, context) {
+  const statements =
+    fn.body?.type === "BlockStatement" ? (fn.body.body ?? []) : fn.body ? [fn.body] : [];
+  let current = held;
+  for (const statement of statements) {
+    const expression =
+      statement?.type === "ExpressionStatement"
+        ? unwrapExpression(statement.expression)
+        : statement?.type === "CallExpression"
+          ? statement
+          : null;
+    if (expression?.type !== "CallExpression") return current;
+    const key = releaseKey(expression, current, context);
+    if (!key) return current;
+    current = without(current, key);
+  }
   return current;
 }
 

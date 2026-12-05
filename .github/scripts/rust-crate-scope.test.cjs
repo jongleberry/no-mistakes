@@ -578,6 +578,9 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     assert.match(run.run, /--no-tests pass/);
     assert.equal(run.env.TEST_GROUP, "${{ matrix.group }}");
     assert.match(run.run, /--integration/);
+    assert.match(run.run, /^set -euo pipefail$/m);
+    // A process substitution would turn a selector failure into an empty selection and a green exit.
+    assert.doesNotMatch(run.run, /< <\(/);
     assert.match(run.run, /--has-test-targets/);
     assert.match(run.run, /target_flags=\(--bins\)/);
     assert.match(run.run, /\$\{#package_args\[@\]\} -eq 0/);
@@ -639,5 +642,15 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
       "--ignore-default-filter",
     ])
       assert.ok(fullRun.run.includes(flag), flag);
+  });
+
+  test("the backstop also runs the default-feature standalone library the queue can skip", () => {
+    const lane = backstop.jobs["standalone-library"];
+    assert.deepEqual(lane.strategy.matrix.shard, [1, 2, 3]);
+    assert.match(
+      step(lane, "Build and test standalone Rust library without a CLI").run,
+      /standalone-shards\.cjs local \$\{\{ matrix\.shard \}\}/,
+    );
+    assert.match(lane.env.CARGO_TARGET_DIR, /target\/standalone-lib\/target$/);
   });
 }

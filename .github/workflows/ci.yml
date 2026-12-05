@@ -3133,15 +3133,19 @@ jobs:
           TEST_GROUP: ${{ matrix.group }}
           TEST_PARTITION: ${{ matrix.partition }}
         run: |
+          set -euo pipefail
           integration_flag=()
           target_flags=(${{ matrix.flags }})
           if [[ "$TEST_GROUP" == integration ]]; then
             integration_flag=(--integration)
-            if [[ "$(node .github/scripts/rust-package-args.cjs --has-test-targets)" == no ]]; then
+            has_test_targets=$(node .github/scripts/rust-package-args.cjs --has-test-targets)
+            if [[ "$has_test_targets" == no ]]; then
               target_flags=(--bins)
             fi
           fi
-          read -ra package_args < <(node .github/scripts/rust-package-args.cjs "${integration_flag[@]+"${integration_flag[@]}"}")
+          # Assign first so a selector failure fails the job instead of reading as an empty selection.
+          package_line=$(node .github/scripts/rust-package-args.cjs "${integration_flag[@]+"${integration_flag[@]}"}")
+          read -ra package_args <<< "$package_line"
           if [[ ${#package_args[@]} -eq 0 ]]; then
             echo "No selected package has a bin or integration test target; nothing to run."
             exit 0

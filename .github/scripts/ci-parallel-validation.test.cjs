@@ -355,7 +355,7 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
       for (const result of ["failure", "cancelled", "skipped"]) {
         const output = runGate(
           { ...successful, [dependency]: { result } },
-          dependency === "standalone-pr"
+          dependency === "standalone-pr" || dependency === "tests"
             ? "pull_request"
             : dependency === "rust-tests-merge-group"
               ? "merge_group"

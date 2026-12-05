@@ -527,7 +527,7 @@ jobs:
 
       - name: Run JavaScript tests
         timeout-minutes: 10
-        run: pnpm run test:ci
+        run: pnpm run test:ci --coverage.enabled=false
 
       - name: Run timeout-policy browser tests
         timeout-minutes: 5

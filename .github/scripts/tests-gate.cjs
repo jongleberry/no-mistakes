@@ -26,7 +26,7 @@ const crateJobEnv = {
   "napi-tests": "NAPI_REQUIRED",
   "ts-facts-tests": "TS_FACTS_REQUIRED",
 };
-const mergeGroupSkipped = new Set(["packages", "tests", "actions-rules-tests"]);
+const mergeGroupSkipped = new Set(["packages", "actions-rules-tests"]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);
 const windowsJobs = new Set(["native-test-build", "native-rust-tests", "native-api-tests"]);
 const jobs = JSON.parse(process.env.RESULTS);
@@ -44,7 +44,8 @@ for (const [name, { result }] of Object.entries(jobs)) {
       continue;
     if (rustJobs.has(name) && process.env.RUST_REQUIRED === "false") continue;
     if (crateJobEnv[name] && process.env[crateJobEnv[name]] === "false") continue;
-    if (name === "rust-tests-merge-group" && event !== "merge_group") continue;
+    if (name === "rust-tests-merge-group" && event === "pull_request") continue;
+    if (name === "tests" && event !== "pull_request") continue;
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
     if (
       name === "standalone-pr" &&

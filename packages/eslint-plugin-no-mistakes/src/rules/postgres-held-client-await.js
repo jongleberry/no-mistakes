@@ -38,6 +38,12 @@ function parentMap(program, sourceCode) {
   return parents;
 }
 
+function discardsValue(parent, child) {
+  if (parent.type === "SequenceExpression") return parent.expressions?.at(-1) !== child;
+  if (parent.type === "ConditionalExpression") return parent.test === child;
+  return parent.type === "LogicalExpression" && parent.operator === "&&" && parent.left === child;
+}
+
 function isAwaited(node, parents, context) {
   let current = node;
   const seen = new Set();
@@ -54,10 +60,7 @@ function isAwaited(node, parents, context) {
       current = parent;
       continue;
     }
-    if (parent.type === "SequenceExpression" && parent.expressions?.at(-1) !== current) {
-      return false;
-    }
-    if (parent.type === "ConditionalExpression" && parent.test === current) return false;
+    if (discardsValue(parent, current)) return false;
     if (TRANSPARENT.has(parent.type)) {
       current = parent;
       continue;
@@ -93,6 +96,7 @@ function combinatorCall(array, parents) {
   const seen = new Set();
   let parent = parents.get(current);
   while (parent && !seen.has(current) && TRANSPARENT.has(parent.type)) {
+    if (discardsValue(parent, current)) return null;
     seen.add(current);
     current = parent;
     parent = parents.get(current);

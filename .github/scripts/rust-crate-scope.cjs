@@ -27,12 +27,8 @@ const CRATE_JOBS = [
   crates,
 }));
 
-const RUST_INDEPENDENT_PREFIXES = [
-  ".claude/",
-  "packages/eslint-plugin-no-mistakes/",
-  "test-cases/eslint-snippets/",
-  "plugins/no-mistakes-rules/",
-];
+// Lint-only snippet trees under the saved-input folders; every other non-input path is off the allowlist.
+const RUST_INDEPENDENT_PREFIXES = ["test-cases/eslint-snippets/"];
 
 // Cross-crate #[path] includes and crate-owned saved fixture trees (prefix matches end with "/").
 // Any other fixtures/ or test-cases/ path fails open to all crates.

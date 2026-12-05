@@ -1,0 +1,73 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { spawnSync } = require("node:child_process");
+const path = require("node:path");
+const { test } = require("node:test");
+const { parse } = require("yaml");
+const { isRustInput, isRustSourceInput } = require("./rust-input-scope.cjs");
+
+const repoRoot = path.resolve(__dirname, "../..");
+const rule = parse(
+  readFileSync(
+    path.join(repoRoot, ".ast-grep/rules/no-unscoped-repository-input-read.yml"),
+    "utf8",
+  ),
+);
+const MARKDOWN = /\.(?:mdx?|markdown)$/i;
+
+// Evaluates the rule's `unscoped-input` matcher tree on a quoted Rust string literal.
+function matches(node, literal) {
+  if (node.regex) return new RegExp(node.regex).test(literal);
+  if (node.all) return node.all.every((child) => matches(child, literal));
+  if (node.any) return node.any.some((child) => matches(child, literal));
+  if (node.not) return !matches(node.not, literal);
+  return true;
+}
+const guardFlags = (repoPath) => matches(rule.utils["unscoped-input"], `"${repoPath}"`);
+
+const tracked = spawnSync("git", ["-C", repoRoot, "ls-files", "-z"], { encoding: "utf8" })
+  .stdout.split("\0")
+  .filter(Boolean);
+
+test("the AST guard flags exactly the tracked non-Markdown files the selector skips", () => {
+  assert.ok(tracked.length > 1000);
+  const disagreements = tracked
+    .filter((file) => !MARKDOWN.test(file))
+    // The guard allows whole documentation folders; only their Markdown is an input.
+    .filter(
+      (file) => !/^(docs\/|plugins\/no-mistakes\/skills\/|plugins\/no-mistakes-rules\/)/.test(file),
+    )
+    // Nested Cargo and toolchain files are inputs at any depth; Rust reads them by crate path.
+    .filter(
+      (file) =>
+        !/\/(?:Cargo\.(?:toml|lock)|rust-toolchain(?:\.toml)?|\.?clippy\.toml)$|\/\.cargo\//.test(
+          file,
+        ),
+    )
+    .filter((file) => guardFlags(file) === isRustInput(file));
+  assert.deepEqual(disagreements, []);
+});
+
+test("the AST guard flags unknown top-level paths and allows Rust inputs", () => {
+  for (const file of ["evals/x.json", ".husky/pre-push", "scripts/run-evals.sh", "plan.md"]) {
+    assert.equal(guardFlags(`../../${file}`), true, file);
+    assert.equal(isRustInput(file), false, file);
+  }
+  for (const file of ["../../Cargo.toml", "../../crates/x/src/lib.rs", "../../fixtures", ".."]) {
+    assert.equal(guardFlags(file), false, file);
+  }
+});
+
+test("clippy scope is the compile-input subset of the Rust input allowlist", () => {
+  for (const file of tracked.filter((name) => !MARKDOWN.test(name))) {
+    if (isRustSourceInput(file)) assert.equal(isRustInput(file), true, file);
+  }
+  for (const file of [
+    "package.json",
+    ".github/workflows/ci.yml",
+    "packages/no-mistakes/index.js",
+  ]) {
+    assert.equal(isRustInput(file), true, file);
+    assert.equal(isRustSourceInput(file), false, file);
+  }
+});

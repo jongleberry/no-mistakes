@@ -1,0 +1,69 @@
+id: no-unscoped-repository-input-read
+language: Rust
+severity: error
+message: >-
+  A Rust test or build reads a repository path that the Rust path selector does
+  not treat as a Rust input, so a pull request that changes it would skip this
+  test. Add the path to .github/scripts/rust-input-scope.cjs (and the regex in
+  this rule), or read a saved fixture under fixtures/ or test-cases/ instead.
+  See docs/development/ci-builds.md.
+rule:
+  any:
+    - pattern: read_root($PATH)
+    - pattern: repo_root().join($PATH)
+    - pattern: repository_root().join($PATH)
+    - all:
+        - pattern: $ROOT.join($PATH)
+        - inside:
+            kind: function_item
+            stopBy: end
+            has:
+              any:
+                - pattern: let $ROOT = repo_root();
+                - pattern: let $ROOT = repository_root();
+                - pattern: let $ROOT = $CONSTRUCTOR(env!("CARGO_MANIFEST_DIR")).join("../..");
+              stopBy: end
+    - all:
+        - matches: unscoped-input
+        - regex: '^(?:r#*)?"/?\.\./'
+        - inside:
+            any:
+              - kind: macro_invocation
+                regex: '^(?:::)?(?:std::|core::)?include_(?:str|bytes)\s*!'
+              - pattern: $CONSTRUCTOR(env!("CARGO_MANIFEST_DIR")).join($$$)
+              - pattern: env!("CARGO_MANIFEST_DIR")
+            stopBy: end
+    - pattern: $CONSTRUCTOR(env!("CARGO_MANIFEST_DIR")).join("../..").join($PATH)
+constraints:
+  CONSTRUCTOR:
+    regex: '^(?:::)?(?:std::path::)?(?:PathBuf::from|Path::new)$'
+  PATH:
+    matches: unscoped-input
+utils:
+  unscoped-input:
+    all:
+      - any:
+          - kind: string_literal
+          - kind: raw_string_literal
+      - not:
+          regex: '^(?:r#*)?"/?(?:\.\.?/)*(?:\.\.?)?"'
+      - not:
+          regex: '\.rs"#*$'
+      - not:
+          any:
+            - regex: '^(?:r#*)?"/?(?:\.\.?/)*test-cases/eslint-snippets/fixture/executor-append-chain(?:/|")'
+            - all:
+                - regex: '^(?:r#*)?"/?(?:\.\.?/)*test-cases(?:/|")'
+                - not:
+                    regex: '^(?:r#*)?"/?(?:\.\.?/)*test-cases/eslint-snippets(?:/|")'
+            - regex: '^(?:r#*)?"/?\.\./no-mistakes[^/"]*(?:/|")'
+            - all:
+                - regex: '^(?:r#*)?"/?(?:\.\.?/)*\.github/scripts/(?:build-artifact-source|build-native|cargo-|check-coverage-patch|coverage-|discard-coverage-cache|download-native-runtime|native[-_]|drop-rust-test-executables|export-tests-dir-lcov|libtest-argv-runner|nextest|postgres-source-identities|pr-diff-scope|push-diff-base|report-native|rust-|smoke|standalone-|tests-gate|with-resource-samples|workflow-contract|vitest-native-api)'
+                - not:
+                    regex: '^(?:r#*)?"/?(?:\.\.?/)*\.github/scripts/[^/"]*\.test\.'
+            - regex: '^(?:r#*)?"/?(?:\.\.?/)*(?:(?:crates|fixtures)(?:/|")|docs(?:/|")|plugins/no-mistakes/skills(?:/|")|plugins/no-mistakes-rules/skills/github-actions-rules(?:/|")|\.config(?:/|")|\.github/actions(?:/|")|\.github/scripts/fixtures/coverage-patch-gate(?:/|")|\.cargo(?:/|")|(?:Cargo\.(?:toml|lock)|rust-toolchain(?:\.toml)?|\.?clippy\.toml|\.no-mistakes\.yml|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|vitest\.config\.js|\.github/coverage-patch\.yml|\.github/workflows/(?:ci|release)\.yml|packages/eslint-plugin-no-mistakes/src/index(?:\.d)?\.[jt]s)"|packages/no-mistakes(?:-[^/"]+)?(?:/|")|\.github/scripts/fixtures/rust-coverage-timings\.json")'
+files:
+  - "**/*.rs"
+ignores:
+  - "**/fixtures/**"
+  - "**/test-cases/**"

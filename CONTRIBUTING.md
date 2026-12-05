@@ -391,6 +391,14 @@ treats that skip as success. Pushes to
 package tests, remains test input; update the docs-only detector tests when
 adding new test-read pages.
 
+Pull requests run Rust, coverage and native validation only for paths on the
+[Rust input allowlist](docs/development/ci-builds.md#rust-input-allowlist),
+and skip it for every other path. Merge-queue runs always use the full scope, so
+a path missing from the allowlist can eject a pull request from the queue but
+cannot land untested code. When a Rust test starts reading a new repository
+path, add it to `.github/scripts/rust-input-scope.cjs` and to the
+`no-unscoped-repository-input-read` AST rule; `AST analysis` fails until both agree.
+
 ## Shared machines and memory
 
 Release builds, full-workspace tests, `cargo llvm-cov`, and Criterion each use a

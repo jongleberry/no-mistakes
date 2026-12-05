@@ -1,22 +1,12 @@
 const { execFileSync } = require("node:child_process");
-const {
-  extraOwnersForPath,
-  isRustIndependentPath,
-  selectRustCrates,
-} = require("./rust-crate-scope.cjs");
-
-const RUST_INPUT =
-  /(\.rs$|(^|\/)Cargo\.(toml|lock)$|^rust-toolchain|(^|\/)\.?clippy\.toml$|^\.cargo\/)/;
-const RUST_TREES = /^(crates|fixtures|test-cases)\//;
+const { selectRustCrates } = require("./rust-crate-scope.cjs");
+const { isRustSourceInput } = require("./rust-input-scope.cjs");
 
 function clippyArgs(changes, options) {
   if (changes.length === 0) return [];
   const selection = selectRustCrates(changes, {
     ...options,
-    triggersRust: (filePath) =>
-      RUST_INPUT.test(filePath) ||
-      extraOwnersForPath(filePath).length > 0 ||
-      (RUST_TREES.test(filePath) && !isRustIndependentPath(filePath)),
+    triggersRust: isRustSourceInput,
   });
   if (selection.all) return ["--workspace"];
   return [...selection.selectedCrates].sort().map((name) => {

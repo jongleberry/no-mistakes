@@ -24,9 +24,25 @@ for (const file of [
   ".cargo/README.md",
   "cspell.config.yaml",
   ".lycheeignore",
+  "unknown/input.js",
+  ".husky/pre-push",
+  "evals/x.json",
+  ".claude/settings.json",
   ".claude/scheduled_tasks.lock",
+  "plan.md",
+  ".pr-shepherdrc.yml",
+  ".oxlintrc.json",
+  "sgconfig.yml",
+  ".ast-grep/rules/example.yml",
+  ".test-correspondence-baseline.json",
+  "docs/work-evidence/example/validation.json",
+  "tests/js/example.test.js",
+  "packages/eslint-plugin-no-mistakes/src/rules/example.js",
+  ".github/workflows/labeler.yml",
+  ".github/scripts/native-api-shards.test.cjs",
+  ".github/scripts/release-push.sh",
 ]) {
-  test(`independent lint input skips Rust: ${file}`, () => assert.equal(triggersRust(file), false));
+  test(`non-input skips Rust: ${file}`, () => assert.equal(triggersRust(file), false));
 }
 for (const file of [
   "crates/no-mistakes/src/lib.rs",
@@ -34,8 +50,27 @@ for (const file of [
   "Cargo.lock",
   "rust-toolchain.toml",
   ".cargo/config.toml",
+  "clippy.toml",
+  ".config/nextest.toml",
+  ".no-mistakes.yml",
+  "package.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "vitest.config.js",
+  ".github/coverage-patch.yml",
   ".github/workflows/ci.yml",
-  ".github/scripts/example.cjs",
+  ".github/workflows/release.yml",
+  ".github/actions/start-test-postgres/action.yml",
+  ".github/scripts/cargo-cache-inputs.cjs",
+  ".github/scripts/native-test-archive.cjs",
+  ".github/scripts/standalone-shards.cjs",
+  ".github/scripts/rust-pr-scope.cjs",
+  ".github/scripts/coverage-rustc.sh",
+  ".github/scripts/check-coverage-patch.sh",
+  ".github/scripts/fixtures/coverage-patch-gate/case.json",
+  "packages/eslint-plugin-no-mistakes/src/index.js",
+  "packages/eslint-plugin-no-mistakes/src/index.d.ts",
+  "packages/no-mistakes-linux-x64-gnu/package.json",
   "packages/no-mistakes/index.js",
   "packages/no-mistakes/scripts/github-actions-download-integrity-api.test.js",
   "fixtures/napi/real-addon-dependencies/entry.ts",
@@ -52,9 +87,9 @@ for (const file of [
   "packages/eslint-plugin-no-mistakes/build.rs",
   "packages/eslint-plugin-no-mistakes/.cargo/config.toml",
   "test-cases/eslint-snippets/rust-toolchain",
-  "unknown/input.js",
+  "test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts",
 ]) {
-  test(`Rust or unknown input runs Rust: ${file}`, () => assert.equal(triggersRust(file), true));
+  test(`Rust input runs Rust: ${file}`, () => assert.equal(triggersRust(file), true));
 }
 test("the AST guard and the Rust readers share the selector's Markdown input folders", () => {
   const inputs = readFileSync(path.join(__dirname, "rust-markdown-inputs.txt"), "utf8")

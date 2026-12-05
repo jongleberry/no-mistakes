@@ -121,14 +121,10 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with:
           toolchain: stable
-      # rust-cache hashes the RUST_* coverage thresholds from Test CI's environment.
+      # Keep Cargo/Rust env aligned with Test CI's linux-runtime job so rust-cache matches its key.
       - name: Restore Test CI Rust cache
         timeout-minutes: 3
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
-        env:
-          RUST_COVERAGE_FAIL_UNDER_LINES: "98"
-          RUST_COVERAGE_FAIL_UNDER_FUNCTIONS: "98"
-          RUST_COVERAGE_FAIL_UNDER_REGIONS: "98"
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false

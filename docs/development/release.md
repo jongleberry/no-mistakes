@@ -37,8 +37,8 @@ variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
 The build restores the Linux runtime dependency cache that Test CI saves on
-`main`. The restore step mirrors Test CI's environment because the cache
-action hashes variables such as the Rust coverage thresholds. The build uses
+`main`. The restore step mirrors Test CI's Cargo and Rust environment variables
+because the cache action hashes them. The build uses
 Cargo's `dev` profile and optimizes the workspace library packages at level 1.
 The CLI package and third-party dependencies use level 0 so Cargo can reuse
 Test CI's compiled dependencies and keep the CLI build short. The workflow

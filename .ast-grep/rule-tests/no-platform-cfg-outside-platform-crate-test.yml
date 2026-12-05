@@ -27,6 +27,11 @@ valid:
   - |
     use std::{os::raw::c_int, path::Path as unix};
   - |
+    use std::os::{raw::c_int, raw as unix};
+  - |
+    #[cfg_attr(/* feature */ feature = "unix", doc = "Works on unix.", allow(unix))]
+    fn neutral_commented_attr() {}
+  - |
     fn neutral(path: &std::path::Path) -> bool {
         no_mistakes_invocation::platform::fs::is_executable(path)
     }
@@ -83,9 +88,46 @@ invalid:
   - |
     use std::os::{unix::fs::PermissionsExt, windows::fs::OpenOptionsExt};
   - |
+    #[cfg_attr(
+        /* platform restriction */
+        unix,
+        allow(dead_code)
+    )]
+    fn commented_bare_cfg_attr() {}
+  - |
+    #[cfg_attr(
+        /* platform restriction */
+        target_os /* os */ = "macos",
+        doc = "ok"
+    )]
+    fn commented_kv_cfg_attr() {}
+  - |
+    #[cfg_attr(
+        all /* c */ (
+            unix,
+            feature = "example",
+        ),
+        doc = "ok"
+    )]
+    fn commented_compound_cfg_attr() {}
+  - |
+    use std::os::unix::{fs::PermissionsExt as Ext, fs::FileExt};
+  - |
+    use std::os::{unix as u, raw::c_int};
+  - |
+    use std::os::{unix::fs::PermissionsExt as Ext, windows::*};
+  - |
+    use std::os::{unix::{fs::FileExt}};
+  - |
+    use std::{os::unix as u, path::Path};
+  - |
+    use std::{os::unix::fs::PermissionsExt as Ext, os::windows::*};
+  - |
     use std::{
         os::{
-            unix::fs::PermissionsExt,
+            unix::fs::PermissionsExt as Ext,
+            windows::*,
+            linux::{fs::MetadataExt},
         },
         path::Path,
     };

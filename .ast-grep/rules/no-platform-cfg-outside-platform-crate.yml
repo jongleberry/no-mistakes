@@ -15,7 +15,10 @@ rule:
     # #[cfg(...)] / #![cfg(...)]
     - kind: attribute
       all:
-        - regex: '(?s)^cfg\s*\('
+        - has:
+            kind: identifier
+            regex: '^cfg$'
+            stopBy: neighbor
         - has:
             kind: identifier
             regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
@@ -25,34 +28,35 @@ rule:
               kind: identifier
               regex: '^test$'
               stopBy: end
-    # #[cfg_attr(PRED, ...)] / #![cfg_attr(PRED, ...)] — inspect only PRED, not attached attrs.
-    - kind: attribute
-      all:
-        - regex: '(?s)^cfg_attr\s*\(\s*(unix|windows|target_os|target_family|target_arch|target_env)\b'
-    - kind: token_tree
+    # #[cfg_attr(PRED, ...)] / #![cfg_attr(PRED, ...)] — inspect only PRED (before first ',').
+    - any:
+        - kind: identifier
+          regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+        - kind: token_tree
+          all:
+            - has:
+                kind: identifier
+                regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+                stopBy: end
+            - not:
+                has:
+                  kind: identifier
+                  regex: '^test$'
+                  stopBy: end
       all:
         - inside:
             kind: token_tree
             inside:
               kind: attribute
-              regex: '(?s)^cfg_attr\s*\('
+              has:
+                kind: identifier
+                regex: '^cfg_attr$'
+                stopBy: neighbor
               stopBy: neighbor
-            stopBy: neighbor
-        - follows:
-            kind: identifier
-            regex: '^(all|any|not)$'
             stopBy: neighbor
         - not:
             follows:
               regex: '^,$'
-        - has:
-            kind: identifier
-            regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
-            stopBy: end
-        - not:
-            has:
-              kind: identifier
-              regex: '^test$'
               stopBy: end
     # cfg!(...), std::cfg!(...), core::cfg!(...), and cfg!(...) nested in another macro.
     - kind: macro_invocation
@@ -79,6 +83,11 @@ rule:
     - kind: scoped_identifier
       regex: '^(::)?std::os::(unix|windows|fd|linux|macos)(::|$)'
     - kind: scoped_use_list
+      has:
+        field: path
+        regex: '^(::)?std::os::(unix|windows|fd|linux|macos)(::|$)'
+        stopBy: neighbor
+    - kind: scoped_use_list
       all:
         - has:
             field: path
@@ -86,26 +95,10 @@ rule:
             stopBy: neighbor
         - has:
             field: list
-            any:
-              - has:
-                  kind: scoped_identifier
-                  regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
-              - has:
-                  kind: scoped_use_list
-                  all:
-                    - has:
-                        field: path
-                        regex: '^os$'
-                        stopBy: neighbor
-                    - has:
-                        field: list
-                        any:
-                          - has:
-                              kind: identifier
-                              regex: '^(unix|windows|fd|linux|macos)$'
-                          - has:
-                              kind: scoped_identifier
-                              regex: '^(unix|windows|fd|linux|macos)(::|$)'
+            has:
+              matches: std-os-entry
+              stopBy: neighbor
+            stopBy: neighbor
     - kind: scoped_use_list
       all:
         - has:
@@ -114,13 +107,61 @@ rule:
             stopBy: neighbor
         - has:
             field: list
-            any:
-              - has:
-                  kind: identifier
-                  regex: '^(unix|windows|fd|linux|macos)$'
-              - has:
-                  kind: scoped_identifier
-                  regex: '^(unix|windows|fd|linux|macos)(::|$)'
+            has:
+              matches: platform-os-entry
+              stopBy: neighbor
+            stopBy: neighbor
+utils:
+  platform-os-entry:
+    any:
+      - kind: identifier
+        regex: '^(unix|windows|fd|linux|macos)$'
+      - kind: scoped_identifier
+        regex: '^(unix|windows|fd|linux|macos)(::|$)'
+      - kind: use_as_clause
+        has:
+          field: path
+          regex: '^(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: use_wildcard
+        has:
+          regex: '^(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: scoped_use_list
+        has:
+          field: path
+          regex: '^(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+  std-os-entry:
+    any:
+      - kind: scoped_identifier
+        regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
+      - kind: use_as_clause
+        has:
+          field: path
+          regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: use_wildcard
+        has:
+          regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: scoped_use_list
+        has:
+          field: path
+          regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: scoped_use_list
+        all:
+          - has:
+              field: path
+              regex: '^os$'
+              stopBy: neighbor
+          - has:
+              field: list
+              has:
+                matches: platform-os-entry
+                stopBy: neighbor
+              stopBy: neighbor
 files:
   - "crates/*/src/**/*.rs"
 ignores:

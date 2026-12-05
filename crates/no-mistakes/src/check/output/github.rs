@@ -16,9 +16,18 @@ fn property(value: &str) -> String {
 
 fn annotation(level: &str, file: &str, line: Option<usize>, title: &str, message: &str) -> String {
     let line = line.map_or(String::new(), |line| format!(",line={line}"));
+    let file = if file.is_empty() {
+        String::new()
+    } else {
+        format!("file={}", property(file))
+    };
+    let separator = if file.is_empty() && line.is_empty() {
+        ""
+    } else {
+        ","
+    };
     format!(
-        "::{level} file={}{line},title={}::{}",
-        property(file),
+        "::{level} {file}{line}{separator}title={}::{}",
         property(title),
         data(message)
     )
@@ -32,6 +41,24 @@ pub(in crate::check) fn print(results: &CheckResults) {
 
 pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
     let mut out = Vec::new();
+    for failure in &results.incomplete {
+        let file = failure
+            .file
+            .as_deref()
+            .map_or(String::new(), |file| file.to_string_lossy().into_owned());
+        out.push(annotation(
+            "error",
+            &file,
+            None,
+            &failure.consumer,
+            &failure.message,
+        ));
+    }
+    let failing =
+        results.warnings.len() - results.analysis_warning_count.min(results.warnings.len());
+    for warning in &results.warnings[..failing] {
+        out.push(annotation("error", "", None, "warning", warning));
+    }
     for v in &results.react {
         let message = v.detail.as_deref().unwrap_or(&v.rule);
         let message = format!("{}: {message}", v.component);

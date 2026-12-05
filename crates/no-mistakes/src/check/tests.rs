@@ -199,3 +199,23 @@ fn github_annotations_cover_every_finding_family() {
         ]
     );
 }
+
+#[test]
+fn github_annotations_cover_incomplete_checks_and_failing_warnings() {
+    let mut results = check_runner::empty_results([None]);
+    let mut failure =
+        no_mistakes::codebase::check_outcome::CheckFailure::new("fact-extraction", "50%, broke");
+    results.incomplete.push(failure.clone());
+    failure.file = Some("src/a.ts".into());
+    results.incomplete.push(failure);
+    results.warnings = vec!["domain warning".into(), "analysis note".into()];
+    results.analysis_warning_count = 1;
+    assert_eq!(
+        output::github::lines(&results),
+        [
+            "::error title=fact-extraction::50%25, broke",
+            "::error file=src/a.ts,title=fact-extraction::50%25, broke",
+            "::error title=warning::domain warning",
+        ]
+    );
+}

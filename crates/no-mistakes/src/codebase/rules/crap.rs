@@ -145,22 +145,22 @@ fn load_coverage(root: &Path, files: &[String], sources: &SourceStore) -> LineCo
     let root_label = root.to_string_lossy();
     let mut coverage = LineCoverage::new(&root_label);
     for file in files {
-        let path = root.join(file);
-        let Some(path) = sources.validated_regular_path(root, &path) else {
+        let Some(bytes) = read_lcov(root, file, sources) else {
             return LineCoverage::unavailable(&root_label);
         };
-        match sources.read_path(&path) {
-            Ok(text) => coverage.add_lcov(text.as_bytes()),
-            Err(error) => {
-                let Some(invalid) = error
-                    .get_ref()
-                    .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())
-                else {
-                    return LineCoverage::unavailable(&root_label);
-                };
-                coverage.add_lcov(invalid.as_bytes());
-            }
-        }
+        coverage.add_lcov(&bytes);
     }
     coverage
+}
+
+/// Invalid UTF-8 is tolerated (the parser reports it); any other read failure is `None`.
+fn read_lcov(root: &Path, file: &str, sources: &SourceStore) -> Option<Vec<u8>> {
+    let path = sources.validated_regular_path(root, &root.join(file))?;
+    match sources.read_path(&path) {
+        Ok(text) => Some(text.as_bytes().to_vec()),
+        Err(error) => error
+            .get_ref()
+            .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())
+            .map(|invalid| invalid.as_bytes().to_vec()),
+    }
 }

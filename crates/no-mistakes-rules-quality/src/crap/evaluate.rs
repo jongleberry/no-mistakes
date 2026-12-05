@@ -131,7 +131,8 @@ fn score_function(
     let known_coverage = known.is_some();
     let Some(hits) = known.or_else(|| {
         (request.options.unknown_coverage == UnknownCoverage::Complexity
-            && !request.coverage.is_unusable(&function.file))
+            && !request.coverage.is_unusable(&function.file)
+            && !request.coverage.has_record(&function.file))
         .then(LineHits::assumed_covered)
     }) else {
         let message = format!(

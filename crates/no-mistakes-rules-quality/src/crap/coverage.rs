@@ -44,6 +44,11 @@ impl LineCoverage {
         coverage
     }
 
+    /// True when any merged report holds a record for `file`.
+    pub(super) fn has_record(&self, file: &str) -> bool {
+        self.report.files.contains_key(file)
+    }
+
     /// True when LCOV for `file` was malformed, so missing lines are not evidence of no records.
     pub(super) fn is_unusable(&self, file: &str) -> bool {
         self.has_unattributed_diagnostics

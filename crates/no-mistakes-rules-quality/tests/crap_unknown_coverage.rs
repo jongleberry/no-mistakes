@@ -138,3 +138,25 @@ fn complexity_mode_does_not_score_an_unavailable_report() {
     assert_eq!(output.findings.len(), 1);
     assert!(output.findings[0].message.contains("no usable LCOV"));
 }
+
+#[test]
+fn complexity_mode_scores_a_recorded_zero_hit_function_from_its_hits() {
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(fixture("ceiling-zero.lcov").as_bytes());
+    let output = check(30, UnknownCoverage::Complexity, &coverage, &baseline);
+    assert_eq!(output.findings.len(), 1);
+    assert!(output.findings[0]
+        .message
+        .contains("CRAP score 90.00 (complexity 9, 0.0% line coverage)"));
+}
+
+#[test]
+fn complexity_mode_leaves_a_recorded_file_without_span_data_to_the_policy() {
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(fixture("ceiling-outside-span.lcov").as_bytes());
+    let output = check(30, UnknownCoverage::Complexity, &coverage, &baseline);
+    assert_eq!(output.findings.len(), 1);
+    assert!(output.findings[0].message.contains("no usable LCOV"));
+}

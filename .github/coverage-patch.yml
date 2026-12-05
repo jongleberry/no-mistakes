@@ -36,7 +36,7 @@ rules:
       min: 90
   # Scores only functions the diff touches: PR coverage is partial because of test
   # selection, so an untouched function's missing LCOV must not fail the PR.
-  # Rust keeps the 30 ceiling of the cargo-crap step in ci.yml. The JavaScript
+  # Rust ceiling is 30. The JavaScript
   # ceiling is 90: the worst score on main when this rule was added was 81 (a fully
   # covered function of complexity 81), plus headroom. Lower it as those are split.
   - rule: crap
@@ -61,3 +61,20 @@ rules:
       thresholds:
         - paths: ['packages/**']
           max: 90
+  # crap scores only files with coverage. Rust test modules and build scripts have
+  # none, so they get the complexity cap on every function. Windows-only modules are
+  # not listed: crap scores them once macOS and Windows coverage is merged.
+  - rule: complexity
+    scope: repository
+    include:
+      - 'crates/**/src/**/tests.rs'
+      - 'crates/**/src/**/*_tests.rs'
+      - 'crates/**/src/?*/**/tests/**/*.rs'
+      - 'crates/no-mistakes-napi/src/tests/**/*.rs'
+      - 'crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs'
+      - 'crates/*/build.rs'
+      - 'crates/**/tests/**/*.rs'
+    options:
+      max: 30
+      unanalyzable: ignore
+      baselineFile: .complexity-baseline.json

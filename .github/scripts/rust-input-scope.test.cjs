@@ -39,6 +39,7 @@ const INPUTS = [
   "vitest.config.js",
   ".github/coverage-patch.yml",
   ".crap-baseline.json",
+  ".complexity-baseline.json",
   ".github/workflows/release.yml",
   ".github/actions/start-test-postgres/action.yml",
   ".github/scripts/cargo-cache-inputs.cjs",

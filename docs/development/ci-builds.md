@@ -94,7 +94,7 @@ The current validation graph is organized as follows:
   filesystem and copies them across filesystems. Reporting uses those profiles
   to produce LCOV for the patch gate after complete test execution.
 - Coverage reporting and coverage checks run only on pull requests. The Rust
-  coverage shards, the `Rust tests and coverage` report and complexity check,
+  coverage shards, the `Rust tests and coverage` report,
   the integration producer, the JavaScript coverage merge, and `Changed-line
   coverage` carry `github.event_name == 'pull_request'`. Merge-queue runs, pushes,
   dispatches, and `release.yml` collect no coverage (release runs
@@ -288,7 +288,7 @@ paths that Rust, coverage and native jobs read. Clippy uses its compile-input su
 | Markdown | Only the folders in the [input list](../../.github/scripts/rust-markdown-inputs.txt) |
 | Self-checks and installs | `.no-mistakes.yml`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `vitest.config.js` |
 | Node bindings | `packages/no-mistakes/`, `tests/js/` (the Linux native API tests and the shared Vitest setup), the `packages/no-mistakes-*` platform packages, and the eslint plugin registry (`src/index.js`, `src/index.d.ts`) |
-| CI | `.github/workflows/ci.yml` and `release.yml`, `.github/actions/`, `.github/coverage-patch.yml`, `.crap-baseline.json`, and the cargo, coverage, native, nextest, rust and related scripts (not their `.test.` files) |
+| CI | `.github/workflows/ci.yml` and `release.yml`, `.github/actions/`, `.github/coverage-patch.yml`, `.crap-baseline.json`, `.complexity-baseline.json`, and the cargo, coverage, native, nextest, rust and related scripts (not their `.test.` files) |
 
 Every other path skips Rust validation on a pull request. The merge queue is the
 backstop: `merge_group` runs always use the full scope (the diff base is empty,

@@ -182,6 +182,18 @@
     ]
   },
   {
+    "file": "postgres-no-external-call-while-holding-client/allowed-callback.js",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "allowReceivers": [
+          "queue"
+        ]
+      }
+    ]
+  },
+  {
     "file": "postgres-no-external-call-while-holding-client/imported-callback.js",
     "findings": [],
     "kind": "valid",
@@ -455,6 +467,78 @@
         "file": "postgres-no-external-call-while-holding-client/invoke-fetch.js",
         "line": 12,
         "message": "This awaited call to fetch keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/callback-queue.js",
+    "findings": [
+      {
+        "column": 11,
+        "endColumn": 30,
+        "endLine": 20,
+        "file": "postgres-no-external-call-while-holding-client/callback-queue.js",
+        "line": 20,
+        "message": "This awaited call to queue.add keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/callback-queue-wrapper.js",
+    "findings": [
+      {
+        "column": 11,
+        "endColumn": 30,
+        "endLine": 22,
+        "file": "postgres-no-external-call-while-holding-client/callback-queue-wrapper.js",
+        "line": 22,
+        "message": "This awaited call to queue.add keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/callback-member.js",
+    "findings": [
+      {
+        "column": 11,
+        "endColumn": 20,
+        "endLine": 18,
+        "file": "postgres-no-external-call-while-holding-client/callback-member.js",
+        "line": 18,
+        "message": "This awaited call to redis.set keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/recursive-queue.js",
+    "findings": [
+      {
+        "column": 11,
+        "endColumn": 29,
+        "endLine": 20,
+        "file": "postgres-no-external-call-while-holding-client/recursive-queue.js",
+        "line": 20,
+        "message": "This awaited call to queue.add keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
         "messageId": "externalCall",
         "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
         "severity": 2

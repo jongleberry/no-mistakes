@@ -2,6 +2,7 @@ const fs = require("node:fs");
 
 const BUDGET = 8 * 1024 ** 3;
 const MAX_PAGES = 10;
+const ORPHANED_EXECUTABLE = "orphaned coverage library executable";
 function sharedIdentity(key) {
   if (key.startsWith("v0-rust-rust-quality-release-check-v1-")) return undefined;
   return key.match(
@@ -25,6 +26,19 @@ function coverageWorkspaceV3(key) {
 }
 function coverageLibraryExecutable(key) {
   return /^coverage-lib-executable-v[12]-coverage-workspace-v3-Linux-X64-/.test(key);
+}
+function coverageExecutableWorkspace(key) {
+  return key.match(
+    /^coverage-lib-executable-v[12]-(coverage-workspace-v3-Linux-X64-.+)-[a-f0-9]{64}$/,
+  )?.[1];
+}
+function criticalPath(key) {
+  return (
+    key.startsWith("standalone-lib-workspace-v2-") ||
+    key.startsWith("linux-runtime-workspace-v2-") ||
+    coverageWorkspaceV3(key) ||
+    coverageLibraryExecutable(key)
+  );
 }
 function nativeRustDependencies(key) {
   return key.match(
@@ -98,6 +112,9 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
       .filter((match) => match?.[1] === "linux-runtime-v1")
       .map((match) => `${match[2]}:${match[3]}`),
   );
+  const mainKeys = new Set(
+    caches.filter((cache) => cache.ref === "refs/heads/main").map((cache) => cache.key),
+  );
   const groups = new Map();
   const remove = [];
   let before = 0;
@@ -123,6 +140,11 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
     if (cache.ref !== "refs/heads/main") continue;
     if (obsoleteDependency(cache.key) || workspace(cache.key, 1)) {
       remove.push({ ...cache, reason: "retired producer cache generation" });
+      continue;
+    }
+    const owner = coverageExecutableWorkspace(cache.key);
+    if (owner && !mainKeys.has(owner)) {
+      remove.push({ ...cache, reason: ORPHANED_EXECUTABLE });
       continue;
     }
     const transport = handoff(cache.key);
@@ -177,17 +199,34 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
       !removed.has(cache.id) &&
       Number.isFinite(Date.parse(cache.last_accessed_at)),
   );
+  const evict = (cache, reason) => {
+    remove.push({ ...cache, reason });
+    removed.add(cache.id);
+    after -= cache.size_in_bytes;
+  };
+  const dropOrphanExecutables = () => {
+    const live = new Set(
+      caches
+        .filter((cache) => cache.ref === "refs/heads/main" && !removed.has(cache.id))
+        .map((cache) => cache.key),
+    );
+    for (const cache of caches) {
+      const owner = cache.ref === "refs/heads/main" && coverageExecutableWorkspace(cache.key);
+      if (owner && !removed.has(cache.id) && !live.has(owner)) evict(cache, ORPHANED_EXECUTABLE);
+    }
+  };
+  dropOrphanExecutables();
   expendable.sort(
     (a, b) =>
+      Number(criticalPath(a.key)) - Number(criticalPath(b.key)) ||
       Date.parse(a.last_accessed_at) - Date.parse(b.last_accessed_at) ||
       Date.parse(a.created_at) - Date.parse(b.created_at) ||
       a.id - b.id,
   );
   for (const cache of expendable) {
     if (after <= budget) break;
-    remove.push({ ...cache, reason: "budget-workspace" });
-    removed.add(cache.id);
-    after -= cache.size_in_bytes;
+    if (!removed.has(cache.id)) evict(cache, "budget-workspace");
+    dropOrphanExecutables();
   }
   remove.sort((a, b) => a.id - b.id);
   return {

@@ -330,9 +330,17 @@ triggers gets a read-only token, so the job skips Dependabot closures; the next
 main-push cleanup prunes both. A run can save caches before a
 later job fails, so cleanup also runs after unsuccessful completions.
 
-After deduplication it evicts least-recently-accessed main workspace snapshots
-until the inventory fits an 8 GiB budget. The macOS Rust dependency cache is
-also eligible for budget eviction. Open PRs, unknown
+After deduplication it removes a coverage library executable whose workspace
+key is missing or removed in the same plan ([#5489](https://github.com/jongleberry/no-mistakes/issues/5489)),
+then evicts main workspace snapshots until the inventory fits an 8 GiB budget.
+Eviction takes the native macOS and Windows workspaces and the native Rust
+dependency caches first, and the Linux critical-path families (standalone
+library shards, coverage workspace and executable, Linux runtime workspaces)
+last, least recently accessed first within each tier. The macOS and Windows
+caches go first because their jobs run only when the Rust path gate selects
+them. Evicting one costs that platform's producer its cold build (macOS
+14m49s versus 2m41s warm, Windows 9m00s versus 2m30s warm; runs `43389713210`
+and `43393167734`). Open PRs, unknown
 families, release dependencies, and active benchmark handoffs also remain
 protected. If protected entries alone exceed the budget, cleanup reports the
 remaining excess. Individual uploads can briefly precede their cleanup jobs,
@@ -347,6 +355,34 @@ handoffs until their consumers finish.
 Pagination and PR lookups are bounded; incomplete inventories fail rather than
 claiming headroom. Cleanup uses trusted workflow code and metadata only, never
 PR code with write permissions.
+
+Merge-queue run `47496138450` ([#5775](https://github.com/jongleberry/no-mistakes/pull/5775))
+took 13.5 minutes instead of about 8 because `Build standalone library tests (1/3)`
+missed every restore prefix and compiled for 9m10s. The shard 2 and 3 builds
+took 1m11s and 37s on warm caches. Retention runs from 2026-12-04 and
+2026-12-05 held the main inventory at 7.4-7.9 GiB with 21-25 families. The
+09:15 UTC run on 2026-12-04 measured 8.196 GiB and evicted one workspace by
+access order alone (0.631 GiB, the size of the Linux runtime CLI snapshot,
+which was re-saved on 2026-12-05). The 06:43 UTC run measured 15.198 GiB during
+a generation overlap and evicted three workspaces. No retention report in that
+window lists the shard 1 snapshot as deleted, so it was evicted between runs.
+Access-order eviction with no family priority could remove any critical-path
+snapshot.
+
+Time saved per GiB held, from the cold and warm producer timings recorded in
+this document (run `47496138450` for the standalone shards):
+
+| Family | Size | Cold minus warm | Minutes per GiB |
+| --- | ---: | ---: | ---: |
+| Standalone shard 1-3 (each) | 0.35-0.46 GiB | about 8.5 min | about 20 |
+| macOS native runtime | 0.76 GiB | about 12 min | about 16 |
+| Coverage workspace and executable | 1.03 GiB | about 7 min | about 7 |
+| Windows native runtime | 1.25 GiB | about 6.5 min | about 5 |
+| Linux runtime (CLI and addon) | 1.34 GiB | about 2.5-3.3 min each | about 4 |
+
+The Windows snapshot is the largest and buys the least per GiB; shrinking or
+dropping it is a trade-off for the repository owner rather than a retention
+change.
 
 Cold macOS run `43404256731` spent at least 884.77 seconds compiling the root
 library before cancellation of its first test target. Dependency crates were

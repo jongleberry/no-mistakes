@@ -519,15 +519,16 @@ test("budget eviction includes the retired macOS harness in workspace access ord
     result.remove.map((cache) => [cache.id, cache.reason]),
     [
       [71, "budget-workspace"],
-      [72, "budget-workspace"],
+      [73, "budget-workspace"],
       [77, "superseded native-test-harness-workspace-v2-aarch64-apple-darwin"],
       [78, "budget-workspace"],
+      [79, "budget-workspace"],
     ],
   );
-  assert.equal(result.after, 7.5 * 1024 ** 3);
+  assert.equal(result.after, 7 * 1024 ** 3);
   assert.equal(result.withinBudget, true);
   const keptIds = result.kept.map((cache) => cache.id);
-  assert.deepEqual(keptIds, [73, 76, 79]);
+  assert.deepEqual(keptIds, [72, 76]);
   assert.deepEqual(plan([...versions].reverse(), fixture.states).remove, result.remove);
   const excess = plan(versions, fixture.states, 4 * 1024 ** 3);
   assert.deepEqual(
@@ -599,4 +600,37 @@ test("prefers the trimmed coverage generation and still enforces the workspace b
     plan(caches, {}, 0).remove.map(({ id }) => id),
     [111, 112],
   );
+});
+
+test("budget pressure evicts native platform caches before critical-path Linux caches", () => {
+  const caches = require("../../test-cases/cache-retention/critical-path-budget.json");
+  const gib = 1024 ** 3;
+  const ids = (budget) =>
+    plan(caches, {}, budget * gib)
+      .remove.map(({ id }) => id)
+      .sort((a, b) => a - b);
+  assert.deepEqual(ids(4), []);
+  assert.deepEqual(ids(3), [14]);
+  assert.deepEqual(ids(2), [14, 15]);
+  assert.deepEqual(ids(1.5), [11, 12, 14, 15]);
+  assert.deepEqual(ids(0), [11, 12, 13, 14, 15]);
+});
+
+test("orphaned coverage library executables follow their workspace out of the cache", () => {
+  const caches = require("../../test-cases/cache-retention/orphan-coverage-executables.json");
+  const result = plan(caches, {});
+  assert.deepEqual(
+    result.remove.map(({ id, reason }) => [id, reason]),
+    [
+      [1, "superseded coverage-workspace-Linux-X64"],
+      [2, "superseded coverage-lib-executable-Linux-X64"],
+      [5, "orphaned coverage library executable"],
+    ],
+  );
+  assert.deepEqual(
+    result.kept.map(({ id }) => id),
+    [3, 4],
+  );
+  const evicted = plan(caches, {}, 0.5 * 1024 ** 3).remove.map(({ id }) => id);
+  assert.deepEqual(evicted, [1, 2, 3, 4, 5]);
 });

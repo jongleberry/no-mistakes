@@ -1,4 +1,6 @@
 // Resolves the git diff base for workflow path-scoping steps.
+// Merge groups use full scope unless the caller passes the queue's base commit
+// (github.event.merge_group.base_sha); that base must be an ancestor of the head.
 // Pull requests keep their PR base SHA unchanged. Push runs use the head SHA
 // of the most recent successful run of the same workflow on the same branch so
 // commits skipped by ref-keyed concurrency stay in scope.
@@ -89,13 +91,31 @@ function ensureAncestor({
 }
 
 function resolveDiffBase(options) {
-  const { event, workflow, repo, branch, head, prBase, currentRunId, runsPayload, cwd, env } =
-    options;
+  const {
+    event,
+    workflow,
+    repo,
+    branch,
+    head,
+    prBase,
+    mergeGroupBase,
+    currentRunId,
+    runsPayload,
+    cwd,
+    env,
+  } = options;
 
   if (event === "pull_request") {
     return isValidSha(prBase)
       ? { baseSha: prBase, reason: "pull_request base" }
       : { baseSha: "", reason: "missing pull_request base" };
+  }
+  if (event === "merge_group" && mergeGroupBase !== undefined) {
+    if (!isValidSha(mergeGroupBase)) return { baseSha: "", reason: "missing merge_group base" };
+    const ancestry = ensureAncestor({ baseSha: mergeGroupBase, headSha: head, cwd });
+    return ancestry.ok
+      ? { baseSha: mergeGroupBase, reason: "merge_group base" }
+      : { baseSha: "", reason: ancestry.reason };
   }
   if (event !== "push") {
     return { baseSha: "", reason: `event ${event} uses full scope` };
@@ -151,6 +171,9 @@ function parseArgs(argv) {
       case "--pr-base":
         options.prBase = value;
         break;
+      case "--merge-group-base":
+        options.mergeGroupBase = value;
+        break;
       case "--current-run-id":
         options.currentRunId = value;
         break;
@@ -172,7 +195,7 @@ if (require.main === module) {
     throw new Error("push event requires --repo, --workflow, and --branch");
   }
   const result = resolveDiffBase(options);
-  if (!result.baseSha && options.event === "push") {
+  if (!result.baseSha && ["push", "merge_group"].includes(options.event)) {
     process.stderr.write(`push-diff-base: ${result.reason}; falling back to full scope\n`);
   }
   process.stdout.write(`${result.baseSha}\n`);

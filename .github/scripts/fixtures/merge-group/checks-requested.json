@@ -1,0 +1,14 @@
+{
+  "action": "checks_requested",
+  "merge_group": {
+    "head_sha": "2f6a5c1d9e8b7a4c3d2e1f0a9b8c7d6e5f4a3b2c",
+    "head_ref": "refs/heads/gh-readonly-queue/main/pr-5785-6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c",
+    "base_ref": "refs/heads/main",
+    "base_sha": "ce8457bc3b005a2bfb3174af6ee9e8522efa8be2",
+    "head_commit": {
+      "id": "2f6a5c1d9e8b7a4c3d2e1f0a9b8c7d6e5f4a3b2c",
+      "message": "Merge pull request #5785"
+    }
+  },
+  "repository": { "full_name": "jongleberry/no-mistakes", "default_branch": "main" }
+}

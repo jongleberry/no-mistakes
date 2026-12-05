@@ -51,7 +51,11 @@ for (const [name, { result }] of Object.entries(jobs)) {
       (event !== "pull_request" || process.env.STANDALONE_REQUIRED === "false")
     )
       continue;
-    if ((name === "standalone-build" || name === "standalone-shards") && event === "pull_request")
+    if (
+      (name === "standalone-build" || name === "standalone-shards") &&
+      (event === "pull_request" ||
+        (event === "merge_group" && process.env.STANDALONE_REQUIRED === "false"))
+    )
       continue;
     if (macos && process.env.MACOS_REQUIRED === "false") continue;
     if (windows && process.env.WINDOWS_REQUIRED === "false") continue;

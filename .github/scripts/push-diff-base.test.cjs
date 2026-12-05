@@ -245,3 +245,45 @@ test("ref-keyed workflows do not use github.event.before directly and wire push-
   const ci = readFileSync(path.join(workflowsDir, "ci.yml"), "utf8");
   assert.match(ci, /node --test[^\n]*push-diff-base\.test\.cjs/);
 });
+
+test("merge_group uses the queue base commit only when it is passed and an ancestor of the head", () => {
+  const work = mkdtempSync(path.join(tmpdir(), "push-diff-base-mg-"));
+  try {
+    const repo = path.join(work, "repo");
+    git(work, ["init", "-q", "-b", "main", repo]);
+    writeFileSync(path.join(repo, "a.txt"), "a\n");
+    git(repo, ["add", "a.txt"]);
+    git(repo, ["commit", "-qm", "queue base"]);
+    const base = git(repo, ["rev-parse", "HEAD"]);
+    writeFileSync(path.join(repo, "b.txt"), "b\n");
+    git(repo, ["add", "b.txt"]);
+    git(repo, ["commit", "-qm", "merge group head"]);
+    const head = git(repo, ["rev-parse", "HEAD"]);
+    git(repo, ["checkout", "-q", "--orphan", "unrelated"]);
+    writeFileSync(path.join(repo, "x.txt"), "x\n");
+    git(repo, ["add", "x.txt"]);
+    git(repo, ["commit", "-qm", "unrelated"]);
+    const unrelated = git(repo, ["rev-parse", "HEAD"]);
+
+    const resolve = (mergeGroupBase) =>
+      resolveDiffBase({ event: "merge_group", head, mergeGroupBase, cwd: repo });
+    assert.deepEqual(resolve(base), { baseSha: base, reason: "merge_group base" });
+    assert.equal(resolve(undefined).baseSha, "", "callers that pass no queue base keep full scope");
+    assert.equal(resolve("").baseSha, "");
+    assert.match(resolve("").reason, /missing merge_group base/);
+    assert.equal(resolve("0".repeat(40)).baseSha, "");
+    assert.equal(resolve(unrelated).baseSha, "");
+    assert.match(resolve(unrelated).reason, /not an ancestor/);
+
+    const cli = runCli(
+      ["--event", "merge_group", "--head", head, "--merge-group-base", base],
+      repo,
+    );
+    assert.equal(cli.status, 0, cli.stderr);
+    assert.equal(cli.stdout.trim(), base);
+    const noBase = runCli(["--event", "merge_group", "--head", head], repo);
+    assert.equal(noBase.stdout.trim(), "");
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});

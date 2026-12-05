@@ -1384,7 +1384,7 @@ reports from both facades, and the CLI report and exit status.
 
 When the `main` ruleset requires the merge queue, pull requests reach main only
 through it. Test CI runs both required checks on the exact commit main receives.
-On `merge_group`, JavaScript shards and the Rust workspace tests run without
+On `merge_group`, JavaScript shards and the selected Rust tests run without
 coverage instrumentation or LCOV export. Pull requests enforce changed-line
 coverage before entering the queue. Test CI still runs on each
 push to main, because pull request runs restore only caches saved on main:
@@ -1408,6 +1408,44 @@ group by ref without cancelling. A started run finishes and saves its caches,
 and GitHub keeps only the newest waiting run, so a main push superseded while
 waiting gets no run. Cancelling the run in progress would stop caches from
 being saved while merges land steadily.
+
+A merge group selects Rust test targets the way a pull request does. The
+`changes` job diffs the queue's base commit (`github.event.merge_group.base_sha`)
+against the merge-group commit through `push-diff-base.cjs --merge-group-base`.
+Only the Rust scope uses that base; the other path scopes keep full scope on a
+merge group. The diff feeds the crate selector, so the
+`Rust tests (lib|integration, merge queue, N/M)` matrix runs `cargo nextest run`
+on the changed packages plus their reverse dependencies (`-p` arguments from
+[`rust-package-args.cjs`](../../.github/scripts/rust-package-args.cjs)) instead of
+`--workspace`, and the standalone library build and shards run only when
+`rust-standalone` is true, as on a pull request. A base that is missing, is not
+an ancestor of the merge-group commit, or cannot be fetched falls back to full
+scope, as does any change to `Cargo.lock`, the workspace `Cargo.toml`,
+`rust-toolchain.toml`, `.cargo/`, or `.github/` (shared CI scripts, workflows,
+and actions, except the two paths the selector maps to `no-mistakes`), and any
+path no crate owns. Nextest runs with `--no-tests pass` because a narrow
+selection can leave a hash partition empty. A merge group with no Rust-relevant
+path skips the Rust jobs, and `tests-gate` accepts a skip only when the matching
+scope output is `false`. Required check names are unchanged. macOS and Windows
+jobs share the Rust scope, as they already do on pull requests. A merge-queue
+run on December 5, 2026 took 9m58s: the library shards and the standalone
+build, each 7 to 8 minutes, were the critical path, and the next-slowest job
+(Windows N-API tests) finished in 3m10s, so a group that selects a few leaf
+crates finishes in about 4 minutes. A group that selects `no-mistakes` or every
+crate still compiles and tests the full workspace.
+
+The backstop for a selector miss is the scheduled
+[`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It runs
+the same seven partitions over `--workspace` on main every four hours (and on
+manual dispatch). A scheduled workflow was chosen over running the matrix on
+every push to main for two reasons. Test CI does not use a `schedule` trigger,
+so adding one there would start every Test CI job on each tick. And a push-time
+run would repeat the full 7-job matrix for every merge, which gives back the
+runner time the queue now saves, while the backstop's cost is fixed at six runs
+a day. A selector miss then fails a scheduled run within four hours, rather than
+waiting for a later merge group to touch the missed crate. [`rust-merge-queue-scope.test.cjs`](../../.github/scripts/rust-merge-queue-scope.test.cjs)
+locks the base wiring, the fail-open inputs, the gate skips, and the parity of
+the backstop matrix with the queue matrix.
 
 The merge-queue Rust matrix uses nextest hash partitions within each target
 group. Every selected test belongs to one shard, and `Tests with coverage`

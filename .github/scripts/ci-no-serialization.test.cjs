@@ -70,7 +70,7 @@ test("PR standalone slices build and test in independent runners with the main c
   );
   assert.equal(
     main.if,
-    "${{ github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true' }}",
+    "${{ github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true' && (github.event_name != 'merge_group' || needs.changes.outputs.rust-standalone == 'true') }}",
   );
   assert.equal(pr.needs, "changes");
   assert.deepEqual(pr.strategy, { "fail-fast": false, matrix: { shard: [1, 2, 3] } });
@@ -113,7 +113,7 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   );
   const runTests = rust.steps.find(({ name }) => name === "Run Rust tests");
   assert.equal(runTests.env.TEST_PARTITION, "${{ matrix.partition }}");
-  assert.match(runTests.run, /^cargo nextest run .* \$\{\{ matrix\.flags \}\}(?:\s|$)/);
+  assert.match(runTests.run, /cargo nextest run .* \$\{\{ matrix\.flags \}\}(?:\s|$)/);
   assert.match(runTests.run, /--partition "hash:\$TEST_PARTITION"/);
   assert.ok(ci.jobs["tests-gate"].needs.includes("rust-tests-merge-group"));
 });

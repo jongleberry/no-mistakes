@@ -243,7 +243,8 @@ external list. Default `[]`.
 
 `allowReceivers` is an optional array of callee names and receiver identifier
 names that stay quiet, such as `fetch` or a local logger, including inside a
-same-file helper. Default `[]`.
+same-file helper. A receiver passed into that helper is matched by the
+argument's name. Default `[]`.
 
 `extraModules` is an optional array of exact module names whose `Pool`
 constructor counts as node-postgres. It adds to the built-in `pg` module.

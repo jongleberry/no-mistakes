@@ -64,8 +64,25 @@ test("Markdown cites pull requests, not Actions run pages", () => {
 });
 
 test("Lychee exempts no Actions run page", () => {
-  const runPatterns = readFileSync(join(repoRoot, ".lycheeignore"), "utf8")
+  const lines = readFileSync(join(repoRoot, ".lycheeignore"), "utf8")
     .split(/\r?\n/)
-    .filter((line) => line && !line.startsWith("#") && /runs/u.test(line));
-  assert.deepEqual(runPatterns, []);
+    .filter((line) => line && !line.startsWith("#"));
+  assert.deepEqual(
+    lines.filter((line) => /runs/u.test(line)),
+    [],
+  );
+  const patterns = lines.map((line) => new RegExp(line));
+  for (const owner of ["jongleberry", "jonathanong"]) {
+    for (const url of [
+      `https://github.com/${owner}/no-mistakes/actions/runs/1`,
+      `https://github.com/${owner}/no-mistakes/actions/runs/1/job/2`,
+      `https://github.com/${owner}/no-mistakes/runs/2`,
+    ]) {
+      assert.equal(
+        patterns.some((pattern) => pattern.test(url)),
+        false,
+        url,
+      );
+    }
+  }
 });

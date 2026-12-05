@@ -209,6 +209,48 @@ test("GitHub production scripts stay in patch scope while test suites and fixtur
   }
 });
 
+test("JavaScript package source stays in patch scope while test and config exclusions match Vitest", () => {
+  const {
+    rules: [rule],
+  } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
+  const { include, exclude } = require("../../vitest.config.js").test.coverage;
+  assert.deepEqual(
+    rule.include.filter((pattern) => pattern.startsWith("packages/")),
+    include,
+  );
+  assert.deepEqual(
+    rule.exclude.filter((pattern) => pattern.startsWith("packages/")),
+    exclude,
+  );
+  const scoped = (file) =>
+    rule.include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
+    !rule.exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
+  for (const production of [
+    "packages/no-mistakes/index.js",
+    "packages/no-mistakes/index.mjs",
+    "packages/no-mistakes/planning.js",
+    "packages/no-mistakes/diagnostics.js",
+    "packages/no-mistakes/scripts/stage-native.js",
+    "packages/eslint-plugin-no-mistakes/src/index.js",
+    "packages/no-mistakes/test-timeout-policy/plugin.mjs",
+  ]) {
+    assert.equal(scoped(production), true, production);
+  }
+  for (const excluded of [
+    "packages/no-mistakes/scripts/api-tests/context.js",
+    "packages/eslint-plugin-no-mistakes/bench/source-proof.mjs",
+    "packages/no-mistakes/test-timeout-policy/plugin.test.mjs",
+    "packages/no-mistakes/scripts/api.test.js",
+    "packages/eslint-plugin-no-mistakes/test/helpers.mjs",
+    "packages/no-mistakes/fixtures/sample.js",
+    "packages/no-mistakes/scripts/check-policy-test-helpers.js",
+    "packages/no-mistakes/scripts/fixture-relative-path.js",
+    "packages/eslint-plugin-no-mistakes/vitest.config.js",
+  ]) {
+    assert.equal(scoped(excluded), false, excluded);
+  }
+});
+
 const gateFixture = path.join(__dirname, "fixtures/coverage-patch-gate");
 const gateScript = path.join(__dirname, "check-coverage-patch.sh");
 

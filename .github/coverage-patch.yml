@@ -3,16 +3,7 @@ rules:
     scope: repository
     include: &patch_include
       - 'crates/**/src/**/*.rs'
-      - 'packages/no-mistakes/planning-impact-artifacts.js'
-      - 'packages/no-mistakes/planning-impact-artifacts-files.js'
-      - 'packages/no-mistakes/planning-impact-artifacts-inputs.js'
-      - 'packages/no-mistakes/planning-impact-cli.js'
-      - 'packages/no-mistakes/bin/no-mistakes.js'
-      - 'packages/no-mistakes/scripts/native-package.js'
-      - 'packages/no-mistakes/scripts/wait-npm-tarball.js'
-      - 'packages/no-mistakes/scripts/smoke-published-native.js'
-      - 'packages/eslint-plugin-no-mistakes/src/**/*.js'
-      - 'packages/no-mistakes/test-timeout-policy/*.mjs'
+      - 'packages/**/*.{js,mjs,cjs}'
       - '.github/scripts/**/*.cjs'
     exclude: &patch_exclude
       # reason: Windows-only modules do not compile on Linux; native Windows tests still run.
@@ -24,11 +15,26 @@ rules:
       - 'crates/**/src/**/*_tests.rs'
       # reason: cargo-llvm-cov's default ignore regex drops every path under tests/; production code under crates/no-mistakes/src/tests/ is exported separately via llvm-cov, so keep actual test directories out of scope.
       - 'crates/**/src/?*/**/tests/**'
+      # reason: N-API Rust test modules are test code, not production source.
       - 'crates/no-mistakes-napi/src/tests/**'
       # reason: Test submodule declared under cfg(test) in prepared_plan/tests.rs.
       - 'crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs'
-      # reason: Vitest test file for test-timeout-policy (not production source).
-      - 'packages/no-mistakes/test-timeout-policy/*.test.mjs'
+      # reason: test suites are test code, not shipped package source.
+      - 'packages/**/*.test.{js,mjs,cjs}'
+      # reason: test directories contain suites, snapshot harnesses, and test-only helpers.
+      - 'packages/**/test/**'
+      # reason: benchmark scripts are measurement harnesses, not package source.
+      - 'packages/**/bench/**'
+      # reason: test fixtures are sample inputs, not package source.
+      - 'packages/**/fixtures/**'
+      # reason: compiled N-API test helpers run only in native API jobs without coverage.
+      - 'packages/no-mistakes/scripts/api-tests/**'
+      # reason: test helper modules shared by policy tests, not shipped production code.
+      - 'packages/no-mistakes/scripts/*test-helpers*.js'
+      # reason: test helper module used only by snapshot and policy tests.
+      - 'packages/no-mistakes/scripts/fixture-relative-path.js'
+      # reason: package-local Vitest configuration is test runner config, not package source.
+      - 'packages/*/vitest.config.js'
       # reason: node --test suites exercise the scripts and are not production CI scripts.
       - '.github/scripts/**/*.test.cjs'
       # reason: fixture modules exist only as test inputs and are excluded from LCOV export.

@@ -77,8 +77,8 @@ cyclomatic complexity, including source omitted from the coverage report.
 The PR patch gate also runs the repository's [`crap`](docs/rules/crap.md) rule
 with `scope: { kind: diff }` over the same files as `coverage-patch`, so a
 changed function is scored with the merged patch LCOV. Rust functions may not
-exceed 30; JavaScript under `packages/` may not exceed 90, the highest score on
-main when the rule was added. A function with unknown coverage is skipped there
+exceed 30; JavaScript under `packages/` may not exceed 90. The worst score on main
+when the rule was added was 81; 90 leaves headroom. A function with unknown coverage is skipped there
 (`unanalyzable: ignore`) because `coverage-patch` already fails a changed file
 with no LCOV record.
 

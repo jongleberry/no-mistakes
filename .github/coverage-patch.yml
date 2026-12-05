@@ -37,8 +37,8 @@ rules:
   # Scores only functions the diff touches: PR coverage is partial because of test
   # selection, so an untouched function's missing LCOV must not fail the PR.
   # Rust keeps the 30 ceiling of the cargo-crap step in ci.yml. The JavaScript
-  # ceiling is the worst score on main when this rule was added (81, a fully
-  # covered function of complexity 81); lower it as those functions are split.
+  # ceiling is 90: the worst score on main when this rule was added was 81 (a fully
+  # covered function of complexity 81), plus headroom. Lower it as those are split.
   - rule: crap
     scope: repository
     include: *patch_include

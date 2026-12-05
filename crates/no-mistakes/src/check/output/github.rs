@@ -24,6 +24,12 @@ fn annotation(level: &str, file: &str, line: Option<usize>, title: &str, message
     )
 }
 
+pub(in crate::check) fn print(results: &CheckResults) {
+    for line in lines(results) {
+        println!("{line}");
+    }
+}
+
 pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
     let mut out = Vec::new();
     for v in &results.react {

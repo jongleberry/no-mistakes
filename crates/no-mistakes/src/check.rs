@@ -1,42 +1,14 @@
 use crate::check_runner;
 use anyhow::{Context, Result};
 use clap::Args;
-use no_mistakes::cli::{resolve_root, Format};
+use no_mistakes::cli::resolve_root;
 use std::path::PathBuf;
 use std::process::ExitCode;
+mod format;
 mod output;
 mod run;
+pub(crate) use format::CheckFormat;
 use run::run_selected_checks;
-
-/// `check` output formats: the shared ones plus GitHub Actions annotations.
-#[derive(Debug, Clone, Copy, PartialEq, clap::ValueEnum)]
-pub(crate) enum CheckFormat {
-    /// JSON object. Default is per command; `resolve_format` uses JSON when stdout is not a terminal.
-    Json,
-    /// Markdown nested bullet list.
-    Md,
-    /// YAML document with the same structure as JSON.
-    Yml,
-    /// One relative path per line (for shell `$()` substitution).
-    Paths,
-    /// Indented tree. Default is per command; `resolve_format` uses this on a terminal.
-    Human,
-    /// One `::error`/`::warning` workflow command per finding.
-    Github,
-}
-
-impl CheckFormat {
-    fn shared(self) -> Option<Format> {
-        match self {
-            Self::Json => Some(Format::Json),
-            Self::Md => Some(Format::Md),
-            Self::Yml => Some(Format::Yml),
-            Self::Paths => Some(Format::Paths),
-            Self::Human => Some(Format::Human),
-            Self::Github => None,
-        }
-    }
-}
 
 #[derive(Args, Debug)]
 pub(crate) struct CheckArgs {
@@ -126,7 +98,7 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
     };
     match format.shared() {
         Some(shared) => output::print(&results, shared),
-        None => output::print_github(&results),
+        None => output::github::print(&results),
     }
 
     Ok(if has_failures {

@@ -102,7 +102,7 @@ Suppress a finding with `no-mistakes-disable-next-line coverage-patch`,
 `no-mistakes-disable-file coverage-patch` in the source language's comment syntax.
 A line directive excuses only its own uncovered line: that line leaves
 `uncoveredLines`, the message, and the `min` percentage (it counts as neither
-covered nor uncovered). The file still fails while any other uncovered changed
+covered nor uncovered; a directive on a covered line changes nothing). The file still fails while any other uncovered changed
 line remains, and the finding's `line` moves to the first line that is not
 excused. Suppressing every uncovered line passes the file.
 `no-mistakes-disable-file` excuses all of the file's lines.

@@ -78,12 +78,18 @@ impl PatchCoverage {
         let record = self.report.files.get(file)?;
         let tally = |skip: &dyn Fn(u32) -> bool| {
             let (mut total, mut missed) = (0usize, Vec::new());
-            for &line in added.iter().filter(|&&line| !skip(line)) {
-                if let Some(&hits) = record.lines.get(&line) {
-                    total += 1;
-                    if hits == 0 {
-                        missed.push(line);
-                    }
+            for &line in added {
+                // Only an uncovered line can be excused; a covered one still counts.
+                let Some(&hits) = record
+                    .lines
+                    .get(&line)
+                    .filter(|&&hits| hits != 0 || !skip(line))
+                else {
+                    continue;
+                };
+                total += 1;
+                if hits == 0 {
+                    missed.push(line);
                 }
             }
             (total, missed)

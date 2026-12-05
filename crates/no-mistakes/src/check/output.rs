@@ -22,12 +22,6 @@ pub(super) fn print(results: &CheckResults, format: Format) {
     }
 }
 
-pub(super) fn print_github(results: &CheckResults) {
-    for line in github::lines(results) {
-        println!("{line}");
-    }
-}
-
 fn print_check_json(results: &CheckResults) {
     print_json(&check_runner::json_value(results));
 }

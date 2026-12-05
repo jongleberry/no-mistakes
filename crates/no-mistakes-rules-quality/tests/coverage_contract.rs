@@ -124,3 +124,25 @@ fn crap_line_coverage_consumes_saved_lcov_and_rejects_orphan_records() {
     assert!(degraded.findings.is_empty(), "{:#?}", degraded.findings);
     assert_eq!(degraded.advisories.len(), 1, "{:#?}", degraded.advisories);
 }
+
+#[test]
+fn patch_coverage_excuses_only_uncovered_lines_and_keeps_covered_ones_counted() {
+    let mut coverage = PatchCoverage::new("/repository");
+    assert!(coverage
+        .add_lcov(&repo_file("fixtures/coverage/patch_ranges.lcov"))
+        .is_empty());
+    let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
+    let changed = BTreeSet::from([4, 5, 7, 8]);
+    let excused = |line: u32| matches!(line, 4 | 5 | 7);
+    let findings = coverage
+        .evaluate("src/ranges.ts", &changed, 50, &baseline, None, excused)
+        .unwrap();
+    let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
+    assert_eq!(lines, [5, 7], "{findings:#?}");
+    let failing = coverage
+        .evaluate("src/ranges.ts", &changed, 51, &baseline, None, excused)
+        .unwrap();
+    let lines: Vec<_> = failing.iter().map(|finding| finding.line).collect();
+    assert_eq!(lines, [5, 7, 8], "{failing:#?}");
+    assert_eq!(failing[2].uncovered_lines, [8]);
+}

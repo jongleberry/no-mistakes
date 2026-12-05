@@ -1,4 +1,5 @@
 use super::*;
+use no_mistakes_rules_quality::rust_source::{evaluate, RustSourceChecks};
 
 pub(super) fn scan_file_outputs(
     root: &Path,
@@ -53,64 +54,22 @@ pub(super) fn scan_outputs_with_parser(
     defer_suppression: bool,
     parse: impl FnOnce(&str) -> syn::Result<syn::File>,
 ) -> Vec<(Option<usize>, RuleFinding)> {
-    let mut findings = Vec::new();
-    for limit in &work.max_limits {
-        if let Some(finding) = rust_max_lines_per_file::check_source_with_deferred_suppression(
-            path,
-            root,
-            content,
-            *limit,
-            defer_suppression,
-        ) {
-            findings.push((Some(*limit), finding));
-        }
-    }
-
-    let inline_tests_enabled = work.inline_tests
-        && (defer_suppression || !has_disable_file_comment(content, RUST_NO_INLINE_TESTS));
-    let inline_allows_enabled = work.inline_allows
-        && (defer_suppression || !has_disable_file_comment(content, RUST_NO_INLINE_ALLOWS));
-    let needs_inline_tests_parse =
-        inline_tests_enabled && content.contains("cfg") && content.contains("test");
-    let needs_inline_allows_parse = inline_allows_enabled && content.contains("allow");
-    if needs_inline_tests_parse || needs_inline_allows_parse {
-        match parse(content) {
-            Ok(parsed) => {
-                if needs_inline_tests_parse {
-                    findings.extend(
-                        rust_no_inline_tests::findings_from_parsed(path, root, &parsed)
-                            .into_iter()
-                            .map(|finding| (None, finding)),
-                    );
-                }
-                if needs_inline_allows_parse {
-                    findings.extend(
-                        rust_no_inline_allows::findings_from_parsed(path, root, &parsed)
-                            .into_iter()
-                            .map(|finding| (None, finding)),
-                    );
-                }
-            }
-            Err(error) => {
-                for (requested, rule) in [
-                    (needs_inline_tests_parse, RUST_NO_INLINE_TESTS),
-                    (needs_inline_allows_parse, RUST_NO_INLINE_ALLOWS),
-                ] {
-                    if requested {
-                        findings.push((
-                            None,
-                            super::super::source_access::unanalyzable_source(
-                                root,
-                                path,
-                                rule,
-                                format!("cannot parse Rust: {error}"),
-                            ),
-                        ));
-                    }
-                }
-            }
-        }
-    }
+    let max_limits = if work.max_limits.is_empty()
+        || defer_suppression
+        || !has_disable_file_comment(content, RUST_MAX_LINES_PER_FILE)
+    {
+        &work.max_limits[..]
+    } else {
+        &[]
+    };
+    let checks = RustSourceChecks {
+        max_limits,
+        inline_tests: work.inline_tests
+            && (defer_suppression || !has_disable_file_comment(content, RUST_NO_INLINE_TESTS)),
+        inline_allows: work.inline_allows
+            && (defer_suppression || !has_disable_file_comment(content, RUST_NO_INLINE_ALLOWS)),
+    };
+    let findings = evaluate(root, path, content, checks, parse);
     let mut findings: Vec<_> = findings
         .into_iter()
         .filter(|(_, finding)| {

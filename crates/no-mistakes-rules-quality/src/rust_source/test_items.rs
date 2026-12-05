@@ -1,18 +1,12 @@
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::path::Path;
-
-pub const RULE_ID: &str = "rust-no-inline-tests";
 
 mod ast;
 
-pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    super::rust_rules_combined::standalone::check(root, config, RULE_ID)
-}
+pub const RULE_ID: &str = "rust-no-inline-tests";
 
-pub(crate) fn findings_from_parsed(
+pub(super) fn findings_from_parsed(
     path: &Path,
     root: &Path,
     parsed: &syn::File,
@@ -30,8 +24,3 @@ pub(crate) fn findings_from_parsed(
         })
         .collect()
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests_support;

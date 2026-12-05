@@ -74,11 +74,9 @@ complexity max of 30 for every function in Rust test modules and build scripts.
 The PR patch gate also runs the repository's [`crap`](docs/rules/crap.md) rule
 with `scope: { kind: diff }` over the same files as `coverage-patch`, so a
 changed function is scored with the merged patch LCOV. The ceilings are in
-`.github/coverage-patch.yml`. A function with no LCOV record is scored as fully
-covered with `unknownCoverage: complexity`, so its CRAP score is its complexity
-and it still fails above the ceiling. `unanalyzable: ignore` keeps `crap` from
-repeating the missing-LCOV failure that `coverage-patch` already reports for the
-changed file.
+`.github/coverage-patch.yml`. A CRAP score needs measured coverage, so a function
+with no LCOV record has no score: `unanalyzable: ignore` makes `crap` skip it and
+leaves the missing-LCOV failure to `coverage-patch`, which fails the changed file.
 
 For local CRAP analysis, run `check` with the `crap` rule options from
 `.github/coverage-patch.yml` and an LCOV file exported with

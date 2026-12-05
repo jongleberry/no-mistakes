@@ -310,7 +310,7 @@ fn fully_covered_but_complex_changed_function_fails_crap_with_real_cli() {
 }
 
 #[test]
-fn function_without_lcov_fails_crap_only_when_complexity_exceeds_the_ceiling() {
+fn function_without_lcov_has_no_crap_score_and_only_coverage_patch_fails() {
     let (_temp, root, _base) = prepare_gate_repo(
         &[
             "crates/demo/src/unknown_complex.rs",
@@ -350,11 +350,6 @@ fn function_without_lcov_fails_crap_only_when_complexity_exceeds_the_ceiling() {
                 "coverage-patch",
                 "crates/demo/src/unknown_simple.rs",
                 "unanalyzable"
-            ),
-            (
-                "crap",
-                "crates/demo/src/unknown_complex.rs",
-                "unknown_complex"
             ),
         ],
         "{report}"

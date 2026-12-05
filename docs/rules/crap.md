@@ -69,10 +69,9 @@ A baseline `max` limits the CRAP score, which falls as coverage rises, so it doe
 not stop a covered function from growing more complex. A baseline file entry
 (not an inline `exceptions` entry) may also set `maxComplexity`, a positive
 complexity ceiling. A selected function fails when its complexity exceeds its
-`maxComplexity`, whatever its coverage and CRAP limit, so an entry with `max` of
-complexity squared plus complexity (the score at 0% coverage) and `maxComplexity`
-of today's complexity lets unchanged complexity pass at any coverage while growth
-still fails. Other rules' baselines reject `maxComplexity`. Keep the baseline file
+`maxComplexity`, whatever its coverage and CRAP limit, so an entry with `max` set
+to the function's measured CRAP score (rounded up) and `maxComplexity` set to its
+current complexity fails when coverage drops or complexity grows. Other rules' baselines reject `maxComplexity`. Keep the baseline file
 outside `.no-mistakes/`, which only accepts config fragments. Closure symbols
 such as `parse::closure#2` are numbered by position, so an entry for one can
 move to a different closure when another is added before it (tracked in

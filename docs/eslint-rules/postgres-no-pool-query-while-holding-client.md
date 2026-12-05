@@ -350,8 +350,13 @@ passed to `.map`, `.then`, or `setTimeout` is not treated as running while the
 client is held. `pool.query.bind(pool)` is not followed.
 
 `const db = pool` is the same pool. `pool.connect((error, client, done) => {})`
-holds `client` until `done()` or `client.release()`. A `Pool` or `pg.Pool`
-type annotation, including `import type`, marks a parameter as a pool.
+holds `client` until `done()` or `client.release()`.
+`const { release } = await pool.connect()` holds that client until `release()`.
+A later `for` or `while` iteration is judged when an earlier iteration still
+holds a client. `export default async () => {}` and
+`await (async () => pool.query())()` are judged. A straight-line same-file
+call that releases the client clears that hold. A `Pool` or `pg.Pool` type
+annotation, including `import type`, marks a parameter as a pool.
 
 ## Suppression
 

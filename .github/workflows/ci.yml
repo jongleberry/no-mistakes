@@ -3279,6 +3279,7 @@ jobs:
           done
           for attempt in 1 2 3 4; do
             git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 && break
+            echo "Deepening shallow history (attempt $attempt/4)"
             git fetch --no-tags --deepen=300 origin "$BASE_SHA" "$HEAD_SHA"
           done
           node .github/scripts/pr-diff-scope.cjs --diff-base pull_request "$BASE_SHA" "$HEAD_SHA" >/dev/null

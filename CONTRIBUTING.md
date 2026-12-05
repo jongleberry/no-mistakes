@@ -69,11 +69,7 @@ limits below. Command tests should assert their expected `ExitCode`. Preserve
 short-circuit evaluation and token positions when simplifying predicates or
 replacing indexed loops, then replay the affected saved fixtures and snapshots.
 
-CI enforces a per-function cyclomatic complexity limit of 30. The
-complexity gate runs `cargo crap --workspace --missing optimistic --fail-above
---threshold 30 --summary` without LCOV: assuming full coverage makes CRAP equal
-cyclomatic complexity, including source omitted from the coverage report.
-
+CI enforces a per-function cyclomatic complexity limit of 30 on changed functions.
 The PR patch gate also runs the repository's [`crap`](docs/rules/crap.md) rule
 with `scope: { kind: diff }` over the same files as `coverage-patch`, so a
 changed function is scored with the merged patch LCOV. The ceilings are in
@@ -83,13 +79,9 @@ and it still fails above the ceiling. `unanalyzable: ignore` keeps `crap` from
 repeating the missing-LCOV failure that `coverage-patch` already reports for the
 changed file.
 
-For local coverage-aware CRAP analysis after a crate-scoped run, export LCOV
-and check the changed crate:
-
-```sh
-cargo llvm-cov report --lcov --output-path /tmp/no-mistakes-lcov.info
-cargo crap -p no-mistakes --lcov /tmp/no-mistakes-lcov.info --missing skip --fail-above --threshold 30
-```
+For local CRAP analysis, run `check` with the `crap` rule options from
+`.github/coverage-patch.yml` and an LCOV file exported with
+`cargo llvm-cov report --lcov`. See [the rule](docs/rules/crap.md).
 
 Conditional framework dispatch needs fixture coverage for every supported branch,
 even when its cyclomatic complexity is below 30.

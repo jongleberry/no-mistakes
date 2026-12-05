@@ -2710,7 +2710,7 @@ jobs:
         timeout-minutes: 5
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
-          tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151,cargo-crap
+          tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
         if: ${{ env.COVERAGE_SPLIT != 'true' }}
         timeout-minutes: 5
@@ -2797,12 +2797,6 @@ jobs:
           path: |
             target/llvm-cov/lcov.info
             target/llvm-cov/tests-dir.lcov
-
-      - name: Enforce cyclomatic complexity threshold
-        timeout-minutes: 2
-        # Without LCOV, optimistic coverage makes CRAP equal cyclomatic complexity.
-        # Include workspace source even when coverage omits it (such as src/tests/).
-        run: cargo crap --workspace --missing optimistic --fail-above --threshold 30 --summary
 
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}

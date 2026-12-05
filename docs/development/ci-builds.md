@@ -94,7 +94,7 @@ The current validation graph is organized as follows:
   filesystem and copies them across filesystems. Reporting uses those profiles
   to produce LCOV for the patch gate after complete test execution.
 - Coverage reporting and coverage checks run only on pull requests. The Rust
-  coverage shards, the `Rust tests and coverage` report and complexity check,
+  coverage shards, the `Rust tests and coverage` report,
   the integration producer, the JavaScript coverage merge, and `Changed-line
   coverage` carry `github.event_name == 'pull_request'`. Merge-queue runs, pushes,
   dispatches, and `release.yml` collect no coverage (release runs
@@ -564,7 +564,7 @@ remove the root-library cost.
 
 The merged cold report covered 338,683/342,109 lines (99.00%),
 39,060/39,331 functions (99.31%), and 344,756/351,672 regions (98.03%). All 98%
-floors, CRAP, and complexity gates passed.
+floors and CRAP gates passed.
 
 The final paired measurements at `060a9edb9` both passed every gate.
 Rust-cache-cold run `43435782830` took 24m10s including macOS scheduling delays.

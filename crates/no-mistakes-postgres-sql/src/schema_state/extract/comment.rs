@@ -1,7 +1,10 @@
 use super::{ident_parts, qualified_name};
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
 use crate::schema_state::model::SchemaCoverageCategory;
-use sqlparser::ast::{AlterType, AlterTypeOperation, CommentObject, ObjectName, Statement};
+use sqlparser::ast::{
+    AlterType, AlterTypeOperation, CommentObject, DropBehavior, DropDomain, DropExtension,
+    DropFunction, ObjectName, ReferentialAction, Statement,
+};
 
 pub(super) fn record_comment(
     object_type: CommentObject,
@@ -99,6 +102,26 @@ pub(super) fn record_unmodeled_ddl(
             SchemaCoverageCategory::Columns,
             "ALTER TYPE RENAME may change dependent column types",
         ),
+        Statement::DropDomain(DropDomain {
+            drop_behavior: Some(DropBehavior::Cascade),
+            ..
+        })
+        | Statement::DropExtension(DropExtension {
+            cascade_or_restrict: Some(ReferentialAction::Cascade),
+            ..
+        })
+        | Statement::DropFunction(DropFunction {
+            drop_behavior: Some(DropBehavior::Cascade),
+            ..
+        }) => {
+            push_opaque(
+                line,
+                source_order,
+                "cascading domain, extension, or routine drop has schema-wide effects",
+                out,
+            );
+            return;
+        }
         _ => return,
     };
     out.push(SqlSchemaEvent {

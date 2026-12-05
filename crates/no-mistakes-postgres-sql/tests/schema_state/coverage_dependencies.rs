@@ -181,4 +181,26 @@ fn not_enforced_check_constraints_cannot_prove_validation() {
     assert!(!table.check_constraints["inline_positive"].validated);
     assert!(!table.check_constraints["table_positive"].validated);
     assert!(table.check_constraints["active_positive"].validated);
+    assert!(!table.foreign_keys["fk_not_enforced"].validated);
+    assert!(table.foreign_keys["fk_enforced"].validated);
+}
+
+#[test]
+fn cascading_domain_and_extension_drops_invalidate_existing_relations() {
+    let state = replay("cascading_domain_extension.sql");
+    assert!(!state
+        .coverage("public", "users", Category::Columns)
+        .unwrap()
+        .is_proven());
+    assert!(!state
+        .coverage("public", "users", Category::Constraints)
+        .unwrap()
+        .is_proven());
+    assert!(!state
+        .coverage("public", "ext_items", Category::Columns)
+        .unwrap()
+        .is_proven());
+    assert!(state.opaque_statements.iter().any(|item| item
+        .reason
+        .contains("cascading domain, extension, or routine drop")));
 }

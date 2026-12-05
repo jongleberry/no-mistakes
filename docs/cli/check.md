@@ -300,7 +300,7 @@ uncertainty in non-failing `advisories`, including its reason, known SQL prefix,
 and helper lines when available. Existing `fail`/`ignore` behavior and defaults
 stay unchanged. An advisory `target` may hold several comma-separated checks.
 See [SQL verdicts](../postgres-sql-verdicts.md).
-The shared `unanalyzable` policy accepts `report`, `advise`, or `ignore`;
+The shared `unanalyzable` policy accepts `report`, `error`, `advise`, or `ignore`;
 `unanalyzableSql` remains a SQL-specific alias. Legacy PostgreSQL `fail`
 values map to `report`, and the shared `report` value maps to each rule's
 legacy parser spelling.

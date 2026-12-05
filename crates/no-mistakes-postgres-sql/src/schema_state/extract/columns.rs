@@ -177,7 +177,7 @@ fn extract_fk(
             || "no action".to_string(),
             |a| a.to_string().to_ascii_lowercase(),
         ),
-        validated,
+        validated: validated && fk.characteristics.as_ref().and_then(|c| c.enforced) != Some(false),
         deferrable: fk
             .characteristics
             .as_ref()

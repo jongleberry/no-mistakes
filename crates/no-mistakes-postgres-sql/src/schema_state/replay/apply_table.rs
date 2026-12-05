@@ -1,4 +1,8 @@
-use super::{apply_constraints, columns::build_column, resolve};
+use super::{
+    apply_constraints,
+    columns::{build_column, ReplayContext},
+    resolve,
+};
 use crate::schema_state::events::{
     SqlQualifiedName, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateTable,
 };
@@ -11,6 +15,7 @@ use std::collections::BTreeMap;
 
 pub(super) fn create_table(
     state: &mut SchemaState,
+    ctx: &ReplayContext,
     create: &SqlSchemaCreateTable,
     provenance: &SchemaProvenance,
 ) {
@@ -20,7 +25,10 @@ pub(super) fn create_table(
         resolve::creation_schema(state, create.table.schema.as_deref())
     };
     let key = (schema.clone(), create.table.name.clone());
-    if create.if_not_exists && resolve::schema_name_taken(state, &schema, &create.table.name) {
+    if create.if_not_exists
+        && (resolve::schema_name_taken(state, &schema, &create.table.name)
+            || ctx.blocks_conditional_create(state, &schema, create, provenance))
+    {
         return;
     }
     let partition_of = create

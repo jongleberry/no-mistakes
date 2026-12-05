@@ -3,24 +3,23 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 mod coordinates;
-use coordinates::{body_position, object_name, start_column, start_line};
+use coordinates::{
+    body_position, body_span, object_name, start_column, start_line, word, BodySpan,
+};
 
 /// Lexical statement ordinals retain ordering even when lenient ASTs lose spans.
+#[derive(Default)]
 pub(crate) struct Positions(
     BTreeMap<(String, String), VecDeque<Vec<usize>>>,
     BTreeSet<Vec<usize>>,
     Vec<Marker>,
     BTreeMap<Vec<usize>, (usize, usize)>,
+    Vec<BodySpan>,
 );
 
 impl Positions {
     pub(crate) fn new(sql: &str) -> Self {
-        let mut positions = Self(
-            BTreeMap::new(),
-            BTreeSet::new(),
-            Vec::new(),
-            BTreeMap::new(),
-        );
+        let mut positions = Self::default();
         let normalized = crate::parse::normalize_copy_data_for_tokens(sql);
         let tokens = crate::parse::unicode::tokenize_raw_unicode(&normalized);
         for (ordinal, statement) in tokens
@@ -69,6 +68,12 @@ impl Positions {
                     vec![ordinal, inner_ordinal],
                     body_position(token, body, &inner_code),
                 );
+                self.4.push(body_span(
+                    token,
+                    body,
+                    &inner_code,
+                    vec![ordinal, inner_ordinal],
+                ));
             }
         }
     }
@@ -94,11 +99,19 @@ impl Positions {
         column: usize,
         fallback_ordinal: usize,
     ) -> Vec<usize> {
+        let target = (line, column);
         self.3
             .iter()
-            .find(|(_, &(l, c))| l == line && c == column)
+            .find(|(_, &pos)| pos == target)
             .or_else(|| self.3.iter().find(|(_, &(l, _))| l == line))
-            .map_or_else(|| vec![fallback_ordinal], |(order, _)| order.clone())
+            .map(|(order, _)| order.clone())
+            .or_else(|| {
+                self.4
+                    .iter()
+                    .find(|span| span.start <= target && target <= span.end)
+                    .map(|span| span.order.clone())
+            })
+            .unwrap_or_else(|| vec![fallback_ordinal])
     }
 
     pub(in super::super) fn executed(&self, order: &[usize]) -> bool {
@@ -183,8 +196,4 @@ impl Positions {
             }
         }
     }
-}
-
-fn word(token: &TokenWithSpan, expected: &str) -> bool {
-    matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
 }

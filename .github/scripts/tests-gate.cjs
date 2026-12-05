@@ -45,6 +45,7 @@ for (const [name, { result }] of Object.entries(jobs)) {
     if (rustJobs.has(name) && process.env.RUST_REQUIRED === "false") continue;
     if (crateJobEnv[name] && process.env[crateJobEnv[name]] === "false") continue;
     if (name === "rust-tests-merge-group" && event !== "merge_group") continue;
+    if (name === "actions-rules-tests" && event === "merge_group") continue;
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
     if (
       name === "standalone-pr" &&

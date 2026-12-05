@@ -564,7 +564,7 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
   }
 
   test("a merge group of independent inputs skips the Rust test jobs", () => {
-    const selection = select("packages/eslint-plugin-no-mistakes/src/index.js", "README.md");
+    const selection = select("packages/eslint-plugin-no-mistakes/README.md", "README.md");
     assert.equal(selection.rust, false);
     assert.match(formatScopeOutputs(selection), /^rust=false$/m);
   });

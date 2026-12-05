@@ -147,7 +147,7 @@ impl SelectorMatcher {
     }
 }
 
-pub(crate) const HTML_ID_ATTRIBUTE: &str = "id";
+pub(crate) use no_mistakes_ts_analysis::playwright_selectors::HTML_ID_ATTRIBUTE;
 
 pub fn compile_selector_regexes(
     attributes: &[String],

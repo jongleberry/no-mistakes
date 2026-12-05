@@ -1,6 +1,5 @@
 mod coverage_tests;
 mod discover_tests;
-mod duplicates_tests;
 mod edges_tests;
 mod fetch_tests;
 mod fsutil_tests;

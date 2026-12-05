@@ -9,6 +9,7 @@ pub mod fx {
 }
 pub mod hooks;
 pub mod path_interner;
+pub mod playwright_selectors;
 pub mod routes;
 pub mod server_routes_extract;
 pub mod source_access;

@@ -59,14 +59,7 @@ pub struct CoverageFetch {
     pub route_files: Vec<String>,
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DuplicateSelector {
-    pub attribute: String,
-    pub value: String,
-    pub file: String,
-    pub line: usize,
-}
+pub use no_mistakes_ts_analysis::playwright_selectors::{DuplicateSelector, UniqueSelectorPolicy};
 
 mod coverage_report;
 use coverage_report::is_arc_empty;
@@ -169,18 +162,6 @@ pub struct CoverageInputs<'a> {
     pub settings: &'a Settings,
     pub unique_selector_policy: UniqueSelectorPolicy,
     pub fetch_index: &'a FetchIndex,
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct UniqueSelectorPolicy {
-    pub test_ids: bool,
-    pub html_ids: bool,
-    pub aggregate: bool,
-    pub configured_html_id_selector: bool,
-    /// Skip recovered Exact values when judging unique test IDs.
-    pub literal_test_ids_only: bool,
-    /// HTML-ID effort is independent of configured test-ID effort.
-    pub literal_html_ids_only: bool,
 }
 
 pub type FetchIndex = std::collections::HashMap<String, Vec<crate::fetch::types::FetchOccurrence>>;

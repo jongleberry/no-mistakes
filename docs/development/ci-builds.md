@@ -277,8 +277,10 @@ and add a case to `rust-pr-scope.test.cjs`. `rust-input-scope.test.cjs` compares
 the rule with the allowlist for every tracked file, and `AST analysis` fails a Rust
 source that reads a repository path outside the allowlist through `read_root`,
 `repo_root().join`, a `CARGO_MANIFEST_DIR` join, or `include_str!`. Reads built from
-non-literal paths are outside that rule: put such an input under `fixtures/` or
-`test-cases/`, or list it explicitly.
+non-literal paths and whole-repository loads (for example `load_v2_config` on the
+repository root, which reads `.no-mistakes.yml`) are outside that rule: put such an
+input under `fixtures/` or `test-cases/`, or list it by hand. The rule allows
+`docs/` and the two plugin skill folders only for Markdown.
 
 ## Rust Markdown inputs
 

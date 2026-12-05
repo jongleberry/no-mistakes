@@ -13,6 +13,42 @@ const rule = parse(
     "utf8",
   ),
 );
+const SKIPPED = [
+  ".oxlintrc.json",
+  ".jscpd.json",
+  "sgconfig.yml",
+  ".ast-grep/rules/example.yml",
+  ".test-correspondence-baseline.json",
+  "docs/work-evidence/example/validation.json",
+  "tests/js/example.test.js",
+  "packages/eslint-plugin-no-mistakes/src/rules/example.js",
+  "plugins/no-mistakes/skills/no-mistakes/agents/openai.yaml",
+  ".github/workflows/labeler.yml",
+  ".github/scripts/native-api-shards.test.cjs",
+  ".github/scripts/release-push.sh",
+];
+const INPUTS = [
+  "clippy.toml",
+  ".config/nextest.toml",
+  ".no-mistakes.yml",
+  "package.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "vitest.config.js",
+  ".github/coverage-patch.yml",
+  ".github/workflows/release.yml",
+  ".github/actions/start-test-postgres/action.yml",
+  ".github/scripts/cargo-cache-inputs.cjs",
+  ".github/scripts/native-test-archive.cjs",
+  ".github/scripts/rust-pr-scope.cjs",
+  ".github/scripts/coverage-rustc.sh",
+  ".github/scripts/check-coverage-patch.sh",
+  ".github/scripts/fixtures/coverage-patch-gate/base/example.json",
+  "packages/eslint-plugin-no-mistakes/src/index.js",
+  "packages/eslint-plugin-no-mistakes/src/index.d.ts",
+  "packages/no-mistakes-linux-x64-gnu/package.json",
+  "test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts",
+];
 const MARKDOWN = /\.(?:mdx?|markdown)$/i;
 
 // Evaluates the rule's `unscoped-input` matcher tree on a quoted Rust string literal.
@@ -71,3 +107,10 @@ test("clippy scope is the compile-input subset of the Rust input allowlist", () 
     assert.equal(isRustSourceInput(file), false, file);
   }
 });
+
+for (const file of SKIPPED) {
+  test(`allowlist skips ${file}`, () => assert.equal(isRustInput(file), false));
+}
+for (const file of INPUTS) {
+  test(`allowlist runs ${file}`, () => assert.equal(isRustInput(file), true));
+}

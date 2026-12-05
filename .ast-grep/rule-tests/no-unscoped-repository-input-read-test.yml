@@ -2,6 +2,8 @@ id: no-unscoped-repository-input-read
 valid:
   - 'fn check() { let _ = read_root("docs/README.md"); }'
   - 'fn check() { let _ = repo_root().join("crates/example/src/lib.rs"); }'
+  - 'fn check() { let _ = repo_root().join("docs/rules/example.md"); }'
+  - 'fn check() { let _ = repo_root().join("docs/rules"); }'
   - 'fn check() { let _ = repo_root().join("package.json"); }'
   - 'fn check() { let _ = repo_root().join(".github/workflows/ci.yml"); }'
   - 'fn check() { let _ = repo_root().join(".github/scripts/standalone-shards.cjs"); }'
@@ -16,6 +18,8 @@ valid:
   - 'fn check() { let _ = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("src"); }'
   - 'fn check() { let _ = fs::read(root.join("evals/prompt.json")); }'
 invalid:
+  - 'fn check() { let _ = repo_root().join("docs/work-evidence/example/validation.json"); }'
+  - 'fn check() { let _ = repo_root().join("plugins/no-mistakes/skills/no-mistakes/agents/openai.yaml"); }'
   - 'fn check() { let _ = read_root("evals/x.json"); }'
   - 'fn check() { let _ = repo_root().join(".husky/pre-push"); }'
   - 'fn check() { let _ = repo_root().join("scripts/run-evals.sh"); }'

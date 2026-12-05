@@ -290,7 +290,9 @@ global binding. A type assertion on that array, such as `as const`, still
 counts. `batch.all([fetch(url)])` does not await `fetch`. A `.then`,
 `.catch`, or `.finally` attached to a call is not a second external call.
 A same-file helper that awaits a function argument is judged by the awaited
-calls in that function. A callback passed to `.map`, `.then`, or
+calls in that function, including arguments passed with that function and a
+wrapper that forwards both. Repeated calls share one completed summary. A
+summary cut short by a recursive cycle is not reused. A callback passed to `.map`, `.then`, or
 `setTimeout` is not the held region, except a configured transaction
 callback and the callback form of `pool.connect`.
 A helper's `connection.connect()` is external when the argument is a known

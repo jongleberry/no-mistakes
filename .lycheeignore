@@ -18,3 +18,10 @@
 # AWS documentation answers automated clients with 403 Forbidden (run
 # 46086187267, 2026-11-28), so lychee cannot check it. Keep the links.
 ^https://docs\.aws\.amazon\.com/
+
+# Historical Actions measurements cited by docs/development/ci-builds.md. The
+# GitHub API returned 404 for these runs on 2026-12-05, and merge-queue run
+# 47477094765 failed on them. The measurements stay in the docs.
+^https://github\.com/jongleberry/no-mistakes/actions/runs/46045845814$
+^https://github\.com/jongleberry/no-mistakes/actions/runs/46034650109/job/140627081592$
+^https://github\.com/jongleberry/no-mistakes/actions/runs/46054077976/job/140692427880$

@@ -356,6 +356,7 @@ test("merge_group skips coverage and packages while running uninstrumented Rust 
     assert.match(expr(ci.jobs[id].if), /github\.event_name != 'merge_group'/, id);
   }
   assert.match(expr(ci.jobs["javascript-coverage"].if), /github\.event_name == 'pull_request'/);
+  assert.match(expr(ci.jobs["actions-rules-tests"].if), /github\.event_name != 'merge_group'/);
   assert.match(expr(ci.jobs["coverage-patch"].if), /github\.event_name == 'pull_request'/);
   assert.doesNotMatch(expr(ci.jobs["coverage-patch"].if), /merge_group/);
   assert.equal(
@@ -449,5 +450,36 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
       },
     ).status,
     0,
+  );
+  const crate = { ...base, "actions-rules-tests": { result: "skipped" } };
+  assert.equal(run(crate, { ACTIONS_RULES_REQUIRED: "true" }).status, 0);
+  const dispatch = {
+    ...base,
+    packages: { result: "success" },
+    tests: { result: "success" },
+    "javascript-coverage": { result: "success" },
+    "rust-tests-merge-group": { result: "skipped" },
+    "actions-rules-tests": { result: "success" },
+  };
+  const env = {
+    ACTIONS_RULES_REQUIRED: "true",
+    MACOS_EVENT: "workflow_dispatch",
+    PATCH_REQUIRED: "false",
+  };
+  assert.equal(run(dispatch, env).status, 0);
+  assert.equal(run({ ...dispatch, "actions-rules-tests": { result: "skipped" } }, env).status, 1);
+  assert.equal(
+    run(
+      { ...pr, "actions-rules-tests": { result: "skipped" } },
+      { ...prEnv, ACTIONS_RULES_REQUIRED: "true" },
+    ).status,
+    1,
+  );
+  assert.equal(
+    run(
+      { ...crate, "rust-tests-merge-group": { result: "skipped" } },
+      { ACTIONS_RULES_REQUIRED: "true" },
+    ).status,
+    1,
   );
 });

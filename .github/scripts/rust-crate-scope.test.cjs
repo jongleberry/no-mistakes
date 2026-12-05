@@ -387,9 +387,12 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       workflow.jobs.changes.outputs[output],
       `\${{ steps.rust-paths.outputs.${output} != 'false' }}`,
     );
+    // The merge-queue workspace --lib partitions already run this crate's unit suite.
+    const mergeGroupGuard =
+      job === "actions-rules-tests" ? "github.event_name != 'merge_group' && " : "";
     assert.equal(
       workflow.jobs[job].if,
-      `\${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.${output} == 'true' }}`,
+      `\${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && ${mergeGroupGuard}needs.changes.outputs.rust == 'true' && needs.changes.outputs.${output} == 'true' }}`,
     );
     assert.ok(workflow.jobs["tests-gate"].needs.includes(job), job);
     assert.equal(gateEnv[env], `\${{ needs.changes.outputs.${output} }}`, env);

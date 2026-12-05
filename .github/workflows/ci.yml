@@ -2127,7 +2127,7 @@ jobs:
   actions-rules-tests:
     name: GitHub Actions rules crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-actions-rules == 'true' }}
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && github.event_name != 'merge_group' && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-actions-rules == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

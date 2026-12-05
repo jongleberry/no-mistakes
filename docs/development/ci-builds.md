@@ -1358,7 +1358,13 @@ groups each run on their own temporary ref, so each gets its own concurrency
 group, and the macOS jobs use per-run slots on every event. Push branches group
 by ref. Manual `workflow_dispatch` runs use a per-run group
 (`dispatch-<run_id>`) so pushes never replace a pending dispatch.
-Merge queue runs use full scope. On push branches,
+Merge queue runs use full scope. The focused GitHub Actions rules crate job
+(`actions-rules-tests`) is skipped on `merge_group` and main pushes: the
+merge-queue workspace `--lib` partitions of `rust-tests-merge-group` already
+run the `no-mistakes-rules-actions` unit suite (the crate has no feature
+variants), so `tests-gate` accepts that skip on `merge_group`. A skip on any
+other event that selected the crate still fails the gate.
+On push branches,
 because middle push commits can be skipped, path-scoping steps resolve
 their diff base through
 [`push-diff-base.cjs`](../../.github/scripts/push-diff-base.cjs) from the most

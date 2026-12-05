@@ -1,8 +1,9 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
-const { resolveRuntimeVariable } = require("./async-target-bindings");
+const { resolveRuntimeVariable, resolveVariable } = require("./async-target-bindings");
+const { writtenBesides } = require("./postgres-held-client-bindings");
 
 const TRANSPARENT = new Set([
   "ChainExpression",
@@ -44,6 +45,26 @@ function discardsValue(parent, child) {
   return parent.type === "LogicalExpression" && parent.operator === "&&" && parent.left === child;
 }
 
+function enclosingIifeCall(node, parents) {
+  let current = parents.get(node);
+  while (current && !isFunction(current)) {
+    if (current.type === "ReturnStatement") {
+      current = parents.get(current);
+      continue;
+    }
+    if (TRANSPARENT.has(current.type) || current.type === "BlockStatement") {
+      current = parents.get(current);
+      continue;
+    }
+    return null;
+  }
+  if (!isFunction(current)) return null;
+  let outer = parents.get(current);
+  while (outer && TRANSPARENT.has(outer.type)) outer = parents.get(outer);
+  if (outer?.type === "CallExpression" && unwrapExpression(outer.callee) === current) return outer;
+  return null;
+}
+
 function isAwaited(node, parents, context) {
   let current = node;
   const seen = new Set();
@@ -79,6 +100,13 @@ function isAwaited(node, parents, context) {
     if (parent.type === "ArrayExpression" && combinatorAwaited(parent, parents, context)) {
       return true;
     }
+    if (parent.type === "ReturnStatement" || (isFunction(parent) && parent.body === current)) {
+      const outerCall = enclosingIifeCall(current, parents);
+      if (outerCall) {
+        current = outerCall;
+        continue;
+      }
+    }
     return false;
   }
   return false;
@@ -105,6 +133,22 @@ function combinatorCall(array, parents) {
   return null;
 }
 
+function combinatorCalls(call, context) {
+  const callee = unwrapExpression(call?.callee);
+  if (callee?.type !== "MemberExpression" || !COMBINATORS.has(memberPropertyName(callee))) {
+    return null;
+  }
+  if (!globalPromise(unwrapExpression(callee.object), context)) return null;
+  const array = unwrapExpression(call.arguments?.[0]);
+  if (array?.type !== "ArrayExpression") return null;
+  const found = [];
+  for (const element of array.elements ?? []) {
+    const expr = unwrapExpression(element);
+    if (expr?.type === "CallExpression") found.push(expr);
+  }
+  return found;
+}
+
 function combinatorAwaited(array, parents, context) {
   const call = combinatorCall(array, parents);
   if (!call) return false;
@@ -116,4 +160,32 @@ function combinatorAwaited(array, parents, context) {
   return isAwaited(call, parents, context);
 }
 
-module.exports = { isAwaited, parentMap };
+function unwrapPromiseInit(expr, context) {
+  const node = unwrapExpression(expr);
+  if (node?.type !== "CallExpression") return [];
+  return combinatorCalls(node, context) ?? [node];
+}
+
+function storedPromiseTargets(awaitNode, context) {
+  const arg = unwrapExpression(awaitNode?.argument);
+  if (arg?.type !== "Identifier") return null;
+  const variable = resolveVariable(arg, context);
+  if (!variable || variable.defs.length !== 1) return null;
+  const def = variable.defs[0];
+  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
+  if (!writtenBesides(variable, arg)) {
+    const calls = unwrapPromiseInit(def.node.init, context);
+    return calls.length ? { uncertain: false, calls } : null;
+  }
+  const calls = [...unwrapPromiseInit(def.node.init, context)];
+  for (const ref of variable.references) {
+    if (!ref.isWrite() || ref.init) continue;
+    const assign = ref.identifier?.parent;
+    if (assign?.type === "AssignmentExpression" && assign.left === ref.identifier) {
+      calls.push(...unwrapPromiseInit(assign.right, context));
+    }
+  }
+  return calls.length ? { uncertain: true, calls } : null;
+}
+
+module.exports = { isAwaited, parentMap, storedPromiseTargets };

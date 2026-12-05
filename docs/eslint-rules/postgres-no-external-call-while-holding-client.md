@@ -281,7 +281,10 @@ external stays quiet, even when that helper would call Redis. A missing
 annotation on a parameter in this file, a computed member of an unknown
 receiver, and a destructured method are cannot-determine warnings.
 
-Only an awaited call counts. `return fetch(...)` without `await` does not.
+Only an awaited call counts, including a promise saved to a local binding and
+awaited later (`const pending = fetch(url); await pending;`), and including
+CommonJS `require` imports for external modules when `require` is not locally
+shadowed. `return fetch(...)` without `await` does not.
 `await (response = fetch(url))` and `await globalThis.fetch(url)` count.
 `await (fetch(url), query)` does not count `fetch`, because only the last
 expression of a sequence is awaited. `await (fetch(url) ? query : query)` does
@@ -293,21 +296,23 @@ not count `fetch` either, because a conditional's test is not awaited.
 global binding. A type assertion on that array, such as `as const`, still
 counts. `batch.all([fetch(url)])` does not await `fetch`. A `.then`,
 `.catch`, or `.finally` attached to a call is not a second external call.
-A same-file helper that awaits a function argument is judged by the awaited
-calls in that function, including arguments passed with that function and a
-wrapper that forwards both. Two locals with the same name stay distinct.
-Passing a function to itself stops expanding that cycle and still reports the
-other awaited calls in the function. Repeated calls share one completed
-summary. A summary cut short by a recursive cycle is not reused. A callback passed to `.map`, `.then`, or
-`setTimeout` is not the held region, except a configured transaction
-callback and the callback form of `pool.connect`.
+A same-file helper (including a method on a local object literal or a callback
+invoked with `.call(...)`) is judged by the awaited calls in that function,
+including arguments passed with that function and a wrapper that forwards both.
+Two locals with the same name stay distinct. Passing a function to itself stops
+expanding that cycle and still reports the other awaited calls in the function.
+Repeated calls share one completed summary. A summary cut short by a recursive
+cycle is not reused. A callback passed to `.map`, `.then`, or `setTimeout` is
+not the held region, except a configured transaction callback and the callback
+form of `pool.connect`.
 A helper's `connection.connect()` is external when the argument is a known
 external client, and stays quiet when that argument is a pool.
 
 `release()` on only one branch of an `if`, or inside a loop, does not clear
-the hold after that statement. A same-file helper is judged by the awaited
-calls in its body. An immediately invoked function in this file is judged
-the same way.
+the hold after that statement. A same-file helper that releases the client in
+its straight-line prefix clears that hold before subsequent awaited calls in
+its body and after returning. An immediately invoked function in this file is
+walked with the caller's holds.
 
 ## Suppression
 

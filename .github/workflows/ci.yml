@@ -2417,9 +2417,10 @@ jobs:
     if: >-
       ${{ needs.changes.outputs.rust == 'true' &&
           (github.event_name == 'pull_request' ||
-           github.ref == 'refs/heads/main' ||
-           github.ref == 'refs/heads/ci/cold-build' ||
-           startsWith(github.ref, 'refs/heads/ci/warm-build-') ||
+           (github.event_name == 'push' &&
+            (github.ref == 'refs/heads/main' ||
+             github.ref == 'refs/heads/ci/cold-build' ||
+             startsWith(github.ref, 'refs/heads/ci/warm-build-'))) ||
            (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 50

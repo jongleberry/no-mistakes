@@ -293,9 +293,7 @@ test("Rust coverage shards, report, and complexity run on pull requests only", (
 test("the instrumented build runs outside pull requests only to populate or measure caches", () => {
   const condition = expr(jobs["rust-coverage-build"].if);
   for (const allowed of [
-    "github.ref == 'refs/heads/main'",
-    "github.ref == 'refs/heads/ci/cold-build'",
-    "startsWith(github.ref, 'refs/heads/ci/warm-build-')",
+    "github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ci/cold-build' || startsWith(github.ref, 'refs/heads/ci/warm-build-'))",
     "github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache",
   ]) {
     assert.ok(condition.includes(allowed), allowed);

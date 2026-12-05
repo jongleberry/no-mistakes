@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const { test } = require("node:test");
-const { packageArgs } = require("./rust-package-args.cjs");
+const { hasTestTargets, packageArgs } = require("./rust-package-args.cjs");
 
 const script = path.join(__dirname, "rust-package-args.cjs");
 const run = (packages) =>
@@ -51,6 +51,24 @@ test("--integration keeps only packages with a bin or integration test target", 
   assert.deepEqual(packageArgs('["lib-only"]', { integration: true, metadata }), []);
   assert.deepEqual(packageArgs("null", { integration: true, metadata }), ["--workspace"]);
   assert.throws(() => packageArgs('["missing"]', { integration: true, metadata }), /no package/);
+});
+
+test("--has-test-targets is no when only bin or lib targets are selected", () => {
+  const metadata = () => ({
+    packages: [
+      { name: "lib-only", targets: [{ kind: ["lib"] }] },
+      { name: "with-bin", targets: [{ kind: ["bin"] }] },
+      { name: "with-tests", targets: [{ kind: ["lib"] }, { kind: ["test"] }] },
+    ],
+  });
+  assert.equal(hasTestTargets('["lib-only","with-bin"]', metadata), false);
+  assert.equal(hasTestTargets('["lib-only","with-tests"]', metadata), true);
+  assert.equal(hasTestTargets("null", metadata), true);
+  const real = spawnSync(process.execPath, [script, "--has-test-targets"], {
+    encoding: "utf8",
+    env: { ...process.env, COVERAGE_PACKAGES: '["no-mistakes-lockfile"]' },
+  });
+  assert.equal(real.stdout, "no\n");
 });
 
 test("--integration against the real workspace drops a lib-only crate", () => {

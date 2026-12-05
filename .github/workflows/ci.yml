@@ -3134,13 +3134,19 @@ jobs:
           TEST_PARTITION: ${{ matrix.partition }}
         run: |
           integration_flag=()
-          if [[ "$TEST_GROUP" == integration ]]; then integration_flag=(--integration); fi
+          target_flags=(${{ matrix.flags }})
+          if [[ "$TEST_GROUP" == integration ]]; then
+            integration_flag=(--integration)
+            if [[ "$(node .github/scripts/rust-package-args.cjs --has-test-targets)" == no ]]; then
+              target_flags=(--bins)
+            fi
+          fi
           read -ra package_args < <(node .github/scripts/rust-package-args.cjs "${integration_flag[@]+"${integration_flag[@]}"}")
           if [[ ${#package_args[@]} -eq 0 ]]; then
             echo "No selected package has a bin or integration test target; nothing to run."
             exit 0
           fi
-          cargo nextest run --locked "${package_args[@]}" --all-features ${{ matrix.flags }} \
+          cargo nextest run --locked "${package_args[@]}" --all-features "${target_flags[@]}" \
             --partition "hash:$TEST_PARTITION" --no-fail-fast --retries 0 --no-tests pass --ignore-default-filter
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}

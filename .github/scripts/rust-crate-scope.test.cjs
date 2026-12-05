@@ -578,6 +578,8 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     assert.match(run.run, /--no-tests pass/);
     assert.equal(run.env.TEST_GROUP, "${{ matrix.group }}");
     assert.match(run.run, /--integration/);
+    assert.match(run.run, /--has-test-targets/);
+    assert.match(run.run, /target_flags=\(--bins\)/);
     assert.match(run.run, /\$\{#package_args\[@\]\} -eq 0/);
   });
 

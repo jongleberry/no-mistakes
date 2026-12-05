@@ -113,7 +113,8 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   );
   const runTests = rust.steps.find(({ name }) => name === "Run Rust tests");
   assert.equal(runTests.env.TEST_PARTITION, "${{ matrix.partition }}");
-  assert.match(runTests.run, /cargo nextest run .* \$\{\{ matrix\.flags \}\}(?:\s|$)/);
+  assert.match(runTests.run, /target_flags=\(\$\{\{ matrix\.flags \}\}\)/);
+  assert.match(runTests.run, /cargo nextest run .*"\$\{target_flags\[@\]\}"/);
   assert.match(runTests.run, /--partition "hash:\$TEST_PARTITION"/);
   assert.ok(ci.jobs["tests-gate"].needs.includes("rust-tests-merge-group"));
 });

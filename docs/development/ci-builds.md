@@ -1424,15 +1424,23 @@ scope, as does any change to `Cargo.lock`, the workspace `Cargo.toml`,
 `rust-toolchain.toml`, `.cargo/`, or `.github/` (shared CI scripts, workflows,
 and actions, except the two paths the selector maps to `no-mistakes`), and any
 path no crate owns. Nextest runs with `--no-tests pass` because a narrow
-selection can leave a hash partition empty. A merge group with no Rust-relevant
-path skips the Rust jobs, and `tests-gate` accepts a skip only when the matching
-scope output is `false`. Required check names are unchanged. macOS and Windows
-jobs share the Rust scope, as they already do on pull requests. A merge-queue
-run on December 5, 2026 took 9m58s: the library shards and the standalone
-build, each 7 to 8 minutes, were the critical path, and the next-slowest job
-(Windows N-API tests) finished in 3m10s, so a group that selects a few leaf
-crates finishes in about 4 minutes. A group that selects `no-mistakes` or every
-crate still compiles and tests the full workspace.
+selection can leave a hash partition empty. Cargo rejects `--test '*'` when no
+selected package has an integration test target, so the integration group drops
+packages with neither a bin nor an integration test, runs `--bins` alone when no
+selected package has an integration test, and exits cleanly when nothing is
+left. A merge group with no Rust-relevant path skips the Rust jobs, and
+`tests-gate` accepts a skip only when the matching scope output is `false`.
+Required check names are unchanged. macOS and Windows jobs share the Rust scope,
+as they already do on pull requests. A merge-queue run on December 5, 2026 took
+9m58s: the library shards and the standalone build, each 7 to 8 minutes, were
+the critical path, and the next-slowest job (Windows N-API tests) finished in
+3m10s. A group whose selected packages leave `rust-standalone` false (a change
+confined to `no-mistakes-rules-actions`) skips the standalone build and could
+finish near that mark; any other selection still builds the standalone shards,
+which compile `no-mistakes`, so the saving there is the nextest matrix only. A
+selection that includes `no-mistakes` compiles most of the workspace but tests
+only the selected packages and their reverse dependencies; a full-scope group
+tests the whole workspace.
 
 The backstop for a selector miss is the scheduled
 [`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It runs
@@ -1442,8 +1450,11 @@ every push to main for two reasons. Test CI does not use a `schedule` trigger,
 so adding one there would start every Test CI job on each tick. And a push-time
 run would repeat the full 7-job matrix for every merge, which gives back the
 runner time the queue now saves, while the backstop's cost is fixed at six runs
-a day. A selector miss then fails a scheduled run within four hours, rather than
-waiting for a later merge group to touch the missed crate. [`rust-crate-scope.test.cjs`](../../.github/scripts/rust-crate-scope.test.cjs)
+a day. A scheduled run tests whatever main holds when it starts, so it samples
+the branch every four hours rather than guaranteeing a result within four hours:
+a miss that main fixes before the next tick goes unseen. It still reports a
+miss that persists, without waiting for a later merge group to touch the
+missed crate. [`rust-crate-scope.test.cjs`](../../.github/scripts/rust-crate-scope.test.cjs)
 locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.
 

@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: ESLint rule implementation lives in src/rules/postgres-no-pool-query-while-holding-client.js
 import tsParser from "@typescript-eslint/parser";
 import { expect, it } from "vitest";
 import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
@@ -44,6 +45,12 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("extra-module.ts"),
       poolCase("local-checkout-name.js", configured),
       poolCase("fetch-while-held.js"),
+      poolCase("fresh-helper.js"),
+      poolCase("param-helper.js"),
+      poolCase("syntax-shapes.js"),
+      poolCase("classify-shapes.js"),
+      poolCase("import-shapes.ts"),
+      poolCase("cover-calls.js"),
     ],
     invalid: [
       poolCase("held-query.js"),
@@ -66,6 +73,10 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("release-in-try.js"),
       poolCase("extra-module.ts", configured),
       poolCase("loop-release.js"),
+      poolCase("shared-helper.js"),
+      poolCase("param-same.js"),
+      poolCase("alias-chain.js"),
+      poolCase("destructure-shapes.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

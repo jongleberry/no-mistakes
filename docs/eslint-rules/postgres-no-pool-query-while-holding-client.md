@@ -217,8 +217,11 @@ export async function loadOrder(id: string) {
 }
 ```
 
-Each `createPool()` call is its own pool. A query on the other pool is allowed.
-A factory in another file is a pool only when `poolFactories` names it:
+Each `createPool()` call that returns `new Pool()` is its own pool. A query on
+the other pool is allowed. A same-file function that returns a pool it closed
+over is that pool, including `getPool().query`. A function that returns a
+parameter uses the pool passed at that call. A factory in another file is a
+pool only when `poolFactories` names it:
 
 ```ts
 import { Pool } from "pg";
@@ -254,7 +257,7 @@ export async function loadOrder(id: string) {
   const client = await pool.connect();
   try {
     const { query } = client;
-    return await query("select id from orders where id = $1", [id]);
+    return await query.call(client, "select id from orders where id = $1", [id]);
   } finally {
     client.release();
   }
@@ -307,7 +310,8 @@ Default `[]`.
 `poolFactories` is an optional array of call names that return a pool,
 including a factory imported from another file. Each call site is a separate
 pool. A same-file function that returns `new Pool()` is recognized without
-this option. Default `[]`.
+this option, and each of its calls is a separate pool. A same-file function
+that returns a pool it closed over keeps that pool. Default `[]`.
 
 `transactionHelpers` is an optional array of call names whose callback holds a
 client. The callback's first parameter is that client. The pool is the pool

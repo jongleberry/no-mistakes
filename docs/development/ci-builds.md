@@ -261,19 +261,32 @@ producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
 The coverage build keeps the default codegen units and debug info: unlike the
 former standalone library job, changing them could change instrumented region counts.
 
-The Linux Clippy, release-warning and coverage-warning rows restore only the
-shared Cargo registry sources and recompile check metadata. Run `47303845022`
-measured the cost: with their dependency cache missing, all-feature Clippy took
-166s against 102s warm and release warnings 174s against 121s, and the rows
-finish well inside the roughly 8-minute queue chain. Dropping their three
-dependency caches (170, 170 and 154 MiB) frees 0.48 GiB. Retention deletes
-the retired `rust-quality-release-check-v1` records at once, and any
-`linux-runtime-v1` variant not accessed for two days before the newest one, so
-the Clippy and coverage-warning variants leave after their last restore ages out. The no-default test
-check and PostgreSQL source identity rows keep the shared `linux-runtime-v1`
-snapshot that the Linux runtime, packages, N-API and merge-queue Rust test jobs
-restore. The source policy job scans tracked binaries before
-setting up pnpm and keeps running in parallel with Rust compilation.
+The Linux Clippy, release-warning and coverage-warning rows restore dependency
+targets across three minimal flag/profile cache families (`494.93 MiB` /
+`0.483 GiB` total) and save only on `main`: `linux-runtime-v1` with
+`NM_CI_RUST_CACHE_PROFILE=clippy-check` (`170.59 MiB`, saved by `all-feature Clippy`
+and shared read-only by `default-feature Clippy`), `rust-quality-release-check-v1`
+with `NM_CI_RUST_CACHE_PROFILE=clippy-check` (`153.89 MiB`, saved by
+`release warnings` for `target/release/deps`), and `linux-runtime-v1` with
+`RUSTFLAGS="-D warnings --cfg coverage"` (`170.44 MiB`, saved by
+`coverage warnings`). Comparing cold baseline run `47569485072` against warm
+run `47578765020`: `all-feature Clippy` moved from `151s` (`135s` check; `120`
+compiled, `206` checked) to `154s` (`123s` check; `7` workspace compiled, `7`
+checked, `0` external), `default-feature Clippy` moved from `173s` (`153s`
+check; `112` compiled, `194` checked) to `168s` (`141s` check; `21` compiled
+with `15` external, `71` checked with `64` external, due to default-feature vs
+`--all-features` unification), `release warnings` moved from `185s` (`172s`
+check; `117` compiled, `187` checked) to `137s` (`112s` check; `7` workspace
+compiled, `7` checked, `0` external), and `coverage warnings` moved from `166s`
+(`155s` check; `120` compiled, `206` checked) to `117s` (`98s` check; `7`
+workspace compiled, `7` checked, `0` external). Retention keeps
+`rust-quality-release-check-v1` as an active family (pruning only superseded
+entries) and continues aging out unused `linux-runtime-v1` variants after two
+days without access. The no-default test check and PostgreSQL source identity
+rows keep the shared `linux-runtime-v1` snapshot that the Linux runtime,
+packages, N-API and merge-queue Rust test jobs restore. The source policy job
+scans tracked binaries before setting up pnpm and keeps running in parallel
+with Rust compilation.
 
 ## Rust input allowlist
 

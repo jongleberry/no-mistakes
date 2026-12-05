@@ -122,6 +122,7 @@ impl AllowList {
             .filter(|(_, used)| !**used)
             .map(move |(entry, _)| RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: self.rule_id.clone(),
                 file: path.clone(),
                 line: 1,

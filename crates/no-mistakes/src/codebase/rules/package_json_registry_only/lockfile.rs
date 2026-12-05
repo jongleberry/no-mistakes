@@ -71,7 +71,7 @@ pub(super) fn check(
                         resolution ({blocked_key}) \u{2014} only npm registry packages are permitted"
                     ),
                     import: None,
-                    target: None,
+                    target: None, uncovered_lines: Vec::new()
                 }));
                 break;
             }
@@ -83,6 +83,7 @@ pub(super) fn check(
 fn parse_finding(file: &str, detail: &str) -> ClassifiedFinding {
     ClassifiedFinding::Unanalyzable(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line: 1,

@@ -19,6 +19,7 @@ fn shared_suppression_only_reads_repo_relative_paths() {
     let mut findings = vec![
         RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: "my-rule".to_string(),
             file: "safe.ts".to_string(),
             line: 1,
@@ -28,6 +29,7 @@ fn shared_suppression_only_reads_repo_relative_paths() {
         },
         RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: "my-rule".to_string(),
             file: "../safe.ts".to_string(),
             line: 1,
@@ -37,6 +39,7 @@ fn shared_suppression_only_reads_repo_relative_paths() {
         },
         RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: "my-rule".to_string(),
             file: root.join("safe.ts").display().to_string(),
             line: 1,
@@ -68,6 +71,7 @@ fn shared_suppression_keeps_findings_when_root_is_missing() {
     let root = temp.path().join("missing");
     let mut findings = vec![RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: "my-rule".to_string(),
         file: "safe.ts".to_string(),
         line: 1,
@@ -89,6 +93,7 @@ fn shared_suppression_does_not_follow_symlinks_outside_root() {
 
     let mut findings = vec![RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: "my-rule".to_string(),
         file: "link.ts".to_string(),
         line: 1,
@@ -109,6 +114,7 @@ fn shared_suppression_only_reads_regular_files() {
 
     let mut findings = vec![RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: "my-rule".to_string(),
         file: "not-a-file.ts".to_string(),
         line: 1,
@@ -133,6 +139,7 @@ fn shared_suppression_reuses_the_lexical_symlink_source_slot() {
 
     let mut findings = vec![RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: "my-rule".to_string(),
         file: "link.ts".to_string(),
         line: 1,
@@ -158,6 +165,7 @@ fn shared_suppression_uses_frozen_source_after_file_deletion() {
 
     let mut findings = vec![RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: "my-rule".to_string(),
         file: "safe.ts".to_string(),
         line: 1,
@@ -179,6 +187,7 @@ fn request_sources_reject_parent_paths_outside_the_frozen_inventory() {
     let sources = super::source_store_for_files(&[root.join("safe.md")]);
     let mut findings = vec![RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: "my-rule".to_string(),
         file: "../outside.md".to_string(),
         line: 1,

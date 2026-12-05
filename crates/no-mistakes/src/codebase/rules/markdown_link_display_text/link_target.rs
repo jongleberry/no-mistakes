@@ -16,6 +16,7 @@ pub(super) fn finding_for_link(
     }
     Some(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line: byte_offset_to_line(source, link.offset) as usize,

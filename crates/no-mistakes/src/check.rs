@@ -1,11 +1,13 @@
 use crate::check_runner;
 use anyhow::{Context, Result};
 use clap::Args;
-use no_mistakes::cli::{resolve_root, Format};
+use no_mistakes::cli::resolve_root;
 use std::path::PathBuf;
 use std::process::ExitCode;
+mod format;
 mod output;
 mod run;
+pub(crate) use format::CheckFormat;
 use run::run_selected_checks;
 
 #[derive(Args, Debug)]
@@ -28,7 +30,7 @@ pub(crate) struct CheckArgs {
     /// Skip configured rules matching a selector (rule ID, `group:<name>`, or `requires:schemaCatalogPath`). Repeatable; wins over `--only`.
     #[arg(long = "skip", value_name = "SELECTOR")]
     pub(crate) skip: Vec<String>,
-    /// Output format: json, yml, md, paths, human.
+    /// Output format: json, yml, md, paths, human, github.
     #[arg(
         long,
         value_enum,
@@ -36,7 +38,7 @@ pub(crate) struct CheckArgs {
         global = true,
         conflicts_with = "json"
     )]
-    format: Format,
+    format: CheckFormat,
     /// Shorthand for --format json.
     #[arg(long, global = true, conflicts_with = "format")]
     json: bool,
@@ -89,8 +91,15 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
     }
 
     let has_failures = has_failures(&results);
-    let format = if args.json { Format::Json } else { args.format };
-    output::print(&results, format);
+    let format = if args.json {
+        CheckFormat::Json
+    } else {
+        args.format
+    };
+    match format.shared() {
+        Some(shared) => output::print(&results, shared),
+        None => output::github::print(&results),
+    }
 
     Ok(if has_failures {
         ExitCode::from(1)

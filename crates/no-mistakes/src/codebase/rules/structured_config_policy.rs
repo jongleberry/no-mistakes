@@ -163,5 +163,6 @@ fn merge_location_finding(
         import: None,
         target: Some("unanalyzable".to_string()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }

@@ -37,6 +37,7 @@ pub(super) fn unlocated_merge_findings(topology: &WorkflowTopology) -> Vec<RuleF
             import: None,
             target: Some("unanalyzable".to_string()),
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         })
         .collect()
 }

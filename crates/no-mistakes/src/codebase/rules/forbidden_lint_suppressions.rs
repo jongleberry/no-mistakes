@@ -107,7 +107,7 @@ pub(crate) fn check_prepared(
                     let explanation = options.message.as_deref().unwrap_or("These lint rules must remain enforced; remove the suppression and fix the underlying code.");
                     findings.push(RuleFinding { causes: Vec::new(), rule: RULE_ID.into(), file: file.clone(), line: comment.line,
                         message: format!("{file}:{}: `{}` disables forbidden rule `{target}`. {explanation}", comment.line, comment.directive),
-                        import: None, target: Some(target.into()) });
+                        import: None, target: Some(target.into()), uncovered_lines: Vec::new() });
                 }
             }
         }

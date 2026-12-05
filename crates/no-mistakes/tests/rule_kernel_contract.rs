@@ -27,6 +27,7 @@ fn source_store_and_reexports_bridge_rule_kernel_sources_and_suppression() {
             callee: None,
             detail: "checked".to_string(),
         }],
+        uncovered_lines: Vec::new(),
     };
     let kernel_finding: no_mistakes_rule_kernel::finding::RuleFinding = finding.clone();
     let kernel_policy: no_mistakes_rule_kernel::file_diagnostics::Unanalyzable =

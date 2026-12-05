@@ -4,6 +4,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(super) fn sql_finding(file: &str, line: usize, message: &str, target: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,

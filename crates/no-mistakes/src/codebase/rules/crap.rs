@@ -102,6 +102,7 @@ fn run_application(
                     import: None,
                     target: Some("invalid-baseline".to_owned()),
                     causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
                 });
                 BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?
             }
@@ -134,6 +135,7 @@ fn run_application(
             import: None,
             target: Some("unanalyzable".to_owned()),
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         });
     }
     Ok(output)

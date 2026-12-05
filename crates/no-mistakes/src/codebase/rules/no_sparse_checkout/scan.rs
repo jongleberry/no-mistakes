@@ -24,6 +24,7 @@ pub(super) fn check_file(
         Ok(value) => check_document(&file, &source, &value),
         Err(error) => vec![RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: file.clone(),
             line: error.location().map_or(1, |location| location.line()),
@@ -99,7 +100,7 @@ fn check_steps(
                         "{file}:{line}: {owner} passes `{key}` to actions/checkout; remove partial-checkout inputs so CI sees the full repository"
                     ),
                     import: None,
-                    target: Some((*key).to_string()),
+                    target: Some((*key).to_string()), uncovered_lines: Vec::new()
                 });
             }
         }

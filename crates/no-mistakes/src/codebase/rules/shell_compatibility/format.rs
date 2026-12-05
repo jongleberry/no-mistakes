@@ -11,6 +11,7 @@ pub(super) fn finding(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: id.into(),
         file: file.into(),
         line,

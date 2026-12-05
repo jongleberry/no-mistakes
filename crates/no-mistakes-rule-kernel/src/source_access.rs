@@ -57,6 +57,7 @@ fn input_failure(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: rule.to_string(),
         file: relative_slash_path(root, path),
         line: 1,

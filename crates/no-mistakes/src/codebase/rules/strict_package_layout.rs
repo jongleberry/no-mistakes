@@ -112,6 +112,7 @@ pub(crate) fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Vec<RuleFi
                 if let Some(msg) = check_relative(rel, spec, test_dir, &test_globs, &full_path) {
                     findings.push(RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file: full_path,
                         line: 1,

@@ -113,6 +113,7 @@ fn escaping_scope_findings(opts: &Options, config_file: &str) -> Vec<RuleFinding
             let display = scope.path.replace('\\', "/");
             RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: config_file.to_string(),
                 line: 1,
@@ -161,6 +162,7 @@ pub(crate) fn check_file(
         {
             return vec![RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: rel.clone(),
                 line: 1,

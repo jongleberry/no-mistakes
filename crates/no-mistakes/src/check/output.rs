@@ -6,6 +6,7 @@ use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 
+pub(super) mod github;
 mod text;
 use text::{
     diagnostic_line, print_baseline, print_skipped_rules_human, site_location, skipped_rule_label,

@@ -44,6 +44,7 @@ fn run(config: &mut NoMistakesConfig) -> (AnalysisDiagnostics, usize) {
         };
         let finding = RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: "test-effort-adopter".into(),
             file: "src/adopter.ts".into(),
             line: call.line as usize,

@@ -136,6 +136,7 @@ fn finding(file: &str, lookup: &SqlDuplicateKeyedLookupFact) -> RuleFinding {
     let first_line = lookup.first_line.max(1);
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
         line,
@@ -155,6 +156,7 @@ fn unanalyzable_call(file: &str, call: &EmbeddedSqlCall) -> RuleFinding {
 fn unanalyzable_line(file: &str, line: usize) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
         line,

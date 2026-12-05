@@ -72,6 +72,7 @@ fn native_finding_outside_the_prepared_statements_has_no_saved_digest() {
         import: None,
         target: None,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     };
     let evidence = &facts.baseline_sql_gaps.as_ref().unwrap().native_findings;
     facts.record_baseline_native_finding(&finding, &path, (2, 1));

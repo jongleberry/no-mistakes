@@ -64,6 +64,7 @@ fn scan_file(
                     Some(&source),
                     RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.into(),
                         file: file.clone(),
                         line,

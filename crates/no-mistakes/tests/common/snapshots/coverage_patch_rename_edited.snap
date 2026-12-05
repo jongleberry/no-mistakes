@@ -14,10 +14,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "moved.ts",
           "line": 5,
-          "message": "test this changed line: 0/1 instrumented changed lines are covered; at least 100% required",
+          "message": "test line 5: 0/1 instrumented changed lines are covered; at least 100% required",
           "rule": "coverage-patch",
           "sourceLine": "return Math.ceil(totalAmount);",
-          "target": "uncovered-lines"
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            5
+          ]
         }
       ],
       "warnings": []

@@ -75,6 +75,7 @@ pub(super) fn scan(
         for issue in &set.issues {
             findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: issue.file.clone(),
                 line: issue.line,

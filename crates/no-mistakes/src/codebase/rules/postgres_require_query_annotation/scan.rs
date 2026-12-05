@@ -103,7 +103,7 @@ pub(super) fn scan_with_sources(
                         message: format!("{rel}:{}: {}", call.line, if proof == HeadProof::Missing {
                             "query execution must start with a /* name */ annotation"
                         } else { "query annotation cannot be verified because the configured SQL helper requires one static literal argument" }),
-                        import: None, target: Some("annotation".to_string()),
+                        import: None, target: Some("annotation".to_string()), uncovered_lines: Vec::new()
                     });
                 }
                 continue;
@@ -164,7 +164,7 @@ pub(super) fn scan_with_sources(
                 findings.push(RuleFinding { causes: Vec::new(),
                     rule: RULE_ID.to_string(), file: rel.clone(), line: call.line as usize,
                     message: format!("{rel}:{}: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation", call.line),
-                    import: None, target: Some("annotation".to_string()),
+                    import: None, target: Some("annotation".to_string()), uncovered_lines: Vec::new()
                 });
             }
         }
@@ -189,6 +189,7 @@ pub(super) fn findings_for_call(
 fn missing_annotation_finding(file: &str, line: u32) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line: line as usize,

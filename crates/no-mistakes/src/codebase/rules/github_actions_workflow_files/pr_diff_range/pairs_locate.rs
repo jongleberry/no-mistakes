@@ -136,6 +136,7 @@ pub(super) fn emit(
     };
     bucket.push(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: ctx.rel.to_string(),
         line,
@@ -181,6 +182,7 @@ pub(super) fn shape_unanalyzable(
         .unwrap_or(1);
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.to_string(),
         line,

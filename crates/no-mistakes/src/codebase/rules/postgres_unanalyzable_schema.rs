@@ -194,7 +194,7 @@ fn append_rule(
                         statement.head
                     ),
                     import: None,
-                    target: Some(statement.head.clone()),
+                    target: Some(statement.head.clone()), uncovered_lines: Vec::new()
                 },
             );
         }

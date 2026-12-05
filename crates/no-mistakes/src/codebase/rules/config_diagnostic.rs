@@ -140,6 +140,7 @@ impl ConfigAnchor {
     ) -> RuleFinding {
         RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: rule_id.to_string(),
             file: self.file.clone(),
             line,

@@ -42,6 +42,7 @@ pub(super) fn check_source(
     }
     Some(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: super::RULE_ID.to_string(),
         file: relative_slash_path(root, path),
         line: 1,

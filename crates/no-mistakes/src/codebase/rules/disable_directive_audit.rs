@@ -157,7 +157,7 @@ impl PreparedDisableDirectives {
             Some(RuleFinding { causes: Vec::new(),
                 rule: rule.to_owned(), file: comment.file.clone(), line: comment.directive.line,
                 message: format!("{detail}; remove or correct the comment so suppressions cannot hide stale rule intent"),
-                import: None, target: Some(comment.rule.clone()),
+                import: None, target: Some(comment.rule.clone()), uncovered_lines: Vec::new()
             })
         }).collect();
         findings.extend(self.read_failures.iter().cloned());

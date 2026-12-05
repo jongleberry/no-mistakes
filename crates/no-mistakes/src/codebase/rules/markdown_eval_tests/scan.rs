@@ -34,7 +34,7 @@ pub(super) fn scan(
                 "{rel} reads a markdown file and evals a shell block inside a spawned bash/sh/zsh process. Port content assertions to a spawn-free test, or add this exact relative path to options.allow with a rationale."
             ),
             import: None,
-            target: Some(rel),
+            target: Some(rel), uncovered_lines: Vec::new()
         });
     }
     for index in usage.unused() {
@@ -50,7 +50,7 @@ pub(super) fn scan(
                 "stale markdown-eval-tests allowlist entry `{allowed}`: it is not a matching markdown-eval test in this run"
             ),
             import: None,
-            target: Some(allowed.clone()),
+            target: Some(allowed.clone()), uncovered_lines: Vec::new()
         });
     }
     findings

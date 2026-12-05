@@ -82,6 +82,7 @@ fn required_file_findings(
         if !crate::codebase::markdown_sections::has_required_heading(&content, heading) {
             local.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: req_file.to_string(),
                 line: 1,
@@ -97,6 +98,7 @@ fn required_file_findings(
         }
         local.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: req_file.to_string(),
             line: 1,
@@ -114,6 +116,7 @@ fn required_file_findings(
 fn missing_file(req_file: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: req_file.to_string(),
         line: 1,
@@ -142,6 +145,7 @@ fn ban_findings(
                 if content.contains(banned.as_str()) {
                     local.push(RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file: rel.clone(),
                         line: 1,

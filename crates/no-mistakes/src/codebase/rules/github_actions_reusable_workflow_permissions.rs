@@ -165,6 +165,7 @@ fn compare(
 fn finding(rel: &str, line: usize, job: &str, detail: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: rel.into(),
         line,

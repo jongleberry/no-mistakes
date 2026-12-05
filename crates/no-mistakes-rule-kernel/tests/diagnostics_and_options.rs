@@ -30,6 +30,7 @@ fn make_finding(rule: &str, file: &str, line: usize, message: &str) -> RuleFindi
         import: None,
         target: None,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }
 

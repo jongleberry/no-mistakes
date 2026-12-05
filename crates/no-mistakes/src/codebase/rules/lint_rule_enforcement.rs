@@ -149,7 +149,7 @@ pub(crate) fn check_prepared(
                         message: format!("Required lint rule `{id}` is unproven: {detail}. Enable it at error for this file in {config_file} and remove any suppression."),
                         import: Some(config_file),
                         target: Some(id.clone()),
-                        causes: prerequisites::causes(id, &path, &file, dependencies),
+                        causes: prerequisites::causes(id, &path, &file, dependencies), uncovered_lines: Vec::new()
                     })
                 })
             }).collect();

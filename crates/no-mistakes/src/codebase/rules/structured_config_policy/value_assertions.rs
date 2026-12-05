@@ -83,6 +83,7 @@ fn assert_any(
 fn assertion_finding(rel: &str, assertion: &ValueAssertion, fallback: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.to_string(),
         line: 1,

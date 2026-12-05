@@ -132,5 +132,6 @@ fn finding_at(
         import,
         target: Some(target),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }

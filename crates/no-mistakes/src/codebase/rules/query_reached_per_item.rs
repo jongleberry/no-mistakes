@@ -151,6 +151,7 @@ pub(crate) fn check_with_graph_and_session(
                     position.offset,
                     RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file,
                         line: position.line as usize,

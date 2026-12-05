@@ -34,7 +34,7 @@ fn cli_check_surfaces_precise_invalid_rule_option_type() {
         effort: None,
         only: Vec::new(),
         skip: Vec::new(),
-        format: Format::Human,
+        format: CheckFormat::Human,
         json: false,
         include_suppressed: false,
         include_runner_config_deadlines: false,
@@ -88,4 +88,134 @@ fn check_baseline_write_requires_the_flag() {
     let write = Cli::try_parse_from(["no-mistakes", "check", "--write-baseline"]).unwrap();
     assert!(matches!(default.command, Command::Check(args) if !args.write_baseline));
     assert!(matches!(write.command, Command::Check(args) if args.write_baseline));
+}
+
+#[test]
+fn github_annotations_escape_data_and_properties() {
+    let finding =
+        |file: &str, rule: &str, message: &str| no_mistakes::codebase::rules::RuleFinding {
+            rule: rule.into(),
+            file: file.into(),
+            line: 7,
+            message: message.into(),
+            import: None,
+            target: None,
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        };
+    let mut results = check_runner::empty_results([None]);
+    results
+        .rules
+        .push(finding("a,b:c.ts", "r:1", "100%\r\nnext: ::x"));
+    results.advisories.push(finding("d.ts", "adv", "soft"));
+    results.advisories.push(finding("e.sql", "adv", "dup"));
+    results.advisories.push(finding("e.sql", "adv", "kept"));
+    let site = |message: Option<&str>, line: usize| no_mistakes::check_ratchet::BaselineSite {
+        kind: "unanalyzable".into(),
+        file: "e.sql".into(),
+        line: Some(line),
+        fingerprint: String::new(),
+        exemption: None,
+        message: message.map(str::to_owned),
+        analysis_profiles: Default::default(),
+    };
+    results.baseline_ratchet = Some(no_mistakes::check_ratchet::BaselineReport {
+        new: vec![
+            site(Some("opaque"), 3),
+            site(None, 3),
+            site(Some("dup"), 7),
+            site(Some("other"), 7),
+        ],
+        stale: vec![no_mistakes::check_ratchet::BaselineEntry {
+            kind: "unproven-query".into(),
+            file: "f.sql".into(),
+            fingerprint: String::new(),
+            count: 2,
+            analysis_profiles: Default::default(),
+        }],
+        ..Default::default()
+    });
+    assert_eq!(
+        output::github::lines(&results),
+        [
+            "::error file=a%2Cb%3Ac.ts,line=7,title=r%3A1::100%25%0D%0Anext: ::x",
+            "::warning file=d.ts,line=7,title=adv::soft",
+            "::warning file=e.sql,line=7,title=adv::kept",
+            "::error file=e.sql,line=3,title=unanalyzable::New unanalyzable: opaque",
+            "::error file=e.sql,line=3,title=unanalyzable::New unanalyzable: new baseline site",
+            "::error file=e.sql,line=7,title=unanalyzable::New unanalyzable: dup",
+            "::error file=e.sql,line=7,title=unanalyzable::New unanalyzable: other",
+            "::error file=f.sql,title=unproven-query::Stale baseline entry (2); prune with no-mistakes check --write-baseline",
+        ]
+    );
+}
+
+#[test]
+fn github_annotations_cover_every_finding_family() {
+    let violation = |detail: Option<&str>| no_mistakes::react_traits::Violation {
+        component: "Button".into(),
+        file: "a.tsx".into(),
+        rule: "react-rule".into(),
+        detail: detail.map(str::to_owned),
+    };
+    let mut results = check_runner::empty_results([None]);
+    results.react = vec![violation(Some("why")), violation(None)];
+    results.queues = vec![no_mistakes::queue::CheckFinding {
+        kind: "orphan".into(),
+        file: "q.ts".into(),
+        line: 2,
+        queue_file: None,
+        queue_name: None,
+        job: None,
+        message: "queue".into(),
+        severity: None,
+    }];
+    results.integration = vec![no_mistakes::integration_tests::IntegrationFinding {
+        framework: "vitest".into(),
+        suite: "s".into(),
+        file: "i.ts".into(),
+        line: 3,
+        test_name: None,
+        describe_path: Vec::new(),
+        integration: None,
+        message: "int".into(),
+    }];
+    results.codebase = vec![no_mistakes::codebase::unique_exports::UniqueExportFinding {
+        rule: "unique".into(),
+        file: "c.ts".into(),
+        line: 4,
+        export_name: "x".into(),
+        export_kind: "const".into(),
+        message: "dup".into(),
+    }];
+    assert_eq!(
+        output::github::lines(&results),
+        [
+            "::error file=a.tsx,title=react-rule::Button: why",
+            "::error file=a.tsx,title=react-rule::Button: react-rule",
+            "::error file=q.ts,line=2,title=orphan::queue",
+            "::error file=i.ts,line=3,title=integration%3Avitest::int",
+            "::error file=c.ts,line=4,title=unique::dup",
+        ]
+    );
+}
+
+#[test]
+fn github_annotations_cover_incomplete_checks_and_failing_warnings() {
+    let mut results = check_runner::empty_results([None]);
+    let mut failure =
+        no_mistakes::codebase::check_outcome::CheckFailure::new("fact-extraction", "50%, broke");
+    results.incomplete.push(failure.clone());
+    failure.file = Some("src/a.ts".into());
+    results.incomplete.push(failure);
+    results.warnings = vec!["domain warning".into(), "analysis note".into()];
+    results.analysis_warning_count = 1;
+    assert_eq!(
+        output::github::lines(&results),
+        [
+            "::error title=fact-extraction::50%25, broke",
+            "::error file=src/a.ts,title=fact-extraction::50%25, broke",
+            "::error title=warning::domain warning",
+        ]
+    );
 }

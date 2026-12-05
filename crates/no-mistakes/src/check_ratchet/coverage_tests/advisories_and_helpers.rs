@@ -14,6 +14,7 @@ fn advisory_source_and_offset_helpers_handle_missing_and_invalid_inputs() {
         import: None,
         target: target.map(str::to_string),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     };
     assert_eq!(
         advisories::offsets::index(&finding("other-rule", Some("offset"))),
@@ -150,6 +151,7 @@ fn sql_fingerprints_take_falls_back_to_line_digest_when_absent_from_queue() {
         import: None,
         target: None,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     };
     let sites = advisories::sites(
         root,

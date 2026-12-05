@@ -12,6 +12,7 @@ pub(super) fn has_unsuppressed_issues(
         .iter()
         .map(|issue| RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: issue.file.clone(),
             line: issue.line,

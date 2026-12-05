@@ -32,6 +32,7 @@ pub(super) fn check_parsed(
             let line = yaml_line(lines, &body.script, hit.line, &hit.keyword);
             findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: rel.to_string(),
                 line,

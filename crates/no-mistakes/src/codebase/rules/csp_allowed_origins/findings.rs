@@ -106,6 +106,7 @@ pub(super) fn origin_finding(
     let directive = directive.as_str();
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: file.to_owned(),
         line,
@@ -144,6 +145,7 @@ pub(super) fn unanalyzable_finding(
     });
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: file.to_owned(),
         line: item.line,
@@ -165,6 +167,7 @@ pub(super) fn csp_unanalyzable_finding(
     });
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: file.to_owned(),
         line,
@@ -186,6 +189,7 @@ pub(super) fn parse_error_finding(
     });
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.into(),
         file: file.to_owned(),
         line: 1,

@@ -27,6 +27,7 @@ pub(super) fn record_unsupported(
         for path in &paths {
             output.findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.into(),
                 file: relative_slash_path(root, path),
                 line: 1,
@@ -57,7 +58,7 @@ pub(super) fn record_unsupported(
         line: 1,
         message: format!("{file}: finite set '{}' with kind '{}' is unanalyzable at effort low; use yaml-sequence, yaml-string-selector, or path-regex-capture, or use effort max for this application", spec.name, spec.kind),
         import: None,
-        target: Some("unanalyzable".into()),
+        target: Some("unanalyzable".into()), uncovered_lines: Vec::new()
     });
     Ok(())
 }

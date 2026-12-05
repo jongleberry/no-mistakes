@@ -22,6 +22,7 @@ pub(super) fn coverage(
         for route in report.routes.iter().filter(|route| !route.covered) {
             findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: PLAYWRIGHT_COVERAGE.to_string(),
                 file: route.file.clone(),
                 line: 1,
@@ -44,6 +45,7 @@ pub(super) fn coverage(
     }) {
         findings.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: PLAYWRIGHT_COVERAGE.to_string(),
             file: selector.file.clone(),
             line: 1,
@@ -88,6 +90,7 @@ pub(super) fn unique(
             }?;
             Some(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: rule.to_string(),
                 file: selector.file.clone(),
                 line: selector.line,
@@ -135,7 +138,7 @@ pub(super) fn prefer_test_id_locators(analysis: &Analysis) -> Vec<RuleFinding> {
                         selector.value, locator_kind, locator, selector.attribute, selector.value
                     ),
                     import: None,
-                    target: Some(format!("{}={}", selector.attribute, selector.value)),
+                    target: Some(format!("{}={}", selector.attribute, selector.value)), uncovered_lines: Vec::new()
                 }
             });
     }

@@ -123,6 +123,10 @@ fn run_gate(root: &Path, tests_dir_required: bool) -> Output {
         .env_remove("GIT_OBJECT_DIRECTORY")
         .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
         .env("GITHUB_EVENT_NAME", "pull_request")
+        .env(
+            "GITHUB_STEP_SUMMARY",
+            root.join(".coverage-patch/summary.md"),
+        )
         .env("RUST_REQUIRED", "true")
         .env("RUST_TESTS_DIR_REQUIRED", tests_dir_required.to_string())
         .env(
@@ -210,6 +214,20 @@ fn uncovered_changed_rust_line_exits_one_with_real_cli() {
     assert_eq!(findings[0]["file"], "crates/demo/src/body.rs");
     assert_eq!(findings[0]["line"], 2);
     assert_eq!(findings[0]["target"], "uncovered-lines");
+    assert_eq!(findings[0]["uncoveredLines"], serde_json::json!([2]));
+
+    assert!(
+        stderr.contains(
+            "::error file=crates/demo/src/body.rs,line=2,title=coverage-patch::test line 2: "
+        ),
+        "annotation missing from stderr:\n{stderr}"
+    );
+    let summary = std::fs::read_to_string(root.join(".coverage-patch/summary.md"))
+        .expect("read step summary");
+    assert!(
+        summary.contains("| `crates/demo/src/body.rs` | 2 |"),
+        "{summary}"
+    );
 }
 
 #[test]

@@ -65,6 +65,7 @@ pub(in crate::codebase::rules::test_reliability) fn unreadable(
             import: None,
             target: Some("unanalyzable".into()),
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         }]);
     }
     Err(CheckInputFailure {

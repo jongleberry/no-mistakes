@@ -191,6 +191,7 @@ impl Scanner<'_> {
             import: None,
             target: None,
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         });
     }
 }

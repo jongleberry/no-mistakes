@@ -85,6 +85,7 @@ fn check_file(
                     );
                     RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file: rel.clone(),
                         line,

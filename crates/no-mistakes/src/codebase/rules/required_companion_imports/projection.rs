@@ -71,6 +71,7 @@ pub(super) fn findings(
             };
             Some(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: check.rel.clone(),
                 line: 1,

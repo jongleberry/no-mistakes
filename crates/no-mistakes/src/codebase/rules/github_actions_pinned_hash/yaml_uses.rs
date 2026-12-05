@@ -55,6 +55,7 @@ fn append_uses_slice(
     let (actions, incomplete) = collect_uses_from_root(doc, start_root, &source_lines);
     findings.extend(incomplete.into_iter().map(|line| RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,
@@ -113,6 +114,7 @@ pub(super) fn unpinned_finding(
     };
     Some(RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line: line_num,

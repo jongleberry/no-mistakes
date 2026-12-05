@@ -105,7 +105,7 @@ pub(crate) fn check(
                     outcome.finding_causes(&root)
                 } else {
                     Vec::new()
-                },
+                }, uncovered_lines: Vec::new()
             };
             if outcome.uncertain() {
                 diagnostics.unanalyzable(policy, finding);

@@ -136,6 +136,7 @@ pub(super) fn unanalyzable(root: &Path, path: &Path, reason: impl AsRef<str>) ->
     let reason = reason.as_ref();
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: super::RULE_ID.to_string(),
         file: relative_slash_path(root, path),
         line: 1,

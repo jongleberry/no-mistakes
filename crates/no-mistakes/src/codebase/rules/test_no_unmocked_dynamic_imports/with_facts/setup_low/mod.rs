@@ -114,6 +114,7 @@ fn finding(root: &Path, file: &Path, shape: &classify::Rejected) -> RuleFinding 
     let rel = crate::codebase::ts_source::relative_slash_path(root, file);
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: super::super::RULE_ID.to_string(),
         file: rel.clone(),
         line: shape.line,

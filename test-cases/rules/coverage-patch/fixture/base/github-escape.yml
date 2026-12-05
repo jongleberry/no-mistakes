@@ -1,0 +1,9 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [src/main.ts]
+    message: "Cover: this, now\n100% please"
+    options:
+      base: HEAD
+      lcovFiles: [first.lcov, second.lcov]
+      min: 100

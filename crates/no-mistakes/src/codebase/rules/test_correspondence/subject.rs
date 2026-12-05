@@ -149,6 +149,7 @@ impl Application<'_> {
             import: None,
             target: target.map(|target| relative_slash_path(self.root, target)),
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         }
     }
 }

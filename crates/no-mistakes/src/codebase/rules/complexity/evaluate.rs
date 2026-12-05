@@ -69,6 +69,7 @@ pub(super) fn check_application(
                     import: None,
                     target: Some("invalid-baseline".to_string()),
                     causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
                 });
                 return Ok(diagnostics);
             }

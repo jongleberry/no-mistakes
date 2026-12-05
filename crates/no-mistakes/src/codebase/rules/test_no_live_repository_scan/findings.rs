@@ -124,7 +124,7 @@ pub(super) fn unresolved_require(
             "unresolved root: `{expression}` {why}, so its roots cannot be shown to be bounded. Fix: use a statically named import and enumerate a path under a fixtures or owned temporary directory, or add `no-mistakes-disable-next-line {RULE_ID}` with a reason."
         )),
         import: Some(expression),
-        target: Some("unresolved root".to_string()),
+        target: Some("unresolved root".to_string()), uncovered_lines: Vec::new()
     }
 }
 
@@ -146,6 +146,7 @@ pub(super) fn unresolved_dispatch(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
@@ -168,6 +169,7 @@ pub(super) fn build(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,

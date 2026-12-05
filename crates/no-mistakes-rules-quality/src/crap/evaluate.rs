@@ -113,6 +113,7 @@ fn append_missing(
             import: None,
             target: Some("stale-baseline".to_owned()),
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         });
     }
 }
@@ -193,5 +194,6 @@ fn finding(function: &FunctionComplexity, message: impl Into<String>) -> RuleFin
         import: None,
         target: Some(function.name.clone()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
 }

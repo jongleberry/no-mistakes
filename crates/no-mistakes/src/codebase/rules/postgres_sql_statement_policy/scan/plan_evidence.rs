@@ -100,6 +100,7 @@ pub(super) fn collect(
                 import: None,
                 target: Some("plan-evidence".into()),
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
             });
         }
     }

@@ -44,6 +44,7 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFindi
     if views.iter().any(|view| view.indexes.is_none()) {
         findings.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: compiled.path.clone(),
             line: 1,

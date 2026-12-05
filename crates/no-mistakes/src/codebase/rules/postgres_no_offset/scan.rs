@@ -174,7 +174,7 @@ fn unanalyzable(file: &str, call: &EmbeddedSqlCall) -> RuleFinding {
             "{file}:{line}: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore"
         ),
         import: None,
-        target: Some("unanalyzable".to_string()),
+        target: Some("unanalyzable".to_string()), uncovered_lines: Vec::new()
     }
 }
 
@@ -186,6 +186,7 @@ pub(super) fn finding(file: &str, offset: &SqlOffsetFact, ordinal: usize) -> Rul
     };
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,

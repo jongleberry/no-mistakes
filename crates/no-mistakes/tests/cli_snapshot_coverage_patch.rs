@@ -79,13 +79,9 @@ fn coverage_patch_json_matches_snapshot() {
     let tight = results["tight-baseline"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert_eq!(
-        tight
-            .iter()
-            .map(|finding| finding["line"].as_u64().unwrap())
-            .collect::<Vec<_>>(),
-        [2, 3]
-    );
+    assert_eq!(tight.len(), 1);
+    assert_eq!(tight[0]["line"], 2);
+    assert_eq!(tight[0]["uncoveredLines"], serde_json::json!([2, 3]));
     assert_eq!(results["invalid-exception"]["exitCode"], 2);
     assert_eq!(results["threshold"]["exitCode"], 0);
     assert_eq!(results["baseline"]["exitCode"], 0);
@@ -142,6 +138,45 @@ fn coverage_patch_json_matches_snapshot() {
         results["missing"]["report"]["rules"][0]["target"],
         "unanalyzable"
     );
+}
+
+#[test]
+fn coverage_patch_github_format_escapes_workflow_commands() {
+    let base = rules_path("coverage-patch", "fixture", "base");
+    let patch = rules_path("coverage-patch", "fixture", "patch");
+    let repository = super::saved_fixture::materialize_path(&base);
+    let root = repository.path();
+    let git = Repository::init(root).unwrap();
+    let mut index = git.index().unwrap();
+    index.add_all(["*"], IndexAddOption::DEFAULT, None).unwrap();
+    index.write().unwrap();
+    let tree = git.find_tree(index.write_tree().unwrap()).unwrap();
+    let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
+    git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
+        .unwrap();
+    std::fs::copy(patch.join("src/main.ts"), root.join("src/main.ts")).unwrap();
+    let run = |config: &str, format: &str| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(root)
+            .args(["--lock-timeout", "0", "check", "--root"])
+            .arg(root)
+            .arg("--config")
+            .arg(root.join(config))
+            .args(["--format", format])
+            .output()
+            .unwrap()
+    };
+    let github = run("github-escape.yml", "github");
+    assert_eq!(github.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8_lossy(&github.stdout),
+        "::error file=src/main.ts,line=3,title=coverage-patch::Cover: this, now%0A100%25 please\n"
+    );
+    let human = run("github-escape.yml", "human");
+    assert_eq!(human.status.code(), github.status.code());
+    let clean = run("threshold.yml", "github");
+    assert_eq!(clean.status.code(), Some(0));
+    assert!(clean.stdout.is_empty());
 }
 
 #[test]
@@ -373,5 +408,39 @@ fn assert_unanalyzable_fixture_snapshot(
         assert_eq!(rules.len(), 1, "{fail_case}");
         assert_eq!(rules[0]["target"], "unanalyzable", "{fail_case}");
         assert_eq!(rules[0]["line"], expected_line, "{fail_case}");
+    }
+}
+
+#[test]
+fn coverage_patch_line_suppression_excuses_only_its_own_line() {
+    let base = rules_path("coverage-patch", "fixture", "line-suppression-base");
+    let patch = rules_path("coverage-patch", "fixture", "line-suppression-patch");
+    let repository = super::saved_fixture::materialize_path(&base);
+    let root = repository.path();
+    let git = Repository::init(root).unwrap();
+    let mut index = git.index().unwrap();
+    index.add_all(["*"], IndexAddOption::DEFAULT, None).unwrap();
+    index.write().unwrap();
+    let tree = git.find_tree(index.write_tree().unwrap()).unwrap();
+    let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
+    git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
+        .unwrap();
+    for file in ["src/partial.ts", "src/all.ts", "src/file.ts"] {
+        std::fs::copy(patch.join(file), root.join(file)).unwrap();
+    }
+    let cases = ["partial", "all", "file"]
+        .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))));
+    let results = assert_saved_fixture_report("coverage_patch_line_suppression", &cases, &[], &[]);
+    assert_eq!(results["partial"]["exitCode"], 1);
+    let rules = results["partial"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0]["line"], 3);
+    assert_eq!(rules[0]["uncoveredLines"], serde_json::json!([3]));
+    for pass_case in ["all", "file"] {
+        assert_eq!(results[pass_case]["exitCode"], 0, "{pass_case}");
+        assert!(results[pass_case]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .is_empty());
     }
 }

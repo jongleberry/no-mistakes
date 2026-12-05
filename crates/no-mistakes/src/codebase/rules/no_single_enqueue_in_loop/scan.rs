@@ -122,6 +122,7 @@ fn finding(
     };
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: super::RULE_ID.to_string(),
         file: relative_slash_path(root, file),
         line: line as usize,

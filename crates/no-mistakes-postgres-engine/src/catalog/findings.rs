@@ -91,6 +91,7 @@ pub fn catalog_finding(
     let object = object.to_string();
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: rule_id.to_string(),
         file: path.clone(),
         line: 1,

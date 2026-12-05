@@ -165,7 +165,7 @@ fn finding(file: &str, line: usize, table: &str, column: &str) -> RuleFinding {
 PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead"
         ),
         import: Some(format!("{table}.{column}")),
-        target: Some(column.to_string()),
+        target: Some(column.to_string()), uncovered_lines: Vec::new()
     }
 }
 
@@ -179,7 +179,7 @@ fn trigger_finding(file: &str, line: usize, table: &str, column: &str) -> RuleFi
 it is listed in triggerMaintainedColumns, so the database sets it — remove it from the INSERT/UPDATE"
         ),
         import: Some(format!("{table}.{column}")),
-        target: Some(column.to_string()),
+        target: Some(column.to_string()), uncovered_lines: Vec::new()
     }
 }
 
@@ -192,7 +192,7 @@ fn unanalyzable_finding(file: &str, line: usize) -> RuleFinding {
             "{file}:{line}: executed SQL is not statically recoverable, so a write to a generated or trigger-maintained column cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore"
         ),
         import: None,
-        target: Some("unanalyzable".to_string()),
+        target: Some("unanalyzable".to_string()), uncovered_lines: Vec::new()
     }
 }
 

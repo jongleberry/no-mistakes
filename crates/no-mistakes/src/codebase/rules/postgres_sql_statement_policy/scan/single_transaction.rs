@@ -19,5 +19,6 @@ pub(super) fn collect(
         import: None,
         target: Some("single-statement-transaction".into()),
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }));
 }

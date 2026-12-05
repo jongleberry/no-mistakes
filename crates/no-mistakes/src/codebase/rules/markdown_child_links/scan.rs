@@ -78,7 +78,7 @@ fn missing_link(root: &Path, child: &Path, require_whole_file: bool, source: &st
             "{file} is not linked from a configured parent markdown file; add a {kind} to this file from a parent"
         ),
         import: None,
-        target: Some(file),
+        target: Some(file), uncovered_lines: Vec::new()
     }
 }
 

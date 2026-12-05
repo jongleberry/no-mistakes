@@ -26,10 +26,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/main.ts",
           "line": 3,
-          "message": "test this changed line: 1/2 instrumented changed lines are covered; at least 100% required",
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
           "rule": "coverage-patch",
           "sourceLine": "return Math.max(0, doubled);",
-          "target": "uncovered-lines"
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
         }
       ],
       "warnings": []
@@ -125,10 +128,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/main.ts",
           "line": 3,
-          "message": "test this changed line: 1/2 instrumented changed lines are covered; at least 100% required",
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
           "rule": "coverage-patch",
           "sourceLine": "return Math.max(0, doubled);",
-          "target": "uncovered-lines"
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
         }
       ],
       "warnings": []
@@ -167,7 +173,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cover this change.",
           "rule": "coverage-patch",
           "sourceLine": "return Math.max(0, doubled);",
-          "target": "uncovered-lines"
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
         }
       ],
       "warnings": []
@@ -244,10 +253,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/main.ts",
           "line": 3,
-          "message": "test this changed line: 1/2 instrumented changed lines are covered; at least 100% required",
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
           "rule": "coverage-patch",
           "sourceLine": "return Math.max(0, doubled);",
-          "target": "uncovered-lines"
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
         }
       ],
       "warnings": []
@@ -277,18 +289,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/main.ts",
           "line": 2,
-          "message": "test this changed line: 0/2 instrumented changed lines are covered; at least 100% required",
+          "message": "test lines 2-3: 0/2 instrumented changed lines are covered; at least 100% required",
           "rule": "coverage-patch",
           "sourceLine": "const doubled = input * 2;",
-          "target": "uncovered-lines"
-        },
-        {
-          "file": "src/main.ts",
-          "line": 3,
-          "message": "test this changed line: 0/2 instrumented changed lines are covered; at least 100% required",
-          "rule": "coverage-patch",
-          "sourceLine": "return Math.max(0, doubled);",
-          "target": "uncovered-lines"
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            2,
+            3
+          ]
         }
       ],
       "warnings": []

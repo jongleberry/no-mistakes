@@ -52,6 +52,7 @@ fn collect_matches(
         }
         findings.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: rel.to_string(),
             line,

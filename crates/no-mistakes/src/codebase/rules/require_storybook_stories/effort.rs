@@ -11,7 +11,7 @@ pub(super) fn unanalyzable(component: Component) -> RuleFinding {
             component.export_name
         ),
         import: None,
-        target: Some("unanalyzable".to_string()),
+        target: Some("unanalyzable".to_string()), uncovered_lines: Vec::new()
     }
 }
 
@@ -25,7 +25,7 @@ pub(super) fn missing(component: Component) -> RuleFinding {
             component.export_name
         ),
         import: None,
-        target: Some(component.key),
+        target: Some(component.key), uncovered_lines: Vec::new()
     }
 }
 

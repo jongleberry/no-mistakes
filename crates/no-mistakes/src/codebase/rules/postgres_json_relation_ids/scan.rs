@@ -148,7 +148,7 @@ fn json_finding(
         line,
         message: format!("{file}:{line}: key {:?} written into {location} has no same-row foreign key column; write {mapped} with a foreign key, or allow the column with a reason", write.key),
         import: None,
-        target: Some(target),
+        target: Some(target), uncovered_lines: Vec::new()
     })
 }
 

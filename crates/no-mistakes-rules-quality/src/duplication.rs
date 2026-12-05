@@ -90,6 +90,7 @@ fn findings_for_matches(
             import: None,
             target: Some(symbol.clone()),
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         };
         findings.push((finding, [first.clone(), second.clone()]));
     }

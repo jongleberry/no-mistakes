@@ -112,6 +112,7 @@ fn finding(step: &Step<'_>, script_line: usize, token: &str, reason: &str) -> Ru
 fn finding_at(step: &Step<'_>, line: usize, reason: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: step.rel.to_string(),
         line,

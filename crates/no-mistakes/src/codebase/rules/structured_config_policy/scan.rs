@@ -73,6 +73,7 @@ pub(super) fn scan_with_state(
                 Err(error) => {
                     result.findings.push(RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file: rel.clone(),
                         line: error.line.unwrap_or(1),
@@ -92,6 +93,7 @@ pub(super) fn scan_with_state(
                 if partial::key(value, key, partial) == Some(None) {
                     result.findings.push(RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file: rel.clone(),
                         line: 1,
@@ -105,6 +107,7 @@ pub(super) fn scan_with_state(
                 if partial::key(value, key, partial).flatten().is_some() {
                     result.findings.push(RuleFinding {
                         causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file: rel.clone(),
                         line: 1,

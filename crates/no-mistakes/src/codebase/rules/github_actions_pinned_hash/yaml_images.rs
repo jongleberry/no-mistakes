@@ -187,7 +187,7 @@ impl ImageWalker<'_> {
     fn push_finding(&mut self, line: usize, message: String, target: Option<String>) {
         self.findings.push(RuleFinding {
             causes: Vec::new(), rule: RULE_ID.to_owned(), file: self.file.to_owned(),
-            line, message, import: None, target,
+            line, message, import: None, target, uncovered_lines: Vec::new()
         });
     }
 }

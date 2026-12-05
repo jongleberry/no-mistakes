@@ -265,6 +265,7 @@ test("lint rule enforcement exposes the shared check options", () => {
   const declaration = readFileSync(join(packageRoot, "lint-suppression-types.d.ts"), "utf8");
   const reportTypes = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
   assert.match(reportTypes, /export interface FindingCause[\s\S]*"lint-prerequisite"/);
+  assert.match(reportTypes, /uncoveredLines\?: number\[\];/);
   assert.match(declaration, /export type LintRuleEnforcementLinter = "eslint" \| "oxlint";/);
   assert.match(
     declaration,

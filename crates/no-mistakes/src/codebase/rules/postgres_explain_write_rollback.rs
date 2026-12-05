@@ -143,6 +143,7 @@ pub fn diagnostics_with_files_sources_and_facts(
                     import: None,
                     target: Some(kind.to_owned()),
                     causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
                 });
             }
             for item in &file_facts.unanalyzable {
@@ -159,6 +160,7 @@ pub fn diagnostics_with_files_sources_and_facts(
                     import: None,
                     target: Some("unanalyzable".to_owned()),
                     causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
                 });
             }
         }

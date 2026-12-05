@@ -58,6 +58,7 @@ pub(super) fn load(
 fn gap(file: &str, line: usize, reason: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,

@@ -164,7 +164,7 @@ fn module_findings(
                         "{rel}: integration tests must not use mocking libraries (`{label}`); use real dependencies and test helpers instead"
                     ),
                     import: Some(label.clone()),
-                    target: None,
+                    target: None, uncovered_lines: Vec::new()
                 })
                 .collect::<Vec<_>>()
         })

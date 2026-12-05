@@ -25,7 +25,11 @@ exported from `no-mistakes`.
 
 The opt-in [`coverage-patch`](rules/coverage-patch.md) rule runs through async
 `check()` and `analyzeProject()` with the same diff and LCOV inputs as the CLI.
-The package exports `CoveragePatchRuleOptions`.
+The package exports `CoveragePatchRuleOptions`. Each failing finding is one
+per file and carries `RuleFinding.uncoveredLines`, the sorted line numbers of
+every uncovered changed line; `line` stays the first of them. The CLI's
+`check --format github` is a rendering of this report, so the Node equivalent is
+the structured `rules` array rather than a separate option.
 
 The opt-in [`crap`](rules/crap.md) rule uses the same LCOV inputs and score
 limits in CLI `check`, async Node `check()`, and `analyzeProject()`.

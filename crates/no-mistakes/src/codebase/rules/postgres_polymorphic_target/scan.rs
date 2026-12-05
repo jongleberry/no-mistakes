@@ -25,6 +25,7 @@ pub(super) fn scan(
         let object = configured[index];
         findings.push(RuleFinding {
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: normalized_path.clone(),
             line: 1,

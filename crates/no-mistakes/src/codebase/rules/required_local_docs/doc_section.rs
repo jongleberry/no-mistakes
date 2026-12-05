@@ -93,6 +93,7 @@ pub(super) fn scan_doc_section_with_sources(
         ) {
             findings.push(RuleFinding {
                 causes: Vec::new(),
+                uncovered_lines: Vec::new(),
                 rule: REQUIRED_DOC_SECTION_RULE_ID.to_string(),
                 file: rel.clone(),
                 line: 1,

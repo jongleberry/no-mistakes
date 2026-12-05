@@ -286,9 +286,16 @@ paths that Rust, coverage and native jobs read. Clippy uses its compile-input su
 | Rust sources and builds | `crates/`, `*.rs`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain(.toml)`, `clippy.toml`, `.cargo/` (at any depth), `.config/` (nextest) |
 | Saved inputs | `fixtures/` and `test-cases/`, except `test-cases/eslint-snippets/` outside the crate-owned paths in `EXTRA_PATH_OWNERS` |
 | Markdown | Only the folders in the [input list](../../.github/scripts/rust-markdown-inputs.txt) |
-| Self-checks and installs | `.no-mistakes.yml`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `vitest.config.js` |
+| Self-checks | `.no-mistakes.yml` |
 | Node bindings | `packages/no-mistakes/`, `tests/js/` (the Linux native API tests and the shared Vitest setup), the `packages/no-mistakes-*` platform packages, and the eslint plugin registry (`src/index.js`, `src/index.d.ts`) |
 | CI | `.github/workflows/ci.yml` and `release.yml`, `.github/actions/`, `.github/coverage-patch.yml`, `.crap-baseline.json`, `.complexity-baseline.json`, and the cargo, coverage, native, nextest, rust and related scripts (not their `.test.` files) |
+
+JavaScript dependency and Vitest configuration files (`package.json`,
+`pnpm-lock.yaml`, `pnpm-workspace.yaml`, and `vitest.config.js`) are outside
+this allowlist and are validated instead by the ungated Linux JS, package, and
+N-API jobs (`javascript-shards`, `javascript-coverage`, `quality-js`,
+`quality-source`, `packages`, `linux-runtime`, `linux-api-tests`, and
+`ast-analysis`).
 
 Every other path skips Rust validation on a pull request. The merge queue is the
 backstop: `merge_group` runs always use the full scope (the diff base is empty,

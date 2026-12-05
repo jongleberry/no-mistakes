@@ -94,7 +94,7 @@ fn validate_job_drops_test_executables_and_leaves_package_verification_to_its_ow
     // JavaScript tests run independently and do not consume Rust executables.
     let javascript = job_body(&workflow, "validate-js");
     for command in [
-        "pnpm run test:ci",
+        "pnpm run test:ci --coverage.enabled=false",
         "pnpm run --if-present test:timeout-policy-browser",
     ] {
         let run = format!("run: {command}\n");

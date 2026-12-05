@@ -1,11 +1,12 @@
 "use strict";
 
-const { isFunction, unwrapExpression } = require("./async-ast");
+const { unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
 const { isAwaited } = require("./postgres-held-client-await");
 const { globalFetch, unboundGlobal } = require("./postgres-held-client-bindings");
 const { classify } = require("./postgres-held-client-classify");
+const { resolveLocal } = require("./postgres-held-client-external-effects");
 const { parameterIndex } = require("./postgres-held-client-pool");
 
 const POSTGRES = new Set([
@@ -131,51 +132,6 @@ function mapArgument(effect, call, owner, context, env) {
   return null;
 }
 
-function awaitedCalls(fn, parents, context) {
-  const found = [];
-  const keys = context.sourceCode?.visitorKeys ?? {};
-  const walk = (node) => {
-    if (!node || typeof node.type !== "string") return;
-    if (isFunction(node) && node !== fn) return;
-    if (node.type === "CallExpression" && isAwaited(node, parents, context)) found.push(node);
-    for (const key of keys[node.type] ?? []) {
-      const value = node[key];
-      if (Array.isArray(value)) value.forEach(walk);
-      else walk(value);
-    }
-  };
-  walk(fn.body);
-  return found;
-}
-
-function functionEffects(fn, parents, context, env, stack) {
-  if (!isFunction(fn) || stack.has(fn)) return [];
-  stack.add(fn);
-  const effects = [];
-  try {
-    for (const call of awaitedCalls(fn, parents, context)) {
-      if (allowed(call, env)) continue;
-      const effect = describeCall(call, fn, context, env);
-      if (!effect) continue;
-      if (effect.certainty !== "local") {
-        effects.push(effect);
-        continue;
-      }
-      for (const nested of functionEffects(effect.fn, parents, context, env, stack)) {
-        if (nested.certainty === "param") {
-          const mapped = mapArgument(nested, call, fn, context, env);
-          if (mapped?.certainty === "local") {
-            effects.push(...functionEffects(mapped.fn, parents, context, env, stack));
-          } else if (mapped) effects.push(mapped);
-        } else effects.push(nested);
-      }
-    }
-    return effects;
-  } finally {
-    stack.delete(fn);
-  }
-}
-
 function strongest(effects) {
   let fallback = null;
   for (const effect of effects) {
@@ -190,19 +146,10 @@ function judgeExternalCall(call, held, context, env, parents, report) {
   const effect = describeCall(call, null, context, env);
   const hit =
     effect?.certainty === "local"
-      ? strongest(
-          functionEffects(effect.fn, parents, context, env, new Set()).flatMap((item) => {
-            const mapped =
-              item.certainty === "param" ? mapArgument(item, call, null, context, env) : item;
-            if (mapped?.certainty === "local") {
-              return functionEffects(mapped.fn, parents, context, env, new Set());
-            }
-            return mapped ? [mapped] : [];
-          }),
-        )
+      ? strongest(resolveLocal(effect.fn, call, null, parents, context, env))
       : effect;
   if (!hit || (hit.certainty !== "definite" && hit.certainty !== "unknown")) return;
   report(call, { ...hit, client: held.values().next().value?.name || "client" });
 }
 
-module.exports = { judgeExternalCall };
+module.exports = { allowed, describeCall, judgeExternalCall, mapArgument };

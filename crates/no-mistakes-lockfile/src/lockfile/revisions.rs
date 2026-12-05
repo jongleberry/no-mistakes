@@ -92,12 +92,9 @@ fn base_lockfile_paths(git_root: &Path, base: &str, paths: &[&str]) -> io::Resul
 }
 
 pub fn git_lockfile_path(root: &Path, path: &Path) -> String {
-    let relative = path.strip_prefix(root).unwrap_or(path).to_string_lossy();
-    if cfg!(windows) {
-        relative.replace('\\', "/")
-    } else {
-        relative.into_owned()
-    }
+    no_mistakes_invocation::platform::path::os_path_to_slash_string(
+        path.strip_prefix(root).unwrap_or(path),
+    )
 }
 
 pub fn git_show_file(root: &Path, reference: &str, rel: &str) -> io::Result<Option<String>> {

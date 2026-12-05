@@ -156,13 +156,6 @@ fn sort_dedup_discovered(visible: &mut Vec<DiscoveredPath>) {
     });
 }
 
-#[cfg(unix)]
 fn git_output_path(bytes: &[u8]) -> PathBuf {
-    use std::os::unix::ffi::OsStringExt;
-    std::ffi::OsString::from_vec(bytes.to_vec()).into()
-}
-
-#[cfg(not(unix))]
-fn git_output_path(bytes: &[u8]) -> PathBuf {
-    String::from_utf8_lossy(bytes).into_owned().into()
+    no_mistakes_invocation::platform::path::path_from_os_bytes_lossy(bytes)
 }

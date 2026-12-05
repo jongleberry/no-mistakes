@@ -7,18 +7,7 @@ pub const RULE_ID: &str = "zsh-readonly-parameter";
 pub(super) fn likely_shell_file(path: &Path) -> bool {
     path.extension()
         .is_none_or(|ext| matches!(ext.to_str(), Some("sh" | "zsh")))
-        || executable(path)
-}
-
-#[cfg(unix)]
-fn executable(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(path).is_ok_and(|meta| meta.permissions().mode() & 0o111 != 0)
-}
-
-#[cfg(not(unix))]
-fn executable(_: &Path) -> bool {
-    false
+        || no_mistakes_invocation::platform::fs::is_executable(path)
 }
 
 pub(super) fn has_shebang(source: &str) -> bool {

@@ -113,7 +113,9 @@ fn unstaged_deleted_paths(
     let tracked: Vec<PathBuf> = index
         .iter()
         .filter(|entry| (entry.mode & FILE_TYPE_MASK) != GITLINK_MODE)
-        .filter_map(|entry| index_entry_path(&entry.path))
+        .filter_map(|entry| {
+            no_mistakes_invocation::platform::path::path_from_os_bytes_strict(&entry.path)
+        })
         .filter(|path| !already_known.contains(path))
         .collect();
     tracked
@@ -123,15 +125,4 @@ fn unstaged_deleted_paths(
                 .map_or(true, |meta| meta.is_dir())
         })
         .collect()
-}
-
-#[cfg(unix)]
-fn index_entry_path(bytes: &[u8]) -> Option<PathBuf> {
-    use std::os::unix::ffi::OsStrExt;
-    Some(PathBuf::from(std::ffi::OsStr::from_bytes(bytes)))
-}
-
-#[cfg(not(unix))]
-fn index_entry_path(bytes: &[u8]) -> Option<PathBuf> {
-    std::str::from_utf8(bytes).ok().map(PathBuf::from)
 }

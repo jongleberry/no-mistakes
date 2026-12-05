@@ -1522,7 +1522,6 @@ dependencies = [
  "unicode-id-start",
  "url",
  "wait-timeout",
- "windows-sys",
 ]
 
 [[package]]
@@ -1598,11 +1597,11 @@ dependencies = [
  "anyhow",
  "clap",
  "codspeed-criterion-compat",
- "libc",
  "napi",
  "napi-build",
  "napi-derive",
  "no-mistakes",
+ "no-mistakes-invocation",
  "num_cpus",
  "oxc_allocator",
  "oxc_parser",
@@ -1613,7 +1612,6 @@ dependencies = [
  "serde_yaml",
  "tempfile",
  "wait-timeout",
- "windows-sys",
 ]
 
 [[package]]
@@ -1748,6 +1746,7 @@ dependencies = [
  "globset",
  "ignore",
  "jsonc-parser",
+ "no-mistakes-invocation",
  "no-mistakes-ts-facts",
  "oxc_allocator",
  "oxc_ast",
@@ -1769,6 +1768,7 @@ version = "0.109.131"
 dependencies = [
  "anyhow",
  "ignore",
+ "no-mistakes-invocation",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",

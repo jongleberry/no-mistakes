@@ -32,4 +32,28 @@ fn cli_lock_status_and_diagnostics_hooks_use_invocation_crate() {
         no_mistakes::invocation::hooks::current_observer().is_some(),
         "no-mistakes must register its diagnostics observer with no-mistakes-invocation"
     );
+
+    let fixture_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/invocation/read-only-runtime/repo");
+    let check_output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "check",
+            "--format",
+            "json",
+            "--verbose-timings",
+            "--lock-timeout",
+            "0",
+            "--root",
+        ])
+        .arg(&fixture_root)
+        .env_remove("CARGO_BIN_EXE_no-mistakes")
+        .output()
+        .unwrap();
+    assert!(check_output.status.success(), "{check_output:?}");
+    let stderr = String::from_utf8_lossy(&check_output.stderr);
+    assert!(stderr.contains("[timing] total:"), "{stderr}");
+    if no_mistakes::invocation::platform::process_usage::peak_rss_kib().is_some() {
+        assert!(stderr.contains("[memory] peak_rss_kib:"), "{stderr}");
+        assert!(stderr.contains("[cpu] "), "{stderr}");
+    }
 }

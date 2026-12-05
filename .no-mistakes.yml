@@ -81,6 +81,15 @@ checks:
         - crates/no-mistakes/src/main/invocation.rs
         - crates/no-mistakes/src/main/lock_cmd.rs
         - crates/no-mistakes/src/diagnostics/hooks.rs
+        - crates/no-mistakes/src/diagnostics/memory.rs
+        - crates/no-mistakes/src/diagnostics/resources/usage.rs
+        - crates/no-mistakes/src/diagnostics/progress/output.rs
+        - crates/no-mistakes/src/codebase/ts_source/discovery.rs
+        - crates/no-mistakes/src/codebase/ts_source/discovery/git_ls.rs
+        - crates/no-mistakes/src/codebase/rules/changed_lines/candidates.rs
+        - crates/no-mistakes/src/codebase/rules/shell_compatibility/zsh.rs
+        - crates/no-mistakes/src/codebase/rules/forbidden_dependencies/selectors/path_selector.rs
+        - crates/no-mistakes-napi/src/filesystem.rs
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "invocation_contract::"]
       fileArgs: none
     - name: rust-invocation-not-a-directory-cli

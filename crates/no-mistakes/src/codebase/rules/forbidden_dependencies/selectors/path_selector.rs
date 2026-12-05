@@ -55,9 +55,7 @@ fn parse_glob(root: &Path, raw: &str, path: &Path) -> Result<Option<(Glob, bool)
         Ok(relative) => (relative, true),
         Err(_) => (path, false),
     };
-    let pattern = pattern.to_string_lossy();
-    #[cfg(windows)]
-    let pattern = pattern.replace('\\', "/");
+    let pattern = no_mistakes_invocation::platform::path::os_path_to_slash_string(pattern);
     if pattern != authored {
         Glob::new(&authored)?;
     }

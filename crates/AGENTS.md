@@ -2,7 +2,7 @@
 ## Workspace crates
 - `no-mistakes` — CLI, graph, rules ([public API policy](../docs/development/change-classes.md#breaking)).
 - `no-mistakes-napi` — unpublished N-API `cdylib`.
-- `no-mistakes-invocation` — locking, deadlines, watchdogs, process trees, `macos_invocation` (`hooks.rs`).
+- `no-mistakes-invocation` — locking, deadlines, process trees, `platform`, `macos_invocation` (`hooks.rs`).
 - `no-mistakes-lockfile` — lockfile parsers, `pnpm_lock`, `swift_resolved`, validation, `keyed_diff` (`no-mistakes-invocation` dep).
 - `no-mistakes-postgres-sql` — PostgreSQL SQL parsing, statement/DML/lock/bound facts, identifiers (no `no-mistakes` dep).
 - `no-mistakes-postgres-engine` — embedded SQL, catalog, conflict/view/lock/verdict (`SourceAccess`, `hooks`).

@@ -5,7 +5,13 @@ fn node_tmpdir_uses_host_primary_variable_without_changing_direct_env_reads() {
     let read = read("platform-tmpdir.mjs");
     assert_eq!(
         read.origin("readdirSync(tmpdir())").env.as_deref(),
-        Some(if cfg!(windows) { "TEMP" } else { "TMPDIR" })
+        Some(
+            if no_mistakes_invocation::platform::path::is_windows_host() {
+                "TEMP"
+            } else {
+                "TMPDIR"
+            },
+        )
     );
     for name in ["TMPDIR", "TEMP"] {
         assert_eq!(

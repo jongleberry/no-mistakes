@@ -1,0 +1,99 @@
+//! OS-specific path encoding, verbatim prefix stripping, and separator conversion.
+
+use std::path::{Path, PathBuf};
+
+/// Decode raw OS bytes from Git output into a `PathBuf`, preserving non-UTF-8 bytes on Unix.
+#[cfg(unix)]
+pub fn path_from_os_bytes_lossy(bytes: &[u8]) -> PathBuf {
+    use std::os::unix::ffi::OsStringExt;
+    std::ffi::OsString::from_vec(bytes.to_vec()).into()
+}
+
+/// Decode raw OS bytes from Git output into a `PathBuf`, preserving non-UTF-8 bytes on Unix.
+#[cfg(not(unix))]
+pub fn path_from_os_bytes_lossy(bytes: &[u8]) -> PathBuf {
+    String::from_utf8_lossy(bytes).into_owned().into()
+}
+
+/// Decode raw OS bytes from a Git index entry into a `PathBuf`, rejecting invalid UTF-8 on non-Unix.
+#[cfg(unix)]
+pub fn path_from_os_bytes_strict(bytes: &[u8]) -> Option<PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    Some(PathBuf::from(std::ffi::OsStr::from_bytes(bytes)))
+}
+
+/// Decode raw OS bytes from a Git index entry into a `PathBuf`, rejecting invalid UTF-8 on non-Unix.
+#[cfg(not(unix))]
+pub fn path_from_os_bytes_strict(bytes: &[u8]) -> Option<PathBuf> {
+    std::str::from_utf8(bytes).ok().map(PathBuf::from)
+}
+
+/// Strip Windows verbatim prefixes (`\\?\C:\`, `\\?\UNC\...`) so canonicalized and logical paths compare.
+#[cfg(not(windows))]
+pub fn strip_verbatim_os_prefix(path: &Path) -> PathBuf {
+    path.to_path_buf()
+}
+
+/// Strip Windows verbatim prefixes (`\\?\C:\`, `\\?\UNC\...`) so canonicalized and logical paths compare.
+#[cfg(windows)]
+pub fn strip_verbatim_os_prefix(path: &Path) -> PathBuf {
+    use std::path::{Component, Prefix};
+    let mut components = path.components();
+    let Some(Component::Prefix(prefix)) = components.next() else {
+        return path.to_path_buf();
+    };
+    let mut output = match prefix.kind() {
+        Prefix::VerbatimDisk(drive) => PathBuf::from(format!("{}:", char::from(drive))),
+        Prefix::VerbatimUNC(server, share) => {
+            let mut unc = PathBuf::from(r"\\");
+            unc.push(server);
+            unc.push(share);
+            unc
+        }
+        _ => return path.to_path_buf(),
+    };
+    output.extend(components.map(|component| component.as_os_str()));
+    output
+}
+
+/// Convert an OS path into a `/` string, rewriting native Windows `\` separators.
+pub fn os_path_to_slash_string(path: &Path) -> String {
+    let value = path.to_string_lossy();
+    #[cfg(windows)]
+    {
+        value.replace('\\', "/")
+    }
+    #[cfg(not(windows))]
+    {
+        value.into_owned()
+    }
+}
+
+/// Normalize a visible path when OS separators or `.`/`..` components require it.
+#[cfg(windows)]
+pub fn normalize_visible_os_path(path: &Path, normalize: impl FnOnce(&Path) -> PathBuf) -> PathBuf {
+    normalize(path)
+}
+
+/// Normalize a visible path when OS separators or `.`/`..` components require it.
+#[cfg(not(windows))]
+pub fn normalize_visible_os_path(path: &Path, normalize: impl FnOnce(&Path) -> PathBuf) -> PathBuf {
+    if path.components().any(|component| {
+        matches!(
+            component,
+            std::path::Component::CurDir | std::path::Component::ParentDir
+        )
+    }) {
+        normalize(path)
+    } else {
+        path.to_path_buf()
+    }
+}
+
+/// Return whether the current host target is Windows.
+pub const fn is_windows_host() -> bool {
+    cfg!(windows)
+}
+
+#[cfg(test)]
+mod tests;

@@ -2,6 +2,7 @@
 
 pub mod hooks;
 mod invocation;
+pub mod platform;
 
 pub use hooks::{register_diagnostics_hooks, DiagnosticsHooks, DiagnosticsObserver};
 pub use invocation::*;

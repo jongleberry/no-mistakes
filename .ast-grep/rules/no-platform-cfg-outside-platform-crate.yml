@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+#
+# Platform-specific code belongs in the platform crate (crates/no-mistakes-invocation).
+# Callers outside it use OS-neutral helpers so native macOS/Windows CI runs
+# only when platform code changes (#5823, #5818).
+id: no-platform-cfg-outside-platform-crate
+language: rust
+severity: error
+message: >-
+  OS-specific cfg, cfg!, or std::os::* usage outside no-mistakes-invocation.
+  Move the platform-specific branch behind an OS-neutral helper in
+  no-mistakes-invocation::platform.
+rule:
+  any:
+    - kind: attribute_item
+      all:
+        - regex: '^#\[\s*cfg(_attr)?\s*\(.*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
+        - not:
+            regex: '\btest\b'
+    - kind: inner_attribute_item
+      all:
+        - regex: '^#!\[\s*cfg(_attr)?\s*\(.*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
+        - not:
+            regex: '\btest\b'
+    - kind: macro_invocation
+      regex: '\bcfg\s*!\s*[(\[{][^)\]}]*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
+    - kind: use_declaration
+      regex: '\bstd::os::(unix|windows|fd|linux|macos)\b'
+    - kind: scoped_identifier
+      regex: '^std::os::(unix|windows|fd|linux|macos)(::|$)'
+files:
+  - "crates/*/src/**/*.rs"
+ignores:
+  # Platform crate itself owns OS-specific adapters.
+  - "crates/no-mistakes-invocation/**"
+  # Test-only files remain exempt until #5824 moves Windows path tests into the platform crate.
+  - "crates/*/src/**/tests/**"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/tests_*.rs"
+  - "crates/*/src/**/tests.rs"
+  - "crates/*/src/**/test_support/**"
+  - "crates/*/src/**/test_support.rs"
+  - "crates/no-mistakes-napi/src/tests_planning/**"
+  - "crates/no-mistakes-napi/src/validation_coverage_tests/**"
+  - "crates/no-mistakes-napi/src/analyze_project/domain_parity_tests/**"
+  - "crates/no-mistakes-ts-facts/src/module_facts/path_provenance_tests/**"

@@ -13,5 +13,13 @@ pub use no_mistakes_invocation::hooks;
 mod invocation;
 
 #[cfg(unix)]
+#[expect(
+    dead_code,
+    reason = "The native harness compiles production platform modules while exercising OS-specific adapters."
+)]
+#[path = "../src/platform/mod.rs"]
+mod platform;
+
+#[cfg(unix)]
 #[path = "../src/test_support.rs"]
 mod test_support;

@@ -42,7 +42,7 @@ impl<'a> Projector<'a, '_> {
     pub(super) fn call(&mut self, call: &CallExpression<'a>, depth: usize) -> PathOrigin {
         let callee = call.callee.get_inner_expression();
         if self.node_tmpdir(callee) {
-            return PathOrigin::tmpdir(cfg!(windows));
+            return PathOrigin::tmpdir(no_mistakes_invocation::platform::path::is_windows_host());
         }
         let (name, receiver) = match callee {
             Expression::Identifier(id) => (id.name.as_str(), None),

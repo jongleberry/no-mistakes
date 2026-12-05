@@ -149,3 +149,53 @@ fn github_annotations_escape_data_and_properties() {
         ]
     );
 }
+
+#[test]
+fn github_annotations_cover_every_finding_family() {
+    let violation = |detail: Option<&str>| no_mistakes::react_traits::Violation {
+        component: "Button".into(),
+        file: "a.tsx".into(),
+        rule: "react-rule".into(),
+        detail: detail.map(str::to_owned),
+    };
+    let mut results = check_runner::empty_results([None]);
+    results.react = vec![violation(Some("why")), violation(None)];
+    results.queues = vec![no_mistakes::queue::CheckFinding {
+        kind: "orphan".into(),
+        file: "q.ts".into(),
+        line: 2,
+        queue_file: None,
+        queue_name: None,
+        job: None,
+        message: "queue".into(),
+        severity: None,
+    }];
+    results.integration = vec![no_mistakes::integration_tests::IntegrationFinding {
+        framework: "vitest".into(),
+        suite: "s".into(),
+        file: "i.ts".into(),
+        line: 3,
+        test_name: None,
+        describe_path: Vec::new(),
+        integration: None,
+        message: "int".into(),
+    }];
+    results.codebase = vec![no_mistakes::codebase::unique_exports::UniqueExportFinding {
+        rule: "unique".into(),
+        file: "c.ts".into(),
+        line: 4,
+        export_name: "x".into(),
+        export_kind: "const".into(),
+        message: "dup".into(),
+    }];
+    assert_eq!(
+        output::github::lines(&results),
+        [
+            "::error file=a.tsx,title=react-rule::Button: why",
+            "::error file=a.tsx,title=react-rule::Button: react-rule",
+            "::error file=q.ts,line=2,title=orphan::queue",
+            "::error file=i.ts,line=3,title=integration%3Avitest::int",
+            "::error file=c.ts,line=4,title=unique::dup",
+        ]
+    );
+}

@@ -130,8 +130,9 @@ fn score_function(
         .line_hits(&function.file, function.start_line, function.end_line);
     let known_coverage = known.is_some();
     let Some(hits) = known.or_else(|| {
-        (request.options.unknown_coverage == UnknownCoverage::Complexity)
-            .then(LineHits::assumed_covered)
+        (request.options.unknown_coverage == UnknownCoverage::Complexity
+            && !request.coverage.is_unusable(&function.file))
+        .then(LineHits::assumed_covered)
     }) else {
         let message = format!(
             "function `{}` has no usable LCOV line coverage in its source span",
@@ -163,7 +164,8 @@ fn score_function(
             .push(finding(function, request.message.unwrap_or(&message)));
         None
     } else {
-        (!hits.exceeds_score(function.complexity, threshold)).then_some(score)
+        // An assumed score is no evidence that a saved exception is stale.
+        (known_coverage && !hits.exceeds_score(function.complexity, threshold)).then_some(score)
     }
 }
 fn append_stale(

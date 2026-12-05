@@ -33,6 +33,11 @@ impl LineCoverage {
         merge_into(&mut self.report, &parsed.report);
     }
 
+    /// True when LCOV for `file` was malformed, so missing lines are not evidence of no records.
+    pub(super) fn is_unusable(&self, file: &str) -> bool {
+        self.has_unattributed_diagnostics || self.unusable.contains(file)
+    }
+
     pub(super) fn line_hits(&self, file: &str, start: u32, end: u32) -> Option<LineHits> {
         if self.has_unattributed_diagnostics || self.unusable.contains(file) || start > end {
             return None;

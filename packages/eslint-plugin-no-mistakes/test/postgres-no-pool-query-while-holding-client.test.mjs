@@ -51,6 +51,10 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("classify-shapes.js"),
       poolCase("import-shapes.ts"),
       poolCase("cover-calls.js"),
+      poolCase("client-alias-release.js"),
+      poolCase("do-while-release.js"),
+      poolCase("finally-release.js"),
+      poolCase("continue-join.js"),
     ],
     invalid: [
       poolCase("held-query.js"),
@@ -77,6 +81,9 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("param-same.js"),
       poolCase("alias-chain.js"),
       poolCase("destructure-shapes.js"),
+      poolCase("switch-break.js"),
+      poolCase("reassigned-client.js"),
+      poolCase("throw-catch.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

@@ -29,9 +29,11 @@ function execLoop(statement, held, state) {
   if (entry.mode !== "normal") return entry;
   if (statement.type === "DoWhileStatement") {
     const body = execStatement(statement.body, entry, state);
-    if (statement.test)
+    if (statement.test) {
       execExpression(statement.test, body.mode === "normal" ? body : entry, state);
-    return normal(unionMaps([entry, body]));
+    }
+    if (body.mode === "return") return body;
+    return normal(body.map);
   }
   if (statement.test) entry = execExpression(statement.test, entry, state);
   if (statement.right) entry = execExpression(statement.right, entry, state);
@@ -47,12 +49,14 @@ function execTry(statement, held, state) {
   const paths = [];
   if (afterTry.mode === "normal") paths.push(afterTry);
   if (statement.handler?.body) {
-    const afterCatch = execStatement(statement.handler.body, held, state);
+    const catchHeld = afterTry.mode === "normal" ? held : normal(unionMaps([held, afterTry]));
+    const afterCatch = execStatement(statement.handler.body, catchHeld, state);
     if (afterCatch.mode === "normal") paths.push(afterCatch);
   }
   if (!statement.finalizer) return unionNormal(paths, held);
   // A throw inside `try` can skip a `release()` that is not in `finally`.
-  const finallyEntry = normal(unionMaps([held, afterTry, ...paths]));
+  const finallyEntry =
+    paths.length > 0 ? normal(unionMaps(paths)) : normal(unionMaps([held, afterTry]));
   const afterFinally = execStatement(statement.finalizer, finallyEntry, state);
   if (afterFinally.mode !== "normal") return afterFinally;
   if (paths.length === 0) return stopped(afterFinally.map, "return");

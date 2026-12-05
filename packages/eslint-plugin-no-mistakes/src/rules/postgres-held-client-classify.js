@@ -98,18 +98,28 @@ function classify(node, context, env, seen = new Set()) {
   return { kind: "unknown", reason: expression.type };
 }
 
+function poolHold(receiver, context, env) {
+  const kind = classify(receiver, context, env, new Set());
+  if (kind.kind === "pool") return { poolKey: kind.key ?? kind.variable, unknownPool: false };
+  if (kind.kind === "unknown") return { poolKey: null, unknownPool: true };
+  return null;
+}
+
 function connectCheckout(expression, context, env) {
   let node = unwrapExpression(expression);
   if (node?.type === "AwaitExpression") node = unwrapExpression(node.argument);
   if (node?.type !== "CallExpression") return null;
   const callee = unwrapExpression(node.callee);
-  if (callee?.type !== "MemberExpression" || memberPropertyName(callee) !== "connect") return null;
-  const receiver = classify(callee.object, context, env, new Set());
-  if (receiver.kind === "pool") {
-    return { poolKey: receiver.key ?? receiver.variable, unknownPool: false };
+  if (callee?.type !== "MemberExpression") return null;
+  const method = memberPropertyName(callee);
+  if (method === "connect") return poolHold(callee.object, context, env);
+  if (method !== "call") return null;
+  const invoked = require("./postgres-held-client-pool").invokedCall(node, context, env);
+  if (invoked?.method !== "connect") return null;
+  if (invoked.type === "pool" && invoked.key != null) {
+    return { poolKey: invoked.key, unknownPool: false };
   }
-  if (receiver.kind === "unknown") return { poolKey: null, unknownPool: true };
-  return null;
+  return { poolKey: null, unknownPool: true };
 }
 
 module.exports = {

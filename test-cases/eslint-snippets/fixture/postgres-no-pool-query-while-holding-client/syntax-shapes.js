@@ -39,6 +39,9 @@ export async function loadOrder(id) {
         break;
     }
     const count = (0, box.field);
+    let tally = 0;
+    tally += 1;
+    box.field += id;
     const label = flag ? `order ${id}` : `missing ${id}`;
     const copy = { ...box, label, meta: import.meta.url };
     void count;

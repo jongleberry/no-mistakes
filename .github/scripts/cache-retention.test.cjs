@@ -92,9 +92,9 @@ test("real 35-entry audit can reach the 8 GiB snapshot budget while preserving a
     cache.key.startsWith("v0-rust-rust-quality-release-check-v1-"),
   );
   assert.ok(release);
-  assert.equal(
-    result.remove.some((cache) => cache.id === release.id),
-    false,
+  assert.deepEqual(
+    result.remove.filter((cache) => cache.id === release.id).map(({ reason }) => reason),
+    ["retired producer cache generation"],
   );
   const pnpm = audit.actions_caches.filter((cache) => cache.key.startsWith("pnpm-"));
   assert.equal(
@@ -646,5 +646,22 @@ test("a newer executable for a superseded workspace does not displace the retain
   assert.deepEqual(
     result.kept.map(({ id }) => id),
     [23, 24],
+  );
+});
+
+test("unused linux-runtime-v1 variants age out while the variant in use stays", () => {
+  const caches = require("../../test-cases/cache-retention/unused-linux-runtime-variants.json");
+  const result = plan(caches, {});
+  assert.deepEqual(
+    result.remove.map(({ id, reason }) => [id, reason]),
+    [
+      [31, "unused linux-runtime-v1 dependency variant"],
+      [32, "unused linux-runtime-v1 dependency variant"],
+      [34, "retired producer cache generation"],
+    ],
+  );
+  assert.deepEqual(
+    result.kept.map(({ id }) => id),
+    [33],
   );
 });

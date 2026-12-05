@@ -250,7 +250,10 @@ shared Cargo registry sources and recompile check metadata. Run `47303845022`
 measured the cost: with their dependency cache missing, all-feature Clippy took
 166s against 102s warm and release warnings 174s against 121s, and the rows
 finish well inside the roughly 8-minute queue chain. Dropping their three
-dependency caches (170, 170 and 154 MiB) frees 0.48 GiB. The no-default test
+dependency caches (170, 170 and 154 MiB) frees 0.48 GiB. Retention deletes
+the retired `rust-quality-release-check-v1` records at once, and any
+`linux-runtime-v1` variant not accessed for two days before the newest one, so
+the Clippy and coverage-warning variants leave after their last restore ages out. The no-default test
 check and PostgreSQL source identity rows keep the shared `linux-runtime-v1`
 snapshot that the Linux runtime, packages, N-API and merge-queue Rust test jobs
 restore. The source policy job scans tracked binaries before

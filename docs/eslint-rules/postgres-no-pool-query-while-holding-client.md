@@ -344,9 +344,16 @@ clears it. `release()` inside a `while` or `for` does not clear the hold after
 the loop, because that loop may not run. `release()` in a `do…while` body
 does, when the body always releases. A `switch` case is judged both as a
 direct jump and as fallthrough from the previous case. `const alias = client;
-alias.release()` releases `client`. A static field or static block runs while
-a client held at the class is still held. An instance field or method does
-not. `const holder = { pool }; holder.pool.query()` is the same pool. A
+alias.release()` releases `client`. A class `extends` expression and a computed
+element key run while a client held at the class is still held. A static field
+or static block does too, and a release there clears the hold for later static
+elements and for code after the class. An instance field or method does not.
+A labeled `break` resumes after that label, so a `switch` or loop does not
+treat it as its own exit. A callback default runs when that argument is
+omitted. A `with` object's expression runs while the client is held.
+`pool.connect`'s callback keeps a hold from the point it was registered,
+because a later `await` can run the callback before a release.
+`const holder = { pool }; holder.pool.query()` is the same pool. A
 spread or computed property on that object is cannot-determine. A callback
 passed to `.map`, `.then`, or `setTimeout` is not treated as running while the
 client is held. `pool.query.bind(pool)` is not followed. `query.call(pool)` and

@@ -1,6 +1,12 @@
 "use strict";
 
 const {
+  carryBreaks,
+  consumeLabel,
+  finishFinally,
+  labeledExit,
+} = require("./postgres-held-client-join");
+const {
   bindClient,
   normal,
   stopped,
@@ -13,7 +19,13 @@ function execList(statements, held, state) {
   let current = held;
   for (const statement of statements ?? []) {
     if (!statement || current.mode !== "normal") break;
-    current = execStatement(statement, current, state);
+    const pending = current.breaks;
+    const next = execStatement(
+      statement,
+      pending ? { map: current.map, mode: current.mode } : current,
+      state,
+    );
+    current = carryBreaks(next, pending);
   }
   return current;
 }
@@ -38,7 +50,8 @@ function execLoop(statement, held, state) {
     const body = revisit(statement, entry, execStatement(statement.body, entry, state), state);
     if (statement.test) execExpression(statement.test, continueState(body) ?? entry, state);
     if (body.mode === "return") return body;
-    return normal(body.map);
+    if (body.mode === "break" && body.label) return labeledExit(entry, body);
+    return carryBreaks(normal(body.map), body.breaks);
   }
   if (statement.test) entry = execExpression(statement.test, entry, state);
   if (statement.right) entry = execExpression(statement.right, entry, state);
@@ -47,8 +60,9 @@ function execLoop(statement, held, state) {
   if (statement.update && body.mode === "normal") execExpression(statement.update, body, state);
   // A `return` leaves the loop only on the zero-iteration path.
   if (body.mode === "return") return normal(entry.map);
+  if (body.mode === "break" && body.label) return labeledExit(entry, body);
   // A loop can exit without running a `release()` that sits in its body.
-  return normal(unionMaps([entry, body]));
+  return carryBreaks(normal(unionMaps([entry, body])), body.breaks);
 }
 
 function revisit(statement, entry, body, state) {
@@ -79,11 +93,7 @@ function execTry(statement, held, state) {
   const finallyEntry =
     paths.length > 0 ? normal(unionMaps(paths)) : normal(unionMaps([held, afterTry]));
   const afterFinally = execStatement(statement.finalizer, finallyEntry, state);
-  if (afterFinally.mode !== "normal") return afterFinally;
-  if (pending.mode === "normal") return normal(afterFinally.map);
-  const result = stopped(afterFinally.map, pending.mode);
-  if (pending.extra) result.extra = pending.extra;
-  return result;
+  return finishFinally(pending, afterFinally, statement.finalizer, state, execStatement);
 }
 
 function execSwitch(statement, held, state) {
@@ -96,10 +106,13 @@ function execSwitch(statement, held, state) {
     if (!item) continue;
     // A case test affects later tests and the no-match exit, not a fallthrough body.
     if (item.test) selector = execExpression(item.test, selector, state);
-    const opened = falling ? normal(unionMaps([selector, falling])) : selector;
+    const opened = falling
+      ? carryBreaks(normal(unionMaps([selector, falling])), falling.breaks)
+      : selector;
     const after = execList(item.consequent, opened, state);
-    if (after.mode === "break") exits.push(normal(after.map));
-    else if (after.mode !== "normal") exits.push(after);
+    if (after.mode === "break" && !after.label)
+      exits.push(carryBreaks(normal(after.map), after.breaks));
+    else exits.push(after);
     falling = after.mode === "normal" ? after : null;
   }
   if (falling) exits.push(falling);
@@ -129,8 +142,7 @@ function execStatement(statement, held, state) {
       execFunction(statement, normal(new Map()), state);
       return held;
     case "ClassDeclaration":
-      execClass(statement, held, state);
-      return held;
+      return execClass(statement, held, state);
     case "ReturnStatement":
       if (statement.argument) execExpression(statement.argument, held, state);
       return stopped(held.map, "return");
@@ -138,8 +150,11 @@ function execStatement(statement, held, state) {
       const thrown = execExpression(statement.argument, held, state);
       return stopped(thrown.map, "return");
     }
-    case "BreakStatement":
-      return stopped(held.map, "break");
+    case "BreakStatement": {
+      const result = stopped(held.map, "break");
+      if (statement.label?.name) result.label = statement.label.name;
+      return result;
+    }
     case "ContinueStatement":
       return stopped(held.map, "continue");
     case "IfStatement": {
@@ -160,7 +175,7 @@ function execStatement(statement, held, state) {
     case "ForOfStatement":
       return execLoop(statement, held, state);
     case "LabeledStatement":
-      return execStatement(statement.body, held, state);
+      return consumeLabel(statement.label?.name, execStatement(statement.body, held, state));
     case "ExportNamedDeclaration":
       return statement.declaration ? execStatement(statement.declaration, held, state) : held;
     case "ExportDefaultDeclaration": {

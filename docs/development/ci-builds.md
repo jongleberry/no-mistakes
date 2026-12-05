@@ -1919,11 +1919,13 @@ scope. One test-only `#[cfg(not(coverage))]` gate remains:
 
 Pull requests also run `shadow-test-plan` (`Shadow test planning`,
 [`.github/scripts/shadow-test-plan.cjs`](../../.github/scripts/shadow-test-plan.cjs))
-on `ubuntu-slim` after `changes` and `linux-runtime`. The job deepens shallow PR
-history so `git diff <base>...<head>` has a merge base, downloads
-`linux-runtime-cli`, and invokes `no-mistakes impacted-checks` and
-`no-mistakes tests plan vitest` in shadow mode without `pnpm install` (discovering
-the Vitest file inventory directly from [`vitest.config.js`](../../vitest.config.js)).
+on `ubuntu-slim` after `changes` and `linux-runtime`. The job resolves the
+checked-out synthetic merge commit (`HEAD`) and its first parent (`HEAD^1`) from
+the depth-two checkout so the diff, dependency snapshots, and working tree match
+the merge tree tested by CI, downloads `linux-runtime-cli`, and invokes
+`no-mistakes impacted-checks` and `no-mistakes tests plan vitest` in shadow mode
+without `pnpm install` (discovering the Vitest file inventory directly from
+[`vitest.config.js`](../../vitest.config.js)).
 
 It stays outside `tests-gate.needs`, does not run on `main` pushes or
 `merge_group`, and does not change which `javascript-shards` or `rust-coverage-*`

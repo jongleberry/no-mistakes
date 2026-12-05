@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
@@ -230,10 +231,15 @@ test("ci.yml wires shadow-test-plan on pull_request only without gating tests or
   assert.equal(checkout.with["persist-credentials"], false);
   assert.equal(checkout.with["fetch-depth"], 2);
 
+  const diffRangeStep = job.steps.find((s) => s.id === "diff-range");
+  assert.ok(diffRangeStep, "diff-range step must exist");
+  assert.match(diffRangeStep.run, /git rev-parse --verify HEAD\^1/);
+  assert.match(diffRangeStep.run, /git rev-parse --verify HEAD/);
+
   const runStep = job.steps.find((s) => s.name === "Run shadow test planner");
   assert.equal(runStep.run, "node .github/scripts/shadow-test-plan.cjs");
-  assert.equal(runStep.env.BASE_SHA, "${{ github.event.pull_request.base.sha }}");
-  assert.equal(runStep.env.HEAD_SHA, "${{ github.event.pull_request.head.sha }}");
+  assert.equal(runStep.env.BASE_SHA, "${{ steps.diff-range.outputs.base-sha }}");
+  assert.equal(runStep.env.HEAD_SHA, "${{ steps.diff-range.outputs.head-sha }}");
 
   const upload = job.steps.find((s) => s.uses?.startsWith("actions/upload-artifact@"));
   assert.equal(upload.with.name, "shadow-test-plan");
@@ -252,4 +258,67 @@ test("ci.yml wires shadow-test-plan on pull_request only without gating tests or
     ci.jobs["quality-source"].steps.find((s) => s.name === "Test parallel CI contracts").run,
     /\.github\/scripts\/shadow-test-plan\.test\.cjs/,
   );
+});
+
+test("depth-2 synthetic merge commit HEAD^1..HEAD isolates PR dependency edits from base-branch bumps", (t) => {
+  const work = mkdtempSync(path.join(tmpdir(), "shadow-merge-range-"));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  const remote = path.join(work, "remote.git");
+  const seed = path.join(work, "seed");
+  const shallow = path.join(work, "shallow");
+  const git = (cwd, args) =>
+    execFileSync(
+      "git",
+      [
+        "-C",
+        cwd,
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "user.name=t",
+        "-c",
+        "commit.gpgsign=false",
+        ...args,
+      ],
+      { encoding: "utf8" },
+    ).trim();
+
+  git(work, ["init", "--bare", "-q", remote]);
+  git(work, ["init", "-q", "-b", "main", seed]);
+  git(seed, ["remote", "add", "origin", remote]);
+  const writePkg = (depA, depB) =>
+    writeFileSync(
+      path.join(seed, "package.json"),
+      JSON.stringify({ name: "app", dependencies: { depA }, devDependencies: { depB } }, null, 2),
+    );
+  writePkg("1.0.0", "1.0.0");
+  writeFileSync(
+    path.join(seed, "vitest.config.js"),
+    "module.exports = { test: { include: [] } };\n",
+  );
+  git(seed, ["add", "."]);
+  git(seed, ["commit", "-qm", "init"]);
+
+  git(seed, ["checkout", "-qb", "pr"]);
+  writePkg("1.0.0", "2.0.0");
+  git(seed, ["add", "package.json"]);
+  git(seed, ["commit", "-qm", "pr bumps depB"]);
+
+  git(seed, ["checkout", "-q", "main"]);
+  writePkg("2.0.0", "1.0.0");
+  git(seed, ["add", "package.json"]);
+  git(seed, ["commit", "-qm", "main bumps depA"]);
+
+  git(seed, ["checkout", "-qb", "pr-merge", "main"]);
+  git(seed, ["merge", "--no-ff", "-q", "pr", "-m", "merge pr"]);
+  git(seed, ["push", "-q", "origin", "pr-merge"]);
+
+  git(work, ["clone", "-q", "--no-local", "--depth=2", "--branch", "pr-merge", remote, shallow]);
+  const baseSha = git(shallow, ["rev-parse", "--verify", "HEAD^1"]);
+  const headSha = git(shallow, ["rev-parse", "--verify", "HEAD"]);
+  const basePkg = JSON.parse(git(shallow, ["show", `${baseSha}:package.json`]));
+  const headPkg = JSON.parse(git(shallow, ["show", `${headSha}:package.json`]));
+  assert.equal(basePkg.dependencies.depA, headPkg.dependencies.depA);
+  assert.notEqual(basePkg.devDependencies.depB, headPkg.devDependencies.depB);
+  assert.equal(git(shallow, ["diff", "--name-only", `${baseSha}...${headSha}`]), "package.json");
 });

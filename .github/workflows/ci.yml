@@ -3267,22 +3267,13 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Fetch diff base
-        timeout-minutes: 2
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - name: Resolve diff range
+        id: diff-range
+        timeout-minutes: 1
         run: |
           set -euo pipefail
-          for sha in "$BASE_SHA" "$HEAD_SHA"; do
-            git cat-file -e "${sha}^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$sha"
-          done
-          for attempt in 1 2 3 4; do
-            git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 && break
-            echo "Deepening shallow history (attempt $attempt/4)"
-            git fetch --no-tags --deepen=300 origin "$BASE_SHA" "$HEAD_SHA"
-          done
-          node .github/scripts/pr-diff-scope.cjs --diff-base pull_request "$BASE_SHA" "$HEAD_SHA" >/dev/null
+          printf 'base-sha=%s\n' "$(git rev-parse --verify HEAD^1)" >> "$GITHUB_OUTPUT"
+          printf 'head-sha=%s\n' "$(git rev-parse --verify HEAD)" >> "$GITHUB_OUTPUT"
       - name: Download Linux runtime
         timeout-minutes: 6
         env:
@@ -3295,8 +3286,8 @@ jobs:
       - name: Run shadow test planner
         timeout-minutes: 4
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ steps.diff-range.outputs.base-sha }}
+          HEAD_SHA: ${{ steps.diff-range.outputs.head-sha }}
         run: node .github/scripts/shadow-test-plan.cjs
       - name: Upload shadow test plan
         if: ${{ !cancelled() }}

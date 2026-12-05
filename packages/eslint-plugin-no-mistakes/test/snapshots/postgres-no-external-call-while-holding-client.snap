@@ -170,6 +170,18 @@
     ]
   },
   {
+    "file": "postgres-no-external-call-while-holding-client/allowed-queue-argument.js",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "allowReceivers": [
+          "queue"
+        ]
+      }
+    ]
+  },
+  {
     "file": "postgres-no-external-call-while-holding-client/imported-callback.js",
     "findings": [],
     "kind": "valid",
@@ -285,6 +297,30 @@
         "endColumn": 22,
         "endLine": 17,
         "file": "postgres-no-external-call-while-holding-client/allowed-queue-and-redis.js",
+        "line": 17,
+        "message": "This awaited call to redis.set keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "allowReceivers": [
+          "queue"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/allowed-queue-argument-redis.js",
+    "findings": [
+      {
+        "column": 11,
+        "endColumn": 33,
+        "endLine": 17,
+        "file": "postgres-no-external-call-while-holding-client/allowed-queue-argument-redis.js",
         "line": 17,
         "message": "This awaited call to redis.set keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
         "messageId": "externalCall",

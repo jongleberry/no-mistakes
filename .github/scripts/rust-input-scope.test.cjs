@@ -64,9 +64,14 @@ function matches(node, literal) {
 }
 const guardFlags = (repoPath) => matches(rule.utils["unscoped-input"], `"${repoPath}"`);
 
-const tracked = spawnSync("git", ["-C", repoRoot, "ls-files", "-z"], { encoding: "utf8" })
-  .stdout.split("\0")
-  .filter(Boolean);
+// spawnSync truncates stdout at 1 MiB by default, which cut the list mid-path and made
+// the guard comparison depend on where the cut landed (a bare `fixtures` prefix).
+const listing = spawnSync("git", ["-C", repoRoot, "ls-files", "-z"], {
+  encoding: "utf8",
+  maxBuffer: 256 * 1024 * 1024,
+});
+assert.equal(listing.error, undefined, "git ls-files must not be truncated");
+const tracked = listing.stdout.split("\0").filter(Boolean);
 
 test("the AST guard flags exactly the tracked files the selector skips", () => {
   assert.ok(tracked.length > 1000);

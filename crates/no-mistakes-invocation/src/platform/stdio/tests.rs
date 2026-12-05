@@ -3,6 +3,7 @@ use super::*;
 #[test]
 fn duplicate_stderr_flushes_without_error() {
     let mut writer = duplicate_stderr().unwrap();
+    assert_eq!(writer.write(b"").unwrap(), 0);
     writer.flush().unwrap();
 }
 

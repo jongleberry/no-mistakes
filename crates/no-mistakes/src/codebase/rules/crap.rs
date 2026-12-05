@@ -147,7 +147,7 @@ fn load_coverage(root: &Path, files: &[String], sources: &SourceStore) -> LineCo
     for file in files {
         let path = root.join(file);
         let Some(path) = sources.validated_regular_path(root, &path) else {
-            return LineCoverage::new(&root_label);
+            return LineCoverage::unavailable(&root_label);
         };
         match sources.read_path(&path) {
             Ok(text) => coverage.add_lcov(text.as_bytes()),
@@ -156,7 +156,7 @@ fn load_coverage(root: &Path, files: &[String], sources: &SourceStore) -> LineCo
                     .get_ref()
                     .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())
                 else {
-                    return LineCoverage::new(&root_label);
+                    return LineCoverage::unavailable(&root_label);
                 };
                 coverage.add_lcov(invalid.as_bytes());
             }

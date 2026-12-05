@@ -9,7 +9,9 @@ export type CrapScope =
 /**
  * How a function with no usable LCOV line coverage is scored. `unanalyzable`
  * follows the rule's unanalyzable policy; `complexity` scores it as fully
- * covered, so its CRAP score equals its complexity.
+ * covered, so its CRAP score equals its complexity. This applies only to a
+ * function with no LCOV record; malformed or unreadable reports still follow
+ * the unanalyzable policy.
  */
 export type CrapUnknownCoverage = "unanalyzable" | "complexity";
 

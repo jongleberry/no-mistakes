@@ -111,3 +111,30 @@ fn complexity_mode_never_reports_a_saved_exception_as_stale() {
     );
     assert!(output.findings.is_empty(), "{:#?}", output.findings);
 }
+
+#[test]
+fn complexity_mode_does_not_score_reports_with_unattributable_records() {
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let escaped = std::fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/coverage/path_security.lcov"),
+    )
+    .unwrap();
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(&escaped);
+    let output = check(8, UnknownCoverage::Complexity, &coverage, &baseline);
+    assert_eq!(output.findings.len(), 1);
+    assert!(output.findings[0].message.contains("no usable LCOV"));
+}
+
+#[test]
+fn complexity_mode_does_not_score_an_unavailable_report() {
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let output = check(
+        8,
+        UnknownCoverage::Complexity,
+        &LineCoverage::unavailable("/repository"),
+        &baseline,
+    );
+    assert_eq!(output.findings.len(), 1);
+    assert!(output.findings[0].message.contains("no usable LCOV"));
+}

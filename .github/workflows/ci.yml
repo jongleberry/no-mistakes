@@ -369,7 +369,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
             node .github/scripts/node-test-lcov.cjs run frontend-memory-accounting -- \
               .github/scripts/frontend-memory-accounting/install-wheels.test.cjs \
-              .github/scripts/frontend-memory-accounting/frontend-memory-accounting-workflow.test.cjs
+              .github/scripts/frontend-memory-accounting-workflow.test.cjs
           fi
           bash .github/scripts/frontend-memory-accounting/install-wheels.sh \
             .github/scripts/frontend-memory-accounting/requirements.txt \

@@ -4,6 +4,7 @@ const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
 const { isPoolConstructor } = require("./postgres-pool-constructor");
+const { resolveModuleBinding } = require("./postgres-module-binding");
 const {
   adoptPool,
   annotationKind,
@@ -14,11 +15,25 @@ const {
 } = require("./postgres-held-client-bindings");
 const { calleeName, classifyCall, classifyMember } = require("./postgres-held-client-calls");
 
+function moduleBindingKind(binding, env) {
+  if (!binding) return null;
+  if (binding.status === "unresolved") return { kind: "unknown", reason: "dynamic-require" };
+  if (env.pgModules.has(binding.source)) {
+    return binding.name === "Pool"
+      ? { kind: "postgres-constructor", name: "Pool" }
+      : { kind: "postgres" };
+  }
+  if (env.externalModules.has(binding.source)) {
+    return { kind: "external", module: binding.source, name: binding.name ?? binding.source };
+  }
+  return { kind: "foreign", module: binding.source, name: binding.name ?? binding.source };
+}
+
 function classifyIdentifier(node, context, env, seen) {
   if (globalFetch(node, context)) return { kind: "external", module: null, name: "fetch" };
   const variable = resolveVariable(node, context);
   if (!variable) return { kind: "other" };
-  if (env.held?.has(variable)) return { kind: "held-client", variable, name: node.name };
+  if (env.heldBindings?.has(variable)) return { kind: "held-client", variable, name: node.name };
   if (variable.defs.length !== 1 || seen.has(variable)) {
     return { kind: "unknown", reason: "reassigned" };
   }
@@ -47,6 +62,11 @@ function classifyIdentifier(node, context, env, seen) {
         : null;
   if (writtenBesides(variable, node)) return { kind: "unknown", reason: "reassigned" };
   if (definition.type === "Parameter") {
+    const paramArg = env.paramExprs?.get(variable);
+    if (paramArg) {
+      seen.add(variable);
+      return classify(paramArg, context, env, seen);
+    }
     const annotated = annotationKind(bindingId, context, env);
     if (annotated?.kind === "pool")
       return { kind: "pool", variable, key: variable, name: node.name };
@@ -54,6 +74,10 @@ function classifyIdentifier(node, context, env, seen) {
     return { kind: "unknown", reason: "parameter" };
   }
   if (definition.type === "FunctionName") return { kind: "local-function", fn: definition.node };
+  if (definition.type === "Variable") {
+    const mod = moduleBindingKind(resolveModuleBinding(node, context), env);
+    if (mod) return mod;
+  }
   if (definition.type !== "Variable" || definition.node?.id?.type !== "Identifier") {
     return { kind: "unknown", reason: "destructure" };
   }
@@ -85,7 +109,10 @@ function classify(node, context, env, seen = new Set()) {
     if (ctor.kind === "foreign") return { kind: "foreign" };
     return { kind: "other" };
   }
-  if (expression.type === "CallExpression") return classifyCall(expression, context, env, seen);
+  if (expression.type === "CallExpression") {
+    const req = moduleBindingKind(resolveModuleBinding(expression, context), env);
+    return req ?? classifyCall(expression, context, env, seen);
+  }
   if (expression.type === "MemberExpression") return classifyMember(expression, context, env, seen);
   if (
     expression.type === "Literal" ||
@@ -98,10 +125,12 @@ function classify(node, context, env, seen = new Set()) {
   return { kind: "unknown", reason: expression.type };
 }
 
-function poolHold(receiver, context, env) {
+function poolHold(receiver, origin, context, env) {
   const kind = classify(receiver, context, env, new Set());
-  if (kind.kind === "pool") return { poolKey: kind.key ?? kind.variable, unknownPool: false };
-  if (kind.kind === "unknown") return { poolKey: null, unknownPool: true };
+  if (kind.kind === "pool") {
+    return { origin, poolKey: kind.key ?? kind.variable, unknownPool: false };
+  }
+  if (kind.kind === "unknown") return { origin, poolKey: null, unknownPool: true };
   return null;
 }
 
@@ -110,16 +139,29 @@ function connectCheckout(expression, context, env) {
   if (node?.type === "AwaitExpression") node = unwrapExpression(node.argument);
   if (node?.type !== "CallExpression") return null;
   const callee = unwrapExpression(node.callee);
+  if (callee?.type === "Identifier") {
+    const target = classify(callee, context, env, new Set());
+    if (target.kind === "local-function") {
+      return require("./postgres-held-client-checkout").returnsCheckout(
+        target.fn,
+        node,
+        context,
+        env,
+        connectCheckout,
+      );
+    }
+    return null;
+  }
   if (callee?.type !== "MemberExpression") return null;
   const method = memberPropertyName(callee);
-  if (method === "connect") return poolHold(callee.object, context, env);
+  if (method === "connect") return poolHold(callee.object, node, context, env);
   if (method !== "call") return null;
   const invoked = require("./postgres-held-client-pool").invokedCall(node, context, env);
   if (invoked?.method !== "connect") return null;
   if (invoked.type === "pool" && invoked.key != null) {
-    return { poolKey: invoked.key, unknownPool: false };
+    return { origin: node, poolKey: invoked.key, unknownPool: false };
   }
-  return { poolKey: null, unknownPool: true };
+  return { origin: node, poolKey: null, unknownPool: true };
 }
 
 module.exports = {

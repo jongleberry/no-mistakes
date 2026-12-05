@@ -8,33 +8,38 @@ function currentClassify(node, context, env, seen) {
   return require("./postgres-held-client-classify").classify(node, context, env, seen);
 }
 
-function poolFromReturns(found) {
-  if (found.length === 0) return null;
-  if (found.every((kind) => kind.kind === "param" && kind.index === found[0].index))
-    return found[0];
-  if (found.every((kind) => kind.kind === "pool" && !kind.variable)) {
-    return { kind: "pool", fresh: true };
-  }
-  const variable = found[0].variable;
-  if (
-    found.every((kind) => kind.kind === "pool") &&
-    variable &&
-    found.every((kind) => kind.variable === variable)
-  ) {
-    return found[0];
-  }
-  return { kind: "unknown", reason: "local-call" };
+function rangeInside(node, outer) {
+  return Boolean(
+    node?.range &&
+    outer?.range &&
+    node.range[0] >= outer.range[0] &&
+    node.range[1] <= outer.range[1],
+  );
 }
 
-function returnsInFinalizer(node, keys) {
-  if (!node || isFunction(node)) return false;
-  if (node.type === "ReturnStatement") return true;
-  return (keys[node.type] ?? []).some((key) => {
-    const value = node[key];
-    return Array.isArray(value)
-      ? value.some((child) => returnsInFinalizer(child, keys))
-      : returnsInFinalizer(value?.type ? value : null, keys);
-  });
+function allocatedInFunction(kind, fn) {
+  if (!kind.variable) return true;
+  if (rangeInside(kind.key, fn)) return true;
+  const defNode = kind.key?.defs?.[0]?.node ?? kind.variable?.defs?.[0]?.node;
+  return rangeInside(defNode, fn);
+}
+
+function poolFromReturns(found, fn) {
+  if (found.length === 0) return null;
+  if (found.every((kind) => kind.kind === "param" && kind.index === found[0].index)) {
+    return found[0];
+  }
+  if (found.every((kind) => kind.kind === "pool")) {
+    if (found.every((kind) => allocatedInFunction(kind, fn))) return { kind: "pool", fresh: true };
+    const key = found[0].key ?? found[0].variable;
+    if (key && found.every((kind) => (kind.key ?? kind.variable) === key)) {
+      return found[0];
+    }
+  }
+  if (found.some((kind) => kind.kind === "pool" || kind.kind === "unknown")) {
+    return { kind: "unknown", reason: "local-call" };
+  }
+  return null;
 }
 
 function returnsPool(fn, context, env) {
@@ -43,6 +48,10 @@ function returnsPool(fn, context, env) {
   try {
     const found = [];
     const consider = (expression) => {
+      if (!expression) {
+        found.push({ kind: "other" });
+        return;
+      }
       const value = unwrapExpression(expression);
       if (value?.type === "Identifier") {
         const variable = resolveVariable(value, context);
@@ -57,7 +66,7 @@ function returnsPool(fn, context, env) {
         }
       }
       const kind = currentClassify(expression, context, env, new Set());
-      if (kind.kind === "pool") found.push(kind);
+      found.push(kind);
     };
     if (fn.body && fn.body.type !== "BlockStatement") {
       consider(fn.body);
@@ -65,10 +74,7 @@ function returnsPool(fn, context, env) {
       const keys = context.sourceCode?.visitorKeys ?? {};
       const walk = (node) => {
         if (!node || (isFunction(node) && node !== fn)) return;
-        if (node.type === "ReturnStatement" && node.argument) consider(node.argument);
-        if (node.type === "TryStatement" && returnsInFinalizer(node.finalizer, keys)) {
-          found.push({ kind: "unknown", reason: "finally-return" });
-        }
+        if (node.type === "ReturnStatement") consider(node.argument);
         for (const key of keys[node.type] ?? []) {
           const value = node[key];
           if (Array.isArray(value)) value.forEach(walk);
@@ -77,7 +83,7 @@ function returnsPool(fn, context, env) {
       };
       walk(fn.body);
     }
-    return poolFromReturns(found);
+    return poolFromReturns(found, fn);
   } finally {
     env.functionStack.delete(fn);
   }

@@ -3,13 +3,18 @@
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
-const { calleeName, classify, writtenBesides } = require("./postgres-held-client-classify");
+const { classify, writtenBesides } = require("./postgres-held-client-classify");
+const { localObjectProperty } = require("./postgres-held-client-calls");
+const { identifierCheckout, memberCheckout } = require("./postgres-held-client-checkout");
+const { effectsOf } = require("./postgres-held-client-extract");
+const { transactionCallback } = require("./postgres-held-client-holds");
 const {
-  argumentEffect,
-  effectsOf,
-  identifierCheckout,
-  memberCheckout,
-} = require("./postgres-held-client-extract");
+  helperEffects,
+  invokedCall,
+  judgeCheckout,
+  judgeForeignPoolArg,
+  localFunction,
+} = require("./postgres-held-client-judge");
 
 function paramId(param) {
   if (param?.type === "TSParameterProperty") return paramId(param.parameter);
@@ -46,82 +51,70 @@ function receiverEffect(node, owner, context, env) {
   return null;
 }
 
-function matchHeld(held, effect) {
+function isReleasedIn(holdKey, info, releasedVars, env) {
+  if (!releasedVars?.size) return false;
+  if (info.releaseVariable && releasedVars.has(info.releaseVariable)) return true;
+  if (!env.heldBindings) return false;
+  for (const variable of releasedVars) {
+    if (env.heldBindings.get(variable) === holdKey) return true;
+  }
+  return false;
+}
+
+function matchHeld(held, effect, env) {
   if (!effect || held.size === 0) return null;
+  const active = [];
+  for (const [holdKey, info] of held.entries()) {
+    if (!isReleasedIn(holdKey, info, effect.releasedVars, env)) active.push(info);
+  }
+  if (active.length === 0) return null;
   if (effect.type === "pool" && effect.key != null) {
-    for (const info of held.values()) {
+    for (const info of active) {
       if (!info.unknownPool && info.poolKey === effect.key) {
         return { certainty: "definite", client: info.name };
       }
     }
-    for (const info of held.values()) {
+    for (const info of active) {
       if (info.unknownPool) return { certainty: "unknown", client: info.name };
     }
     return null;
   }
   if (effect.type !== "unknown") return null;
-  const info = held.values().next().value;
-  return info ? { certainty: "unknown", client: info.name } : null;
+  return { certainty: "unknown", client: active[0].name };
 }
 
-function strongest(effects, held) {
+function strongest(effects, held, env) {
   let unknown = null;
   for (const effect of effects) {
-    const hit = matchHeld(held, effect);
+    const hit = matchHeld(held, effect, env);
     if (hit?.certainty === "definite") return hit;
     if (hit?.certainty === "unknown") unknown = hit;
   }
   return unknown;
 }
 
-function localFunction(callee, context, env) {
-  if (callee?.type !== "Identifier") return null;
-  const kind = classify(callee, context, env, new Set());
-  return kind.kind === "local-function" ? kind.fn : null;
-}
-
-function judgeCheckout(call, held, context, env) {
-  const name = calleeName(call.callee);
-  if (
-    !name ||
-    !env.checkoutHelpers.has(name) ||
-    localFunction(unwrapExpression(call.callee), context, env)
-  ) {
-    return null;
+function judgeMemberCall(call, callee, held, context, env, report) {
+  const method = memberPropertyName(callee);
+  if (method === "query" || method === "connect" || !method) {
+    const hit = matchHeld(held, memberCheckout(callee, context, env), env);
+    if (hit) report(call, hit);
+    return;
   }
-  const effects = [];
-  for (const arg of call.arguments ?? []) {
-    if (!arg || arg.type === "SpreadElement") {
-      effects.push({ type: "unknown" });
-      continue;
-    }
-    const effect = receiverEffect(arg, null, context, env);
-    if (effect) effects.push(effect);
+  if (method === "call") {
+    const hit = matchHeld(held, invokedCall(call, context, env), env);
+    if (hit) report(call, hit);
+    return;
   }
-  const hit = strongest(effects, held);
-  if (hit) return hit;
-  if (effects.some((effect) => effect.type === "pool")) return null;
-  return {
-    certainty: "unknown",
-    client: held.values().next().value?.name ?? "client",
-  };
-}
-
-function invokedCall(call, context, env) {
-  const callee = unwrapExpression(call.callee);
-  if (callee?.type !== "MemberExpression" || memberPropertyName(callee) !== "call") return null;
-  const target = unwrapExpression(callee.object);
-  const extracted =
-    target?.type === "MemberExpression"
-      ? memberCheckout(target, context, env)
-      : identifierCheckout(target, context, env);
-  if (extracted?.method !== "query" && extracted?.method !== "connect") return null;
-  const receiver = call.arguments?.[0];
-  if (!receiver || receiver.type === "SpreadElement") {
-    return { type: "unknown", method: extracted.method };
+  const prop = localObjectProperty(callee.object, method, context, new Set());
+  if (prop?.value && isFunction(unwrapExpression(prop.value))) {
+    const hit = helperEffects(unwrapExpression(prop.value), call, held, context, env);
+    if (hit) report(call, hit);
+    return;
   }
-  const effect = receiverEffect(receiver, null, context, env);
-  return effect ? { ...effect, method: extracted.method } : null;
+  if (classify(callee.object, context, env, new Set()).kind === "foreign") {
+    const hit = judgeForeignPoolArg(call, held, context, env);
+    if (hit) report(call, hit);
+  }
 }
 
 function judgePoolCall(call, held, context, env, report) {
@@ -129,37 +122,50 @@ function judgePoolCall(call, held, context, env, report) {
   const callee = unwrapExpression(call.callee);
   if (!callee) return;
   if (callee.type === "MemberExpression") {
-    const method = memberPropertyName(callee);
-    if (method === "query" || method === "connect" || !method) {
-      const hit = matchHeld(held, memberCheckout(callee, context, env));
-      if (hit) report(call, hit);
-      return;
-    }
-    if (method === "call") {
-      const hit = matchHeld(held, invokedCall(call, context, env));
-      if (hit) report(call, hit);
-      return;
-    }
+    judgeMemberCall(call, callee, held, context, env, report);
+    return;
   }
   const extracted = identifierCheckout(callee, context, env);
   if (extracted) {
-    const hit = matchHeld(held, extracted);
+    const hit = matchHeld(held, extracted, env);
     if (hit) report(call, hit);
     return;
   }
-  const fn = isFunction(callee) ? callee : localFunction(callee, context, env);
+  const fn = isFunction(callee) ? null : localFunction(callee, context, env);
   if (fn) {
-    const effects = effectsOf(fn, context, env).map((effect) =>
-      effect.type === "param"
-        ? argumentEffect(call.arguments, effect.index, null, context, env)
-        : effect,
-    );
-    const hit = strongest(effects.filter(Boolean), held);
+    const hit = helperEffects(fn, call, held, context, env);
+    if (hit) report(call, hit);
+    return;
+  }
+  const tx = transactionCallback(call, context, env);
+  if (tx) {
+    const effect = tx.hold.unknownPool
+      ? { type: "unknown" }
+      : { type: "pool", key: tx.hold.poolKey };
+    const hit = matchHeld(held, effect, env);
     if (hit) report(call, hit);
     return;
   }
   const checkout = judgeCheckout(call, held, context, env);
-  if (checkout) report(call, checkout);
+  if (checkout) {
+    report(call, checkout);
+    return;
+  }
+  if (
+    callee.type === "Identifier" &&
+    classify(callee, context, env, new Set()).kind === "foreign"
+  ) {
+    const hit = judgeForeignPoolArg(call, held, context, env);
+    if (hit) report(call, hit);
+  }
 }
 
-module.exports = { effectsOf, invokedCall, judgePoolCall, receiverEffect };
+module.exports = {
+  effectsOf,
+  invokedCall,
+  judgePoolCall,
+  matchHeld,
+  parameterIndex,
+  receiverEffect,
+  strongest,
+};

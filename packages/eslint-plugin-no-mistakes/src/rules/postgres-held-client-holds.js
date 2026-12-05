@@ -1,127 +1,60 @@
 "use strict";
 
-const { isFunction, unwrapExpression } = require("./async-ast");
+const { unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
+const { connectCheckout, writtenBesides } = require("./postgres-held-client-classify");
+const { boundClient } = require("./postgres-held-client-checkout");
 const {
-  calleeName,
-  classify,
-  connectCheckout,
-  writtenBesides,
-} = require("./postgres-held-client-classify");
-const { boundClient } = require("./postgres-held-client-extract");
-const { normal, stopped, unionMaps, unionNormal } = require("./postgres-held-client-join");
-
-function paramId(param) {
-  if (param?.type === "TSParameterProperty") return paramId(param.parameter);
-  if (param?.type === "Identifier") return param;
-  if (param?.type === "AssignmentPattern" && param.left?.type === "Identifier") return param.left;
-  return null;
-}
-
-function asFunction(node, context, env) {
-  const expression = unwrapExpression(node);
-  if (isFunction(expression)) return expression;
-  if (expression?.type !== "Identifier") return null;
-  const kind = classify(expression, context, env, new Set());
-  return kind.kind === "local-function" ? kind.fn : null;
-}
-
-function issuingPool(args, callbackNode, context, env) {
-  let key = null;
-  for (const arg of args ?? []) {
-    if (!arg || arg === callbackNode || isFunction(unwrapExpression(arg))) continue;
-    const kind = classify(arg, context, env, new Set());
-    if (kind.kind !== "pool") continue;
-    const next = kind.key ?? kind.variable;
-    if (key && key !== next) return null;
-    key = next;
-  }
-  return key;
-}
-
-function transactionCallback(call, context, env) {
-  if (env.transactionHelpers.size === 0) return null;
-  const name = calleeName(call.callee);
-  if (!name || !env.transactionHelpers.has(name)) return null;
-  let argument = null;
-  let fn = null;
-  for (const arg of call.arguments ?? []) {
-    const found = asFunction(arg, context, env);
-    if (found) {
-      argument = arg;
-      fn = found;
-    }
-  }
-  if (!fn) return null;
-  const param = paramId(fn.params?.[0]);
-  const poolKey = issuingPool(call.arguments, argument, context, env);
-  return {
-    argument,
-    arity: 1,
-    fn,
-    hold: { poolKey, unknownPool: poolKey == null, name: param?.name ?? "tx" },
-    param,
-  };
-}
-
-function connectCallback(call, context, env) {
-  const callee = unwrapExpression(call.callee);
-  if (callee?.type !== "MemberExpression" || memberPropertyName(callee) !== "connect") return null;
-  let argument = null;
-  let fn = null;
-  for (const arg of call.arguments ?? []) {
-    const found = asFunction(arg, context, env);
-    if (found) {
-      argument = arg;
-      fn = found;
-    }
-  }
-  if (!fn) return null;
-  const receiver = classify(callee.object, context, env, new Set());
-  if (receiver.kind !== "pool" && receiver.kind !== "unknown") return null;
-  const client = paramId(fn.params?.[1]);
-  const release = paramId(fn.params?.[2]);
-  return {
-    argument,
-    arity: 3,
-    fn,
-    hold: {
-      poolKey: receiver.kind === "pool" ? (receiver.key ?? receiver.variable) : null,
-      unknownPool: receiver.kind !== "pool",
-      name: client?.name ?? "client",
-      releaseName: release,
-    },
-    param: client,
-  };
-}
+  asFunction,
+  connectCallback,
+  issuingPool,
+  paramId,
+  transactionCallback,
+} = require("./postgres-held-client-callbacks");
+const {
+  NON_CLIENT,
+  normal,
+  stopped,
+  unionMaps,
+  unionNormal,
+} = require("./postgres-held-client-join");
 
 function addHold(held, special, context) {
   const map = new Map(held.map);
+  const bindings = new Map(held.bindings);
   const variable = special.param ? resolveVariable(special.param, context) : null;
   const releaseVariable = special.hold.releaseName
     ? resolveVariable(special.hold.releaseName, context)
     : null;
-  map.set(variable ?? special.fn, {
+  const key = variable ?? special.fn;
+  map.set(key, {
     name: special.hold.name,
+    origin: special.fn,
     poolKey: special.hold.poolKey,
     releaseVariable,
     unknownPool: special.hold.unknownPool,
   });
-  return normal(map);
+  if (variable) bindings.set(variable, key);
+  return normal(map, bindings);
 }
 
 function without(held, key) {
   if (!held.map.has(key)) return held;
   const map = new Map(held.map);
+  const bindings = new Map(held.bindings);
   map.delete(key);
-  return { map, mode: held.mode };
+  for (const [variable, target] of bindings) {
+    if (target === key) bindings.delete(variable);
+  }
+  return { ...held, map, bindings };
 }
 
 function releaseKey(call, held, context) {
   const callee = unwrapExpression(call.callee);
   if (callee?.type === "Identifier") {
     const variable = resolveVariable(callee, context);
+    if (variable && writtenBesides(variable, callee)) return null;
     for (const [key, info] of held.map) {
       if (info.releaseVariable && info.releaseVariable === variable) return key;
     }
@@ -130,40 +63,69 @@ function releaseKey(call, held, context) {
   if (callee?.type !== "MemberExpression" || memberPropertyName(callee) !== "release") return null;
   const object = unwrapExpression(callee.object);
   if (object?.type !== "Identifier") return null;
-  let currentId = object;
-  const seen = new Set();
-  while (currentId?.type === "Identifier") {
-    const variable = resolveVariable(currentId, context);
-    if (!variable || seen.has(variable)) return null;
-    if (held.map.has(variable)) return variable;
-    seen.add(variable);
-    if (writtenBesides(variable, currentId)) return null;
-    const definition = variable.defs?.length === 1 ? variable.defs[0] : null;
-    const init = unwrapExpression(definition?.node?.init);
-    if (definition?.type !== "Variable" || init?.type !== "Identifier") return null;
-    currentId = init;
-  }
+  const variable = resolveVariable(object, context);
+  const target = variable ? held.bindings?.get(variable) : null;
+  if (target && target !== NON_CLIENT && held.map.has(target)) return target;
   return null;
+}
+
+function orphanOwner(map, bindings, variable) {
+  const target = bindings.get(variable);
+  if (!target || target === NON_CLIENT || target !== variable || !map.has(target)) return;
+  const info = map.get(target);
+  const orphanKey = info.origin ?? Symbol("held");
+  map.set(orphanKey, info);
+  map.delete(target);
+  for (const [otherVar, otherTarget] of bindings) {
+    if (otherTarget === target) bindings.set(otherVar, orphanKey);
+  }
 }
 
 function bindClient(id, init, held, context, env) {
   const checkout = connectCheckout(init, context, env);
   const bound = checkout ? boundClient(id, checkout, context) : null;
-  if (!bound) return held;
+  if (bound) {
+    const map = new Map(held.map);
+    const bindings = new Map(held.bindings);
+    if (id?.type === "Identifier" && bindings.has(bound.key)) {
+      orphanOwner(map, bindings, bound.key);
+    }
+    map.set(bound.key, bound.info);
+    if (id?.type === "Identifier") bindings.set(bound.key, bound.key);
+    return normal(map, bindings);
+  }
+  if (id?.type !== "Identifier") return held;
+  const variable = resolveVariable(id, context);
+  if (!variable) return held;
+  const rhs = unwrapExpression(init);
+  const rhsVar = rhs?.type === "Identifier" ? resolveVariable(rhs, context) : null;
+  const rhsTarget = rhsVar ? held.bindings?.get(rhsVar) : null;
+  if (rhsTarget && rhsTarget !== NON_CLIENT && held.map.has(rhsTarget)) {
+    const map = new Map(held.map);
+    const bindings = new Map(held.bindings);
+    orphanOwner(map, bindings, variable);
+    bindings.set(variable, bindings.get(rhsVar) ?? rhsTarget);
+    return normal(map, bindings);
+  }
+  if (!held.bindings?.has(variable)) return held;
   const map = new Map(held.map);
-  map.set(bound.key, bound.info);
-  return normal(map);
+  const bindings = new Map(held.bindings);
+  orphanOwner(map, bindings, variable);
+  bindings.set(variable, NON_CLIENT);
+  return normal(map, bindings);
 }
 
 function judge(call, held, state) {
-  if (held.map.size === 0 || held.mode !== "normal" || state.judged.has(call)) return;
-  state.judged.add(call);
-  const previous = state.env.held;
+  if (held.map.size === 0 || held.mode !== "normal") return;
+  const previousHeld = state.env.held;
+  const previousBindings = state.env.heldBindings;
   state.env.held = held.map;
+  state.env.heldBindings = held.bindings;
   try {
     state.onCall(call, held.map);
   } finally {
-    state.env.held = previous;
+    state.env.held = previousHeld;
+    state.env.heldBindings = previousBindings;
   }
 }
 

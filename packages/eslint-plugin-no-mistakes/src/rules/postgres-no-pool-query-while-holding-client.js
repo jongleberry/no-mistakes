@@ -38,21 +38,25 @@ module.exports = rule(
   (context) => {
     const suppressed = ruleSuppression(context, RULE_ID);
     const env = heldClientEnv(context.options?.[0] ?? {});
-    const reported = new Set();
     return {
       Program(node) {
+        const hits = new Map();
         analyzeHeldClients(node, context, env, (call, held) => {
           judgePoolCall(call, held, context, env, (site, hit) => {
-            const key = `${hit.certainty}:${site.range?.[0]}`;
-            if (reported.has(key) || suppressed(site)) return;
-            reported.add(key);
-            context.report({
-              node: site,
-              messageId: hit.certainty === "definite" ? "poolCheckout" : "unknownPoolCheckout",
-              data: { client: hit.client || "client" },
-            });
+            if (suppressed(site)) return;
+            const prev = hits.get(site);
+            if (!prev || (prev.certainty !== "definite" && hit.certainty === "definite")) {
+              hits.set(site, hit);
+            }
           });
         });
+        for (const [site, hit] of hits) {
+          context.report({
+            node: site,
+            messageId: hit.certainty === "definite" ? "poolCheckout" : "unknownPoolCheckout",
+            data: { client: hit.client || "client" },
+          });
+        }
       },
     };
   },

@@ -21,6 +21,8 @@ valid:
   - 'fn check() { let _ = repo_root().join("docs/cli"); }'
   - 'fn check() { let _ = repo_root().join("tests/js/setup.js"); }'
 invalid:
+  - 'fn check() { let _ = repo_root().join(".config/notes.md"); }'
+  - 'fn check() { let _ = repo_root().join("tests/js/notes.md"); }'
   - 'fn check() { let _ = repo_root().join(".github/../evals/.cargo/../x.json"); }'
   - 'fn check() { let _ = repo_root().join("fixtures/../plugins/no-mistakes/skills/no-mistakes/agents/openai.yaml"); }'
   - 'fn check() { let _ = repo_root().join("docs/LICENSE"); }'

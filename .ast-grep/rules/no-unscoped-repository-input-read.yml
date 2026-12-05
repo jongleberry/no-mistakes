@@ -43,6 +43,7 @@ utils:
   unscoped-input:
     any:
       - matches: embedded-parent-traversal
+      - matches: markdown-outside-inputs
       - matches: allowlist-miss
   embedded-parent-traversal:
     all:
@@ -50,6 +51,14 @@ utils:
           - kind: string_literal
           - kind: raw_string_literal
       - regex: '^(?:r#*)?"/?(?:\.\.?/)*(?:[^./"]|\.[^./"])[^"]*/\.\.(?:/|")'
+  markdown-outside-inputs:
+    all:
+      - any:
+          - kind: string_literal
+          - kind: raw_string_literal
+      - regex: '\.(?:[mM][dD][xX]?|[mM][aA][rR][kK][dD][oO][wW][nN])"#*$'
+      - not:
+          regex: '^(?:r#*)?"/?(?:\.\.?/)*(?:(?:crates|fixtures|test-cases|docs|no-mistakes[^/"]*)/|plugins/no-mistakes/skills/|plugins/no-mistakes-rules/skills/github-actions-rules/)'
   allowlist-miss:
     all:
       - any:

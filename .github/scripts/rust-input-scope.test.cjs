@@ -68,10 +68,11 @@ const tracked = spawnSync("git", ["-C", repoRoot, "ls-files", "-z"], { encoding:
   .stdout.split("\0")
   .filter(Boolean);
 
-test("the AST guard flags exactly the tracked non-Markdown files the selector skips", () => {
+test("the AST guard flags exactly the tracked files the selector skips", () => {
   assert.ok(tracked.length > 1000);
   const disagreements = tracked
-    .filter((file) => !MARKDOWN.test(file))
+    // Markdown under the lint-only snippet tree is an input for the selector but not for the guard.
+    .filter((file) => !file.startsWith("test-cases/eslint-snippets/"))
     // The guard allows whole documentation folders; only their Markdown is an input.
     .filter(
       (file) => !/^(docs\/|plugins\/no-mistakes\/skills\/|plugins\/no-mistakes-rules\/)/.test(file),

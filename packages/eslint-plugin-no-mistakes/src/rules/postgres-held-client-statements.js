@@ -28,7 +28,7 @@ function execLoop(statement, held, state) {
   }
   if (entry.mode !== "normal") return entry;
   if (statement.type === "DoWhileStatement") {
-    const body = execStatement(statement.body, entry, state);
+    const body = revisit(statement, entry, execStatement(statement.body, entry, state), state);
     if (statement.test) {
       execExpression(statement.test, body.mode === "normal" ? body : entry, state);
     }
@@ -38,10 +38,20 @@ function execLoop(statement, held, state) {
   if (statement.test) entry = execExpression(statement.test, entry, state);
   if (statement.right) entry = execExpression(statement.right, entry, state);
   if (entry.mode !== "normal") return entry;
-  const body = execStatement(statement.body, entry, state);
+  const body = revisit(statement, entry, execStatement(statement.body, entry, state), state);
   if (statement.update && body.mode === "normal") execExpression(statement.update, body, state);
   // A loop can exit without running a `release()` that sits in its body.
   return normal(unionMaps([entry, body]));
+}
+
+function revisit(statement, entry, body, state) {
+  if (body?.mode !== "normal") return body;
+  for (const key of body.map.keys()) {
+    if (!entry.map.has(key)) {
+      return execStatement(statement.body, normal(unionMaps([entry, body])), state);
+    }
+  }
+  return body;
 }
 
 function execTry(statement, held, state) {
@@ -141,8 +151,15 @@ function execStatement(statement, held, state) {
     case "LabeledStatement":
       return execStatement(statement.body, held, state);
     case "ExportNamedDeclaration":
-    case "ExportDefaultDeclaration":
       return statement.declaration ? execStatement(statement.declaration, held, state) : held;
+    case "ExportDefaultDeclaration": {
+      const declaration = statement.declaration;
+      if (!declaration) return held;
+      if (declaration.type === "FunctionDeclaration" || declaration.type === "ClassDeclaration") {
+        return execStatement(declaration, held, state);
+      }
+      return execExpression(declaration, held, state);
+    }
     case "ImportDeclaration":
     case "EmptyStatement":
     case "DebuggerStatement":

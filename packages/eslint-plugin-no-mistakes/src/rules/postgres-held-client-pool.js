@@ -65,12 +65,22 @@ function effectsOf(fn, context, env, stack = new Set()) {
     const callee = unwrapExpression(node.callee);
     if (callee?.type === "MemberExpression") {
       const method = memberPropertyName(callee);
-      if (method !== "query" && method !== "connect") return;
       const effect = receiverEffect(callee.object, fn, context, env);
+      if (method !== "query" && method !== "connect") {
+        if (method == null && (effect?.type === "pool" || effect?.type === "unknown")) {
+          effects.push({ type: "unknown" });
+        }
+        return;
+      }
       if (effect) effects.push(effect);
       return;
     }
     if (callee?.type !== "Identifier") return;
+    const extracted = identifierCheckout(callee, context, env);
+    if (extracted) {
+      effects.push(extracted);
+      return;
+    }
     const kind = classify(callee, context, env, new Set());
     if (kind.kind !== "local-function" || kind.fn === fn) return;
     for (const effect of effectsOf(kind.fn, context, env, stack)) {
@@ -165,7 +175,7 @@ function judgePoolCall(call, held, context, env, report) {
     if (hit) report(call, hit);
     return;
   }
-  const fn = localFunction(callee, context, env);
+  const fn = isFunction(callee) ? callee : localFunction(callee, context, env);
   if (fn) {
     const effects = effectsOf(fn, context, env).map((effect) =>
       effect.type === "param"

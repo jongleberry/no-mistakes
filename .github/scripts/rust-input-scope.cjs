@@ -22,10 +22,6 @@ const COMPILE_INPUTS = [
 // Other files the Rust, coverage, standalone and native jobs read.
 const VALIDATION_FILES = new Set([
   ".no-mistakes.yml",
-  "package.json",
-  "pnpm-lock.yaml",
-  "pnpm-workspace.yaml",
-  "vitest.config.js",
   ".github/coverage-patch.yml",
   ".crap-baseline.json",
   ".complexity-baseline.json",

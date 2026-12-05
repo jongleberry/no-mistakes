@@ -31,6 +31,10 @@ for (const file of [
   ".claude/scheduled_tasks.lock",
   "plan.md",
   ".pr-shepherdrc.yml",
+  "package.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "vitest.config.js",
 ]) {
   test(`non-input skips Rust: ${file}`, () => assert.equal(triggersRust(file), false));
 }

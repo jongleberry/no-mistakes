@@ -26,6 +26,10 @@ const SKIPPED = [
   ".github/workflows/labeler.yml",
   ".github/scripts/native-api-shards.test.cjs",
   ".github/scripts/release-push.sh",
+  "package.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "vitest.config.js",
 ];
 const INPUTS = [
   "clippy.toml",
@@ -33,10 +37,6 @@ const INPUTS = [
   "tests/js/setup.js",
   "tests/js/compiled-api-runtime.test.js",
   ".no-mistakes.yml",
-  "package.json",
-  "pnpm-lock.yaml",
-  "pnpm-workspace.yaml",
-  "vitest.config.js",
   ".github/coverage-patch.yml",
   ".crap-baseline.json",
   ".complexity-baseline.json",
@@ -110,7 +110,7 @@ test("clippy scope is the compile-input subset of the Rust input allowlist", () 
     if (isRustSourceInput(file)) assert.equal(isRustInput(file), true, file);
   }
   for (const file of [
-    "package.json",
+    ".no-mistakes.yml",
     ".github/workflows/ci.yml",
     "packages/no-mistakes/index.js",
   ]) {
@@ -128,4 +128,32 @@ for (const file of INPUTS) {
 
 test("every native API test file is a Rust input", () => {
   for (const file of [...platformFiles, ...linuxFiles]) assert.equal(isRustInput(file), true, file);
+});
+
+test("rust-pr-scope skips Rust and every crate job for JS dependency and Vitest config diffs", () => {
+  const expected = [
+    "rust=false",
+    "rust-coverage-packages=[]",
+    "rust-lockfile=false",
+    "rust-actions-rules=false",
+    "rust-invocation=false",
+    "rust-complexity=false",
+    "rust-coverage=false",
+    "rust-postgres=false",
+    "rust-rule-kernel=false",
+    "rust-napi=false",
+    "rust-ts-facts=false",
+    "",
+  ].join("\n");
+  for (const input of [
+    "M\0pnpm-lock.yaml\0",
+    "M\0package.json\0M\0pnpm-workspace.yaml\0M\0vitest.config.js\0",
+  ]) {
+    const result = spawnSync(process.execPath, [path.join(__dirname, "rust-pr-scope.cjs")], {
+      input,
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, expected);
+  }
 });

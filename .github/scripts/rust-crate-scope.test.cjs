@@ -644,6 +644,27 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
       assert.ok(fullRun.run.includes(flag), flag);
   });
 
+  test("a failed scheduled backstop opens or updates a ci issue with the run linked", () => {
+    const report = backstop.jobs["report-failure"];
+    assert.deepEqual(report.needs, ["rust-tests", "standalone-library"]);
+    assert.deepEqual(report.permissions, { issues: "write" });
+    assert.match(report.if, /github\.event_name == 'schedule'/);
+    assert.match(report.if, /needs\.rust-tests\.result == 'failure'/);
+    assert.match(report.if, /needs\.standalone-library\.result == 'failure'/);
+    assert.equal(
+      report.env.RUN_URL,
+      "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+    );
+    const { run } = report.steps[0];
+    assert.match(run, /gh issue create .*--label ci/);
+    assert.match(run, /gh issue comment/);
+    assert.equal(
+      report.steps.some((candidate) => candidate.uses),
+      false,
+      "no checkout or third-party code",
+    );
+  });
+
   test("the backstop also runs the default-feature standalone library the queue can skip", () => {
     const lane = backstop.jobs["standalone-library"];
     assert.deepEqual(lane.strategy.matrix.shard, [1, 2, 3]);

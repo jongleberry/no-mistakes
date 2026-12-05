@@ -131,3 +131,32 @@ jobs:
       - name: Build and test standalone Rust library without a CLI
         timeout-minutes: 20
         run: node .github/scripts/standalone-shards.cjs local ${{ matrix.shard }}
+
+  # A failed scheduled run only emails whoever last edited the cron line, so a miss would go
+  # unseen. Open one `ci` issue, then comment on it for later failures, with the run linked.
+  report-failure:
+    name: Report backstop failure
+    needs: [rust-tests, standalone-library]
+    if: ${{ always() && github.event_name == 'schedule' && (needs.rust-tests.result == 'failure' || needs.standalone-library.result == 'failure') }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      HEAD_SHA: ${{ github.sha }}
+    steps:
+      - name: Open or update the backstop failure issue
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          title="Rust backstop failed on main"
+          existing=$(gh issue list --state open --label ci --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")
+          body="The scheduled full-workspace Rust run failed at ${HEAD_SHA}: ${RUN_URL}. The merge queue narrows Rust tests to changed packages, so a failure here can mean the selector missed a test. See docs/development/ci-builds.md."
+          if [[ -n "$existing" ]]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --label ci --body "$body"
+          fi

@@ -1452,7 +1452,10 @@ and the CLI and N-API contracts still run, but nothing in the queue then tests
 the default-feature library-without-CLI mode. Keeping the standalone build for
 that case would put its 7-minute build plus 2-minute shard back on every
 such group, which is the whole saving, so the gap is accepted for the queue and
-the backstop's standalone lane covers it on main. A scheduled workflow was chosen over running the matrix on
+the backstop's standalone lane covers it on main. A failed scheduled run opens
+(or comments on) an open `ci` issue titled "Rust backstop failed on main" with
+the run linked, because a failed scheduled run notifies only whoever last
+edited the cron line. A scheduled workflow was chosen over running the matrix on
 every push to main for two reasons. Test CI does not use a `schedule` trigger,
 so adding one there would start every Test CI job on each tick. And a push-time
 run would repeat the full 7-job matrix for every merge, which gives back the

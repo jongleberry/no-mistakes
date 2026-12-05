@@ -152,19 +152,54 @@ function classifyCall(node, context, env, seen) {
   return { kind: "unknown", reason: "call" };
 }
 
-function classifyMember(node, context, env, seen) {
-  if (!memberPropertyName(node)) return { kind: "unknown", reason: "computed" };
-  const object = currentClassify(node.object, context, env, seen);
-  if (object.kind === "external") {
-    return { kind: "external", module: object.module, name: memberPropertyName(node) };
+function propertyKey(property) {
+  if (property.key?.type === "Identifier") return property.key.name;
+  if (property.key?.type === "Literal" && typeof property.key.value === "string") {
+    return property.key.value;
   }
+  return null;
+}
+
+function objectLiteral(object, context, seen) {
+  let literal = unwrapExpression(object);
+  if (literal?.type !== "Identifier") return literal;
+  const variable = resolveVariable(literal, context);
+  if (!variable || variable.defs.length !== 1) return null;
+  const definition = variable.defs[0];
+  if (definition.type !== "Variable" || definition.node?.id?.type !== "Identifier") return null;
+  seen.add(variable);
+  return unwrapExpression(definition.node.init);
+}
+
+function localProperty(object, name, context, env, seen) {
+  const literal = objectLiteral(object, context, seen);
+  if (literal?.type !== "ObjectExpression") return null;
+  let found = null;
+  for (const property of literal.properties ?? []) {
+    if (!property || property.type !== "Property" || property.computed) {
+      return { kind: "unknown", reason: "member" };
+    }
+    if (propertyKey(property) !== name) continue;
+    if (found) return { kind: "unknown", reason: "member" };
+    found = property.value;
+  }
+  if (!found) return null;
+  const kind = currentClassify(found, context, env, seen);
+  return kind.kind === "pool" || kind.kind === "unknown" ? kind : null;
+}
+
+function classifyMember(node, context, env, seen) {
+  const name = memberPropertyName(node);
+  if (!name) return { kind: "unknown", reason: "computed" };
+  const object = currentClassify(node.object, context, env, seen);
+  if (object.kind === "external") return { kind: "external", module: object.module, name };
   if (object.kind === "foreign") return { kind: "foreign" };
   if (object.kind === "unknown") return { kind: "unknown", reason: "member" };
-  if (
-    memberPropertyName(node) === "Pool" &&
-    (object.kind === "postgres" || object.kind === "postgres-constructor")
-  ) {
+  if (name === "Pool" && (object.kind === "postgres" || object.kind === "postgres-constructor")) {
     return { kind: "postgres-constructor", name: "Pool" };
+  }
+  if (object.kind === "other") {
+    return localProperty(node.object, name, context, env, seen) ?? { kind: "other" };
   }
   return { kind: "other" };
 }

@@ -336,12 +336,18 @@ names it. A missing annotation on a parameter in this file, a pool binding with
 another write, a computed member, and a nested or rest destructure are
 cannot-determine warnings.
 
-`release()` on only one branch of an `if` leaves the client held. `release()`
-inside a `while` or `for` does not clear the hold after the loop, because that
-loop may not run. `release()` in a `do…while` body does, when the body always
-releases. `const alias = client; alias.release()` releases `client`. A
-callback passed to `.map`, `.then`, or `setTimeout` is not treated as
-running while the client is held. `pool.query.bind(pool)` is not followed.
+`release()` on only one branch of an `if` or a conditional expression leaves
+the client held. `release()` on both branches of a conditional expression
+clears it. `release()` inside a `while` or `for` does not clear the hold after
+the loop, because that loop may not run. `release()` in a `do…while` body
+does, when the body always releases. A `switch` case is judged both as a
+direct jump and as fallthrough from the previous case. `const alias = client;
+alias.release()` releases `client`. A static field or static block runs while
+a client held at the class is still held. An instance field or method does
+not. `const holder = { pool }; holder.pool.query()` is the same pool. A
+spread or computed property on that object is cannot-determine. A callback
+passed to `.map`, `.then`, or `setTimeout` is not treated as running while the
+client is held. `pool.query.bind(pool)` is not followed.
 
 `const db = pool` is the same pool. `pool.connect((error, client, done) => {})`
 holds `client` until `done()` or `client.release()`. A `Pool` or `pg.Pool`

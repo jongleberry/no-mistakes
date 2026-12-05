@@ -13,7 +13,7 @@ test("Tests with coverage waits directly for the coverage merge and the Linux AP
 
 test("a Linux retention sweep follows the Linux producers before the native ones finish", () => {
   const sweep = ci.jobs["retain-caches-linux"];
-  assert.deepEqual(sweep.needs, ["linux-runtime", "standalone-build", "rust-coverage-build"]);
+  assert.deepEqual(sweep.needs, ["linux-runtime", "rust-coverage-build"]);
   assert.equal(sweep.uses, "./.github/workflows/cache-retention.yml");
   assert.equal(sweep.with.best_effort, true);
   assert.match(sweep.if, /github.event_name == 'push' && github.ref == 'refs\/heads\/main'/);
@@ -29,7 +29,6 @@ test("one main-only retention job waits for the cache producers without gating t
     "native-api-tests-macos",
     "native-test-build",
     "native-rust-tests-macos",
-    "standalone-build",
     "rust-coverage-build",
   ]);
   assert.match(retain.if, /github.event_name == 'push' && github.ref == 'refs\/heads\/main'/);
@@ -61,31 +60,19 @@ test("the source policy job scans committed binaries before installing tooling",
   assert.deepEqual(steps.slice(0, 2), ["Checkout", "Check committed binary files"]);
 });
 
-test("PR standalone slices build and test in independent runners with the main cache", () => {
-  const pr = ci.jobs["standalone-pr"];
-  const main = ci.jobs["standalone-build"];
-  assert.equal(
-    pr.if,
-    "${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-standalone == 'true' }}",
+test("the standalone library jobs are gone and default features are checked by quality-rust", () => {
+  for (const id of ["standalone-build", "standalone-shards", "standalone-pr"]) {
+    assert.equal(ci.jobs[id], undefined, id);
+    assert.ok(!ci.jobs["tests-gate"].needs.includes(id), id);
+  }
+  assert.ok(!JSON.stringify(ci).includes("standalone-lib"));
+  assert.equal(ci.jobs.changes.outputs["rust-standalone"], undefined);
+  assert.ok(!ci.jobs["retain-caches-linux"].needs.includes("standalone-build"));
+  assert.ok(!ci.jobs["retain-caches"].needs.includes("standalone-build"));
+  const clippy = ci.jobs["quality-rust"].strategy.matrix.include.find(
+    ({ name }) => name === "default-feature Clippy",
   );
-  assert.equal(
-    main.if,
-    "${{ github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true' && (github.event_name != 'merge_group' || needs.changes.outputs.rust-standalone == 'true') }}",
-  );
-  assert.equal(pr.needs, "changes");
-  assert.deepEqual(pr.strategy, { "fail-fast": false, matrix: { shard: [1, 2, 3] } });
-  assert.deepEqual(pr.env, main.env);
-  const restore = pr.steps.find(({ id }) => id === "standalone-lib-workspace-cache");
-  assert.deepEqual(restore.with, main.steps.find(({ id }) => id === restore.id).with);
-  assert.ok(pr.steps.every(({ uses }) => !uses?.startsWith("actions/upload-artifact@")));
-  const build = pr.steps.at(-1);
-  assert.ok(build.run.endsWith("standalone-shards.cjs local ${{ matrix.shard }}"));
-  assert.equal(main.env.CARGO_BUILD_JOBS, "1");
-  assert.equal(
-    build.env.CARGO_BUILD_JOBS,
-    "${{ steps.standalone-lib-workspace-cache.outputs.cache-matched-key == '' && '4' || env.CARGO_BUILD_JOBS }}",
-  );
-  assert.ok(ci.jobs["tests-gate"].needs.includes("standalone-pr"));
+  assert.equal(clippy.command, "cargo clippy --locked -p no-mistakes --all-targets -- -D warnings");
 });
 
 test("the merge queue runs Test CI and main pushes keep running to refresh caches", () => {

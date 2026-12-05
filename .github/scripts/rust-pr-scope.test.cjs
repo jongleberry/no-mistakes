@@ -97,7 +97,6 @@ test("empty, mixed, deleted and renamed inputs stay conservative", () => {
     [
       "rust=true",
       "rust-coverage-packages=null",
-      "rust-standalone=true",
       "rust-lockfile=true",
       "rust-actions-rules=true",
       "rust-invocation=true",
@@ -131,7 +130,7 @@ function gate(name, results, required, event = "pull_request") {
 for (const [name, allowed, forbidden] of [
   ["quality", "quality-rust", "quality-js"],
   ["tests-gate", "tests", "javascript-coverage"],
-  ["tests-gate", "standalone-pr", "linux-api-tests"],
+  ["tests-gate", "lockfile-tests", "linux-api-tests"],
   ["tests-gate", "native-test-build", "changes"],
 ]) {
   test(`${name} allows only an intentional Rust skip (${allowed})`, () => {
@@ -175,24 +174,8 @@ test("Rust validation uses the same path scope on every event and merges skip wi
   assert.doesNotMatch(job("ast-analysis"), /^    if:/m);
 });
 
-test("the coverage gate requires the standalone job for the current event", () => {
-  const results = Object.fromEntries(
-    ["standalone-build", "standalone-shards", "standalone-pr"].map((id) => [
-      id,
-      { result: "success" },
-    ]),
-  );
-  for (const [event, inactive] of [
-    ["pull_request", ["standalone-build", "standalone-shards"]],
-    ["push", ["standalone-pr"]],
-    ["workflow_dispatch", ["standalone-pr"]],
-  ]) {
-    for (const name of Object.keys(results)) {
-      const changed = { ...results, [name]: { result: "skipped" } };
-      assert.equal(
-        gate("tests-gate", changed, "true", event).status,
-        inactive.includes(name) ? 0 : 1,
-      );
-    }
-  }
+test("the coverage gate treats a leftover standalone job result as a failure", () => {
+  const results = { "standalone-pr": { result: "skipped" } };
+  for (const event of ["pull_request", "push", "workflow_dispatch"])
+    assert.equal(gate("tests-gate", results, "true", event).status, 1, event);
 });

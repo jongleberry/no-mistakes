@@ -123,8 +123,7 @@ transport failures during setup, never failing tests or entire CI runs.
 
 CI and release builds use workspace profiles with Rust debug metadata disabled;
 debug assertions stay enabled. Native Rust and real-addon tests run on Windows
-and macOS, while instrumented Rust coverage runs in Linux shards and
-standalone library tests run in four. These profiles are not a promise that a
+and macOS, while instrumented Rust coverage runs in Linux shards. These profiles are not a promise that a
 job meets a particular runtime. For local debugging, use
 `CARGO_PROFILE_DEV_DEBUG=2` or `CARGO_PROFILE_TEST_DEBUG=2`.
 
@@ -146,7 +145,7 @@ does not establish its runtime.
 
 Rust target caches are published only by successful main producers. pnpm store
 snapshots also save on main only. Compatible
-Linux jobs share dependency keys; native, coverage, and standalone producers
+Linux jobs share dependency keys; native and coverage producers
 share source-only registry caches instead of duplicating compiled dependencies.
 Test shards download producer artifacts rather than saving private target
 directories. Cold and restored builds both disable incremental compilation. Bounded retention prunes obsolete main
@@ -244,9 +243,8 @@ Changes under `crates/no-mistakes-rules-actions/` select
 `cargo test --locked -p no-mistakes-rules-actions` and
 `node --test crates/no-mistakes/tests/actions-rules-contract.cjs`.
 CI runs the contract against the Linux CLI and addon it already built. PRs
-whose Rust inputs belong only to this crate use its focused suite in place of
-the three standalone core library shards. The workspace coverage and native
-runtime checks still run on the PR.
+whose Rust inputs belong only to this crate use its focused suite. The
+workspace coverage and native runtime checks still run on the PR.
 
 Changes under `crates/no-mistakes-lockfile/` select the crate's own tests and
 one CLI and N-API contract test. Run the parser and diff suite with

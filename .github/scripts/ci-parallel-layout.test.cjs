@@ -131,7 +131,7 @@ for (const name of ["quality", "tests-gate"]) {
             ...process.env,
             MACOS_REQUIRED: "",
             MACOS_EVENT:
-              dependency === "standalone-pr" || dependency === "tests"
+              dependency === "tests"
                 ? "pull_request"
                 : dependency === "rust-tests-merge-group"
                   ? "merge_group"
@@ -164,9 +164,6 @@ test("required names and every full test family remain in the aggregate", () => 
     "native-api-tests",
     "native-api-tests-macos",
     "tests",
-    "standalone-build",
-    "standalone-shards",
-    "standalone-pr",
     "lockfile-tests",
     "actions-rules-tests",
     "invocation-tests",
@@ -184,8 +181,6 @@ test("required names and every full test family remain in the aggregate", () => 
     "rust-coverage-build-integration",
     "rust-coverage-shards",
     "rust-coverage-shards-integration",
-    "standalone-build",
-    "standalone-shards",
     "native-test-build",
     "native-rust-tests",
     "native-rust-tests-macos",

@@ -6,8 +6,6 @@ mod architecture_validation;
 mod ci_complexity_gate;
 #[path = "ci_coverage_patch_gate.rs"]
 mod ci_coverage_patch_gate;
-#[path = "ci_standalone_lib.rs"]
-mod ci_standalone_lib;
 #[path = "docs_coverage.rs"]
 mod docs_coverage;
 #[path = "docs_queue_declines.rs"]

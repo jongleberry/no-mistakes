@@ -1,13 +1,5 @@
 [
   {
-    "id": 11,
-    "key": "standalone-lib-workspace-v2-Linux-X64-shard-1-2026112520dd--D warnings-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-    "ref": "refs/heads/main",
-    "size_in_bytes": 429496729,
-    "created_at": "2026-12-04T08:00:00Z",
-    "last_accessed_at": "2026-12-01T00:00:00Z"
-  },
-  {
     "id": 12,
     "key": "coverage-workspace-v3-Linux-X64-2026112520dd--D warnings-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
     "ref": "refs/heads/main",

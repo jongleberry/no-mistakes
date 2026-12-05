@@ -24,7 +24,6 @@ const PUSH_JOBS = [
   "retain-caches",
   "retain-caches-linux",
   "rust-coverage-build",
-  "standalone-build",
 ];
 
 const NATIVE_API_STEPS = [
@@ -153,18 +152,6 @@ const ALLOWED_STEPS = {
     "Install ast-grep",
     "Save ast-grep release zip",
   ],
-  "standalone-build": [
-    "Checkout",
-    "Validate build artifact source",
-    "Install Rust",
-    "Cache Cargo registry sources",
-    "Cache standalone-lib workspace artifacts by source",
-    "Install nextest",
-    "Build standalone library without a CLI",
-    "Record standalone compiler inputs for cache publication",
-    "Save verified workspace artifacts",
-    "Upload standalone library archive",
-  ],
   "retain-caches": [],
   "retain-caches-linux": [],
 };
@@ -242,14 +229,6 @@ test("the steps that run on a push to main are exactly the allowlist", () => {
       id,
     );
   }
-});
-
-test("standalone-build builds and saves without running a standalone shard", () => {
-  const runs = runningSteps("standalone-build")
-    .map((step) => step.run ?? "")
-    .join("\n");
-  assert.match(runs, /standalone-shards\.cjs build/);
-  assert.doesNotMatch(runs, /standalone-shards\.cjs (local|run|test)|cargo (test|nextest run)/);
 });
 
 test("quality-rust skips the test and lint-only entries on a push to main", () => {
@@ -414,9 +393,6 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
     "coverage-patch": { result: "skipped" },
     tests: { result: "skipped" },
     "rust-tests-merge-group": { result: "success" },
-    "standalone-pr": { result: "skipped" },
-    "standalone-build": { result: "success" },
-    "standalone-shards": { result: "success" },
   };
   assert.equal(run(base).status, 0);
   assert.equal(run({ ...base, "rust-tests-merge-group": { result: "skipped" } }).status, 1);
@@ -435,9 +411,6 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
     "rust-tests-merge-group": { result: "skipped" },
     "javascript-coverage": { result: "success" },
     "coverage-patch": { result: "success" },
-    "standalone-pr": { result: "success" },
-    "standalone-build": { result: "skipped" },
-    "standalone-shards": { result: "skipped" },
   };
   const prEnv = { PATCH_REQUIRED: "true", MACOS_EVENT: "pull_request" };
   assert.equal(run(pr, prEnv).status, 0);

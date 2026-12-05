@@ -2,9 +2,6 @@ const rustJobs = new Set([
   "docs-tests",
   "tests",
   "rust-tests-merge-group",
-  "standalone-build",
-  "standalone-shards",
-  "standalone-pr",
   "lockfile-tests",
   "actions-rules-tests",
   "invocation-tests",
@@ -47,17 +44,6 @@ for (const [name, { result }] of Object.entries(jobs)) {
     if (name === "rust-tests-merge-group" && event === "pull_request") continue;
     if (name === "tests" && event !== "pull_request") continue;
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
-    if (
-      name === "standalone-pr" &&
-      (event !== "pull_request" || process.env.STANDALONE_REQUIRED === "false")
-    )
-      continue;
-    if (
-      (name === "standalone-build" || name === "standalone-shards") &&
-      (event === "pull_request" ||
-        (event === "merge_group" && process.env.STANDALONE_REQUIRED === "false"))
-    )
-      continue;
     if (macos && process.env.MACOS_REQUIRED === "false") continue;
     if (windows && process.env.WINDOWS_REQUIRED === "false") continue;
   }

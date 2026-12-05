@@ -11,7 +11,6 @@ const producers = [
   "linux-runtime",
   "native-api-tests",
   "native-api-tests-macos",
-  "standalone-build",
   "rust-coverage-build",
 ];
 
@@ -149,8 +148,7 @@ test("dependency caches are main-only, dependency-only and shared across compati
     "native-api-tests-macos",
     "rust-coverage-build",
     "rust-coverage-build-integration",
-    "standalone-build",
-  ]) {
+    ]) {
     const registry = jobs[name].steps.find(({ name }) => name === "Cache Cargo registry sources");
     assert.ok(registry, name);
     assert.equal(registry.with["shared-key"], "cargo-registry-v1-${{ hashFiles('Cargo.lock') }}");

@@ -75,9 +75,6 @@ async function resolveSource(env, fetchRun = fetch) {
     "native-runtime-aarch64-apple-darwin",
     "native-rust-archive-x86_64-pc-windows-msvc",
     "native-rust-archive-aarch64-apple-darwin",
-    "standalone-library-1",
-    "standalone-library-2",
-    "standalone-library-3",
   ];
   if (
     !Number.isInteger(inventory?.total_count) ||

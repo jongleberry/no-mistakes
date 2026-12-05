@@ -4,8 +4,6 @@
     "nativeBuildStep": 2100,
     "testPrecompileStep": 420,
     "nativeBuildJob": 2700,
-    "standaloneBuildStep": 780,
-    "standaloneBuildJob": 1500,
     "packageStep": 1500,
     "packageJob": 2100,
     "qualityStep": 1800,

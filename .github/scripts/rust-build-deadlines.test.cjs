@@ -35,7 +35,6 @@ test("measured CI exceptions remain finite and below the sum of their bounded st
     "native-api-tests-macos",
     "native-test-build",
     "native-rust-tests-macos",
-    "standalone-build",
     "rust-coverage-build",
     "rust-coverage-build-integration",
     "docs-tests",

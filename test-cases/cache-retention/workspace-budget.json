@@ -8,14 +8,6 @@
     "last_accessed_at": "2026-11-10T00:00:00Z"
   },
   {
-    "id": 72,
-    "key": "standalone-lib-workspace-v2-Linux-X64-current",
-    "size_in_bytes": 2147483648,
-    "ref": "refs/heads/main",
-    "created_at": "2026-11-01T00:00:00Z",
-    "last_accessed_at": "2026-11-11T00:00:00Z"
-  },
-  {
     "id": 73,
     "key": "native-runtime-workspace-v2-aarch64-apple-darwin-current",
     "size_in_bytes": 2147483648,

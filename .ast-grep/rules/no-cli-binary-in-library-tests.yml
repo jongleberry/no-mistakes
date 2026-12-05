@@ -16,10 +16,10 @@ message: >-
 rule:
   any:
     - kind: macro_invocation
-      regex: '\b(env|option_env)!\s*\(\s*"CARGO_BIN_EXE_'
+      regex: '\b(env|option_env)\s*!\s*[(\[{]\s*r?#*"CARGO_BIN_EXE_'
     - pattern: $CMD::cargo_bin($$$ARGS)
     - pattern: cargo_bin($$$ARGS)
     - kind: macro_invocation
-      regex: '\bcargo_bin(_cmd)?!'
+      regex: '\bcargo_bin(_cmd)?\s*[!(]'
 files:
   - "crates/*/src/**/*.rs"

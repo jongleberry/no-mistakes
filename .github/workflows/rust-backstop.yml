@@ -136,8 +136,17 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           export NM_TEST_SHARD=$((SHARD - 1))
-          /usr/bin/time -v cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0 2> >(tee time.log >&2)
-          grep "Maximum resident set size" time.log
+          status=0
+          env -u CARGO_BIN_EXE_no-mistakes /usr/bin/time -v -o time.log \
+            cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0 || status=$?
+          grep "Maximum resident set size" time.log || true
+          for cli in target/debug/no-mistakes target/debug/no-mistakes.exe; do
+            if [[ -e "$cli" ]]; then
+              echo "::error::the default-feature library tests built the CLI at $cli"
+              status=1
+            fi
+          done
+          exit "$status"
 
   # A failed push run only notifies the pusher, who may be a merge queue bot, so a miss would go
   # unseen. Open one `ci` issue, then comment on it for later failures, with the run linked.

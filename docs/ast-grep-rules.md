@@ -315,7 +315,7 @@ binary so `cargo test -p <crate> --lib` works locally (the invariant from
 [#2419](https://github.com/jongleberry/no-mistakes/pull/2419)). The rule rejects
 `env!("CARGO_BIN_EXE_*")` and `option_env!("CARGO_BIN_EXE_*")` (also
 `std::`-qualified or nested inside another macro such as `assert!`), and
-`assert_cmd` `cargo_bin`, `cargo_bin!` and `cargo_bin_cmd!` lookups there. Cargo defines `CARGO_BIN_EXE_<name>` only when it
+`assert_cmd` `cargo_bin`, `cargo_bin!` and `cargo_bin_cmd!` lookups there, including raw-string and bracket-delimited `env!` forms and qualified `cargo_bin(...)` calls nested in macro arguments. Cargo defines `CARGO_BIN_EXE_<name>` only when it
 builds integration tests under a crate's `tests/` directory, so the rule does
 not scan them and the CLI suites keep using `env!("CARGO_BIN_EXE_no-mistakes")`.
 

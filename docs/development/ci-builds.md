@@ -1462,7 +1462,7 @@ shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default
 features, `NM_TEST_SHARD` set to its compile shard, `CARGO_BUILD_JOBS=4`, 4096 codegen
 units, a 20-minute step timeout and no cache save. One compile of the whole target peaks at
 12.5 to 14.7 GiB (see [Library test compile shards](#library-test-compile-shards)),
-so the shards stay. The step prints each job's peak resident memory. These shards are
+so the shards stay. The step prints each job's peak resident memory, runs nextest without `CARGO_BIN_EXE_no-mistakes`, and fails if `target/debug/no-mistakes` exists afterwards, so the run proves the no-CLI guarantee. These shards are
 the post-merge check for the library-without-CLI mode that the queue and
 pull requests no longer build; the ast-grep rule `no-cli-binary-in-library-tests`
 and the `default-feature Clippy` check guard it before a merge. The backstop runs

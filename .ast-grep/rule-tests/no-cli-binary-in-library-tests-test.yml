@@ -17,7 +17,39 @@ valid:
     fn other_env() {
         let dir = env!("CARGO_MANIFEST_DIR");
     }
+  - |
+    fn runtime_raw_name() -> bool {
+        std::env::var_os(r"CARGO_BIN_EXE_no-mistakes").is_some()
+    }
 invalid:
+  - |
+    fn spawns_cli() {
+        let bin = env!(r"CARGO_BIN_EXE_no-mistakes");
+    }
+  - |
+    fn spawns_cli() {
+        let bin = env!(r#"CARGO_BIN_EXE_no-mistakes"#);
+    }
+  - |
+    fn spawns_cli() {
+        let bin = option_env![r"CARGO_BIN_EXE_no-mistakes"];
+    }
+  - |
+    fn spawns_cli() {
+        let bin = env!{"CARGO_BIN_EXE_no-mistakes"};
+    }
+  - |
+    fn spawns_cli() {
+        assert!(assert_cmd::cargo::cargo_bin("no-mistakes").exists());
+    }
+  - |
+    fn spawns_cli() {
+        assert!(cargo_bin("no-mistakes").exists());
+    }
+  - |
+    fn spawns_cli() {
+        let bin = format!("{}", assert_cmd::Command::cargo_bin("no-mistakes").unwrap());
+    }
   - |
     fn spawns_cli() {
         let bin = env!("CARGO_BIN_EXE_no-mistakes");

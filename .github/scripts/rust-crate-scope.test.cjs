@@ -645,6 +645,13 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     assert.match(test.run, /NM_TEST_SHARD=\$\(\(SHARD - 1\)\)/);
     assert.match(test.run, /cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0/);
     assert.doesNotMatch(test.run, /--all-features|--features|--workspace|--bins|--tests/);
+    // The exit status must come from nextest, not from a pipe or process substitution that can race.
+    assert.match(test.run, /\|\| status=\$\?/);
+    assert.match(test.run, /time -v -o time\.log/);
+    assert.doesNotMatch(test.run, />\(|\| tee/);
+    assert.match(test.run, /env -u CARGO_BIN_EXE_no-mistakes/);
+    assert.match(test.run, /target\/debug\/no-mistakes\b/);
+    assert.match(test.run, /exit "\$status"/);
     assert.equal(lane.env.CARGO_BUILD_JOBS, "4");
     assert.equal(lane.env.CARGO_PROFILE_TEST_CODEGEN_UNITS, "4096");
     assert.equal(lane.env.CARGO_TARGET_DIR, undefined);

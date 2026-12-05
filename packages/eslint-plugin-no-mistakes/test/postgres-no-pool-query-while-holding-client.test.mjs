@@ -20,7 +20,11 @@ function poolCase(name, options) {
     code: fixture(`${rule}/${name}`),
     filename: `${rule}/${name}`,
     options,
-    ...(name.endsWith(".ts") ? { languageOptions: { parser: tsParser } } : {}),
+    ...(name.endsWith(".ts")
+      ? { languageOptions: { parser: tsParser } }
+      : name.endsWith(".cjs")
+        ? { languageOptions: { sourceType: "script" } }
+        : {}),
   };
 }
 
@@ -65,6 +69,10 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("checkout-other.js", [{ checkoutHelpers: ["borrow"] }]),
       poolCase("release-compare.js"),
       poolCase("while-return.js"),
+      poolCase("labeled-finally.js"),
+      poolCase("static-release.js"),
+      poolCase("class-abort.js"),
+      poolCase("transaction-default-used.js", configured),
     ],
     invalid: [
       poolCase("held-query.js"),
@@ -121,6 +129,15 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("switch-case-test.js"),
       poolCase("throw-assign.js"),
       poolCase("continue-hold.js"),
+      poolCase("labeled-break.js"),
+      poolCase("labeled-loop.js"),
+      poolCase("labeled-nested.js"),
+      poolCase("labeled-uniform.js"),
+      poolCase("with-query.cjs"),
+      poolCase("class-define.js"),
+      poolCase("transaction-default.js", configured),
+      poolCase("transaction-default-release.js", configured),
+      poolCase("connect-default.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

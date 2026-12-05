@@ -73,7 +73,7 @@ a repository-relative JSON file in the same version 1 format (`file`, `symbol`,
 complexity exceeds its ceiling, whatever its coverage and CRAP limit, so a
 baseline `max` of complexity squared plus complexity (the score at 0% coverage)
 lets unchanged complexity pass at any coverage while growth still fails. When
-`maxComplexityFile` is set, a baseline entry with no ceiling, and a ceiling with
+`maxComplexityFile` and `baselineFile` are both set, a baseline entry with no ceiling, and a ceiling with
 no baseline entry, are findings on that file, so the two files stay paired. Keep
 the file outside `.no-mistakes/`, which only accepts config fragments. An
 unreadable or invalid file produces a finding on that file. Closure symbols

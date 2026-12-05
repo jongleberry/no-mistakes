@@ -12,6 +12,10 @@ pub(super) fn append_unpaired(request: &EvaluateRequest<'_>, output: &mut Analys
     let Some(file) = request.options.max_complexity_file.as_deref() else {
         return;
     };
+    // A ceiling file used without a baseline file stands alone; there is nothing to pair.
+    if request.options.limits.baseline_file.is_none() || request.baseline.is_empty() {
+        return;
+    }
     let ceilings = &request.options.complexity_ceilings;
     let unpaired = request
         .baseline

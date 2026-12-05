@@ -68,7 +68,18 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
             &f.message,
         ));
     }
-    for f in &results.advisories {
+    let new_sites: Vec<(&str, Option<usize>)> = results
+        .baseline_ratchet
+        .iter()
+        .flat_map(|report| &report.new)
+        .map(|site| (site.file.as_str(), site.line))
+        .collect();
+    // A new baseline site is the failing form of the same advisory; keep one annotation.
+    for f in results
+        .advisories
+        .iter()
+        .filter(|f| !new_sites.contains(&(f.file.as_str(), Some(f.line))))
+    {
         out.push(annotation(
             "warning",
             &f.file,

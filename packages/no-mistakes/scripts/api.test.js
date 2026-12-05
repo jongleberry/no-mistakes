@@ -1000,7 +1000,6 @@ test("CRAP exports its options and scopes", () => {
   assert.match(types, /export type CrapScope/);
   assert.match(types, /export type CrapUnknownCoverage = "unanalyzable" \| "complexity"/);
   assert.match(types, /unknownCoverage\?: CrapUnknownCoverage/);
-  assert.match(types, /maxComplexityFile\?: string/);
   assert.match(types, /kind: "diff"; base: string/);
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),

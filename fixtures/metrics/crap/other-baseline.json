@@ -1,6 +1,0 @@
-{
-  "version": 1,
-  "entries": [
-    { "file": "fixtures/metrics/crap/ceiling.rs", "symbol": "other", "max": 40 }
-  ]
-}

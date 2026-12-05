@@ -28,7 +28,6 @@ const VALIDATION_FILES = new Set([
   "vitest.config.js",
   ".github/coverage-patch.yml",
   ".crap-baseline.json",
-  ".crap-max-complexity.json",
   ".github/workflows/ci.yml",
   ".github/workflows/release.yml",
   ".github/scripts/fixtures/rust-coverage-timings.json",

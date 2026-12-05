@@ -33,8 +33,7 @@ the structured `rules` array rather than a separate option.
 
 The opt-in [`crap`](rules/crap.md) rule uses the same LCOV inputs and score
 limits in CLI `check`, async Node `check()`, and `analyzeProject()`.
-Its `maxComplexityFile` option names a baseline-format file of per-function
-complexity ceilings. The package exports `CrapRuleOptions`, `CrapScope`, and `CrapUnknownCoverage`.
+The package exports `CrapRuleOptions`, `CrapScope`, and `CrapUnknownCoverage`.
 
 [`duplication`](rules/duplication.md) also runs in async check reports. The package exports its rule options.
 

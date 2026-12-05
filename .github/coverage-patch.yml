@@ -51,13 +51,12 @@ rules:
       # fully covered, so complexity above the ceiling still fails the PR.
       unanalyzable: ignore
       unknownCoverage: complexity
-      # 21 existing Rust functions have complexity 31-40. Each baseline max is the
-      # CRAP score at 0% coverage (complexity squared plus complexity), so unchanged
-      # complexity passes at any coverage. maxComplexityFile saves today's complexity
-      # for each, so a touched function fails when its complexity grows, however well
-      # it is covered. New code keeps the 30 ceiling. Remove entries as they are split.
+      # 21 existing Rust functions have complexity 31-40. Each entry's max is the CRAP
+      # score at 0% coverage (complexity squared plus complexity), so unchanged
+      # complexity passes at any coverage. Its maxComplexity is today's complexity, so a
+      # touched function fails when its complexity grows, however well it is covered.
+      # New code keeps the 30 ceiling. Remove entries as the functions are split.
       baselineFile: .crap-baseline.json
-      maxComplexityFile: .crap-max-complexity.json
       max: 30
       thresholds:
         - paths: ['packages/**']

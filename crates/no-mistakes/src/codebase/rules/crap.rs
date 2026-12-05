@@ -6,17 +6,16 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
-use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
+use no_mistakes_rule_kernel::baseline::{read_baseline_with, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::crap::{
-    evaluate_with_diagnostic_filter, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest,
+    evaluate_with_diagnostic_filter, parse_crap_baseline_json, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest,
     LineCoverage,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-mod ceilings;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
@@ -77,7 +76,6 @@ fn run_application(
     rule: &RuleDef,
 ) -> Result<AnalysisDiagnostics> {
     let mut options = validate_options(rule.try_rule_options()?)?;
-    let ceilings_problem = ceilings::load(root, &mut options, sources);
     let filter = RulePathFilter::new(root, config, rule)?;
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;
@@ -91,9 +89,13 @@ fn run_application(
     )?;
     let mut baseline_problem = None;
     let baseline = match options.limits.baseline_file.as_deref() {
-        Some(file) => match read_baseline_file(root, RULE_ID, file, sources)
-            .and_then(|doc| BaselineIndex::build(RULE_ID, Some(&doc), &options.limits.exceptions))
-        {
+        Some(file) => match read_baseline_with(root, RULE_ID, file, sources, parse_crap_baseline_json)
+            .and_then(|saved| {
+                let index =
+                    BaselineIndex::build(RULE_ID, Some(&saved.file), &options.limits.exceptions)?;
+                options.complexity_ceilings = saved.ceilings;
+                Ok(index)
+            }) {
             Ok(baseline) => baseline,
             Err(error) => {
                 baseline_problem = Some(RuleFinding {
@@ -126,7 +128,6 @@ fn run_application(
         |finding| selection.includes_diagnostic(root, sources, finding),
     );
     output.findings.extend(baseline_problem);
-    output.findings.extend(ceilings_problem);
     for missing in selection.unmatched_files(root, &paths) {
         output.unanalyzable(policy, RuleFinding {
             rule: RULE_ID.to_owned(),

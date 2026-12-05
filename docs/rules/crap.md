@@ -66,17 +66,14 @@ inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
 optional chaining as a decision point, as with [complexity](complexity.md).
 
 A baseline `max` limits the CRAP score, which falls as coverage rises, so it does
-not stop a covered function from growing more complex. Set `maxComplexityFile` to
-a repository-relative JSON file in the same version 1 format (`file`, `symbol`,
-`max`) whose `max` values are complexity ceilings, such as
-`.crap-max-complexity.json`. A selected function fails when its
-complexity exceeds its ceiling, whatever its coverage and CRAP limit, so a
-baseline `max` of complexity squared plus complexity (the score at 0% coverage)
-lets unchanged complexity pass at any coverage while growth still fails. When
-`maxComplexityFile` and `baselineFile` are both set, a baseline entry with no ceiling, and a ceiling with
-no baseline entry, are findings on that file, so the two files stay paired. Keep
-the file outside `.no-mistakes/`, which only accepts config fragments. An
-unreadable or invalid file produces a finding on that file. Closure symbols
+not stop a covered function from growing more complex. A baseline file entry
+(not an inline `exceptions` entry) may also set `maxComplexity`, a positive
+complexity ceiling. A selected function fails when its complexity exceeds its
+`maxComplexity`, whatever its coverage and CRAP limit, so an entry with `max` of
+complexity squared plus complexity (the score at 0% coverage) and `maxComplexity`
+of today's complexity lets unchanged complexity pass at any coverage while growth
+still fails. Other rules' baselines reject `maxComplexity`. Keep the baseline file
+outside `.no-mistakes/`, which only accepts config fragments. Closure symbols
 such as `parse::closure#2` are numbered by position, so an entry for one can
 move to a different closure when another is added before it (tracked in
 [#5805](https://github.com/jongleberry/no-mistakes/issues/5805)).

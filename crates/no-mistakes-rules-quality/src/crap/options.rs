@@ -46,8 +46,6 @@ pub struct CrapRuleOptions {
     pub scope: CrapScope,
     #[serde(default)]
     pub unknown_coverage: UnknownCoverage,
-    #[serde(default)]
-    pub max_complexity_file: Option<String>,
 }
 
 pub struct CompiledCrapOptions {
@@ -55,8 +53,7 @@ pub struct CompiledCrapOptions {
     pub lcov_files: Vec<String>,
     pub scope: CrapScope,
     pub unknown_coverage: UnknownCoverage,
-    pub max_complexity_file: Option<String>,
-    /// Loaded from `max_complexity_file` by the caller; empty until then.
+    /// Filled from the baseline file's `maxComplexity` entries by the caller.
     pub complexity_ceilings: BaselineIndex,
 }
 
@@ -104,11 +101,6 @@ impl CompiledCrapOptions {
             lcov_files,
             scope,
             unknown_coverage: raw.unknown_coverage,
-            max_complexity_file: raw
-                .max_complexity_file
-                .map(|p| relative_baseline_path(RULE_ID, "options.maxComplexityFile", &p))
-                .transpose()?
-                .map(|p| p.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/")),
             complexity_ceilings: BaselineIndex::default(),
         })
     }

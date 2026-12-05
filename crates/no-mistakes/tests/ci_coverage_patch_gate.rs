@@ -52,9 +52,11 @@ fn prepare_gate_repo(
         root.join(".github/coverage-patch.yml"),
     )
     .expect("copy coverage-patch.yml");
-    for name in [".crap-baseline.json", ".crap-max-complexity.json"] {
-        std::fs::copy(source_root.join(name), root.join(name)).expect("copy crap baseline files");
-    }
+    std::fs::copy(
+        source_root.join(".crap-baseline.json"),
+        root.join(".crap-baseline.json"),
+    )
+    .expect("copy .crap-baseline.json");
 
     git(&root, &["init", "-q", "-b", "main"]);
     git(&root, &["config", "user.email", "ci@example.test"]);

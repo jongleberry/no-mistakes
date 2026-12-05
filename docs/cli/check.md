@@ -128,7 +128,10 @@ Rule, queue, integration, codebase, and React findings are `::error`;
 advisories are `::warning`. The `title` is the rule (or queue kind). A React
 finding has no line. The renderer applies GitHub's escaping: `%`, CR, and LF in
 the message become `%25`, `%0D`, `%0A`, and properties (`file`, `title`) also
-escape `:` as `%3A` and `,` as `%2C`. The exit code is the same as for every
+escape `:` as `%3A` and `,` as `%2C`. Baseline ratchet
+sites and stale entries are `::error` too. `file` is relative to `--root`, and
+GitHub resolves it from the checkout root, so run with `--root` at the
+repository root for annotations to land on the right file. The exit code is the same as for every
 other format. `--format github` is a `check` format only; the structured
 equivalent for Node callers is the `check()` report.
 

@@ -77,5 +77,27 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
             &f.message,
         ));
     }
+    if let Some(report) = &results.baseline_ratchet {
+        for site in &report.new {
+            let message = site.message.as_deref().unwrap_or("new baseline site");
+            let message = format!("New {}: {message}", site.kind);
+            out.push(annotation(
+                "error", &site.file, site.line, &site.kind, &message,
+            ));
+        }
+        for entry in &report.stale {
+            let message = format!(
+                "Stale baseline entry ({}); prune with no-mistakes check --write-baseline",
+                entry.count
+            );
+            out.push(annotation(
+                "error",
+                &entry.file,
+                None,
+                &entry.kind,
+                &message,
+            ));
+        }
+    }
     out
 }

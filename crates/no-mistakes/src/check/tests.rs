@@ -108,11 +108,34 @@ fn github_annotations_escape_data_and_properties() {
         .rules
         .push(finding("a,b:c.ts", "r:1", "100%\r\nnext: ::x"));
     results.advisories.push(finding("d.ts", "adv", "soft"));
+    let site = |message: Option<&str>| no_mistakes::check_ratchet::BaselineSite {
+        kind: "unanalyzable".into(),
+        file: "e.sql".into(),
+        line: Some(3),
+        fingerprint: String::new(),
+        exemption: None,
+        message: message.map(str::to_owned),
+        analysis_profiles: Default::default(),
+    };
+    results.baseline_ratchet = Some(no_mistakes::check_ratchet::BaselineReport {
+        new: vec![site(Some("opaque")), site(None)],
+        stale: vec![no_mistakes::check_ratchet::BaselineEntry {
+            kind: "unproven-query".into(),
+            file: "f.sql".into(),
+            fingerprint: String::new(),
+            count: 2,
+            analysis_profiles: Default::default(),
+        }],
+        ..Default::default()
+    });
     assert_eq!(
         output::github::lines(&results),
         [
             "::error file=a%2Cb%3Ac.ts,line=7,title=r%3A1::100%25%0D%0Anext: ::x",
             "::warning file=d.ts,line=7,title=adv::soft",
+            "::error file=e.sql,line=3,title=unanalyzable::New unanalyzable: opaque",
+            "::error file=e.sql,line=3,title=unanalyzable::New unanalyzable: new baseline site",
+            "::error file=f.sql,title=unproven-query::Stale baseline entry (2); prune with no-mistakes check --write-baseline",
         ]
     );
 }

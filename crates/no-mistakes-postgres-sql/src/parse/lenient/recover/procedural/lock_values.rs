@@ -59,22 +59,22 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
     let Some((first, tail)) = body.split_first() else {
         return;
     };
-    let value = if word(first, "DECLARE") && tail.first().is_some_and(|token| word(token, "BEGIN"))
-    {
+    if word(first, "DECLARE") && tail.first().is_some_and(|token| word(token, "BEGIN")) {
         value_ranges(tail, offset + 1, ranges, state);
-        None
     } else if word(first, "DECLARE") {
         state.declarations = true;
-        declaration_value(tail).map(|at| at + 1)
+        if let Some(at) = declaration_value(tail) {
+            ranges.procedure.push(offset + 1 + at..offset + body.len());
+        }
     } else if word(first, "BEGIN") {
         state.declarations = false;
         value_ranges(tail, offset + 1, ranges, state);
-        None
     } else if word(first, "END") {
         state.declarations = false;
-        None
     } else if state.declarations {
-        declaration_value(body)
+        if let Some(at) = declaration_value(body) {
+            ranges.procedure.push(offset + at..offset + body.len());
+        }
     } else if let Some(at) = assignment::target_end(body) {
         if body[..at]
             .iter()
@@ -83,47 +83,40 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
             ranges.procedure.push(offset..offset + at);
         }
         ranges.procedure.push(offset + at + 1..offset + body.len());
-        None
     } else if ["ELSE", "LOOP", "EXCEPTION"]
         .iter()
         .any(|name| word(first, name))
     {
         value_ranges(tail, offset + 1, ranges, state);
-        None
     } else if word(first, "CASE") {
         if let Some(at) = boundary(body, "WHEN") {
             if at > 1 {
-                ranges.ordinary.push(offset + 1..offset + at);
+                ranges.procedure.push(offset + 1..offset + at);
             }
             value_ranges(&body[at..], offset + at, ranges, state);
         }
-        None
     } else if ["IF", "ELSIF", "ELSEIF", "WHEN"]
         .iter()
         .any(|name| word(first, name))
     {
         control_ranges(body, offset, "THEN", ranges, state);
-        None
     } else if ["FOR", "WHILE", "FOREACH"]
         .iter()
         .any(|name| word(first, name))
     {
         control_ranges(body, offset, "LOOP", ranges, state);
-        None
     } else if word(first, "EXIT") || word(first, "CONTINUE") {
-        boundary(body, "WHEN").map(|at| at + 1)
+        if let Some(at) = boundary(body, "WHEN") {
+            ranges.procedure.push(offset + at + 1..offset + body.len());
+        }
     } else if word(first, "RAISE") {
         raise_values(body, offset, &mut ranges.procedure);
-        None
     } else if word(first, "ASSERT") {
         append_parts(tail, offset + 1, &mut ranges.procedure, Some);
-        None
     } else if word(first, "OPEN") {
         open_values(body, offset, &mut ranges.ordinary);
-        None
     } else if let Some(start) = execute_start(body) {
         execute_values(&body[start..], offset + start, &mut ranges.ordinary);
-        None
     } else if word(first, "FETCH") || word(first, "MOVE") {
         let multiple = word(first, "MOVE");
         let source = if multiple {
@@ -137,12 +130,6 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
             let start = offset + 1 + start;
             ranges.ordinary.push(start..start + count.len());
         }
-        None
-    } else {
-        None
-    };
-    if let Some(at) = value {
-        ranges.ordinary.push(offset + at..offset + body.len());
     }
 }
 
@@ -155,7 +142,7 @@ fn control_ranges(
 ) {
     if let Some(at) = boundary(body, boundary_word) {
         if word(body[0], "WHEN") {
-            append_parts(&body[1..at], offset + 1, &mut ranges.ordinary, Some);
+            append_parts(&body[1..at], offset + 1, &mut ranges.procedure, Some);
         } else if word(body[0], "WHILE") {
             ranges.procedure.push(offset + 1..offset + at);
         } else if ["IF", "ELSIF", "ELSEIF"]
@@ -164,7 +151,7 @@ fn control_ranges(
         {
             ranges.ordinary.push(offset + 1..offset + at);
         } else if word(body[0], "FOR") {
-            ranges.ordinary.extend(integer_bounds(&body[..at], offset));
+            ranges.procedure.extend(integer_bounds(&body[..at], offset));
             if let Some(start) = boundary(&body[..at], "IN").map(|at| at + 1) {
                 let source = &body[start..at];
                 if source.first().is_some_and(|token| word(token, "EXECUTE")) {
@@ -177,7 +164,7 @@ fn control_ranges(
             }
         } else if word(body[0], "FOREACH") {
             if let Some(start) = super::commands::foreach_array_start(&body[..at]) {
-                ranges.ordinary.push(offset + start..offset + at);
+                ranges.procedure.push(offset + start..offset + at);
             }
         }
         value_ranges(&body[at + 1..], offset + at + 1, ranges, state);

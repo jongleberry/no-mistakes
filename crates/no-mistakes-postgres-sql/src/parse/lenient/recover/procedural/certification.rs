@@ -28,9 +28,12 @@ pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (b
 
 fn expression_projection(tokens: &[TokenWithSpan]) -> Option<LocatedStatement> {
     if !tokens.iter().any(|item| {
-        ["RAISE", "ASSERT", "WHILE"]
-            .iter()
-            .any(|name| word(&item.token, name))
+        [
+            "RAISE", "ASSERT", "WHILE", "DECLARE", "CASE", "WHEN", "FOR", "FOREACH", "EXIT",
+            "CONTINUE",
+        ]
+        .iter()
+        .any(|name| word(&item.token, name))
             || matches!(item.token, Token::Assignment | Token::Eq)
     }) {
         return None;

@@ -191,7 +191,7 @@ fn quoted_value(cursor: &mut Cursor<'_>, accepted: &[&str]) -> bool {
 
 fn option_string<'a>(cursor: &mut Cursor<'a>) -> Option<&'a str> {
     if let Some(Token::Word(word)) = cursor.tokens.get(cursor.at) {
-        if word.quote_style == Some('"') {
+        if word.quote_style == Some('"') && !word.value.is_empty() {
             cursor.at += 1;
             return Some(word.value.as_str());
         }

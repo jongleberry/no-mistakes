@@ -62,6 +62,8 @@ pub struct SqlStatementFileFacts {
     #[doc(hidden)]
     pub lock_inventory_unanalyzed: Vec<usize>,
     #[doc(hidden)]
+    pub lock_inventory_unmatched_advisories: Vec<(usize, usize)>,
+    #[doc(hidden)]
     pub lock_isolation: SqlIsolationChanges,
     #[doc(hidden)]
     pub lock_writes: super::statements::lock_writes::LockWriteFacts,

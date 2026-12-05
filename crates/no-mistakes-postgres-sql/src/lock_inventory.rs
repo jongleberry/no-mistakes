@@ -96,6 +96,8 @@ impl<'sql> Collector<'sql> {
         if let Some(mut collector) = collector {
             facts.lock_isolation = std::mem::take(&mut collector.isolation);
             facts.lock_inventory = collector.finish(&facts.function_calls);
+            facts.lock_inventory_unmatched_advisories =
+                unmatched_advisory_positions(&facts.function_calls, &facts.lock_inventory);
             facts.lock_inventory_unanalyzed = unanalyzed_routines(statements);
         }
     }
@@ -171,6 +173,27 @@ impl Visitor for Scan<'_, '_> {
 
 fn advisory_name(name: &str) -> bool {
     name.starts_with("pg_advisory_") || name.starts_with("pg_try_advisory_")
+}
+
+fn unmatched_advisory_positions(
+    calls: &[SqlFunctionCallFact],
+    inventory: &[InventoryLockFact],
+) -> Vec<(usize, usize)> {
+    let mut advisories = calls
+        .iter()
+        .filter(|call| call.is_builtin_advisory_acquisition())
+        .peekable();
+    let matched: crate::fx::FxHashSet<_> = advisories
+        .peek()
+        .into_iter()
+        .flat_map(|_| inventory)
+        .filter(|lock| lock.category == "advisory-lock")
+        .map(|lock| (lock.line, lock.column))
+        .collect();
+    advisories
+        .filter(|call| !matched.contains(&(call.line, call.column)))
+        .map(|call| (call.line, call.column))
+        .collect()
 }
 
 #[cfg(test)]

@@ -166,7 +166,8 @@ pub(super) fn keyword_statement(first: &Token, code: &[&Token]) -> Option<bool> 
     let raise = word(first, "RAISE");
     let assert = word(first, "ASSERT");
     let is_loop_control = word(first, "EXIT") || word(first, "CONTINUE");
-    if (raise || assert || is_loop_control)
+    let is_return = word(first, "RETURN");
+    if (raise || assert || is_loop_control || is_return)
         && matches!(
             code.get(1),
             Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)

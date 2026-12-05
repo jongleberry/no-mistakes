@@ -36,6 +36,15 @@ impl SourceStore {
     /// Validate a lexical candidate once for suppression consumers. Regular
     /// inventory entries and registered snapshot paths need no containment
     /// fallback; symlinks and other supplemental paths do.
+    pub(crate) fn guarded_regular_path(&self, root: &Path, candidate: &Path) -> Option<PathBuf> {
+        if self.workflow_is_guarded(candidate)
+            && !self.workflow_in_root(root, candidate).unwrap_or(false)
+        {
+            return None;
+        }
+        self.validated_regular_path(root, candidate)
+    }
+
     pub(crate) fn validated_regular_path(&self, root: &Path, candidate: &Path) -> Option<PathBuf> {
         let normalized = super::super::normalize_discovery_path(candidate);
         if self.trusted_regular_paths.contains(&normalized) {

@@ -35,11 +35,13 @@ pub struct SqlScopes {
     catalogs: BTreeMap<String, BTreeSet<PathBuf>>,
     observed_advisories: advisory_scope::ObservedAdvisories,
     no_empty: advisory_scope::NoEmptyScope,
+    runner_policy: runner_scope::RunnerPolicyScope,
     allow_audits: BTreeSet<String>,
 }
 
 mod advisory_scope;
 mod profile;
+mod runner_scope;
 pub(crate) use profile::{annotation_head_profile_id, profile_id};
 
 impl BaselineCoverage {
@@ -55,23 +57,7 @@ impl BaselineCoverage {
             native_sql: plan.postgres_schema || plan.postgres_dml,
             scopes: Box::new(SqlScopes {
                 root: root.to_path_buf(),
-                max: plan
-                    .embedded_sql_rule_ids
-                    .iter()
-                    .flat_map(|(profile, scans)| {
-                        let (heads, full): (Vec<_>, Vec<_>) = scans
-                            .iter()
-                            .cloned()
-                            .partition(EmbeddedSqlRuleScan::is_annotation_head);
-                        [
-                            (
-                                annotation_head_profile_id(profile),
-                                (profile.clone(), heads),
-                            ),
-                            (profile_id(profile, false), (profile.clone(), full)),
-                        ]
-                    })
-                    .collect(),
+                max: profile::embedded_sql_scopes(plan),
                 low: plan
                     .sql_identifier_profiles
                     .iter()
@@ -83,6 +69,7 @@ impl BaselineCoverage {
                 catalogs: advisory_scope::catalogs(root, config, plan)?,
                 observed_advisories: Default::default(),
                 no_empty: advisory_scope::NoEmptyScope::new(root, config)?,
+                runner_policy: runner_scope::RunnerPolicyScope::new(root, config)?,
                 allow_audits: crate::codebase::rules::allow_audit::baseline_profiles(root, config),
             }),
         })
@@ -190,6 +177,9 @@ impl SqlScopes {
         }
         if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
             return self.no_empty.includes(&self.root, path);
+        }
+        if rule == crate::codebase::rules::github_actions_runner_policy::RULE_ID {
+            return self.runner_policy.includes(&self.root, path);
         }
         self.rules
             .get(rule)

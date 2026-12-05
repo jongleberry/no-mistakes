@@ -1,5 +1,29 @@
 use crate::check_ratchet::fingerprint;
+use crate::codebase::check_facts::CheckFactPlan;
 use crate::codebase::postgres_analysis::options::EmbeddedSqlOptions;
+use crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan;
+use std::collections::BTreeMap;
+
+pub(super) fn embedded_sql_scopes(
+    plan: &CheckFactPlan,
+) -> BTreeMap<String, (EmbeddedSqlOptions, Vec<EmbeddedSqlRuleScan>)> {
+    plan.embedded_sql_rule_ids
+        .iter()
+        .flat_map(|(profile, scans)| {
+            let (heads, full): (Vec<_>, Vec<_>) = scans
+                .iter()
+                .cloned()
+                .partition(EmbeddedSqlRuleScan::is_annotation_head);
+            [
+                (
+                    annotation_head_profile_id(profile),
+                    (profile.clone(), heads),
+                ),
+                (profile_id(profile, false), (profile.clone(), full)),
+            ]
+        })
+        .collect()
+}
 
 pub(crate) fn profile_id(profile: &EmbeddedSqlOptions, low_effort: bool) -> String {
     projection_id(profile, if low_effort { "low" } else { "max" })

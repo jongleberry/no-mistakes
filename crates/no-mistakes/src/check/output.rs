@@ -39,7 +39,7 @@ impl std::fmt::Display for SafeText<'_> {
 
 pub(super) mod github;
 mod text;
-use text::{diagnostic_line, print_baseline, site_location, skipped_rule_label};
+use text::{diagnostic_line, site_location, skipped_rule_label};
 
 pub(super) fn print(results: &CheckResults, format: Format) {
     match format {
@@ -102,7 +102,7 @@ fn print_check_md(results: &CheckResults) {
     }
     if let Some(report) = &results.baseline_ratchet {
         diagnostic_line!("## Baseline ratchet");
-        print_baseline(report);
+        markdown::print_baseline(report);
     }
 }
 

@@ -16,6 +16,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn finding(
 ) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
         rule: super::super::RULE_ID.into(),
         file: rel.into(),
         line,
@@ -29,6 +30,7 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn classify_suppres
     root: &Path,
     sources: &SourceStore,
     finding: &RuleFinding,
+    advisory: bool,
 ) -> Option<SuppressedFinding> {
     let mut candidate = vec![finding];
     let mut suppressed = suppress_domain_findings_with_sources(root, &mut candidate, sources, |item| {
@@ -41,7 +43,10 @@ pub(in crate::codebase::rules::github_actions_runner_policy) fn classify_suppres
             identity: None,
         }
     });
-    suppressed.pop()
+    suppressed.pop().map(|mut record| {
+        record.native_advisory = advisory;
+        record
+    })
 }
 
 impl WorkflowScan {

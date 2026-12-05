@@ -86,7 +86,9 @@ impl<'a> DiagnosticBudget<'a> {
             if let Some(record) = self
                 .root
                 .zip(self.sources)
-                .and_then(|(root, sources)| classify_suppression(root, sources, &findings[index]))
+                .and_then(|(root, sources)| {
+                    classify_suppression(root, sources, &findings[index], !blocking)
+                })
             {
                 suppressed.push(record);
             } else {

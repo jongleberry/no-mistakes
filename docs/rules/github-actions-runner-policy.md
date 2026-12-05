@@ -170,7 +170,8 @@ Use `no-mistakes-disable-file github-actions-runner-policy` for a workflow
 file. Place `no-mistakes-disable-line` on the reported line or
 `no-mistakes-disable-next-line` immediately before it. For a missing
 workflow-qualified job in an existing workflow, use the `jobs:` line.
-For a finding on a reused job, step, or step list, use the alias occurrence.
+A missing bare `requiredJobs` ID has no workflow file for a suppression
+directive. Update the rule configuration to make an exception.
 Workflow-level budget reports use line zero. A file-level directive suppresses
 these reports along with the workflow’s other runner-policy findings.
 When suppressed detail reaches its per-workflow budget, `--include-suppressed`
@@ -178,7 +179,7 @@ retains a compact record for each newly consumed directive.
 
 For workflows selected by runner policy, suppression lookup and directive
 auditing read sources inside the checkout. A selected workflow symlink that
-resolves outside the checkout follows the rule’s `unanalyzable` policy.
+resolves outside the checkout follows the rule’s `unanalyzable` policy, and shared suppression lookup ignores directives from that guarded path for any workflow rule (such as `github-actions-job-timeouts`) even when `unanalyzable` is `ignore`.
 
 ```yaml
 jobs:

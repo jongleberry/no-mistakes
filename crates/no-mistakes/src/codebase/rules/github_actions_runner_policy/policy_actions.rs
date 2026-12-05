@@ -145,7 +145,9 @@ fn check_restricted_label(
                     ),
                 );
                 if let Some(mut record) = suppression
-                    .and_then(|(root, sources)| classify_suppression(root, sources, &candidate))
+                    .and_then(|(root, sources)| {
+                        classify_suppression(root, sources, &candidate, false)
+                    })
                 {
                     if budget.record_suppressed(&mut record) {
                         diagnostics.suppressed.push(record);

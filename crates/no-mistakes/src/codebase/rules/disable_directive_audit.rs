@@ -91,7 +91,11 @@ impl PreparedDisableDirectives {
                 .collect();
             scopes
                 .into_keys()
-                .filter(|path| !failed.contains(path))
+                .filter(|path| {
+                    !failed.contains(path)
+                        && (!sources.workflow_is_guarded(path)
+                            || sources.workflow_in_root(root, path).unwrap_or(false))
+                })
                 .collect()
         } else {
             BTreeSet::new()

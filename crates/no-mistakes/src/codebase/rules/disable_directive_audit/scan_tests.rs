@@ -24,3 +24,22 @@ fn missing_guarded_workflow_reports_a_read_failure_only_during_hygiene_audits() 
     assert!(failures.is_empty());
     assert_eq!(sources.physical_read_count(), 0);
 }
+
+#[cfg(unix)]
+#[test]
+fn runner_scope_audit_omits_outside_workflow_symlink_from_baseline_paths() {
+    let root = crate::test_support::rule_fixture_root("github-actions-runner-policy")
+        .join("symlink-root")
+        .canonicalize()
+        .unwrap();
+    let outside = root.join(".github/workflows/outside.yml");
+    let config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(
+        "baselineRatchet: .no-mistakes-baseline.json\nrules:\n  - rule: github-actions-runner-policy\n    scope: repository\n",
+    )
+    .unwrap();
+    let sources = source_store_for_files(std::slice::from_ref(&outside));
+    let prepared =
+        super::PreparedDisableDirectives::prepare(&root, &config, &[outside], &sources).unwrap();
+    assert!(prepared.baseline_paths.is_empty());
+    assert_eq!(sources.physical_read_count(), 0);
+}

@@ -11,6 +11,7 @@ fn paths_escape_only_runner_policy_findings() {
         import: None,
         target: None,
         causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     };
     assert_eq!(
         RulePath(&finding).to_string(),

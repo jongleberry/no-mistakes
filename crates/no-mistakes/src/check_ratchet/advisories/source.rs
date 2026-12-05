@@ -27,7 +27,7 @@ pub(in crate::check_ratchet) fn line_at<'a>(
 ) -> (&'a str, Option<(u32, u32)>) {
     let file = files.entry(file.to_owned()).or_insert_with(|| {
         let Some(source) = sources
-            .validated_regular_path(root, &root.join(file))
+            .guarded_regular_path(root, &root.join(file))
             .and_then(|path| sources.read_source_path(&path).ok())
         else {
             return Lines::default();

@@ -73,3 +73,23 @@ fn coverage_checks_incomplete_low_profiles_and_generic_kinds() {
     };
     assert!(coverage.checked(&custom_kind));
 }
+
+#[test]
+fn runner_policy_exclude_paths_omits_excluded_workflows_from_ratchet_coverage() {
+    let root = Path::new("/repo");
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      excludePaths:\n        - .github/workflows/ignored.yml\n",
+    )
+    .unwrap();
+    let coverage = BaselineCoverage::planned(root, &config, &CheckFactPlan::default()).unwrap();
+    let entry = |file: &str| BaselineEntry {
+        kind: "advisory:github-actions-runner-policy".into(),
+        file: file.into(),
+        fingerprint: "0".repeat(32),
+        count: 1,
+        analysis_profiles: BTreeSet::new(),
+    };
+    assert!(coverage.checked(&entry(".github/workflows/ci.yml")));
+    assert!(!coverage.checked(&entry(".github/workflows/ignored.yml")));
+    assert!(!coverage.checked(&entry(".github/actions/local/action.yml")));
+}

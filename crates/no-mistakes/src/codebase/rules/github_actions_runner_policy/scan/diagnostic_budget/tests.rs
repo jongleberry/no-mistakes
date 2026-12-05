@@ -127,7 +127,7 @@ fn suppressed_audit_overflow_preserves_directive_without_blocking() {
     let path = root.join(rel);
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[path])));
     let candidate = finding(rel, 7, "build", "suppressed action".into());
-    let record = super::super::classify_suppression(&root, &sources, &candidate).unwrap();
+    let record = super::super::classify_suppression(&root, &sources, &candidate, false).unwrap();
     let mut budget = DiagnosticBudget::new(&root, &sources, None);
     budget.remaining_suppressed = 0;
     let mut diagnostics = AnalysisDiagnostics::default();

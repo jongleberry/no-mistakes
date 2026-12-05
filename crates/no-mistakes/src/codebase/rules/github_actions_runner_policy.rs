@@ -143,6 +143,21 @@ pub fn diagnostics_with_files_and_sources(
     Ok(output)
 }
 
+pub(crate) fn compile_exclude_paths(rule: &RuleDef) -> Result<globset::GlobSet> {
+    Ok(options::compile(rule.strict_rule_options()?)?.exclude_paths)
+}
+
+pub(crate) fn workflow_selected(
+    root: &Path,
+    path: &Path,
+    exclude_paths: &globset::GlobSet,
+) -> bool {
+    let rel = relative_slash_path(root, path);
+    SourceStore::is_workflow_path(root, path)
+        && gha_kind(&rel) == Some(false)
+        && !exclude_paths.is_match(rel.as_str())
+}
+
 fn selected_workflow_paths(
     root: &Path,
     config: &NoMistakesConfig,
@@ -153,12 +168,7 @@ fn selected_workflow_paths(
     let paths = selected_rule_files(root, config, rule, files)?;
     Ok(paths
         .into_iter()
-        .filter(|path| {
-            let rel = relative_slash_path(root, path);
-            SourceStore::is_workflow_path(root, path)
-                && gha_kind(&rel) == Some(false)
-                && !opts.exclude_paths.is_match(rel.as_str())
-        })
+        .filter(|path| workflow_selected(root, path, &opts.exclude_paths))
         .collect())
 }
 

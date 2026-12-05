@@ -15,6 +15,7 @@ mod generic_checks;
 mod lang_frameworks;
 mod repository_checks;
 mod runner_isolation;
+mod rust_source_routes;
 mod swift_runner;
 mod timeout;
 

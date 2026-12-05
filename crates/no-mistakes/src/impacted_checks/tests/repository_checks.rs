@@ -14,7 +14,7 @@ fn repository_config() -> &'static NoMistakesConfig {
     CONFIG.get_or_init(|| crate::config::v2::load_v2_config(&repo_root(), None).unwrap())
 }
 
-fn repository_report(files: &[&str]) -> ImpactedChecksReport {
+pub(super) fn repository_report(files: &[&str]) -> ImpactedChecksReport {
     let root = repo_root();
     let changed_files: Vec<String> = files
         .iter()

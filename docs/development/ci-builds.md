@@ -104,9 +104,9 @@ The current validation graph is organized as follows:
   requests, where it requires `Rust tests and coverage`. The one non-PR coverage
   producer is `Build instrumented Rust tests`, kept only to populate caches that
   PR builds restore (pushes to main, a dispatch with `seed_coverage_cache`) and
-  to measure cold and warm builds (any dispatch, `ci/cold-build`,
-  `ci/warm-build-*`); a warm dispatch reuses its `rust-coverage-build` archive.
-  It produces no shard, profile, or LCOV.
+  to measure cold and warm builds (`ci/cold-build`, `ci/warm-build-*`). A warm
+  dispatch no longer requires or consumes the `rust-coverage-build` archive:
+  only pull requests download it. It produces no shard, profile, or LCOV.
   [`coverage-patch-workflow.test.cjs`](../../.github/scripts/coverage-patch-workflow.test.cjs)
   locks these conditions.
 - Standalone library tests build without the CLI. Each of the three PR shards

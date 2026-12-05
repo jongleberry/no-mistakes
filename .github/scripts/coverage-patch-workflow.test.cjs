@@ -296,7 +296,7 @@ test("the instrumented build runs outside pull requests only to populate or meas
     "github.ref == 'refs/heads/main'",
     "github.ref == 'refs/heads/ci/cold-build'",
     "startsWith(github.ref, 'refs/heads/ci/warm-build-')",
-    "github.event_name == 'workflow_dispatch'",
+    "github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache",
   ]) {
     assert.ok(condition.includes(allowed), allowed);
   }

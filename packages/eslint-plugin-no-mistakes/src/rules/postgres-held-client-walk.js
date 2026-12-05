@@ -1,6 +1,7 @@
 "use strict";
 
 const { isFunction, unwrapExpression } = require("./async-ast");
+const { execClass } = require("./postgres-held-client-class");
 const {
   addHold,
   asFunction,
@@ -9,39 +10,43 @@ const {
   judge,
   normal,
   releaseKey,
+  unionMaps,
   unionNormal,
   transactionCallback,
   without,
 } = require("./postgres-held-client-holds");
 
-function execFunction(fn, held, state) {
+function parameterDefault(param) {
+  return param?.type === "AssignmentPattern" ? param.right : null;
+}
+
+function withDefaults(fn, held, state, arity) {
+  if (typeof arity !== "number" || held.mode !== "normal") return held;
+  let current = held;
+  for (
+    let index = arity;
+    index < (fn.params?.length ?? 0) && current.mode === "normal";
+    index += 1
+  ) {
+    const value = parameterDefault(fn.params[index]);
+    if (value) current = execExpression(value, current, state);
+  }
+  if (current === held || current.mode !== "normal") return held;
+  return normal(unionMaps([held, current]));
+}
+
+function execFunction(fn, held, state, arity) {
   const { execList } = require("./postgres-held-client-statements");
   if (!isFunction(fn) || state.stack.has(fn)) return;
   if (held.map.size === 0 && state.seen.has(fn)) return;
   if (held.map.size === 0) state.seen.add(fn);
   state.stack.add(fn);
+  const entry = withDefaults(fn, held, state, arity);
   try {
-    if (fn.body?.type === "BlockStatement") execList(fn.body.body, held, state);
-    else if (fn.body) execExpression(fn.body, held, state);
+    if (fn.body?.type === "BlockStatement") execList(fn.body.body, entry, state);
+    else if (fn.body) execExpression(fn.body, entry, state);
   } finally {
     state.stack.delete(fn);
-  }
-}
-
-function execClass(node, held, state) {
-  const { execList } = require("./postgres-held-client-statements");
-  for (const member of node.body?.body ?? []) {
-    if (!member) continue;
-    if (isFunction(member.value)) {
-      execFunction(member.value, normal(new Map()), state);
-      continue;
-    }
-    const immediate = member.static === true || member.type === "StaticBlock";
-    const fieldHeld = immediate ? held : normal(new Map());
-    if (member.type === "PropertyDefinition" && member.value) {
-      execExpression(member.value, fieldHeld, state);
-    }
-    if (member.type === "StaticBlock") execList(member.body, fieldHeld, state);
   }
 }
 
@@ -69,7 +74,9 @@ function execCall(node, held, state) {
     const fn = asFunction(helper, state.context, state.env);
     if (fn) current = dropReleased(current, fn, state.context);
   }
-  if (special) execFunction(special.fn, addHold(current, special, state.context), state);
+  if (special) {
+    execFunction(special.fn, addHold(current, special, state.context), state, special.arity);
+  }
   return current;
 }
 
@@ -173,8 +180,7 @@ function execExpression(node, held, state) {
       return current.computed ? execExpression(current.property, object, state) : object;
     }
     case "ClassExpression":
-      execClass(current, held, state);
-      return held;
+      return execClass(current, held, state);
     case "Identifier":
     case "Literal":
     case "ThisExpression":

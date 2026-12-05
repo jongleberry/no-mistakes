@@ -1,4 +1,5 @@
 use no_mistakes_rule_kernel::diagnostics::ResourceUsage;
+#[cfg(unix)]
 use std::time::Duration;
 
 #[cfg(unix)]

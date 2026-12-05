@@ -75,9 +75,11 @@ function destructureCheckout(definition, context, env) {
   return null;
 }
 
-function identifierCheckout(id, context, env) {
+function identifierCheckout(id, context, env, seen = new Set()) {
   if (id?.type !== "Identifier") return null;
   const variable = resolveVariable(id, context);
+  if (variable && seen.has(variable)) return { type: "unknown" };
+  if (variable) seen.add(variable);
   const definition = variable?.defs.length === 1 ? variable.defs[0] : null;
   if (!definition || definition.type !== "Variable") {
     return variable && variable.defs.length !== 1 ? { type: "unknown" } : null;
@@ -93,6 +95,7 @@ function identifierCheckout(id, context, env) {
     return destructureCheckout(definition, context, env);
   const init = unwrapExpression(definition.node.init);
   if (init?.type === "MemberExpression") return memberCheckout(init, context, env);
+  if (init?.type === "Identifier") return identifierCheckout(init, context, env, seen);
   return null;
 }
 

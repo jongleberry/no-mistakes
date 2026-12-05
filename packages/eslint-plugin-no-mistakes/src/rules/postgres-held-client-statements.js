@@ -7,7 +7,7 @@ const {
   unionMaps,
   unionNormal,
 } = require("./postgres-held-client-holds");
-const { execExpression, execFunction } = require("./postgres-held-client-walk");
+const { execClass, execExpression, execFunction } = require("./postgres-held-client-walk");
 
 function execList(statements, held, state) {
   let current = held;

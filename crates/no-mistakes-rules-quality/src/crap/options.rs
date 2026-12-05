@@ -17,6 +17,16 @@ pub enum CrapScope {
     },
 }
 
+/// How a function with no usable LCOV line coverage is scored.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UnknownCoverage {
+    #[default]
+    Unanalyzable,
+    /// Score the function as fully covered, so its CRAP score is its complexity.
+    Complexity,
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CrapRuleOptions {
@@ -34,12 +44,15 @@ pub struct CrapRuleOptions {
     pub lcov_files: Vec<String>,
     #[serde(default)]
     pub scope: CrapScope,
+    #[serde(default)]
+    pub unknown_coverage: UnknownCoverage,
 }
 
 pub struct CompiledCrapOptions {
     pub limits: CompiledComplexityOptions,
     pub lcov_files: Vec<String>,
     pub scope: CrapScope,
+    pub unknown_coverage: UnknownCoverage,
 }
 
 impl CompiledCrapOptions {
@@ -85,6 +98,7 @@ impl CompiledCrapOptions {
             limits,
             lcov_files,
             scope,
+            unknown_coverage: raw.unknown_coverage,
         })
     }
 }

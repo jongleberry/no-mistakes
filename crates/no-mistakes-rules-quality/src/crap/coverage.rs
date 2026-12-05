@@ -51,6 +51,11 @@ pub(super) struct LineHits {
 }
 
 impl LineHits {
+    /// Evidence for a function whose coverage is unknown, scored as fully covered.
+    pub(super) const fn assumed_covered() -> Self {
+        Self { hit: 1, total: 1 }
+    }
+
     pub(super) fn fraction(&self) -> f64 {
         f64::from(self.hit) / f64::from(self.total)
     }

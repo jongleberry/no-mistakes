@@ -298,3 +298,55 @@ fn fully_covered_but_complex_changed_function_fails_crap_with_real_cli() {
         "{report}"
     );
 }
+
+#[test]
+fn function_without_lcov_fails_crap_only_when_complexity_exceeds_the_ceiling() {
+    let (_temp, root, _base) = prepare_gate_repo(
+        &[
+            "crates/demo/src/unknown_complex.rs",
+            "crates/demo/src/unknown_simple.rs",
+        ],
+        false,
+        "rust.lcov",
+    );
+
+    let output = run_gate(&root, false);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
+
+    let report = parse_report(&output);
+    let mut actual: Vec<_> = report["rules"]
+        .as_array()
+        .expect("rules array")
+        .iter()
+        .map(|finding| {
+            (
+                finding["rule"].as_str().expect("rule string"),
+                finding["file"].as_str().expect("file string"),
+                finding["target"].as_str().expect("target string"),
+            )
+        })
+        .collect();
+    actual.sort_unstable();
+    assert_eq!(
+        actual,
+        [
+            (
+                "coverage-patch",
+                "crates/demo/src/unknown_complex.rs",
+                "unanalyzable"
+            ),
+            (
+                "coverage-patch",
+                "crates/demo/src/unknown_simple.rs",
+                "unanalyzable"
+            ),
+            (
+                "crap",
+                "crates/demo/src/unknown_complex.rs",
+                "unknown_complex"
+            ),
+        ],
+        "{report}"
+    );
+}

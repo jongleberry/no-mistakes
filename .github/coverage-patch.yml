@@ -47,8 +47,10 @@ rules:
       scope: { kind: diff, base: refs/no-mistakes/coverage-base }
       lcovFiles: [.coverage-patch/merged.lcov]
       # coverage-patch already fails a changed file with no LCOV record, so crap
-      # skips functions with unknown coverage instead of reporting the same cause twice.
+      # does not report the missing coverage again. It scores such a function as
+      # fully covered, so complexity above the ceiling still fails the PR.
       unanalyzable: ignore
+      unknownCoverage: complexity
       max: 30
       thresholds:
         - paths: ['packages/**']

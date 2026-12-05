@@ -28,6 +28,7 @@ function execFunction(fn, held, state) {
 }
 
 function execClass(node, state) {
+  const { execList } = require("./postgres-held-client-statements");
   for (const member of node.body?.body ?? []) {
     if (!member) continue;
     if (isFunction(member.value)) execFunction(member.value, normal(new Map()), state);

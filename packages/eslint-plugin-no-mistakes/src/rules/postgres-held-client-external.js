@@ -118,6 +118,7 @@ function mapArgument(effect, call, owner, context, env) {
     const index = parameterIndex(owner, argument, context);
     if (index >= 0) return { ...effect, index };
   }
+  if (argument?.type === "Identifier" && env.allowReceivers.has(argument.name)) return null;
   const kind = valueKind(argument, context, env);
   if (checkout && kind.kind !== "external") return null;
   if (kind.kind === "local-function") return { certainty: "local", fn: kind.fn };

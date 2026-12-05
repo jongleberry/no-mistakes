@@ -138,6 +138,8 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("transaction-default.js", configured),
       poolCase("transaction-default-release.js", configured),
       poolCase("connect-default.js"),
+      poolCase("spread-prefix-helper.js"),
+      poolCase("finally-return-override.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

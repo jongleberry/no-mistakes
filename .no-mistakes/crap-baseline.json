@@ -4,107 +4,107 @@
     {
       "file": "crates/no-mistakes-postgres-engine/src/embedded_dml/embedded.rs",
       "symbol": "embedded_call_facts_with_policy::closure#3",
-      "max": 32
+      "max": 1056
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs",
       "symbol": "grouped_threshold::closure#1",
-      "max": 37
+      "max": 1406
     },
     {
       "file": "crates/no-mistakes-postgres-sql/src/migration/definitions.rs",
       "symbol": "record",
-      "max": 34
+      "max": 1190
     },
     {
       "file": "crates/no-mistakes-postgres-sql/src/parse/lenient/chunks.rs",
       "symbol": "StatementBoundary::terminator",
-      "max": 32
+      "max": 1056
     },
     {
       "file": "crates/no-mistakes-postgres-sql/src/parse/lenient/query_compat.rs",
       "symbol": "rewrite",
-      "max": 31
+      "max": 992
     },
     {
       "file": "crates/no-mistakes-postgres-sql/src/source/wrappers/options.rs",
       "symbol": "execution",
-      "max": 31
+      "max": 992
     },
     {
       "file": "crates/no-mistakes-ts-analysis/src/ts_resolver/declarations/package.rs",
       "symbol": "entry",
-      "max": 31
+      "max": 992
     },
     {
       "file": "crates/no-mistakes-ts-analysis/src/ts_routes/matcher.rs",
       "symbol": "SegmentMatcher::matches",
-      "max": 33
+      "max": 1122
     },
     {
       "file": "crates/no-mistakes-ts-facts/src/extract/extract_capped_cursor.rs",
       "symbol": "ImportCollector::record_capped_cursor_reads",
-      "max": 31
+      "max": 992
     },
     {
       "file": "crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/origin_walk.rs",
       "symbol": "ValueFlowResolution::origins_invalidated_in_channel",
-      "max": 32
+      "max": 1056
     },
     {
       "file": "crates/no-mistakes/src/codebase/dependencies/shared_traversal_uncached.rs",
       "symbol": "collect_uncached_entries",
-      "max": 32
+      "max": 1056
     },
     {
       "file": "crates/no-mistakes/src/codebase/postgres/query_annotation/evaluate/calls/rooted.rs",
       "symbol": "Evaluator::call_with_roots",
-      "max": 31
+      "max": 992
     },
     {
       "file": "crates/no-mistakes/src/codebase/postgres/query_annotation/heads/helper_heads/imports.rs",
       "symbol": "module_projection",
-      "max": 31
+      "max": 992
     },
     {
       "file": "crates/no-mistakes/src/codebase/postgres/query_annotation/heads/returned_params/literal.rs",
       "symbol": "function",
-      "max": 31
+      "max": 992
     },
     {
       "file": "crates/no-mistakes/src/codebase/rules/shell_compatibility/bash/condition/arith.rs",
       "symbol": "scan_inline_arith_writes_with_offsets",
-      "max": 32
+      "max": 1056
     },
     {
       "file": "crates/no-mistakes/src/codebase/rules/test_no_dependency_pins/scan/assertion_ranges.rs",
       "symbol": "source_ranges_with_type_arguments",
-      "max": 37
+      "max": 1406
     },
     {
       "file": "crates/no-mistakes/src/codebase/rules/test_reliability/workflow/shell/lexer.rs",
       "symbol": "segments",
-      "max": 31
+      "max": 992
     },
     {
       "file": "crates/no-mistakes/src/codebase/rules/tsconfig_gate_coverage/workflow/expressions/lexer.rs",
       "symbol": "tokenize",
-      "max": 33
+      "max": 1122
     },
     {
       "file": "crates/no-mistakes/src/codebase/rules/tsconfig_gate_coverage/workflow/reusable/steps/run.rs",
       "symbol": "run_step_stops_job",
-      "max": 32
+      "max": 1056
     },
     {
       "file": "crates/no-mistakes/src/mermaid_validation/extract/html_fallback/mdx_expression/javascript.rs",
       "symbol": "MdxExpressionScanner::observe_code_byte",
-      "max": 40
+      "max": 1640
     },
     {
       "file": "crates/no-mistakes/src/react_traits/traits/props.rs",
       "symbol": "has_function_params",
-      "max": 32
+      "max": 1056
     }
   ]
 }

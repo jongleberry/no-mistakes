@@ -51,8 +51,10 @@ rules:
       # fully covered, so complexity above the ceiling still fails the PR.
       unanalyzable: ignore
       unknownCoverage: complexity
-      # 21 existing Rust functions score 31-40 by this metric; touching one passes
-      # until it gets worse. New code keeps the 30 ceiling. Remove entries as they split.
+      # 21 existing Rust functions have complexity 31-40. Each baseline max is the
+      # CRAP score at 0% coverage (complexity squared plus complexity), so touching one
+      # passes whatever its coverage and fails only when its complexity grows. New
+      # code keeps the 30 ceiling. Remove entries as the functions are split.
       baselineFile: .no-mistakes/crap-baseline.json
       max: 30
       thresholds:

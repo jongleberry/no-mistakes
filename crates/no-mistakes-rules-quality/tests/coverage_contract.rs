@@ -39,13 +39,17 @@ fn patch_coverage_merges_saved_lcov_shards_and_reports_missed_lines() {
     let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
     let merged_lines = BTreeSet::from([1, 2, 3]);
     let merged = coverage
-        .evaluate("src/shared.ts", &merged_lines, 100, &baseline, None)
+        .evaluate("src/shared.ts", &merged_lines, 100, &baseline, None, |_| {
+            false
+        })
         .unwrap();
     assert!(merged.is_empty(), "{merged:#?}");
 
     let partial_lines = BTreeSet::from([5, 6, 7, 8]);
     let findings = coverage
-        .evaluate("src/foo.mts", &partial_lines, 80, &baseline, None)
+        .evaluate("src/foo.mts", &partial_lines, 80, &baseline, None, |_| {
+            false
+        })
         .unwrap();
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].rule, PATCH_RULE_ID);
@@ -65,7 +69,7 @@ fn patch_coverage_lists_every_uncovered_line_as_compact_ranges() {
     let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
     let changed = BTreeSet::from([1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
     let findings = coverage
-        .evaluate("src/ranges.ts", &changed, 100, &baseline, None)
+        .evaluate("src/ranges.ts", &changed, 100, &baseline, None, |_| false)
         .unwrap();
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].line, 1);

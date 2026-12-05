@@ -73,44 +73,70 @@ impl PatchCoverage {
         min: u32,
         baseline: &BaselineIndex,
         message: Option<&str>,
+        excused: impl Fn(u32) -> bool,
     ) -> Option<Vec<RuleFinding>> {
         let record = self.report.files.get(file)?;
-        let (mut total, mut missed) = (0usize, Vec::new());
-        for &line in added {
-            if let Some(&hits) = record.lines.get(&line) {
-                total += 1;
-                if hits == 0 {
-                    missed.push(line);
+        let tally = |skip: &dyn Fn(u32) -> bool| {
+            let (mut total, mut missed) = (0usize, Vec::new());
+            for &line in added.iter().filter(|&&line| !skip(line)) {
+                if let Some(&hits) = record.lines.get(&line) {
+                    total += 1;
+                    if hits == 0 {
+                        missed.push(line);
+                    }
                 }
             }
-        }
-        if (total - missed.len()) as u128 * 100 >= total as u128 * u128::from(min)
-            || baseline
-                .get(file, TARGET)
-                .is_some_and(|entry| missed.len() <= entry.entry.max as usize)
-        {
+            (total, missed)
+        };
+        let fails = |(total, missed): &(usize, Vec<u32>)| {
+            (total - missed.len()) as u128 * 100 < *total as u128 * u128::from(min)
+                && !baseline
+                    .get(file, TARGET)
+                    .is_some_and(|entry| missed.len() <= entry.entry.max as usize)
+        };
+        let all = tally(&|_| false);
+        if !fails(&all) {
             return Some(Vec::new());
         }
-        let covered = total - missed.len();
-        let message = message.map_or_else(
-            || {
-                format!(
-                    "test {}: {covered}/{total} instrumented changed lines are covered; at least {min}% required",
-                    describe_lines(&missed)
-                )
-            },
-            str::to_owned,
-        );
-        Some(vec![RuleFinding {
+        let kept = tally(&excused);
+        let finding = |line: u32, message: String, lines: Vec<u32>| RuleFinding {
             rule: RULE_ID.to_owned(),
             file: file.to_owned(),
-            line: missed[0] as usize,
+            line: line as usize,
             message,
             import: None,
             target: Some(TARGET.to_owned()),
             causes: Vec::new(),
-            uncovered_lines: missed.iter().map(|&line| line as usize).collect(),
-        }])
+            uncovered_lines: lines.iter().map(|&line| line as usize).collect(),
+        };
+        // Excused lines stay as findings so the disable-directive audit sees the directive consumed.
+        let mut findings: Vec<_> = all
+            .1
+            .iter()
+            .filter(|&&line| excused(line))
+            .map(|&line| {
+                finding(
+                    line,
+                    "uncovered line excused by a disable directive".to_owned(),
+                    vec![line],
+                )
+            })
+            .collect();
+        if fails(&kept) {
+            let (total, missed) = kept;
+            let covered = total - missed.len();
+            let message = message.map_or_else(
+                || {
+                    format!(
+                        "test {}: {covered}/{total} instrumented changed lines are covered; at least {min}% required",
+                        describe_lines(&missed)
+                    )
+                },
+                str::to_owned,
+            );
+            findings.push(finding(missed[0], message, missed));
+        }
+        Some(findings)
     }
 }
 

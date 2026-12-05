@@ -6,6 +6,7 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::{Context, Result};
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
 use rayon::prelude::*;
@@ -126,12 +127,19 @@ fn run_application(
         let Some(&first) = lines.added.first() else {
             continue;
         };
+        let index = sources.suppressions_for_path(&root.join(file));
+        let excused = |line: u32| {
+            index
+                .as_ref()
+                .is_some_and(|index| index.matching(RULE_ID, Some(line), true).is_some())
+        };
         match coverage.evaluate(
             file,
             &lines.added,
             options.min,
             &baseline,
             rule.message.as_deref(),
+            excused,
         ) {
             Some(findings) => output.findings.extend(findings),
             None => {

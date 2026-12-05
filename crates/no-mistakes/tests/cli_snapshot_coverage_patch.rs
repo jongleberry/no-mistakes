@@ -410,3 +410,37 @@ fn assert_unanalyzable_fixture_snapshot(
         assert_eq!(rules[0]["line"], expected_line, "{fail_case}");
     }
 }
+
+#[test]
+fn coverage_patch_line_suppression_excuses_only_its_own_line() {
+    let base = rules_path("coverage-patch", "fixture", "line-suppression-base");
+    let patch = rules_path("coverage-patch", "fixture", "line-suppression-patch");
+    let repository = super::saved_fixture::materialize_path(&base);
+    let root = repository.path();
+    let git = Repository::init(root).unwrap();
+    let mut index = git.index().unwrap();
+    index.add_all(["*"], IndexAddOption::DEFAULT, None).unwrap();
+    index.write().unwrap();
+    let tree = git.find_tree(index.write_tree().unwrap()).unwrap();
+    let author = Signature::now("Fixture", "fixture@example.invalid").unwrap();
+    git.commit(Some("HEAD"), &author, &author, "base", &tree, &[])
+        .unwrap();
+    for file in ["src/partial.ts", "src/all.ts", "src/file.ts"] {
+        std::fs::copy(patch.join(file), root.join(file)).unwrap();
+    }
+    let cases = ["partial", "all", "file"]
+        .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))));
+    let results = assert_saved_fixture_report("coverage_patch_line_suppression", &cases, &[], &[]);
+    assert_eq!(results["partial"]["exitCode"], 1);
+    let rules = results["partial"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0]["line"], 3);
+    assert_eq!(rules[0]["uncoveredLines"], serde_json::json!([3]));
+    for pass_case in ["all", "file"] {
+        assert_eq!(results[pass_case]["exitCode"], 0, "{pass_case}");
+        assert!(results[pass_case]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .is_empty());
+    }
+}

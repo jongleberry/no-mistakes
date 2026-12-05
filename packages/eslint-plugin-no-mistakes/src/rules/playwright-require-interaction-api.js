@@ -2,6 +2,7 @@
 
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
+const { resolveModuleBinding } = require("./module-binding");
 const {
   isReassigned,
   resolveVariable,
@@ -77,11 +78,17 @@ function classifyCall(call, resolveApi, context) {
   if (call?.type !== "CallExpression" || call.optional || !call.callee) return null;
   const api = resolveApi(call.callee);
   const fn = callbackOf(call, context);
-  if (!api || !fn || api.kind === "opaque" || api.kind === "untraced") return null;
-  if (api.kind === "describe") return { kind: "describe", fn, node: call };
+  if (!api || api.kind === "opaque" || api.kind === "untraced") return null;
   if (api.kind === "hook" && BEFORE_HOOKS.has(api.key)) {
-    return { kind: "hook", key: api.key, fn, node: call };
+    if (fn) return { kind: "hook", key: api.key, fn, node: call };
+    const last = call.arguments?.at(-1);
+    const fact = last && last.type !== "SpreadElement" ? resolveModuleBinding(last, context) : null;
+    return fact?.source && fact.source !== "@playwright/test"
+      ? { kind: "hook", key: api.key, opaque: true, node: call }
+      : null;
   }
+  if (!fn) return null;
+  if (api.kind === "describe") return { kind: "describe", fn, node: call };
   if (api.kind === "test" || api.kind === "modifier") return { kind: "test", fn, node: call };
   return null;
 }
@@ -90,17 +97,10 @@ function collectTags(call, context) {
   const tags = new Set();
   const args = call.arguments ?? [];
   const title = staticString(args[0], context);
-  if (title) {
-    for (const token of title.split(/\s+/)) {
-      if (token.startsWith("@")) tags.add(token);
-    }
-  }
+  if (title) for (const t of title.split(/\s+/)) if (t.startsWith("@")) tags.add(t);
   for (const arg of args) {
     const node = optionsObject(arg, context);
-    if (!node) continue;
-    const found = optionTag(node, context);
-    if (!found) continue;
-    for (const tag of found) tags.add(tag);
+    for (const tag of (node && optionTag(node, context)) || []) tags.add(tag);
   }
   return tags;
 }
@@ -197,18 +197,10 @@ function hookApplies(hook, test, describes) {
 
 function optedOut(test, describes, allow) {
   if (allow.size === 0) return false;
-  for (const tag of test.tags) {
-    if (allow.has(tag)) return true;
-  }
+  if ([...test.tags].some((tag) => allow.has(tag))) return true;
   return describes.some(
     (group) => contains(group.fn, test.node) && [...group.tags].some((tag) => allow.has(tag)),
   );
 }
 
-module.exports = {
-  classifyCall,
-  collectTags,
-  createResolver,
-  hookApplies,
-  optedOut,
-};
+module.exports = { classifyCall, collectTags, createResolver, hookApplies, optedOut };

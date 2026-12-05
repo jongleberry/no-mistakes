@@ -3,7 +3,6 @@
 const { isFunction, traverse, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
-const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { argumentAt } = require("./logical-call");
 const { resolveModuleBinding } = require("./module-binding");
 const { helperArguments } = require("./playwright-navigation-helper-arguments");
@@ -150,7 +149,7 @@ function bindCallbacks(fn, call, args, bindings, context) {
     const name = param?.type === "AssignmentPattern" ? param.left : param;
     const supplied = argumentAt(call.arguments, index);
     const omitted =
-      supplied === undefined || isDefinitelyUndefinedValue(supplied, context.sourceCode);
+      supplied === undefined || valueOf(supplied, context, bindings)?.kind === "undefined";
     const source = param?.type === "AssignmentPattern" && omitted ? param.right : supplied;
     const callback = callbackFunction(source, bindings, context);
     if (!callback || name?.type !== "Identifier") continue;

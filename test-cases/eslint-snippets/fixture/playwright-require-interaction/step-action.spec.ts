@@ -43,6 +43,17 @@ test("clicks through an explicit undefined callback default", async ({ page }) =
   await act(undefined);
 });
 
+test("clicks through a forwarded undefined callback default", async ({ page }) => {
+  function act(cb = () => page.click("button")) {
+    return cb();
+  }
+  function forward(cb) {
+    return act(cb);
+  }
+  await page.goto("/editor");
+  await forward(undefined);
+});
+
 test("clicks through a forwarded callback", async ({ page }) => {
   function run(cb) {
     cb(() => page.click("button"));

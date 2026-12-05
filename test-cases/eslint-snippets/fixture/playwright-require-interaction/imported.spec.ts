@@ -31,3 +31,11 @@ test("may move through an imported array mouse helper", async ({ page }) => {
   await page.goto("/canvas");
   await pressKeys([page.mouse]);
 });
+
+test.describe("imported setup hook", () => {
+  test.beforeEach(clickSave);
+
+  test("may act through an imported beforeEach hook", async ({ page }) => {
+    await page.goto("/form");
+  });
+});

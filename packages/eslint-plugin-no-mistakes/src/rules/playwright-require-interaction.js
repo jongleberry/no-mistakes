@@ -85,7 +85,12 @@ function allowTags(context) {
 function effectsFor(test, hooks, describes, cache, context) {
   const parts = [cached(cache, test.fn, context)];
   for (const hook of hooks) {
-    if (hookApplies(hook, test, describes)) parts.push(cached(cache, hook.fn, context));
+    if (!hookApplies(hook, test, describes)) continue;
+    parts.push(
+      hook.opaque
+        ? { navigates: false, acts: false, opaque: true }
+        : cached(cache, hook.fn, context),
+    );
   }
   return mergeEffects(parts);
 }

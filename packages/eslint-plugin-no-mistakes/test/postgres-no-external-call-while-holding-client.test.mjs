@@ -54,6 +54,8 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("imported-callback.js"),
       externalCase("other-callee.js"),
       externalCase("pass-pool.js"),
+      externalCase("self-invoke.js"),
+      externalCase("sequence-query.js"),
     ],
     invalid: [
       externalCase("fetch-held.js"),
@@ -84,6 +86,9 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("pass-unknown.js"),
       externalCase("then-chain.js"),
       externalCase("logical-fetch.js"),
+      externalCase("self-invoke-fetch.js"),
+      externalCase("shadowed-task.js"),
+      externalCase("sequence-fetch.js"),
       externalCase("local-helper.js"),
       externalCase("transaction-redis.js", configured),
       externalCase("untyped-parameter.js"),

@@ -1810,5 +1810,41 @@
     ],
     "kind": "invalid",
     "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/spread-prefix-helper.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 80,
+        "endLine": 13,
+        "file": "postgres-no-pool-query-while-holding-client/spread-prefix-helper.js",
+        "line": 13,
+        "message": "Cannot tell whether this call checks out the same pool that issued client, which is still held. Pass client into the query. A second checkout from the same pool deadlocks when the pool is full.",
+        "messageId": "unknownPoolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/finally-return-override.js",
+    "findings": [
+      {
+        "column": 18,
+        "endColumn": 56,
+        "endLine": 17,
+        "file": "postgres-no-pool-query-while-holding-client/finally-return-override.js",
+        "line": 17,
+        "message": "Cannot tell whether this call checks out the same pool that issued client, which is still held. Pass client into the query. A second checkout from the same pool deadlocks when the pool is full.",
+        "messageId": "unknownPoolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
   }
 ]

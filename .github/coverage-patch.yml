@@ -56,8 +56,8 @@ rules:
       # complexity passes at any coverage. maxComplexityFile saves today's complexity
       # for each, so a touched function fails when its complexity grows, however well
       # it is covered. New code keeps the 30 ceiling. Remove entries as they are split.
-      baselineFile: .no-mistakes/crap-baseline.json
-      maxComplexityFile: .no-mistakes/crap-max-complexity.json
+      baselineFile: .crap-baseline.json
+      maxComplexityFile: .crap-max-complexity.json
       max: 30
       thresholds:
         - paths: ['packages/**']

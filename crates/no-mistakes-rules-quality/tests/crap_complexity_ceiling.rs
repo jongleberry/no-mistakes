@@ -72,3 +72,61 @@ fn complexity_above_its_saved_ceiling_fails_with_no_coverage_record() {
         .iter()
         .any(|finding| finding.message.contains("saved complexity ceiling 8")));
 }
+
+fn check_paired(ceilings: &str, baseline: &str) -> AnalysisDiagnostics {
+    let files = [FileComplexityInput {
+        file: FILE.to_owned(),
+        functions: collect_rust_complexity(&fixture("ceiling.rs"), FILE).unwrap(),
+        unanalyzable: Vec::new(),
+    }];
+    let mut options = CompiledCrapOptions::compile(CrapRuleOptions {
+        max: Some(5),
+        max_complexity_file: Some("ceilings.json".to_owned()),
+        ..Default::default()
+    })
+    .unwrap();
+    let doc = parse_baseline_json(RULE_ID, &fixture(ceilings)).unwrap();
+    options.complexity_ceilings = BaselineIndex::build(RULE_ID, Some(&doc), &[]).unwrap();
+    let mut coverage = LineCoverage::new("/repository");
+    coverage.add_lcov(fixture("ceiling-full.lcov").as_bytes());
+    let saved = parse_baseline_json(RULE_ID, &fixture(baseline)).unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, Some(&saved), &[]).unwrap();
+    evaluate(EvaluateRequest {
+        files: &files,
+        coverage: &coverage,
+        options: &options,
+        baseline: &baseline,
+        unanalyzable: Unanalyzable::Report,
+        message: None,
+        includes: &|_| true,
+    })
+}
+
+#[test]
+fn a_baseline_entry_with_a_matching_ceiling_reports_nothing() {
+    let output = check_paired("ceiling-complexity-9.json", "ceiling-baseline.json");
+    assert!(output.findings.is_empty(), "{:#?}", output.findings);
+}
+
+#[test]
+fn a_baseline_entry_without_a_ceiling_is_reported() {
+    let output = check_paired("empty-ceilings.json", "ceiling-baseline.json");
+    assert_eq!(output.findings.len(), 1, "{:#?}", output.findings);
+    assert_eq!(output.findings[0].file, "ceilings.json");
+    assert!(output.findings[0].message.contains(
+        "baseline entry for `classify` in `fixtures/metrics/crap/ceiling.rs` has no complexity ceiling"
+    ));
+}
+
+#[test]
+fn a_ceiling_without_a_baseline_entry_is_reported_as_stale() {
+    let output = check_paired("ceiling-complexity-9.json", "empty-ceilings.json");
+    assert!(output.findings.iter().any(|finding| {
+        finding
+            .message
+            .contains("complexity ceiling for `classify`")
+            && finding
+                .message
+                .ends_with("has no baseline entry; remove it")
+    }));
+}

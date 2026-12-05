@@ -79,6 +79,7 @@ pub fn evaluate_with_diagnostic_filter(
     if !matches!(request.options.scope, CrapScope::Diff { .. }) {
         append_missing(&request, &analyzed, &mut output);
     }
+    super::ceiling::append_unpaired(&request, &mut output);
     sorted(output)
 }
 fn append_missing(

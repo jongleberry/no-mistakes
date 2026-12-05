@@ -59,7 +59,7 @@ matches no eligible source follows the rule's unanalyzable policy.
 Use positive integer ceilings for the default `max` (30), folder thresholds
 (first match wins), and per-symbol entries in the shared version 1 baseline.
 Set `baselineFile` to a repository-relative path such as
-`.no-mistakes/crap-baseline.json`. An unreadable or invalid baseline produces a
+`.crap-baseline.json`. An unreadable or invalid baseline produces a
 finding on that file. Evaluation continues with the configured thresholds and
 inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
 `max`, and optional `reason` format. Use `countOptionalChaining: true` to count
@@ -69,10 +69,13 @@ A baseline `max` limits the CRAP score, which falls as coverage rises, so it doe
 not stop a covered function from growing more complex. Set `maxComplexityFile` to
 a repository-relative JSON file in the same version 1 format (`file`, `symbol`,
 `max`) whose `max` values are complexity ceilings, such as
-`.no-mistakes/crap-max-complexity.json`. A selected function fails when its
+`.crap-max-complexity.json`. A selected function fails when its
 complexity exceeds its ceiling, whatever its coverage and CRAP limit, so a
 baseline `max` of complexity squared plus complexity (the score at 0% coverage)
-lets unchanged complexity pass at any coverage while growth still fails. An
+lets unchanged complexity pass at any coverage while growth still fails. When
+`maxComplexityFile` is set, a baseline entry with no ceiling, and a ceiling with
+no baseline entry, are findings on that file, so the two files stay paired. Keep
+the file outside `.no-mistakes/`, which only accepts config fragments. An
 unreadable or invalid file produces a finding on that file. Closure symbols
 such as `parse::closure#2` are numbered by position, so an entry for one can
 move to a different closure when another is added before it (tracked in

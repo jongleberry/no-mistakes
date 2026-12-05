@@ -1,0 +1,255 @@
+const assert = require("node:assert/strict");
+const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const path = require("node:path");
+const { test } = require("node:test");
+const {
+  discoverVitestFiles,
+  globToRegExp,
+  parseTimings,
+  runShadowPlan,
+} = require("./shadow-test-plan.cjs");
+const { readWorkflow } = require("./workflow-contract.cjs");
+
+const repoRoot = path.resolve(__dirname, "../..");
+
+function createTempRepo(t) {
+  const dir = mkdtempSync(path.join(tmpdir(), "shadow-test-plan-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(path.join(dir, "packages/pkg-a/scripts"), { recursive: true });
+  mkdirSync(path.join(dir, "tests/js/nested"), { recursive: true });
+  writeFileSync(
+    path.join(dir, "vitest.config.js"),
+    [
+      'const { defineConfig } = require("vitest/config");',
+      "module.exports = defineConfig({",
+      "  test: {",
+      '    include: ["packages/*/scripts/*.test.js", "tests/js/**/*.test.js"],',
+      '    exclude: ["tests/js/ignored.test.js"],',
+      "  },",
+      "});",
+      "",
+    ].join("\n"),
+  );
+  writeFileSync(path.join(dir, "packages/pkg-a/scripts/a.test.js"), "");
+  writeFileSync(path.join(dir, "tests/js/top.test.js"), "");
+  writeFileSync(path.join(dir, "tests/js/nested/deep.test.js"), "");
+  writeFileSync(path.join(dir, "tests/js/ignored.test.js"), "");
+  writeFileSync(path.join(dir, "tests/js/helper.js"), "");
+  return dir;
+}
+
+test("parseTimings extracts phase timings and ignores unrelated stderr lines", () => {
+  const timings = parseTimings(
+    [
+      "Warning: unresolved config fallback",
+      "[timing] prepare: 123.450ms",
+      "[timing] select.vitest: 9.200ms",
+      "[timing] total: 132.650ms",
+    ].join("\n"),
+  );
+  assert.deepEqual(timings, { prepare: 123.45, "select.vitest": 9.2, total: 132.65 });
+});
+
+test("globToRegExp and discoverVitestFiles evaluate vitest.config.js without node_modules", (t) => {
+  const dir = createTempRepo(t);
+  assert.equal(globToRegExp("tests/js/**/*.test.js").test("tests/js/top.test.js"), true);
+  assert.equal(globToRegExp("tests/js/**/*.test.js").test("tests/js/nested/deep.test.js"), true);
+  assert.equal(globToRegExp("tests/js/**/*.test.js").test("tests/js/helper.js"), false);
+  assert.deepEqual(discoverVitestFiles(dir), {
+    files: [
+      "packages/pkg-a/scripts/a.test.js",
+      "tests/js/nested/deep.test.js",
+      "tests/js/top.test.js",
+    ],
+    configMissing: false,
+  });
+});
+
+test("runShadowPlan writes JSON artifacts, summary markdown, and step summary on success", (t) => {
+  const dir = createTempRepo(t);
+  const stepSummaryPath = path.join(dir, "step-summary.md");
+  const calls = [];
+  const spawnSyncFn = (bin, args) => {
+    calls.push({ bin, args });
+    if (args[0] === "impacted-checks") {
+      return {
+        status: 0,
+        signal: null,
+        stdout: JSON.stringify({
+          changed_files: ["packages/pkg-a/index.js"],
+          checks: [
+            {
+              name: "vitest",
+              kind: "test",
+              command: ["vitest", "tests/js/top.test.js"],
+              files: ["tests/js/top.test.js"],
+            },
+          ],
+          warnings: [],
+          fallback_triggered: false,
+        }),
+        stderr:
+          "[timing] prepare: 50.000ms\n[timing] graph: 30.000ms\n[timing] select.vitest: 5.000ms\n[timing] total: 85.000ms\n",
+      };
+    }
+    return {
+      status: 0,
+      signal: null,
+      stdout: JSON.stringify({
+        changed_files: ["packages/pkg-a/index.js"],
+        selected_tests: [
+          {
+            test_file: "tests/js/top.test.js",
+            confidence: "high",
+            reasons: [
+              {
+                changed_file: "packages/pkg-a/index.js",
+                path: ["packages/pkg-a/index.js", "tests/js/top.test.js"],
+                via: ["dependency"],
+              },
+            ],
+          },
+        ],
+        warnings: [],
+        fallback_triggered: true,
+        fallback_reason: "vitest setup changed",
+        incomplete: [{ kind: "dependency-baseline-missing", files: ["package.json"] }],
+        execution_targets: [{ runner: "vitest", test_files: ["tests/js/top.test.js"] }],
+      }),
+      stderr: "[timing] total: 60.000ms\n",
+    };
+  };
+
+  const { summary, outDir } = runShadowPlan({
+    root: dir,
+    baseSha: "1111111111111111111111111111111111111111",
+    headSha: "2222222222222222222222222222222222222222",
+    cliBin: "no-mistakes",
+    outDir: "target/shadow-out",
+    stepSummaryPath,
+    spawnSyncFn,
+  });
+
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].args[0], "impacted-checks");
+  assert.equal(calls[1].args[0], "tests");
+  assert.equal(summary.changedFilesCount, 1);
+  assert.equal(summary.vitestPlan.selectedFilesCount, 1);
+  assert.equal(summary.vitestPlan.totalVitestFilesCount, 3);
+  assert.equal(summary.vitestPlan.fallbackTriggered, true);
+  assert.equal(summary.vitestPlan.incompleteCount, 1);
+  assert.equal(summary.impactedChecks.timingsMs.prepare, 50);
+
+  for (const name of [
+    "impacted-checks.json",
+    "vitest-plan.json",
+    "shadow-plan-summary.json",
+    "shadow-plan-summary.md",
+  ]) {
+    assert.ok(readFileSync(path.join(outDir, name), "utf8").length > 0, name);
+  }
+  const md = readFileSync(stepSummaryPath, "utf8");
+  assert.match(md, /1 \/ 3` files/);
+  assert.match(md, /vitest setup changed/);
+  assert.match(md, /dependency-baseline-missing/);
+});
+
+test("runShadowPlan records non-zero planner exit and invalid JSON without failing shadow mode", (t) => {
+  const dir = createTempRepo(t);
+  const spawnSyncFn = (_bin, args) => {
+    if (args[0] === "impacted-checks") {
+      return {
+        status: 2,
+        signal: null,
+        stdout: "{not-json",
+        stderr: "error: shallow history [git-shallow-history]\n",
+      };
+    }
+    return { status: 0, signal: null, stdout: "bad-json", stderr: "" };
+  };
+
+  const { summary, markdown, outDir } = runShadowPlan({
+    root: dir,
+    baseSha: "1111111111111111111111111111111111111111",
+    headSha: "2222222222222222222222222222222222222222",
+    cliBin: "no-mistakes",
+    spawnSyncFn,
+  });
+
+  assert.equal(summary.impactedChecks.ok, false);
+  assert.equal(summary.impactedChecks.exitCode, 2);
+  assert.match(summary.impactedChecks.error, /Exited with code 2/);
+  assert.equal(summary.vitestPlan.ok, false);
+  assert.match(summary.vitestPlan.error, /Invalid JSON stdout/);
+  assert.match(markdown, /### Planner errors/);
+  const recorded = JSON.parse(readFileSync(path.join(outDir, "impacted-checks.json"), "utf8"));
+  assert.equal(recorded.ok, false);
+  assert.equal(recorded.exitCode, 2);
+});
+
+test("runShadowPlan throws on missing CLI binary or missing SHAs", (t) => {
+  const dir = createTempRepo(t);
+  assert.throws(
+    () => runShadowPlan({ root: dir, baseSha: "", headSha: "abc" }),
+    /BASE_SHA and HEAD_SHA/,
+  );
+  assert.throws(
+    () =>
+      runShadowPlan({
+        root: dir,
+        baseSha: "1111111111111111111111111111111111111111",
+        headSha: "2222222222222222222222222222222222222222",
+        cliBin: "missing-no-mistakes-bin",
+        spawnSyncFn: () => ({ error: Object.assign(new Error("ENOENT"), { code: "ENOENT" }) }),
+      }),
+    /CLI binary not found/,
+  );
+});
+
+test("ci.yml wires shadow-test-plan on pull_request only without gating tests or altering shards", () => {
+  const ci = readWorkflow(path.join(repoRoot, ".github/workflows/ci.yml"));
+  const job = ci.jobs["shadow-test-plan"];
+  assert.ok(job, "shadow-test-plan job must exist");
+  assert.equal(job.name, "Shadow test planning");
+  assert.deepEqual(job.needs, ["changes", "linux-runtime"]);
+  assert.equal(job["runs-on"], "ubuntu-slim");
+  assert.deepEqual(job.permissions, { contents: "read", actions: "read" });
+  assert.match(job.if, /github\.event_name == 'pull_request'/);
+  assert.match(job.if, /!cancelled\(\)/);
+  assert.match(job.if, /needs\.linux-runtime\.result == 'success'/);
+
+  const stepBudgets = job.steps.map((s) => s["timeout-minutes"]);
+  assert.ok(stepBudgets.every((m) => typeof m === "number" && m > 0));
+  assert.ok(job["timeout-minutes"] >= Math.max(...stepBudgets));
+  assert.ok(job["timeout-minutes"] < stepBudgets.reduce((a, b) => a + b, 0));
+  assert.ok(job["timeout-minutes"] <= 30);
+
+  assert.ok(job.steps.every((s) => !s.uses?.startsWith("pnpm/setup@")));
+  const checkout = job.steps.find((s) => s.uses?.startsWith("actions/checkout@"));
+  assert.equal(checkout.with["persist-credentials"], false);
+  assert.equal(checkout.with["fetch-depth"], 2);
+
+  const runStep = job.steps.find((s) => s.name === "Run shadow test planner");
+  assert.equal(runStep.run, "node .github/scripts/shadow-test-plan.cjs");
+  assert.equal(runStep.env.BASE_SHA, "${{ github.event.pull_request.base.sha }}");
+  assert.equal(runStep.env.HEAD_SHA, "${{ github.event.pull_request.head.sha }}");
+
+  const upload = job.steps.find((s) => s.uses?.startsWith("actions/upload-artifact@"));
+  assert.equal(upload.with.name, "shadow-test-plan");
+  assert.equal(upload.with.path, "target/shadow-test-plan");
+  assert.equal(upload.with["retention-days"], 14);
+  assert.equal(upload.with["if-no-files-found"], "warn");
+
+  for (const gate of ["tests-gate", "quality", "retain-caches", "retain-caches-linux"]) {
+    assert.ok(
+      !ci.jobs[gate].needs.includes("shadow-test-plan"),
+      `${gate} must not depend on shadow-test-plan`,
+    );
+  }
+  assert.equal(ci.jobs["javascript-shards"].needs, undefined);
+  assert.match(
+    ci.jobs["quality-source"].steps.find((s) => s.name === "Test parallel CI contracts").run,
+    /\.github\/scripts\/shadow-test-plan\.test\.cjs/,
+  );
+});

@@ -1,0 +1,409 @@
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const { createRequire } = require("node:module");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const SKIP_DIRS = new Set([".git", "node_modules", "target", "coverage", ".vitest", "dist"]);
+const DEFAULT_CLI_BIN = "target/debug/no-mistakes";
+const DEFAULT_OUT_DIR = "target/shadow-test-plan";
+const DEFAULT_TIMEOUT_SECONDS = 90;
+const MAX_BUFFER = 64 * 1024 * 1024;
+const MAX_MD_ITEMS = 40;
+
+function parseTimings(stderr) {
+  const timings = {};
+  for (const line of String(stderr || "").split(/\r?\n/)) {
+    const match = line.match(/^\[timing\]\s+([^:]+):\s+([0-9]+(?:\.[0-9]+)?)ms\s*$/);
+    if (match) timings[match[1]] = Number(match[2]);
+  }
+  return timings;
+}
+
+function globToRegExp(pattern) {
+  const normalized = pattern.replace(/\\/g, "/").replace(/^\.\//, "");
+  let regex = "^";
+  for (let i = 0; i < normalized.length; i += 1) {
+    const ch = normalized[i];
+    if (ch === "*") {
+      if (normalized[i + 1] === "*") {
+        if (normalized[i + 2] === "/") {
+          regex += "(?:[^/]+/)*";
+          i += 2;
+        } else {
+          regex += ".*";
+          i += 1;
+        }
+      } else {
+        regex += "[^/]*";
+      }
+    } else if (ch === "?") {
+      regex += "[^/]";
+    } else if (ch === "{") {
+      const end = normalized.indexOf("}", i + 1);
+      if (end !== -1) {
+        const parts = normalized
+          .slice(i + 1, end)
+          .split(",")
+          .map((p) => p.replace(/[.+^$|()[\]\\]/g, "\\$&"));
+        regex += `(?:${parts.join("|")})`;
+        i = end;
+      } else {
+        regex += "\\{";
+      }
+    } else if (/[.+^$|()[\]\\]/.test(ch)) {
+      regex += `\\${ch}`;
+    } else {
+      regex += ch;
+    }
+  }
+  return new RegExp(`${regex}$`);
+}
+
+function loadVitestConfig(root) {
+  const resolvedRoot = path.resolve(root);
+  const configPath = path.join(resolvedRoot, "vitest.config.js");
+  if (!fs.existsSync(configPath)) return { include: [], exclude: [], missing: true };
+  const source = fs.readFileSync(configPath, "utf8");
+  const localRequire = createRequire(configPath);
+  const sandboxRequire = (id) =>
+    id === "vitest/config" ? { defineConfig: (cfg) => cfg } : localRequire(id);
+  const mod = { exports: {} };
+  vm.runInNewContext(
+    source,
+    {
+      require: sandboxRequire,
+      module: mod,
+      exports: mod.exports,
+      process,
+      __dirname: resolvedRoot,
+      __filename: configPath,
+      Buffer,
+      URL,
+      console,
+    },
+    { filename: configPath },
+  );
+  const testCfg = mod.exports?.test ?? mod.exports?.default?.test ?? {};
+  return {
+    include: Array.isArray(testCfg.include) ? testCfg.include : [],
+    exclude: Array.isArray(testCfg.exclude) ? testCfg.exclude : [],
+    missing: false,
+  };
+}
+
+function walkFiles(dir, relBase, out) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (!SKIP_DIRS.has(entry.name))
+        walkFiles(
+          path.join(dir, entry.name),
+          relBase ? `${relBase}/${entry.name}` : entry.name,
+          out,
+        );
+    } else if (entry.isFile()) {
+      out.push(relBase ? `${relBase}/${entry.name}` : entry.name);
+    }
+  }
+}
+
+function discoverVitestFiles(root) {
+  const resolvedRoot = path.resolve(root);
+  const config = loadVitestConfig(resolvedRoot);
+  if (config.missing || config.include.length === 0)
+    return { files: [], configMissing: config.missing };
+  const includeMatchers = config.include.map(globToRegExp);
+  const excludeMatchers = config.exclude.map(globToRegExp);
+  const allFiles = [];
+  walkFiles(resolvedRoot, "", allFiles);
+  const files = allFiles.filter(
+    (rel) =>
+      includeMatchers.some((re) => re.test(rel)) && !excludeMatchers.some((re) => re.test(rel)),
+  );
+  return { files: [...new Set(files)].sort(), configMissing: false };
+}
+
+function runPlannerCommand({ cliBin, args, cwd, spawnSyncFn = spawnSync }) {
+  const started = Date.now();
+  const res = spawnSyncFn(cliBin, args, { cwd, encoding: "utf8", maxBuffer: MAX_BUFFER });
+  const wallMs = Date.now() - started;
+  if (res.error?.code === "ENOENT") throw new Error(`no-mistakes CLI binary not found: ${cliBin}`);
+  const stdout = res.stdout || "";
+  const stderr = res.stderr || "";
+  const timingsMs = parseTimings(stderr);
+  let data = null;
+  let parseError = null;
+  if (stdout.trim()) {
+    try {
+      data = JSON.parse(stdout);
+    } catch (err) {
+      parseError = err.message;
+    }
+  }
+  const ok = !res.error && res.status === 0 && parseError === null && data !== null;
+  let error = null;
+  if (!ok) {
+    if (res.error) error = res.error.message;
+    else if (res.status !== 0) {
+      const sig = res.signal ? ` (signal ${res.signal})` : "";
+      error = `Exited with code ${res.status}${sig}${parseError ? `; invalid JSON: ${parseError}` : ""}`;
+    } else error = parseError ? `Invalid JSON stdout: ${parseError}` : "Empty stdout from planner";
+  }
+  return {
+    ok,
+    exitCode: res.status ?? null,
+    signal: res.signal ?? null,
+    error,
+    data,
+    rawStdout: stdout,
+    stderr,
+    timingsMs,
+    wallMs,
+  };
+}
+
+function buildSummary({ baseSha, headSha, cliBin, impacted, vitest, vitestInventory }) {
+  const changedFiles = vitest.data?.changed_files ?? impacted.data?.changed_files ?? [];
+  const checks = Array.isArray(impacted.data?.checks) ? impacted.data.checks : [];
+  const selectedTests = Array.isArray(vitest.data?.selected_tests)
+    ? vitest.data.selected_tests
+    : [];
+  const selectedFiles = selectedTests.map((entry) => entry.test_file);
+  const totalVitestFilesCount = vitestInventory.files.length;
+  const impactedWarnings = Array.isArray(impacted.data?.warnings) ? impacted.data.warnings : [];
+  const vitestWarnings = Array.isArray(vitest.data?.warnings) ? vitest.data.warnings : [];
+  const incomplete = Array.isArray(vitest.data?.incomplete) ? vitest.data.incomplete : [];
+  return {
+    schemaVersion: 1,
+    baseSha,
+    headSha,
+    cliBin,
+    changedFilesCount: changedFiles.length,
+    changedFiles,
+    impactedChecks: {
+      ok: impacted.ok,
+      exitCode: impacted.exitCode,
+      signal: impacted.signal,
+      error: impacted.error,
+      checksCount: checks.length,
+      checks: checks.map((c) => ({
+        name: c.name,
+        kind: c.kind,
+        command: c.command,
+        filesCount: c.files?.length ?? 0,
+      })),
+      fallbackTriggered: Boolean(impacted.data?.fallback_triggered),
+      warningsCount: impactedWarnings.length,
+      warnings: impactedWarnings,
+      emptyResult: impacted.data?.empty_result ?? null,
+      timingsMs: impacted.timingsMs,
+      wallMs: impacted.wallMs,
+      stderr: impacted.stderr,
+    },
+    vitestPlan: {
+      ok: vitest.ok,
+      exitCode: vitest.exitCode,
+      signal: vitest.signal,
+      error: vitest.error,
+      selectedFilesCount: selectedFiles.length,
+      totalVitestFilesCount,
+      selectedFraction:
+        totalVitestFilesCount > 0
+          ? Number((selectedFiles.length / totalVitestFilesCount).toFixed(4))
+          : null,
+      selectedFiles,
+      executionTargetsCount: Array.isArray(vitest.data?.execution_targets)
+        ? vitest.data.execution_targets.length
+        : 0,
+      fallbackTriggered: Boolean(vitest.data?.fallback_triggered),
+      fallbackReason: vitest.data?.fallback_reason ?? null,
+      incompleteCount: incomplete.length,
+      incomplete,
+      warningsCount: vitestWarnings.length,
+      warnings: vitestWarnings,
+      timingsMs: vitest.timingsMs,
+      wallMs: vitest.wallMs,
+      stderr: vitest.stderr,
+    },
+  };
+}
+
+function fmtMs(value) {
+  return typeof value === "number" ? `${value.toFixed(2)} ms` : "-";
+}
+
+function renderMarkdown(summary, vitestData) {
+  const { impactedChecks: ic, vitestPlan: vp } = summary;
+  const pct = vp.selectedFraction === null ? "n/a" : `${(vp.selectedFraction * 100).toFixed(1)}%`;
+  const lines = [
+    "## Shadow test planning",
+    "",
+    `- **Range:** \`${summary.baseSha}...${summary.headSha}\``,
+    `- **Changed files:** \`${summary.changedFilesCount}\``,
+    `- **Vitest selection:** \`${vp.selectedFilesCount} / ${vp.totalVitestFilesCount}\` files (${pct})`,
+    `- **Impacted checks selected:** \`${ic.checksCount}\``,
+    `- **Fallback triggered:** \`impacted-checks=${ic.fallbackTriggered}\`, \`tests plan vitest=${vp.fallbackTriggered}\`${vp.fallbackReason ? ` (${vp.fallbackReason})` : ""}`,
+    `- **Incomplete markers:** \`${vp.incompleteCount}\``,
+    `- **Warnings:** \`impacted-checks=${ic.warningsCount}\`, \`tests plan vitest=${vp.warningsCount}\``,
+    "",
+    "### Timings",
+    "",
+    "| Command | Status | Wall | Reported `total` | `prepare` | `graph` | `select.vitest` |",
+    "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    `| \`impacted-checks\` | ${ic.ok ? "ok" : `error (${ic.exitCode})`} | ${ic.wallMs} ms | ${fmtMs(ic.timingsMs.total)} | ${fmtMs(ic.timingsMs.prepare)} | ${fmtMs(ic.timingsMs.graph)} | ${fmtMs(ic.timingsMs["select.vitest"])} |`,
+    `| \`tests plan vitest\` | ${vp.ok ? "ok" : `error (${vp.exitCode})`} | ${vp.wallMs} ms | ${fmtMs(vp.timingsMs.total)} | - | - | - |`,
+  ];
+  const errors = [
+    ["impacted-checks", ic],
+    ["tests plan vitest", vp],
+  ].filter(([, item]) => !item.ok);
+  if (errors.length > 0) {
+    lines.push("", "### Planner errors", "");
+    for (const [label, item] of errors) {
+      lines.push(`- \`${label}\`: ${item.error}`);
+      if (item.stderr.trim()) lines.push(`  - stderr: \`${item.stderr.trim().slice(0, 400)}\``);
+    }
+  }
+  lines.push("", "### Impacted checks", "");
+  if (ic.checks.length === 0) lines.push("- (none)");
+  for (const check of ic.checks.slice(0, MAX_MD_ITEMS)) {
+    lines.push(
+      `- \`${check.name}\` (\`${check.kind}\`, ${check.filesCount} file(s)): \`${check.command.join(" ")}\``,
+    );
+  }
+  if (ic.checks.length > MAX_MD_ITEMS)
+    lines.push(`- ... and ${ic.checks.length - MAX_MD_ITEMS} more`);
+  lines.push(
+    "",
+    `### Selected Vitest files (${vp.selectedFilesCount} / ${vp.totalVitestFilesCount})`,
+    "",
+  );
+  if (vp.selectedFilesCount === 0) lines.push("- (none)");
+  const selectedRows = Array.isArray(vitestData?.selected_tests) ? vitestData.selected_tests : [];
+  for (const row of selectedRows.slice(0, MAX_MD_ITEMS)) {
+    const vias =
+      [...new Set((row.reasons || []).flatMap((r) => r.via || []))].join(", ") || "unknown";
+    lines.push(`- \`${row.test_file}\` (${row.confidence}, via: \`${vias}\`)`);
+  }
+  if (selectedRows.length > MAX_MD_ITEMS)
+    lines.push(`- ... and ${selectedRows.length - MAX_MD_ITEMS} more`);
+  if (vp.incompleteCount > 0) {
+    lines.push("", "### Incomplete", "");
+    for (const item of vp.incomplete)
+      lines.push(`- \`${item.kind}\`: ${(item.files || []).join(", ")}`);
+  }
+  const allWarnings = [
+    ...ic.warnings.map((w) => ["impacted-checks", w]),
+    ...vp.warnings.map((w) => ["tests plan vitest", w]),
+  ];
+  if (allWarnings.length > 0) {
+    lines.push("", "### Warnings", "");
+    for (const [src, w] of allWarnings.slice(0, MAX_MD_ITEMS)) {
+      lines.push(`- \`${src}\` [\`${w.type}\`]: ${w.message}`);
+    }
+    if (allWarnings.length > MAX_MD_ITEMS)
+      lines.push(`- ... and ${allWarnings.length - MAX_MD_ITEMS} more`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+function artifactPayload(result) {
+  if (result.data !== null) return `${JSON.stringify(result.data, null, 2)}\n`;
+  return `${JSON.stringify({ ok: false, exitCode: result.exitCode, signal: result.signal, error: result.error, stderr: result.stderr, rawStdout: result.rawStdout }, null, 2)}\n`;
+}
+
+function runShadowPlan(options = {}) {
+  const root = path.resolve(options.root || process.cwd());
+  const baseSha = options.baseSha ?? process.env.BASE_SHA ?? "";
+  const headSha = options.headSha ?? process.env.HEAD_SHA ?? "";
+  if (!baseSha || !headSha) throw new Error("shadow-test-plan requires BASE_SHA and HEAD_SHA");
+  const cliBin = options.cliBin ?? process.env.NO_MISTAKES_CLI_BIN ?? DEFAULT_CLI_BIN;
+  const resolvedCli =
+    cliBin.includes("/") || cliBin.includes("\\") ? path.resolve(root, cliBin) : cliBin;
+  const outDir = path.resolve(
+    root,
+    options.outDir ?? process.env.SHADOW_TEST_PLAN_DIR ?? DEFAULT_OUT_DIR,
+  );
+  const timeoutSeconds = Number(
+    options.timeoutSeconds ?? process.env.SHADOW_PLAN_TIMEOUT_SECONDS ?? DEFAULT_TIMEOUT_SECONDS,
+  );
+  const spawnSyncFn = options.spawnSyncFn || spawnSync;
+  const baseArgs = [
+    "--root",
+    ".",
+    "--base",
+    baseSha,
+    "--head",
+    headSha,
+    "--format",
+    "json",
+    "--timings",
+    "--timeout",
+    String(timeoutSeconds),
+  ];
+  const impacted = runPlannerCommand({
+    cliBin: resolvedCli,
+    args: ["impacted-checks", ...baseArgs],
+    cwd: root,
+    spawnSyncFn,
+  });
+  const vitest = runPlannerCommand({
+    cliBin: resolvedCli,
+    args: ["tests", "plan", "vitest", ...baseArgs],
+    cwd: root,
+    spawnSyncFn,
+  });
+  const vitestInventory = discoverVitestFiles(root);
+  const summary = buildSummary({ baseSha, headSha, cliBin, impacted, vitest, vitestInventory });
+  const markdown = renderMarkdown(summary, vitest.data);
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, "impacted-checks.json"), artifactPayload(impacted));
+  fs.writeFileSync(path.join(outDir, "vitest-plan.json"), artifactPayload(vitest));
+  fs.writeFileSync(
+    path.join(outDir, "shadow-plan-summary.json"),
+    `${JSON.stringify(summary, null, 2)}\n`,
+  );
+  fs.writeFileSync(path.join(outDir, "shadow-plan-summary.md"), markdown);
+  const stepSummary = options.stepSummaryPath ?? process.env.GITHUB_STEP_SUMMARY;
+  if (stepSummary) fs.appendFileSync(stepSummary, markdown);
+  if (!impacted.ok || !vitest.ok) {
+    console.warn(
+      `shadow-test-plan recorded planner failure: impacted-checks ok=${impacted.ok}, vitest ok=${vitest.ok}`,
+    );
+  }
+  return { summary, markdown, outDir };
+}
+
+function parseCliArgs(argv) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const flag = argv[i];
+    const value = argv[i + 1];
+    if (!flag.startsWith("--") || value === undefined) throw new Error(`Invalid argument: ${flag}`);
+    i += 1;
+    if (flag === "--base") opts.baseSha = value;
+    else if (flag === "--head") opts.headSha = value;
+    else if (flag === "--cli") opts.cliBin = value;
+    else if (flag === "--out-dir") opts.outDir = value;
+    else if (flag === "--root") opts.root = value;
+    else if (flag === "--timeout") opts.timeoutSeconds = Number(value);
+    else throw new Error(`Unknown flag: ${flag}`);
+  }
+  return opts;
+}
+
+if (require.main === module) {
+  const { markdown } = runShadowPlan(parseCliArgs(process.argv.slice(2)));
+  process.stdout.write(markdown);
+}
+
+module.exports = {
+  buildSummary,
+  discoverVitestFiles,
+  globToRegExp,
+  loadVitestConfig,
+  parseTimings,
+  renderMarkdown,
+  runPlannerCommand,
+  runShadowPlan,
+};

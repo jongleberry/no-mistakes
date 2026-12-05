@@ -141,5 +141,6 @@ test("native runtime download jobs outlive the download step and earlier step bo
     "linux-api-tests",
     "native-api-tests",
     "native-api-tests-macos",
+    "shadow-test-plan",
   ]);
 });

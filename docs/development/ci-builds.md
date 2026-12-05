@@ -1914,3 +1914,22 @@ scope. One test-only `#[cfg(not(coverage))]` gate remains:
   `test_support::assert_adjacency_maps_are_consistent` directly while
   `#[cfg(not(coverage))]` retains the `EdgeIndex::from_adjacency_maps_by`
   panic contract test.
+
+## Shadow test planning
+
+Pull requests also run `shadow-test-plan` (`Shadow test planning`,
+[`.github/scripts/shadow-test-plan.cjs`](../../.github/scripts/shadow-test-plan.cjs))
+on `ubuntu-slim` after `changes` and `linux-runtime`. The job deepens shallow PR
+history so `git diff <base>...<head>` has a merge base, downloads
+`linux-runtime-cli`, and invokes `no-mistakes impacted-checks` and
+`no-mistakes tests plan vitest` in shadow mode without `pnpm install` (discovering
+the Vitest file inventory directly from [`vitest.config.js`](../../vitest.config.js)).
+
+It stays outside `tests-gate.needs`, does not run on `main` pushes or
+`merge_group`, and does not change which `javascript-shards` or `rust-coverage-*`
+tests execute. Each run writes `impacted-checks.json`, `vitest-plan.json`,
+`shadow-plan-summary.json`, and `shadow-plan-summary.md` to the
+`shadow-test-plan` artifact (14-day retention) and appends the summary to the job
+summary so planner selections, fallback triggers, timings, and any planner errors
+can be compared against the full CI run before switching JavaScript shard
+selection onto the planner ([#5819](https://github.com/jongleberry/no-mistakes/issues/5819)).

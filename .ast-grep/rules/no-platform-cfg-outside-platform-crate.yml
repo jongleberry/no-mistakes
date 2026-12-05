@@ -12,26 +12,115 @@ message: >-
   no-mistakes-invocation::platform.
 rule:
   any:
-    - kind: attribute_item
+    # #[cfg(...)] / #![cfg(...)]
+    - kind: attribute
       all:
-        - regex: '(?s)^#\[\s*cfg(_attr)?\s*\(.*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
+        - regex: '(?s)^cfg\s*\('
+        - has:
+            kind: identifier
+            regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+            stopBy: end
         - not:
-            regex: '\btest\b'
-    - kind: inner_attribute_item
+            has:
+              kind: identifier
+              regex: '^test$'
+              stopBy: end
+    # #[cfg_attr(PRED, ...)] / #![cfg_attr(PRED, ...)] — inspect only PRED, not attached attrs.
+    - kind: attribute
       all:
-        - regex: '(?s)^#!\[\s*cfg(_attr)?\s*\(.*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
+        - regex: '(?s)^cfg_attr\s*\(\s*(unix|windows|target_os|target_family|target_arch|target_env)\b'
+    - kind: token_tree
+      all:
+        - inside:
+            kind: token_tree
+            inside:
+              kind: attribute
+              regex: '(?s)^cfg_attr\s*\('
+              stopBy: neighbor
+            stopBy: neighbor
+        - follows:
+            kind: identifier
+            regex: '^(all|any|not)$'
+            stopBy: neighbor
         - not:
-            regex: '\btest\b'
+            follows:
+              regex: '^,$'
+        - has:
+            kind: identifier
+            regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+            stopBy: end
+        - not:
+            has:
+              kind: identifier
+              regex: '^test$'
+              stopBy: end
+    # cfg!(...), std::cfg!(...), core::cfg!(...), and cfg!(...) nested in another macro.
     - kind: macro_invocation
-      regex: '(?s)^cfg\s*!\s*[(\[{].*\b(unix|windows|target_os|target_family|target_arch|target_env)\b'
-    - kind: use_declaration
-      any:
-        - regex: '(?s)\bstd::os::(unix|windows|fd|linux|macos)\b'
-        - regex: '(?s)\bstd::\{[^;]*\bos::(unix|windows|fd|linux|macos)\b'
-        - regex: '(?s)\bstd::os::\{[^;]*\b(unix|windows|fd|linux|macos)\b'
-        - regex: '(?s)\bstd::\{[^;]*\bos::\{[^;]*\b(unix|windows|fd|linux|macos)\b'
+      all:
+        - regex: '(?s)^(?:(?:std|core)::)?cfg\s*!'
+        - has:
+            kind: identifier
+            regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+            stopBy: end
+    - kind: token_tree
+      all:
+        - follows:
+            regex: '^!$'
+            stopBy: neighbor
+            follows:
+              kind: identifier
+              regex: '^cfg$'
+              stopBy: neighbor
+        - has:
+            kind: identifier
+            regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+            stopBy: end
+    # std::os::{unix,windows,fd,linux,macos} direct and grouped imports/paths.
     - kind: scoped_identifier
-      regex: '^std::os::(unix|windows|fd|linux|macos)(::|$)'
+      regex: '^(::)?std::os::(unix|windows|fd|linux|macos)(::|$)'
+    - kind: scoped_use_list
+      all:
+        - has:
+            field: path
+            regex: '^(::)?std$'
+            stopBy: neighbor
+        - has:
+            field: list
+            any:
+              - has:
+                  kind: scoped_identifier
+                  regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
+              - has:
+                  kind: scoped_use_list
+                  all:
+                    - has:
+                        field: path
+                        regex: '^os$'
+                        stopBy: neighbor
+                    - has:
+                        field: list
+                        any:
+                          - has:
+                              kind: identifier
+                              regex: '^(unix|windows|fd|linux|macos)$'
+                          - has:
+                              kind: scoped_identifier
+                              regex: '^(unix|windows|fd|linux|macos)(::|$)'
+    - kind: scoped_use_list
+      all:
+        - has:
+            field: path
+            regex: '^(::)?std::os$'
+            stopBy: neighbor
+        - has:
+            field: list
+            any:
+              - has:
+                  kind: identifier
+                  regex: '^(unix|windows|fd|linux|macos)$'
+              - has:
+                  kind: scoped_identifier
+                  regex: '^(unix|windows|fd|linux|macos)(::|$)'
 files:
   - "crates/*/src/**/*.rs"
 ignores:

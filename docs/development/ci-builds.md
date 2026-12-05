@@ -288,7 +288,7 @@ paths that Rust, coverage and native jobs read. Clippy uses its compile-input su
 | Markdown | Only the folders in the [input list](../../.github/scripts/rust-markdown-inputs.txt) |
 | Self-checks and installs | `.no-mistakes.yml`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `vitest.config.js` |
 | Node bindings | `packages/no-mistakes/`, `tests/js/` (the Linux native API tests and the shared Vitest setup), the `packages/no-mistakes-*` platform packages, and the eslint plugin registry (`src/index.js`, `src/index.d.ts`) |
-| CI | `.github/workflows/ci.yml` and `release.yml`, `.github/actions/`, `.github/coverage-patch.yml`, and the cargo, coverage, native, nextest, rust and related scripts (not their `.test.` files) |
+| CI | `.github/workflows/ci.yml` and `release.yml`, `.github/actions/`, `.github/coverage-patch.yml`, `.no-mistakes/crap-baseline.json`, `.no-mistakes/crap-max-complexity.json`, and the cargo, coverage, native, nextest, rust and related scripts (not their `.test.` files) |
 
 Every other path skips Rust validation on a pull request. The merge queue is the
 backstop: `merge_group` runs always use the full scope (the diff base is empty,

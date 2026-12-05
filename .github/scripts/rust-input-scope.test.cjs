@@ -38,6 +38,8 @@ const INPUTS = [
   "pnpm-workspace.yaml",
   "vitest.config.js",
   ".github/coverage-patch.yml",
+  ".no-mistakes/crap-baseline.json",
+  ".no-mistakes/crap-max-complexity.json",
   ".github/workflows/release.yml",
   ".github/actions/start-test-postgres/action.yml",
   ".github/scripts/cargo-cache-inputs.cjs",

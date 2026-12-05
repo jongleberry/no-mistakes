@@ -462,9 +462,9 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
   const dispatch = {
     ...base,
     packages: { result: "success" },
-    tests: { result: "success" },
+    tests: { result: "skipped" },
     "javascript-coverage": { result: "success" },
-    "rust-tests-merge-group": { result: "skipped" },
+    "rust-tests-merge-group": { result: "success" },
     "actions-rules-tests": { result: "success" },
   };
   const env = {

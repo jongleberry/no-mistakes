@@ -177,69 +177,6 @@ fn matching_files_cover_roots_excludes_inline_work_and_invalid_options() {
 }
 
 #[test]
-fn requested_rust_ast_checks_share_one_parse_and_marker_negative_paths_skip_it() {
-    let root = crate::test_support::rule_fixture_root("file-input-analysis");
-    for (name, work, parses, uncertain) in [
-        (
-            "both-markers.rs",
-            RustWork {
-                inline_allows: true,
-                inline_tests: true,
-                ..Default::default()
-            },
-            1,
-            2,
-        ),
-        (
-            "negative-marker.rs",
-            RustWork {
-                inline_allows: true,
-                inline_tests: true,
-                ..Default::default()
-            },
-            0,
-            0,
-        ),
-        (
-            "both-markers.rs",
-            RustWork {
-                max_limits: vec![1],
-                ..Default::default()
-            },
-            0,
-            0,
-        ),
-    ] {
-        let path = root.join("rust-allows").join(name);
-        let sources = super::super::source_store_for_files(std::slice::from_ref(&path));
-        let source = sources.read_path(&path).unwrap();
-        let calls = std::cell::Cell::new(0);
-        let findings = scan::scan_outputs_with_parser(
-            &root,
-            &path,
-            &work,
-            &source,
-            Some(&sources),
-            false,
-            |source| {
-                calls.set(calls.get() + 1);
-                syn::parse_file(source)
-            },
-        );
-        assert_eq!(calls.get(), parses, "{name}");
-        assert_eq!(
-            findings
-                .iter()
-                .filter(|(_, finding)| finding.target.as_deref() == Some("unanalyzable"))
-                .count(),
-            uncertain,
-            "{name}"
-        );
-        assert_eq!(sources.physical_read_count(), 1);
-    }
-}
-
-#[test]
 fn combined_rust_parse_failure_honors_file_suppression() {
     let root = crate::test_support::rule_fixture_root("file-input-analysis");
     let path = root.join("rust-allows/suppressed-malformed.rs");

@@ -280,7 +280,10 @@ collecting `no-mistakes-coverage`.
 Changes under `crates/no-mistakes-metrics/` or `crates/no-mistakes-rules-quality/`
 select `cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality`
 plus `cargo test --locked -p no-mistakes --test suite_contracts quality_rules_contract::`,
-which runs saved complexity, CRAP, and duplication fixtures through the rule runner.
+which runs saved complexity, CRAP, and duplication fixtures plus the combined Rust
+source fixture through the rule runner.
+Fixtures under `test-cases/rules/rust-*` that only the CLI reads select
+`cargo test --locked -p no-mistakes --test suite_cli_postgres_part1 cli_mrf_snapshot_rust_`.
 The dedicated `complexity-tests` CI job feeds `Tests with coverage`, and scoped PR coverage collects both crates.
 
 Changes under `crates/no-mistakes-invocation/` or `fixtures/invocation/` select

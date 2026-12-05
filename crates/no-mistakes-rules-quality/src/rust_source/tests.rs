@@ -57,6 +57,32 @@ fn line_budget_counts_rust_code_without_parsing() {
 }
 
 #[test]
+fn each_exceeded_line_limit_reports_its_own_finding() {
+    let (root, path, content) = fixture(MAX_LINES_PER_FILE, "line-counts/string_block.rs");
+    let findings = evaluate(
+        &root,
+        &path,
+        &content,
+        RustSourceChecks {
+            max_limits: &[0, 1],
+            inline_tests: false,
+            inline_allows: false,
+        },
+        |_| panic!("line limits must not parse Rust"),
+    );
+    assert_eq!(
+        findings
+            .iter()
+            .map(|(limit, finding)| (*limit, finding.rule.as_str(), finding.line))
+            .collect::<Vec<_>>(),
+        [
+            (Some(0), MAX_LINES_PER_FILE, 1),
+            (Some(1), MAX_LINES_PER_FILE, 1)
+        ]
+    );
+}
+
+#[test]
 fn rust_attributes_share_a_parse_and_keep_source_lines() {
     for (family, file, parses, expected) in [
         (

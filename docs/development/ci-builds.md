@@ -260,9 +260,10 @@ checks literal repository Markdown paths in Rust. Use Source policy and tooling
 tests for assertions about other repository Markdown, including the root README.
 
 On every CI event, the [Rust path selector](../../.github/scripts/rust-pr-scope.cjs)
-skips Rust test and quality jobs, including the native suites, for Markdown outside those folders and
+skips Rust test and quality jobs, including the native suites, for Markdown outside those folders,
 for documentation-only tool configs (`cspell.config.yaml` and the
-[Lychee ignore file](../../.lycheeignore)).
+[Lychee ignore file](../../.lycheeignore)), and for agent session state under
+the root `.claude/` folder.
 Unknown inputs and unavailable diffs run Rust validation. The `Tests with coverage`
 gate accepts intentional skips, and `AST analysis` still runs the repository
 checks using the Linux runtime. The Linux runtime and JavaScript jobs also

@@ -28,6 +28,7 @@ const CRATE_JOBS = [
 }));
 
 const RUST_INDEPENDENT_PREFIXES = [
+  ".claude/",
   "packages/eslint-plugin-no-mistakes/",
   "test-cases/eslint-snippets/",
   "plugins/no-mistakes-rules/",

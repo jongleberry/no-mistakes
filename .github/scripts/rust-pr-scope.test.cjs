@@ -24,6 +24,7 @@ for (const file of [
   ".cargo/README.md",
   "cspell.config.yaml",
   ".lycheeignore",
+  ".claude/scheduled_tasks.lock",
 ]) {
   test(`independent lint input skips Rust: ${file}`, () => assert.equal(triggersRust(file), false));
 }

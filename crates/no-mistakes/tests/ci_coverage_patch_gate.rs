@@ -52,6 +52,14 @@ fn prepare_gate_repo(
         root.join(".github/coverage-patch.yml"),
     )
     .expect("copy coverage-patch.yml");
+    std::fs::create_dir(root.join(".no-mistakes")).expect("create .no-mistakes");
+    for name in ["crap-baseline.json", "crap-max-complexity.json"] {
+        std::fs::copy(
+            source_root.join(".no-mistakes").join(name),
+            root.join(".no-mistakes").join(name),
+        )
+        .expect("copy crap baseline files");
+    }
 
     git(&root, &["init", "-q", "-b", "main"]);
     git(&root, &["config", "user.email", "ci@example.test"]);

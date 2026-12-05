@@ -125,6 +125,7 @@ fn score_function(
     saved: Option<u32>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<f64> {
+    super::ceiling::check(request, function, output);
     let known = request
         .coverage
         .line_hits(&function.file, function.start_line, function.end_line);

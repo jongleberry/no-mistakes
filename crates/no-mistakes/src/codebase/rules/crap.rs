@@ -16,6 +16,7 @@ use no_mistakes_rules_quality::crap::{
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+mod ceilings;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
@@ -75,7 +76,8 @@ fn run_application(
     session: Option<&AnalysisSession>,
     rule: &RuleDef,
 ) -> Result<AnalysisDiagnostics> {
-    let options = validate_options(rule.try_rule_options()?)?;
+    let mut options = validate_options(rule.try_rule_options()?)?;
+    let ceilings_problem = ceilings::load(root, &mut options, sources);
     let filter = RulePathFilter::new(root, config, rule)?;
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;
@@ -124,6 +126,7 @@ fn run_application(
         |finding| selection.includes_diagnostic(root, sources, finding),
     );
     output.findings.extend(baseline_problem);
+    output.findings.extend(ceilings_problem);
     for missing in selection.unmatched_files(root, &paths) {
         output.unanalyzable(policy, RuleFinding {
             rule: RULE_ID.to_owned(),

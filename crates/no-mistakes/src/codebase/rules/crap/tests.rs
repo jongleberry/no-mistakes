@@ -46,6 +46,30 @@ fn standalone_crap_keeps_valid_records_and_routes_source_diagnostics() {
 }
 
 #[test]
+fn standalone_crap_enforces_saved_complexity_ceilings_and_reports_a_bad_file() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture =
+        materialize_saved_fixture(&repository.join("test-cases/rules/crap/fixture/coverage-paths"));
+    let root = fixture.path();
+    let paths = [root.join("src/before.ts")];
+    let ceilings =
+        crate::config::v2::load_v2_config(root, Some(&root.join("ceilings.yml"))).unwrap();
+    let findings = check_with_files(root, &ceilings, &paths).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert!(findings[0]
+        .message
+        .contains("complexity 2, above its saved complexity ceiling 1"));
+    let bad =
+        crate::config::v2::load_v2_config(root, Some(&root.join("bad-ceilings.yml"))).unwrap();
+    let findings = check_with_files(root, &bad, &paths).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(findings[0].file, "broken.json");
+    assert!(findings[0]
+        .message
+        .starts_with("could not use CRAP complexity ceilings"));
+}
+
+#[test]
 fn standalone_crap_reports_bad_baseline_and_propagates_diff_setup_errors() {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let fixture =

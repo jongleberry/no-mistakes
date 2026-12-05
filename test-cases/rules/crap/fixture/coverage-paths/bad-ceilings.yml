@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: [src/before.ts]
+    options:
+      max: 100
+      maxComplexityFile: broken.json
+      lcovFiles: [baseline-coverage.lcov]

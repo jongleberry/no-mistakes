@@ -1,5 +1,6 @@
 //! Per-function risk scoring over prepared complexity and LCOV executable lines.
 
+mod ceiling;
 mod coverage;
 mod evaluate;
 mod finding;

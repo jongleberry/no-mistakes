@@ -64,6 +64,19 @@ finding on that file. Evaluation continues with the configured thresholds and
 inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
 `max`, and optional `reason` format. Use `countOptionalChaining: true` to count
 optional chaining as a decision point, as with [complexity](complexity.md).
+
+A baseline `max` limits the CRAP score, which falls as coverage rises, so it does
+not stop a covered function from growing more complex. Set `maxComplexityFile` to
+a repository-relative JSON file in the same version 1 format (`file`, `symbol`,
+`max`) whose `max` values are complexity ceilings, such as
+`.no-mistakes/crap-max-complexity.json`. A selected function fails when its
+complexity exceeds its ceiling, whatever its coverage and CRAP limit, so a
+baseline `max` of complexity squared plus complexity (the score at 0% coverage)
+lets unchanged complexity pass at any coverage while growth still fails. An
+unreadable or invalid file produces a finding on that file. Closure symbols
+such as `parse::closure#2` are numbered by position, so an entry for one can
+move to a different closure when another is added before it (tracked in
+[#5805](https://github.com/jongleberry/no-mistakes/issues/5805)).
 Project and file scopes
 report baseline entries whose symbols disappeared from fully analyzed files.
 In diff scope, Rust opaque-macro diagnostics follow their enclosing callable.

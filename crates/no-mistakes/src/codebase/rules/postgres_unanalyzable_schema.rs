@@ -9,7 +9,10 @@ use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::Ru
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-/// Rules that consume migration facts from lenient SQL parsing.
+mod statements;
+
+/// Rules that consume migration facts from the lenient SQL parser. Catalog
+/// snapshot rules load JSONC and cannot contain a synthetic SQL marker.
 pub const RULE_IDS: &[&str] = &[
     "postgres-constraint-validate",
     "postgres-fk-index",
@@ -87,8 +90,8 @@ fn diagnostics_for_ids(
                 continue;
             }
             let options: ScopeOptions = rule.try_rule_options()?;
-            let catalog_mode = *rule_id == super::postgres_redundant_index::RULE_ID
-                && options.use_schema_catalog;
+            let catalog_mode =
+                *rule_id == super::postgres_redundant_index::RULE_ID && options.use_schema_catalog;
             if catalog_mode
                 && !(options.advise_narrower_partial_twins
                     && RulePathFilter::matches_path(root, config, rule, &options.schema_catalog_path)?)
@@ -175,14 +178,13 @@ fn append_rule(
             file
         };
         let rel = relative_slash_path(root, path);
-        for statement in &file.unanalyzable_statements {
-            let line = statement.line.max(1);
-            let policy =
-                if (statement.valid_unsupported || statement.procedural_body) && !explicit_policy {
-                    Unanalyzable::Advise
-                } else {
-                    policy
-                };
+        for (line, head, advisory_by_default) in statements::for_rule(file, rule_id) {
+            let line = line.max(1);
+            let policy = if advisory_by_default && !explicit_policy {
+                Unanalyzable::Advise
+            } else {
+                policy
+            };
             output.unanalyzable(
                 policy,
                 RuleFinding { causes: Vec::new(),
@@ -190,11 +192,11 @@ fn append_rule(
                     file: rel.clone(),
                     line,
                     message: format!(
-                        "{rel}:{line}: SQL statement `{}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore",
-                        statement.head
+                        "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
                     ),
                     import: None,
-                    target: Some(statement.head.clone()), uncovered_lines: Vec::new()
+                    target: Some(head.to_owned()),
+                    uncovered_lines: Vec::new(),
                 },
             );
         }

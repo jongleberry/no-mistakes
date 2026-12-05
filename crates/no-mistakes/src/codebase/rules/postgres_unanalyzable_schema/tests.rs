@@ -1,8 +1,8 @@
 use super::*;
 use crate::codebase::postgres::extract_migration_facts;
 use crate::codebase::rules::source_store_for_files;
-use no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources;
 use crate::config::v2::load_v2_config;
+use no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources;
 
 mod body_policy;
 mod copy_tests;

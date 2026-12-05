@@ -102,6 +102,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "copied_generated_columns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/schema.sql",
+          "line": 5,
+          "message": "sql/schema.sql:5: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "CREATE TABLE archived_events (LIKE events INCLUDING ALL);",
+          "target": "CREATE TABLE LIKE"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "dynamic_call": {
     "exitCode": 1,
     "report": {

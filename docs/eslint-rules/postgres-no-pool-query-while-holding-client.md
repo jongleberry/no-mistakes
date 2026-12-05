@@ -253,6 +253,8 @@ export async function loadOrder(id: string) {
 
 An awaited `fetch` is not a second checkout from the pool, so this rule stays
 quiet.
+[`postgres-no-external-call-while-holding-client`](postgres-no-external-call-while-holding-client.md)
+reports that call.
 
 ```ts
 import { Pool } from "pg";
@@ -410,6 +412,8 @@ export async function loadOrder(id: string) {
 
 ## Related rules
 
+- [`postgres-no-external-call-while-holding-client`](postgres-no-external-call-while-holding-client.md)
+  rejects an awaited call outside Postgres while the client is still held.
 - [`postgres-no-manual-transaction`](postgres-no-manual-transaction.md) keeps
   `BEGIN`, `COMMIT`, and `ROLLBACK` in one helper.
 - [`postgres-pool-requires-error-listener`](postgres-pool-requires-error-listener.md)

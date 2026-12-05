@@ -48,7 +48,8 @@ fn repository_rust_source_fixtures_select_the_suite_that_reads_them() {
             "{file}"
         );
         assert_eq!(
-            mentions(&commands, "cli_mrf_snapshot_rust_"),
+            mentions(&commands, "cli_mrf_snapshot_rust_")
+                && mentions(&commands, "suite_cli_postgres"),
             in_snapshots,
             "{file}"
         );

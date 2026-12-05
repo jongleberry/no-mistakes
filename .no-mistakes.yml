@@ -306,7 +306,7 @@ checks:
         - "crates/no-mistakes/tests/cli_mrf_snapshot_rust_*.rs"
         - "crates/no-mistakes/tests/common/snapshots/rust_*.snap"
         - "test-cases/rules/filesystem-dispatch/rust-combined/fixture/**"
-      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_cli_postgres_part1, cli_mrf_snapshot_rust_]
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_cli_postgres, cli_mrf_snapshot_rust_]
       fileArgs: none
     - name: rust-rule-kernel-validation
       include:

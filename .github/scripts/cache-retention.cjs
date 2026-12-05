@@ -104,7 +104,7 @@ function family(key, common = new Set()) {
   return undefined;
 }
 function obsoleteDependency(key) {
-  return /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|standalone-lib-v2|rust-quality-release-check-v1)-[\w]+-[\w]+-[a-f0-9]{8,64}-[a-f0-9]{8,64}$/.test(
+  return /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|standalone-lib-v2)-[\w]+-[\w]+-[a-f0-9]{8,64}-[a-f0-9]{8,64}$/.test(
     key,
   );
 }

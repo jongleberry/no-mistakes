@@ -2413,14 +2413,15 @@ jobs:
   rust-coverage-build:
     name: Build instrumented Rust tests${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' (lib)' || '' }}
     needs: changes
-    # Outside pull requests this job only populates or measures the instrumented build caches that PR builds restore; it reports no coverage.
+    # Outside pull requests this job only populates or measures the instrumented build caches that PR builds restore; it reports no coverage. A dispatch
+    # always builds because a warm dispatch reuses this archive (build-artifact-source.cjs).
     if: >-
       ${{ needs.changes.outputs.rust == 'true' &&
           (github.event_name == 'pull_request' ||
            github.ref == 'refs/heads/main' ||
            github.ref == 'refs/heads/ci/cold-build' ||
            startsWith(github.ref, 'refs/heads/ci/warm-build-') ||
-           (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache)) }}
+           github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:

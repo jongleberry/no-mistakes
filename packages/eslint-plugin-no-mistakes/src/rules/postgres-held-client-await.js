@@ -54,6 +54,10 @@ function isAwaited(node, parents, context) {
       current = parent;
       continue;
     }
+    if (parent.type === "SequenceExpression" && parent.expressions?.at(-1) !== current) {
+      return false;
+    }
+    if (parent.type === "ConditionalExpression" && parent.test === current) return false;
     if (TRANSPARENT.has(parent.type)) {
       current = parent;
       continue;

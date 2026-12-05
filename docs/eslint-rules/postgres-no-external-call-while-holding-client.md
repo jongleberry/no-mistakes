@@ -283,6 +283,10 @@ receiver, and a destructured method are cannot-determine warnings.
 
 Only an awaited call counts. `return fetch(...)` without `await` does not.
 `await (response = fetch(url))` and `await globalThis.fetch(url)` count.
+`await (fetch(url), query)` does not count `fetch`, because only the last
+expression of a sequence is awaited. `await (fetch(url) ? query : query)` does
+not count `fetch` either, because a conditional's test is not awaited.
+`await (flag ? fetch(url) : query)` does.
 `globalThis.fetch` does not count when `globalThis` is a local binding.
 `await Promise.all`, `await Promise.allSettled`, `await Promise.any`, and
 `await Promise.race` count for array elements only when `Promise` is the
@@ -291,8 +295,10 @@ counts. `batch.all([fetch(url)])` does not await `fetch`. A `.then`,
 `.catch`, or `.finally` attached to a call is not a second external call.
 A same-file helper that awaits a function argument is judged by the awaited
 calls in that function, including arguments passed with that function and a
-wrapper that forwards both. Repeated calls share one completed summary. A
-summary cut short by a recursive cycle is not reused. A callback passed to `.map`, `.then`, or
+wrapper that forwards both. Two locals with the same name stay distinct.
+Passing a function to itself stops expanding that cycle and still reports the
+other awaited calls in the function. Repeated calls share one completed
+summary. A summary cut short by a recursive cycle is not reused. A callback passed to `.map`, `.then`, or
 `setTimeout` is not the held region, except a configured transaction
 callback and the callback form of `pool.connect`.
 A helper's `connection.connect()` is external when the argument is a known

@@ -58,6 +58,7 @@ function transactionCallback(call, context, env) {
   const poolKey = issuingPool(call.arguments, argument, context, env);
   return {
     argument,
+    arity: 1,
     fn,
     hold: { poolKey, unknownPool: poolKey == null, name: param?.name ?? "tx" },
     param,
@@ -83,6 +84,7 @@ function connectCallback(call, context, env) {
   const release = paramId(fn.params?.[2]);
   return {
     argument,
+    arity: 3,
     fn,
     hold: {
       poolKey: receiver.kind === "pool" ? (receiver.key ?? receiver.variable) : null,

@@ -302,3 +302,22 @@ test("Linux role caches restore content sidecars after shared dependencies and b
   ])
     assert.ok(fallback.includes(part), `Linux cache prefix must retain ${part}`);
 });
+
+test("timeout-policy-browser-tests gates on its computed path scope and tests-gate wires TIMEOUT_POLICY_BROWSER_REQUIRED", () => {
+  const ci = readWorkflow(path.join(root, ".github/workflows/ci.yml"));
+  const browser = ci.jobs["timeout-policy-browser-tests"];
+  assert.ok(browser);
+  assert.deepEqual([browser.needs].flat(), ["changes"]);
+  assert.equal(
+    browser.if,
+    "${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.timeout-policy-browser == 'true' }}",
+  );
+  const gate = ci.jobs["tests-gate"];
+  assert.ok(gate.needs.includes("timeout-policy-browser-tests"));
+  const gateStep = gate.steps.find((step) => step.name === "Require all component jobs");
+  assert.ok(gateStep);
+  assert.equal(
+    gateStep.env.TIMEOUT_POLICY_BROWSER_REQUIRED,
+    "${{ needs.changes.outputs.timeout-policy-browser }}",
+  );
+});

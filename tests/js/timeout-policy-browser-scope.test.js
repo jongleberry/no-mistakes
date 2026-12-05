@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
+const { parse: parseYaml } = require("yaml");
 
 const repoRoot = join(__dirname, "..", "..");
 const selector = join(repoRoot, ".github", "scripts", "timeout-policy-browser-scope.cjs");
@@ -209,19 +210,62 @@ test("test:ci excludes Chromium browser-mode files that release still runs", () 
   );
 });
 
-test("CI installs Chromium only on browser jobs and runs them on every PR", () => {
-  const workflow = readFileSync(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
-  const browserJob = workflow.match(
-    /^ {2}timeout-policy-browser-tests:[\s\S]*?(?=^ {2}[a-z])/m,
-  )?.[0];
-  const jsJob = workflow.match(/^ {2}javascript-shards:[\s\S]*?(?=^ {2}[a-z])/m)?.[0];
-  const gate = workflow.match(/^ {2}tests-gate:[\s\S]*?(?=^ {2}[a-z])/m)?.[0];
+test("CI installs Chromium only on browser jobs and gates them on timeout-policy-browser scope", () => {
+  const ci = parseYaml(readFileSync(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8"));
+  const browserJob = ci.jobs["timeout-policy-browser-tests"];
+  const jsJob = ci.jobs["javascript-shards"];
+  const gate = ci.jobs["tests-gate"];
   assert.ok(browserJob && jsJob && gate);
-  assert.doesNotMatch(jsJob, /playwright install/);
-  assert.match(browserJob, /playwright install chromium/);
-  assert.doesNotMatch(browserJob, /playwright install --with-deps/);
-  assert.doesNotMatch(browserJob, /needs\.changes\.outputs\.timeout-policy-browser == 'true'/);
-  assert.match(gate, /timeout-policy-browser-tests/);
+  const jsRuns = jsJob.steps.map((step) => String(step.run ?? "")).join("\n");
+  const browserRuns = browserJob.steps.map((step) => String(step.run ?? "")).join("\n");
+  assert.doesNotMatch(jsRuns, /playwright install/);
+  assert.match(browserRuns, /playwright install chromium/);
+  assert.doesNotMatch(browserRuns, /playwright install --with-deps/);
+  assert.equal(
+    ci.jobs.changes.outputs["timeout-policy-browser"],
+    "${{ steps.timeout-policy-browser-paths.outputs.changed }}",
+  );
+  assert.deepEqual([browserJob.needs].flat(), ["changes"]);
+  assert.equal(
+    browserJob.if,
+    "${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.timeout-policy-browser == 'true' }}",
+  );
+  assert.ok(gate.needs.includes("timeout-policy-browser-tests"));
+  const gateStep = gate.steps.find((step) => step.name === "Require all component jobs");
+  assert.ok(gateStep);
+  assert.equal(
+    gateStep.env.TIMEOUT_POLICY_BROWSER_REQUIRED,
+    "${{ needs.changes.outputs.timeout-policy-browser }}",
+  );
+});
+
+test("tests-gate allows skipped browser tests only when TIMEOUT_POLICY_BROWSER_REQUIRED is false", () => {
+  const gateScript = join(repoRoot, ".github", "scripts", "tests-gate.cjs");
+  const runGate = (result, required) => {
+    const env = {
+      ...process.env,
+      RESULTS: JSON.stringify({ "timeout-policy-browser-tests": { result } }),
+    };
+    if (required === undefined) {
+      delete env.TIMEOUT_POLICY_BROWSER_REQUIRED;
+    } else {
+      env.TIMEOUT_POLICY_BROWSER_REQUIRED = required;
+    }
+    return spawnSync(process.execPath, [gateScript], { encoding: "utf8", env });
+  };
+
+  assert.equal(runGate("success", "true").status, 0);
+  assert.equal(runGate("skipped", "false").status, 0);
+  for (const required of ["true", "", undefined]) {
+    const res = runGate("skipped", required);
+    assert.equal(res.status, 1, `skipped with TIMEOUT_POLICY_BROWSER_REQUIRED=${String(required)}`);
+    assert.match(res.stderr, /timeout-policy-browser-tests: skipped/);
+  }
+  for (const result of ["failure", "cancelled"]) {
+    const res = runGate(result, "false");
+    assert.equal(res.status, 1, `${result} with TIMEOUT_POLICY_BROWSER_REQUIRED=false`);
+    assert.match(res.stderr, new RegExp(`timeout-policy-browser-tests: ${result}`));
+  }
 });
 
 test("browser qualification retains lifecycle artifacts after failures within existing deadlines", () => {

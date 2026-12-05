@@ -1066,7 +1066,8 @@ jobs:
 
   timeout-policy-browser-tests:
     name: ${{ matrix.name }}
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    needs: changes
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.timeout-policy-browser == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -3060,6 +3061,7 @@ jobs:
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
           MACOS_EVENT: ${{ github.event_name }}
           WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}
+          TIMEOUT_POLICY_BROWSER_REQUIRED: ${{ needs.changes.outputs.timeout-policy-browser }}
         run: node .github/scripts/tests-gate.cjs
   ast-analysis:
     name: AST analysis

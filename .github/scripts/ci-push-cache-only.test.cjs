@@ -22,6 +22,7 @@ const PUSH_JOBS = [
   "quality-rust",
   "quality-source",
   "retain-caches",
+  "retain-caches-linux",
   "rust-coverage-build",
   "standalone-build",
 ];
@@ -68,6 +69,7 @@ const ALLOWED_STEPS = {
   "quality-rust": [
     "Checkout",
     "Install Rust",
+    "Cache Cargo registry sources for check jobs",
     "Cache Rust quality artifacts",
     "Run isolated Rust quality check",
     "Diagnose Rust disk usage after failure",
@@ -164,6 +166,7 @@ const ALLOWED_STEPS = {
     "Upload standalone library archive",
   ],
   "retain-caches": [],
+  "retain-caches-linux": [],
 };
 
 const expr = (value) =>
@@ -223,7 +226,7 @@ test("measurement-branch pushes keep running everything", () => {
   for (const [id, job] of Object.entries(ci.jobs)) {
     const text = expr(job.if);
     assert.ok(!/event_name != 'push'/.test(text), `${id} must test the main ref, not every push`);
-    if (id !== "retain-caches" && text.includes(MAIN_PUSH))
+    if (!id.startsWith("retain-caches") && text.includes(MAIN_PUSH))
       assert.ok(text.includes(`!(${MAIN_PUSH})`), id);
   }
 });
@@ -261,8 +264,9 @@ test("quality-rust skips the test and lint-only entries on a push to main", () =
   const cache = ci.jobs["quality-rust"].steps.find(
     ({ name }) => name === "Cache Rust quality artifacts",
   );
-  assert.match(cache.with["save-if"], /matrix\.name != 'default-feature Clippy'/);
   assert.ok(cache.with["save-if"].includes("matrix.name != 'PostgreSQL source identities'"));
+  assert.match(cache.if, /matrix\.name == 'no-default test check'/);
+  assert.match(cache.if, /matrix\.name == 'PostgreSQL source identities'/);
 });
 
 test("the release warnings lane lints release-only Rust code", () => {

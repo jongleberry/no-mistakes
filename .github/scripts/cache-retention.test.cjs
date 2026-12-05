@@ -602,7 +602,7 @@ test("prefers the trimmed coverage generation and still enforces the workspace b
   );
 });
 
-test("budget pressure evicts native platform caches before critical-path Linux caches", () => {
+test("budget pressure evicts by queue minutes saved per GiB, never one platform first", () => {
   const caches = require("../../test-cases/cache-retention/critical-path-budget.json");
   const gib = 1024 ** 3;
   const ids = (budget) =>
@@ -610,9 +610,10 @@ test("budget pressure evicts native platform caches before critical-path Linux c
       .remove.map(({ id }) => id)
       .sort((a, b) => a - b);
   assert.deepEqual(ids(4), []);
-  assert.deepEqual(ids(3), [14]);
-  assert.deepEqual(ids(2), [14, 15]);
-  assert.deepEqual(ids(1.5), [11, 12, 14, 15]);
+  assert.deepEqual(ids(3.5), [13]);
+  assert.deepEqual(ids(3), [13, 14]);
+  assert.deepEqual(ids(1.5), [12, 13, 14]);
+  assert.deepEqual(ids(1), [12, 13, 14, 15]);
   assert.deepEqual(ids(0), [11, 12, 13, 14, 15]);
 });
 

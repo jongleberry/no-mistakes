@@ -32,13 +32,13 @@ function coverageExecutableWorkspace(key) {
     /^coverage-lib-executable-v[12]-(coverage-workspace-v3-Linux-X64-.+)-[a-f0-9]{64}$/,
   )?.[1];
 }
-function criticalPath(key) {
-  return (
-    key.startsWith("standalone-lib-workspace-v2-") ||
-    key.startsWith("linux-runtime-workspace-v2-") ||
-    coverageWorkspaceV3(key) ||
-    coverageLibraryExecutable(key)
-  );
+// Eviction order is ascending queue-path minutes saved per GiB held (docs/development/ci-builds.md#cache-capacity-and-cold-build-validation).
+function evictionRank(key) {
+  if (key.startsWith("linux-runtime-workspace-v2-")) return 0;
+  if (/-(x86_64-pc-windows-msvc|Windows_NT)-/.test(key)) return 1;
+  if (coverageWorkspaceV3(key) || coverageLibraryExecutable(key)) return 2;
+  if (/-(aarch64-apple-darwin|Darwin-arm64)-/.test(key)) return 3;
+  return 4;
 }
 function nativeRustDependencies(key) {
   return key.match(
@@ -218,7 +218,7 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
   dropOrphanExecutables();
   expendable.sort(
     (a, b) =>
-      Number(criticalPath(a.key)) - Number(criticalPath(b.key)) ||
+      evictionRank(a.key) - evictionRank(b.key) ||
       Date.parse(a.last_accessed_at) - Date.parse(b.last_accessed_at) ||
       Date.parse(a.created_at) - Date.parse(b.created_at) ||
       a.id - b.id,

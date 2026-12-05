@@ -245,11 +245,15 @@ producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
 The coverage build keeps the default codegen units and debug info: unlike the
 standalone library job, changing them could change instrumented region counts.
 
-The Linux Clippy jobs share a dependency-only cache for check metadata.
-Only the all-feature Clippy job saves that cache on main. Both Clippy commands
-lint workspace targets on every run. Cargo checks dependency fingerprints
-against each command's feature graph. The other quality rows keep their
-existing cache keys. The source policy job scans tracked binaries before
+The Linux Clippy, release-warning and coverage-warning rows restore only the
+shared Cargo registry sources and recompile check metadata. Run `47303845022`
+measured the cost: with their dependency cache missing, all-feature Clippy took
+166s against 102s warm and release warnings 174s against 121s, and the rows
+finish well inside the roughly 8-minute queue chain. Dropping their three
+dependency caches (170, 170 and 154 MiB) frees 0.48 GiB. The no-default test
+check and PostgreSQL source identity rows keep the shared `linux-runtime-v1`
+snapshot that the Linux runtime, packages, N-API and merge-queue Rust test jobs
+restore. The source policy job scans tracked binaries before
 setting up pnpm and keeps running in parallel with Rust compilation.
 
 ## Rust Markdown inputs
@@ -321,8 +325,12 @@ per platform, architecture, and Node runtime so superseded lockfile generations
 do not crowd out workspace snapshots. Different platforms, architectures, Node
 runtimes, and unknown key formats remain separate.
 
-One best-effort job applies repository-wide retention after the main CI producers
-finish if at least one published build outputs or succeeded. Cleanup also runs
+Two best-effort jobs apply repository-wide retention on a main push.
+`retain-caches-linux` starts when the Linux, standalone and coverage producers
+finish, so the previous Linux generation is deleted minutes after the new one is
+saved instead of after the slower macOS and Windows producers. `retain-caches`
+runs after all producers finish, if at least one published build outputs or
+succeeded. Cleanup also runs
 when a same-repository PR closes, using the retention script from `main`, and
 when a main-push run of Test CI or Benchmarks finishes. GitHub starts no
 `pull_request` run for a PR closed with merge conflicts, and a run Dependabot
@@ -330,17 +338,18 @@ triggers gets a read-only token, so the job skips Dependabot closures; the next
 main-push cleanup prunes both. A run can save caches before a
 later job fails, so cleanup also runs after unsuccessful completions.
 
-After deduplication it removes a coverage library executable whose workspace
-key is missing or removed in the same plan ([#5489](https://github.com/jongleberry/no-mistakes/issues/5489)),
+After deduplication it removes a coverage library executable that does not
+belong to the newest coverage workspace, or whose workspace is evicted in the
+same plan ([#5489](https://github.com/jongleberry/no-mistakes/issues/5489)),
 then evicts main workspace snapshots until the inventory fits an 8 GiB budget.
-Eviction takes the native macOS and Windows workspaces and the native Rust
-dependency caches first, and the Linux critical-path families (standalone
-library shards, coverage workspace and executable, Linux runtime workspaces)
-last, least recently accessed first within each tier. The macOS and Windows
-caches go first because their jobs run only when the Rust path gate selects
-them. Evicting one costs that platform's producer its cold build (macOS
-14m49s versus 2m41s warm, Windows 9m00s versus 2m30s warm; runs `43389713210`
-and `43393167734`). Open PRs, unknown
+macOS and Windows native jobs run on pull requests and in the merge queue, so
+no platform goes first. Eviction follows queue minutes saved per GiB held,
+lowest first: Linux runtime workspaces (cold Linux producers still finish before
+the coverage and native chains), then Windows native caches, the coverage
+workspace and executable, macOS native caches, and the standalone shards last;
+least recently accessed first within each rank. A cold macOS or Windows producer
+costs 15m versus 3m and 9m versus 2.5m (runs `43389713210` and `43393167734`).
+Open PRs, unknown
 families, release dependencies, and active benchmark handoffs also remain
 protected. If protected entries alone exceed the budget, cleanup reports the
 remaining excess. Individual uploads can briefly precede their cleanup jobs,

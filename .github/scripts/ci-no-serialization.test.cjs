@@ -11,6 +11,16 @@ test("Tests with coverage waits directly for the coverage merge and the Linux AP
   assert.ok(ci.jobs["tests-gate"].needs.includes("linux-api-tests"));
 });
 
+test("a Linux retention sweep follows the Linux producers before the native ones finish", () => {
+  const sweep = ci.jobs["retain-caches-linux"];
+  assert.deepEqual(sweep.needs, ["linux-runtime", "standalone-build", "rust-coverage-build"]);
+  assert.equal(sweep.uses, "./.github/workflows/cache-retention.yml");
+  assert.equal(sweep.with.best_effort, true);
+  assert.match(sweep.if, /github.event_name == 'push' && github.ref == 'refs\/heads\/main'/);
+  assert.match(sweep.if, /contains\(needs\.\*\.result, 'success'\)/);
+  assert.ok(!ci.jobs["tests-gate"].needs.includes("retain-caches-linux"));
+});
+
 test("one main-only retention job waits for the cache producers without gating tests", () => {
   const retain = ci.jobs["retain-caches"];
   assert.deepEqual(retain.needs, [
@@ -30,7 +40,7 @@ test("one main-only retention job waits for the cache producers without gating t
   assert.equal(retain.with.best_effort, true);
   assert.deepEqual(
     Object.keys(ci.jobs).filter((id) => id.startsWith("retain-")),
-    ["retain-caches"],
+    ["retain-caches-linux", "retain-caches"],
   );
   assert.ok(!ci.jobs["tests-gate"].needs.includes("retain-caches"));
 });

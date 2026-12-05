@@ -7,14 +7,25 @@ const workflow = readWorkflow(path.join(__dirname, "../workflows/ci.yml"));
 const job = workflow.jobs["javascript-coverage"];
 const step = (name) => job.steps.find((entry) => entry.name === name);
 
-test("merge-queue JavaScript shards run without coverage or a blob report", () => {
+test("only pull-request JavaScript shards collect coverage and the merge job is pull-request only", () => {
+  assert.equal(job.if, "${{ github.event_name == 'pull_request' && !cancelled() }}");
+  const upload = workflow.jobs["javascript-shards"].steps.find(
+    (entry) => entry.name === "Upload JavaScript shard report",
+  );
+  assert.equal(upload.if, "${{ always() && github.event_name == 'pull_request' }}");
+});
+
+test("non-PR JavaScript shards run without coverage or a blob report", () => {
   const shards = workflow.jobs["javascript-shards"];
   const plain = shards.steps.find((entry) => entry.name === "Run plain JavaScript tests");
   const covered = shards.steps.find((entry) => entry.name === "Run JavaScript tests");
 
-  assert.equal(plain?.if, "${{ github.event_name == 'merge_group' }}");
-  assert.equal(plain.run, "pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false");
-  assert.equal(covered.if, "${{ github.event_name != 'merge_group' }}");
+  assert.equal(plain?.if, "${{ github.event_name != 'pull_request' }}");
+  assert.equal(
+    plain.run,
+    "pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false",
+  );
+  assert.equal(covered.if, "${{ github.event_name == 'pull_request' }}");
   assert.match(covered.run, /--reporter=blob\b/);
 });
 

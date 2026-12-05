@@ -64,8 +64,11 @@ The current validation graph is organized as follows:
 - Independent Linux CLI and N-API producers upload their binaries for the AST check and
   Linux real-addon tests. Ordinary JavaScript tests run in two parallel Vitest
   shards;
-  a merge job combines the blob reports and exports LCOV for changed-line
-  coverage. Linux real-addon cases run in two isolated matrix jobs, using
+  on pull requests only, the shards collect coverage as blob reports and a merge
+  job combines them and exports LCOV for changed-line coverage. Merge-queue,
+  dispatch, and non-main push runs run the shards with coverage disabled and
+  skip the merge job; the tests gate accepts that skip only when the event is
+  not a pull request. Linux real-addon cases run in two isolated matrix jobs, using
   the shared case partitioning script even for tests registered through umbrella imports.
 - PR Rust coverage archives the changed Cargo packages and their transitive
   reverse dependencies. Changes that select `no-mistakes` split library and
@@ -1647,8 +1650,9 @@ command. No tests are dropped and failures are never retried. Shared
 instrumentation helpers remain available independently of the selected test
 slice.
 
-The JavaScript coverage merge requires a successful export and successful
-shards. The fatal artifact upload that feeds the changed-line coverage
+The JavaScript coverage merge runs on pull requests only and requires a
+successful export and successful shards. Shard test failures stay fatal on every
+event. The fatal artifact upload that feeds the changed-line coverage
 gate has a one-minute step bound. An earlier best-effort Codecov upload (run
 45014849129 spent 236 seconds on it before the eight-minute job was cancelled)
 was removed with Codecov.

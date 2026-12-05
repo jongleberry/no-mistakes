@@ -352,15 +352,10 @@ test("push and merge group triggers are unchanged", () => {
 });
 
 test("merge_group skips coverage and packages while running uninstrumented Rust tests and AST analysis", () => {
-  for (const id of [
-    "packages",
-    "javascript-coverage",
-    "rust-coverage-build",
-    "rust-coverage-shards",
-    "tests",
-  ]) {
+  for (const id of ["packages", "rust-coverage-build", "rust-coverage-shards", "tests"]) {
     assert.match(expr(ci.jobs[id].if), /github\.event_name != 'merge_group'/, id);
   }
+  assert.match(expr(ci.jobs["javascript-coverage"].if), /github\.event_name == 'pull_request'/);
   assert.match(expr(ci.jobs["coverage-patch"].if), /github\.event_name == 'pull_request'/);
   assert.doesNotMatch(expr(ci.jobs["coverage-patch"].if), /merge_group/);
   assert.equal(
@@ -426,4 +421,33 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
   assert.equal(run({ ...base, "javascript-shards": { result: "skipped" } }).status, 1);
   assert.equal(run({ ...base, "javascript-shards": { result: "failure" } }).status, 1);
   assert.equal(run({ ...base, packages: { result: "failure" } }).status, 1);
+  const pr = {
+    ...base,
+    packages: { result: "success" },
+    tests: { result: "success" },
+    "rust-tests-merge-group": { result: "skipped" },
+    "javascript-coverage": { result: "success" },
+    "coverage-patch": { result: "success" },
+    "standalone-pr": { result: "success" },
+    "standalone-build": { result: "skipped" },
+    "standalone-shards": { result: "skipped" },
+  };
+  const prEnv = { PATCH_REQUIRED: "true", MACOS_EVENT: "pull_request" };
+  assert.equal(run(pr, prEnv).status, 0);
+  assert.equal(run({ ...pr, "javascript-coverage": { result: "skipped" } }, prEnv).status, 1);
+  assert.equal(run({ ...pr, "javascript-coverage": { result: "failure" } }, prEnv).status, 1);
+  assert.equal(
+    run(
+      {
+        ...base,
+        packages: { result: "success" },
+        tests: { result: "success" },
+        "rust-tests-merge-group": { result: "skipped" },
+      },
+      {
+        MACOS_EVENT: "workflow_dispatch",
+      },
+    ).status,
+    0,
+  );
 });

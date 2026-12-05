@@ -1,6 +1,7 @@
 "use strict";
 
 const { isFunction, unwrapExpression } = require("./async-ast");
+const { resolveVariable } = require("./async-target-bindings");
 const { isAwaited } = require("./postgres-held-client-await");
 const { parameterIndex } = require("./postgres-held-client-pool");
 
@@ -25,19 +26,28 @@ function awaitedCalls(fn, parents, context) {
   return found;
 }
 
-function argumentKey(argument, fn, context) {
+function bindingKey(expression, context, env) {
+  const variable = resolveVariable(expression, context);
+  if (!variable) return `n${expression.start}`;
+  const ids = (env.bindingIds ??= new WeakMap());
+  let id = ids.get(variable);
+  if (id === undefined) ids.set(variable, (id = env.bindingNext = (env.bindingNext ?? 0) + 1));
+  return `v${id}`;
+}
+
+function argumentKey(argument, fn, context, env) {
   const expression = unwrapExpression(argument);
   if (expression?.type === "Identifier") {
     const index = parameterIndex(fn, expression, context);
-    return index >= 0 ? `p${index}` : expression.name;
+    return index >= 0 ? `p${index}` : bindingKey(expression, context, env);
   }
   return String(expression?.start ?? 0);
 }
 
-function effectKey(effect, fn, context) {
+function effectKey(effect, fn, context, env) {
   if (effect.certainty === "invoke") {
     const args = (effect.call.arguments ?? []).map((argument) =>
-      argumentKey(argument, fn, context),
+      argumentKey(argument, fn, context, env),
     );
     return `invoke:${effect.index}:${args.join(",")}`;
   }
@@ -45,11 +55,11 @@ function effectKey(effect, fn, context) {
   return `${effect.certainty}:${effect.name}`;
 }
 
-function dedupe(effects, fn, context) {
+function dedupe(effects, fn, context, env) {
   const seen = new Set();
   const unique = [];
   for (const effect of effects) {
-    const key = effectKey(effect, fn, context);
+    const key = effectKey(effect, fn, context, env);
     if (seen.has(key)) continue;
     seen.add(key);
     unique.push(effect);
@@ -94,19 +104,21 @@ function applyInvoke(effect, call, owner, parents, context, env, stack) {
     env,
   );
   if (bound?.certainty === "local") {
-    let effects = applyList(
-      functionEffects(bound.fn, parents, context, env, stack),
-      effect.call,
-      effect.ownerFn,
-      parents,
-      context,
-      env,
-      stack,
-    );
-    for (const bridge of effect.bridges ?? []) {
-      effects = applyList(effects, bridge.call, bridge.ownerFn, parents, context, env, stack);
+    const active = (env.externalExpanding ??= new Set());
+    if (active.has(bound.fn)) return [];
+    const summary = functionEffects(bound.fn, parents, context, env, stack);
+    active.add(bound.fn);
+    let effects;
+    try {
+      effects = applyList(summary, effect.call, effect.ownerFn, parents, context, env, stack);
+      for (const bridge of effect.bridges ?? []) {
+        effects = applyList(effects, bridge.call, bridge.ownerFn, parents, context, env, stack);
+      }
+      effects = applyList(effects, call, owner, parents, context, env, stack);
+    } finally {
+      active.delete(bound.fn);
     }
-    return applyList(effects, call, owner, parents, context, env, stack);
+    return effects;
   }
   if (bound?.certainty === "param") {
     return [
@@ -165,7 +177,7 @@ function functionEffects(fn, parents, context, env, stack) {
     effects.push(effect);
   }
   stack.delete(fn);
-  const unique = dedupe(effects, fn, context);
+  const unique = dedupe(effects, fn, context, env);
   if (env.externalIncomplete?.delete(fn)) return unique;
   env.externalEffects ??= new WeakMap();
   env.externalEffects.set(fn, unique);

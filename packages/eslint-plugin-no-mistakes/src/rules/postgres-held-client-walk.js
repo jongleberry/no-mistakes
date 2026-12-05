@@ -9,6 +9,7 @@ const {
   judge,
   normal,
   releaseKey,
+  unionNormal,
   transactionCallback,
   without,
 } = require("./postgres-held-client-holds");
@@ -27,15 +28,20 @@ function execFunction(fn, held, state) {
   }
 }
 
-function execClass(node, state) {
+function execClass(node, held, state) {
   const { execList } = require("./postgres-held-client-statements");
   for (const member of node.body?.body ?? []) {
     if (!member) continue;
-    if (isFunction(member.value)) execFunction(member.value, normal(new Map()), state);
-    if (member.type === "PropertyDefinition" && member.value) {
-      execExpression(member.value, normal(new Map()), state);
+    if (isFunction(member.value)) {
+      execFunction(member.value, normal(new Map()), state);
+      continue;
     }
-    if (member.type === "StaticBlock") execList(member.body, normal(new Map()), state);
+    const immediate = member.static === true || member.type === "StaticBlock";
+    const fieldHeld = immediate ? held : normal(new Map());
+    if (member.type === "PropertyDefinition" && member.value) {
+      execExpression(member.value, fieldHeld, state);
+    }
+    if (member.type === "StaticBlock") execList(member.body, fieldHeld, state);
   }
 }
 
@@ -99,11 +105,13 @@ function execExpression(node, held, state) {
       execExpression(current.left, held, state);
       execExpression(current.right, held, state);
       return held;
-    case "ConditionalExpression":
-      execExpression(current.test, held, state);
-      execExpression(current.consequent, held, state);
-      execExpression(current.alternate, held, state);
-      return held;
+    case "ConditionalExpression": {
+      const tested = execExpression(current.test, held, state);
+      if (tested.mode !== "normal") return tested;
+      const consequent = execExpression(current.consequent, tested, state);
+      const alternate = execExpression(current.alternate, tested, state);
+      return unionNormal([consequent, alternate], tested);
+    }
     case "ArrayExpression":
       return (current.elements ?? []).reduce(
         (flow, element) => (element ? execExpression(element, flow, state) : flow),
@@ -135,7 +143,7 @@ function execExpression(node, held, state) {
       return current.computed ? execExpression(current.property, object, state) : object;
     }
     case "ClassExpression":
-      execClass(current, state);
+      execClass(current, held, state);
       return held;
     case "Identifier":
     case "Literal":

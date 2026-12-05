@@ -4,7 +4,7 @@ const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { parentMap } = require("./postgres-held-client-await");
 const { heldClientEnv } = require("./postgres-held-client-env");
-const { judgeExternalCall } = require("./postgres-held-client-external");
+const { judgeExternalAwait, judgeExternalCall } = require("./postgres-held-client-external-judge");
 const { analyzeHeldClients } = require("./postgres-held-client-flow");
 
 const RULE_ID = "postgres-no-external-call-while-holding-client";
@@ -41,22 +41,30 @@ module.exports = rule(
   (context) => {
     const suppressed = ruleSuppression(context, RULE_ID);
     const env = heldClientEnv(context.options?.[0] ?? {}, { external: true });
-    const reported = new Set();
     return {
       Program(node) {
         const parents = parentMap(node, context.sourceCode);
+        const hits = new Map();
+        const collect = (site, hit) => {
+          if (suppressed(site)) return;
+          const prev = hits.get(site);
+          if (!prev || (prev.certainty !== "definite" && hit.certainty === "definite")) {
+            hits.set(site, hit);
+          }
+        };
+        env.onAwait = (awaitNode, held) => {
+          judgeExternalAwait(awaitNode, held, context, env, parents, collect);
+        };
         analyzeHeldClients(node, context, env, (call, held) => {
-          judgeExternalCall(call, held, context, env, parents, (site, hit) => {
-            const key = `${hit.certainty}:${site.range?.[0]}`;
-            if (reported.has(key) || suppressed(site)) return;
-            reported.add(key);
-            context.report({
-              node: site,
-              messageId: hit.certainty === "definite" ? "externalCall" : "unknownExternalCall",
-              data: { client: hit.client || "client", name: hit.name || "call" },
-            });
-          });
+          judgeExternalCall(call, held, context, env, parents, collect);
         });
+        for (const [site, hit] of hits) {
+          context.report({
+            node: site,
+            messageId: hit.certainty === "definite" ? "externalCall" : "unknownExternalCall",
+            data: { client: hit.client || "client", name: hit.name || "call" },
+          });
+        }
       },
     };
   },

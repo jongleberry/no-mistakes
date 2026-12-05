@@ -1,12 +1,11 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
-const { isAwaited } = require("./postgres-held-client-await");
 const { globalFetch, unboundGlobal } = require("./postgres-held-client-bindings");
+const { localObjectProperty } = require("./postgres-held-client-calls");
 const { classify } = require("./postgres-held-client-classify");
-const { resolveLocal } = require("./postgres-held-client-external-effects");
 const { parameterIndex } = require("./postgres-held-client-pool");
 
 const POSTGRES = new Set([
@@ -47,7 +46,7 @@ function label(object, method, kind) {
   return method || receiver || kind.name || "call";
 }
 
-function allowed(call, env) {
+function allowed(call, env, context) {
   if (env.allowReceivers.size === 0) return false;
   const callee = unwrapExpression(call.callee);
   if (callee?.type === "Identifier" && env.allowReceivers.has(callee.name)) return true;
@@ -55,10 +54,17 @@ function allowed(call, env) {
   const method = memberPropertyName(callee);
   if (method && env.allowReceivers.has(method)) return true;
   const object = unwrapExpression(callee.object);
-  return object?.type === "Identifier" && env.allowReceivers.has(object.name);
+  if (object?.type !== "Identifier") return false;
+  if (env.allowReceivers.has(object.name)) return true;
+  if (env.paramExprs && context) {
+    const variable = resolveVariable(object, context);
+    const arg = variable ? unwrapExpression(env.paramExprs.get(variable)) : null;
+    if (arg?.type === "Identifier" && env.allowReceivers.has(arg.name)) return true;
+  }
+  return false;
 }
 
-function describeMember(member, owner, context, env) {
+function describeMember(member, owner, context, env, call) {
   const method = memberPropertyName(member);
   const object = unwrapExpression(member.object);
   if (
@@ -70,12 +76,30 @@ function describeMember(member, owner, context, env) {
   if (method === "fetch" && unboundGlobal(object, context, "globalThis")) return definite("fetch");
   if (owner && object?.type === "Identifier") {
     const index = parameterIndex(owner, object, context);
-    if (index >= 0) return { certainty: "param", index, method: true, name: method || object.name };
+    if (index >= 0) {
+      return {
+        certainty: "param",
+        index,
+        method: true,
+        name: method || object.name,
+        call,
+        ownerFn: owner,
+      };
+    }
   }
   const kind = valueKind(member.object, context, env);
   if (POSTGRES.has(kind.kind)) return null;
   if (kind.kind === "unknown" && method && CHECKOUT.has(method)) return null;
   if (kind.kind === "external") return definite(label(object, method, kind));
+  if (kind.kind === "local-function" && method === "call") {
+    return { certainty: "local", fn: kind.fn, name: "call", offset: 1 };
+  }
+  if (kind.kind === "other" && method) {
+    const prop = localObjectProperty(member.object, method, context, new Set());
+    if (prop?.mutated || prop?.uncertain) return unknown(method);
+    const value = prop?.value ? unwrapExpression(prop.value) : null;
+    if (isFunction(value)) return { certainty: "local", fn: value, name: method };
+  }
   if (kind.kind === "unknown") return unknown(method || "call");
   return null;
 }
@@ -87,8 +111,9 @@ function describeIdentifier(identifier, owner, context, env) {
     if (index >= 0) return { certainty: "param", index, method: false, name: identifier.name };
   }
   const kind = valueKind(identifier, context, env);
-  if (kind.kind === "local-function")
+  if (kind.kind === "local-function") {
     return { certainty: "local", fn: kind.fn, name: identifier.name };
+  }
   if (kind.kind === "external") return definite(kind.name || identifier.name);
   if (kind.kind === "unknown") return unknown(identifier.name);
   return null;
@@ -97,7 +122,7 @@ function describeIdentifier(identifier, owner, context, env) {
 function describeCall(call, owner, context, env) {
   const callee = unwrapExpression(call?.callee);
   if (!callee) return unknown("call");
-  if (callee.type === "MemberExpression") return describeMember(callee, owner, context, env);
+  if (callee.type === "MemberExpression") return describeMember(callee, owner, context, env, call);
   if (callee.type === "Identifier") return describeIdentifier(callee, owner, context, env);
   const kind = valueKind(callee, context, env);
   if (kind.kind === "local-function") return { certainty: "local", fn: kind.fn };
@@ -124,32 +149,13 @@ function mapArgument(effect, call, owner, context, env) {
   if (checkout && kind.kind !== "external") return null;
   if (kind.kind === "local-function") return { certainty: "local", fn: kind.fn };
   if (kind.kind === "external") {
-    if (effect.method && argument?.type === "Identifier")
+    if (effect.method && argument?.type === "Identifier") {
       return definite(`${argument.name}.${effect.name}`);
+    }
     return definite(argument?.type === "Identifier" ? argument.name : kind.name || effect.name);
   }
   if (kind.kind === "unknown") return unknown(effect.name);
   return null;
 }
 
-function strongest(effects) {
-  let fallback = null;
-  for (const effect of effects) {
-    if (effect?.certainty === "definite") return effect;
-    if (effect?.certainty === "unknown") fallback = effect;
-  }
-  return fallback;
-}
-
-function judgeExternalCall(call, held, context, env, parents, report) {
-  if (!call || held.size === 0 || !isAwaited(call, parents, context) || allowed(call, env)) return;
-  const effect = describeCall(call, null, context, env);
-  const hit =
-    effect?.certainty === "local"
-      ? strongest(resolveLocal(effect.fn, call, null, parents, context, env))
-      : effect;
-  if (!hit || (hit.certainty !== "definite" && hit.certainty !== "unknown")) return;
-  report(call, { ...hit, client: held.values().next().value?.name || "client" });
-}
-
-module.exports = { allowed, describeCall, judgeExternalCall, mapArgument };
+module.exports = { allowed, describeCall, mapArgument };

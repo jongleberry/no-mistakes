@@ -22,7 +22,11 @@ function externalCase(name, options) {
     code: fixture(`${rule}/${name}`),
     filename: `${rule}/${name}`,
     options,
-    ...(name.endsWith(".ts") ? { languageOptions: { parser: tsParser } } : {}),
+    ...(name.endsWith(".ts")
+      ? { languageOptions: { parser: tsParser } }
+      : name.endsWith(".cjs")
+        ? { languageOptions: { sourceType: "script" } }
+        : {}),
   };
 }
 
@@ -58,6 +62,9 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("sequence-query.js"),
       externalCase("sequence-array-discard.js"),
       externalCase("logical-and-left.js"),
+      externalCase("helper-release-before-fetch.js"),
+      externalCase("stored-promise-after-release.js"),
+      externalCase("commonjs-shadowed-require.cjs"),
     ],
     invalid: [
       externalCase("fetch-held.js"),
@@ -102,6 +109,12 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("extra-module.ts", configured),
       externalCase("imported-factory.js", configured),
       externalCase("allowed-receiver.js"),
+      externalCase("callback-function-call.js"),
+      externalCase("helper-release-after-fetch.js"),
+      externalCase("helper-release-branch-fetch.js"),
+      externalCase("stored-promise-fetch.js"),
+      externalCase("commonjs-redis.cjs"),
+      externalCase("local-object-method-fetch.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

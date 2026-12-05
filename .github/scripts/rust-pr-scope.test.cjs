@@ -24,9 +24,15 @@ for (const file of [
   ".cargo/README.md",
   "cspell.config.yaml",
   ".lycheeignore",
+  "unknown/input.js",
+  ".husky/pre-push",
+  "evals/x.json",
+  ".claude/settings.json",
   ".claude/scheduled_tasks.lock",
+  "plan.md",
+  ".pr-shepherdrc.yml",
 ]) {
-  test(`independent lint input skips Rust: ${file}`, () => assert.equal(triggersRust(file), false));
+  test(`non-input skips Rust: ${file}`, () => assert.equal(triggersRust(file), false));
 }
 for (const file of [
   "crates/no-mistakes/src/lib.rs",
@@ -35,7 +41,7 @@ for (const file of [
   "rust-toolchain.toml",
   ".cargo/config.toml",
   ".github/workflows/ci.yml",
-  ".github/scripts/example.cjs",
+  ".github/scripts/standalone-shards.cjs",
   "packages/no-mistakes/index.js",
   "packages/no-mistakes/scripts/github-actions-download-integrity-api.test.js",
   "fixtures/napi/real-addon-dependencies/entry.ts",
@@ -52,9 +58,8 @@ for (const file of [
   "packages/eslint-plugin-no-mistakes/build.rs",
   "packages/eslint-plugin-no-mistakes/.cargo/config.toml",
   "test-cases/eslint-snippets/rust-toolchain",
-  "unknown/input.js",
 ]) {
-  test(`Rust or unknown input runs Rust: ${file}`, () => assert.equal(triggersRust(file), true));
+  test(`Rust input runs Rust: ${file}`, () => assert.equal(triggersRust(file), true));
 }
 test("the AST guard and the Rust readers share the selector's Markdown input folders", () => {
   const inputs = readFileSync(path.join(__dirname, "rust-markdown-inputs.txt"), "utf8")

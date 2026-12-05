@@ -1,0 +1,124 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { spawnSync } = require("node:child_process");
+const path = require("node:path");
+const { test } = require("node:test");
+const { parse } = require("yaml");
+const { linuxFiles, platformFiles } = require("./native-api-files.cjs");
+const { isRustInput, isRustSourceInput } = require("./rust-input-scope.cjs");
+
+const repoRoot = path.resolve(__dirname, "../..");
+const rule = parse(
+  readFileSync(
+    path.join(repoRoot, ".ast-grep/rules/no-unscoped-repository-input-read.yml"),
+    "utf8",
+  ),
+);
+const SKIPPED = [
+  ".oxlintrc.json",
+  ".jscpd.json",
+  "sgconfig.yml",
+  ".ast-grep/rules/example.yml",
+  ".test-correspondence-baseline.json",
+  "docs/work-evidence/example/validation.json",
+  "packages/eslint-plugin-no-mistakes/src/rules/example.js",
+  "plugins/no-mistakes/skills/no-mistakes/agents/openai.yaml",
+  ".github/workflows/labeler.yml",
+  ".github/scripts/native-api-shards.test.cjs",
+  ".github/scripts/release-push.sh",
+];
+const INPUTS = [
+  "clippy.toml",
+  ".config/nextest.toml",
+  "tests/js/setup.js",
+  "tests/js/compiled-api-runtime.test.js",
+  ".no-mistakes.yml",
+  "package.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "vitest.config.js",
+  ".github/coverage-patch.yml",
+  ".github/workflows/release.yml",
+  ".github/actions/start-test-postgres/action.yml",
+  ".github/scripts/cargo-cache-inputs.cjs",
+  ".github/scripts/native-test-archive.cjs",
+  ".github/scripts/rust-pr-scope.cjs",
+  ".github/scripts/coverage-rustc.sh",
+  ".github/scripts/check-coverage-patch.sh",
+  ".github/scripts/fixtures/coverage-patch-gate/base/example.json",
+  "packages/eslint-plugin-no-mistakes/src/index.js",
+  "packages/eslint-plugin-no-mistakes/src/index.d.ts",
+  "packages/no-mistakes-linux-x64-gnu/package.json",
+  "test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts",
+];
+const MARKDOWN = /\.(?:mdx?|markdown)$/i;
+
+// Evaluates the rule's `unscoped-input` matcher tree on a quoted Rust string literal.
+function matches(node, literal) {
+  if (node.regex) return new RegExp(node.regex).test(literal);
+  if (node.all) return node.all.every((child) => matches(child, literal));
+  if (node.any) return node.any.some((child) => matches(child, literal));
+  if (node.not) return !matches(node.not, literal);
+  if (node.matches) return matches(rule.utils[node.matches], literal);
+  return true;
+}
+const guardFlags = (repoPath) => matches(rule.utils["unscoped-input"], `"${repoPath}"`);
+
+const tracked = spawnSync("git", ["-C", repoRoot, "ls-files", "-z"], { encoding: "utf8" })
+  .stdout.split("\0")
+  .filter(Boolean);
+
+test("the AST guard flags exactly the tracked files the selector skips", () => {
+  assert.ok(tracked.length > 1000);
+  const disagreements = tracked
+    // Markdown under the lint-only snippet tree is an input for the selector but not for the guard.
+    .filter((file) => !file.startsWith("test-cases/eslint-snippets/"))
+    // The guard allows whole documentation folders; only their Markdown is an input.
+    .filter(
+      (file) => !/^(docs\/|plugins\/no-mistakes\/skills\/|plugins\/no-mistakes-rules\/)/.test(file),
+    )
+    // Nested Cargo and toolchain files are inputs at any depth; Rust reads them by crate path.
+    .filter(
+      (file) =>
+        !/\/(?:Cargo\.(?:toml|lock)|rust-toolchain(?:\.toml)?|\.?clippy\.toml)$|\/\.cargo\//.test(
+          file,
+        ),
+    )
+    .filter((file) => guardFlags(file) === isRustInput(file));
+  assert.deepEqual(disagreements, []);
+});
+
+test("the AST guard flags unknown top-level paths and allows Rust inputs", () => {
+  for (const file of ["evals/x.json", ".husky/pre-push", "scripts/run-evals.sh", "plan.md"]) {
+    assert.equal(guardFlags(`../../${file}`), true, file);
+    assert.equal(isRustInput(file), false, file);
+  }
+  for (const file of ["../../Cargo.toml", "../../crates/x/src/lib.rs", "../../fixtures", ".."]) {
+    assert.equal(guardFlags(file), false, file);
+  }
+});
+
+test("clippy scope is the compile-input subset of the Rust input allowlist", () => {
+  for (const file of tracked.filter((name) => !MARKDOWN.test(name))) {
+    if (isRustSourceInput(file)) assert.equal(isRustInput(file), true, file);
+  }
+  for (const file of [
+    "package.json",
+    ".github/workflows/ci.yml",
+    "packages/no-mistakes/index.js",
+  ]) {
+    assert.equal(isRustInput(file), true, file);
+    assert.equal(isRustSourceInput(file), false, file);
+  }
+});
+
+for (const file of SKIPPED) {
+  test(`allowlist skips ${file}`, () => assert.equal(isRustInput(file), false));
+}
+for (const file of INPUTS) {
+  test(`allowlist runs ${file}`, () => assert.equal(isRustInput(file), true));
+}
+
+test("every native API test file is a Rust input", () => {
+  for (const file of [...platformFiles, ...linuxFiles]) assert.equal(isRustInput(file), true, file);
+});

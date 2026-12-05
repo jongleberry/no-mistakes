@@ -72,6 +72,15 @@ Flags literal Markdown paths in Rust repository-root joins, file reads, and
 [Rust CI input folders](development/ci-builds.md#rust-markdown-inputs).
 The Rust docs test helper checks resolved paths for its dynamic reads.
 
+### `no-unscoped-repository-input-read`
+
+Flags literal repository paths in `read_root`, `repo_root().join`, joins on a
+repository root, `CARGO_MANIFEST_DIR` joins, and `include_str!` or
+`include_bytes!` calls when the path is outside the
+[Rust input allowlist](development/ci-builds.md#rust-input-allowlist). A pull
+request that changes such a path would skip the test that reads it. Add the path
+to the allowlist and to the rule's regex, or read a saved fixture instead.
+
 ### `no-ungated-directory-walk`
 
 Flags raw `std::fs::read_dir(...)`, `fs::read_dir(...)`, `WalkDir::new(...)`,

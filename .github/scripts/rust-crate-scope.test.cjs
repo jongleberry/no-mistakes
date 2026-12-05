@@ -115,7 +115,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
 
 test("workspace inputs, shared fixtures, and unknown paths fail open to every crate", () => {
   const failOpenPaths =
-    "Cargo.toml Cargo.lock rust-toolchain.toml .cargo/config.toml .github/workflows/ci.yml .github/scripts/rust-crate-scope.cjs packages/no-mistakes/index.js docs/rules/example.md crates/AGENTS.md crates/no-mistakes/fixtures/ts-resolver/case/index.ts fixtures/check-runner/empty/file.ts test-cases/shared-unmapped/fixture.ts unknown/input.js";
+    "Cargo.toml Cargo.lock rust-toolchain.toml .cargo/config.toml .github/workflows/ci.yml .github/scripts/rust-crate-scope.cjs packages/no-mistakes/index.js docs/rules/example.md crates/AGENTS.md crates/no-mistakes/fixtures/ts-resolver/case/index.ts fixtures/check-runner/empty/file.ts test-cases/shared-unmapped/fixture.ts";
   for (const filePath of failOpenPaths.split(" ")) check(filePath, ALL, true);
 });
 
@@ -187,7 +187,7 @@ test("non-Rust docs keep scope narrow while empty or unreadable inputs fail open
     withNapi("rust-lockfile"),
   );
   assert.deepEqual(
-    select(["README.md", "packages/eslint-plugin-no-mistakes/src/index.js"]).jobs,
+    select(["README.md", "packages/eslint-plugin-no-mistakes/src/rules/example.js"]).jobs,
     NONE,
   );
   assert.equal(select(["README.md"]).rust, false);

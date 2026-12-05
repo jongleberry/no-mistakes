@@ -99,7 +99,7 @@ The current validation graph is organized as follows:
   parallel producers each build one archive for the three test consumers.
 - Pull requests and main use the same path gate for the full macOS and Windows
   Rust and API suites. All three outputs (`rust`, `macos`, and `windows`) use
-  the conservative [Rust path selector](../../.github/scripts/rust-pr-scope.cjs).
+  the [Rust path allowlist selector](../../.github/scripts/rust-pr-scope.cjs).
   The full native API suites exercise shared Rust rule logic, fixtures, and
   Node bindings, including the Windows download-integrity parity case. A
   platform marker in a changed file is unnecessary. Pull requests compare
@@ -259,6 +259,39 @@ snapshot that the Linux runtime, packages, N-API and merge-queue Rust test jobs
 restore. The source policy job scans tracked binaries before
 setting up pnpm and keeps running in parallel with Rust compilation.
 
+## Rust input allowlist
+
+The [allowlist](../../.github/scripts/rust-input-scope.cjs) names the repository
+paths that Rust, coverage, standalone and native jobs read. Clippy uses its compile-input subset
+(`isRustSourceInput`), so a documentation or script change never selects a lint run.
+
+| Input | Paths |
+| --- | --- |
+| Rust sources and builds | `crates/`, `*.rs`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain(.toml)`, `clippy.toml`, `.cargo/` (at any depth), `.config/` (nextest) |
+| Saved inputs | `fixtures/` and `test-cases/`, except `test-cases/eslint-snippets/` outside the crate-owned paths in `EXTRA_PATH_OWNERS` |
+| Markdown | Only the folders in the [input list](../../.github/scripts/rust-markdown-inputs.txt) |
+| Self-checks and installs | `.no-mistakes.yml`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `vitest.config.js` |
+| Node bindings | `packages/no-mistakes/`, `tests/js/` (the Linux native API tests and the shared Vitest setup), the `packages/no-mistakes-*` platform packages, and the eslint plugin registry (`src/index.js`, `src/index.d.ts`) |
+| CI | `.github/workflows/ci.yml` and `release.yml`, `.github/actions/`, `.github/coverage-patch.yml`, and the cargo, coverage, native, nextest, rust, standalone and related scripts (not their `.test.` files) |
+
+Every other path skips Rust validation on a pull request. The merge queue is the
+backstop: `merge_group` runs always use the full scope (the diff base is empty,
+so `rust-pr-scope.cjs --all` runs), and so do the `--all` fallbacks for an
+unavailable diff. A pull request whose allowlist is too narrow can therefore be
+ejected from the queue, but it cannot land untested code on `main`.
+
+To add an input, add the path to `rust-input-scope.cjs`, add the same path to
+the `unscoped-input` regex in
+[`no-unscoped-repository-input-read`](../../.ast-grep/rules/no-unscoped-repository-input-read.yml),
+and add a case to `rust-pr-scope.test.cjs`. `rust-input-scope.test.cjs` compares
+the rule with the allowlist for every tracked file, and `AST analysis` fails a Rust
+source that reads a repository path outside the allowlist through `read_root`,
+`repo_root().join`, a `CARGO_MANIFEST_DIR` join, or `include_str!`. Reads built from
+non-literal paths and whole-repository loads (for example `load_v2_config` on the
+repository root, which reads `.no-mistakes.yml`) are outside that rule: put such an
+input under `fixtures/` or `test-cases/`, or list it by hand. The rule allows
+`docs/` and the two plugin skill folders only for Markdown and the directory joins `docs/cli`, `docs/rules` and `docs/eslint-rules`, and rejects literals with an embedded `..` component.
+
 ## Rust Markdown inputs
 
 Rust code and tests that read this repository's Markdown use `docs/`,
@@ -269,12 +302,11 @@ is shared by the selector and the Rust docs test helper. The [AST rule](../../.a
 checks literal repository Markdown paths in Rust. Use Source policy and tooling
 tests for assertions about other repository Markdown, including the root README.
 
-On every CI event, the [Rust path selector](../../.github/scripts/rust-pr-scope.cjs)
-skips Rust test and quality jobs, including the native suites, for Markdown outside those folders,
-for documentation-only tool configs (`cspell.config.yaml` and the
-[Lychee ignore file](../../.lycheeignore)), and for agent session state under
-the root `.claude/` folder.
-Unknown inputs and unavailable diffs run Rust validation. The `Tests with coverage`
+On pull requests and pushes, the [Rust path selector](../../.github/scripts/rust-pr-scope.cjs)
+runs Rust test and quality jobs, including the native suites, only when a changed
+path is on the [Rust input allowlist](#rust-input-allowlist). Any other path
+skips them, including a path the selector has never seen. Unavailable or empty
+diffs run Rust validation. The `Tests with coverage`
 gate accepts intentional skips, and `AST analysis` still runs the repository
 checks using the Linux runtime. The Linux runtime and JavaScript jobs also
 run for documentation-only changes.

@@ -84,7 +84,7 @@ function annotationKind(identifier, context, env) {
 
 function adoptPool(kind, variable, name) {
   if (kind?.kind === "pool" && !kind.variable) {
-    return { kind: "pool", variable, key: variable, name };
+    return { kind: "pool", variable, key: kind.key ?? variable, name };
   }
   return kind;
 }

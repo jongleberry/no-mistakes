@@ -103,16 +103,20 @@ function execExpression(node, held, state) {
     case "CallExpression":
       return execCall(current, held, state);
     case "AssignmentExpression": {
-      if (current.operator !== "=") {
-        execExpression(current.left, held, state);
-        execExpression(current.right, held, state);
-        return held;
-      }
-      const next = execExpression(current.right, held, state);
       const left = unwrapExpression(current.left);
-      return next.mode === "normal"
-        ? bindClient(left, current.right, next, state.context, state.env)
-        : next;
+      let next = held;
+      if (left?.type === "MemberExpression") {
+        next = execExpression(left.object, held, state);
+        if (left.computed && next.mode === "normal") {
+          next = execExpression(left.property, next, state);
+        }
+      } else if (current.operator !== "=") {
+        next = execExpression(current.left, held, state);
+      }
+      if (next.mode !== "normal") return next;
+      next = execExpression(current.right, next, state);
+      if (current.operator !== "=" || next.mode !== "normal") return next;
+      return bindClient(left, current.right, next, state.context, state.env);
     }
     case "SequenceExpression":
       return (current.expressions ?? []).reduce(
@@ -124,11 +128,13 @@ function execExpression(node, held, state) {
     case "UnaryExpression":
     case "UpdateExpression":
       return execExpression(current.argument, held, state);
-    case "LogicalExpression":
     case "BinaryExpression":
-      execExpression(current.left, held, state);
-      execExpression(current.right, held, state);
-      return held;
+      return execExpression(current.right, execExpression(current.left, held, state), state);
+    case "LogicalExpression": {
+      const left = execExpression(current.left, held, state);
+      if (left.mode !== "normal") return left;
+      return unionNormal([left, execExpression(current.right, left, state)], held);
+    }
     case "ConditionalExpression": {
       const tested = execExpression(current.test, held, state);
       if (tested.mode !== "normal") return tested;

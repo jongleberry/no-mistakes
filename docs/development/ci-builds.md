@@ -280,7 +280,7 @@ source that reads a repository path outside the allowlist through `read_root`,
 non-literal paths and whole-repository loads (for example `load_v2_config` on the
 repository root, which reads `.no-mistakes.yml`) are outside that rule: put such an
 input under `fixtures/` or `test-cases/`, or list it by hand. The rule allows
-`docs/` and the two plugin skill folders only for Markdown.
+`docs/` and the two plugin skill folders only for Markdown and the directory joins `docs/cli`, `docs/rules` and `docs/eslint-rules`, and rejects literals with an embedded `..` component.
 
 ## Rust Markdown inputs
 

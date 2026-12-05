@@ -41,6 +41,16 @@ constraints:
     matches: unscoped-input
 utils:
   unscoped-input:
+    any:
+      - matches: embedded-parent-traversal
+      - matches: allowlist-miss
+  embedded-parent-traversal:
+    all:
+      - any:
+          - kind: string_literal
+          - kind: raw_string_literal
+      - regex: '^(?:r#*)?"/?(?:\.\.?/)*[^."/][^"]*/\.\.(?:/|")'
+  allowlist-miss:
     all:
       - any:
           - kind: string_literal
@@ -57,14 +67,15 @@ utils:
                 - not:
                     regex: '^(?:r#*)?"/?(?:\.\.?/)*test-cases/eslint-snippets(?:/|")'
             - regex: '^(?:r#*)?"/?\.\./no-mistakes[^/"]*(?:/|")'
+            - regex: '(?:"|/)(?:Cargo\.(?:toml|lock)|rust-toolchain(?:\.toml)?|\.?clippy\.toml)"#*$'
+            - regex: '(?:"|/)\.cargo(?:/|")'
             - all:
                 - regex: '^(?:r#*)?"/?(?:\.\.?/)*(?:docs|plugins/no-mistakes/skills|plugins/no-mistakes-rules/skills/github-actions-rules)(?:/|")'
                 - any:
                     - regex: '\.(?:[mM][dD][xX]?|[mM][aA][rR][kK][dD][oO][wW][nN])"#*$'
-                    - not:
-                        regex: '\.[A-Za-z0-9]+"#*$'
+                    - regex: '(?:docs/(?:cli|rules|eslint-rules)|plugins/no-mistakes/skills|plugins/no-mistakes-rules/skills/github-actions-rules)/?"#*$'
             - all:
-                - regex: '^(?:r#*)?"/?(?:\.\.?/)*\.github/scripts/(?:build-artifact-source|build-native|cargo-|check-coverage-patch|coverage-|discard-coverage-cache|download-native-runtime|native[-_]|drop-rust-test-executables|export-tests-dir-lcov|libtest-argv-runner|nextest|postgres-source-identities|pr-diff-scope|push-diff-base|report-native|rust-|smoke|standalone-|tests-gate|with-resource-samples|workflow-contract|vitest-native-api)'
+                - regex: '^(?:r#*)?"/?(?:\.\.?/)*\.github/scripts/(?:build-artifact-source|build-native|cargo-|check-coverage-patch|coverage-|discard-coverage-cache|download-native-runtime|native[-_]|drop-rust-test-executables|export-tests-dir-lcov|libtest-argv-runner|nextest|postgres-source-identities|pr-diff-scope|push-diff-base|report-native|rust-|smoke|standalone-|tests-gate|with-resource-samples|workflow-contract|vitest-native-api)[^/"]*"#*$'
                 - not:
                     regex: '^(?:r#*)?"/?(?:\.\.?/)*\.github/scripts/[^/"]*\.test\.'
             - regex: '^(?:r#*)?"/?(?:\.\.?/)*(?:(?:crates|fixtures)(?:/|")|\.config(?:/|")|\.github/actions(?:/|")|\.github/scripts/fixtures/coverage-patch-gate(?:/|")|\.cargo(?:/|")|(?:Cargo\.(?:toml|lock)|rust-toolchain(?:\.toml)?|\.?clippy\.toml|\.no-mistakes\.yml|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|vitest\.config\.js|\.github/coverage-patch\.yml|\.github/workflows/(?:ci|release)\.yml|packages/eslint-plugin-no-mistakes/src/index(?:\.d)?\.[jt]s)"|packages/no-mistakes(?:-[^/"]+)?(?:/|")|\.github/scripts/fixtures/rust-coverage-timings\.json")'

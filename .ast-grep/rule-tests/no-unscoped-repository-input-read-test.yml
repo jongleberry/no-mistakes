@@ -17,7 +17,12 @@ valid:
   - 'fn check() { let _ = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../no-mistakes/fixtures"); }'
   - 'fn check() { let _ = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("src"); }'
   - 'fn check() { let _ = fs::read(root.join("evals/prompt.json")); }'
+  - 'fn check() { let _ = repo_root().join("test-cases/eslint-snippets/Cargo.toml"); }'
+  - 'fn check() { let _ = repo_root().join("docs/cli"); }'
 invalid:
+  - 'fn check() { let _ = repo_root().join("fixtures/../plugins/no-mistakes/skills/no-mistakes/agents/openai.yaml"); }'
+  - 'fn check() { let _ = repo_root().join("docs/LICENSE"); }'
+  - 'fn check() { let _ = repo_root().join(".github/scripts/rust-x/data.json"); }'
   - 'fn check() { let _ = repo_root().join("docs/work-evidence/example/validation.json"); }'
   - 'fn check() { let _ = repo_root().join("plugins/no-mistakes/skills/no-mistakes/agents/openai.yaml"); }'
   - 'fn check() { let _ = read_root("evals/x.json"); }'

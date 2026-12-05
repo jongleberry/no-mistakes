@@ -57,6 +57,7 @@ function matches(node, literal) {
   if (node.all) return node.all.every((child) => matches(child, literal));
   if (node.any) return node.any.some((child) => matches(child, literal));
   if (node.not) return !matches(node.not, literal);
+  if (node.matches) return matches(rule.utils[node.matches], literal);
   return true;
 }
 const guardFlags = (repoPath) => matches(rule.utils["unscoped-input"], `"${repoPath}"`);

@@ -2,6 +2,7 @@ use super::*;
 
 #[test]
 fn live_registry_is_request_scoped_rejects_duplicates_and_removes_completed_requests() {
+    crate::diagnostics::platform_hooks::test_support::register();
     assert!(
         DiagnosticRequestGuard::extract(&mut serde_json::json!({"root":"."}))
             .unwrap()
@@ -99,6 +100,7 @@ fn structured_collection_is_opt_in_and_does_not_register_completed_payloads() {
 
 #[test]
 fn verbose_collection_can_share_a_live_progress_id_without_retaining_it() {
+    crate::diagnostics::platform_hooks::test_support::register();
     let mut options =
         serde_json::json!({"__collectDiagnostics":true,"diagnosticsId":"verbose-progress-test"});
     let guard = DiagnosticRequestGuard::extract(&mut options)

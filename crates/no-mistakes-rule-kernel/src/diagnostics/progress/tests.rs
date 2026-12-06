@@ -3,10 +3,11 @@
     reason = "Deadline and instrumentation tests require a real monotonic clock."
 )]
 use super::*;
+use crate::diagnostics::platform_hooks::test_support::progress_observer;
 
 #[test]
 fn live_parallel_spans_coexist_and_returned_spans_close() {
-    let observer = InvocationObserver::with_progress(false, true);
+    let observer = progress_observer(false);
     let (ready, started) = mpsc::channel();
     let (release_a, wait_a) = mpsc::channel();
     let (release_b, wait_b) = mpsc::channel();
@@ -74,8 +75,8 @@ fn live_parallel_spans_coexist_and_returned_spans_close() {
 
 #[test]
 fn panic_unwinds_active_spans_and_unrelated_observers_do_not_inherit_phases() {
-    let observer = InvocationObserver::with_progress(false, true);
-    let other = InvocationObserver::with_progress(false, true);
+    let observer = progress_observer(false);
+    let other = progress_observer(false);
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         observer.trace("outer", TimingKind::Serial, || {
             other.trace("other", TimingKind::Serial, || {
@@ -112,7 +113,7 @@ fn ordinary_timing_observers_have_no_progress_state() {
 
 #[test]
 fn stalled_completed_aggregation_does_not_stop_rayon_span_lifecycles() {
-    let observer = InvocationObserver::with_progress(false, true);
+    let observer = progress_observer(false);
     observer.trace("before", TimingKind::Serial, || ());
     let (entered, aggregating) = mpsc::channel();
     let (release, wait) = mpsc::channel();
@@ -183,7 +184,7 @@ fn heartbeat_is_periodic_and_stops_promptly_without_waiting_for_interval() {
 
 #[test]
 fn parallel_workers_share_the_live_dispatch_ancestor() {
-    let observer = InvocationObserver::with_progress(false, true);
+    let observer = progress_observer(false);
     observer.trace("invocation.dispatch", TimingKind::Serial, || {
         std::thread::spawn({
             let observer = Arc::clone(&observer);

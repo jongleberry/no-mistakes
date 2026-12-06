@@ -25,7 +25,10 @@ pub use context::{
 };
 pub use hot_files::FilePass as DiagnosticFilePass;
 pub use observer::{DiagnosticsSnapshot, InvocationObserver, TimingDiagnostic, TimingKind};
-pub use platform_hooks::{register_platform_hooks, DiagnosticsPlatformHooks, ResourceUsage};
+pub use platform_hooks::{
+    register_observer_install_hook, register_platform_hooks, DiagnosticsPlatformHooks,
+    ResourceUsage,
+};
 pub use progress::{ActiveSpanSnapshot, CompletedSpanSnapshot, ProgressGuard, ProgressSnapshot};
 pub use report::{
     DiagnosticTiming, HotFileDiagnostic, PhaseResourceDiagnostic, VerboseDiagnostics,

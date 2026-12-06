@@ -3,9 +3,10 @@
     reason = "Deadline and instrumentation tests require a real monotonic clock."
 )]
 use super::*;
+use crate::diagnostics::platform_hooks::test_support::progress_observer;
 #[test]
 fn blocked_writer_and_full_queue_never_block_emission_or_cleanup() {
-    use crate::diagnostics::{InvocationGuard, InvocationObserver};
+    use crate::diagnostics::InvocationGuard;
     struct BlockedWriter {
         ready: mpsc::Sender<()>,
         release: mpsc::Receiver<()>,
@@ -26,7 +27,7 @@ fn blocked_writer_and_full_queue_never_block_emission_or_cleanup() {
         ready,
         release: blocked,
     }));
-    let observer = InvocationObserver::with_progress(false, true);
+    let observer = progress_observer(false);
     observer.progress.as_ref().unwrap().lock().unwrap().output = Some(Arc::clone(&output));
     let scope = InvocationGuard::install(Arc::clone(&observer));
     let now = std::time::Instant::now();
@@ -46,9 +47,9 @@ fn blocked_writer_and_full_queue_never_block_emission_or_cleanup() {
 
 #[test]
 fn failed_writer_is_best_effort() {
-    use crate::diagnostics::{InvocationGuard, InvocationObserver};
+    use crate::diagnostics::InvocationGuard;
     let output = ProgressOutput::start(Err::<io::Sink, _>(io::Error::other("closed stderr")));
-    let observer = InvocationObserver::with_progress(false, true);
+    let observer = progress_observer(false);
     observer.progress.as_ref().unwrap().lock().unwrap().output = Some(output);
     let _scope = InvocationGuard::install(Arc::clone(&observer));
     assert!(observer.emit_progress_output("ignored".to_string()));
@@ -73,7 +74,7 @@ fn warning_is_formatted_once_without_blocking_fallback() {
 
 #[test]
 fn installed_heartbeat_flushes_snapshots_timings_and_warnings_through_its_writer() {
-    use crate::diagnostics::{InvocationGuard, InvocationObserver, ProgressGuard, TimingKind};
+    use crate::diagnostics::{InvocationGuard, ProgressGuard, TimingKind};
     struct Capture(mpsc::Sender<String>);
     impl Write for Capture {
         fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
@@ -86,7 +87,7 @@ fn installed_heartbeat_flushes_snapshots_timings_and_warnings_through_its_writer
             Ok(())
         }
     }
-    let observer = InvocationObserver::with_progress(true, true);
+    let observer = progress_observer(true);
     let _scope = InvocationGuard::install(Arc::clone(&observer));
     observer.increment("output.errors", 1);
     observer.trace("completed", TimingKind::Serial, || ());

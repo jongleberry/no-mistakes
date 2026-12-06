@@ -3,6 +3,7 @@
     reason = "Deadline and instrumentation tests require a real monotonic clock."
 )]
 use super::*;
+use crate::diagnostics::platform_hooks::test_support::progress_observer;
 use crate::diagnostics::progress::output::ProgressOutput;
 use std::sync::Mutex;
 
@@ -67,7 +68,7 @@ fn transition_loses_when_the_phase_already_changed() {
 
 #[test]
 fn stalled_progress_snapshot_does_not_hold_timeout_exit() {
-    let observer = InvocationObserver::with_progress(true, true);
+    let observer = progress_observer(true);
     let held = observer.progress.as_ref().unwrap().lock().unwrap();
     let started = std::time::Instant::now();
     render_timeout_stderr(
@@ -103,7 +104,7 @@ fn captured_output() -> (Arc<ProgressOutput>, mpsc::Receiver<String>) {
 
 #[test]
 fn timeout_payload_includes_the_active_progress_phase() {
-    let observer = InvocationObserver::with_progress(false, true);
+    let observer = progress_observer(false);
     observer.trace("analysis.waiting", TimingKind::Parallel, || {
         let partial = partial_snapshot(&observer);
         assert!(
@@ -123,7 +124,7 @@ fn timeout_payload_includes_the_active_progress_phase() {
 
 #[test]
 fn abandoned_published_snapshot_reports_incomplete_without_late_progress() {
-    let observer = InvocationObserver::with_progress(false, true);
+    let observer = progress_observer(false);
     let (output, captured) = captured_output();
     let gate = Mutex::new(SnapshotPhase::Published);
     abandon_timeout_snapshot(&gate, &output);

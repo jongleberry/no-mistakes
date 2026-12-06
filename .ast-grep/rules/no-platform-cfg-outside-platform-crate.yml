@@ -25,33 +25,31 @@ rule:
             stopBy: end
         - not:
             has:
-              kind: identifier
-              regex: '^test$'
-              stopBy: end
+              matches: test-requiring-cfg-arguments
+              stopBy: neighbor
     # #[cfg_attr(PRED, ...)] / #![cfg_attr(PRED, ...)] — inspect only PRED (before first ',').
     - any:
         - kind: identifier
           regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
         - kind: token_tree
-          all:
-            - has:
-                kind: identifier
-                regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
-                stopBy: end
-            - not:
-                has:
-                  kind: identifier
-                  regex: '^test$'
-                  stopBy: end
+          has:
+            kind: identifier
+            regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+            stopBy: end
       all:
         - inside:
             kind: token_tree
             inside:
               kind: attribute
-              has:
-                kind: identifier
-                regex: '^cfg_attr$'
-                stopBy: neighbor
+              all:
+                - has:
+                    kind: identifier
+                    regex: '^cfg_attr$'
+                    stopBy: neighbor
+                - not:
+                    has:
+                      matches: test-requiring-cfg-arguments
+                      stopBy: neighbor
               stopBy: neighbor
             stopBy: neighbor
         - not:
@@ -112,6 +110,43 @@ rule:
               stopBy: neighbor
             stopBy: neighbor
 utils:
+  test-requiring-cfg-arguments:
+    kind: token_tree
+    inside:
+      kind: attribute
+      stopBy: neighbor
+    any:
+      - has:
+          all:
+            - kind: identifier
+            - regex: '^test$'
+            - nthChild:
+                position: 1
+                ofRule:
+                  kind: identifier
+          stopBy: neighbor
+      - all:
+          - has:
+              all:
+                - kind: identifier
+                - regex: '^all$'
+                - nthChild:
+                    position: 1
+                    ofRule:
+                      kind: identifier
+              stopBy: neighbor
+          - has:
+              all:
+                - kind: token_tree
+                - nthChild:
+                    position: 1
+                    ofRule:
+                      kind: token_tree
+                - has:
+                    kind: identifier
+                    regex: '^test$'
+                    stopBy: neighbor
+              stopBy: neighbor
   platform-os-entry:
     any:
       - kind: identifier

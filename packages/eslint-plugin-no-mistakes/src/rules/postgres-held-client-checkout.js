@@ -151,9 +151,34 @@ function returnsCheckout(fn, origin, context, env, connectCheckout) {
   }
 }
 
+function isNullishOptionalCall(call, held, context, env) {
+  const callee = unwrapExpression(call?.callee);
+  if (callee?.type !== "MemberExpression" || (!call.optional && !callee.optional)) return false;
+  const object = unwrapExpression(callee.object);
+  if (object?.type !== "Identifier") return false;
+  const variable = resolveVariable(object, context);
+  if (!variable || held.bindings?.has(variable) || variable.defs.length !== 1) return false;
+  const def = variable.defs[0];
+  if (def.type !== "Variable" || def.node?.id?.type !== "Identifier" || def.node.init) {
+    return false;
+  }
+  const { connectCheckout } = require("./postgres-held-client-classify");
+  return variable.references.every((ref) => {
+    if (!ref.isWrite() || ref.init) return true;
+    const assign = ref.identifier?.parent;
+    return (
+      assign?.type === "AssignmentExpression" &&
+      assign.operator === "=" &&
+      assign.left === ref.identifier &&
+      Boolean(connectCheckout(assign.right, context, env))
+    );
+  });
+}
+
 module.exports = {
   boundClient,
   identifierCheckout,
+  isNullishOptionalCall,
   memberCheckout,
   returnsCheckout,
   staticPropertyName,

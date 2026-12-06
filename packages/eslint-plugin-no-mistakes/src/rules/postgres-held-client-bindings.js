@@ -122,9 +122,9 @@ function isDefinedFallback(node, context, seen = new Set()) {
     if (!variable || seen.has(variable) || variable.defs.length !== 1) return false;
     seen.add(variable);
     const def = variable.defs[0];
-    if (def.type !== "Variable" || !def.node?.init || writtenBesides(variable, value)) {
-      return false;
-    }
+    if (writtenBesides(variable, value)) return false;
+    if (def.type === "FunctionName") return true;
+    if (def.type !== "Variable" || !def.node?.init) return false;
     return isDefinedFallback(def.node.init, context, seen);
   }
   return false;

@@ -20,6 +20,8 @@ pub struct CoveragePatchRuleOptions {
     pub baseline_file: Option<String>,
     #[serde(default)]
     pub exceptions: Vec<BaselineEntry>,
+    #[serde(default)]
+    pub strip_prefixes: Vec<String>,
 }
 
 impl CoveragePatchRuleOptions {
@@ -41,6 +43,19 @@ impl CoveragePatchRuleOptions {
         if let Some(path) = &self.baseline_file {
             relative_baseline_path(RULE_ID, "options.baselineFile", path)?;
         }
+        for prefix in &self.strip_prefixes {
+            ensure!(
+                !prefix.trim().is_empty(),
+                "{RULE_ID}: options.stripPrefixes entries must not be empty"
+            );
+            no_mistakes_coverage::normalize_path(
+                prefix,
+                &NormalizeOptions::default().with_strip_ci_work_prefix(false),
+            )
+            .map_err(|err| {
+                anyhow::anyhow!("{RULE_ID}: invalid options.stripPrefixes entry {prefix:?}: {err}")
+            })?;
+        }
         BaselineIndex::build(RULE_ID, None, &self.exceptions)?;
         Ok(self)
     }
@@ -54,9 +69,17 @@ pub struct PatchCoverage {
 
 impl PatchCoverage {
     pub fn new(root: &str) -> Self {
+        Self::with_strip_prefixes(root, &[])
+    }
+
+    pub fn with_strip_prefixes(root: &str, strip_prefixes: &[String]) -> Self {
+        let mut normalize = NormalizeOptions::default().with_root(root);
+        for prefix in strip_prefixes {
+            normalize = normalize.with_strip_prefix(prefix);
+        }
         Self {
             report: CoverageReport::new(),
-            parse: ParseOptions::with_normalize(NormalizeOptions::default().with_root(root)),
+            parse: ParseOptions::with_normalize(normalize),
         }
     }
 

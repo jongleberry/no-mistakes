@@ -339,6 +339,8 @@ mod cli_snapshot_complexity;
 mod cli_snapshot_coverage_patch;
 #[path = "cli_snapshot_coverage_patch_native.rs"]
 mod cli_snapshot_coverage_patch_native;
+#[path = "cli_snapshot_coverage_patch_strip_prefixes.rs"]
+mod cli_snapshot_coverage_patch_strip_prefixes;
 #[path = "cli_snapshot_crap.rs"]
 mod cli_snapshot_crap;
 #[path = "cli_snapshot_duplication.rs"]

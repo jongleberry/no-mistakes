@@ -2,7 +2,9 @@ use no_mistakes_metrics::collect_rust_complexity;
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rules_quality::complexity::FileComplexityInput;
-use no_mistakes_rules_quality::coverage_patch::{PatchCoverage, RULE_ID as PATCH_RULE_ID, TARGET};
+use no_mistakes_rules_quality::coverage_patch::{
+    CoveragePatchRuleOptions, PatchCoverage, RULE_ID as PATCH_RULE_ID, TARGET,
+};
 use no_mistakes_rules_quality::crap::{
     evaluate, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest, LineCoverage,
     RULE_ID as CRAP_RULE_ID,
@@ -145,4 +147,92 @@ fn patch_coverage_excuses_only_uncovered_lines_and_keeps_covered_ones_counted() 
     let lines: Vec<_> = failing.iter().map(|finding| finding.line).collect();
     assert_eq!(lines, [5, 7, 8], "{failing:#?}");
     assert_eq!(failing[2].uncovered_lines, [8]);
+}
+
+#[test]
+fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
+    let valid = CoveragePatchRuleOptions {
+        base: "HEAD".to_owned(),
+        lcov_files: vec!["coverage.lcov".to_owned()],
+        min: 80,
+        baseline_file: None,
+        exceptions: Vec::new(),
+        strip_prefixes: vec![
+            "candidate-clients".to_owned(),
+            "/ci/custom-workspace".to_owned(),
+            "file:///ci/url-workspace".to_owned(),
+        ],
+    }
+    .validate()
+    .unwrap();
+    assert_eq!(
+        valid.strip_prefixes,
+        vec![
+            "candidate-clients".to_owned(),
+            "/ci/custom-workspace".to_owned(),
+            "file:///ci/url-workspace".to_owned(),
+        ]
+    );
+
+    for bad_prefix in ["", "   ", "../escape", "bad\nprefix"] {
+        let err = CoveragePatchRuleOptions {
+            base: "HEAD".to_owned(),
+            lcov_files: vec!["coverage.lcov".to_owned()],
+            min: 80,
+            baseline_file: None,
+            exceptions: Vec::new(),
+            strip_prefixes: vec![bad_prefix.to_owned()],
+        }
+        .validate()
+        .unwrap_err()
+        .to_string();
+        assert!(
+            err.contains("options.stripPrefixes"),
+            "{bad_prefix:?}: {err}"
+        );
+    }
+
+    let mut coverage = PatchCoverage::with_strip_prefixes("/repository", &valid.strip_prefixes);
+    let diagnostics = coverage.add_lcov(
+        b"SF:/home/runner/work/vouchington-clients/vouchington-clients/candidate-clients/dotnet-clients/src/Foo.cs\nDA:3,1\nend_of_record\nSF:/ci/custom-workspace/dotnet-clients/src/Bar.cs\nDA:3,0\nend_of_record\nSF:file:///ci/url-workspace/dotnet-clients/src/Url.cs\nDA:3,1\nend_of_record\n",
+    );
+    assert!(diagnostics.is_empty(), "{diagnostics:#?}");
+
+    let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
+    let changed = BTreeSet::from([3]);
+    assert!(coverage
+        .evaluate(
+            "dotnet-clients/src/Foo.cs",
+            &changed,
+            80,
+            &baseline,
+            None,
+            |_| false
+        )
+        .unwrap()
+        .is_empty());
+    assert!(coverage
+        .evaluate(
+            "dotnet-clients/src/Url.cs",
+            &changed,
+            80,
+            &baseline,
+            None,
+            |_| false
+        )
+        .unwrap()
+        .is_empty());
+    let uncovered = coverage
+        .evaluate(
+            "dotnet-clients/src/Bar.cs",
+            &changed,
+            80,
+            &baseline,
+            None,
+            |_| false,
+        )
+        .unwrap();
+    assert_eq!(uncovered.len(), 1);
+    assert_eq!(uncovered[0].target.as_deref(), Some(TARGET));
+    assert_eq!(uncovered[0].uncovered_lines, [3]);
 }

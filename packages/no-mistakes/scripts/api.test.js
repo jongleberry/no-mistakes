@@ -1142,3 +1142,13 @@ test("check baseline has named public report types and an asynchronous writer", 
     /export function writeCheckBaseline\(\s+options\?: WithInvocationOptions<CheckOptions>,\s+\): Promise<WithInvocationResult<CheckReport>>;/,
   );
 });
+
+test("coverage-patch options publicly export stripPrefixes", () => {
+  const declaration = readFileSync(join(packageRoot, "coverage-patch-types.d.ts"), "utf8");
+  assert.match(declaration, /export interface CoveragePatchRuleOptions \{/);
+  assert.match(declaration, /stripPrefixes\?: string\[\];/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/coverage-patch-types";/,
+  );
+});

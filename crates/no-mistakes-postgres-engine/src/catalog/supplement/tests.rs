@@ -1,7 +1,7 @@
-use super::{supplement_columns_from_file, ColumnConflict};
+use super::{supplement_from_file, supplement_from_value, CatalogTreatment};
 use crate::test_support::FsSources;
-use crate::{SchemaCatalog, SchemaProvenance, SchemaState};
-use no_mistakes_postgres_sql::extract_migration_facts;
+use crate::{SchemaProvenance, SchemaState};
+use no_mistakes_postgres_sql::{extract_migration_facts, SchemaCoverageCategory};
 use std::path::PathBuf;
 
 fn fixture() -> (PathBuf, SchemaState) {
@@ -13,76 +13,89 @@ fn fixture() -> (PathBuf, SchemaState) {
 }
 
 #[test]
-fn fills_unknown_columns_and_reports_proven_conflicts() {
+fn fills_unknown_categories_and_keeps_index_operational_flags() {
     let (root, state) = fixture();
-    let baseline = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
-    let result =
-        supplement_columns_from_file(&state, Some("public"), &root, "catalog.json", &FsSources)
-            .unwrap();
-    assert!(result.warning.is_none());
-    let baseline_archive = &baseline.table("account_archive").unwrap().columns;
-    let filled_archive = &result.catalog.table("account_archive").unwrap().columns;
-    assert!(baseline_archive.is_empty());
+    let result = supplement_from_file(&state, None, &root, "catalog.json", &FsSources).unwrap();
+    let catalog = result.project(CatalogTreatment::Sql).unwrap();
+    assert_eq!(catalog.declared_schema(), Some("public"));
+    let archive = catalog.table("account_archive").unwrap();
     assert_eq!(
-        filled_archive
+        archive
+            .columns
             .iter()
             .map(|column| column.name.as_str())
             .collect::<Vec<_>>(),
         ["id", "email"]
     );
     assert_eq!(
-        baseline.table("accounts").unwrap(),
-        result.catalog.table("accounts").unwrap()
+        archive.primary_key.as_deref(),
+        Some(["id".to_string()].as_slice())
+    );
+    let index = &catalog.table("accounts").unwrap().indexes[0];
+    assert!(!index.ready && !index.valid);
+    assert!(
+        catalog
+            .relation_row_security("account_archive")
+            .unwrap()
+            .enabled
+    );
+    assert!(result.has_database_index_state("public.accounts"));
+    assert_eq!(archive.triggers[0].name, "archive_audit");
+}
+
+#[test]
+fn supplied_catalog_conflicts_preserve_proven_values_and_support_other_treatments() {
+    let (root, state) = fixture();
+    let snapshot =
+        serde_json::from_str(&std::fs::read_to_string(root.join("catalog.json")).unwrap()).unwrap();
+    let result = supplement_from_value(&state, Some("public"), snapshot).unwrap();
+    assert_eq!(result.conflicts.len(), 1);
+    let conflict = &result.conflicts[0];
+    assert_eq!(conflict.object, "column:public.accounts.id");
+    assert_eq!(conflict.category, Some(SchemaCoverageCategory::Columns));
+    assert_eq!(
+        conflict.migration,
+        SchemaProvenance::new("01_accounts.sql", 2)
+    );
+    assert_eq!(conflict.migration_value, serde_json::json!("bigint"));
+    assert_eq!(conflict.catalog_value, serde_json::json!("integer"));
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let db = result.project(CatalogTreatment::Database).unwrap();
+    let skip = result.project(CatalogTreatment::Skip).unwrap();
+    assert_eq!(
+        sql.table("accounts").unwrap().columns[0].data_type,
+        "bigint"
     );
     assert_eq!(
-        result.conflicts,
-        [ColumnConflict {
-            object: "public.accounts.id".into(),
-            migration: SchemaProvenance::new("01_accounts.sql", 2),
-            field: "dataType",
-            migration_value: serde_json::json!("bigint"),
-            catalog_value: serde_json::json!("integer"),
-        }]
+        db.table("accounts").unwrap().columns[0].data_type,
+        "integer"
     );
-    println!("Before supplement: account_archive columns = {baseline_archive:?}");
-    println!(
-        "After supplement: account_archive columns = {:?}",
-        filled_archive
-            .iter()
-            .map(|column| column.name.as_str())
-            .collect::<Vec<_>>()
-    );
-    let conflict = &result.conflicts[0];
-    println!(
-        "Conflict: {}.{} at {}:{} (migration {}, catalog {})",
-        conflict.object,
-        conflict.field,
-        conflict.migration.file,
-        conflict.migration.line,
-        conflict.migration_value,
-        conflict.catalog_value
+    assert!(skip.table("accounts").is_none());
+    assert!(skip.table("account_archive").is_some());
+}
+
+#[test]
+fn rejects_stale_or_incompatible_catalogs() {
+    let (root, state) = fixture();
+    assert!(supplement_from_file(&state, None, &root, "old-catalog.json", &FsSources).is_err());
+    assert!(
+        supplement_from_file(&state, Some("audit"), &root, "catalog.json", &FsSources).is_err()
     );
 }
 
 #[test]
-fn old_catalog_warns_and_keeps_static_facts() {
+fn missing_opaque_target_stays_unavailable() {
     let (root, state) = fixture();
-    let result = supplement_columns_from_file(
-        &state,
-        Some("public"),
-        &root,
-        "old-catalog.json",
-        &FsSources,
-    )
-    .unwrap();
-    assert!(result.warning.unwrap().contains("formatVersion 2"));
-    assert!(result.conflicts.is_empty());
-    assert_eq!(
-        result.catalog.table("accounts").unwrap().columns[0].data_type,
-        "bigint"
-    );
+    let result =
+        supplement_from_file(&state, None, &root, "missing-archive.json", &FsSources).unwrap();
+    assert!(!result.has_complete_category(SchemaCoverageCategory::Columns));
+    assert!(state
+        .opaque_statements
+        .iter()
+        .any(|statement| !result.resolves_statement(statement)));
     assert!(result
-        .catalog
+        .project(CatalogTreatment::Sql)
+        .unwrap()
         .table("account_archive")
         .unwrap()
         .columns

@@ -73,7 +73,7 @@ pub(super) struct SnapshotPrimaryKey {
     pub(super) columns: Vec<String>,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, serde::Serialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotForeignKey {
     pub(super) columns: Vec<String>,
@@ -85,7 +85,7 @@ pub(super) struct SnapshotForeignKey {
     pub(super) deferrable: bool,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, serde::Serialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotCheck {
     pub(super) definition: String,
@@ -97,7 +97,7 @@ fn default_validated() -> bool {
     true
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, serde::Serialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotKeyConstraint {
     pub(super) columns: Vec<String>,
@@ -116,11 +116,13 @@ pub(super) struct SnapshotIndex {
     pub(super) valid: bool,
     pub(super) ready: bool,
     pub(super) keys: Vec<SnapshotIndexKey>,
+    #[serde(rename = "includedColumns")]
+    pub(super) include_columns: Vec<String>,
     pub(super) predicate: Option<String>,
     pub(super) definition: String,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, serde::Serialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotIndexKey {
     pub(super) ordering_supported: Option<bool>,

@@ -34,6 +34,12 @@ impl PreparedScope {
                         parsed.include_suppressed,
                         parsed.include_runner_config_deadlines,
                         parsed.include_sql_verdicts,
+                        no_mistakes::check_runner::AnalysisOptions {
+                            connection_env: parsed.connection_env,
+                            catalog_conflicts: parsed.catalog_conflicts,
+                            catalog_conflict_treatment: parsed.catalog_conflict_treatment,
+                            ..Default::default()
+                        },
                     )?,
                 )))
             }

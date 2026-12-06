@@ -1,3 +1,4 @@
+mod postgres_catalog;
 pub use super::test_plan::{
     NamedFullSuiteTrigger, TestPlanConfig, TestPlanDependencies, TestPlanEnvironment,
     TestPlanFrameworkConfig, TestPlanGroup, TestPlanGroupType,
@@ -5,6 +6,10 @@ pub use super::test_plan::{
     TestPlanProjectDependency, TestPlanTargetedProjectDependency, UnresolvedTestConfig,
 };
 pub use crate::changes::config::{ChangeCategory, ChangeRule, ChangesConfig, IdRule, KeysOf};
+pub use postgres_catalog::{
+    CatalogConflictAllowance, CatalogConflictTreatment, CatalogConflicts,
+    PostgresCatalogCheckConfig,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 mod applications;
@@ -109,6 +114,8 @@ pub struct NoMistakesConfig {
     /// Set after PostgreSQL project scope inheritance. Not configuration.
     #[serde(skip, default)]
     pub postgres_project_scope_materialized: bool,
+    #[serde(skip_serializing_if = "PostgresCatalogCheckConfig::is_default")]
+    pub postgres_catalog: PostgresCatalogCheckConfig,
     /// Config file the loader read. Not part of the declared configuration.
     #[serde(skip, default)]
     pub loaded_config_path: loaded_path::LoadedConfigPath,

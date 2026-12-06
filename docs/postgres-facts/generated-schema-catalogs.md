@@ -2,6 +2,46 @@
 
 ## Generated schema catalogs
 
+### Optional schema supplements
+
+Schema preparation replays the configured migration SQL. A live database passed
+with `check --connection-env <NAME>` or a saved `schemaCatalogPath` provides
+additional evidence for categories that remain unknown. Known migration facts
+retain their source provenance when a supplement disagrees with them.
+
+The live input generates a catalog in-process for the request. A saved catalog
+must match the format expected by the installed no-mistakes version. An
+incompatible or invalid file fails with a diagnostic that directs you to
+regenerate it. [Catalog generation](../cli/postgres-catalog.md)
+
+Conflicts name the object, migration file and line, and supplied catalog value.
+`check --catalog-conflicts warn` is the default. `error` fails a check with
+conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.
+
+| Treatment | Rule behavior for a conflicted object |
+| --- | --- |
+| `skip` (default) | Skip the object and retain the conflict diagnostic. |
+| `both` | Judge each source and tag findings with their source. |
+| `sql` | Judge the migration-derived facts. |
+| `database` | Judge the supplied database or saved catalog facts. |
+
+Known, justified conflicts can use `postgresCatalog.allow` entries with an exact
+object ref and a required reason. Allowed conflicts remain listed with that
+reason. The report marks unmatched entries as stale. The treatment option applies
+to allowed conflicts and conflicts permitted by `warn`. See
+[configuration](../configuration/README.md#postgresql-catalog-supplements).
+
+Checks skip work that requires unavailable database facts. Each affected check
+emits one warning naming the input that would enable it. This includes index validity and readiness or row-security
+state that cannot be proved from the selected SQL. A supplement can resolve only
+facts included in its coverage. Generated catalogs exclude extension-owned
+objects. [Catalog contents and exclusions](../cli/postgres-catalog.md#what-the-catalog-leaves-out)
+
+Use `postgres catalog` or async `generatePostgresCatalog()` to inspect database
+metadata or save a supplement. `check --connection-env` uses the catalog directly.
+
+### Generated catalog facts
+
 [`postgres catalog`](../cli/postgres.md) generates the tool-owned JSON directly from
 PostgreSQL, without an application snapshot producer. Complete coverage is accepted
 by every catalog check. Explicit ordering coverage is accepted by conflict/lock

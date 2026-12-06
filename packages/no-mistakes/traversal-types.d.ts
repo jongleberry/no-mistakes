@@ -230,8 +230,16 @@ export type CheckRuleSelector =
   | `group:${CheckRuleGroup}`
   | `requires:${CheckRuleRequirement}`
   | (string & {});
+export type CatalogConflicts = "warn" | "error";
+export type CatalogConflictTreatment = "skip" | "both" | "sql" | "database";
 
 export interface CheckOptions extends ProjectOptions {
+  /** Environment variable containing a PostgreSQL connection string. */
+  connectionEnv?: string;
+  /** Severity of catalog conflicts; defaults to warn. */
+  catalogConflicts?: CatalogConflicts;
+  /** Fact sources retained for conflicts; defaults to skip. */
+  catalogConflictTreatment?: CatalogConflictTreatment;
   /** Include ordered phase and rule timings in the check report. */
   timings?: boolean;
   /** Override configured rule effort for this check invocation. Defaults to `max`. */

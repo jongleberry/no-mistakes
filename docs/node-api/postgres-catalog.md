@@ -1,5 +1,57 @@
 # PostgreSQL catalog generation
 
+## Schema supplements for checks
+
+Async `check()` accepts `connectionEnv`, the name of the environment variable
+holding a PostgreSQL connection URL. It generates the catalog in-process for the
+request.
+
+```js
+import { check } from 'no-mistakes';
+
+const report = await check({
+  root: process.cwd(),
+  connectionEnv: 'DATABASE_URL',
+  catalogConflicts: 'error',
+  catalogConflictTreatment: 'skip',
+});
+```
+
+`catalogConflicts` uses the exported `CatalogConflicts` union (`"warn" | "error"`),
+with `"warn"` as the default. `catalogConflictTreatment` uses the exported
+`CatalogConflictTreatment` union (`"skip" | "both" | "sql" | "database"`),
+with `"skip"` as the default. These match the CLI check flags. A configured
+`schemaCatalogPath` supplies saved evidence instead. Both sources supplement
+unknown migration facts and report disagreements with proven facts.
+
+Conflicts retain migration provenance and the supplied value. Missing
+database-only evidence causes a named skip warning. A saved catalog with an
+incompatible format returns an error that asks for regeneration. See [schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+for treatment behavior and coverage boundaries.
+
+For a batched analysis, put these options on the check report request.
+
+```js
+import { analyzeProject } from 'no-mistakes';
+
+const result = await analyzeProject({
+  root: process.cwd(),
+  reports: [{
+    type: 'check',
+    connectionEnv: 'DATABASE_URL',
+    catalogConflicts: 'error',
+    catalogConflictTreatment: 'skip',
+  }],
+});
+```
+
+Omitted conflict options defer to `postgresCatalog` configuration, then to the
+`warn` and `skip` defaults. Explicit invocation options override configuration.
+Reasoned per-object conflict allowances belong in the repository configuration.
+[Config reference](../configuration/README.md#postgresql-catalog-supplements).
+
+## Catalog rule APIs
+
 The `postgres-key-column-types` catalog rule is available through the existing
 async `check()` API and `analyzeProject({ reports: [{ type: "check" }] })`.
 Configure `schemaCatalogPath` and a nonempty `allowedTypes` list in the rule's
@@ -81,7 +133,8 @@ preserves attach-partition and rename operations. Plain newline-separated
 string constants are joined while source spans retain their original spelling.
 
 `generatePostgresCatalog({ connectionEnv, schema, coverage, searchPathSchemas, currentDatabase, output })` asynchronously
-returns the schema catalog that `schemaCatalogPath` reads, generated from a live
+returns a catalog for inspection or use as an optional `schemaCatalogPath`
+supplement, generated from a live
 PostgreSQL schema. Catalog expressions render `timestamptz` literals in UTC.
 `coverage` is `"complete"` (the default; every catalog rule
 accepts it) or `"ordering"` (table columns and key metadata). It requires

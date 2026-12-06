@@ -61,7 +61,7 @@ pub use expressions::{
 };
 pub use findings::{
     canonical_key, catalog_finding, mark_used, require_catalog_path, AllowEntry, AllowList,
-    CatalogObjectRef,
+    CatalogObjectRef, MissingCatalogPath,
 };
 pub use model::{
     CatalogCheck, CatalogColumn, CatalogCoverage, CatalogEnum, CatalogForeignKey, CatalogFunction,

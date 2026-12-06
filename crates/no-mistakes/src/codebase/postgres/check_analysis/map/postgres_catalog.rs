@@ -6,7 +6,9 @@ impl CheckFactMap {
         path: &str,
     ) -> anyhow::Result<&crate::codebase::postgres::SchemaCatalog> {
         let catalog = self.postgres_ordering_catalog(path)?;
-        if catalog.coverage() != crate::codebase::postgres::CatalogCoverage::Complete {
+        if catalog.coverage() != crate::codebase::postgres::CatalogCoverage::Complete
+            && !self.postgres_map().partial_catalogs.contains(path)
+        {
             anyhow::bail!("schemaCatalogPath {path} has ordering-only coverage; this rule requires a complete schema catalog");
         }
         Ok(catalog)
@@ -26,5 +28,50 @@ impl CheckFactMap {
                 "prepared schema catalog is missing for schemaCatalogPath {path}"
             )),
         }
+    }
+}
+
+impl CheckFactMap {
+    pub(crate) fn catalog_projection_path(&self, alias: &str) -> Option<Option<&str>> {
+        self.postgres_map()
+            .catalog_projection_paths
+            .get(alias)
+            .map(Option::as_deref)
+    }
+
+    pub(crate) fn catalog_matches_path(
+        &self,
+        alias: &str,
+        matches: impl FnOnce(&std::path::Path) -> bool,
+    ) -> bool {
+        self.catalog_projection_path(alias)
+            .unwrap_or(Some(alias))
+            .is_none_or(|path| matches(std::path::Path::new(path)))
+    }
+
+    pub(crate) fn with_catalog_projections(
+        &self,
+        partial_catalogs: &std::collections::BTreeSet<String>,
+        projection_paths: &std::collections::BTreeMap<String, Option<String>>,
+        catalogs: std::collections::BTreeMap<
+            String,
+            std::sync::Arc<crate::codebase::postgres::SchemaCatalog>,
+        >,
+    ) -> Self {
+        let mut facts = self.view_with_supplemental(&Self::default(), self.graph_files.clone());
+        let mut postgres = self.postgres_map().clone();
+        postgres
+            .catalog_projection_paths
+            .extend(projection_paths.clone());
+        postgres
+            .partial_catalogs
+            .extend(partial_catalogs.iter().cloned());
+        postgres.catalogs.extend(
+            catalogs
+                .into_iter()
+                .map(|(key, catalog)| (key, Ok(catalog))),
+        );
+        facts.postgres_payload = postgres.into_payload();
+        facts
     }
 }

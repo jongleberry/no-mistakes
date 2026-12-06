@@ -57,8 +57,9 @@ impl SharedCheckContext {
         include_suppressed: bool,
         include_runner_config_deadlines: bool,
         include_sql_verdicts: bool,
+        catalog_options: no_mistakes::check_runner::AnalysisOptions,
     ) -> Result<no_mistakes::check_runner::CheckResults> {
-        use no_mistakes::check_parallel::{run_domain_checks, DomainCheckInputs};
+        use no_mistakes::check_parallel::{run_domain_checks_with_catalogs, DomainCheckInputs};
         use no_mistakes::check_ratchet::{BaselineCoverage, BaselineRun};
         use no_mistakes::check_runner::{results, CheckResults};
         let session = self.session.clone();
@@ -98,6 +99,9 @@ impl SharedCheckContext {
             && !self.filesystem_rules_enabled
             && !self.playwright_rules_enabled
             && !self.graph_rules_enabled
+            && catalog_options.connection_env.is_none()
+            && config.postgres_catalog.allow.is_empty()
+            && no_mistakes::codebase::postgres::SCHEMA_CATALOG_RULE_IDS.iter().all(|id| !config.rule_configured(id))
             && !config.audits_disable_directives()
             && self.disable_directives.is_empty()
             && !baseline_checks_enabled
@@ -120,7 +124,7 @@ impl SharedCheckContext {
         let facts = isolated_facts.as_ref().or(scoped_facts.as_ref()).unwrap_or(facts);
         let baseline_facts = baseline.as_ref().map(|_| facts.with_fresh_baseline_sql_gaps());
         let facts = baseline_facts.as_ref().unwrap_or(facts);
-        let domain_checks = run_domain_checks(DomainCheckInputs {
+        let domain_checks = run_domain_checks_with_catalogs(DomainCheckInputs {
             session: session.clone(),
             root: &self.root,
             config_path: &self.config_path,
@@ -151,7 +155,7 @@ impl SharedCheckContext {
             defer_suppression: include_suppressed
                 || config.audits_disable_directives()
                 || baseline.is_some(),
-        });
+        }, &catalog_options)?;
         let completed = results::retain_domain_checks(&session, domain_checks);
         let mut results = results::finalize_domain_checks(results::FinalizeInput {
             root: &self.root,

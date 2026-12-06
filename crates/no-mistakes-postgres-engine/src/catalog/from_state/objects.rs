@@ -22,7 +22,7 @@ pub(super) fn convert_column(
     }
 }
 
-pub(super) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
+pub(in crate::catalog) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
     SnapshotIndex {
         immediate: Some(index.immediate),
         live: Some(true),
@@ -47,6 +47,7 @@ pub(super) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
                 nulls_first: key.nulls_first,
             })
             .collect(),
+        include_columns: index.include_columns.clone(),
         predicate: index.predicate.clone(),
         definition: index.definition.clone(),
     }

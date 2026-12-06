@@ -16,6 +16,7 @@ pub type DomainResults = (
     anyhow::Result<CheckTask<Vec<RuleFinding>>>,
 );
 
+#[derive(Clone)]
 pub struct DomainCheckInputs<'a> {
     pub session: std::sync::Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
     pub root: &'a Path,

@@ -7,7 +7,7 @@ use crate::codebase::postgres::{
 use crate::codebase::rules::postgres_lock_ordering::directive::DEFAULT_SAFE_DIRECTIVE;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Result};
+use anyhow::Result;
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -104,7 +104,7 @@ pub(crate) fn check_with_files_sources_and_facts(
 
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
     if opts.schema_catalog_path.is_empty() {
-        bail!("{RULE_ID} requires options.schemaCatalogPath");
+        return Err(no_mistakes_postgres_engine::catalog::MissingCatalogPath::new(format!("{RULE_ID} requires options.schemaCatalogPath")).into());
     }
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;

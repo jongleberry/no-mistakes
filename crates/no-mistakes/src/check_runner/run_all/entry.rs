@@ -1,11 +1,16 @@
 use no_mistakes::config::v2::Effort;
 
+pub use no_mistakes::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts};
+
 #[derive(Default)]
 pub struct AnalysisOptions {
     pub effort: Option<Effort>,
     pub include_sql_verdicts: bool,
     pub only: Vec<String>,
     pub skip: Vec<String>,
+    pub connection_env: Option<String>,
+    pub catalog_conflicts: Option<CatalogConflicts>,
+    pub catalog_conflict_treatment: Option<CatalogConflictTreatment>,
 }
 use crate::check_runner::CheckResults;
 use anyhow::Result;

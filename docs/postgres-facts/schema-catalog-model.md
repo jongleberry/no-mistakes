@@ -5,7 +5,10 @@
 `SchemaCatalog::load` reads a repository-relative schema catalog. The catalog
 format is the one `no-mistakes postgres catalog` writes
 ([`postgres catalog`](../cli/postgres.md)): no-mistakes owns both the format and its
-generator, and this section is the only catalog contract. There is no external
+generator. The format is tool-owned, not a public interchange API: a saved file
+must match the installed version, or be regenerated. See
+[optional schema supplements](generated-schema-catalogs.md#optional-schema-supplements)
+for how catalog evidence combines with migration-derived facts. There is no external
 snapshot producer, and the loader never accepts another tool's snapshot shape.
 The file must state `formatVersion: 2` and its `coverage`, which is `complete`
 (every fact below) or `ordering` (only what conflict and lock ordering need).

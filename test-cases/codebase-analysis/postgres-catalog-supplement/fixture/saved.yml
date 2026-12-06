@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      forbiddenColumnNames:
+        - pattern: "[A-Z]"
+          hint: Use snake case.

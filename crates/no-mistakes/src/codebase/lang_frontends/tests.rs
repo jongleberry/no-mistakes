@@ -214,6 +214,21 @@ fn go_collects_asynq_task_and_handler() {
     assert_eq!(mail.module.as_deref(), Some("example.com/nested"));
 }
 
+#[cfg(unix)]
+#[test]
+fn go_root_fallback_preserves_unix_backslash() {
+    let saved = fixture("go-backslash-root");
+    let materialized = crate::test_support::materialize_saved_fixture(&saved);
+    let root = materialized.path();
+    let module_root = root.join(r"service\api");
+    std::fs::rename(root.join("root"), &module_root).unwrap();
+    let file = module_root.join("main.go");
+    let files = vec![file.clone()];
+    let store = store_for(&files);
+    let facts = collect_go_facts(root, &files, &[r"service\api".into()], &store);
+    assert_eq!(facts.files[&file].module.as_deref(), Some(r"service\api"));
+}
+
 #[test]
 fn rust_collects_use_and_declaration() {
     let root = fixture("rust-mods");
@@ -288,6 +303,21 @@ fn rails_collects_route_and_active_job() {
         .find(|file| file.path.ends_with("dynamic.rb"))
         .expect("dynamic");
     assert!(dynamic.references.iter().all(|name| name != "Admin::User"));
+}
+
+#[cfg(unix)]
+#[test]
+fn ruby_require_relative_stem_preserves_unix_backslash() {
+    let root = fixture("ruby-backslash-stem");
+    let file = root.join("app/controllers/consumer.rb");
+    let files = vec![file.clone()];
+    let store = store_for(&files);
+    let facts = collect_ruby_facts(&root, &files, &["app".into()], &store);
+    let imports = &facts.files[&file].imports;
+    assert!(
+        imports.iter().any(|import| import == r"widget\api"),
+        "{imports:?}"
+    );
 }
 
 #[test]

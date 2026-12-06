@@ -320,3 +320,33 @@ fn cargo_inventory_compatibility_discovery_retains_explicit_target_identity() {
         .ends_with(&["--test".into(), "declared-suite".into()]));
     assert!(!discovered.used_fallback);
 }
+
+#[cfg(unix)]
+#[test]
+fn cargo_inferred_target_names_keep_unix_backslashes() {
+    let directory = PathBuf::from("/repo/pkg");
+    let stem_entry = crate::codebase::ts_resolver::normalize_path(
+        &directory.join("tests").join(r"widget\api.rs"),
+    );
+    let folder_entry = crate::codebase::ts_resolver::normalize_path(
+        &directory.join("tests").join(r"folder\api").join("main.rs"),
+    );
+    let visible = std::collections::BTreeSet::from([stem_entry.as_path(), folder_entry.as_path()]);
+    let manifest = toml::from_str("[package]\nname = \"widget\"\n").unwrap();
+    let package = manifest::parse(&directory, &manifest, &visible, Some("2021")).unwrap();
+
+    for name in [r"widget\api", r"folder\api"] {
+        assert!(
+            package
+                .targets
+                .iter()
+                .any(|target| target.name == name && target.flag == "--test"),
+            "{name}: {:?}",
+            package
+                .targets
+                .iter()
+                .map(|target| target.name.as_str())
+                .collect::<Vec<_>>()
+        );
+    }
+}

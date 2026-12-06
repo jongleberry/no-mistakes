@@ -163,9 +163,7 @@ fn schema_value(value: &Expr) -> Option<String> {
             Some(relation_part_key(&ident_key(ident)))
         }
         Expr::Value(value) => match &value.value {
-            Value::SingleQuotedString(value)
-                if !value.is_empty() && !value.contains(['$', ',']) =>
-            {
+            Value::SingleQuotedString(value) if !value.is_empty() && !value.contains('$') => {
                 Some(relation_part_key(value))
             }
             _ => None,

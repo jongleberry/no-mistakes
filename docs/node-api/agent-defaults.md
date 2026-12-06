@@ -17,6 +17,13 @@
   (or CLI `--profile ci`) to clear command and lock timeouts.
 - Prefer structured API results over parsing human CLI output.
 
+For PostgreSQL checks, use `check({ root, connectionEnv: "DATABASE_URL" })` to
+supplement migration facts from a live database without writing a catalog file.
+Use `catalogConflicts: "error"` when conflicts must fail the check; the default is
+`"warn"`. `catalogConflictTreatment` defaults to `"sql"`. Inspect skip warnings
+before treating an empty findings list as complete. See
+[schema supplements](postgres-catalog.md#schema-supplements-for-checks).
+
 `generatePostgresCatalog` is a runtime export. Its named public types are `PostgresCatalogOptions`, `PostgresCatalogCoverage`, `PostgresSearchPathEvidence`, `PostgresCompleteCatalog`, `PostgresOrderingCatalog` and their union `PostgresCatalog`. The overloads return `PostgresOrderingCatalog` for `coverage: "ordering"` and `PostgresCompleteCatalog` otherwise. `searchPathSchemas` opts into exact schema accessibility and relation-name evidence in `searchPathEvidence`; an omitted entry is unknown. Generate evidence with the role that executes the analyzed SQL.
 
 `parsePostgresSql()` also returns typed `PostgresSqlQuery` scope facts for SELECT

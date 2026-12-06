@@ -1,0 +1,51 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "email": {
+          "dataType": "text",
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "accounts_email_idx": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "immediate": true,
+          "valid": false,
+          "ready": false,
+          "live": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "email",
+              "expression": "email",
+              "descending": false,
+              "nullsFirst": false,
+              "orderingSupported": true
+            }
+          ],
+          "definition": "CREATE INDEX accounts_email_idx ON public.accounts USING btree (email)"
+        }
+      }
+    }
+  }
+}

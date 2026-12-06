@@ -9,9 +9,11 @@ enforce that an untyped `<x>_id` points at an existing row in the table named
 by `<x>_type`, so orphaned references and cross-type mismatches slip past the
 schema.
 
-This rule reads the configured schema catalog directly; it does not connect to
-a database or parse application SQL. Stored function bodies are not inputs to
-this catalog-only rule.
+This rule reads schema facts prepared from configured migration SQL and an
+optional saved catalog or live database supplement. Stored function bodies are
+not inputs to this check. See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+for input selection and skip behavior.
 
 ## Options
 
@@ -25,11 +27,13 @@ rules:
       idSuffix: _id
 ```
 
-- `schemaCatalogPath` (required): repository-relative path to a complete schema
+- `schemaCatalogPath` (optional): repository-relative path to a complete schema
   catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md).
-  Ordering-only catalogs are rejected. Project-targeted rules inherit
+  It supplements migration facts. Ordering-only catalogs are rejected.
+  Project-targeted rules inherit
   `schemaCatalogPath` from [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope).
-  Rule `include` and `exclude` select the catalog file.
+  Rule `include` and `exclude` select the catalog file. Migration SQL is selected
+  through root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`.
 - `typeSuffix` (optional, default `"_type"`): nonempty suffix that identifies
   the discriminator column `<x><typeSuffix>`.
 - `idSuffix` (optional, default `"_id"`): nonempty suffix that identifies the

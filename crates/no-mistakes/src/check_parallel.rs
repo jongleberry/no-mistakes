@@ -2,6 +2,8 @@ use crate::check_tasks::{
     run_codebase_check_with_catalog, run_filesystem_rules_check_with_facts, run_integration_check,
     run_queue_check, run_rules_check, CodebaseCheckInputs,
 };
+mod catalog;
+pub use catalog::{catalog_checks_requested, run_domain_checks_with_catalogs};
 mod inputs;
 mod react_dispatch;
 pub use inputs::{DomainCheckInputs, DomainResults};

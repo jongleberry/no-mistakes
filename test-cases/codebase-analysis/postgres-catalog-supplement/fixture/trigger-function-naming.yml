@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      patterns:
+        triggerFunction: '^fn_[a-z0-9_]+$'

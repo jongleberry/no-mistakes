@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "saved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "[sql] catalog.json: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "{",
+          "target": "column:accounts.sqlName"
+        },
+        {
+          "file": "catalog.json",
+          "line": 10,
+          "message": "[database] catalog.json: column:accounts.dbName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"dbName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:accounts.dbName"
+        },
+        {
+          "file": "catalog.json",
+          "line": 17,
+          "message": "catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:account_archive.archiveName"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.accounts.\"dbName\" (presence), 01_accounts.sql:1: migration value false, catalog value true",
+        "PostgreSQL catalog conflict column:public.accounts.\"sqlName\" (presence), 01_accounts.sql:3: migration value true, catalog value false"
+      ]
+    }
+  }
+}

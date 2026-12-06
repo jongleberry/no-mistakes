@@ -39,12 +39,13 @@ pub(crate) fn check_with_files_sources_and_facts(
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
-        let compiled = compile_options(&rule.try_rule_options()?, rule.message.clone())?;
+        let mut compiled = compile_options(&rule.try_rule_options()?, rule.message.clone())?;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        if !filter.is_match(Path::new(&compiled.schema_catalog_path)) {
+        if !facts.catalog_matches_path(&compiled.schema_catalog_path, |path| filter.is_match(path)) {
             continue;
         }
         let catalog = facts.postgres_schema_catalog(&compiled.schema_catalog_path)?;
+        compiled.schema_catalog_path = facts.catalog_report_path(&compiled.schema_catalog_path).into();
         findings.extend(scan::scan(compiled, catalog));
     }
     super::sort_findings(&mut findings);

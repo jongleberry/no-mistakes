@@ -1,0 +1,147 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "allowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "catalog.json: column:accounts.sqlName: column name matches forbidden pattern ^(sqlName|dbName)$; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "{",
+          "target": "column:accounts.sqlName"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.accounts.\"dbName\" (presence), 01_accounts.sql:1: migration value false, catalog value true (allowed: The database team manages this column.)",
+        "PostgreSQL catalog conflict column:public.accounts.\"sqlName\" (presence), 01_accounts.sql:3: migration value true, catalog value false (allowed: A separately managed column is intentionally absent.)",
+        "Stale postgresCatalog.allow entry for column:public.accounts.retired"
+      ]
+    }
+  },
+  "offline_allowances": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: column:public.accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "target": "column:public.accounts.sqlName"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+      ]
+    }
+  },
+  "old_format": {
+    "exitCode": 2,
+    "stderr": "error: schemaCatalogPath old.json must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with \"public\" and CATALOG_PATH with the path shown above\n"
+  },
+  "saved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "catalog.json: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "{",
+          "target": "column:accounts.sqlName"
+        },
+        {
+          "file": "catalog.json",
+          "line": 17,
+          "message": "catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:account_archive.archiveName"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.accounts.\"dbName\" (presence), 01_accounts.sql:1: migration value false, catalog value true",
+        "PostgreSQL catalog conflict column:public.accounts.\"sqlName\" (presence), 01_accounts.sql:3: migration value true, catalog value false"
+      ]
+    }
+  },
+  "sql_shapes_offline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "unmatched_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "catalog.json",
+          "line": 10,
+          "message": "catalog.json: column:accounts.dbName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"dbName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:accounts.dbName"
+        },
+        {
+          "file": "catalog.json",
+          "line": 17,
+          "message": "catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:account_archive.archiveName"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL sqlInclude matched no migration files: [\"missing/*.sql\"]; the supplement could not be compared with migration evidence"
+      ]
+    }
+  },
+  "without_catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-column-requires-trigger: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  }
+}

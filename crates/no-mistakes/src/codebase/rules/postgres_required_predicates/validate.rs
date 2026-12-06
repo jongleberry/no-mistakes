@@ -18,7 +18,9 @@ pub(super) fn check(opts: &Options) -> Result<()> {
         "" | "off" => {}
         "require" => {
             if opts.schema_catalog_path.trim().is_empty() {
-                bail!("{RULE_ID} option schemaCatalogPath: required when partitionKeys is require");
+                return Err(no_mistakes_postgres_engine::catalog::MissingCatalogPath::new(
+                    format!("{RULE_ID} option schemaCatalogPath: required when partitionKeys is require"),
+                ).into());
             }
         }
         _ => bail!("{RULE_ID} option partitionKeys: expected require or off"),

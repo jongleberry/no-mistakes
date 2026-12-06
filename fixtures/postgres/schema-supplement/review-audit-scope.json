@@ -1,0 +1,42 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "audit",
+  "tables": {
+    "entries": {
+      "columns": { "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 } }
+    },
+    "inherited_entries": {
+      "inheritedFrom": ["entries"],
+      "columns": { "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 } }
+    },
+    "events": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false },
+      "columns": { "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 } },
+      "primaryKey": { "columns": ["id"] }
+    },
+    "events_today": {
+      "partitionOf": "events",
+      "columns": { "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 } },
+      "foreignKeys": {
+        "events_today_event_fkey": {
+          "columns": ["id"],
+          "referencedTable": "events",
+          "referencedColumns": ["id"],
+          "validated": true
+        }
+      }
+    },
+    "unknown_columns": {}
+  },
+  "views": {
+    "daily_events": {"definition": "SELECT id FROM events;"}
+  },
+  "functions": {
+    "count_events()": {
+      "definition": "CREATE FUNCTION audit.count_events() RETURNS bigint LANGUAGE sql AS $$ SELECT count(*) FROM audit.events $$",
+      "returnsSet": false
+    }
+  }
+}

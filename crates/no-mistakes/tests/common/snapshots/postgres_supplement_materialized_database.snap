@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "view": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "materialized-conflict.json",
+          "line": 1,
+          "message": "materialized-conflict.json: materialized-view:ranking: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:ranking"
+        },
+        {
+          "file": "materialized-conflict.json",
+          "line": 1,
+          "message": "materialized-conflict.json: materialized-view:ranking: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:ranking"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict table:public.ranking (relationKind), materialized-conflict.sql:1: migration value \"table\", catalog value \"materialized view\""
+      ]
+    }
+  }
+}

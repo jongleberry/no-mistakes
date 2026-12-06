@@ -37,16 +37,23 @@ pub(crate) fn check_with_files_sources_and_facts(
     for rule in config.rule_applications(RULE_ID) {
         let compiled = compile_options(&rule.try_rule_options()?, rule.message.clone())?;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        if !filter.is_match(Path::new(compiled.schema_catalog_path())) {
+        if !facts.catalog_matches_path(compiled.schema_catalog_path(), |path| filter.is_match(path)) {
             continue;
         }
         let catalog = facts.postgres_schema_catalog(compiled.schema_catalog_path())?;
+        let report_path = facts
+            .catalog_report_path(compiled.schema_catalog_path())
+            .to_owned();
         let usage = if compiled.usage_active() {
             Some(collect_usage(root, files, compiled.sql_include(), facts)?)
         } else {
             None
         };
-        findings.extend(evaluate(compiled, catalog, usage.as_ref())?);
+        findings.extend(evaluate(
+            compiled.with_report_path(report_path),
+            catalog,
+            usage.as_ref(),
+        )?);
     }
     super::sort_findings(&mut findings);
     Ok(findings)

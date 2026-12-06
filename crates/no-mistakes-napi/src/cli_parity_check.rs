@@ -36,6 +36,9 @@ fn run_check(options: serde_json::Value, run: RunCheck) -> napi::Result<String> 
             include_sql_verdicts: options.include_sql_verdicts,
             only: options.only,
             skip: options.skip,
+            connection_env: options.connection_env,
+            catalog_conflicts: options.catalog_conflicts,
+            catalog_conflict_treatment: options.catalog_conflict_treatment,
         },
     )
     .map_err(to_napi_error)?;

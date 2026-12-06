@@ -318,7 +318,7 @@ fn prepared_postgres_fact_accessors_preserve_missing_and_load_errors() {
             catalogs: std::collections::BTreeMap::from([
                 (
                     "broken.json".to_string(),
-                    Err(std::sync::Arc::<str>::from("catalog load failed")),
+                    Err(std::sync::Arc::new(anyhow::anyhow!("catalog load failed"))),
                 ),
                 (
                     "valid.json".to_string(),

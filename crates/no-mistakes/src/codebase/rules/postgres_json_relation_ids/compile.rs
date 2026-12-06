@@ -17,9 +17,9 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     if opts.schema_catalog_path.trim().is_empty()
         && (!opts.key_column_map.is_empty() || opts.fingerprint_name_pattern.is_some())
     {
-        bail!(
-            "{RULE_ID} option schemaCatalogPath: required when keyColumnMap or fingerprintNamePattern is set"
-        );
+        return Err(no_mistakes_postgres_engine::catalog::MissingCatalogPath::new(
+            format!("{RULE_ID} option schemaCatalogPath: required when keyColumnMap or fingerprintNamePattern is set")
+        ).into());
     }
     let id_key_pattern = pattern("idKeyPattern", opts.id_key_pattern.as_deref())?;
     let fingerprint_name_pattern = pattern(

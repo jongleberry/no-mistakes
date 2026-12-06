@@ -253,7 +253,7 @@ fn postgres_redundant_index_catalog_opt_in_check_json_snapshot() {
                 rules_path(rule, "configs", "project-catalog.yml"),
             ),
             (
-                "project_catalog_with_opt_in",
+                "project_catalog_with_unresolved_migrations",
                 fixture,
                 rules_path(rule, "configs", "project-catalog-opt-in.yml"),
             ),

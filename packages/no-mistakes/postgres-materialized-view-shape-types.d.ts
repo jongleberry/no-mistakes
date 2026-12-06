@@ -14,7 +14,7 @@ export interface PostgresMaterializedViewShapeAllowEntry {
 
 /** Options for the `postgres-materialized-view-shape` catalog rule. */
 export interface PostgresMaterializedViewShapeOptions {
-  schemaCatalogPath: string;
+  schemaCatalogPath?: string;
   /** Number of indexes required in addition to the refresh index; default 1. */
   minAdditionalIndexes?: number;
   /** Functions accepted in predicates on indexed primary or unique keys, including equality. */

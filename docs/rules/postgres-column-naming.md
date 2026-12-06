@@ -4,12 +4,14 @@
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
-Checks column names in a PostgreSQL schema snapshot against configured type
+Checks column names in PostgreSQL schema facts against configured type
 patterns, foreign-key target names, reserved suffixes, and required foreign
 keys. A name should say what the column holds: timestamps end in `_at`, a
 boolean reads as a predicate, and a foreign key names its target.
 
-With only `schemaCatalogPath` set, the rule reports nothing. Type rules,
+With only `schemaCatalogPath` set, the rule reports nothing. Migration SQL can
+also supply schema facts; a saved catalog or live database can supplement them.
+Type rules,
 foreign-key checks, forbidden names, and `requireForeignKey` stay off until
 configured. There is no built-in table or column list.
 
@@ -78,7 +80,12 @@ skipped by that check. Tables matching `ignoreTablePatterns` are not checked.
 
 ## Options and defaults
 
-`schemaCatalogPath` is required, has no default, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md). `typeRules`,
+`schemaCatalogPath` is optional and names a catalog generated with
+[`no-mistakes postgres catalog`](../cli/postgres.md); it supplements migration
+facts. Migration SQL is selected through root `postgresCatalog.sqlInclude` or
+project PostgreSQL `sqlInclude`. The shared
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+describes unavailable-input skips. `typeRules`,
 `nameTypeRules`, `ignoreTablePatterns`, `forbiddenColumnNames`, and `allow`
 default to `[]`. `skipGeneratedColumns` defaults to `false`.
 `foreignKeys.targetMatch` defaults to `off`. `foreignKeys.checkSelfReferences`,

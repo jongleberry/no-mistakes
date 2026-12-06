@@ -109,6 +109,40 @@ Use this before finishing an agent edit when the repository has configured
 rules. `check` runs React, queue, integration, filesystem, Playwright, unique
 export, and codebase rules that are enabled in config.
 
+## PostgreSQL schema supplements
+
+PostgreSQL schema preparation starts from the configured migration SQL. Supply a
+live database when a check needs database-only facts.
+
+```sh
+no-mistakes check --root . --connection-env DATABASE_URL --format json
+```
+
+`--connection-env <NAME>` names the environment variable containing the connection
+URL. Live checks require the PostgreSQL client `psql` on `PATH`. The check uses the
+generated catalog directly without writing a snapshot. A saved catalog configured with `schemaCatalogPath` supplies
+the same kind of evidence. Neither source silently overwrites a proven migration
+fact.
+
+`--catalog-conflicts <warn|error>` selects the conflict level and defaults to
+`warn`. Each conflict identifies the object, migration file and line, and supplied
+catalog value for structural fields. Free-form values such as definitions and
+comments are redacted. `error` makes conflicting evidence fail the check.
+`--catalog-conflict-treatment <skip|both|sql|database>` selects how rules judge a
+conflicted object. The default `sql` keeps judging proven migration facts.
+`skip` withholds disputed facts, `both` judges each source and tags its
+findings, and `database` uses the supplied database or catalog.
+
+When database-only evidence is unavailable, affected checks skip that work and
+warn once with the input that enables it. Regenerate an incompatible saved catalog with
+[`postgres catalog`](postgres-catalog.md). See
+[schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+for coverage and conflict handling. Root `postgresCatalog` configuration supplies
+repository defaults and reasoned per-object allowances. Explicit invocation
+options override those defaults.
+
+## Other check options
+
 Key options: `--root`, `--config`, `--tsconfig`, `--format`
 (`json`, `yml`, `md`, `paths`, `human`, `github`; default `human`),
 `--json`, `--effort <low|max>`, `--only <selector>`, and `--skip <selector>`.

@@ -11,7 +11,7 @@ pub(super) fn root_prefix(root: Option<&str>) -> Option<&str> {
     }
 }
 
-pub(super) fn prefix_pattern(root: Option<&str>, pattern: &str) -> String {
+pub(crate) fn prefix_pattern(root: Option<&str>, pattern: &str) -> String {
     let pattern = pattern.trim().trim_start_matches("./");
     match root_prefix(root) {
         Some(root) if !pattern.is_empty() => format!("{root}/{pattern}"),

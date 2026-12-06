@@ -26,6 +26,10 @@ pub(crate) struct ProjectOptions {
     pub(crate) include_suppressed: bool,
     pub(crate) include_runner_config_deadlines: bool,
     pub(crate) include_sql_verdicts: bool,
+    pub(crate) connection_env: Option<String>,
+    pub(crate) catalog_conflicts: Option<no_mistakes::check_runner::CatalogConflicts>,
+    pub(crate) catalog_conflict_treatment:
+        Option<no_mistakes::check_runner::CatalogConflictTreatment>,
     pub(crate) include_diagnostics: bool,
     pub(crate) direction: Option<String>,
     /// `react usages` target component (`path` or `path#Symbol`).

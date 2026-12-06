@@ -132,10 +132,8 @@ crates/no-mistakes/src/codebase/lang_frontends/python_imports.rs 1
 crates/no-mistakes/src/codebase/lang_frontends/ruby.rs 3
 crates/no-mistakes/src/codebase/lang_frontends/ruby_zeitwerk.rs 2
 crates/no-mistakes/src/codebase/lang_frontends/rustlang.rs 1
-crates/no-mistakes/src/codebase/postgres/check_analysis/map/postgres_catalog.rs 1
 crates/no-mistakes/src/codebase/postgres/check_analysis/map/sql_locations.rs 1
 crates/no-mistakes/src/codebase/postgres/executed_source/imports.rs 1
-crates/no-mistakes/src/codebase/postgres/profiles.rs 1
 crates/no-mistakes/src/codebase/postgres/query_annotation/heads/source_prerequisite_tests/extended.rs 9
 crates/no-mistakes/src/codebase/postgres/query_annotation/heads/support.rs 2
 crates/no-mistakes/src/codebase/postgres/ratchet/advisory.rs 1

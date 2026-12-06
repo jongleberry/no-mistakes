@@ -19,6 +19,11 @@ impl Compiled {
         &self.schema_catalog_path
     }
 
+    pub fn with_report_path(mut self, path: impl Into<String>) -> Self {
+        self.schema_catalog_path = path.into();
+        self
+    }
+
     pub fn sql_include(&self) -> &[String] {
         &self.sql_include
     }

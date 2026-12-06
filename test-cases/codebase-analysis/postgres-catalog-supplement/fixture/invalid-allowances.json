@@ -1,0 +1,7 @@
+[
+  [{ "object": "table:public.accounts", "reason": " " }],
+  [
+    { "object": "table:public.accounts", "reason": "First exception" },
+    { "object": "table:public.accounts", "reason": "Duplicate exception" }
+  ]
+]

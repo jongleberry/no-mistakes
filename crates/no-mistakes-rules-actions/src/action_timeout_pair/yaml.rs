@@ -137,3 +137,6 @@ pub fn nested_composite_message(rel: &str, label: &str) -> String {
         "{rel}: composite step \"{label}\" nests a configured action, where no caller-side timeout-minutes is expressible; call it from the workflow instead"
     )
 }
+
+#[cfg(test)]
+mod tests;

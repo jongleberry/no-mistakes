@@ -55,3 +55,6 @@ pub fn nested_timeout_line(source: &str, job_id: &str, index: usize, nested_inpu
 pub fn step_key_line(source: &str, job_id: &str, index: usize, key: &str) -> usize {
     crate::workflow_step_lines::first_key_line(source, job_id, index, &[key, "uses"])
 }
+
+#[cfg(test)]
+mod tests;

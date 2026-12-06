@@ -101,3 +101,6 @@ fn check_composite(
     }
     findings
 }
+
+#[cfg(test)]
+mod tests;

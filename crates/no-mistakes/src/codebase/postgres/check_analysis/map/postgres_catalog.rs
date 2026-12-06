@@ -1,6 +1,20 @@
 use crate::codebase::check_facts::CheckFactMap;
 
 impl CheckFactMap {
+    pub(crate) fn validate_saved_catalog_version(&self, path: &str) -> anyhow::Result<()> {
+        let normalized = crate::codebase::postgres::normalize_schema_catalog_path(path)?;
+        if let Some(Err(error)) = self
+            .postgres_map()
+            .catalogs
+            .get(normalized.to_string_lossy().as_ref())
+        {
+            if error.is::<no_mistakes_postgres_engine::catalog::UnsupportedSavedCatalog>() {
+                return Err(anyhow::anyhow!(error.to_string()));
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn postgres_schema_catalog(
         &self,
         path: &str,

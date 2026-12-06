@@ -33,6 +33,7 @@ pub(super) fn create_table(
     {
         return;
     }
+    state.dropped_tables.remove(&key);
     let partition_of = create
         .partition_of
         .as_ref()

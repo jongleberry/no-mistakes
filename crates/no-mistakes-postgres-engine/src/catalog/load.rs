@@ -1,6 +1,17 @@
 use super::snapshot::Snapshot;
 use anyhow::{bail, Result};
 
+#[derive(Debug)]
+pub struct UnsupportedSavedCatalog(String);
+
+impl std::fmt::Display for UnsupportedSavedCatalog {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+
+impl std::error::Error for UnsupportedSavedCatalog {}
+
 const HINT: &str = "generate the catalog with `no-mistakes postgres catalog`";
 
 pub(super) fn jsonc_parse_options() -> jsonc_parser::ParseOptions {
@@ -34,9 +45,9 @@ pub(super) fn parse_snapshot(
                 .get("schema")
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or("public");
-            bail!(
+            return Err(UnsupportedSavedCatalog(format!(
                 "schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with {schema:?} and CATALOG_PATH with the path shown above"
-            );
+            )).into());
         }
         bail!("schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; {HINT}");
     }

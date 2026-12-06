@@ -37,12 +37,17 @@ fn saved_ordering_catalog_still_binds_ordering_rules_with_replayable_migrations(
     assert!(result.alternate.is_none());
     assert!(result.config.rules[0].enabled);
     assert!(result.config.rules[1].enabled);
-    assert!(!result.config.rules[2].enabled);
+    assert!(result.config.rules[2].enabled);
+    assert!(!result.config.rules[3].enabled);
     let alias = result.config.rules[0].options["schemaCatalogPath"]
         .as_str()
         .unwrap();
     assert_eq!(
         result.config.rules[1].options["schemaCatalogPath"].as_str(),
+        Some(alias)
+    );
+    assert_eq!(
+        result.config.rules[2].options["schemaCatalogPath"].as_str(),
         Some(alias)
     );
     let catalog = result.facts.postgres_ordering_catalog(alias).unwrap();

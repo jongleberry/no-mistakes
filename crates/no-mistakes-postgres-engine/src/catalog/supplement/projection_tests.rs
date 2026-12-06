@@ -103,3 +103,115 @@ fn observation_qualifies_nonpublic_relations_in_a_multischema_projection() {
     assert_eq!(catalog.functions().count(), 1);
     assert!(!result.has_complete_category(SchemaCoverageCategory::Columns));
 }
+
+#[test]
+fn dropped_tables_only_survive_in_the_database_projection() {
+    let root = fixture_root();
+    let migration = "dropped-tables.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(migration)).unwrap());
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let result = supplement_from_file(
+        &state,
+        Some("public"),
+        &root,
+        "dropped-tables.json",
+        &FsSources,
+    )
+    .unwrap();
+
+    assert_eq!(result.conflicts.len(), 1);
+    let conflict = &result.conflicts[0];
+    assert_eq!(conflict.object, "table:public.retired");
+    assert_eq!(conflict.field, "presence");
+    assert_eq!(conflict.migration.file, migration);
+    assert_eq!(conflict.migration.line, 2);
+    for policy in [CatalogTreatment::Sql, CatalogTreatment::Skip] {
+        let projected = result.project(policy).unwrap();
+        assert!(projected.table("retired").is_none());
+        assert!(projected.table("ephemeral").is_some());
+        assert_eq!(
+            projected.table("rebuilt").unwrap().columns[0].name,
+            "new_id"
+        );
+    }
+    assert!(result
+        .project(CatalogTreatment::Database)
+        .unwrap()
+        .table("retired")
+        .is_some());
+}
+
+#[test]
+fn matching_expression_index_retains_observed_state_and_ordering_support() {
+    let root = fixture_root();
+    let name = "expression-index.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let result =
+        supplement_from_file(&state, None, &root, "expression-index.json", &FsSources).unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    assert!(result.has_database_index_state("contacts"));
+    let catalog = result.project(CatalogTreatment::Sql).unwrap();
+    let index = catalog
+        .table("contacts")
+        .unwrap()
+        .indexes
+        .iter()
+        .find(|index| index.name == "idx_contacts__account_email_lower")
+        .unwrap();
+    assert!(index.valid && index.ready && index.live);
+    assert_eq!(index.keys[1].column, None);
+    assert_eq!(index.keys[1].expression, "lower(email)");
+    assert!(index.keys[1].ordering_supported);
+}
+
+#[test]
+fn reconciles_generated_text_membership_check() {
+    let root = fixture_root().join("../catalog-generation/all-rules");
+    let name = "schema.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let result = supplement_from_file(
+        &state,
+        Some("catalog_demo"),
+        &root,
+        "schema.json",
+        &FsSources,
+    )
+    .unwrap();
+    assert!(
+        !result.conflicts.iter().any(|conflict| {
+            conflict.object == "constraint:catalog_demo.invoices.invoices_status_check"
+        }),
+        "{:?}",
+        result.conflicts
+    );
+    let catalog = result.project(CatalogTreatment::Sql).unwrap();
+    assert_eq!(
+        catalog.table("invoices").unwrap().check_constraints[0].name,
+        "invoices_status_check"
+    );
+}
+
+#[test]
+fn membership_checks_with_different_literals_casts_or_types_still_conflict() {
+    let root = fixture_root();
+    let name = "membership-drift.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let result =
+        supplement_from_file(&state, None, &root, "membership-drift.json", &FsSources).unwrap();
+    let conflicts: Vec<_> = result
+        .conflicts
+        .iter()
+        .map(|conflict| conflict.object.as_str())
+        .collect();
+    assert_eq!(
+        conflicts,
+        [
+            "constraint:public.entries.changed_cast",
+            "constraint:public.entries.changed_literals",
+            "constraint:public.entries.non_text_membership",
+        ]
+    );
+}

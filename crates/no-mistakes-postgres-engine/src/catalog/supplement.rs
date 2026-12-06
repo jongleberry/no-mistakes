@@ -11,6 +11,8 @@ use std::path::Path;
 
 mod columns;
 mod constraints;
+mod coverage;
+mod drops;
 mod indexes;
 mod merge;
 mod partitions;
@@ -44,6 +46,7 @@ pub struct CatalogSupplement {
     resolved: BTreeMap<(String, String), BTreeSet<SchemaCoverageCategory>>,
     locations: super::locations::CatalogLocations,
     complete_categories: BTreeSet<SchemaCoverageCategory>,
+    database_complete_categories: BTreeSet<SchemaCoverageCategory>,
     database_index_tables: BTreeSet<String>,
     complete_database_projection_index_state: bool,
 }
@@ -64,6 +67,10 @@ impl CatalogSupplement {
 
     pub fn has_complete_category(&self, category: SchemaCoverageCategory) -> bool {
         self.complete_categories.contains(&category)
+    }
+
+    pub fn has_complete_database_category(&self, category: SchemaCoverageCategory) -> bool {
+        self.database_complete_categories.contains(&category)
     }
 
     pub fn has_complete_database_index_state(&self) -> bool {
@@ -91,7 +98,6 @@ impl CatalogSupplement {
         self.database_index_tables.contains(&key)
     }
 
-    /// Whether the catalog observes all affected categories on an identified target.
     pub fn resolves_statement(&self, statement: &OpaqueSchemaStatement) -> bool {
         statement.target.as_ref().is_some_and(|target| {
             self.resolved.get(target).is_some_and(|categories| {
@@ -104,7 +110,6 @@ impl CatalogSupplement {
     }
 }
 
-/// Migration facts can describe index structure, but only a database can observe index state.
 pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
     build::from_snapshot("<static-schema>", static_snapshot(state, schema))
 }
@@ -125,7 +130,6 @@ fn withhold_index_state(index: &mut super::snapshot::SnapshotIndex) {
     index.live = Some(false);
 }
 
-/// A saved catalog with an optional expected schema. If omitted, use the saved scope.
 pub fn supplement_from_file(
     state: &SchemaState,
     schema: Option<&str>,
@@ -160,7 +164,9 @@ pub fn load_saved_projection(
     let (path, source, locations) = load::read_snapshot(root, raw_path, sources)?;
     let reference = path.display().to_string();
     if source.coverage == CatalogCoverage::Ordering
-        || (state.relations.is_empty() && state.opaque_statements.is_empty())
+        || (state.relations.is_empty()
+            && state.dropped_tables.is_empty()
+            && state.opaque_statements.is_empty())
     {
         let mut catalog = build::from_snapshot(&reference, source)?;
         catalog.locations = locations;

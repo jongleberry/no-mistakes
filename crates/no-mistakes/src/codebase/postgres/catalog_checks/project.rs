@@ -49,12 +49,14 @@ pub(super) fn project(
     } else if !scope.path.is_empty() {
         match load_saved_projection(state, schema, root, &scope.path, sources)? {
             SavedCatalogProjection::Standalone(catalog) => {
+                let complete =
+                    catalog.coverage() == no_mistakes_postgres_engine::CatalogCoverage::Complete;
                 return Ok(Some(Projection {
                     source: Arc::from(catalog),
                     alternate: None,
                     evidence: Evidence {
-                        columns_complete: false,
-                        partitions_complete: false,
+                        columns_complete: complete,
+                        partitions_complete: complete,
                         database_indexes_complete: true,
                     },
                 }));
@@ -83,9 +85,15 @@ pub(super) fn project(
         CatalogConflictTreatment::Database => CatalogTreatment::Database,
         CatalogConflictTreatment::Skip => CatalogTreatment::Skip,
     };
+    let complete_category = |selected, category| match selected {
+        CatalogTreatment::Database => supplement.has_complete_database_category(category),
+        CatalogTreatment::Sql | CatalogTreatment::Skip => {
+            supplement.has_complete_category(category)
+        }
+    };
     let evidence = |selected| Evidence {
-        columns_complete: supplement.has_complete_category(Category::Columns),
-        partitions_complete: supplement.has_complete_category(Category::Partitions),
+        columns_complete: complete_category(selected, Category::Columns),
+        partitions_complete: complete_category(selected, Category::Partitions),
         database_indexes_complete: if selected == CatalogTreatment::Database {
             supplement.has_complete_database_projection_index_state()
         } else {

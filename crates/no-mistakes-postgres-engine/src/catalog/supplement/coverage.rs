@@ -1,7 +1,7 @@
 use crate::catalog::from_state::format_relation_key;
 use crate::catalog::snapshot::Snapshot;
 use crate::catalog::CatalogCoverage;
-use no_mistakes_postgres_sql::{SchemaCoverageCategory as Category, SchemaState};
+use no_mistakes_postgres_sql::{SchemaCoverageCategory as Category, SchemaRelation, SchemaState};
 use std::collections::BTreeSet;
 
 pub(super) fn level(categories: &BTreeSet<Category>) -> CatalogCoverage {
@@ -10,6 +10,10 @@ pub(super) fn level(categories: &BTreeSet<Category>) -> CatalogCoverage {
     } else {
         CatalogCoverage::Partial
     }
+}
+
+pub(super) fn replay(relation: &SchemaRelation, category: Category) -> bool {
+    category != Category::Rls && relation.coverage.category(category).is_proven()
 }
 
 pub(super) fn database(
@@ -33,9 +37,7 @@ pub(super) fn database(
                 .tables
                 .contains_key(&format_relation_key(schema, name, sql.schema.as_deref()))
         {
-            complete.retain(|category| {
-                *category != Category::Rls && relation.coverage.category(*category).is_proven()
-            });
+            complete.retain(|category| replay(relation, *category));
         }
     }
     for statement in &state.opaque_statements {

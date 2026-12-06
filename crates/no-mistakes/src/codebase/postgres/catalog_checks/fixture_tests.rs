@@ -195,3 +195,5 @@ fn the_default_live_observation_keeps_replay_facts_from_other_schemas() {
     assert!(result.source.relation("public.entries").is_some());
     assert!(result.source.relation("audit.entries").is_some());
 }
+
+mod live_options;

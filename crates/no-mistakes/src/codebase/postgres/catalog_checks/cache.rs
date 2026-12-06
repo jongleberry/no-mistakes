@@ -119,7 +119,9 @@ fn can_bind(
     let has_lifecycle_facts = rule.rule == "postgres-status-with-lifecycle-timestamps"
         && evidence.columns_complete
         && evidence.partitions_complete;
-    if has_local_columns || has_lifecycle_facts {
+    let has_key_facts =
+        rule.rule == "postgres-key-column-types" && evidence.supplemental_keys_complete;
+    if has_local_columns || has_lifecycle_facts || has_key_facts {
         partial.insert(key.to_owned());
         return true;
     }
@@ -154,4 +156,35 @@ pub(super) fn retain_syntax_shapes(rule: &mut RuleDef) -> bool {
     rule.options["bannedShapes"] = serde_yaml::Value::Sequence(shapes);
     rule.options["schemaCatalogPath"] = serde_yaml::Value::String(String::new());
     true
+}
+
+pub(super) fn missing_lock_rewrite_evidence(rule: &RuleDef) -> bool {
+    rule.rule == "postgres-lock-written-rows-only"
+        && rule.options.get("checks").is_some_and(|checks| {
+            ["redundant-subquery-lock", "prelock-to-read-prior-value"]
+                .iter()
+                .any(|name| {
+                    checks
+                        .get(*name)
+                        .and_then(serde_yaml::Value::as_str)
+                        .is_some_and(|mode| mode != "ignore")
+                })
+        })
+}
+
+pub(super) fn warn_missing_function_inventory(
+    rule: &RuleDef,
+    static_only: bool,
+    reports: &mut Reports,
+) {
+    if static_only
+        && rule.rule == "postgres-object-naming"
+        && rule
+            .options
+            .get("patterns")
+            .and_then(|patterns| patterns.get("function"))
+            .is_some()
+    {
+        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
+    }
 }

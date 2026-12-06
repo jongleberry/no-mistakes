@@ -180,6 +180,11 @@ fn postgres_supplement_static_rules_respect_category_specific_evidence() {
                 root.join("lifecycle-saved.yml"),
             ),
             (
+                "stale_lifecycle",
+                root.clone(),
+                root.join("lifecycle-stale.yml"),
+            ),
+            (
                 "unknown_table",
                 root.clone(),
                 root.join("unknown-table.yml"),
@@ -201,6 +206,18 @@ fn postgres_supplement_static_rules_respect_category_specific_evidence() {
         reports["saved_lifecycle"]["report"]["rules"][0]["file"],
         "lifecycle-catalog.json"
     );
+    let stale = &reports["stale_lifecycle"];
+    assert_eq!(stale["exitCode"], 1);
+    let findings = stale["report"]["rules"].as_array().unwrap();
+    assert!(findings.iter().any(|finding| {
+        finding["rule"] == "postgres-status-with-lifecycle-timestamps"
+            && finding["target"] == "table:deliveries"
+    }));
+    assert!(findings.iter().any(|finding| {
+        finding["rule"] == "postgres-key-column-types"
+            && finding["target"] == "constraint:job_keys.job_keys_pkey"
+            && finding["file"] == "lifecycle-stale.json"
+    }));
     assert_eq!(reports["unknown_table"]["exitCode"], 0);
     assert!(reports["unknown_table"]["report"]["warnings"][0]
         .as_str()
@@ -283,4 +300,23 @@ fn postgres_supplement_keeps_findings_when_other_facts_are_unavailable() {
     assert!(ordering
         .iter()
         .any(|finding| finding["rule"] == "postgres-lock-written-rows-only"));
+}
+
+#[test]
+fn postgres_supplement_catalog_free_rewrites_warn() {
+    let root = fixture();
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_catalog_free_rewrites",
+        &[("offline", root.clone(), root.join("live-options.yml"))],
+        &[],
+        &[],
+    );
+    let warnings = reports["offline"]["report"]["warnings"].as_array().unwrap();
+    assert!(warnings
+        .iter()
+        .any(|warning| warning.as_str().unwrap().contains("row-security evidence")));
+    assert!(warnings.iter().any(|warning| warning
+        .as_str()
+        .unwrap()
+        .contains("Skipped postgres-json-relation-ids")));
 }

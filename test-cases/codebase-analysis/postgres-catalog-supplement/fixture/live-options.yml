@@ -1,0 +1,21 @@
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      executorNames: []
+      partitionKeys: 'off'
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      keyColumnMap: {accountId: account_id}
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      fingerprintNamePattern: '_sha256$'
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      executorNames: []
+      checks:
+        redundant-subquery-lock: fail
+        prelock-to-read-prior-value: advise

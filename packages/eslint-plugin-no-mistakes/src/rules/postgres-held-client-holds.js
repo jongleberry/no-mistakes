@@ -107,7 +107,16 @@ function bindClient(id, init, held, context, env) {
     bindings.set(variable, bindings.get(rhsVar) ?? rhsTarget);
     return normal(map, bindings);
   }
-  if (!held.bindings?.has(variable)) return held;
+  const nullishInit =
+    !rhs ||
+    (rhs.type === "Literal" && rhs.value == null) ||
+    (rhs.type === "UnaryExpression" && rhs.operator === "void") ||
+    (rhs.type === "Identifier" &&
+      rhs.name === "undefined" &&
+      !resolveVariable(rhs, context)?.defs.length);
+  if (!held.bindings?.has(variable) && (nullishInit || !writtenBesides(variable, id))) {
+    return held;
+  }
   const map = new Map(held.map);
   const bindings = new Map(held.bindings);
   orphanOwner(map, bindings, variable);

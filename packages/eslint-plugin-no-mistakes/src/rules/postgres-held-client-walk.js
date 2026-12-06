@@ -2,6 +2,7 @@
 
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
+const { isNullishOptionalCall } = require("./postgres-held-client-checkout");
 const { execClass } = require("./postgres-held-client-class");
 const { dropReleased, execFunction } = require("./postgres-held-client-fn");
 const {
@@ -45,7 +46,9 @@ function execCall(node, held, state, awaited = false) {
   if (current.mode !== "normal") return current;
   const released = releaseKey(node, current, state.context);
   if (!released) recordThrow(current, state);
-  judge(node, current, state);
+  if (!isNullishOptionalCall(node, current, state.context, state.env)) {
+    judge(node, current, state);
+  }
   if (released) current = without(current, released);
   if (iifeFn) {
     const exit = execFunction(iifeFn, current, state, node.arguments?.length, node.arguments);

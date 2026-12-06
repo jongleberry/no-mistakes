@@ -94,6 +94,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("try-finally-optional-client-cleanup.js"),
       poolCase("spread-conjunction-default.js"),
       poolCase("ts-this-param-default-supplied.ts"),
+      poolCase("forwarded-default-function-fallback.js"),
     ],
     invalid: [
       poolCase("held-query.js"),
@@ -198,6 +199,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("logical-nullish-reassign-rhs.js"),
       poolCase("forwarded-default-cache-fallback.js"),
       poolCase("ts-this-param-default-omitted.ts"),
+      poolCase("finally-throw-pool-fallback.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

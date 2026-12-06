@@ -10,7 +10,8 @@ pub(in crate::codebase::rules::github_actions_runner_policy) struct RestrictedAc
     findings: usize,
     max_findings: usize,
     exhausted: bool,
-    incomplete_reported: bool,
+    exhaustion_reported: bool,
+    dropped_action_reported: bool,
     dropped_known_action: bool,
     suppressed_records: usize,
     suppression: SuppressionAccounting,
@@ -32,7 +33,8 @@ impl RestrictedActionBudget {
             findings: 0,
             max_findings: findings,
             exhausted: false,
-            incomplete_reported: false,
+            exhaustion_reported: false,
+            dropped_action_reported: false,
             dropped_known_action: false,
             suppressed_records: 0,
             suppression: SuppressionAccounting::default(),
@@ -43,13 +45,23 @@ impl RestrictedActionBudget {
         self.exhausted
     }
 
-    pub(in crate::codebase::rules::github_actions_runner_policy) fn mark_incomplete_reported(
+    pub(in crate::codebase::rules::github_actions_runner_policy) fn mark_exhaustion_reported(
         &mut self,
     ) -> bool {
-        if self.incomplete_reported {
+        if self.exhaustion_reported {
             return false;
         }
-        self.incomplete_reported = true;
+        self.exhaustion_reported = true;
+        true
+    }
+
+    pub(in crate::codebase::rules::github_actions_runner_policy) fn mark_dropped_action_reported(
+        &mut self,
+    ) -> bool {
+        if self.dropped_action_reported {
+            return false;
+        }
+        self.dropped_action_reported = true;
         true
     }
 
@@ -59,7 +71,7 @@ impl RestrictedActionBudget {
         self.dropped_known_action
     }
 
-    pub(super) fn drop_known_action(&mut self) {
+    pub(in crate::codebase::rules::github_actions_runner_policy) fn drop_known_action(&mut self) {
         self.dropped_known_action = true;
     }
 
@@ -88,7 +100,7 @@ impl RestrictedActionBudget {
         true
     }
 
-    pub(super) fn exhaust(&mut self) {
+    pub(in crate::codebase::rules::github_actions_runner_policy) fn exhaust(&mut self) {
         self.exhausted = true;
     }
 }

@@ -209,3 +209,33 @@ fn matrix_projection_limit_keeps_literal_restrictions_without_guessing_membershi
         }
     }
 }
+
+#[test]
+fn suppressed_exhaustion_report_does_not_block_dropped_known_action() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("projection-limit");
+    let rel = ".github/workflows/ci.yml";
+    let path = root.join(rel);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(std::slice::from_ref(&path))));
+    let options = compile(Options::default()).unwrap();
+    let mut scan = scan_workflow(&root, &path, rel, &sources, &options, Unanalyzable::Ignore);
+    scan.restricted_action_budget.exhaust();
+    scan.report_restricted_action_budget(rel, Unanalyzable::Ignore);
+    assert!(scan.diagnostics.findings.is_empty());
+
+    scan.restricted_action_budget.drop_known_action();
+    scan.report_restricted_action_budget(rel, Unanalyzable::Ignore);
+    scan.report_restricted_action_budget(rel, Unanalyzable::Ignore);
+    assert_eq!(scan.diagnostics.findings.len(), 1);
+    assert!(scan.diagnostics.findings[0].message.contains("omitted"));
+}
+
+#[test]
+fn canonical_local_target_excludes_repo_relative_dollar_prefix() {
+    use crate::codebase::rules::github_actions_workflow_files::reusable_reference::{
+        canonical_local_call_target, canonical_local_or_repo_call_target,
+    };
+    assert!(canonical_local_call_target("./.github/workflows/ci.yml"));
+    assert!(!canonical_local_call_target("$/.github/workflows/ci.yml"));
+    assert!(canonical_local_or_repo_call_target("./.github/workflows/ci.yml"));
+    assert!(canonical_local_or_repo_call_target("$/.github/workflows/ci.yml"));
+}

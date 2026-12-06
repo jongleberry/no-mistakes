@@ -240,3 +240,21 @@ fn workflow_loader_rejects_outside_symlink_before_reading() {
     );
     assert_eq!(sources.physical_read_count(), 1);
 }
+
+#[test]
+fn unsupported_matrix_projection_keeps_literal_runs_on_label() {
+    let deep = format!(
+        "jobs:\n  build:\n    runs-on: fleet-denied\n    strategy:\n      matrix:\n        v: {}1{}\n",
+        "[".repeat(130),
+        "]".repeat(130),
+    );
+    let doc = Document::parse_single_with_scalars(&deep).ok().unwrap();
+    let root = doc.roots()[0];
+    let jobs = doc.field(root, "jobs").unwrap();
+    let job = doc.field(jobs, "build").unwrap();
+    let runner = doc.field(job, "runs-on").unwrap();
+    assert!(matches!(
+        runner_values(&doc, job, runner),
+        Ok(RunnerValues::LiteralWithUnknownMembership(ref label)) if label == "fleet-denied"
+    ));
+}

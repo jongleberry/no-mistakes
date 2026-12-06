@@ -28,7 +28,16 @@ impl ComparisonBudget {
     }
 
     fn compare_mappings(&self, left: &Mapping, right: &Mapping) -> Match {
+        let left_merges = left.contains_key("<<");
         if left.keys().chain(right.keys()).any(|key| self.uncertainty(key).is_some()) {
+            let left_dynamic = left_merges || left.keys().any(|key| self.uncertainty(key).is_some());
+            if !left_dynamic
+                && right.keys().any(|key| {
+                    key.as_str() != Some("<<") && self.uncertainty(key).is_none() && !left.contains_key(key)
+                })
+            {
+                return Match::No;
+            }
             let shared = left.iter().filter_map(|(key, value)| {
                 if key.as_str() == Some("<<") || self.uncertainty(key).is_some() {
                     return None;
@@ -37,7 +46,6 @@ impl ComparisonBudget {
             });
             return compare_all(shared, Some("a dynamic matrix key"));
         }
-        let left_merges = left.contains_key("<<");
         let right_merges = right.contains_key("<<");
         if !left_merges && right.keys().any(|key| key.as_str() != Some("<<") && !left.contains_key(key)) {
             return Match::No;

@@ -101,7 +101,7 @@ pub(super) fn runner_values(
             {
                 let matrix = match value(document, matrix, 0, &mut remaining) {
                     Ok(matrix) => matrix,
-                    Err(ProjectionError::BudgetExceeded) => {
+                    Err(ProjectionError::BudgetExceeded | ProjectionError::Unsupported) => {
                         return match runs_on {
                             Value::String(label)
                                 if !label.trim().is_empty() && !label.contains("${{") =>
@@ -111,7 +111,6 @@ pub(super) fn runner_values(
                             _ => Err(PROJECTION_LIMIT),
                         };
                     }
-                    Err(ProjectionError::Unsupported) => return Err(PROJECTION_LIMIT),
                 };
                 map.insert(Value::String("matrix".into()), matrix);
             }

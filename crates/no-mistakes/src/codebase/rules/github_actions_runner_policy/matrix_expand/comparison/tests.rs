@@ -191,3 +191,29 @@ fn structural_equality_requires_matching_mapping_fields_and_array_lengths() {
         );
     }
 }
+
+#[test]
+fn dynamic_key_filter_still_rejects_missing_literal_keys_without_left_dynamism() {
+    let parse = |text| serde_yaml::from_str::<Value>(text).unwrap();
+    let gate: Arc<str> = Arc::from("gate");
+    let filter = parse("{ mode: keep, required: skip, '${{ matrix.dyn }}': x }");
+    let literal = parse("{ mode: keep }");
+    let mut budget = ComparisonBudget::default();
+    let row = Row::from([(Arc::clone(&gate), &literal)]);
+    assert!(matches!(budget.entry(&row, &[(Arc::clone(&gate), &filter)], false), Ok(Match::No)));
+    for uncertain_left in [
+        "{ mode: keep, '<<': { required: other } }",
+        "{ mode: keep, '${{ inputs.key }}': 1 }",
+    ] {
+        let left = parse(uncertain_left);
+        let row = Row::from([(Arc::clone(&gate), &left)]);
+        let mut budget = ComparisonBudget::default();
+        assert!(
+            matches!(
+                budget.entry(&row, &[(Arc::clone(&gate), &filter)], false),
+                Ok(Match::Uncertain("a dynamic matrix key"))
+            ),
+            "{uncertain_left}"
+        );
+    }
+}

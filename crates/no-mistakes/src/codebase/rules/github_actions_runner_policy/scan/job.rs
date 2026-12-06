@@ -8,7 +8,7 @@ use crate::codebase::rules::github_actions_runner_policy::{
 use crate::codebase::yaml_document::Document;
 use std::collections::BTreeSet;
 use crate::codebase::rules::github_actions_workflow_files::reusable_reference::{
-    canonical_local_call_target, canonical_remote_call_target,
+    canonical_local_or_repo_call_target, canonical_remote_call_target,
 };
 
 pub(super) struct JobInput<'a> {
@@ -173,5 +173,5 @@ fn reusable_reference(value: &str) -> bool {
     !value.contains("${{")
         && !value.chars().any(char::is_whitespace)
         && (canonical_remote_call_target(value)
-            || (!value.contains('@') && canonical_local_call_target(value)))
+            || (!value.contains('@') && canonical_local_or_repo_call_target(value)))
 }

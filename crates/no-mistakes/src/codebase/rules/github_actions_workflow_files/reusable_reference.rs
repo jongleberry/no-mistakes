@@ -1,12 +1,14 @@
 pub(in crate::codebase::rules) fn canonical_local_call_target(target: &str) -> bool {
     target
         .strip_prefix("./.github/workflows/")
+        .is_some_and(canonical_workflow_filename)
+}
+
+pub(in crate::codebase::rules) fn canonical_local_or_repo_call_target(target: &str) -> bool {
+    target
+        .strip_prefix("./.github/workflows/")
         .or_else(|| target.strip_prefix("$/.github/workflows/"))
-        .is_some_and(|filename| {
-            !filename.is_empty()
-                && !filename.contains(['/', '\\'])
-                && (filename.ends_with(".yml") || filename.ends_with(".yaml"))
-        })
+        .is_some_and(canonical_workflow_filename)
 }
 
 pub(in crate::codebase::rules) fn canonical_remote_call_target(target: &str) -> bool {

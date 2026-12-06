@@ -107,21 +107,9 @@ pub(super) fn lexical_relative_from_strings(
     path: &str,
     syntax: OsPathSyntax,
 ) -> Result<String, RepoPathError> {
-    let norm_root = syntax.normalize(root);
-    let norm_path = syntax.normalize(path);
-    if norm_root.is_empty() {
-        return Ok(norm_path);
-    }
-    if norm_path == norm_root {
-        return Ok(String::new());
-    }
-    let prefix = if norm_root.ends_with('/') {
-        norm_root
-    } else {
-        format!("{norm_root}/")
-    };
-    if let Some(stripped) = norm_path.strip_prefix(&prefix) {
-        return Ok(stripped.to_string());
+    let (norm_path, stripped) = strip_root(root, path, syntax);
+    if let Some(stripped) = stripped {
+        return Ok(stripped);
     }
     if RepoPath::is_portably_absolute(&norm_path) {
         Err(RepoPathError::Absolute)
@@ -135,21 +123,25 @@ pub(super) fn relative_display_from_strings(
     path: &str,
     syntax: OsPathSyntax,
 ) -> String {
+    let (norm_path, stripped) = strip_root(root, path, syntax);
+    stripped.unwrap_or(norm_path)
+}
+
+fn strip_root(root: &str, path: &str, syntax: OsPathSyntax) -> (String, Option<String>) {
     let norm_root = syntax.normalize(root);
     let norm_path = syntax.normalize(path);
     if norm_root.is_empty() {
-        return norm_path;
+        let stripped = norm_path.clone();
+        return (norm_path, Some(stripped));
     }
     if norm_path == norm_root {
-        return String::new();
+        return (norm_path, Some(String::new()));
     }
     let prefix = if norm_root.ends_with('/') {
         norm_root
     } else {
         format!("{norm_root}/")
     };
-    norm_path
-        .strip_prefix(&prefix)
-        .unwrap_or(&norm_path)
-        .to_string()
+    let stripped = norm_path.strip_prefix(&prefix).map(str::to_string);
+    (norm_path, stripped)
 }

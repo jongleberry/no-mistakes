@@ -13,6 +13,10 @@ valid:
         parts.join(", ")
     }
   - |
+    fn join_collected_strings(parts: &[String]) -> String {
+        parts.iter().map(|part| part.trim()).collect::<Vec<_>>().join("::")
+    }
+  - |
     fn decode_lossy(bytes: &[u8]) -> std::borrow::Cow<'_, str> {
         String::from_utf8_lossy(bytes)
     }
@@ -314,4 +318,20 @@ invalid:
     fn bad_os_path_local(base: &Path) -> std::path::PathBuf {
         let converted = RepoPath::root().to_os_path(base);
         converted.join("src/index.ts")
+    }
+  - |
+    fn bad_call_result_join() -> std::path::PathBuf {
+        repo_root().join("src/index.ts")
+    }
+  - |
+    fn bad_method_call_result_join(ctx: &Context, rel: &str) -> std::path::PathBuf {
+        ctx.root().join(rel)
+    }
+  - |
+    fn bad_literal_join_after_other_call() -> std::path::PathBuf {
+        workdir().join("src/index.ts")
+    }
+  - |
+    fn bad_qualified_call_result_join(rel: &str) -> std::path::PathBuf {
+        crate::repo_root().join(rel)
     }

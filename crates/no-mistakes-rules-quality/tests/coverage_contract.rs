@@ -236,3 +236,49 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
     assert_eq!(uncovered[0].target.as_deref(), Some(TARGET));
     assert_eq!(uncovered[0].uncovered_lines, [3]);
 }
+
+#[test]
+fn patch_coverage_lcov_files_validates_globs_and_rejects_invalid_patterns() {
+    let valid = CoveragePatchRuleOptions {
+        base: "HEAD".to_owned(),
+        lcov_files: vec![
+            "./.tmp-lcov/*.info".to_owned(),
+            "coverage/**/lcov.info".to_owned(),
+            "coverage/{shard-1,shard-2}/lcov.info".to_owned(),
+        ],
+        min: 90,
+        baseline_file: None,
+        exceptions: Vec::new(),
+        strip_prefixes: Vec::new(),
+    }
+    .validate()
+    .unwrap();
+    assert_eq!(
+        valid.lcov_files,
+        vec![
+            ".tmp-lcov/*.info".to_owned(),
+            "coverage/**/lcov.info".to_owned(),
+            "coverage/{shard-1,shard-2}/lcov.info".to_owned(),
+        ]
+    );
+
+    for bad_glob in [
+        "coverage/[unclosed.info",
+        "../coverage/*.info",
+        "/abs/*.info",
+        "coverage\\*.info",
+    ] {
+        let err = CoveragePatchRuleOptions {
+            base: "HEAD".to_owned(),
+            lcov_files: vec![bad_glob.to_owned()],
+            min: 90,
+            baseline_file: None,
+            exceptions: Vec::new(),
+            strip_prefixes: Vec::new(),
+        }
+        .validate()
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("options.lcovFiles"), "{bad_glob:?}: {err}");
+    }
+}

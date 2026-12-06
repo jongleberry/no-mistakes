@@ -151,7 +151,7 @@ crates/no-mistakes/src/codebase/rules/changed_lines.rs 2
 crates/no-mistakes/src/codebase/rules/complexity/api.rs 1
 crates/no-mistakes/src/codebase/rules/complexity/evaluate.rs 1
 crates/no-mistakes/src/codebase/rules/configured_root.rs 4
-crates/no-mistakes/src/codebase/rules/coverage_patch.rs 3
+crates/no-mistakes/src/codebase/rules/coverage_patch.rs 2
 crates/no-mistakes/src/codebase/rules/coverage_patch/executable.rs 1
 crates/no-mistakes/src/codebase/rules/coverage_producer_assertion_owner/config.rs 1
 crates/no-mistakes/src/codebase/rules/coverage_producer_assertion_owner/uncertainty.rs 1

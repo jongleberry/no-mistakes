@@ -17,6 +17,7 @@ use std::sync::Arc;
 pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
 mod executable;
+mod lcov_files;
 
 pub fn check_with_files(
     root: &Path,
@@ -93,20 +94,12 @@ fn run_application(
     let mut coverage =
         PatchCoverage::with_strip_prefixes(&root.to_string_lossy(), &options.strip_prefixes);
     let canonical_root = root.canonicalize()?;
-    let loaded_lcovs: Vec<Result<(&str, Arc<str>)>> = options
-        .lcov_files
+    let resolved_lcovs = lcov_files::resolve_lcov_files(root, &canonical_root, &options.lcov_files)?;
+    let loaded_lcovs: Vec<Result<(&str, Arc<str>)>> = resolved_lcovs
         .par_iter()
-        .map(|file| {
-            let path = root
-                .join(file)
-                .canonicalize()
-                .ok()
-                .filter(|path| path.starts_with(&canonical_root) && path.is_file())
-                .with_context(|| {
-                    format!("{RULE_ID}: LCOV report {file} is missing or outside the repository")
-                })?;
+        .map(|(file, path)| {
             let input = sources
-                .read_path(&path)
+                .read_path(path)
                 .with_context(|| format!("{RULE_ID}: read {file}"))?;
             Ok((file.as_str(), input))
         })

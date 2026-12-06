@@ -133,6 +133,7 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("ts-this-param-other-held.ts"),
       externalCase("stored-promise-all-and-iife.js"),
       externalCase("single-assign-stored-promise.js"),
+      externalCase("switch-case-stored-promise.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

@@ -107,14 +107,19 @@ function dominatesInBlock(assign, awaitNode, parents) {
   const stmt = parentOf(assign);
   if (stmt?.type !== "ExpressionStatement") return false;
   const block = parentOf(stmt);
-  if (!Array.isArray(block?.body)) return false;
-  const writeIndex = block.body.indexOf(stmt);
+  const list = Array.isArray(block?.body)
+    ? block.body
+    : block?.type === "SwitchCase" && Array.isArray(block.consequent)
+      ? block.consequent
+      : null;
+  if (!list) return false;
+  const writeIndex = list.indexOf(stmt);
   if (writeIndex < 0) return false;
   let current = awaitNode;
   while (current) {
     const parent = parentOf(current);
     if (!parent || isFunction(parent)) return false;
-    if (parent === block) return block.body.indexOf(current) > writeIndex;
+    if (parent === block) return list.indexOf(current) > writeIndex;
     current = parent;
   }
   return false;

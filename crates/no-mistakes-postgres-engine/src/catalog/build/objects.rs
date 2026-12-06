@@ -91,7 +91,12 @@ pub(super) fn triggers(
         .triggers
         .iter()
         .map(|(name, trigger)| {
-            let parsed = parse_trigger(&trigger.definition).map_err(|_| {
+            let parsed = trigger
+                .parsed
+                .clone()
+                .map(Ok)
+                .unwrap_or_else(|| parse_trigger(&trigger.definition))
+                .map_err(|_| {
                 anyhow::anyhow!(
                     "schemaCatalogPath {path}: table {table} trigger {name} has an unreadable definition"
                 )

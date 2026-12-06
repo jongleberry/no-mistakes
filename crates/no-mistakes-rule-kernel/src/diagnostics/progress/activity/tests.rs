@@ -1,8 +1,9 @@
 use super::*;
+use crate::diagnostics::platform_hooks::test_support::progress_observer;
 
 #[test]
 fn live_locations_are_visible_without_retaining_completed_timings() {
-    let observer = InvocationObserver::with_progress(true, true);
+    let observer = progress_observer(true);
     for _ in 0..1024 {
         observer.activity("annotation.root", TimingKind::Parallel, || {
             let snapshot = observer.progress_snapshot().unwrap();
@@ -21,7 +22,7 @@ fn live_locations_are_visible_without_retaining_completed_timings() {
 
 #[test]
 fn nested_locations_leave_no_active_span_after_unwinding() {
-    let observer = InvocationObserver::with_progress(false, true);
+    let observer = progress_observer(false);
     let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         observer.activity("root", TimingKind::Parallel, || {
             observer.activity("binding", TimingKind::Serial, || {

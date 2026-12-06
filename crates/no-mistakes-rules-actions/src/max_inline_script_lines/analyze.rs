@@ -1,9 +1,11 @@
-use super::{finding, step_script_lines, ScriptScan, StepScript};
+use super::{finding, RULE_ID};
+use crate::script_expressions::{step_script_lines, ScriptScan, StepScript};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::fx::FxHashMap;
+use rustc_hash::FxHashMap;
 use serde_yaml::Value;
 
-pub(super) fn check_parsed(
+#[must_use]
+pub fn check_parsed(
     rel: &str,
     source: &str,
     value: &Value,
@@ -59,14 +61,30 @@ pub(super) fn check_parsed(
             .map(|script| unaligned(rel, script.line)),
     );
     let context = fix_context(action, &value["on"]);
-    findings.extend(aligned.into_iter().filter(|script| script.count > max).map(|StepScript { line, count, .. }|
-        finding(rel, line, format!("Inline script has {count} non-blank lines, exceeding maxLines {max}; move it into a file and call that file so it can be linted and tested independently.{context}"))
-    ));
+    findings.extend(
+        aligned
+            .into_iter()
+            .filter(|script| script.count > max)
+            .map(|StepScript { line, count, .. }| {
+                let _ = RULE_ID;
+                finding(
+                    rel,
+                    line,
+                    format!(
+                        "Inline script has {count} non-blank lines, exceeding maxLines {max}; move it into a file and call that file so it can be linted and tested independently.{context}"
+                    ),
+                )
+            }),
+    );
     findings
 }
 
 fn unaligned(rel: &str, line: usize) -> RuleFinding {
-    finding(rel, line, "Script body could not be aligned to its source location; rewrite anchors, aliases, and flow-style steps as an ordinary block-style run or with.script body so inline script length can be checked.".into())
+    finding(
+        rel,
+        line,
+        "Script body could not be aligned to its source location; rewrite anchors, aliases, and flow-style steps as an ordinary block-style run or with.script body so inline script length can be checked.".into(),
+    )
 }
 
 fn collect_steps(job: &str, steps: &Value, expected: &mut Vec<(String, usize, bool)>) {

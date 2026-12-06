@@ -1,9 +1,7 @@
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::relative_slash_path;
 use regex::Regex;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use std::sync::LazyLock;
 
 static YAML_FRAGMENT: LazyLock<Regex> = LazyLock::new(|| {
@@ -25,32 +23,8 @@ static TIMEOUT_CONTAIN: LazyLock<Regex> = LazyLock::new(|| {
     .expect("contain")
 });
 
-pub(super) fn check_file(
-    root: &Path,
-    path: &Path,
-    opts: &CompiledOptions,
-    sources: &crate::codebase::ts_source::SourceStore,
-    defer_suppression: bool,
-) -> Vec<RuleFinding> {
-    let Some(source) = super::super::read_language_source(sources, path) else {
-        return Vec::new();
-    };
-    if !defer_suppression
-        && sources
-            .suppressions_for_path(path)
-            .is_some_and(|index| index.matching(RULE_ID, None, true).is_some())
-    {
-        return Vec::new();
-    }
-    let rel = relative_slash_path(root, path);
-    let mut findings = check_source(&rel, &source, opts);
-    if !defer_suppression {
-        super::super::suppress_rule_findings_for_path(sources, path, &mut findings);
-    }
-    findings
-}
-
-pub(super) fn check_source(rel: &str, source: &str, opts: &CompiledOptions) -> Vec<RuleFinding> {
+#[must_use]
+pub fn check_source(rel: &str, source: &str, opts: &CompiledOptions) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     let mut used_allow = BTreeSet::new();
     let line_starts: Vec<usize> = std::iter::once(0)

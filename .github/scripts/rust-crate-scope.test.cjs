@@ -148,11 +148,23 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     withNapi("rust-lockfile", "rust-invocation"),
   );
   check(
+    "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
     "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
     withNapi("rust-actions-rules"),
   );
   check(
+    "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
     "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
     withNapi("rust-actions-rules"),
   );
   for (const filePath of [

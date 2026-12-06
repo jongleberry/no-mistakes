@@ -1,8 +1,10 @@
-pub(crate) fn yaml_parse_line(err: &serde_yaml::Error) -> usize {
+#[must_use]
+pub fn yaml_parse_line(err: &serde_yaml::Error) -> usize {
     err.location().map_or(1, |location| location.line())
 }
 
-pub(crate) fn mapping_key_line(source: &str, key: &str, occurrence: usize) -> usize {
+#[must_use]
+pub fn mapping_key_line(source: &str, key: &str, occurrence: usize) -> usize {
     mapping_key_candidate_lines(source, key)
         .nth(occurrence)
         .unwrap_or(1)
@@ -39,7 +41,8 @@ fn leading_indent(line: &str) -> usize {
         .count()
 }
 
-pub(crate) fn starts_block_scalar(line: &str) -> bool {
+#[must_use]
+pub fn starts_block_scalar(line: &str) -> bool {
     let comment_free = line.split('#').next().unwrap_or(line);
     let Some(colon) = comment_free.find(':') else {
         return false;
@@ -64,7 +67,8 @@ fn is_block_indicator(value: &str) -> bool {
         .is_empty()
 }
 
-pub(crate) fn contains_mapping_key(line: &str, key: &str) -> bool {
+#[must_use]
+pub fn contains_mapping_key(line: &str, key: &str) -> bool {
     let comment_free = line.split('#').next().unwrap_or(line);
     let mut rest = comment_free;
     while let Some(idx) = rest.find(key) {

@@ -1,52 +1,17 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::discover_files;
+use crate::codebase::ts_source::{discover_files, relative_slash_path};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use no_mistakes_rules_actions::composite_step_schema::{
+    check_source, CompiledOptions as InnerCompiledOptions, Options, DEFAULT_INCLUDE, RULE_ID,
+};
 use rayon::prelude::*;
-use serde::Deserialize;
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-
-mod scan;
-use scan::check_file;
-
-pub const RULE_ID: &str = "github-actions-composite-step-schema";
-
-const DEFAULT_INCLUDE: &[&str] = &[
-    ".github/actions/**/action.yml",
-    ".github/actions/**/action.yaml",
-];
-
-/// Composite-action step keys documented by GitHub.
-///
-/// `timeout-minutes` is intentionally absent: GitHub does not support it on
-/// composite-action steps.
-const DEFAULT_ALLOWED_KEYS: &[&str] = &[
-    "name",
-    "id",
-    "if",
-    "uses",
-    "run",
-    "shell",
-    "with",
-    "env",
-    "working-directory",
-    "continue-on-error",
-];
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) include: Vec<String>,
-    pub(crate) allowed_keys: Vec<String>,
-    pub(crate) extra_forbidden_keys: Vec<String>,
-}
 
 struct CompiledOptions {
     defer_suppression: bool,
     include: Vec<String>,
-    allowed_keys: HashSet<String>,
-    extra_forbidden_keys: HashSet<String>,
+    inner: InnerCompiledOptions,
 }
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
@@ -82,32 +47,18 @@ pub(crate) fn check_with_files_and_sources_deferred(
     super::run_selected_workflow_rule(
         super::SourcedRuleContext::new(root, config, all_files, sources),
         RULE_ID,
-        |opts| {
-            let mut compiled = compile_options(opts);
-            compiled.defer_suppression = defer_suppression;
-            compiled
+        |mut opts: Options| {
+            let include =
+                super::configured_includes(std::mem::take(&mut opts.include), DEFAULT_INCLUDE);
+            CompiledOptions {
+                defer_suppression,
+                include,
+                inner: no_mistakes_rules_actions::composite_step_schema::compile_options(opts),
+            }
         },
         |opts| &opts.include,
         scan_files,
     )
-}
-
-fn compile_options(opts: Options) -> CompiledOptions {
-    let include = super::configured_includes(opts.include, DEFAULT_INCLUDE);
-    let allowed_keys = if opts.allowed_keys.is_empty() {
-        DEFAULT_ALLOWED_KEYS
-            .iter()
-            .map(|key| (*key).to_string())
-            .collect()
-    } else {
-        opts.allowed_keys.into_iter().collect()
-    };
-    CompiledOptions {
-        defer_suppression: false,
-        include,
-        allowed_keys,
-        extra_forbidden_keys: opts.extra_forbidden_keys.into_iter().collect(),
-    }
 }
 
 fn scan_files(
@@ -121,6 +72,30 @@ fn scan_files(
             .par_iter()
             .flat_map(|path| check_file(root, path, opts, sources))
             .collect()
+    })
+}
+
+fn check_file(
+    root: &Path,
+    path: &Path,
+    opts: &CompiledOptions,
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Vec<RuleFinding> {
+    crate::perf_trace::trace("github-actions-composite-step-schema.scan", || {
+        let rel = relative_slash_path(root, path);
+        let Some(source) = super::read_language_source(sources, path) else {
+            return Vec::new();
+        };
+        if !opts.defer_suppression
+            && crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
+        {
+            return Vec::new();
+        }
+        let mut findings = check_source(&rel, &source, &opts.inner);
+        if !opts.defer_suppression {
+            super::suppress_rule_findings_for_path(sources, path, &mut findings);
+        }
+        findings
     })
 }
 

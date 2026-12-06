@@ -1,38 +1,13 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use no_mistakes_rules_actions::test_timeout_literals::RULE_ID;
+pub(crate) use no_mistakes_rules_actions::test_timeout_literals::{
+    check_source, compile_allow, CompiledOptions, Options, DEFAULT_INCLUDE,
+};
 use rayon::prelude::*;
-use serde::Deserialize;
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-mod scan;
-
-pub const RULE_ID: &str = "github-actions-test-timeout-literals";
-
-const DEFAULT_INCLUDE: &[&str] = &[
-    ".github/workflows/**/*.test.mts",
-    ".github/workflows/**/*.test.ts",
-];
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) include: Vec<String>,
-    pub(crate) allow: Vec<AllowEntry>,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct AllowEntry {
-    pub(crate) file: String,
-    pub(crate) text: String,
-    pub(crate) reason: String,
-}
-
-struct CompiledOptions {
-    allow: BTreeSet<String>,
-}
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -100,7 +75,7 @@ pub(crate) fn check_with_files_and_sources(
                 )
             }),
         );
-        let opts = compile_options(raw)?;
+        let opts = compile_allow(&raw.allow);
         findings.extend(missing);
         let files = matcher.select(&selected);
         findings.extend(scan_files(root, &opts, &files, sources, defer_suppression));
@@ -121,17 +96,6 @@ pub(in crate::codebase::rules) fn validate_options(opts: &Options) -> Result<()>
     Ok(())
 }
 
-fn compile_options(opts: Options) -> Result<CompiledOptions> {
-    validate_options(&opts)?;
-    Ok(CompiledOptions {
-        allow: opts
-            .allow
-            .into_iter()
-            .map(|entry| format!("{}#{}", entry.file.trim(), entry.text.trim()))
-            .collect(),
-    })
-}
-
 fn scan_files(
     root: &Path,
     opts: &CompiledOptions,
@@ -141,8 +105,33 @@ fn scan_files(
 ) -> Vec<RuleFinding> {
     files
         .par_iter()
-        .flat_map(|path| scan::check_file(root, path, opts, sources, defer_suppression))
+        .flat_map(|path| check_file(root, path, opts, sources, defer_suppression))
         .collect()
+}
+
+fn check_file(
+    root: &Path,
+    path: &Path,
+    opts: &CompiledOptions,
+    sources: &crate::codebase::ts_source::SourceStore,
+    defer_suppression: bool,
+) -> Vec<RuleFinding> {
+    let Some(source) = super::read_language_source(sources, path) else {
+        return Vec::new();
+    };
+    if !defer_suppression
+        && sources
+            .suppressions_for_path(path)
+            .is_some_and(|index| index.matching(RULE_ID, None, true).is_some())
+    {
+        return Vec::new();
+    }
+    let rel = relative_slash_path(root, path);
+    let mut findings = check_source(&rel, &source, opts);
+    if !defer_suppression {
+        super::suppress_rule_findings_for_path(sources, path, &mut findings);
+    }
+    findings
 }
 
 #[cfg(test)]

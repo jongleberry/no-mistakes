@@ -203,3 +203,159 @@ fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_
         (true, false)
     );
 }
+
+#[test]
+fn standalone_raise_keeps_the_malformed_format_advisory() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/raise-standalone.sql"
+    ));
+    let facts = extract_migration_facts(sql);
+    let sites: Vec<_> = facts
+        .unanalyzable_statements
+        .iter()
+        .map(|failure| {
+            assert_eq!(failure.head, "RAISE", "{failure:#?}");
+            assert!(!failure.head.contains('%'), "{failure:#?}");
+            assert!(!failure.head.contains("secret_format"), "{failure:#?}");
+            assert!(failure.procedural_body);
+            assert!(failure.statement_unanalyzable);
+            (failure.line, failure.column)
+        })
+        .collect();
+    assert_eq!(sites, [(1, 19), (3, 19)], "{facts:#?}");
+}
+
+#[test]
+fn procedural_if_guards_recover_calls_and_preserve_unprojected_reads() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/if-collation.sql"
+    ));
+    let facts = crate::extract_sql_statement_facts(sql);
+    let reads: Vec<_> = facts
+        .parse_failures
+        .iter()
+        .map(|failure| {
+            (
+                failure.line,
+                failure.procedural_body,
+                failure.schema_unanalyzable,
+            )
+        })
+        .collect();
+    assert_eq!(reads, [(2, true, false), (4, true, false)], "{facts:#?}");
+
+    let migration = extract_migration_facts(sql);
+    for name in ["lower", "upper"] {
+        assert!(
+            migration
+                .function_calls
+                .iter()
+                .any(|call| call.name_parts == [name]),
+            "{migration:#?}"
+        );
+    }
+    assert!(migration
+        .tables
+        .iter()
+        .any(|table| table.table_name == "guarded_collation_action"));
+}
+
+#[test]
+fn for_loop_constant_cte_stays_clean_while_base_table_cte_retains_uncertainty() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/for-constant-cte.sql"
+    ));
+    let parts: Vec<_> = sql
+        .split("END $$;")
+        .filter(|s| !s.trim().is_empty())
+        .collect();
+    assert_eq!(parts.len(), 2);
+    let clean = format!("{}END $$;", parts[0]);
+    let clean_facts = crate::statements::extract_sql_statement_facts(&clean);
+    assert!(!clean_facts.parse_failed, "{clean_facts:#?}");
+    assert!(clean_facts.parse_failures.is_empty(), "{clean_facts:#?}");
+
+    let table_read = format!("{}END $$;", parts[1]);
+    let table_facts = crate::statements::extract_sql_statement_facts(&table_read);
+    assert!(table_facts.parse_failed, "{table_facts:#?}");
+    assert_eq!(table_facts.parse_failures.len(), 1, "{table_facts:#?}");
+    assert!(table_facts.parse_failures[0].procedural_body);
+    assert!(!table_facts.parse_failures[0].schema_unanalyzable);
+}
+
+#[test]
+fn runtime_execute_after_preceding_statement_keeps_uncertainty_marker() {
+    let sql = std::fs::read_to_string(
+        crate::test_support::rule_fixture_root("postgres-required-predicates")
+            .join("procedural-uncertainty/sql/001.sql"),
+    )
+    .unwrap();
+    let facts = crate::statements::extract_sql_statement_facts(&sql);
+    let lines: Vec<_> = facts
+        .parse_failures
+        .iter()
+        .map(|failure| {
+            assert!(failure.procedural_body, "{failure:#?}");
+            assert!(!failure.schema_unanalyzable, "{failure:#?}");
+            failure.line
+        })
+        .collect();
+    assert_eq!(lines, [2, 8, 13], "{facts:#?}");
+}
+
+#[test]
+fn repeated_declare_set_config_and_cte_named_dml_targets_are_not_certified_clean() {
+    assert_eq!(
+        recover_do_body(
+            "DECLARE DECLARE x text := set_config('work_mem', '8MB', false); BEGIN NULL; END"
+        )
+        .1,
+        (false, false)
+    );
+    let dml_cte = "DO $$ DECLARE item record; BEGIN FOR item IN WITH topics AS (VALUES (1)) DELETE FROM topics RETURNING * LOOP PERFORM abs(1); END LOOP; END $$;";
+    assert!(crate::statements::extract_sql_statement_facts(dml_cte).parse_failed);
+
+    let typed_perform = "DO $$ BEGIN PERFORM pg_advisory_lock(pg_catalog.int8 '1'); END $$;";
+    let typed_facts = crate::statements::extract_sql_statement_facts(typed_perform);
+    assert!(!typed_facts.parse_failed, "{typed_facts:#?}");
+    assert!(
+        typed_facts
+            .function_calls
+            .iter()
+            .any(|call| call.name_parts == ["pg_advisory_lock"]),
+        "{typed_facts:#?}"
+    );
+    let typed_assign = "DO $$ DECLARE x public.mytype := public.mytype 'abc'; BEGIN NULL; END $$;";
+    assert!(
+        !crate::statements::extract_sql_statement_facts(typed_assign).parse_failed,
+        "{typed_assign}"
+    );
+}
+
+#[test]
+fn procedural_dialect_forwards_inheritance_empty_projection_and_interval_qualifiers() {
+    for sql in [
+        "DO $$ BEGIN PERFORM pg_advisory_lock(1) FROM jobs *; END $$;",
+        "DO $$ BEGIN PERFORM pg_advisory_lock(1) WHERE EXISTS (SELECT FROM jobs); END $$;",
+    ] {
+        let facts = crate::statements::extract_sql_statement_facts(sql);
+        assert!(
+            facts
+                .function_calls
+                .iter()
+                .any(|call| call.name_parts == ["pg_advisory_lock"]),
+            "{sql}: {facts:#?}"
+        );
+    }
+
+    let valid_interval = "DO $$ DECLARE v interval; BEGIN v := INTERVAL '1' DAY; END $$;";
+    let valid_facts = crate::statements::extract_sql_statement_facts(valid_interval);
+    assert!(!valid_facts.parse_failed, "{valid_facts:#?}");
+
+    let invalid_interval = "DO $$ DECLARE v interval; BEGIN v := INTERVAL '1' WEEK; END $$;";
+    let invalid_facts = crate::statements::extract_sql_statement_facts(invalid_interval);
+    assert!(invalid_facts.parse_failed, "{invalid_facts:#?}");
+}

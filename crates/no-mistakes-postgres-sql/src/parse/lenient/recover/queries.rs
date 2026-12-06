@@ -1,6 +1,6 @@
 //! Recover SQL expression statements through narrow PL/pgSQL prefixes.
 use sqlparser::ast::{SetExpr, Statement};
-use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::dialect::{Dialect, PostgreSqlDialect};
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Word};
@@ -42,7 +42,7 @@ pub(super) fn recover(
         return result;
     };
     let mut replace = word(first, "PERFORM") || word(first, "RETURN");
-    let query = word(first, "SELECT") || word(first, "WITH");
+    let query = starts_query(&tokens[at..]);
     if !(replace || query && (begin || at != action_start)) {
         return result;
     }
@@ -88,7 +88,11 @@ fn select(
     prepend: bool,
     procedural_body: bool,
 ) -> Option<Statement> {
-    let dialect = PostgreSqlDialect {};
+    let dialect: &dyn Dialect = if prepend && procedural_body {
+        &crate::source::ProceduralDialect
+    } else {
+        &PostgreSqlDialect {}
+    };
     let mut located = original.map_or_else(
         || tokens.iter().cloned().map(TokenWithSpan::wrap).collect(),
         |tokens| tokens.to_vec(),
@@ -107,7 +111,7 @@ fn select(
     if procedural_body && !super::select_into::normalize(&mut located) {
         return None;
     }
-    let mut parser = Parser::new(&dialect).with_tokens_with_locations(located);
+    let mut parser = Parser::new(dialect).with_tokens_with_locations(located);
     let statement = parser.parse_statement().ok()?;
     if !matches!(parser.peek_token().token, Token::EOF) || !recovered_query(&statement) {
         return None;
@@ -125,6 +129,12 @@ fn recovered_query(statement: &Statement) -> bool {
         SetExpr::Select(select) => !select.projection.is_empty(),
         _ => true,
     }
+}
+
+pub(super) fn starts_query(tokens: &[Token]) -> bool {
+    tokens
+        .get(next(tokens, 0))
+        .is_some_and(|token| word(token, "SELECT") || word(token, "WITH"))
 }
 
 fn next(tokens: &[Token], at: usize) -> usize {

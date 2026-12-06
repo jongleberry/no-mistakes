@@ -53,6 +53,10 @@ macro_rules! postgres_common {
             PostgreSqlDialect {}.is_custom_operator_part(ch)
         }
 
+        fn is_custom_type_typed_string(&self, first_keyword: Keyword, qualified: bool) -> bool {
+            PostgreSqlDialect {}.is_custom_type_typed_string(first_keyword, qualified)
+        }
+
         fn prec_value(&self, prec: Precedence) -> u8 {
             PostgreSqlDialect {}.prec_value(prec)
         }
@@ -113,6 +117,14 @@ macro_rules! postgres_common {
 impl Dialect for PostgresSourceDialect {
     postgres_common!();
 
+    fn parse_column_option(
+        &self,
+        parser: &mut Parser,
+    ) -> Result<Option<Result<Option<sqlparser::ast::ColumnOption>, ParserError>>, ParserError>
+    {
+        generated::parse_column_option(parser)
+    }
+
     fn is_select_item_alias(&self, explicit: bool, kw: &Keyword, parser: &mut Parser) -> bool {
         if !explicit && *kw == Keyword::ON && parser.peek_keyword(Keyword::CONFLICT) {
             return false;
@@ -132,3 +144,6 @@ impl Dialect for PostgresSourceDialect {
 
 mod generated;
 pub(crate) use generated::dialect_for;
+
+mod procedural;
+pub(crate) use procedural::ProceduralDialect;

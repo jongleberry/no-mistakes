@@ -1,8 +1,9 @@
-use crate::erased_visit::VisitErased;
-use sqlparser::ast::{DiscardObject, ObjectName, Query, SetExpr, Statement, Visitor};
+use sqlparser::ast::{DiscardObject, Statement};
 use sqlparser::tokenizer::{Location, TokenWithSpan};
-use std::ops::ControlFlow;
 use std::sync::Arc;
+
+mod relation_read;
+pub(super) use relation_read::{has_relation, RelationRead};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum UtilityRecovery {
@@ -105,7 +106,7 @@ impl LocatedStatement {
     pub(super) fn recovered_expression(&self) -> bool {
         self.function_projection
             && self.recovery_failure.is_none()
-            && self.statement.visit_erased(&mut RelationRead).is_continue()
+            && !has_relation(&self.statement)
     }
 
     fn recovered(&self) -> bool {
@@ -139,30 +140,5 @@ impl LocatedStatement {
             synthetic_select,
             ..Self::plain(statement)
         }
-    }
-}
-
-pub(super) struct RelationRead;
-
-impl Visitor for RelationRead {
-    type Break = ();
-
-    fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        table_arm(&query.body)
-    }
-
-    fn pre_visit_relation(&mut self, _: &ObjectName) -> ControlFlow<()> {
-        ControlFlow::Break(())
-    }
-}
-
-fn table_arm(body: &SetExpr) -> ControlFlow<()> {
-    match body {
-        SetExpr::Table(_) => ControlFlow::Break(()),
-        SetExpr::SetOperation { left, right, .. } => {
-            table_arm(left)?;
-            table_arm(right)
-        }
-        _ => ControlFlow::Continue(()),
     }
 }

@@ -115,7 +115,6 @@ fn conditional_projection_requires_its_prepared_source_owner() {
             &locations,
             &prepared.recursive_views,
             &[],
-            &[],
             super::super::wrappers::child::Markers {
                 inserts: &[],
                 index_only: Vec::new(),
@@ -128,7 +127,6 @@ fn conditional_projection_requires_its_prepared_source_owner() {
             &tokens,
             &source,
             &Locations::new(&empty),
-            &[],
             &prepared.recursive_views,
             &wrapper_context
         )
@@ -139,7 +137,6 @@ fn conditional_projection_requires_its_prepared_source_owner() {
                 &[],
                 &source,
                 &Locations::new(&source.sql),
-                &[],
                 &prepared.recursive_views,
                 &wrapper_context
             )
@@ -154,7 +151,6 @@ fn conditional_projection_requires_its_prepared_source_owner() {
                 &missing,
                 &source,
                 &Locations::new(&source.sql),
-                &[],
                 &prepared.recursive_views,
                 &wrapper_context
             )

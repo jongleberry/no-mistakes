@@ -1,12 +1,16 @@
 use super::super::super::chunks::StatementBoundary;
-use super::labels::{closing_name, split as split_label};
+use super::labels::split as split_label;
 use super::word;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
+mod blocks;
+use blocks::valid_loop_control;
+pub(super) use blocks::{after_declares, ending, matches_end, transaction_begin};
 mod control;
 use control::{after_branch, after_control};
 pub(super) use control::{
-    case_arm_valid, case_header, exception_conditions, string_literal_at, valid_sqlstate,
+    case_header, exception_conditions, sqlstate_keyword, string_literal_at, valid_sqlstate,
+    when_condition,
 };
 
 #[derive(Clone, PartialEq, Eq)]
@@ -18,6 +22,13 @@ pub(super) enum Block {
 }
 
 pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
+    complete_with_header_scans(tokens, || {})
+}
+
+pub(super) fn complete_with_header_scans(
+    tokens: &[TokenWithSpan],
+    mut header_scanned: impl FnMut(),
+) -> bool {
     let code: Vec<_> = tokens
         .iter()
         .map(|item| &item.token)
@@ -38,9 +49,10 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             return false;
         }
         if word(first, "BEGIN") {
-            if rest
-                .first()
-                .is_none_or(|token| matches!(token, Token::SemiColon))
+            if transaction_begin(rest)
+                || rest
+                    .first()
+                    .is_none_or(|token| matches!(token, Token::SemiColon))
             {
                 return false;
             }
@@ -50,6 +62,10 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
             blocks.push(Block::Begin(block_label, false));
             pending = rest;
         } else if word(first, "DECLARE") {
+            let rest = after_declares(rest);
+            if matches!(rest.first(), Some(Token::SemiColon) | None) {
+                return false;
+            }
             pending_label = pending_label.or(opening);
             pending_declare = true;
             pending = if rest.first().is_some_and(|token| word(token, "BEGIN")) {
@@ -75,7 +91,7 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
         } else if !began {
             return false;
         } else {
-            let end = header_end(code, &mut semicolon_suffix);
+            let end = header_end(code, &mut semicolon_suffix, &mut header_scanned);
             let next = after_branch(first, rest, code, end, &mut blocks)
                 .or_else(|| after_control(first, rest, code, end, opening, &mut blocks));
             let Some(next) = next.unwrap_or_else(|| {
@@ -87,34 +103,6 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
         }
     }
     began && !pending_declare && blocks.is_empty()
-}
-
-fn valid_loop_control(first: &Token, rest: &[&Token], blocks: &[Block]) -> bool {
-    let exit = word(first, "EXIT");
-    if (!exit && !word(first, "CONTINUE"))
-        || matches!(
-            rest.first(),
-            Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
-        )
-    {
-        return true;
-    }
-    let label = rest
-        .first()
-        .filter(|token| !word(token, "WHEN"))
-        .and_then(|token| closing_name(token));
-    match label {
-        Some(label) => blocks
-            .iter()
-            .rev()
-            .find_map(|block| match block {
-                Block::Loop(Some(name)) if *name == label => Some(true),
-                Block::Begin(Some(name), _) if *name == label => Some(exit),
-                _ => None,
-            })
-            .unwrap_or(false),
-        None => blocks.iter().any(|block| matches!(block, Block::Loop(_))),
-    }
 }
 
 fn invalid_step(
@@ -139,10 +127,17 @@ pub(super) fn merge_label(
     }
 }
 
-fn header_end(code: &[&Token], semicolon_suffix: &mut Option<usize>) -> usize {
+fn header_end(
+    code: &[&Token],
+    semicolon_suffix: &mut Option<usize>,
+    header_scanned: &mut impl FnMut(),
+) -> usize {
     let suffix = semicolon_suffix
         .filter(|&suffix| suffix < code.len())
-        .unwrap_or_else(|| code.len() - next_semicolon(code));
+        .unwrap_or_else(|| {
+            header_scanned();
+            code.len() - next_semicolon(code)
+        });
     *semicolon_suffix = Some(suffix);
     code.len() - suffix
 }
@@ -159,7 +154,6 @@ fn after_sql_statement<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
         .position(|token| boundary.terminator(token))
         .map_or(&[], |at| &code[at + 1..])
 }
-
 pub(super) fn single_token(tokens: Option<&[TokenWithSpan]>) -> bool {
     tokens.is_none_or(|tokens| {
         tokens
@@ -168,29 +162,4 @@ pub(super) fn single_token(tokens: Option<&[TokenWithSpan]>) -> bool {
             .count()
             <= 1
     })
-}
-
-pub(super) fn ending(rest: &[&Token]) -> Option<Block> {
-    match rest {
-        [kind] if word(kind, "IF") => Some(Block::If(false)),
-        [kind] if word(kind, "CASE") => Some(Block::Case {
-            has_else: false,
-            simple: false,
-        }),
-        [kind] if word(kind, "LOOP") => Some(Block::Loop(None)),
-        [kind, name] if word(kind, "LOOP") => closing_name(name).map(|n| Block::Loop(Some(n))),
-        [] => Some(Block::Begin(None, false)),
-        [name] => closing_name(name).map(|n| Block::Begin(Some(n), false)),
-        _ => None,
-    }
-}
-
-pub(super) fn matches_end(open: Block, end: Block) -> bool {
-    match (open, end) {
-        (Block::If(_), Block::If(_)) | (Block::Case { .. }, Block::Case { .. }) => true,
-        (Block::Begin(open, _), Block::Begin(end, _)) | (Block::Loop(open), Block::Loop(end)) => {
-            end.is_none() || open == end
-        }
-        _ => false,
-    }
 }

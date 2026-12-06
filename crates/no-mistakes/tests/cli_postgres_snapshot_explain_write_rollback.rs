@@ -94,7 +94,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let advisories = reports["transactions"]["report"]["advisories"]
         .as_array()
         .unwrap();
-    assert_eq!(advisories.len(), 6);
+    assert_eq!(advisories.len(), 8);
     assert!(advisories
         .iter()
         .all(|item| item["target"] == "unanalyzable"));
@@ -116,6 +116,8 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         "benchmarks/unparsed.sql",
         "benchmarks/unparsed-explain.sql",
         "benchmarks/unknown-keywords.sql",
+        "benchmarks/explain-after-psql.sql",
+        "benchmarks/explain-after-unterminated.sql",
     ] {
         assert!(
             report_findings

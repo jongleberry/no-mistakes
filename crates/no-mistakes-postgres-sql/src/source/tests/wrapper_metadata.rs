@@ -115,3 +115,22 @@ fn prepared_comment_at_eof_keeps_its_full_original_source_span() {
         }
     }
 }
+
+#[test]
+fn unicode_comment_decodes_prepared_uescape_and_rejects_duplicate_clause() {
+    let valid = parse_postgres_source(&PostgresSqlSource {
+        sql: "COMMENT ON TABLE t IS U&'!0061' UESCAPE '!';".into(),
+        file_name: None,
+    });
+    assert!(valid.diagnostics.is_empty(), "{:?}", valid.diagnostics);
+    let PostgresSqlStatementKind::Comment { comment } = &valid.statements[0].facts else {
+        panic!("COMMENT expected")
+    };
+    assert_eq!(comment.comment.as_deref(), Some("a"));
+
+    let duplicate = parse_postgres_source(&PostgresSqlSource {
+        sql: "COMMENT ON TABLE t IS U&'abc' UESCAPE '!' UESCAPE '?';".into(),
+        file_name: None,
+    });
+    assert!(!duplicate.diagnostics.is_empty(), "{:?}", duplicate);
+}

@@ -1,26 +1,24 @@
 use super::*;
 
-pub(in super::super) fn for_header(code: &[&Token]) -> bool {
-    let Some(into) = code.iter().position(|token| word(token, "IN")) else {
-        return false;
-    };
-    let Some(targets) = assignment::comma_parts(&code[1..into]) else {
-        return false;
-    };
+pub(in super::super) fn for_header_projection(code: &[&Token]) -> Option<bool> {
+    let into = code.iter().position(|token| word(token, "IN"))?;
+    let targets = assignment::comma_parts(&code[1..into])?;
     if !targets.iter().all(|target| assignment::target(target)) {
-        return false;
+        return None;
     }
     let mut source = &code[into + 1..];
     if bound_cursor_args(source).is_some()
         || cursor_reference_len(source.iter().copied()) == Some(source.len())
     {
-        return targets.len() == 1;
+        return (targets.len() == 1).then_some(false);
     }
-    if row_query(source)
-        || source.first().is_some_and(|token| word(token, "EXECUTE"))
-            && (static_execute(source) || super::super::sql::matches(source))
+    if let Some(has_relation) = row_query_projection(source) {
+        return Some(has_relation);
+    }
+    if source.first().is_some_and(|token| word(token, "EXECUTE"))
+        && (static_execute(source) || super::super::sql::dynamic_format(source))
     {
-        return true;
+        return Some(true);
     }
     if source.first().is_some_and(|token| word(token, "REVERSE")) {
         source = &source[1..];
@@ -28,17 +26,15 @@ pub(in super::super) fn for_header(code: &[&Token]) -> bool {
     let step = source.iter().position(|token| word(token, "BY"));
     if let Some(at) = step {
         if !assignment::expression(&source[at + 1..]) {
-            return false;
+            return None;
         }
         source = &source[..at];
     }
-    let Some(range) = source
+    let range = source
         .iter()
-        .position(|token| super::super::ranges::marker(token))
-    else {
-        return false;
-    };
-    assignment::expression(&source[..range]) && assignment::expression(&source[range + 1..])
+        .position(|token| super::super::ranges::marker(token))?;
+    (assignment::expression(&source[..range]) && assignment::expression(&source[range + 1..]))
+        .then_some(false)
 }
 
 pub(in super::super) fn foreach_header(code: &[&Token]) -> bool {

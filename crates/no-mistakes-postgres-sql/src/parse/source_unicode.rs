@@ -1,7 +1,6 @@
 //! Defer Unicode literal decoding until its optional UESCAPE is in the same inventory.
 use sqlparser::{
     dialect::{Dialect, PostgreSqlDialect},
-    keywords::Keyword,
     tokenizer::{Token, TokenWithSpan},
 };
 
@@ -64,12 +63,27 @@ pub(super) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
             _ => None,
         };
         if let Some((prefix, literal, value)) = literal {
-            // The plain-string tokenizer already unescapes doubled quotes. Restore
-            // that encoding for the shared Unicode decoder, which also owns quotes.
-            let decoded = super::unicode::decode_unicode_string(
-                &value.replace('\'', "''"),
-                escape_after(&tokens[index + 3..]),
-            );
+            let mut content = value.replace('\'', "''");
+            let mut end = literal.span.end;
+            let mut next = index + 3;
+            for (at, fragment) in super::unicode_decode::continuations(tokens, next) {
+                content.push_str(&fragment.replace('\'', "''"));
+                end = tokens[at].span.end;
+                next = at + 1;
+            }
+            let (clause, clause_end) =
+                super::unicode_decode::escape_after_with_end(tokens, next, false);
+            let decoded = match clause {
+                super::unicode_decode::EscapeClause::Absent => {
+                    super::unicode::decode_unicode_string(&content, '\\')
+                }
+                super::unicode_decode::EscapeClause::Valid(escape) => {
+                    end = tokens[clause_end - 1].span.end;
+                    next = clause_end;
+                    super::unicode::decode_unicode_string(&content, escape)
+                }
+                super::unicode_decode::EscapeClause::Malformed => None,
+            };
             let token = match decoded {
                 Some(value) if !value.contains('\0') => Token::UnicodeStringLiteral(value),
                 // Preserve a located invalid token so recovery can keep neighbors.
@@ -79,34 +93,16 @@ pub(super) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
                 token,
                 span: sqlparser::tokenizer::Span {
                     start: prefix.span.start,
-                    end: literal.span.end,
+                    end,
                 },
             });
-            index += 3;
+            index = next;
         } else {
             output.push(tokens[index].clone());
             index += 1;
         }
     }
     *tokens = output;
-}
-
-fn escape_after(tokens: &[TokenWithSpan]) -> char {
-    let mut tokens = tokens
-        .iter()
-        .filter(|token| !matches!(token.token, Token::Whitespace(_)));
-    if !matches!(tokens.next().map(|t| &t.token), Some(Token::Word(word)) if word.quote_style.is_none() && word.keyword == Keyword::UESCAPE)
-    {
-        return '\\';
-    }
-    let Some(Token::SingleQuotedString(value)) = tokens.next().map(|t| &t.token) else {
-        return '\\';
-    };
-    let mut chars = value.chars();
-    match (chars.next(), chars.next()) {
-        (Some(escape), None) => escape,
-        _ => '\\',
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

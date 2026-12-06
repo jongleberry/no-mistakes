@@ -203,3 +203,32 @@ fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_
         (true, false)
     );
 }
+
+#[test]
+fn relation_reads_or_locks_behind_omitted_or_unrecognized_plpgsql_keep_advisory() {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/source/regress-utilities/do-unrecognized-relation-and-lock.sql");
+    let sql = std::fs::read_to_string(path).unwrap();
+    for line in sql.lines().filter(|line| !line.trim().is_empty()) {
+        let parsed = crate::parse::parse_postgres_sql_with_function_sources(line);
+        assert!(
+            !crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed),
+            "{line}"
+        );
+        let statement_facts = crate::statements::extract_sql_statement_facts(line);
+        assert!(
+            statement_facts.parse_failed,
+            "expected parse_failed for: {line}"
+        );
+        assert!(
+            !statement_facts.parse_failures.is_empty(),
+            "expected statement unanalyzable advisory for: {line}\n{statement_facts:#?}"
+        );
+    }
+    assert!(
+        !crate::statements::extract_sql_statement_facts(
+            "DO $$ DECLARE rec record; BEGIN rec.update := 1; END $$;"
+        )
+        .parse_failed
+    );
+}

@@ -171,5 +171,20 @@ pub(super) fn partial_chunk(tokens: Option<&[TokenWithSpan]>, produced: &mut [Lo
     }
 }
 
+pub(super) fn needs_marker(
+    recognized: Option<bool>,
+    handled_procedural: Option<(bool, bool)>,
+    produced: &[LocatedStatement],
+) -> bool {
+    produced.is_empty()
+        || recognized == Some(false)
+        || handled_procedural == Some((true, false))
+            && produced.iter().all(|item| {
+                item.recovery_failure.is_none()
+                    && (item.function_projection
+                        || matches!(item.statement, Statement::Execute { .. }))
+            })
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

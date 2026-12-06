@@ -13,17 +13,25 @@ struct ValueRanges {
     ordinary: RangeList,
     procedure: RangeList,
     looped: bool,
+    depth_exceeded: bool,
 }
 
 pub(super) fn lock_values(tokens: &[TokenWithSpan], state: &mut BodyState) -> Vec<Expr> {
-    values(tokens, state, false)
+    values(tokens, state, false).0
 }
 
-pub(super) fn projected_values(tokens: &[TokenWithSpan], state: &mut BodyState) -> Vec<Expr> {
+pub(super) fn projected_values_checked(
+    tokens: &[TokenWithSpan],
+    state: &mut BodyState,
+) -> (Vec<Expr>, bool) {
     values(tokens, state, true)
 }
 
-fn values(tokens: &[TokenWithSpan], state: &mut BodyState, projected_only: bool) -> Vec<Expr> {
+fn values(
+    tokens: &[TokenWithSpan],
+    state: &mut BodyState,
+    projected_only: bool,
+) -> (Vec<Expr>, bool) {
     let normalized = super::ranges::normalize(tokens);
     let located: Vec<_> = normalized
         .iter()
@@ -32,17 +40,17 @@ fn values(tokens: &[TokenWithSpan], state: &mut BodyState, projected_only: bool)
     let bare: Vec<_> = located.iter().map(|token| &token.token).collect();
     let mut ranges = ValueRanges::default();
     value_ranges(&bare, 0, &mut ranges, state);
-    ranges
-        .ordinary
-        .into_iter()
-        .filter(|_| !projected_only)
-        .chain(ranges.procedure)
-        .filter_map(|range| parse_value(&located[range]))
-        .collect()
-}
-
-fn parse_value(located: &[&TokenWithSpan]) -> Option<Expr> {
-    assignment::parse_value(located.iter().map(|token| (*token).clone()).collect())
+    let mut all_parsed = !ranges.depth_exceeded;
+    let mut exprs = Vec::new();
+    let chain = ranges.ordinary.into_iter().filter(|_| !projected_only);
+    for range in chain.chain(ranges.procedure) {
+        let owned = located[range].iter().map(|t| (*t).clone()).collect();
+        match assignment::parse_value(owned) {
+            Some(expr) => exprs.push(expr),
+            None => all_parsed = false,
+        }
+    }
+    (exprs, all_parsed)
 }
 
 fn value_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, state: &mut BodyState) {
@@ -50,6 +58,8 @@ fn value_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, state:
         state.control_depth += 1;
         collect_ranges(code, origin, ranges, state);
         state.control_depth -= 1;
+    } else {
+        ranges.depth_exceeded = true;
     }
 }
 

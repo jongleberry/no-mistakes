@@ -59,13 +59,13 @@ pub(super) fn parse_chunks_with_function_calls(
         {
             statements.push(LocatedStatement::certify_do_body(&mut produced));
         }
-        if produced.is_empty() || recognized == Some(false) {
+        if failure::needs_marker(recognized, handled_procedural, &produced) {
             if handled_procedural == Some((true, true)) {
                 continue;
             }
-            if let Some(tokens) = &tokens {
+            if let Some(t) = &tokens {
                 statements.push(failure::marker(
-                    tokens,
+                    t,
                     chunk_ordinal,
                     recognized,
                     &produced,

@@ -10,6 +10,7 @@ mod certification;
 pub(super) use certification::recover_do_body;
 mod commands;
 mod declaration;
+mod keywords;
 mod labels;
 mod lock_values;
 pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser::ast::Expr> {
@@ -127,7 +128,7 @@ impl BodyState {
             };
             self.pending_label = label;
             self.declarations = true;
-            let tail = &code[1..];
+            let tail = wrapper::after_declares(&code[1..]);
             return if tail.first().is_some_and(|token| word(token, "BEGIN")) {
                 self.control(tail)
             } else {
@@ -137,7 +138,7 @@ impl BodyState {
         if word(first, "BEGIN") {
             let invalid_declare_label = self.declarations && opening.is_some();
             self.declarations = false;
-            if invalid_declare_label {
+            if invalid_declare_label || wrapper::transaction_begin(&code[1..]) {
                 return false;
             }
             let Some(block_label) = wrapper::merge_label(self.pending_label.take(), opening) else {
@@ -170,7 +171,7 @@ impl BodyState {
         if word(first, "PERFORM") {
             return sql::perform(&code[1..]);
         }
-        if let Some(valid) = blocks::keyword_statement(first, code, self.do_body) {
+        if let Some(valid) = keywords::keyword_statement(&self.blocks, first, code, self.do_body) {
             return valid;
         }
         assignment::matches(code) || commands::matches(code) || sql::matches(code)

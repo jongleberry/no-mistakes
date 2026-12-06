@@ -27,12 +27,20 @@ pub(in super::super) fn exception_conditions(tokens: &[&Token]) -> bool {
             .split(|token| word(token, "OR"))
             .all(|part| match part {
                 [Token::Word(name)] => {
-                    crate::source::plpgsql_label_word(name) && !word(part[0], "SQLSTATE")
+                    crate::source::plpgsql_label_word(name)
+                        && !sqlstate_keyword(part[0])
+                        && !(name.quote_style.is_some()
+                            && name.value.eq_ignore_ascii_case("sqlstate"))
                 }
-                [kw, literal @ ..] if word(kw, "SQLSTATE") => string_literal_at(literal)
+                [kw, literal @ ..] if sqlstate_keyword(kw) => string_literal_at(literal)
                     .is_some_and(|(used, value)| used == literal.len() && valid_sqlstate(value)),
                 _ => false,
             })
+}
+
+pub(in super::super) fn sqlstate_keyword(token: &Token) -> bool {
+    word(token, "SQLSTATE")
+        || matches!(token, Token::Word(name) if name.quote_style == Some('"') && name.value == "sqlstate")
 }
 
 pub(in super::super) fn string_literal_at<'a>(tokens: &[&'a Token]) -> Option<(usize, &'a str)> {

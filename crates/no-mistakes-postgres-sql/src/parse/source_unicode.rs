@@ -99,14 +99,10 @@ fn escape_after(tokens: &[TokenWithSpan]) -> char {
     {
         return '\\';
     }
-    let Some(Token::SingleQuotedString(value)) = tokens.next().map(|t| &t.token) else {
-        return '\\';
-    };
-    let mut chars = value.chars();
-    match (chars.next(), chars.next()) {
-        (Some(escape), None) => escape,
-        _ => '\\',
-    }
+    tokens
+        .next()
+        .and_then(|token| super::unicode_decode::escape_token(&token.token))
+        .unwrap_or('\\')
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -61,13 +61,20 @@ fn head_kind(head: &[&Token], has_using: bool) -> Option<RaiseHead> {
             _ => None,
         };
     }
-    if head.first().is_some_and(|token| word(token, "SQLSTATE")) {
+    if head
+        .first()
+        .is_some_and(|token| wrapper::sqlstate_keyword(token))
+    {
         return wrapper::string_literal_at(&head[1..])
             .is_some_and(|(used, value)| 1 + used == head.len() && wrapper::valid_sqlstate(value))
             .then_some(RaiseHead::Code);
     }
     match head {
-        [Token::Word(condition)] if crate::source::plpgsql_label_word(condition) => {
+        [Token::Word(condition)]
+            if crate::source::plpgsql_label_word(condition)
+                && !(condition.quote_style.is_some()
+                    && condition.value.eq_ignore_ascii_case("sqlstate")) =>
+        {
             Some(RaiseHead::Code)
         }
         _ => None,

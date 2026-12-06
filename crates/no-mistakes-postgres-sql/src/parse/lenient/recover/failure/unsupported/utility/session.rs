@@ -54,7 +54,7 @@ pub(super) fn quiet(cursor: &mut Cursor<'_>) -> bool {
     }
     !scoped
         && cursor.word("CONSTRAINTS")
-        && (cursor.word("ALL") || cursor.names())
+        && (cursor.word("ALL") || cursor.relations())
         && (cursor.word("DEFERRED") || cursor.word("IMMEDIATE"))
 }
 

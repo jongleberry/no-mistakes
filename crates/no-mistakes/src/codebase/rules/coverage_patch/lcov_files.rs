@@ -11,6 +11,25 @@ fn has_glob_meta(value: &str) -> bool {
     value.contains(['*', '?', '[', ']', '{', '}'])
 }
 
+fn try_existing_literal(
+    root: &Path,
+    canonical_root: &Path,
+    entry: &str,
+) -> Result<Option<PathBuf>> {
+    let candidate = RepoPath::resolve_os_path(root, entry);
+    if candidate.symlink_metadata().is_err() {
+        return Ok(None);
+    }
+    match candidate.canonicalize() {
+        Ok(canonical) if !canonical.starts_with(canonical_root) => {
+            bail!("{RULE_ID}: LCOV report {entry} is missing or outside the repository");
+        }
+        Ok(canonical) if canonical.is_file() => Ok(Some(canonical)),
+        Ok(_) => Ok(None),
+        Err(_) => bail!("{RULE_ID}: LCOV report {entry} is missing or outside the repository"),
+    }
+}
+
 pub(super) fn resolve_lcov_files(
     root: &Path,
     canonical_root: &Path,
@@ -18,16 +37,12 @@ pub(super) fn resolve_lcov_files(
 ) -> Result<Vec<(String, PathBuf)>> {
     let mut resolved = Vec::new();
     for entry in entries {
-        if !has_glob_meta(entry) {
-            let path = RepoPath::resolve_os_path(root, entry)
-                .canonicalize()
-                .ok()
-                .filter(|path| path.starts_with(canonical_root) && path.is_file())
-                .with_context(|| {
-                    format!("{RULE_ID}: LCOV report {entry} is missing or outside the repository")
-                })?;
+        if let Some(path) = try_existing_literal(root, canonical_root, entry)? {
             resolved.push((entry.clone(), path));
             continue;
+        }
+        if !has_glob_meta(entry) {
+            bail!("{RULE_ID}: LCOV report {entry} is missing or outside the repository");
         }
         expand_glob_entry(root, canonical_root, entry, &mut resolved)?;
     }
@@ -90,6 +105,7 @@ fn expand_glob_entry(
     }
 
     let mut matched = 0usize;
+    let mut nonempty_matched = 0usize;
     for result in walk.build() {
         let dirent =
             result.with_context(|| format!("{RULE_ID}: traverse LCOV report glob {entry}"))?;
@@ -111,8 +127,15 @@ fn expand_glob_entry(
                 bail!("{RULE_ID}: LCOV report {rel} is outside the repository");
             }
             Ok(canonical) if canonical.is_file() => {
-                out.push((rel, canonical));
+                let len = canonical
+                    .metadata()
+                    .with_context(|| format!("{RULE_ID}: stat LCOV report {rel}"))?
+                    .len();
                 matched += 1;
+                if len > 0 {
+                    nonempty_matched += 1;
+                }
+                out.push((rel, canonical));
             }
             Ok(_) => {}
             Err(_) => {
@@ -122,6 +145,9 @@ fn expand_glob_entry(
     }
     if matched == 0 {
         bail!("{RULE_ID}: LCOV report glob {entry} matched no files");
+    }
+    if nonempty_matched == 0 {
+        bail!("{RULE_ID}: LCOV report glob {entry} matched only empty files");
     }
     Ok(())
 }

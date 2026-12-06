@@ -1,0 +1,8 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**/*.ts']
+    options:
+      base: HEAD
+      lcovFiles: ['coverage/brackets/report[1].lcov']
+      min: 100

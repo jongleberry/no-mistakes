@@ -2,6 +2,24 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "empty-glob": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: LCOV report glob coverage/empty-only/*.info matched only empty files"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "glob-merged": {
     "exitCode": 0,
     "report": {
@@ -29,6 +47,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "invalid-glob": {
     "exitCode": 2,
     "stderr": "error: invalid-glob.yml:7: coverage-patch options.lcovFiles contains invalid glob `coverage/[unclosed.info`: error parsing glob 'coverage/[unclosed.info': unclosed character class; missing ']'\n"
+  },
+  "literal-brackets": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   },
   "overlap": {
     "exitCode": 0,

@@ -61,10 +61,22 @@ fn resolves_globs_across_hidden_gitignored_and_nested_directories_with_dedup() {
             "coverage/shard-2/report.lcov",
         ]
     );
+
+    let literal_brackets = resolve_lcov_files(
+        root,
+        &canonical_root,
+        &["coverage/brackets/report[1].lcov".to_owned()],
+    )
+    .unwrap();
+    let bracket_rels: Vec<_> = literal_brackets
+        .iter()
+        .map(|(rel, _)| rel.as_str())
+        .collect();
+    assert_eq!(bracket_rels, vec!["coverage/brackets/report[1].lcov"]);
 }
 
 #[test]
-fn zero_match_and_missing_static_base_fail_closed() {
+fn zero_match_empty_only_and_missing_static_base_fail_closed() {
     let repo = lcov_globs_fixture();
     let root = repo.path();
     let canonical_root = root.canonicalize().unwrap();
@@ -78,6 +90,21 @@ fn zero_match_and_missing_static_base_fail_closed() {
             format!("coverage-patch: LCOV report glob {pattern} matched no files")
         );
     }
+
+    let empty_error = resolve_lcov_files(
+        root,
+        &canonical_root,
+        &[
+            "coverage/**/report.lcov".to_owned(),
+            "coverage/empty-only/*.info".to_owned(),
+        ],
+    )
+    .unwrap_err()
+    .to_string();
+    assert_eq!(
+        empty_error,
+        "coverage-patch: LCOV report glob coverage/empty-only/*.info matched only empty files"
+    );
 }
 
 #[cfg(unix)]

@@ -22,14 +22,16 @@ fn coverage_patch_lcov_globs_json_matches_snapshot() {
         "glob-merged",
         "hidden-glob",
         "overlap",
+        "literal-brackets",
         "shallow-glob",
         "zero-match",
+        "empty-glob",
         "invalid-glob",
     ]
     .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))));
     let results = assert_saved_fixture_report("coverage_patch_lcov_globs", &cases, &[], &[]);
 
-    for pass_case in ["glob-merged", "hidden-glob", "overlap"] {
+    for pass_case in ["glob-merged", "hidden-glob", "overlap", "literal-brackets"] {
         assert_eq!(results[pass_case]["exitCode"], 0, "{pass_case}");
         assert!(results[pass_case]["report"]["rules"]
             .as_array()
@@ -48,11 +50,13 @@ fn coverage_patch_lcov_globs_json_matches_snapshot() {
         serde_json::json!([2, 3])
     );
 
-    assert_eq!(results["zero-match"]["exitCode"], 1);
-    assert_eq!(
-        results["zero-match"]["report"]["incomplete"][0]["consumer"],
-        "coverage-patch"
-    );
+    for incomplete_case in ["zero-match", "empty-glob"] {
+        assert_eq!(results[incomplete_case]["exitCode"], 1, "{incomplete_case}");
+        assert_eq!(
+            results[incomplete_case]["report"]["incomplete"][0]["consumer"],
+            "coverage-patch"
+        );
+    }
 
     assert_eq!(results["invalid-glob"]["exitCode"], 2);
     assert!(results["invalid-glob"]["stderr"]

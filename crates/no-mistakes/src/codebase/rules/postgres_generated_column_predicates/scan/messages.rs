@@ -18,7 +18,12 @@ pub(super) fn has_tracked_candidate(
         all.any(|item| {
             item.column == use_.column
                 && candidates.iter().any(|candidate| {
-                    relation_suffix_key(&item.identity) == relation_suffix_key(candidate)
+                    let suffix = relation_suffix_key(candidate);
+                    if suffix == candidate.as_str() {
+                        relation_suffix_key(&item.identity) == suffix
+                    } else {
+                        item.identity == *candidate
+                    }
                 })
         })
     } else {

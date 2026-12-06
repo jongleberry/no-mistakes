@@ -118,4 +118,13 @@ fn unresolved_search_path_reports_or_advises_on_tracked_column_predicates() {
     let ignore_lines: Vec<_> = ignore_findings.iter().map(|f| f.line).collect();
     assert_eq!(ignore_lines, [7, 13], "{ignore_findings:#?}");
     assert!(ignore_advisories.is_empty());
+
+    let join_root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-generated-column-predicates/unit-fixture"),
+    );
+    let join_files = vec![join_root.join("unresolved-search-path-join.sql")];
+    let join_config = config_yaml("sqlInclude: ['unresolved-search-path-join.sql']\n");
+    let join_findings = check_with_files(&join_root, &join_config, &join_files).unwrap();
+    assert!(join_findings.is_empty(), "{join_findings:#?}");
 }

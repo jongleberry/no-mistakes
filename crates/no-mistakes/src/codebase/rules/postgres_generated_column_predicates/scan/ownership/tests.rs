@@ -65,6 +65,16 @@ fn unresolved_candidate_tables_and_incomplete_joins_are_distinguished() {
         function: Some("uuid_extract_timestamp".into()),
     }];
     assert!(has_tracked_candidate(&use_, "orders, missing", &tracked, None));
+    let qualified_miss = SqlColumnUseFact {
+        candidate_tables: Some(vec!["audit.orders".into(), "customers".into()]),
+        ..use_.clone()
+    };
+    assert!(!has_tracked_candidate(&qualified_miss, "audit.orders, customers", &tracked, None));
+    let qualified_hit = SqlColumnUseFact {
+        candidate_tables: Some(vec!["public.orders".into(), "customers".into()]),
+        ..use_.clone()
+    };
+    assert!(has_tracked_candidate(&qualified_hit, "public.orders, customers", &tracked, None));
     let no_candidates = SqlColumnUseFact {
         candidate_tables: None,
         ..use_

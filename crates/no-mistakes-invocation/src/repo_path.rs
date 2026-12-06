@@ -1,6 +1,7 @@
 //! OS-neutral repository-relative path type and pure lexical operations.
 
 mod os;
+mod os_native;
 mod traits;
 
 /// Error returned when parsing or joining an invalid [`RepoPath`].

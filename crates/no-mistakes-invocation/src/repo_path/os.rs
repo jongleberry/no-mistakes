@@ -1,5 +1,6 @@
 //! Lexical OS path conversions at I/O boundaries for [`RepoPath`].
 
+use super::os_native::{parse_native_relative, OsPathSyntax};
 use super::{RepoPath, RepoPathError};
 use std::path::{Path, PathBuf};
 
@@ -7,15 +8,16 @@ impl RepoPath {
     /// Convert `path` under `root` into a [`RepoPath`] using purely lexical normalization.
     /// Does not follow symlinks or read the filesystem.
     pub fn from_os_path(root: &Path, path: &Path) -> Result<Self, RepoPathError> {
+        let syntax = OsPathSyntax::current();
         let root_str = root.to_string_lossy();
         let path_str = path.to_string_lossy();
-        let rel = lexical_relative_from_strings(&root_str, &path_str)?;
-        Self::parse(&rel)
+        let rel = lexical_relative_from_strings(&root_str, &path_str, syntax)?;
+        parse_native_relative(&rel, syntax)
     }
 
     /// Parse a host-relative OS path into a [`RepoPath`].
     pub fn from_relative_os_path(path: &Path) -> Result<Self, RepoPathError> {
-        Self::parse(&path.to_string_lossy())
+        parse_native_relative(&path.to_string_lossy(), OsPathSyntax::current())
     }
 
     /// Resolve either an absolute path beneath `root` or a `RepoPath`-relative string.
@@ -62,7 +64,12 @@ impl RepoPath {
         if Path::new(raw).is_absolute() {
             PathBuf::from(raw)
         } else {
-            root.join(raw)
+            let normalized = raw.replace('\\', "/");
+            if Path::new(&normalized).is_absolute() {
+                root.join(raw)
+            } else {
+                root.join(normalized)
+            }
         }
     }
 
@@ -70,12 +77,27 @@ impl RepoPath {
     /// falling back to a normalized `/` display path when outside `root`.
     #[must_use]
     pub fn relative_os_display(root: &Path, path: &Path) -> String {
-        relative_display_from_strings(&root.to_string_lossy(), &path.to_string_lossy())
+        relative_display_from_strings(
+            &root.to_string_lossy(),
+            &path.to_string_lossy(),
+            OsPathSyntax::current(),
+        )
     }
 
-    /// Render any OS path with `/` separators.
+    /// Render any OS path with host separators normalized for display.
     #[must_use]
     pub fn slash_os_display(path: &Path) -> String {
+        let display = path.to_string_lossy();
+        if cfg!(windows) {
+            display.replace('\\', "/")
+        } else {
+            display.into_owned()
+        }
+    }
+
+    /// Render a portable-syntax path with `/` separators on every host.
+    #[must_use]
+    pub fn slash_portable_display(path: &Path) -> String {
         path.to_string_lossy().replace('\\', "/")
     }
 }
@@ -83,9 +105,10 @@ impl RepoPath {
 pub(super) fn lexical_relative_from_strings(
     root: &str,
     path: &str,
+    syntax: OsPathSyntax,
 ) -> Result<String, RepoPathError> {
-    let norm_root = normalize_slash_os_str(root);
-    let norm_path = normalize_slash_os_str(path);
+    let norm_root = syntax.normalize(root);
+    let norm_path = syntax.normalize(path);
     if norm_root.is_empty() {
         return Ok(norm_path);
     }
@@ -107,9 +130,13 @@ pub(super) fn lexical_relative_from_strings(
     }
 }
 
-pub(super) fn relative_display_from_strings(root: &str, path: &str) -> String {
-    let norm_root = normalize_slash_os_str(root);
-    let norm_path = normalize_slash_os_str(path);
+pub(super) fn relative_display_from_strings(
+    root: &str,
+    path: &str,
+    syntax: OsPathSyntax,
+) -> String {
+    let norm_root = syntax.normalize(root);
+    let norm_path = syntax.normalize(path);
     if norm_root.is_empty() {
         return norm_path;
     }
@@ -125,63 +152,4 @@ pub(super) fn relative_display_from_strings(root: &str, path: &str) -> String {
         .strip_prefix(&prefix)
         .unwrap_or(&norm_path)
         .to_string()
-}
-
-pub(super) fn normalize_slash_os_str(raw: &str) -> String {
-    let slash = without_verbatim_prefix(&raw.replace('\\', "/"));
-    let (prefix, rest) = split_root_prefix(&slash);
-    let mut segments: Vec<&str> = Vec::new();
-    for segment in rest.split('/') {
-        match segment {
-            "" | "." => {}
-            ".." => {
-                if prefix.is_empty() {
-                    if matches!(segments.last(), Some(&last) if last != "..") {
-                        segments.pop();
-                    } else {
-                        segments.push("..");
-                    }
-                } else {
-                    segments.pop();
-                }
-            }
-            other => segments.push(other),
-        }
-    }
-    if prefix.is_empty() {
-        segments.join("/")
-    } else if segments.is_empty() {
-        prefix.to_string()
-    } else {
-        format!("{prefix}{}", segments.join("/"))
-    }
-}
-
-fn split_root_prefix(slash: &str) -> (&str, &str) {
-    let bytes = slash.as_bytes();
-    if let Some(rest) = slash.strip_prefix("//") {
-        // UNC share or double-slash prefix: keep leading `//` as the root anchor.
-        ("//", rest)
-    } else if let Some(rest) = slash.strip_prefix('/') {
-        ("/", rest)
-    } else if bytes.len() >= 3
-        && bytes[0].is_ascii_alphabetic()
-        && bytes[1] == b':'
-        && bytes[2] == b'/'
-    {
-        (&slash[..3], &slash[3..])
-    } else {
-        ("", slash)
-    }
-}
-
-fn without_verbatim_prefix(path: &str) -> String {
-    let Some(rest) = path.strip_prefix("//?/") else {
-        return path.to_string();
-    };
-    if let Some(unc) = rest.strip_prefix("UNC/") {
-        format!("//{unc}")
-    } else {
-        rest.to_string()
-    }
 }

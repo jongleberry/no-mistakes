@@ -37,6 +37,8 @@ rule:
               regex: '^(root|repo_root|project_root|workspace_root|target_root|base_root|check_root)$'
               stopBy: neighbor
             stopBy: neighbor
+        - not:
+            matches: typed-repo-or-url-root
     - all:
         - pattern: $DIR.join($LIT)
         - has:
@@ -48,6 +50,186 @@ rule:
                 regex: '://'
               stopBy: neighbor
             stopBy: neighbor
+        - not:
+            matches: typed-repo-or-url-dir
+        - not:
+            matches: repo-or-url-constructor-join
+utils:
+  repo-or-url-type:
+    regex: '(?:^|[^A-Za-z0-9_])(?:RepoPath|Url)$'
+  repo-or-url-constructor-value:
+    any:
+      - pattern: RepoPath::root()
+      - pattern: RepoPath::parse($$$)
+      - pattern: RepoPath::parse($$$)?
+      - pattern: RepoPath::parse($$$).unwrap()
+      - pattern: url::Url::parse($$$)
+      - pattern: url::Url::parse($$$)?
+      - pattern: url::Url::parse($$$).unwrap()
+      - pattern: Url::parse($$$)
+      - pattern: Url::parse($$$)?
+      - pattern: Url::parse($$$).unwrap()
+  repo-or-url-constructor-join:
+    any:
+      - pattern: RepoPath::root().join($ARG)
+      - pattern: RepoPath::parse($$$).unwrap().join($ARG)
+      - pattern: RepoPath::parse($$$)?.join($ARG)
+      - pattern: url::Url::parse($$$).unwrap().join($ARG)
+      - pattern: url::Url::parse($$$)?.join($ARG)
+      - pattern: Url::parse($$$).unwrap().join($ARG)
+      - pattern: Url::parse($$$)?.join($ARG)
+  typed-repo-or-url-root:
+    all:
+      - inside:
+          kind: function_item
+          stopBy: end
+          has:
+            any:
+              - kind: parameter
+                all:
+                  - has:
+                      field: pattern
+                      pattern: $ROOT
+                      stopBy: neighbor
+                  - has:
+                      field: type
+                      matches: repo-or-url-type
+                      stopBy: neighbor
+              - kind: let_declaration
+                all:
+                  - has:
+                      field: pattern
+                      pattern: $ROOT
+                      stopBy: neighbor
+                  - any:
+                      - has:
+                          field: type
+                          matches: repo-or-url-type
+                          stopBy: neighbor
+                      - has:
+                          field: value
+                          matches: repo-or-url-constructor-value
+                          stopBy: neighbor
+            stopBy: end
+      - not:
+          any:
+            - follows:
+                kind: let_declaration
+                stopBy: end
+                all:
+                  - has:
+                      field: pattern
+                      pattern: $ROOT
+                      stopBy: neighbor
+                  - not:
+                      any:
+                        - has:
+                            field: type
+                            matches: repo-or-url-type
+                            stopBy: neighbor
+                        - has:
+                            field: value
+                            matches: repo-or-url-constructor-value
+                            stopBy: neighbor
+            - inside:
+                any:
+                  - kind: expression_statement
+                  - kind: let_declaration
+                stopBy: end
+                follows:
+                  kind: let_declaration
+                  stopBy: end
+                  all:
+                    - has:
+                        field: pattern
+                        pattern: $ROOT
+                        stopBy: neighbor
+                    - not:
+                        any:
+                          - has:
+                              field: type
+                              matches: repo-or-url-type
+                              stopBy: neighbor
+                          - has:
+                              field: value
+                              matches: repo-or-url-constructor-value
+                              stopBy: neighbor
+  typed-repo-or-url-dir:
+    all:
+      - inside:
+          kind: function_item
+          stopBy: end
+          has:
+            any:
+              - kind: parameter
+                all:
+                  - has:
+                      field: pattern
+                      pattern: $DIR
+                      stopBy: neighbor
+                  - has:
+                      field: type
+                      matches: repo-or-url-type
+                      stopBy: neighbor
+              - kind: let_declaration
+                all:
+                  - has:
+                      field: pattern
+                      pattern: $DIR
+                      stopBy: neighbor
+                  - any:
+                      - has:
+                          field: type
+                          matches: repo-or-url-type
+                          stopBy: neighbor
+                      - has:
+                          field: value
+                          matches: repo-or-url-constructor-value
+                          stopBy: neighbor
+            stopBy: end
+      - not:
+          any:
+            - follows:
+                kind: let_declaration
+                stopBy: end
+                all:
+                  - has:
+                      field: pattern
+                      pattern: $DIR
+                      stopBy: neighbor
+                  - not:
+                      any:
+                        - has:
+                            field: type
+                            matches: repo-or-url-type
+                            stopBy: neighbor
+                        - has:
+                            field: value
+                            matches: repo-or-url-constructor-value
+                            stopBy: neighbor
+            - inside:
+                any:
+                  - kind: expression_statement
+                  - kind: let_declaration
+                stopBy: end
+                follows:
+                  kind: let_declaration
+                  stopBy: end
+                  all:
+                    - has:
+                        field: pattern
+                        pattern: $DIR
+                        stopBy: neighbor
+                    - not:
+                        any:
+                          - has:
+                              field: type
+                              matches: repo-or-url-type
+                              stopBy: neighbor
+                          - has:
+                              field: value
+                              matches: repo-or-url-constructor-value
+                              stopBy: neighbor
 files:
   - "crates/*/src/**/*.rs"
 ignores:

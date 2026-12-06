@@ -1,6 +1,5 @@
-use super::os::{
-    lexical_relative_from_strings, normalize_slash_os_str, relative_display_from_strings,
-};
+use super::os::{lexical_relative_from_strings, relative_display_from_strings};
+use super::os_native::{parse_native_relative, OsPathSyntax};
 use super::*;
 use std::borrow::Borrow;
 use std::collections::BTreeSet;
@@ -196,6 +195,60 @@ fn posix_helpers_match_expected_relative_and_dirname_semantics() {
 }
 
 #[test]
+fn native_relative_parsing_follows_host_separator_and_drive_syntax() {
+    let colon = parse_native_relative("v:1/legacy.js", OsPathSyntax::Posix).unwrap();
+    assert_eq!(colon.as_str(), "v:1/legacy.js");
+    assert_eq!(
+        parse_native_relative("v:1/legacy.js", OsPathSyntax::Windows),
+        Err(RepoPathError::Absolute)
+    );
+    assert_eq!(
+        parse_native_relative(r"src\file.ts", OsPathSyntax::Posix)
+            .unwrap()
+            .as_str(),
+        r"src\file.ts"
+    );
+    assert_eq!(
+        parse_native_relative(r"src\file.ts", OsPathSyntax::Windows)
+            .unwrap()
+            .as_str(),
+        "src/file.ts"
+    );
+    assert_eq!(
+        parse_native_relative("../outside.ts", OsPathSyntax::Posix),
+        Err(RepoPathError::EscapesRoot)
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn unix_os_boundaries_accept_colons_and_preserve_literal_backslashes() {
+    let root = Path::new("/repo");
+    let colon = RepoPath::from_os_path(root, Path::new("/repo/v:1/legacy.js")).unwrap();
+    assert_eq!(colon.as_str(), "v:1/legacy.js");
+
+    let backslash = RepoPath::from_os_path(root, Path::new(r"/repo/src/sub\../legacy.js")).unwrap();
+    assert_eq!(backslash.as_str(), r"src/sub\../legacy.js");
+    assert_eq!(
+        RepoPath::from_relative_os_path(Path::new(r"src\file.ts"))
+            .unwrap()
+            .as_str(),
+        r"src\file.ts"
+    );
+    assert_eq!(
+        RepoPath::slash_os_display(Path::new(r"src\file.ts")),
+        r"src\file.ts"
+    );
+    assert_eq!(
+        RepoPath::relative_os_display(root, Path::new(r"/repo/src/sub\../legacy.js")),
+        r"src/sub\../legacy.js"
+    );
+    let serialized = RepoPath::from_relative_os_path(Path::new(r"src\file.ts")).unwrap();
+    let json = serde_json::to_string(&serialized).unwrap();
+    assert_eq!(serde_json::from_str::<RepoPath>(&json).unwrap(), serialized);
+}
+
+#[test]
 fn os_boundaries_handle_posix_windows_verbatim_unc_and_outside_paths() {
     let root = Path::new("/repo");
     let nested = RepoPath::from_os_path(root, Path::new("/repo/web/../web/app/route.ts")).unwrap();
@@ -238,38 +291,56 @@ fn os_boundaries_handle_posix_windows_verbatim_unc_and_outside_paths() {
 
     // Moved Windows & POSIX root/outside path cases tested unconditionally on all hosts:
     assert_eq!(
-        relative_display_from_strings("/", "/other/file.ts"),
+        relative_display_from_strings("/", "/other/file.ts", OsPathSyntax::Posix),
         "other/file.ts"
     );
     assert_eq!(
-        relative_display_from_strings(r"C:\", r"Z:\other\file.ts"),
+        relative_display_from_strings(r"C:\", r"Z:\other\file.ts", OsPathSyntax::Windows),
         "Z:/other/file.ts"
     );
-    assert_eq!(relative_display_from_strings("", "a/b.ts"), "a/b.ts");
-    assert_eq!(relative_display_from_strings("/repo", "/repo"), "");
     assert_eq!(
-        lexical_relative_from_strings(r"\\?\C:\repo", r"C:\repo\src\..\a.ts").unwrap(),
+        relative_display_from_strings("", "a/b.ts", OsPathSyntax::Posix),
+        "a/b.ts"
+    );
+    assert_eq!(
+        relative_display_from_strings("/repo", "/repo", OsPathSyntax::Posix),
+        ""
+    );
+    assert_eq!(
+        lexical_relative_from_strings(
+            r"\\?\C:\repo",
+            r"C:\repo\src\..\a.ts",
+            OsPathSyntax::Windows,
+        )
+        .unwrap(),
         "a.ts"
     );
     assert_eq!(
-        lexical_relative_from_strings(r"\\?\UNC\srv\share\repo", r"\\?\UNC\srv\share\repo\b.ts")
-            .unwrap(),
+        lexical_relative_from_strings(
+            r"\\?\UNC\srv\share\repo",
+            r"\\?\UNC\srv\share\repo\b.ts",
+            OsPathSyntax::Windows,
+        )
+        .unwrap(),
         "b.ts"
     );
     assert_eq!(
-        lexical_relative_from_strings(".", "./src/a.ts").unwrap(),
+        lexical_relative_from_strings(".", "./src/a.ts", OsPathSyntax::Posix).unwrap(),
         "src/a.ts"
     );
-    assert_eq!(lexical_relative_from_strings("repo", "repo").unwrap(), "");
     assert_eq!(
-        lexical_relative_from_strings("/repo", "/other/file.ts"),
+        lexical_relative_from_strings("repo", "repo", OsPathSyntax::Posix).unwrap(),
+        ""
+    );
+    assert_eq!(
+        lexical_relative_from_strings("/repo", "/other/file.ts", OsPathSyntax::Posix),
         Err(RepoPathError::Absolute)
     );
     assert_eq!(
-        lexical_relative_from_strings("repo", "other/file.ts"),
+        lexical_relative_from_strings("repo", "other/file.ts", OsPathSyntax::Posix),
         Err(RepoPathError::EscapesRoot)
     );
-    assert_eq!(normalize_slash_os_str("a/../../b"), "../b");
+    assert_eq!(OsPathSyntax::Posix.normalize("a/../../b"), "../b");
     #[cfg(unix)]
     assert_eq!(
         RepoPath::parse("src/a.ts")
@@ -307,4 +378,14 @@ fn resolve_os_path_preserves_in_root_absolute_and_parent_relative_paths() {
         RepoPath::resolve_os_path(root, "../shared/Button.tsx"),
         root.join("../shared/Button.tsx")
     );
+    assert_eq!(
+        RepoPath::resolve_os_path(root, r"..\shared\Button.tsx"),
+        root.join("../shared/Button.tsx")
+    );
+    #[cfg(unix)]
+    {
+        let mut expected = root.to_path_buf();
+        expected.push(std::ffi::OsStr::new(r"\Button.tsx"));
+        assert_eq!(RepoPath::resolve_os_path(root, r"\Button.tsx"), expected);
+    }
 }

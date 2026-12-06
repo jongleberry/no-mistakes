@@ -101,9 +101,15 @@ fn paths_normalize_strip_verbatim_prefixes_and_detect_portable_absolutes() {
         normalize_discovery_path(Path::new("src/./a/../b.ts")),
         Path::new("src/b.ts")
     );
+    #[cfg(windows)]
     assert_eq!(
         relative_slash_path(Path::new("/repo"), Path::new("/repo/src\\file.ts")),
         "src/file.ts"
+    );
+    #[cfg(not(windows))]
+    assert_eq!(
+        relative_slash_path(Path::new("/repo"), Path::new("/repo/src\\file.ts")),
+        r"src\file.ts"
     );
     assert_eq!(
         relative_slash_path(
@@ -424,4 +430,30 @@ fn domain_suppression_records_accounting_provenance_and_component_identity() {
             line: 11,
         }
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn unix_suppression_treats_root_level_colon_paths_as_relative() {
+    let root = Path::new("/repo");
+    let sources = MockSources::<false>::new([(
+        PathBuf::from("/repo/v:/legacy.js"),
+        false,
+        MockIndex::single("my-rule", Some(1), true, DisableDirective::File { line: 1 }),
+    )]);
+    let mut findings = vec![finding("my-rule", "v:/legacy.js", 1)];
+    suppress_rule_findings_with_sources(root, &mut findings, &sources);
+    assert!(findings.is_empty());
+    assert_eq!(sources.load_count(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn unix_relative_slash_path_preserves_literal_backslashes() {
+    let root = Path::new("/repo");
+    let nested = relative_slash_path(root, Path::new("/repo/v:/legacy.js"));
+    let literal_backslash = relative_slash_path(root, Path::new(r"/repo/v:\legacy.js"));
+    assert_eq!(nested, "v:/legacy.js");
+    assert_eq!(literal_backslash, r"v:\legacy.js");
+    assert_ne!(nested, literal_backslash);
 }

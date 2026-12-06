@@ -17,6 +17,7 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"], optional = true }
 dashmap = "6.2.1"
 globset = "0.4"
+no-mistakes-invocation.workspace = true
 no-mistakes-ts-facts.workspace = true
 regex = "1"
 rustc-hash = "2.1.3"

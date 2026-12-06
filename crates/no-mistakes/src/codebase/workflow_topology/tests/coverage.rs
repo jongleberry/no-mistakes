@@ -215,6 +215,13 @@ fn workflow_filters_cover_basename_invalid_and_callee_selection() {
 
     let selected = select_workflow_paths(&[String::from("ci.yml")], &workflows, &[], &dirs);
     assert!(selected.contains(ci));
+    let portable = select_workflow_paths(
+        &[String::from(r".github\workflows\ci.yml")],
+        &workflows,
+        &[],
+        &dirs,
+    );
+    assert!(portable.contains(ci));
 
     let call = WorkflowTopologyEdge::Calls(WorkflowCallEdge {
         from: format!("{ci}#job"),
@@ -438,6 +445,15 @@ fn workflow_values_cover_other_steps_default_queue_and_remote_calls() {
     );
     assert!(!remote.local);
     assert!(remote.to.is_none());
+    let backslashed = call_edge(
+        "ci.yml#build",
+        r"./.github\workflows\reuse.yml",
+        &serde_yaml::from_str("{}").unwrap(),
+    );
+    assert_eq!(
+        backslashed.to.as_deref(),
+        Some(".github/workflows/reuse.yml")
+    );
     assert!(matrix_from_job(&serde_yaml::from_str("runs-on: ubuntu-latest").unwrap()).is_none());
     assert!(matrix_from_job(&serde_yaml::from_str("strategy: true").unwrap()).is_none());
 }

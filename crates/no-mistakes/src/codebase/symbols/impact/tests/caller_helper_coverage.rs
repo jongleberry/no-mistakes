@@ -172,6 +172,24 @@ fn caller_helper_predicates_cover_test_files_exports_and_identities() {
         &BTreeSet::from(["missing".to_string()]),
         &facts,
     ));
+    if cfg!(windows) {
+        let mut drive_facts = TsFactMap::new();
+        drive_facts.insert(
+            PathBuf::from("C:used.mts"),
+            TsFileFacts {
+                source: Some(std::sync::Arc::from(
+                    "const mod = import('./x');\nmod.parseDate();\n",
+                )),
+                ..TsFileFacts::default()
+            },
+        );
+        assert!(file_entry_uses_any_symbol(
+            Path::new("C:"),
+            "used.mts",
+            &BTreeSet::from(["parseDate".to_string()]),
+            &drive_facts,
+        ));
+    }
     facts.insert(
         PathBuf::from("/repo/empty.mts"),
         TsFileFacts::default(),

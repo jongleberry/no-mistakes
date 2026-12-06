@@ -14,7 +14,7 @@ fn export_paths(
     frontier.push((
         NodeId::file_in(
             interner,
-            no_mistakes_invocation::RepoPath::resolve_os_path(root, &definition.file),
+            crate::config::resolve(root, Path::new(&definition.file)),
         ),
         target_symbol.to_string(),
     ));

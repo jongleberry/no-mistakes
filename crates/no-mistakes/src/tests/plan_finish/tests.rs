@@ -256,3 +256,28 @@ fn identical_selector_arguments_still_combine_execution_targets() {
         ["Tests/SharedA.swift", "Tests/SharedB.swift"]
     );
 }
+
+#[test]
+fn playwright_regex_escaped_file_arguments_group_into_one_execution_target() {
+    let mut pw_a = target("playwright", None, &["playwright", "test"]);
+    pw_a.config = Some("playwright.config.ts".into());
+    pw_a.runner_args = vec![
+        "--config".into(),
+        "playwright.config.ts".into(),
+        r"e2e/a\.spec\.ts".into(),
+    ];
+    let mut pw_b = pw_a.clone();
+    pw_b.runner_args[2] = r"e2e/b\.spec\.ts".into();
+
+    let groups = grouped_execution_targets(
+        &[
+            selected("e2e/a.spec.ts", vec![pw_a]),
+            selected("e2e/b.spec.ts", vec![pw_b]),
+        ],
+        &[],
+    );
+
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0].runner_args, ["--config", "playwright.config.ts"]);
+    assert_eq!(groups[0].test_files, ["e2e/a.spec.ts", "e2e/b.spec.ts"]);
+}

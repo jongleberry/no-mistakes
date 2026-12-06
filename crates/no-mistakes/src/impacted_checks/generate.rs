@@ -118,17 +118,56 @@ fn empty_result(report: &ImpactedChecksReport) -> Option<ImpactedChecksEmptyResu
     })
 }
 
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct GroupedTestKey {
+    runner: String,
+    config: Option<String>,
+    project: Option<String>,
+    base_command: Vec<String>,
+    runner_args: Vec<String>,
+    appends_file_args: bool,
+}
+
 fn append_test_checks(checks: &mut Vec<CheckCommand>, plan: &crate::tests::TestPlan) {
+    let mut grouped: std::collections::BTreeMap<
+        GroupedTestKey,
+        (
+            std::collections::BTreeSet<String>,
+            std::collections::BTreeSet<String>,
+        ),
+    > = std::collections::BTreeMap::new();
     for test in &plan.selected_tests {
         for target in &test.targets {
-            let mut command = target.base_command.clone();
-            command.extend(target.runner_args.iter().cloned());
-            checks.push(CheckCommand {
-                name: target.runner.clone(),
-                kind: CheckKind::Test,
-                command,
-                files: vec![test.test_file.clone()],
-            });
+            let (runner_args, file_arg) =
+                crate::tests::plan_finish::split_runner_file_arg(target, &test.test_file);
+            let key = GroupedTestKey {
+                runner: target.runner.clone(),
+                config: target.config.clone(),
+                project: target.project.clone(),
+                base_command: target.base_command.clone(),
+                runner_args,
+                appends_file_args: file_arg.is_some(),
+            };
+            let entry = grouped.entry(key).or_default();
+            if let Some(arg) = file_arg {
+                entry.0.insert(arg);
+            }
+            entry.1.insert(test.test_file.clone());
         }
     }
+    for (key, (file_args, files)) in grouped {
+        let mut command = key.base_command;
+        command.extend(key.runner_args);
+        command.extend(file_args);
+        checks.push(CheckCommand {
+            name: key.runner,
+            kind: CheckKind::Test,
+            command,
+            files: files.into_iter().collect(),
+        });
+    }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "generate/tests.rs"]
+mod tests;

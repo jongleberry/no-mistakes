@@ -437,5 +437,42 @@ fn wrapper_retains_the_terminator_through_multiple_headers_then_advances() {
     let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
         .tokenize_with_location()
         .unwrap();
-    assert!(complete_wrapper(&tokens));
+    let mut scans = 0;
+    assert!(super::wrapper::complete_with_header_scans(&tokens, || {
+        scans += 1
+    }));
+    assert_eq!(scans, 2);
+}
+
+#[test]
+fn simple_case_later_arm_retains_its_loop_action_and_neighbor() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/detached-case-arm.sql"
+    ));
+    let facts = crate::extract_migration_facts(sql);
+    assert!(facts.unanalyzable_statements.is_empty(), "{facts:#?}");
+    let mut call_lines: Vec<_> = facts
+        .function_calls
+        .iter()
+        .filter(|call| call.name_parts == ["abs"])
+        .map(|call| call.line)
+        .collect();
+    call_lines.sort_unstable();
+    assert_eq!(call_lines, [6, 12]);
+}
+
+#[test]
+fn typed_return_expressions_preserve_only_complete_controls() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/return-expressions.sql"
+    ));
+    let facts = crate::extract_migration_facts(sql);
+    let failure_lines: Vec<_> = facts
+        .unanalyzable_statements
+        .iter()
+        .map(|failure| failure.line)
+        .collect();
+    assert_eq!(failure_lines, [4, 5], "{facts:#?}");
 }

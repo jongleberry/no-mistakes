@@ -28,32 +28,7 @@ impl Dialect for PostgresGeneratedDialect {
         &self,
         parser: &mut Parser,
     ) -> Result<Option<Result<Option<ColumnOption>, ParserError>>, ParserError> {
-        // Backport the generated-expression branch of datafusion-sqlparser-rs#2820.
-        if parser.peek_nth_token_ref(3).token != Token::LParen
-            || !parser.parse_keywords(&[Keyword::GENERATED, Keyword::ALWAYS, Keyword::AS])
-        {
-            return Ok(None);
-        }
-        parser.expect_token(&Token::LParen)?;
-        let expression = parser.parse_expr()?;
-        parser.expect_token(&Token::RParen)?;
-        let (generated_as, generation_expr_mode) = if parser.parse_keyword(Keyword::STORED) {
-            (
-                GeneratedAs::ExpStored,
-                Some(GeneratedExpressionMode::Stored),
-            )
-        } else if parser.parse_keyword(Keyword::VIRTUAL) {
-            (GeneratedAs::Always, Some(GeneratedExpressionMode::Virtual))
-        } else {
-            (GeneratedAs::Always, None)
-        };
-        Ok(Some(Ok(Some(ColumnOption::Generated {
-            generated_as,
-            sequence_options: None,
-            generation_expr: Some(expression),
-            generation_expr_mode,
-            generated_keyword: true,
-        }))))
+        parse_column_option(parser)
     }
 
     fn ordered_bind_placeholder_style(&self) -> Option<BindPlaceholderStyle> {
@@ -72,10 +47,6 @@ impl Dialect for PostgresGeneratedDialect {
         PostgreSqlDialect {}.is_interval_qualifier(keyword)
     }
 
-    fn is_custom_type_typed_string(&self, keyword: Keyword, qualified: bool) -> bool {
-        PostgreSqlDialect {}.is_custom_type_typed_string(keyword, qualified)
-    }
-
     pg_bool!(
         supports_add_column_if_not_exists,
         supports_attach_partition_of,
@@ -86,6 +57,37 @@ impl Dialect for PostgresGeneratedDialect {
         supports_empty_projections,
         supports_table_inheritance_markers,
     );
+}
+
+pub(super) fn parse_column_option(
+    parser: &mut Parser,
+) -> Result<Option<Result<Option<ColumnOption>, ParserError>>, ParserError> {
+    // Backport the generated-expression branch of datafusion-sqlparser-rs#2820.
+    if parser.peek_nth_token_ref(3).token != Token::LParen
+        || !parser.parse_keywords(&[Keyword::GENERATED, Keyword::ALWAYS, Keyword::AS])
+    {
+        return Ok(None);
+    }
+    parser.expect_token(&Token::LParen)?;
+    let expression = parser.parse_expr()?;
+    parser.expect_token(&Token::RParen)?;
+    let (generated_as, generation_expr_mode) = if parser.parse_keyword(Keyword::STORED) {
+        (
+            GeneratedAs::ExpStored,
+            Some(GeneratedExpressionMode::Stored),
+        )
+    } else if parser.parse_keyword(Keyword::VIRTUAL) {
+        (GeneratedAs::Always, Some(GeneratedExpressionMode::Virtual))
+    } else {
+        (GeneratedAs::Always, None)
+    };
+    Ok(Some(Ok(Some(ColumnOption::Generated {
+        generated_as,
+        sequence_options: None,
+        generation_expr: Some(expression),
+        generation_expr_mode,
+        generated_keyword: true,
+    }))))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0, nm_shard_postgres_source)))]

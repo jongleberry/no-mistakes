@@ -63,7 +63,10 @@ fn expression_projection(tokens: &[TokenWithSpan]) -> (Option<LocatedStatement>,
         let (exprs, parsed) = super::lock_values::projected_values_checked(chunk, &mut state);
         safe &= parsed;
         for expression in exprs {
-            if expression.visit_erased(&mut RelationRead).is_break() {
+            if expression
+                .visit_erased(&mut RelationRead::default())
+                .is_break()
+            {
                 safe = false;
             }
             crate::function_calls::collect_expression(&expression, &mut functions, None, false);

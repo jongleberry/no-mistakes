@@ -3,6 +3,26 @@ pub(crate) mod escape;
 
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 
+#[derive(Default)]
+pub(crate) struct ContinuationGap {
+    newline: bool,
+    blocked: bool,
+}
+
+impl ContinuationGap {
+    pub(crate) fn push(&mut self, whitespace: &Whitespace) {
+        match whitespace {
+            Whitespace::Newline | Whitespace::SingleLineComment { .. } => self.newline = true,
+            Whitespace::MultiLineComment(_) => self.blocked = true,
+            Whitespace::Space | Whitespace::Tab => {}
+        }
+    }
+
+    pub(crate) fn joins(&self) -> bool {
+        self.newline && !self.blocked
+    }
+}
+
 pub(crate) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
     fold(tokens, false);
 }
@@ -26,28 +46,15 @@ fn fold(tokens: &mut Vec<TokenWithSpan>, raw_escapes: bool) {
             }
             loop {
                 let mut gap = Vec::new();
-                // PostgreSQL's quote-continuation scanner accepts line comments,
-                // but a block comment terminates the literal even with a newline.
-                while input.peek().is_some_and(|next| {
-                    matches!(
-                        next.token,
-                        Token::Whitespace(
-                            Whitespace::Space
-                                | Whitespace::Tab
-                                | Whitespace::Newline
-                                | Whitespace::SingleLineComment { .. }
-                        )
-                    )
-                }) {
+                let mut boundary = ContinuationGap::default();
+                while let Some(Token::Whitespace(ws)) = input.peek().map(|next| &next.token) {
+                    boundary.push(ws);
                     gap.push(input.next().unwrap());
                 }
-                let newline = gap
-                    .iter()
-                    .any(|part| part.span.end.line > part.span.start.line);
                 let continuation =
                     input
                         .peek()
-                        .filter(|_| newline)
+                        .filter(|_| boundary.joins())
                         .and_then(|next| match &next.token {
                             Token::SingleQuotedString(part) => Some(part),
                             _ => None,

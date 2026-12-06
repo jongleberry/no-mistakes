@@ -7,43 +7,52 @@ pub(super) fn text(
     locations: &Locations<'_>,
 ) -> Result<Option<String>, String> {
     let token = parser.next_token();
-    let source_span = locations
-        .span(token.span)
-        .ok_or("COMMENT literal source span is unavailable")?;
-    let source = locations.slice(&source_span);
-    // Decode original spelling, never an already-decoded tokenizer value.
-    if source
-        .get(..3)
-        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("u&'"))
-    {
-        let value = source[3..]
-            .strip_suffix('\'')
-            .ok_or("Unterminated Unicode COMMENT string")?;
-        let escape = if parser.parse_keyword(Keyword::UESCAPE) {
-            let Token::SingleQuotedString(value) = parser.next_token().token else {
-                return Err("UESCAPE requires a single-quoted escape character".into());
-            };
-            let mut chars = value.chars();
-            let escape = chars
-                .next()
-                .ok_or("UESCAPE requires one escape character")?;
-            if chars.next().is_some()
-                || escape.is_ascii_hexdigit()
-                || escape.is_whitespace()
-                || matches!(escape, '+' | '\'' | '"')
-            {
-                return Err("Invalid UESCAPE character".into());
-            }
-            escape
-        } else {
-            '\\'
-        };
-        let decoded = crate::parse::unicode::decode_unicode_string(value, escape)
-            .filter(|value| !value.contains('\0'))
-            .ok_or("Invalid Unicode COMMENT escape sequence")?;
-        return Ok(Some(decoded));
+    match token.token {
+        Token::UnicodeStringLiteral(value) => Ok(Some(value)),
+        Token::Char('\0') => nonascii_unicode_escape(parser, locations, token.span),
+        _ => comment_value(&token.token),
     }
-    comment_value(&token.token)
+}
+
+fn nonascii_unicode_escape(
+    parser: &mut Parser<'_>,
+    locations: &Locations<'_>,
+    span: sqlparser::tokenizer::Span,
+) -> Result<Option<String>, String> {
+    let source_span = locations
+        .span(span)
+        .ok_or("COMMENT literal source span is unavailable")?;
+    let Some(body) = single_unicode_body(locations.slice(&source_span)) else {
+        return Err("Invalid Unicode COMMENT escape sequence".into());
+    };
+    if !parser.parse_keyword(Keyword::UESCAPE) {
+        return Err("Invalid Unicode COMMENT escape sequence".into());
+    }
+    let Token::SingleQuotedString(escape_text) = parser.next_token().token else {
+        return Err("UESCAPE requires a single-quoted escape character".into());
+    };
+    let mut chars = escape_text.chars();
+    let escape = chars
+        .next()
+        .ok_or("UESCAPE requires one escape character")?;
+    if chars.next().is_some() || escape.is_ascii() || escape.is_whitespace() {
+        return Err("Invalid UESCAPE character".into());
+    }
+    let decoded = crate::parse::unicode::decode_unicode_string(body, escape)
+        .filter(|value| !value.contains('\0'))
+        .ok_or("Invalid Unicode COMMENT escape sequence")?;
+    Ok(Some(decoded))
+}
+
+fn single_unicode_body(source: &str) -> Option<&str> {
+    let body = source.get(3..)?.strip_suffix('\'')?;
+    let mut chars = body.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\'' && chars.next() != Some('\'') {
+            return None;
+        }
+    }
+    Some(body)
 }
 
 /// Non-Unicode COMMENT values use the already-prepared literal token.

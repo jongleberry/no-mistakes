@@ -69,12 +69,16 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
     let Some((first, tail)) = body.split_first() else {
         return;
     };
-    if word(first, "DECLARE") && tail.first().is_some_and(|token| word(token, "BEGIN")) {
-        value_ranges(tail, offset + 1, ranges, state);
-    } else if word(first, "DECLARE") {
-        state.declarations = true;
-        if let Some(at) = declaration_value(tail) {
-            ranges.procedure.push(offset + 1 + at..offset + body.len());
+    if word(first, "DECLARE") {
+        let rest = super::wrapper::after_declares(tail);
+        let rest_offset = offset + 1 + (tail.len() - rest.len());
+        if rest.first().is_some_and(|token| word(token, "BEGIN")) {
+            value_ranges(rest, rest_offset, ranges, state);
+        } else {
+            state.declarations = true;
+            if let Some(at) = declaration_value(rest) {
+                ranges.procedure.push(rest_offset + at..offset + body.len());
+            }
         }
     } else if word(first, "BEGIN") {
         state.declarations = false;

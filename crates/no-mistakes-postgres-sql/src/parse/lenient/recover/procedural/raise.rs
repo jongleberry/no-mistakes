@@ -1,5 +1,6 @@
 use super::{assignment, word, wrapper};
-use sqlparser::tokenizer::Token;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
+use std::borrow::Cow;
 
 const LEVELS: [&str; 6] = ["DEBUG", "LOG", "INFO", "NOTICE", "WARNING", "EXCEPTION"];
 const OPTIONS: [&str; 9] = [
@@ -19,6 +20,21 @@ enum RaiseHead {
     None,
     Message,
     Code,
+}
+
+pub(in super::super) fn invalid_standalone_raise(tokens: &[TokenWithSpan]) -> bool {
+    let Some((at, first)) = tokens
+        .iter()
+        .enumerate()
+        .find(|(_, token)| !matches!(token.token, Token::Whitespace(_)))
+    else {
+        return false;
+    };
+    word(&first.token, "RAISE")
+        && super::ranges::code_tokens(&tokens[at + 1..]).is_none_or(|code| {
+            let args: Vec<_> = code.iter().map(Cow::as_ref).collect();
+            !matches(&args)
+        })
 }
 
 pub(super) fn matches(mut rest: &[&Token]) -> bool {
@@ -61,13 +77,20 @@ fn head_kind(head: &[&Token], has_using: bool) -> Option<RaiseHead> {
             _ => None,
         };
     }
-    if head.first().is_some_and(|token| word(token, "SQLSTATE")) {
+    if head
+        .first()
+        .is_some_and(|token| wrapper::sqlstate_keyword(token))
+    {
         return wrapper::string_literal_at(&head[1..])
             .is_some_and(|(used, value)| 1 + used == head.len() && wrapper::valid_sqlstate(value))
             .then_some(RaiseHead::Code);
     }
     match head {
-        [Token::Word(condition)] if crate::source::plpgsql_label_word(condition) => {
+        [Token::Word(condition)]
+            if crate::source::plpgsql_label_word(condition)
+                && !(condition.quote_style.is_some()
+                    && condition.value.eq_ignore_ascii_case("sqlstate")) =>
+        {
             Some(RaiseHead::Code)
         }
         _ => None,

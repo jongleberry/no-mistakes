@@ -1,4 +1,4 @@
-use super::{Context, PostgresSqlSpan, Span, Token, TokenWithSpan};
+use super::{Context, PostgresSqlSpan, Token, TokenWithSpan};
 
 pub(super) fn span(tokens: &[TokenWithSpan], context: &Context<'_, '_>) -> Option<PostgresSqlSpan> {
     let mut significant = tokens
@@ -27,3 +27,5 @@ pub(super) fn span(tokens: &[TokenWithSpan], context: &Context<'_, '_>) -> Optio
         ),
     })
 }
+
+use sqlparser::tokenizer::Span;

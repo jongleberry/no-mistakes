@@ -7,7 +7,7 @@ mod cursor;
 pub(super) use cursor::{bound_cursor_args, cursor_arg_value, cursor_count, fetch_into};
 use cursor::{cursor_move, cursor_reference_len, fetch, open, static_execute};
 mod loops;
-pub(super) use loops::{for_header, foreach_array_start, foreach_header};
+pub(super) use loops::{for_header_projection, foreach_array_start, foreach_header};
 
 pub(super) fn matches(code: &[&Token]) -> bool {
     // BodyState dispatches only nonempty chunks here.
@@ -47,17 +47,18 @@ pub(super) fn perform_query(code: &[&Token]) -> bool {
     matches!(parsed_statement(code, true), Some(Statement::Query(_)))
 }
 
-pub(super) fn row_query(code: &[&Token]) -> bool {
-    match parsed_statement(code, false) {
-        Some(Statement::Query(query)) => match query.body.as_ref() {
+fn row_query_projection(code: &[&Token]) -> Option<bool> {
+    let statement = parsed_statement(code, false)?;
+    let valid = match &statement {
+        Statement::Query(query) => match query.body.as_ref() {
             SetExpr::Insert(statement)
             | SetExpr::Update(statement)
             | SetExpr::Delete(statement) => dml_returning(statement),
             _ => true,
         },
-        Some(statement) => dml_returning(&statement),
-        _ => false,
-    }
+        statement => dml_returning(statement),
+    };
+    valid.then(|| super::super::super::source::has_relation(&statement))
 }
 
 fn dml_returning(statement: &Statement) -> bool {

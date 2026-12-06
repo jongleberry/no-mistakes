@@ -25,9 +25,6 @@ pub(super) fn perform(code: &[&Token]) -> bool {
 }
 
 pub(super) fn matches(code: &[&Token]) -> bool {
-    if word(code[0], "SELECT") || word(code[0], "WITH") {
-        return commands::query(code);
-    }
     if word(code[0], "SET") && code.get(1).is_some_and(|token| word(token, "CONSTRAINTS")) {
         let located: Vec<_> = code
             .iter()
@@ -35,6 +32,10 @@ pub(super) fn matches(code: &[&Token]) -> bool {
             .collect();
         return super::super::failure::quiet_utility(&located);
     }
+    (word(code[0], "SELECT") || word(code[0], "WITH")) && commands::query(code)
+}
+
+pub(super) fn dynamic_format(code: &[&Token]) -> bool {
     // Literal EXECUTE payloads retain their existing static extraction/failure path.
     // Unknown runtime SQL must remain opaque; only the explicit format form is
     // a recognized procedural command here.

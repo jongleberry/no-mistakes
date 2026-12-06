@@ -45,6 +45,16 @@ impl<'a> PreparedSql<'a> {
         })
     }
 
+    pub fn statement_head_is_absent(&self, keywords: &[Keyword]) -> bool {
+        self.located().is_ok_and(|tokens| {
+            !super::lenient::located_chunks(tokens).any(|chunk| {
+                matches!(chunk.iter().find(|token| !matches!(token.token, Token::Whitespace(_))),
+                    Some(token) if matches!(&token.token, Token::Word(word)
+                        if word.quote_style.is_none() && keywords.contains(&word.keyword)))
+            })
+        })
+    }
+
     pub(crate) fn tokens_preserve_source_positions(&self) -> bool {
         let _ = self.located();
         self.source_positions_preserved.get()

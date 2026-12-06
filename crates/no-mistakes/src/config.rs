@@ -151,15 +151,6 @@ pub fn resolve(root: &Path, path: &Path) -> PathBuf {
     if path.is_absolute() {
         return path.to_path_buf();
     }
-    let has_parent = path
-        .components()
-        .any(|component| matches!(component, std::path::Component::ParentDir));
-    if let Some(repo_path) = (!has_parent)
-        .then(|| RepoPath::from_relative_os_path(path).ok())
-        .flatten()
-    {
-        return repo_path.to_os_path(root);
-    }
     let mut resolved = root.to_path_buf();
     resolved.push(path);
     resolved

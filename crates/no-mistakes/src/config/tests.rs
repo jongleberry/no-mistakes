@@ -184,7 +184,7 @@ fn jsonc_rejects_new_json5_extensions() {
 }
 
 #[test]
-fn resolve_handles_relative_portable_parent_and_absolute_paths() {
+fn resolve_preserves_native_relative_parent_and_absolute_paths() {
     let root = if cfg!(windows) {
         Path::new(r"C:\repo")
     } else {
@@ -197,10 +197,6 @@ fn resolve_handles_relative_portable_parent_and_absolute_paths() {
     };
     assert_eq!(
         resolve(root, Path::new("configs/custom.yml")),
-        root.join("configs").join("custom.yml")
-    );
-    assert_eq!(
-        resolve(root, Path::new(r"configs\custom.yml")),
         root.join("configs").join("custom.yml")
     );
     assert_eq!(

@@ -92,11 +92,19 @@ test("orphan snapshot audit failures propagate after successful tests", () => {
 });
 
 const snapshotFixture = path.join(root, "test-cases/rust-snapshot-references/fixture");
+const copySnapshotFixture = (destination) => {
+  cpSync(snapshotFixture, destination, { recursive: true });
+  for (const crate of ["no-mistakes-postgres-engine", "no-mistakes-rules-actions"]) {
+    const directory = path.join(destination, "crates", crate);
+    renameSync(path.join(directory, "Cargo.toml.fixture"), path.join(directory, "Cargo.toml"));
+    renameSync(path.join(directory, "src/lib.rs.fixture"), path.join(directory, "src/lib.rs"));
+  }
+};
 const auditWorkspace = (packages) => {
   const directory = mkdtempSync(path.join(tmpdir(), "rust-snapshot-audit-"));
   try {
     const workspace = path.join(directory, "workspace");
-    cpSync(snapshotFixture, workspace, { recursive: true });
+    copySnapshotFixture(workspace);
     const references = path.join(workspace, "empty-references.txt");
     writeFileSync(references, "");
     return spawnSync(
@@ -140,7 +148,7 @@ for (const scenario of snapshotCases) {
 test("release archives retain orphan auditing and ignore generated snapshots", () => {
   const archive = mkdtempSync(path.join(tmpdir(), "rust-snapshot-archive-"));
   try {
-    cpSync(snapshotFixture, archive, { recursive: true });
+    copySnapshotFixture(archive);
     renameSync(path.join(archive, ".gitignore.fixture"), path.join(archive, ".gitignore"));
     renameSync(path.join(archive, "ignored.snap.fixture"), path.join(archive, "ignored.snap"));
     const files = snapshotFiles(archive);

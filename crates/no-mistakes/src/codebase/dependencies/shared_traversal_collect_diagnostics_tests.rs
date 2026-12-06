@@ -25,10 +25,17 @@ fn ordinary_diagnostics_exclude_portable_path_aliases_only() {
         let file = case["file"].as_str().unwrap();
         let expected = case["expected"].as_str().unwrap();
         let excluded = HashSet::from([root.join(expected)]);
-        assert!(
-            !super::ordinary_diagnostic_visible(root, &diagnostic(Some(file)), &excluded),
-            "accepted path alias: {file}"
-        );
+        if cfg!(not(windows)) && file == r"src\config-client.ts" {
+            assert!(
+                super::ordinary_diagnostic_visible(root, &diagnostic(Some(file)), &excluded),
+                "POSIX literal backslash must not be a portable path alias: {file}"
+            );
+        } else {
+            assert!(
+                !super::ordinary_diagnostic_visible(root, &diagnostic(Some(file)), &excluded),
+                "accepted path alias: {file}"
+            );
+        }
         assert!(
             super::ordinary_diagnostic_visible(root, &diagnostic(Some(file)), &HashSet::new()),
             "empty exclusion set: {file}"

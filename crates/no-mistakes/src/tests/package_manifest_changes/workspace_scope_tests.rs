@@ -442,3 +442,54 @@ fn deleted_workspace_manifest_replaced_by_regular_file_is_treated_as_absent() {
         "{plan:#?}"
     );
 }
+
+#[test]
+fn missing_blob_at_valid_ref_reports_missing_baseline_and_incomplete() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/package-manifest-added-deleted/fixture");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "base");
+
+    let oid_output = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD:packages/removed/package.json"])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    assert!(oid_output.status.success());
+    let oid = String::from_utf8(oid_output.stdout)
+        .unwrap()
+        .trim()
+        .to_string();
+
+    std::fs::remove_file(root.join("packages/removed/package.json")).unwrap();
+    crate::test_support::git_commit_all(&root, "head");
+    std::fs::remove_file(
+        root.join(".git")
+            .join("objects")
+            .join(&oid[..2])
+            .join(&oid[2..]),
+    )
+    .unwrap();
+
+    let plan = workspace_plan_with(
+        &root,
+        Some("HEAD~1"),
+        Some("HEAD"),
+        None,
+        vec![root.join("packages/removed/package.json")],
+        None,
+        false,
+    );
+    assert!(
+        plan.warnings
+            .iter()
+            .any(|warning| warning.r#type == "package-manifest-no-baseline"),
+        "{plan:#?}"
+    );
+    assert_eq!(
+        serde_json::to_value(&plan).unwrap()["incomplete"][0]["kind"],
+        "dependency-baseline-missing"
+    );
+}

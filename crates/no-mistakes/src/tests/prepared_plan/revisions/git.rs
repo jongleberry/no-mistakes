@@ -6,7 +6,8 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub(super) enum HistoricalShowOutcome {
     Present(Arc<str>),
-    NotFoundOrMissingRef,
+    Absent,
+    MissingRefOrFailed,
     Failed,
 }
 
@@ -40,11 +41,36 @@ pub(super) fn git_show_file(root: &Path, revision: &str, relative: &str) -> Hist
         HistoricalShowOutcome::Failed,
         |output| {
             if !output.status.success() {
-                HistoricalShowOutcome::NotFoundOrMissingRef
+                return git_tree_absence(root, revision, relative);
+            }
+            String::from_utf8(output.stdout).map_or(HistoricalShowOutcome::Failed, |source| {
+                HistoricalShowOutcome::Present(Arc::from(source))
+            })
+        },
+    )
+}
+
+fn git_tree_absence(root: &Path, revision: &str, relative: &str) -> HistoricalShowOutcome {
+    let mut command = std::process::Command::new("git");
+    command
+        .args([
+            "--literal-pathspecs",
+            "ls-tree",
+            "--name-only",
+            revision,
+            "--",
+            relative,
+        ])
+        .current_dir(root);
+    crate::invocation::command_output(&mut command).map_or(
+        HistoricalShowOutcome::Failed,
+        |output| {
+            if !output.status.success() {
+                HistoricalShowOutcome::MissingRefOrFailed
+            } else if output.stdout.is_empty() {
+                HistoricalShowOutcome::Absent
             } else {
-                String::from_utf8(output.stdout).map_or(HistoricalShowOutcome::Failed, |source| {
-                    HistoricalShowOutcome::Present(Arc::from(source))
-                })
+                HistoricalShowOutcome::Failed
             }
         },
     )

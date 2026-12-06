@@ -143,9 +143,10 @@ impl RevisionSources {
         };
         match slot.get_or_init(|| git_show_file(&self.git_root, revision, &relative)) {
             HistoricalShowOutcome::Present(source) => RevisionRead::Present(Arc::clone(source)),
-            HistoricalShowOutcome::NotFoundOrMissingRef => {
+            HistoricalShowOutcome::Absent => RevisionRead::Absent,
+            HistoricalShowOutcome::MissingRefOrFailed => {
                 if self.ref_exists(revision) {
-                    RevisionRead::Absent
+                    RevisionRead::Failed
                 } else {
                     RevisionRead::MissingRef
                 }

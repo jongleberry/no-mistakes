@@ -30,4 +30,38 @@ fn allow_entries_cannot_hide_scope_configuration_errors() {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].rule, super::RULE_ID);
     assert!(findings[0].message.contains("configured root escapes"));
+
+    let outside = root.parent().unwrap().join("outside.js");
+    assert!(super::check_file(
+        &outside,
+        &root,
+        &std::collections::HashSet::new(),
+        &[super::ScopeSpec {
+            path: ".".to_string(),
+            banned_extensions: vec![".js".to_string()],
+        }],
+    )
+    .is_empty());
+
+    assert_eq!(
+        super::parsed_scope_path("/src").map(no_mistakes_invocation::RepoPath::into_string),
+        Some("src".to_string())
+    );
+    assert_eq!(
+        super::parsed_scope_path("/").map(no_mistakes_invocation::RepoPath::into_string),
+        Some(String::new())
+    );
+    assert!(super::parsed_scope_path("/../outside").is_none());
+
+    let colon_findings = super::check_file(
+        &root.join("src/v:1/legacy.js"),
+        &root,
+        &std::collections::HashSet::new(),
+        &[super::ScopeSpec {
+            path: "src".to_string(),
+            banned_extensions: vec![".js".to_string()],
+        }],
+    );
+    assert_eq!(colon_findings.len(), 1, "{colon_findings:?}");
+    assert_eq!(colon_findings[0].file, "src/v:1/legacy.js");
 }

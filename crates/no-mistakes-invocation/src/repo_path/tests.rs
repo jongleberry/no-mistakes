@@ -1,0 +1,280 @@
+use super::os::{
+    lexical_relative_from_strings, normalize_slash_os_str, relative_display_from_strings,
+};
+use super::*;
+use std::borrow::Borrow;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+#[test]
+fn parses_and_normalizes_separators_dots_and_root() {
+    assert_eq!(RepoPath::parse("").unwrap(), RepoPath::root());
+    assert_eq!(RepoPath::parse(".").unwrap(), RepoPath::root());
+    assert_eq!(RepoPath::parse("./").unwrap(), RepoPath::root());
+    assert!(RepoPath::root().is_root());
+    assert_eq!(RepoPath::root().as_str(), "");
+    assert_eq!(RepoPath::root().display_or_dot(), ".");
+
+    let p = RepoPath::parse(r".\src\\nested/../file.test.ts/").unwrap();
+    assert_eq!(p.as_str(), "src/file.test.ts");
+    assert_eq!(p.display_or_dot(), "src/file.test.ts");
+    assert_eq!(p.file_name(), Some("file.test.ts"));
+    assert_eq!(p.extension(), Some("ts"));
+    assert_eq!(p.clone().into_string(), "src/file.test.ts");
+}
+
+#[test]
+fn rejects_absolute_and_escaping_paths() {
+    assert_eq!(RepoPath::parse("/etc/passwd"), Err(RepoPathError::Absolute));
+    assert_eq!(
+        RepoPath::parse(r"\\server\share\a"),
+        Err(RepoPathError::Absolute)
+    );
+    assert_eq!(
+        RepoPath::parse(r"C:\repo\a.ts"),
+        Err(RepoPathError::Absolute)
+    );
+    assert_eq!(
+        RepoPath::parse("D:/repo/a.ts"),
+        Err(RepoPathError::Absolute)
+    );
+    assert_eq!(RepoPath::parse("C:other"), Err(RepoPathError::Absolute));
+    assert_eq!(RepoPath::parse("C:legacy/.."), Err(RepoPathError::Absolute));
+    assert_eq!(
+        RepoPath::parse("./C:legacy/.."),
+        Err(RepoPathError::Absolute)
+    );
+    assert_eq!(
+        RepoPath::parse("a/../C:other"),
+        Err(RepoPathError::Absolute)
+    );
+    assert_eq!(
+        RepoPath::parse("a/../C:legacy/.."),
+        Err(RepoPathError::Absolute)
+    );
+    assert_eq!(
+        RepoPath::parse("src").unwrap().join("../C:legacy/.."),
+        Err(RepoPathError::Absolute)
+    );
+    let colon = RepoPath::parse("src/v:1/legacy.js").unwrap();
+    assert_eq!(colon.as_str(), "src/v:1/legacy.js");
+    assert_eq!(
+        RepoPath::parse("src")
+            .unwrap()
+            .join("v:1/legacy.js")
+            .unwrap()
+            .as_str(),
+        "src/v:1/legacy.js"
+    );
+    let sep = std::path::MAIN_SEPARATOR_STR;
+    assert_eq!(
+        colon.to_os_path(Path::new("/repo")),
+        PathBuf::from(format!("/repo{sep}src{sep}v:1{sep}legacy.js"))
+    );
+    assert_eq!(
+        colon.to_os_path(Path::new("/")),
+        PathBuf::from(format!("/src{sep}v:1{sep}legacy.js"))
+    );
+    assert_eq!(
+        colon.to_os_path(Path::new("")),
+        PathBuf::from(format!("src{sep}v:1{sep}legacy.js"))
+    );
+    assert_eq!(
+        RepoPath::parse("../outside.ts"),
+        Err(RepoPathError::EscapesRoot)
+    );
+    assert_eq!(
+        RepoPath::parse(r"src\..\../outside.ts"),
+        Err(RepoPathError::EscapesRoot)
+    );
+    assert!(!RepoPathError::Absolute.to_string().is_empty());
+    assert!(!RepoPathError::EscapesRoot.to_string().is_empty());
+}
+
+#[test]
+fn parent_file_name_extension_and_join_behave_consistently() {
+    assert_eq!(RepoPath::root().parent(), None);
+    assert_eq!(RepoPath::root().file_name(), None);
+    assert_eq!(RepoPath::root().extension(), None);
+
+    let top = RepoPath::parse("Cargo.toml").unwrap();
+    assert_eq!(top.parent(), Some(RepoPath::root()));
+    assert_eq!(top.file_name(), Some("Cargo.toml"));
+    assert_eq!(top.extension(), Some("toml"));
+
+    let dotfile = RepoPath::parse(".gitignore").unwrap();
+    assert_eq!(dotfile.file_name(), Some(".gitignore"));
+    assert_eq!(dotfile.extension(), None);
+
+    let dir = RepoPath::parse("src/rules").unwrap();
+    assert_eq!(
+        dir.join("../utils/mod.rs").unwrap().as_str(),
+        "src/utils/mod.rs"
+    );
+    assert_eq!(
+        RepoPath::root().join("./web/page.tsx").unwrap().as_str(),
+        "web/page.tsx"
+    );
+    assert_eq!(dir.join("/abs"), Err(RepoPathError::Absolute));
+    assert_eq!(dir.join("../../../out"), Err(RepoPathError::EscapesRoot));
+}
+
+#[test]
+fn containment_segments_and_case_behavior_are_os_neutral() {
+    let dir = RepoPath::parse("src/app").unwrap();
+    let child = RepoPath::parse("src/app/route.ts").unwrap();
+    let sibling = RepoPath::parse("src/apple/route.ts").unwrap();
+
+    assert!(RepoPath::root().contains(&child));
+    assert!(dir.contains(&dir));
+    assert!(dir.contains(&child));
+    assert!(!dir.contains(&sibling));
+
+    assert!(child.starts_with_dir("./src/app/"));
+    assert!(!sibling.starts_with_dir("src/app"));
+    assert!(!child.starts_with_dir("../outside"));
+
+    assert!(child.has_segment("app"));
+    assert!(child.has_segment("route.ts"));
+    assert!(!child.has_segment("ap"));
+    assert!(!RepoPath::root().has_segment(""));
+
+    let upper = RepoPath::parse("SRC/App/Route.ts").unwrap();
+    assert_ne!(child, upper);
+    assert!(child.eq_ignore_ascii_case(&upper));
+    let mut set = BTreeSet::new();
+    set.insert(upper);
+    set.insert(child);
+    assert_eq!(set.len(), 2);
+}
+
+#[test]
+fn trait_impls_and_serde_enforce_invariants() {
+    let p: RepoPath = "./a\\b.rs".parse().unwrap();
+    assert_eq!(p.as_ref(), "a/b.rs");
+    let borrowed: &str = p.borrow();
+    assert_eq!(borrowed, "a/b.rs");
+    assert_eq!(p.to_string(), "a/b.rs");
+    assert_eq!(RepoPath::try_from("a/b.rs").unwrap(), p);
+    assert_eq!(RepoPath::try_from(String::from("a/b.rs")).unwrap(), p);
+
+    let json = serde_json::to_string(&p).unwrap();
+    assert_eq!(json, r#""a/b.rs""#);
+    assert_eq!(serde_json::from_str::<RepoPath>(&json).unwrap(), p);
+    assert!(serde_json::from_str::<RepoPath>(r#""/abs/path""#).is_err());
+    assert!(serde_json::from_str::<RepoPath>(r#""../escape""#).is_err());
+}
+
+#[test]
+fn posix_helpers_match_expected_relative_and_dirname_semantics() {
+    assert_eq!(
+        RepoPath::normalize_posix_relative(".github/workflows/./reusable.yml"),
+        ".github/workflows/reusable.yml"
+    );
+    assert_eq!(
+        RepoPath::normalize_posix_relative(".github/workflows/../actions/reusable.yml"),
+        ".github/actions/reusable.yml"
+    );
+    assert_eq!(
+        RepoPath::normalize_posix_relative("../outside.yml"),
+        "../outside.yml"
+    );
+    assert_eq!(RepoPath::normalize_posix_relative("src/../.."), "..");
+    assert_eq!(
+        RepoPath::normalize_posix_relative(r"src/\[locale\]/./*.tsx"),
+        r"src/\[locale\]/*.tsx"
+    );
+    assert_eq!(RepoPath::normalize_posix_relative(""), ".");
+
+    assert_eq!(
+        RepoPath::dirname_posix(".github/workflows/ci.yml"),
+        ".github/workflows"
+    );
+    assert_eq!(RepoPath::dirname_posix("a/b/c"), "a/b");
+    assert_eq!(RepoPath::dirname_posix("/root"), "/");
+    assert_eq!(RepoPath::dirname_posix("ci.yml"), ".");
+}
+
+#[test]
+fn os_boundaries_handle_posix_windows_verbatim_unc_and_outside_paths() {
+    let root = Path::new("/repo");
+    let nested = RepoPath::from_os_path(root, Path::new("/repo/web/../web/app/route.ts")).unwrap();
+    assert_eq!(nested.as_str(), "web/app/route.ts");
+    assert_eq!(
+        nested.to_os_path(root),
+        PathBuf::from("/repo")
+            .join("web")
+            .join("app")
+            .join("route.ts")
+    );
+    assert_eq!(RepoPath::root().to_os_path(root), root);
+    assert_eq!(
+        RepoPath::from_relative_os_path(Path::new("src/lib.rs"))
+            .unwrap()
+            .as_str(),
+        "src/lib.rs"
+    );
+    assert_eq!(
+        RepoPath::from_root_or_relative(root, "/repo/src/lib.rs")
+            .unwrap()
+            .as_str(),
+        "src/lib.rs"
+    );
+    assert_eq!(
+        RepoPath::from_root_or_relative(root, "./src/lib.rs")
+            .unwrap()
+            .as_str(),
+        "src/lib.rs"
+    );
+    assert_eq!(
+        RepoPath::slash_os_display(Path::new("a/b/c.ts")),
+        "a/b/c.ts"
+    );
+
+    assert_eq!(
+        RepoPath::relative_os_display(root, Path::new("/outside/file.ts")),
+        "/outside/file.ts"
+    );
+
+    // Moved Windows & POSIX root/outside path cases tested unconditionally on all hosts:
+    assert_eq!(
+        relative_display_from_strings("/", "/other/file.ts"),
+        "other/file.ts"
+    );
+    assert_eq!(
+        relative_display_from_strings(r"C:\", r"Z:\other\file.ts"),
+        "Z:/other/file.ts"
+    );
+    assert_eq!(relative_display_from_strings("", "a/b.ts"), "a/b.ts");
+    assert_eq!(relative_display_from_strings("/repo", "/repo"), "");
+    assert_eq!(
+        lexical_relative_from_strings(r"\\?\C:\repo", r"C:\repo\src\..\a.ts").unwrap(),
+        "a.ts"
+    );
+    assert_eq!(
+        lexical_relative_from_strings(r"\\?\UNC\srv\share\repo", r"\\?\UNC\srv\share\repo\b.ts")
+            .unwrap(),
+        "b.ts"
+    );
+    assert_eq!(
+        lexical_relative_from_strings(".", "./src/a.ts").unwrap(),
+        "src/a.ts"
+    );
+    assert_eq!(lexical_relative_from_strings("repo", "repo").unwrap(), "");
+    assert_eq!(
+        lexical_relative_from_strings("/repo", "/other/file.ts"),
+        Err(RepoPathError::Absolute)
+    );
+    assert_eq!(
+        lexical_relative_from_strings("repo", "other/file.ts"),
+        Err(RepoPathError::EscapesRoot)
+    );
+    assert_eq!(normalize_slash_os_str("a/../../b"), "../b");
+    #[cfg(unix)]
+    assert_eq!(
+        RepoPath::parse("src/a.ts")
+            .unwrap()
+            .to_os_path(Path::new(r"/repo\")),
+        PathBuf::from(r"/repo\/src/a.ts")
+    );
+}

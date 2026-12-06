@@ -1,11 +1,9 @@
 use super::*;
 
-pub(super) fn audited(file: &str, scopes: &[ScopeSpec]) -> bool {
-    !is_typescript_declaration_file(file)
+pub(super) fn audited(file: &RepoPath, scopes: &[ScopeSpec]) -> bool {
+    !is_typescript_declaration_file(file.as_str())
         && scopes.iter().any(|scope| {
-            normalized_scope_path(&scope.path).is_some_and(|path| {
-                path == "." || file == path || file.starts_with(&format!("{path}/"))
-            })
+            parsed_scope_path(&scope.path).is_some_and(|scope_path| scope_path.contains(file))
         })
 }
 

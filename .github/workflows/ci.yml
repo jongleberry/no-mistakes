@@ -3247,8 +3247,27 @@ jobs:
             BASE_SHA=""
           fi
           printf 'base-sha=%s\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
-          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg
+          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate
           python3 .ast-grep/check-inline-fixture-writes.py "${baseline_args[@]}"
+
+      - name: Verify raw path string baseline
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.fixture-baseline.outputs.base-sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            BASE_SHA=""
+          fi
+          baseline_args=()
+          if [[ -n "$BASE_SHA" ]]; then
+            if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            fi
+            baseline_args=(--base "$BASE_SHA")
+          fi
+          python3 .ast-grep/check-raw-path-strings.py "${baseline_args[@]}"
 
       - name: Verify test correspondence baseline
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}

@@ -49,3 +49,37 @@ test("AST analysis requires an empty fixture baseline without a distinct base", 
     );
   }
 });
+
+test("AST analysis gates raw path strings with BASE_SHA shrink check when available", () => {
+  const workflow = readWorkflow(path.join(__dirname, "../workflows/ci.yml"));
+  const scanStep = workflow.jobs["ast-analysis"].steps.find(
+    ({ name }) => name === "Run ast-grep scan",
+  );
+  assert.match(scanStep.run, /--off=no-raw-path-string-outside-platform-crate/);
+
+  const step = workflow.jobs["ast-analysis"].steps.find(
+    ({ name }) => name === "Verify raw path string baseline",
+  );
+  assert.ok(step, "expected Verify raw path string baseline step");
+
+  const base = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+  const script = [
+    'git() { if [[ "$1" != cat-file ]]; then printf "%s\\n" "$*"; fi; }',
+    'python3() { printf "%s\\n" "$*"; }',
+    step.run,
+  ].join("\n");
+
+  const baselineCheck = ".ast-grep/check-raw-path-strings.py";
+  for (const [envBase, expected] of [
+    ["", baselineCheck],
+    ["0".repeat(40), baselineCheck],
+    [base, `${baselineCheck} --base ${base}`],
+  ]) {
+    const child = spawnSync("bash", ["-eu", "-c", script], {
+      encoding: "utf8",
+      env: { ...process.env, BASE_SHA: envBase },
+    });
+    assert.equal(child.status, 0, child.stderr);
+    assert.equal(child.stdout.trim(), expected, `BASE_SHA=${envBase}`);
+  }
+});

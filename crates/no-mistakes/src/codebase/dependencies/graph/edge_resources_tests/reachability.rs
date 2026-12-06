@@ -1,12 +1,13 @@
 use super::*;
+use no_mistakes_invocation::RepoPath;
 
 #[test]
 fn eager_aggregate_initializers_create_edges_while_callable_members_stay_pruned() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("eager-aggregate-consumer.ts");
-    let eager_object = root.join("resources/eager-object.txt");
-    let eager_static = root.join("resources/eager-static-field.txt");
-    let deferred = root.join("resources/eager-deferred-method.txt");
+    let consumer = RepoPath::resolve_os_path(&root, "eager-aggregate-consumer.ts");
+    let eager_object = RepoPath::resolve_os_path(&root, "resources/eager-object.txt");
+    let eager_static = RepoPath::resolve_os_path(&root, "resources/eager-static-field.txt");
+    let deferred = RepoPath::resolve_os_path(&root, "resources/eager-deferred-method.txt");
     let facts = collect_ts_facts(
         std::slice::from_ref(&consumer),
         TsFactPlan {
@@ -47,7 +48,7 @@ fn eager_aggregate_initializers_create_edges_while_callable_members_stay_pruned(
 #[test]
 fn resource_reachability_keeps_exported_member_scopes_and_resolves_top_level_dots() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("extractor-final-semantics.ts");
+    let consumer = RepoPath::resolve_os_path(&root, "extractor-final-semantics.ts");
     for symbols in [false, true] {
         let facts = collect_ts_facts(
             std::slice::from_ref(&consumer),
@@ -85,7 +86,7 @@ fn resource_reachability_keeps_exported_member_scopes_and_resolves_top_level_dot
 #[test]
 fn symbol_mode_does_not_widen_exported_aggregate_resource_reachability() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("exported-member-consumer.ts");
+    let consumer = RepoPath::resolve_os_path(&root, "exported-member-consumer.ts");
     let facts = collect_ts_facts(
         std::slice::from_ref(&consumer),
         TsFactPlan {
@@ -120,8 +121,8 @@ fn symbol_mode_does_not_widen_exported_aggregate_resource_reachability() {
         .expect("fixture contains a nested exported aggregate member resource");
     assert!(resource_is_reachable(nested_member, file_facts, &reachable));
 
-    let nested_target = root.join("resources/exported-object-nested.txt");
-    let unused_target = root.join("resources/exported-object-unused.txt");
+    let nested_target = RepoPath::resolve_os_path(&root, "resources/exported-object-nested.txt");
+    let unused_target = RepoPath::resolve_os_path(&root, "resources/exported-object-unused.txt");
     let (edges, _, diagnostics) = collect_resource_edges(
         &root,
         std::slice::from_ref(&consumer),
@@ -149,7 +150,7 @@ fn generic_default_resource_roots_do_not_depend_on_symbol_collection() {
         ("exported-default-named-class.ts", "Service/load"),
         ("exported-default-anonymous-class.ts", "default/load"),
     ] {
-        let consumer = root.join(source);
+        let consumer = RepoPath::resolve_os_path(&root, source);
         for symbols in [false, true] {
             let facts = collect_ts_facts(
                 std::slice::from_ref(&consumer),

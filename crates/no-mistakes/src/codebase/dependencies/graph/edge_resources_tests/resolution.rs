@@ -3,12 +3,16 @@ use crate::codebase::ts_resources::{
     ResourceCall, ResourceCallKind, ResourcePath, ResourcePathBase,
 };
 
+fn under(root: &Path, rel: &str) -> PathBuf {
+    no_mistakes_invocation::RepoPath::resolve_os_path(root, rel)
+}
+
 #[test]
 fn graph_files_keep_tracked_resources_from_source_skipped_directories() {
     let source = fixture("resource-impact");
     let materialized = crate::test_support::materialize_saved_fixture(&source);
     let root = crate::codebase::ts_resolver::normalize_path(materialized.path());
-    let skipped_resource = root.join("fixtures/schema.sql");
+    let skipped_resource = under(&root, "fixtures/schema.sql");
     let files = GraphFiles::discover(&root);
 
     assert!(
@@ -24,9 +28,9 @@ fn graph_files_keep_tracked_resources_from_source_skipped_directories() {
 #[test]
 fn resource_edges_resolve_exact_directory_and_glob_with_sorted_provenance() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("consumer.ts");
-    let page = root.join("resources/page.txt");
-    let button = root.join("resources/button.txt");
+    let consumer = under(&root, "consumer.ts");
+    let page = under(&root, "resources/page.txt");
+    let button = under(&root, "resources/button.txt");
     let calls = vec![
         ResourceCall {
             kind: ResourceCallKind::Glob,
@@ -114,8 +118,8 @@ fn resource_edges_resolve_exact_directory_and_glob_with_sorted_provenance() {
 #[test]
 fn resource_edges_exclude_untracked_candidates_and_unreachable_scopes() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("consumer.ts");
-    let page = root.join("resources/page.txt");
+    let consumer = under(&root, "consumer.ts");
+    let page = under(&root, "resources/page.txt");
     let facts = TsFactMap::from([(
         consumer.clone(),
         TsFileFacts {
@@ -149,15 +153,15 @@ fn resource_edges_exclude_untracked_candidates_and_unreachable_scopes() {
 #[test]
 fn resource_edges_resolve_absolute_glob_patterns_inside_the_root() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("glob-consumer.ts");
-    let page = root.join("resources/page.txt");
+    let consumer = under(&root, "glob-consumer.ts");
+    let page = under(&root, "resources/page.txt");
     let facts = TsFactMap::from([(
         consumer.clone(),
         TsFileFacts {
             resource_calls: vec![ResourceCall {
                 kind: ResourceCallKind::GlobSync,
                 path: ResourcePath {
-                    value: root.join("resources/*.txt").to_string_lossy().to_string(),
+                    value: under(&root, "resources/*.txt").display().to_string(),
                     base: ResourcePathBase::AnalysisRoot,
                 },
                 cwd: None,

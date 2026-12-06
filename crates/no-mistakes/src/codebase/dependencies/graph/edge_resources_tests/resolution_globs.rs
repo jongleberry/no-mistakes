@@ -2,12 +2,13 @@ use super::*;
 use crate::codebase::ts_resources::{
     ResourceCall, ResourceCallKind, ResourcePath, ResourcePathBase,
 };
+use no_mistakes_invocation::RepoPath;
 
 #[test]
 fn resource_edges_cover_source_module_globs_invalid_patterns_and_missing_exact_paths() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("consumer.ts");
-    let page = root.join("resources/page.txt");
+    let consumer = RepoPath::resolve_os_path(&root, "consumer.ts");
+    let page = RepoPath::resolve_os_path(&root, "resources/page.txt");
     let facts = TsFactMap::from([(
         consumer.clone(),
         TsFileFacts {

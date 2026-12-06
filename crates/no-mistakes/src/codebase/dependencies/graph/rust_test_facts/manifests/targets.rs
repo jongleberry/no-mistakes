@@ -56,7 +56,7 @@ pub(super) fn library_source(
     if let Some(path) = target.and_then(|target| target.path.as_ref()) {
         return normalize_path(&owner.join(path));
     }
-    let standard = owner.join("src/lib.rs");
+    let standard = crate::config::resolve(owner, Path::new("src/lib.rs"));
     if legacy && target.is_some() && !files.contains(&standard) {
         let fallback = owner.join("src").join(format!("{name}.rs"));
         if files.contains(&fallback) {
@@ -96,11 +96,14 @@ pub(super) fn target_sources(
             let named = (!has_library).then(|| owner.join("src").join(format!("{name}.rs")));
             named
                 .into_iter()
-                .chain([owner.join("src/main.rs"), owner.join("src/bin/main.rs")])
+                .chain([
+                    crate::config::resolve(owner, Path::new("src/main.rs")),
+                    crate::config::resolve(owner, Path::new("src/bin/main.rs")),
+                ])
                 .find(|source| files.contains(source))
         }
         "benches" if name == "bench" => {
-            let source = owner.join("src/bench.rs");
+            let source = crate::config::resolve(owner, Path::new("src/bench.rs"));
             files.contains(&source).then_some(source)
         }
         _ => None,
@@ -120,7 +123,7 @@ pub(super) fn conventional_targets(
         base.join("main.rs"),
     ];
     if directory == "src/bin" && name == package {
-        candidates.push(owner.join("src/main.rs"));
+        candidates.push(crate::config::resolve(owner, Path::new("src/main.rs")));
     }
     candidates
 }

@@ -22,7 +22,7 @@ impl NodeSortKey {
             Some(path) => match path.to_str() {
                 Some(s) => s.as_bytes(),
                 None => {
-                    path_lossy = path.to_string_lossy().into_owned();
+                    path_lossy = path.display().to_string();
                     path_lossy.as_bytes()
                 }
             },

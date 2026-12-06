@@ -16,24 +16,22 @@ fn add_via_kind(entry: &mut NodeEntry, kind: EdgeKind) {
 )]
 fn node_sort_key(n: &NodeId) -> String {
     match n {
-        NodeId::File(p) => p.to_string_lossy().into_owned(),
-        NodeId::Symbol { file, symbol, .. } => format!("{}#{symbol}", file.to_string_lossy()),
+        NodeId::File(p) => p.display().to_string(),
+        NodeId::Symbol { file, symbol, .. } => format!("{}#{symbol}", file.display()),
         NodeId::Module(specifier) => format!("module:{specifier}"),
-        NodeId::QueueJob { queue_file, job } => {
-            format!("{}#{}", queue_file.to_string_lossy(), job)
-        }
+        NodeId::QueueJob { queue_file, job } => format!("{}#{job}", queue_file.display()),
         NodeId::WorkflowJob { workflow_file, job } => {
-            format!("{}#job:{job}", workflow_file.to_string_lossy())
+            format!("{}#job:{job}", workflow_file.display())
         }
         NodeId::WorkflowStep {
             workflow_file,
             job,
             step,
-        } => format!("{}#job:{job}/step:{step}", workflow_file.to_string_lossy()),
+        } => format!("{}#job:{job}/step:{step}", workflow_file.display()),
         NodeId::TrpcProcedure {
             router_file,
             procedure,
-        } => format!("{}#procedure:{procedure}", router_file.to_string_lossy()),
+        } => format!("{}#procedure:{procedure}", router_file.display()),
     }
 }
 
@@ -97,14 +95,21 @@ fn cmp_node_sort_keys(left: &NodeId, right: &NodeId) -> std::cmp::Ordering {
     )
 }
 
+fn path_cow(path: &Path) -> std::borrow::Cow<'_, str> {
+    match path.to_str() {
+        Some(s) => std::borrow::Cow::Borrowed(s),
+        None => std::borrow::Cow::Owned(path.display().to_string()),
+    }
+}
+
 fn node_sort_parts<'a>(
     n: &'a NodeId,
     step_buf: &'a mut [u8; 32],
 ) -> [std::borrow::Cow<'a, str>; 4] {
     match n {
-        NodeId::File(path) => [path.to_string_lossy(), "".into(), "".into(), "".into()],
+        NodeId::File(path) => [path_cow(path), "".into(), "".into(), "".into()],
         NodeId::Symbol { file, symbol, .. } => [
-            file.to_string_lossy(),
+            path_cow(file),
             "#".into(),
             std::borrow::Cow::Borrowed(symbol.as_ref()),
             "".into(),
@@ -116,13 +121,13 @@ fn node_sort_parts<'a>(
             "".into(),
         ],
         NodeId::QueueJob { queue_file, job } => [
-            queue_file.to_string_lossy(),
+            path_cow(queue_file),
             "#".into(),
             std::borrow::Cow::Borrowed(job.as_ref()),
             "".into(),
         ],
         NodeId::WorkflowJob { workflow_file, job } => [
-            workflow_file.to_string_lossy(),
+            path_cow(workflow_file),
             "#job:".into(),
             std::borrow::Cow::Borrowed(job.as_ref()),
             "".into(),
@@ -132,7 +137,7 @@ fn node_sort_parts<'a>(
             job,
             step,
         } => [
-            workflow_file.to_string_lossy(),
+            path_cow(workflow_file),
             "#job:".into(),
             std::borrow::Cow::Borrowed(job.as_ref()),
             std::borrow::Cow::Borrowed(write_step_suffix(*step, step_buf)),
@@ -141,7 +146,7 @@ fn node_sort_parts<'a>(
             router_file,
             procedure,
         } => [
-            router_file.to_string_lossy(),
+            path_cow(router_file),
             "#procedure:".into(),
             std::borrow::Cow::Borrowed(procedure.as_ref()),
             "".into(),

@@ -152,7 +152,7 @@ impl Manifest {
                 }
             }
         }
-        let main = directory.join("src/main.rs");
+        let main = crate::config::resolve(directory, Path::new("src/main.rs"));
         if discover_bins && !displaced_targets.contains(&main) {
             roots.insert(main);
         }

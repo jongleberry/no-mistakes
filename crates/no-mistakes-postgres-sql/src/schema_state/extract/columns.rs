@@ -14,14 +14,7 @@ pub(super) fn extract_column(
     fallback_line: usize,
 ) -> (SqlSchemaColumnDef, Vec<SqlSchemaConstraintDef>) {
     let name = ident_key(&column.name);
-    let col_line = {
-        let l = column.name.span.start.line as usize;
-        if l == 0 {
-            fallback_line
-        } else {
-            l
-        }
-    };
+    let col_line = nonzero_line(column.name.span.start.line, fallback_line);
     let is_serial = is_serial_type(&column.data_type);
     let mut def = SqlSchemaColumnDef {
         name: name.clone(),
@@ -55,6 +48,8 @@ pub(super) fn extract_column(
                 constraints.push(SqlSchemaConstraintDef::Unique {
                     name: opt_name,
                     columns: vec![name.clone()],
+                    nulls_not_distinct: unique.nulls_distinct
+                        == sqlparser::ast::NullsDistinctOption::NotDistinct,
                     deferrable: is_deferrable(unique.characteristics.as_ref()),
                     include_columns: unique.include.iter().map(ident_key).collect(),
                     line: col_line,
@@ -127,6 +122,8 @@ pub(super) fn extract_table_constraint(
                 .filter_map(index_column_identifier)
                 .map(ident_key)
                 .collect(),
+            nulls_not_distinct: unique.nulls_distinct
+                == sqlparser::ast::NullsDistinctOption::NotDistinct,
             deferrable: is_deferrable(unique.characteristics.as_ref()),
             include_columns: unique.include.iter().map(ident_key).collect(),
             line,
@@ -156,14 +153,7 @@ fn extract_fk(
     } else {
         fk.columns.iter().map(ident_key).collect()
     };
-    let fk_line = {
-        let l = fk.span().start.line as usize;
-        if l == 0 {
-            line
-        } else {
-            l
-        }
-    };
+    let fk_line = nonzero_line(fk.span().start.line, line);
     Some(SqlSchemaConstraintDef::ForeignKey {
         name: opt_name.or_else(|| fk.name.as_ref().map(ident_key)),
         columns,
@@ -178,11 +168,7 @@ fn extract_fk(
             |a| a.to_string().to_ascii_lowercase(),
         ),
         validated: validated && fk.characteristics.as_ref().and_then(|c| c.enforced) != Some(false),
-        deferrable: fk
-            .characteristics
-            .as_ref()
-            .and_then(|c| c.deferrable)
-            .unwrap_or(false),
+        deferrable: is_deferrable(fk.characteristics.as_ref()),
         line: fk_line,
     })
 }
@@ -194,6 +180,18 @@ pub(super) fn identity_kind(generated_as: Option<GeneratedAs>) -> SchemaIdentity
     }
 }
 
+fn nonzero_line(line: u64, fallback: usize) -> usize {
+    usize::try_from(line)
+        .ok()
+        .filter(|n| *n > 0)
+        .unwrap_or(fallback)
+}
+
 fn is_deferrable(characteristics: Option<&sqlparser::ast::ConstraintCharacteristics>) -> bool {
-    characteristics.and_then(|c| c.deferrable).unwrap_or(false)
+    characteristics.is_some_and(|c| {
+        c.deferrable.unwrap_or(matches!(
+            c.initially,
+            Some(sqlparser::ast::DeferrableInitial::Deferred)
+        ))
+    })
 }

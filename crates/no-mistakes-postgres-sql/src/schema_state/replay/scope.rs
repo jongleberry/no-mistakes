@@ -73,6 +73,7 @@ impl<'a> PendingForeignKeys<'a> {
     pub(super) fn apply_or_defer(
         &mut self,
         state: &mut crate::schema_state::SchemaState,
+        views: &std::collections::BTreeSet<(String, String)>,
         event: &'a Kind,
         provenance: &crate::schema_state::SchemaProvenance,
     ) {
@@ -80,15 +81,15 @@ impl<'a> PendingForeignKeys<'a> {
         let (table, constraints) = match event {
             Kind::AddColumn {
                 table,
-                table_if_exists,
                 if_not_exists,
                 column,
                 constraints,
+                ..
             } => {
                 if !add_column(
                     state,
+                    views,
                     table,
-                    *table_if_exists,
                     *if_not_exists,
                     column,
                     constraints,
@@ -107,15 +108,20 @@ impl<'a> PendingForeignKeys<'a> {
             if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
                 self.items.push((table, constraint, provenance.line));
             } else {
-                add_constraint(state, table, false, constraint, provenance);
+                add_constraint(state, views, table, constraint, provenance);
             }
         }
     }
 
-    pub(super) fn flush(&mut self, state: &mut crate::schema_state::SchemaState, file: &str) {
+    pub(super) fn flush(
+        &mut self,
+        state: &mut crate::schema_state::SchemaState,
+        views: &std::collections::BTreeSet<(String, String)>,
+        file: &str,
+    ) {
         for (table, constraint, line) in self.items.drain(..) {
             let provenance = crate::schema_state::SchemaProvenance::new(file, line);
-            super::apply_table::add_constraint(state, table, false, constraint, &provenance);
+            super::apply_table::add_constraint(state, views, table, constraint, &provenance);
         }
     }
 }

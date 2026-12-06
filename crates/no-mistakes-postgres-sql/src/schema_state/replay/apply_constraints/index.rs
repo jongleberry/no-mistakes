@@ -6,10 +6,10 @@ pub(super) fn insert_constraint_index(
     name: &str,
     columns: &[String],
     include_columns: &[String],
-    primary: bool,
-    immediate: bool,
+    flags: [bool; 3],
     provenance: &SchemaProvenance,
 ) {
+    let [primary, immediate, nulls_not_distinct] = flags;
     let keys = columns
         .iter()
         .map(|col| SchemaIndexKey {
@@ -38,6 +38,9 @@ pub(super) fn insert_constraint_index(
     );
     if !include_columns.is_empty() {
         definition.push_str(&format!(" INCLUDE ({})", quote_columns(include_columns)));
+    }
+    if nulls_not_distinct {
+        definition.push_str(" NULLS NOT DISTINCT");
     }
     rel.indexes.insert(
         name.to_string(),

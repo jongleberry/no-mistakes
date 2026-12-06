@@ -148,11 +148,20 @@ fn unmodeled_alter_operation(
 ) -> SqlSchemaEventKind {
     use AlterTableOperation as Op;
     use SchemaCoverageCategory as Cat;
+    let part_cats = || {
+        vec![
+            Cat::Columns,
+            Cat::Constraints,
+            Cat::Indexes,
+            Cat::Partitions,
+        ]
+    };
     let (categories, reason) = match op {
-        Op::DropColumn { .. } | Op::RenameColumn { .. } => (
+        Op::DropColumn { .. } => (
             vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
             "unmodeled ALTER TABLE column mutation",
         ),
+        Op::RenameColumn { .. } => (part_cats(), "unmodeled ALTER TABLE column rename"),
         Op::RenameTable { .. } => (Cat::ALL.to_vec(), "unmodeled ALTER TABLE RENAME"),
         Op::DropConstraint { .. } => (
             vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
@@ -169,15 +178,7 @@ fn unmodeled_alter_operation(
             vec![Cat::Partitions],
             "unmodeled ALTER TABLE partition mutation",
         ),
-        Op::Inherit { .. } => (
-            vec![
-                Cat::Partitions,
-                Cat::Columns,
-                Cat::Constraints,
-                Cat::Indexes,
-            ],
-            "unmodeled ALTER TABLE INHERIT",
-        ),
+        Op::Inherit { .. } => (part_cats(), "unmodeled ALTER TABLE INHERIT"),
         Op::EnableRowLevelSecurity
         | Op::DisableRowLevelSecurity
         | Op::ForceRowLevelSecurity

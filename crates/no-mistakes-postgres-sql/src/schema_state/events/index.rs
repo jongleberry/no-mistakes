@@ -1,4 +1,11 @@
-use super::SqlQualifiedName;
+use serde::{Deserialize, Serialize};
+
+/// Decoded PostgreSQL object name retaining optional schema qualification.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct SqlQualifiedName {
+    pub schema: Option<String>,
+    pub name: String,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlSchemaCreateIndex {

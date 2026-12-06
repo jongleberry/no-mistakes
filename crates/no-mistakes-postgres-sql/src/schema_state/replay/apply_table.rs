@@ -1,8 +1,5 @@
-use super::{
-    apply_constraints,
-    columns::{build_column, ReplayContext},
-    resolve,
-};
+use super::columns::ReplayContext;
+use super::{apply_constraints, columns::build_column, resolve};
 use crate::schema_state::events::{
     SqlQualifiedName, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateTable,
 };
@@ -11,7 +8,7 @@ use crate::schema_state::model::{
 };
 use crate::schema_state::objects::SchemaRelation;
 use crate::schema_state::SchemaState;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn create_table(
     state: &mut SchemaState,
@@ -67,7 +64,14 @@ pub(super) fn create_table(
     }
     let mut columns = Vec::with_capacity(create.columns.len());
     for col in &create.columns {
-        let (built, seq) = build_column(state, &schema, &create.table.name, col, provenance);
+        let (built, seq) = build_column(
+            state,
+            &ctx.views,
+            &schema,
+            &create.table.name,
+            col,
+            provenance,
+        );
         columns.push(built);
         if let Some(seq) = seq {
             state
@@ -101,14 +105,11 @@ pub(super) fn create_table(
             provenance: provenance.clone(),
         },
     );
-    for constraint in &create.constraints {
-        if !matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-            apply_constraints::apply_to_key(state, &key, constraint, provenance);
-        }
-    }
-    for constraint in &create.constraints {
-        if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-            apply_constraints::apply_to_key(state, &key, constraint, provenance);
+    for want_fk in [false, true] {
+        for constraint in &create.constraints {
+            if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) == want_fk {
+                apply_constraints::apply_to_key(state, &ctx.views, &key, constraint, provenance);
+            }
         }
     }
     if create.on_commit_drop {
@@ -124,8 +125,8 @@ pub(super) fn create_table(
 
 pub(super) fn add_column(
     state: &mut SchemaState,
+    views: &BTreeSet<(String, String)>,
     table: &SqlQualifiedName,
-    _table_if_exists: bool,
     if_not_exists: bool,
     column: &SqlSchemaColumnDef,
     constraints: &[SqlSchemaConstraintDef],
@@ -134,7 +135,7 @@ pub(super) fn add_column(
     let Some(key) = resolve::relation_key(state, table) else {
         return false;
     };
-    let (built, seq) = build_column(state, &key.0, &key.1, column, provenance);
+    let (built, seq) = build_column(state, views, &key.0, &key.1, column, provenance);
     if let Some(rel) = state.relations.get_mut(&key) {
         if rel
             .columns
@@ -150,9 +151,9 @@ pub(super) fn add_column(
                 rel.coverage
                     .mark_unknown(SchemaCoverageCategory::Constraints, reason, provenance);
             }
-            if constraints.iter().any(|constraint| {
+            if constraints.iter().any(|c| {
                 matches!(
-                    constraint,
+                    c,
                     SqlSchemaConstraintDef::PrimaryKey { .. }
                         | SqlSchemaConstraintDef::Unique { .. }
                 )
@@ -175,13 +176,13 @@ pub(super) fn add_column(
 
 pub(super) fn add_constraint(
     state: &mut SchemaState,
+    views: &BTreeSet<(String, String)>,
     table: &SqlQualifiedName,
-    _table_if_exists: bool,
     constraint: &SqlSchemaConstraintDef,
     provenance: &SchemaProvenance,
 ) {
     if let Some(key) = resolve::relation_key(state, table) {
-        apply_constraints::apply_to_key(state, &key, constraint, provenance);
+        apply_constraints::apply_to_key(state, views, &key, constraint, provenance);
     }
 }
 

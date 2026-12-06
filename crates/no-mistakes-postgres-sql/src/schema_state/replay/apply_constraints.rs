@@ -8,9 +8,11 @@ use crate::schema_state::objects::{
 };
 use crate::schema_state::SchemaState;
 use index::insert_constraint_index;
+use std::collections::BTreeSet;
 
 pub(super) fn apply_to_key(
     state: &mut SchemaState,
+    views: &BTreeSet<(String, String)>,
     key: &(String, String),
     constraint: &SqlSchemaConstraintDef,
     fallback: &SchemaProvenance,
@@ -26,7 +28,7 @@ pub(super) fn apply_to_key(
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
             let cname = name
                 .clone()
-                .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));
+                .unwrap_or_else(|| index_backed_name(state, views, key, None, "pkey"));
             if let Some(rel) = state.relations.get_mut(key) {
                 for pk_col in columns {
                     if let Some(col) = rel.columns.iter_mut().find(|c| &c.name == pk_col) {
@@ -43,8 +45,7 @@ pub(super) fn apply_to_key(
                     &cname,
                     columns,
                     include_columns,
-                    true,
-                    !*deferrable,
+                    [true, !*deferrable, false],
                     &prov,
                 );
             }
@@ -52,6 +53,7 @@ pub(super) fn apply_to_key(
         SqlSchemaConstraintDef::Unique {
             name,
             columns,
+            nulls_not_distinct,
             deferrable,
             include_columns,
             line,
@@ -63,7 +65,7 @@ pub(super) fn apply_to_key(
                     .chain(include_columns)
                     .map(String::as_str)
                     .collect::<Vec<_>>();
-                index_backed_name(state, key, Some(&parts.join("_")), "key")
+                index_backed_name(state, views, key, Some(&parts.join("_")), "key")
             });
             if let Some(rel) = state.relations.get_mut(key) {
                 rel.unique_constraints.insert(
@@ -79,8 +81,7 @@ pub(super) fn apply_to_key(
                     &cname,
                     columns,
                     include_columns,
-                    false,
-                    !*deferrable,
+                    [false, !*deferrable, *nulls_not_distinct],
                     &prov,
                 );
             }
@@ -162,12 +163,13 @@ pub(super) fn apply_to_key(
 
 fn index_backed_name(
     state: &SchemaState,
+    views: &BTreeSet<(String, String)>,
     key: &(String, String),
     columns: Option<&str>,
     label: &str,
 ) -> String {
     super::names::allocate_generated_name(&key.1, columns, label, |candidate| {
-        resolve::schema_name_taken(state, None, &key.0, candidate)
+        resolve::schema_name_taken(state, Some(views), &key.0, candidate)
             || state
                 .relations
                 .get(key)

@@ -44,14 +44,20 @@ fn definition_depends_on_search_path(kind: &Kind) -> bool {
 }
 
 fn ownership_depends_on_search_path(kind: &Kind) -> bool {
-    let (name, owner) = match kind {
-        Kind::CreateSequence { name, owned_by, .. } => {
-            (name, owned_by.as_ref().and_then(Option::as_ref))
-        }
-        Kind::AlterSequenceOwner { name, owner, .. } => (name, owner.as_ref()),
+    let (name_dependent, owner) = match kind {
+        Kind::CreateSequence {
+            temporary,
+            name,
+            owned_by,
+            ..
+        } => (
+            !temporary && unqualified(name),
+            owned_by.as_ref().and_then(Option::as_ref),
+        ),
+        Kind::AlterSequenceOwner { name, owner, .. } => (unqualified(name), owner.as_ref()),
         _ => unreachable!("only sequence ownership events"),
     };
-    unqualified(name) || owner.is_some_and(|parts| parts.len() == 2)
+    name_dependent || owner.is_some_and(|parts| parts.len() == 2)
 }
 
 fn event_target(kind: &Kind) -> Option<&SqlQualifiedName> {

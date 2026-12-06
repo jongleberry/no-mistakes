@@ -52,18 +52,18 @@ fn replay_file(
     for step in steps {
         let order = step.sort_key().0;
         if previous != Some(order) {
-            pending.flush(state, file);
+            pending.flush(state, &ctx.views, file);
             previous = Some(order);
         }
         if columns::sync_do_scope(&mut active_do, order, state, &mut tx) {
-            pending.flush(state, file);
+            pending.flush(state, &ctx.views, file);
         }
         match step {
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
             Step::Unanalyzable(stmt) => resolve::apply_unanalyzable(state, file, stmt),
         }
     }
-    pending.flush(state, file);
+    pending.flush(state, &ctx.views, file);
     if active_do.is_some() {
         tx.end_implicit_do(state);
     }
@@ -109,7 +109,7 @@ fn apply_event<'a>(
         } => tx.set_search_path(state, schemas, *default, *local, steps::default_search_path),
         Kind::CreateTable(create) => apply_table::create_table(state, ctx, tx, create, &provenance),
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
-            pending.apply_or_defer(state, &event.kind, &provenance)
+            pending.apply_or_defer(state, &ctx.views, &event.kind, &provenance)
         }
         Kind::ValidateConstraint { table, name } => {
             if let Some(rel) = resolve::existing_mut(state, table) {

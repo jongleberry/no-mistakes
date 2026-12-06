@@ -52,11 +52,18 @@ rule:
             stopBy: neighbor
         - not:
             matches: typed-repo-or-url-dir
-constraints:
-  DIR:
-    not:
-      regex: '(?:RepoPath|Url)::[A-Za-z_]+\([^)]*\)(?:\.unwrap\(\))?(?:\?)?$'
+        - not:
+            matches: repo-or-url-constructor-join
 utils:
+  repo-or-url-constructor-join:
+    any:
+      - pattern: RepoPath::root().join($ARG)
+      - pattern: RepoPath::parse($$$).unwrap().join($ARG)
+      - pattern: RepoPath::parse($$$)?.join($ARG)
+      - pattern: url::Url::parse($$$).unwrap().join($ARG)
+      - pattern: url::Url::parse($$$)?.join($ARG)
+      - pattern: Url::parse($$$).unwrap().join($ARG)
+      - pattern: Url::parse($$$)?.join($ARG)
   typed-repo-or-url-root:
     inside:
       kind: function_item
@@ -86,7 +93,17 @@ utils:
                       stopBy: neighbor
                   - has:
                       field: value
-                      regex: '(?:RepoPath|Url)::[A-Za-z_]+\([^)]*\)(?:\.unwrap\(\))?(?:\?)?$'
+                      any:
+                        - pattern: RepoPath::root()
+                        - pattern: RepoPath::parse($$$)
+                        - pattern: RepoPath::parse($$$)?
+                        - pattern: RepoPath::parse($$$).unwrap()
+                        - pattern: url::Url::parse($$$)
+                        - pattern: url::Url::parse($$$)?
+                        - pattern: url::Url::parse($$$).unwrap()
+                        - pattern: Url::parse($$$)
+                        - pattern: Url::parse($$$)?
+                        - pattern: Url::parse($$$).unwrap()
                       stopBy: neighbor
         stopBy: end
   typed-repo-or-url-dir:
@@ -118,7 +135,17 @@ utils:
                       stopBy: neighbor
                   - has:
                       field: value
-                      regex: '(?:RepoPath|Url)::[A-Za-z_]+\([^)]*\)(?:\.unwrap\(\))?(?:\?)?$'
+                      any:
+                        - pattern: RepoPath::root()
+                        - pattern: RepoPath::parse($$$)
+                        - pattern: RepoPath::parse($$$)?
+                        - pattern: RepoPath::parse($$$).unwrap()
+                        - pattern: url::Url::parse($$$)
+                        - pattern: url::Url::parse($$$)?
+                        - pattern: url::Url::parse($$$).unwrap()
+                        - pattern: Url::parse($$$)
+                        - pattern: Url::parse($$$)?
+                        - pattern: Url::parse($$$).unwrap()
                       stopBy: neighbor
         stopBy: end
 files:

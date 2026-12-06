@@ -220,3 +220,32 @@ ALTER TABLE items
         .collect();
     assert_eq!(ops, vec!["drop:derived", "add:derived:true"]);
 }
+
+#[test]
+fn quoted_comma_search_path_list_stays_unresolved_while_single_schema_resolves() {
+    let list_sql = "SET search_path TO 'tenant, public'; CREATE TABLE items (id int);";
+    let list_facts = super::super::extract_migration_facts(list_sql);
+    let SqlTableSchemaEvent::Create {
+        creation_namespace, ..
+    } = &list_facts.table_events[0]
+    else {
+        panic!("expected Create");
+    };
+    assert_eq!(
+        *creation_namespace,
+        crate::types::SqlCreationNamespace::Unresolved
+    );
+
+    let single_sql = "SET search_path TO 'tenant'; CREATE TABLE items (id int);";
+    let single_facts = super::super::extract_migration_facts(single_sql);
+    let SqlTableSchemaEvent::Create {
+        creation_namespace, ..
+    } = &single_facts.table_events[0]
+    else {
+        panic!("expected Create");
+    };
+    assert_eq!(
+        *creation_namespace,
+        crate::types::SqlCreationNamespace::Single("tenant".to_string())
+    );
+}

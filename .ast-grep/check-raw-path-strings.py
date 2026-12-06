@@ -84,9 +84,15 @@ def parse_baseline_text(text: str, source: str) -> dict[str, int]:
 
 def read_baseline_at_base(base_sha: str) -> dict[str, int] | None:
     rel = BASELINE.relative_to(ROOT).as_posix()
+    verify = run(["git", "rev-parse", "--verify", "--quiet", f"{base_sha}^{{commit}}"])
+    if verify.returncode != 0:
+        fail(f"invalid --base revision '{base_sha}': {verify.stderr.strip() or 'commit not found'}")
+    exists = run(["git", "cat-file", "-e", f"{base_sha}:{rel}"])
+    if exists.returncode != 0:
+        return None
     proc = run(["git", "show", f"{base_sha}:{rel}"])
     if proc.returncode != 0:
-        return None
+        fail(f"failed to read {base_sha}:{rel}: {proc.stderr.strip()}")
     return parse_baseline_text(proc.stdout, f"{base_sha}:{rel}")
 
 

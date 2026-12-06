@@ -34,7 +34,12 @@ impl RepoPath {
             return root.to_path_buf();
         }
         let mut out = root.as_os_str().to_os_string();
-        let ends_with_sep = root.as_os_str().to_string_lossy().ends_with(['/', '\\']);
+        let ends_with_sep = root
+            .as_os_str()
+            .to_string_lossy()
+            .chars()
+            .last()
+            .is_some_and(std::path::is_separator);
         for (index, segment) in self.0.split('/').enumerate() {
             if !out.is_empty() && (index > 0 || !ends_with_sep) {
                 out.push(std::path::MAIN_SEPARATOR_STR);

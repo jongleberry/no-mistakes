@@ -66,20 +66,18 @@ fn rejects_absolute_and_escaping_paths() {
             .as_str(),
         "src/v:1/legacy.js"
     );
+    let sep = std::path::MAIN_SEPARATOR_STR;
     assert_eq!(
         colon.to_os_path(Path::new("/repo")),
-        PathBuf::from("/repo")
-            .join("src")
-            .join("v:1")
-            .join("legacy.js")
+        PathBuf::from(format!("/repo{sep}src{sep}v:1{sep}legacy.js"))
     );
     assert_eq!(
         colon.to_os_path(Path::new("/")),
-        PathBuf::from("/src/v:1/legacy.js")
+        PathBuf::from(format!("/src{sep}v:1{sep}legacy.js"))
     );
     assert_eq!(
         colon.to_os_path(Path::new("")),
-        PathBuf::from("src/v:1/legacy.js")
+        PathBuf::from(format!("src{sep}v:1{sep}legacy.js"))
     );
     assert_eq!(
         RepoPath::parse("../outside.ts"),
@@ -272,4 +270,11 @@ fn os_boundaries_handle_posix_windows_verbatim_unc_and_outside_paths() {
         Err(RepoPathError::EscapesRoot)
     );
     assert_eq!(normalize_slash_os_str("a/../../b"), "../b");
+    #[cfg(unix)]
+    assert_eq!(
+        RepoPath::parse("src/a.ts")
+            .unwrap()
+            .to_os_path(Path::new(r"/repo\")),
+        PathBuf::from(r"/repo\/src/a.ts")
+    );
 }

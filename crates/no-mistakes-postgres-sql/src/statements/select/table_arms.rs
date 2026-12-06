@@ -94,6 +94,7 @@ fn set_arms(
                     constrained_columns: Vec::new(),
                     unqualified_columns: Vec::new(),
                     pending_comparisons: Vec::new(),
+                    uncertain_unqualified_columns: Vec::new(),
                     line,
                 }],
                 in_insert_select,

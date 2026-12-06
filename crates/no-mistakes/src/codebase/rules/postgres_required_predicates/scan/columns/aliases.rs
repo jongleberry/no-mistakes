@@ -125,6 +125,9 @@ pub(super) fn record_unresolved_aliases(
     for column in &relation.unqualified_columns {
         mark(column, catalog.is_some());
     }
+    for column in &relation.uncertain_unqualified_columns {
+        mark(column, catalog.is_some());
+    }
     for (column, qualified, _) in &relation.pending_comparisons {
         mark(column, !*qualified && catalog.is_some());
     }

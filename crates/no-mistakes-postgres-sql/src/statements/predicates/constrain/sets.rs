@@ -20,6 +20,10 @@ pub(super) fn union(mut left: Cols, right: Cols) -> Cols {
         }
     }
     left.deferred.retain(|name, _| !left.proven.contains(name));
+    left.uncertain_unqualified
+        .extend(right.uncertain_unqualified);
+    left.uncertain_unqualified
+        .retain(|name| !left.proven.contains(name));
     left
 }
 
@@ -64,10 +68,28 @@ pub(super) fn intersect(left: Cols, right: Cols) -> Cols {
             deferred.insert(name.to_owned(), combined);
         }
     }
+    let has_any = |cols: &Cols, name: &str| {
+        cols.proven.contains(name)
+            || cols.pending.contains(name)
+            || cols.uncertain_unqualified.contains(name)
+    };
+    let uncertain_unqualified = left
+        .uncertain_unqualified
+        .iter()
+        .filter(|name| !proven.contains(*name) && has_any(&right, name))
+        .chain(
+            right
+                .uncertain_unqualified
+                .iter()
+                .filter(|name| !proven.contains(*name) && has_any(&left, name)),
+        )
+        .cloned()
+        .collect();
     Cols {
         proven,
         pending,
         deferred,
+        uncertain_unqualified,
     }
 }
 

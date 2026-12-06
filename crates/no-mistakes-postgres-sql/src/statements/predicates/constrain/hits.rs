@@ -32,6 +32,10 @@ fn record_hit(
     let Some(name) = project_hit(predicate, other, hit, ctx) else {
         return;
     };
+    if !name.all_base {
+        cols.uncertain_unqualified.insert(name.column);
+        return;
+    }
     let mut rhs_idents = BTreeSet::new();
     for expr in rhs_exprs {
         refs::collect_unqualified_identifiers(expr, ctx.positions, &mut rhs_idents);
@@ -55,6 +59,7 @@ fn record_hit(
 pub(super) struct Hit {
     column: String,
     proven: bool,
+    all_base: bool,
 }
 
 pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> Option<Hit> {
@@ -68,25 +73,18 @@ pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
         }
         Expr::Identifier(ident) => {
             let column = crate::idents::ident_key(ident);
-            if ctx.from_items <= 1 {
-                Some(Hit {
-                    column,
-                    proven: true,
-                })
-            } else if ctx.all_base {
-                Some(Hit {
-                    column,
-                    proven: false,
-                })
-            } else {
-                None
-            }
+            Some(Hit {
+                column,
+                proven: ctx.from_items <= 1,
+                all_base: ctx.all_base,
+            })
         }
         Expr::CompoundIdentifier(parts) => {
             let (qualifier, column) = refs::qualifier_and_column(parts)?;
             refs::qualifier_matches(&qualifier, ctx).then_some(Hit {
                 column,
                 proven: true,
+                all_base: true,
             })
         }
         _ => None,
@@ -126,5 +124,9 @@ fn project_hit(
         hit.proven,
         peers,
     )?;
-    Some(Hit { column, proven })
+    Some(Hit {
+        column,
+        proven,
+        all_base: hit.all_base,
+    })
 }

@@ -75,11 +75,13 @@ fn unresolved_alias_with_predicate_uses_uncertainty_policy_without_catalog() {
         &sources,
     )
     .unwrap();
-    assert_eq!(ignored.len(), 2, "{ignored:?}");
+    assert_eq!(ignored.len(), 3, "{ignored:?}");
     assert_eq!(ignored[0].line, 6);
     assert!(ignored[0].message.contains("does not constrain"));
     assert_eq!(ignored[1].line, 14);
     assert!(ignored[1].message.contains("does not constrain"));
+    assert_eq!(ignored[2].line, 22);
+    assert!(ignored[2].message.contains("does not constrain"));
 
     let failed = check_with_files_and_sources(
         &root,
@@ -90,7 +92,7 @@ fn unresolved_alias_with_predicate_uses_uncertainty_policy_without_catalog() {
         &sources,
     )
     .unwrap();
-    assert_eq!(failed.len(), 4, "{failed:?}");
+    assert_eq!(failed.len(), 6, "{failed:?}");
     assert_eq!(failed[0].line, 2);
     assert!(failed[0].message.contains("unknown-relation-owner"));
     assert_eq!(failed[1].line, 6);
@@ -99,4 +101,8 @@ fn unresolved_alias_with_predicate_uses_uncertainty_policy_without_catalog() {
     assert!(failed[2].message.contains("unknown-relation-owner"));
     assert_eq!(failed[3].line, 14);
     assert!(failed[3].message.contains("does not constrain"));
+    assert_eq!(failed[4].line, 17);
+    assert!(failed[4].message.contains("unknown-relation-owner"));
+    assert_eq!(failed[5].line, 22);
+    assert!(failed[5].message.contains("does not constrain"));
 }

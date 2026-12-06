@@ -10,7 +10,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const MAX_DEFERRED_CLAUSES: usize = 8;
 pub(super) type DeferredComparison = (String, bool, Vec<String>);
-pub(super) type ProjectedColumns = (Vec<String>, Vec<String>, Vec<DeferredComparison>);
+pub(super) struct ProjectedColumns {
+    pub constrained: Vec<String>,
+    pub unqualified: Vec<String>,
+    pub pending_comparisons: Vec<DeferredComparison>,
+    pub uncertain_unqualified: Vec<String>,
+}
 
 pub(super) struct Instance<'a> {
     pub table: String,
@@ -27,6 +32,7 @@ struct Cols {
     proven: BTreeSet<String>,
     pending: BTreeSet<String>,
     deferred: BTreeMap<String, BTreeSet<(bool, BTreeSet<String>)>>,
+    uncertain_unqualified: BTreeSet<String>,
 }
 
 struct Ctx<'a, P> {
@@ -79,11 +85,12 @@ pub(super) fn constrain_projected(
                     })
                 })
                 .collect();
-            (
-                cols.proven.into_iter().collect(),
-                cols.pending.into_iter().collect(),
+            ProjectedColumns {
+                constrained: cols.proven.into_iter().collect(),
+                unqualified: cols.pending.into_iter().collect(),
                 pending_comparisons,
-            )
+                uncertain_unqualified: cols.uncertain_unqualified.into_iter().collect(),
+            }
         })
         .collect()
 }

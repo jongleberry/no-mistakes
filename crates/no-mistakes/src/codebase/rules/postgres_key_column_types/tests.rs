@@ -3,10 +3,8 @@ use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use std::path::PathBuf;
 
-mod behavior;
-mod config;
+// Evaluator unit and behavioral tests moved to crates/no-mistakes-postgres-rules.
 mod entrypoint;
-mod support;
 
 #[test]
 fn catalog_scan_errors_propagate_through_the_rule_entrypoint() {

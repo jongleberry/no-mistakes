@@ -130,6 +130,7 @@ checks:
         - "test-cases/rules/postgres-bounded-statements/issue-3151{-real,-scopes}/fixture/**"
         - "test-cases/rules/postgres-bounded-statements/issue-{3394,3396,3436,3437,3452}/**"
         - "fixtures/postgres/identifier-length/**"
+        - fixtures/postgres/key-column-types/catalogs/missing-primary-index.json
         - "fixtures/postgres/object-naming/external-enum-scope/**"
         - "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/**"
         - "test-cases/rules/postgres-column-naming/fixture/{pass,fail,fail-stale-allow}/**"
@@ -144,6 +145,8 @@ checks:
         - "test-cases/rules/postgres-fk-index/fixture/**"
         - "test-cases/rules/postgres-grouping-not-aggregation/fixture/existence-boundaries/**"
         - "test-cases/rules/postgres-identifier-length/fixture/**"
+        - "test-cases/rules/postgres-key-column-types/configs/{broad,enum-on,foreign-off-uuid,foreign-off-varchar,primary-off,review-message,typmod-allowed,uuid}.yml"
+        - "test-cases/rules/postgres-key-column-types/fixture/{cross-schema-enum,display-types,external-enum-shadow,fail,fail-display-types,fail-empty-foreign,fail-empty-primary,fail-local-partition-fk,fail-stale-allow,mixed,pass,pass-suppressed,selected-schema-enum}/**"
         - "test-cases/rules/postgres-no-add-column/fixture/**"
         - "test-cases/rules/postgres-redundant-index/fixture/**"
         - "test-cases/rules/postgres-relational-storage/configs/{bad-reason,catalog,custom-message,duplicate,empty-type,encoded,invalid-object,mismatch,missing-path,opaque-alias,pass,stale,unknown-option}.yml"
@@ -170,6 +173,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation/**"
         - crates/no-mistakes/src/codebase/rules/postgres_identifier_length.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_key_column_types/**"
         - crates/no-mistakes/src/codebase/rules/postgres_no_add_column.rs
         - crates/no-mistakes/src/codebase/rules/postgres_object_naming.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_object_naming/**"
@@ -191,6 +196,7 @@ checks:
         - "test-cases/rules/postgres-fk-index/fixture/fail/**"
         - "test-cases/rules/postgres-grouping-not-aggregation/fixture/shared-walk/**"
         - "test-cases/rules/postgres-identifier-length/fixture/fail/**"
+        - "test-cases/rules/postgres-key-column-types/fixture/fail/**"
         - "test-cases/rules/postgres-no-add-column/fixture/fail/**"
         - "test-cases/rules/postgres-object-naming/fixture/{fail,ignore-patterns-stale}/**"
         - "test-cases/rules/postgres-redundant-index/fixture/fail/**"

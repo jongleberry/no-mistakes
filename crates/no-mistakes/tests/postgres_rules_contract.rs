@@ -229,6 +229,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes-postgres-rules/src/explicit_columns/fragment_ast.rs",
         "crates/no-mistakes-postgres-rules/src/finite_text_columns/scan.rs",
         "crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs",
+        "crates/no-mistakes-postgres-rules/src/key_column_types/scan.rs",
         "crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
@@ -244,6 +245,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "test-cases/rules/postgres-fk-index/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-no-add-column/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-identifier-length/fixture/fail/migrations/long.sql",
+        "test-cases/rules/postgres-key-column-types/fixture/fail/schema.json",
         "test-cases/rules/postgres-redundant-index/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-table-shape/fixture/fail/schema.json",
     ] {
@@ -277,6 +279,17 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     assert_eq!(
         cargo_checks("test-cases/rules/postgres-column-naming/fixture/pass/schema.json"),
         vec!["rust-postgres-rules-validation"]
+    );
+    assert_eq!(
+        cargo_checks("test-cases/rules/postgres-key-column-types/fixture/pass/schema.json"),
+        vec!["rust-postgres-rules-validation"]
+    );
+    assert_eq!(
+        cargo_checks("crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs"),
+        vec![
+            "rust-architecture-validation",
+            "rust-postgres-rules-contract",
+        ]
     );
     assert_eq!(
         cargo_checks("fixtures/postgres/object-naming/external-enum-scope/baseline.json"),
@@ -335,6 +348,11 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     assert_eq!(
         cargo_checks("test-cases/rules/postgres-relational-storage/configs/bad-reason.yml"),
         vec!["rust-postgres-rules-validation"]
+    );
+    assert!(
+        cargo_checks("fixtures/postgres/key-column-types/catalogs/missing-primary-index.json")
+            .iter()
+            .any(|name| name == "rust-postgres-rules-validation")
     );
 }
 
@@ -400,6 +418,39 @@ fn prepared_relational_storage_dispatch_preserves_findings_and_ordering_error() 
     .unwrap_err()
     .to_string();
     assert!(ordering.contains("ordering-only coverage"), "{ordering}");
+}
+
+#[test]
+fn prepared_key_column_types_dispatch_preserves_findings() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-key-column-types/fixture/fail");
+    let findings = run_filesystem_rules(&root, None).unwrap();
+    let targets: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.rule == "postgres-key-column-types")
+        .map(|finding| (finding.file.as_str(), finding.target.as_deref()))
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            (
+                "schema.json",
+                Some("constraint:composite_orders.composite_orders_pkey")
+            ),
+            (
+                "schema.json",
+                Some("constraint:legacy_order.legacy_order_fkey")
+            ),
+            (
+                "schema.json",
+                Some("constraint:partitioned_parent.partitioned_parent_pkey")
+            ),
+            (
+                "schema.json",
+                Some("constraint:partitioned_subparent.partitioned_subparent_pkey")
+            ),
+        ]
+    );
 }
 
 #[test]

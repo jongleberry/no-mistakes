@@ -54,6 +54,59 @@ fn repository_coverage_patch_config_scopes_src_tests_production_files() {
 }
 
 #[test]
+fn repository_coverage_patch_config_scopes_js_package_sources() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let config = load_v2_config(
+        &repo_root,
+        Some(&repo_root.join(".github/coverage-patch.yml")),
+    )
+    .unwrap();
+    let rule = config
+        .rule_applications(RULE_ID)
+        .into_iter()
+        .next()
+        .unwrap();
+    let filter = RulePathFilter::new(&repo_root, &config, rule).unwrap();
+
+    for included in [
+        "packages/no-mistakes/index.js",
+        "packages/no-mistakes/index.mjs",
+        "packages/no-mistakes/planning.js",
+        "packages/no-mistakes/diagnostics.js",
+        "packages/no-mistakes/scripts/stage-native.js",
+        "packages/eslint-plugin-no-mistakes/src/index.js",
+        "packages/no-mistakes/test-timeout-policy/plugin.mjs",
+        "packages/no-mistakes/sample.cjs",
+    ] {
+        assert!(
+            filter.is_match(&repo_root.join(included)),
+            "{included} must stay in coverage-patch scope"
+        );
+    }
+
+    for excluded in [
+        "packages/no-mistakes/scripts/api-tests/context.js",
+        "packages/eslint-plugin-no-mistakes/bench/source-proof.mjs",
+        "packages/no-mistakes/test-timeout-policy/plugin.test.mjs",
+        "packages/no-mistakes/scripts/api.test.js",
+        "packages/no-mistakes/scripts/api.test.cjs",
+        "packages/eslint-plugin-no-mistakes/test/helpers.mjs",
+        "packages/no-mistakes/fixtures/sample.js",
+        "packages/no-mistakes/scripts/check-policy-test-helpers.js",
+        "packages/no-mistakes/scripts/fixture-relative-path.js",
+        "packages/eslint-plugin-no-mistakes/vitest.config.js",
+    ] {
+        assert!(
+            !filter.is_match(&repo_root.join(excluded)),
+            "{excluded} must stay outside coverage-patch scope"
+        );
+    }
+}
+
+#[test]
 fn rejects_an_inventory_lcov_symlink_that_leaves_the_repository() {
     let saved =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/rules/coverage-patch/fixture");

@@ -45,3 +45,48 @@ test("JavaScript patch LCOV export and shard failures remain fatal", () => {
   );
   assert.ok(contracts.run.includes(".github/scripts/javascript-coverage-gate.test.cjs"));
 });
+
+test("Vitest coverage include and exclude match the patch gate package scope", () => {
+  const {
+    rules: [coveragePatch, crap],
+  } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
+  const { include, exclude } = require("../../vitest.config.js").test.coverage;
+  const packageGlobs = (patterns) => patterns.filter((pattern) => pattern.startsWith("packages/"));
+
+  assert.equal(coveragePatch.rule, "coverage-patch");
+  assert.equal(crap.rule, "crap");
+  assert.deepEqual(include, packageGlobs(coveragePatch.include));
+  assert.deepEqual(exclude, packageGlobs(coveragePatch.exclude));
+  assert.deepEqual(include, packageGlobs(crap.include));
+  assert.deepEqual(exclude, packageGlobs(crap.exclude));
+
+  const scoped = (file) =>
+    include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
+    !exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
+
+  for (const measured of [
+    "packages/no-mistakes/index.js",
+    "packages/no-mistakes/index.mjs",
+    "packages/no-mistakes/planning.js",
+    "packages/no-mistakes/diagnostics.js",
+    "packages/no-mistakes/scripts/stage-native.js",
+    "packages/no-mistakes/workflow-topology-index.js",
+    "packages/eslint-plugin-no-mistakes/src/index.js",
+    "packages/no-mistakes/test-timeout-policy/plugin.mjs",
+  ]) {
+    assert.equal(scoped(measured), true, measured);
+  }
+  for (const ignored of [
+    "packages/no-mistakes/scripts/api-tests/context.js",
+    "packages/eslint-plugin-no-mistakes/bench/source-proof.mjs",
+    "packages/no-mistakes/test-timeout-policy/plugin.test.mjs",
+    "packages/no-mistakes/scripts/api.test.js",
+    "packages/eslint-plugin-no-mistakes/test/helpers.mjs",
+    "packages/no-mistakes/fixtures/sample.js",
+    "packages/no-mistakes/scripts/check-policy-test-helpers.js",
+    "packages/no-mistakes/scripts/fixture-relative-path.js",
+    "packages/eslint-plugin-no-mistakes/vitest.config.js",
+  ]) {
+    assert.equal(scoped(ignored), false, ignored);
+  }
+});

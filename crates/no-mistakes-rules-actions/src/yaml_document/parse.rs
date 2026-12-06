@@ -4,14 +4,11 @@ use granit_parser::{Event, Parser, Placement, ScalarStyle, StructureStyle, Tag};
 
 #[derive(Copy, Clone, Default)]
 pub(super) struct ParseOptions {
-    pub(super) decode_scalars: bool,
-    pub(super) emit_comments: bool,
+    pub decode_scalars: bool,
+    pub emit_comments: bool,
 }
 
-pub(super) fn parse_internal(
-    source: &str,
-    options: ParseOptions,
-) -> (Document, Option<(usize, usize)>) {
+pub fn parse_internal(source: &str, options: ParseOptions) -> (Document, Option<(usize, usize)>) {
     let mut document = Document::empty();
     let mut stack: Vec<usize> = Vec::new();
     let mut complete_roots = 0;

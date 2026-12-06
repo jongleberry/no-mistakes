@@ -1692,6 +1692,8 @@ name = "no-mistakes-rules-actions"
 version = "0.109.131"
 dependencies = [
  "anyhow",
+ "globset",
+ "granit-parser",
  "no-mistakes-rule-kernel",
  "regex",
  "rustc-hash",

@@ -8,11 +8,9 @@ use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-mod run;
 mod scan;
 
 pub const RULE_ID: &str = "github-actions-no-insta-snapshot-updates";
-const NAME: &str = "INSTA_UPDATE";
 
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]

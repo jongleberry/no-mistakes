@@ -66,11 +66,11 @@ graph. Details:
 
 ## Development
 
+- General engineering rules (regression tests, comments, renames, diff re-reads, shared-machine builds) live in the ratchet-stack skills: ratchet-workflows (debugging, implementing-changes, documentation) and ratchet-code:rust-authoring. Explain why and goals in `docs/*`; for shared machines see [Contributing](CONTRIBUTING.md#shared-machines-and-memory).
 - Keep Rust source files within 200 physical lines and test files within 500.
   Audit with `wc -l`; `rust-max-lines-per-file` counts code lines, so passing it
   does not establish this. See the [rule](docs/rules/rust-max-lines-per-file.md).
 - Run `rustup update stable` before validation.
-- When finding an error, always create a regression test
 - Continuously add test fixtures for cases you find. Which tree (`test-cases/` or `fixtures/`) a suite loads is in [Contributing](CONTRIBUTING.md); add to the tree its loader reads.
 - Do NOT create fixtures inline in test code (`fs::write`, `std::fs::write`,
   `create_dir_all`, `File::create`, or `OpenOptions` `.create`). Save the files
@@ -93,16 +93,9 @@ graph. Details:
   Vitest `toMatchFileSnapshot`; run `pnpm exec vitest run <test> -u` only when
   the new output is intended.
   Details: [Contributing](CONTRIBUTING.md).
-- After broad mechanical renames, run `rg` for the old names before the first
-  compile to catch stragglers.
-- After editing nearby test arguments or fixture paths, re-read the exact diff
-  hunk before testing to catch accidental changes to adjacent cases.
 - When replacing an analyzer or graph pipeline, compare old and new behavior
   explicitly for public output shape, config fallback, rewrites, and route or
   selector index construction before opening a PR.
-- Keep code comments rare: why and goals belong in `docs/*`. Comment only a
-  non-obvious local invariant a reader would break (e.g. an odd fixture), in one
-  line pointing to the doc. Prefer a regression test over a comment.
 - For changed production code, run focused coverage early after adding defensive
   branches; prefer small helpers or refactors that avoid hard-to-cover ones.
 - When rejecting an automated review suggestion, add the rationale to the PR's
@@ -113,9 +106,6 @@ graph. Details:
 - After cargo builds in a throwaway worktree, `rm -rf <workspace-root>/target`
   (not `cargo clean`, which may follow `CARGO_TARGET_DIR`), after any Criterion
   baseline comparison finishes. Never delete the main workspace `target/`.
-- On a shared machine, run heavy cargo jobs one at a time with capped
-  parallelism, prefer CI for coverage, and push early. See
-  [shared machines](CONTRIBUTING.md#shared-machines-and-memory).
 - Avoid longer CI critical paths ([CI builds](docs/development/ci-builds.md)).
 - Performance measurement rules and gates:
   [core performance guidance](crates/no-mistakes/AGENTS.md).

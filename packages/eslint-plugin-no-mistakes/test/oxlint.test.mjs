@@ -301,4 +301,47 @@ describe("oxlint support", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it("runs postgres-no-external-call-while-holding-client on helper release fixtures without crashing", () => {
+    const root = mkdtempSync(join(tmpdir(), "pac-oxlint-"));
+    try {
+      copyFileSync(
+        resolve(
+          __dirname,
+          "../../../test-cases/eslint-snippets/fixture/postgres-no-external-call-while-holding-client/helper-release-before-fetch.js",
+        ),
+        join(root, "clean.js"),
+      );
+      copyFileSync(
+        resolve(
+          __dirname,
+          "../../../test-cases/eslint-snippets/fixture/postgres-no-external-call-while-holding-client/fetch-held.js",
+        ),
+        join(root, "held.js"),
+      );
+      writeFileSync(
+        join(root, ".oxlintrc.json"),
+        JSON.stringify({
+          jsPlugins: [{ name: "no-mistakes", specifier: resolve(__dirname, "../src/index.js") }],
+          rules: { "no-mistakes/postgres-no-external-call-while-holding-client": "error" },
+        }),
+      );
+      const result = spawnSync(
+        process.execPath,
+        [
+          resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+          "--config",
+          ".oxlintrc.json",
+          "clean.js",
+          "held.js",
+        ],
+        { cwd: root, encoding: "utf8" },
+      );
+      assert.notEqual(result.status, 0);
+      assert.match(`${result.stderr || ""}${result.stdout || ""}`, /held\.js/);
+      assert.doesNotMatch(`${result.stderr || ""}${result.stdout || ""}`, /clean\.js/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

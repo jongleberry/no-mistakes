@@ -51,7 +51,7 @@ function judgeExternalCall(call, held, context, env, parents, report) {
 
 function judgeExternalAwait(awaitNode, held, context, env, parents, report) {
   if (!awaitNode || held.size === 0) return;
-  const stored = storedPromiseTargets(awaitNode, context);
+  const stored = storedPromiseTargets(awaitNode, context, parents);
   if (!stored) return;
   const hits = [];
   for (const call of stored.calls) {

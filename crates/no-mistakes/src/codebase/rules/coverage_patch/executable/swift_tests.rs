@@ -135,15 +135,35 @@ fn swift_enum_associated_value_defaults_are_executable() {
         "    case withDefault(\n",                    // 4
         "        id: Int = makeId()\n",               // 5
         "    )\n",                                    // 6
-        "}\n",                                        // 7
+        "    case saved(\n",                          // 7
+        "        id: Int = // assigned upstream\n",   // 8
+        "            makeId()\n",                     // 9
+        "    )\n",                                    // 10
+        "}\n",                                        // 11
     );
-    assert_eq!(spans(source), Some(vec![(5, 5)]));
+    assert_eq!(spans(source), Some(vec![(5, 5), (9, 9)]));
     assert_eq!(
-        swift::first_executable_line(source, &BTreeSet::from([2, 3, 4])),
+        swift::first_executable_line(source, &BTreeSet::from([2, 3, 4, 7, 8])),
         Some(None)
     );
     assert_eq!(
         swift::first_executable_line(source, &BTreeSet::from([5])),
         Some(Some(5))
+    );
+    assert_eq!(
+        swift::first_executable_line(source, &BTreeSet::from([9])),
+        Some(Some(9))
+    );
+
+    let wrapper = concat!(
+        "public func compute() -> Int {\n",           // 1
+        "    @Clamped(max: loadLimit())\n",           // 2
+        "    var count = 0\n",                        // 3
+        "    return count\n",                         // 4
+        "}\n",                                        // 5
+    );
+    assert_eq!(
+        swift::first_executable_line(wrapper, &BTreeSet::from([2])),
+        Some(Some(2))
     );
 }

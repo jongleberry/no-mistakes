@@ -22,9 +22,9 @@ pub(super) fn executable_spans(source: &str) -> Option<(tree_sitter::Tree, Vec<(
     Some((tree, spans))
 }
 
-fn is_non_code(kind: &str) -> bool {
+fn is_non_code(node: Node<'_>) -> bool {
     matches!(
-        kind,
+        node.kind(),
         "comment" | "attribute_list" | "preproc_if_in_attribute_list"
     )
 }

@@ -13,7 +13,7 @@ pub(super) fn first_executable_line_from_spans(
     root: Node<'_>,
     spans: &[(u32, u32)],
     added: &BTreeSet<u32>,
-    is_non_code: fn(&str) -> bool,
+    is_non_code: fn(Node<'_>) -> bool,
 ) -> Option<u32> {
     if !added.iter().any(|&line| super::overlaps(spans, line)) {
         return None;
@@ -32,11 +32,11 @@ pub(super) fn first_executable_line_from_spans(
 
 fn collect_lexical_spans(
     node: Node<'_>,
-    is_non_code: fn(&str) -> bool,
+    is_non_code: fn(Node<'_>) -> bool,
     ignored: &mut Vec<(usize, usize)>,
     multiline_tokens: &mut Vec<(u32, u32)>,
 ) {
-    if is_non_code(node.kind()) {
+    if is_non_code(node) {
         ignored.push((node.start_byte(), node.end_byte()));
         return;
     }
@@ -57,15 +57,15 @@ fn collect_lexical_spans(
 pub(super) fn push_node_span_skipping(
     spans: &mut Vec<(u32, u32)>,
     node: Node<'_>,
-    is_non_code: fn(&str) -> bool,
+    is_non_code: fn(Node<'_>) -> bool,
 ) {
     let start_row = first_non_skipped_row(node, is_non_code)
         .unwrap_or_else(|| node.start_position().row as u32 + 1);
     spans.push((start_row, node.end_position().row as u32 + 1));
 }
 
-fn first_non_skipped_row(node: Node<'_>, is_non_code: fn(&str) -> bool) -> Option<u32> {
-    if is_non_code(node.kind()) {
+fn first_non_skipped_row(node: Node<'_>, is_non_code: fn(Node<'_>) -> bool) -> Option<u32> {
+    if is_non_code(node) {
         return None;
     }
     if node.child_count() == 0 {

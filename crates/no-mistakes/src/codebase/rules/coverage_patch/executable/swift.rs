@@ -23,8 +23,17 @@ pub(super) fn executable_spans(source: &str) -> Option<(tree_sitter::Tree, Vec<(
     Some((tree, spans))
 }
 
-fn is_non_code(kind: &str) -> bool {
-    matches!(kind, "comment" | "multiline_comment" | "attribute")
+fn is_non_code(node: Node<'_>) -> bool {
+    match node.kind() {
+        "comment" | "multiline_comment" => true,
+        // Preserve attributes with arguments (e.g. local property wrapper calls
+        // like `@Clamped(max: loadLimit())`) as executable while skipping metadata
+        // attributes such as `@discardableResult` and `@Sendable`.
+        "attribute" => named_children(node)
+            .into_iter()
+            .all(|child| child.kind() == "user_type"),
+        _ => false,
+    }
 }
 
 fn collect_nodes(nodes: &[Node<'_>], spans: &mut Vec<(u32, u32)>) {

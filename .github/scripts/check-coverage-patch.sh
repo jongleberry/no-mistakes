@@ -9,6 +9,9 @@ base=$(git rev-parse HEAD^1)
 git update-ref refs/no-mistakes/coverage-base "$(git rev-parse --verify --end-of-options "${base}^{commit}")"
 
 reports=(.coverage-patch/javascript/lcov.info)
+if [[ "${SCRIPTS_COVERAGE_REQUIRED:-true}" == true ]]; then
+  reports+=(.coverage-patch/scripts/lcov.info)
+fi
 if [[ "$RUST_REQUIRED" == true ]]; then
   reports+=(.coverage-patch/rust/lcov.info)
   if [[ "$RUST_TESTS_DIR_REQUIRED" == true ]]; then

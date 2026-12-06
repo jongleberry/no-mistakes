@@ -1828,16 +1828,18 @@ its first parent, which a depth-two checkout includes. The source policy job
 runs the coverage tooling tests in parallel with the instrumented build.
 Merge-queue Rust tests run without instrumentation.
 
-The gate downloads the merged JavaScript LCOV and, when Rust runs, the Rust
-LCOV from the selected Cargo packages. When the selection includes
-`no-mistakes`, it also requires the supplemental `tests-dir.lcov` export for
-`crates/no-mistakes/src/tests/` from the same profile and binary inventory. It feeds those
-reports into the rule and requires 90% coverage of changed, instrumented lines
-per scoped file. The
+The gate downloads the merged JavaScript LCOV, the merged `.github/scripts`
+LCOV from `quality-source`, and, when Rust runs, the Rust LCOV from the
+selected Cargo packages. When the selection includes `no-mistakes`, it also
+requires the supplemental `tests-dir.lcov` export for
+`crates/no-mistakes/src/tests/` from the same profile and binary inventory. It
+feeds those reports into the rule and requires 90% coverage of changed,
+instrumented lines per scoped file. The
 [gate config](../../.github/coverage-patch.yml) selects Rust production sources
 (including `crates/no-mistakes/src/tests/`, while keeping nested `tests/`
-subdirectories and test-only files out of scope) and the JavaScript sources
-covered by Vitest. It lists Windows-only Rust
+subdirectories and test-only files out of scope), the JavaScript sources covered
+by Vitest, and the production `.github/scripts/**/*.cjs` CI scripts (excluding
+`*.test.cjs` and `fixtures/**`). It lists Windows-only Rust
 modules outside Linux LCOV scope. Those modules still run through native
 Windows tests. Missing LCOV for an in-scope file fails the patch check when any
 changed line is executable (anchored on the first executable changed line), or

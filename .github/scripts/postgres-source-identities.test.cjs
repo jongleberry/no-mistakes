@@ -72,7 +72,10 @@ test("the workflow selects bounded compilation without raising the deadlines", (
       [fixture.stepMinutes, 18],
     ],
   );
-  assert.match(workflow, /node --test .*postgres-source-identities\.test\.cjs/);
+  assert.match(
+    workflow,
+    /node \.github\/scripts\/node-test-lcov\.cjs run [^\n]*-- [^\n]*postgres-source-identities\.test\.cjs/,
+  );
 });
 
 test("a previously selected shard wrapper is not forwarded to itself", () => {

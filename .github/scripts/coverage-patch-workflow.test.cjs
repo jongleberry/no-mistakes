@@ -18,18 +18,35 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
     patch.if,
     /needs\.tests\.result == 'skipped' && needs\.changes\.outputs\.rust == 'false'/,
   );
-  assert.deepEqual(patch.needs, ["changes", "linux-runtime", "javascript-coverage", "tests"]);
+  assert.match(patch.if, /needs\.quality-source\.result == 'success'/);
+  assert.deepEqual(patch.needs, [
+    "changes",
+    "linux-runtime",
+    "quality-source",
+    "javascript-coverage",
+    "tests",
+  ]);
   assert.equal(patch.steps[0].with["fetch-depth"], 2);
   assert.equal(patch.steps[0].with["persist-credentials"], false);
   const artifacts = patch.steps.flatMap((step) => (step.with?.name ? [step.with.name] : []));
   for (const [job, name] of [
+    ["quality-source", "github-scripts-patch-lcov"],
     ["javascript-coverage", "javascript-patch-lcov"],
     ["tests", "rust-patch-lcov"],
   ]) {
     assert.ok(artifacts.includes(name));
     const producer = jobs[job].steps.find((step) => step.with?.name === name);
     assert.match(producer.with.path, /lcov\.info/);
+    if (job === "quality-source") {
+      assert.match(expr(producer.if), /github\.event_name == 'pull_request'/);
+    }
   }
+  const mergeScripts = jobs["quality-source"].steps.find(
+    (step) => step.name === "Merge GitHub scripts LCOV",
+  );
+  assert.ok(mergeScripts, "quality-source must merge script LCOV parts");
+  assert.match(expr(mergeScripts.if), /github\.event_name == 'pull_request'/);
+  assert.match(mergeScripts.run, /node \.github\/scripts\/node-test-lcov\.cjs merge/);
   const rustUpload = jobs.tests.steps.find((step) => step.with?.name === "rust-patch-lcov");
   assert.match(rustUpload.with.path, /target\/llvm-cov\/tests-dir\.lcov/);
   const testsDirExport = jobs.tests.steps.find(
@@ -39,6 +56,7 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   assert.match(testsDirExport.run, /target\/llvm-cov\/tests-dir\.lcov/);
   assert.doesNotMatch(testsDirExport.run, /--ignore-filename-regex/);
   assert.match(patch.steps.at(-1).env.RUST_TESTS_DIR_REQUIRED, /rust-coverage-core/);
+  assert.equal(patch.steps.at(-1).env.SCRIPTS_COVERAGE_REQUIRED, "true");
   assert.equal(gate.name, "Tests with coverage");
   assert.ok(gate.needs.includes("coverage-patch"));
 });
@@ -74,9 +92,14 @@ test("CI runs the coverage tooling tests on the required source policy lane", ()
   assert.ok(!jobs["rust-coverage-build"].steps.some((step) => step.name === shardingTestStep.name));
   assert.match(
     shardingTestStep.run,
-    /^node --test\b[^\n]*\.github\/scripts\/export-tests-dir-lcov\.test\.cjs\b/,
+    /^node \.github\/scripts\/node-test-lcov\.cjs run [\w-]+ -- [^\n]*\.github\/scripts\/export-tests-dir-lcov\.test\.cjs\b/,
   );
   assert.match(shardingTestStep.run, /\.github\/scripts\/rust-profile-pooling\.test\.cjs\b/);
+  const contractsStep = sourceSteps.find((step) => step.name === "Test parallel CI contracts");
+  assert.match(
+    contractsStep.run,
+    /^node \.github\/scripts\/node-test-lcov\.cjs run [\w-]+ -- [^\n]*\.github\/scripts\/node-test-lcov\.test\.cjs\b/,
+  );
 });
 
 test("coverage jobs avoid filename exclusions at export", () => {
@@ -161,6 +184,31 @@ test("production src/tests files stay in patch scope while test directories stay
   }
 });
 
+test("GitHub production scripts stay in patch scope while test suites and fixtures stay excluded", () => {
+  const {
+    rules: [rule],
+  } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
+  const scoped = (file) =>
+    rule.include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
+    !rule.exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
+  for (const production of [
+    ".github/scripts/node-test-lcov.cjs",
+    ".github/scripts/rust-pr-scope.cjs",
+    ".github/scripts/export-tests-dir-lcov.cjs",
+  ]) {
+    assert.equal(scoped(production), true, production);
+  }
+  for (const excluded of [
+    ".github/scripts/node-test-lcov.test.cjs",
+    ".github/scripts/frontend-memory-accounting/install-wheels.test.cjs",
+    ".github/scripts/fixtures/workflow-contract/builtins-only.cjs",
+    ".github/scripts/fixtures/node-test-lcov/.github/scripts/sample.cjs",
+    ".github/scripts/fixtures/node-test-lcov/.github/scripts/sample.test.cjs",
+  ]) {
+    assert.equal(scoped(excluded), false, excluded);
+  }
+});
+
 const gateFixture = path.join(__dirname, "fixtures/coverage-patch-gate");
 const gateScript = path.join(__dirname, "check-coverage-patch.sh");
 
@@ -187,6 +235,7 @@ function gateRepository() {
   git(repo, "checkout", "-q", "-b", "merge", base);
   git(repo, "merge", "-q", "--no-ff", "-m", "merge", "pr");
   fs.mkdirSync(path.join(repo, ".coverage-patch/javascript"), { recursive: true });
+  fs.mkdirSync(path.join(repo, ".coverage-patch/scripts"));
   fs.mkdirSync(path.join(repo, ".coverage-patch/rust"));
   fs.cpSync(path.join(gateFixture, "runtime"), path.join(repo, ".coverage-patch/runtime"), {
     recursive: true,
@@ -194,6 +243,10 @@ function gateRepository() {
   fs.copyFileSync(
     path.join(gateFixture, "reports/javascript.lcov"),
     path.join(repo, ".coverage-patch/javascript/lcov.info"),
+  );
+  fs.copyFileSync(
+    path.join(gateFixture, "reports/scripts.lcov"),
+    path.join(repo, ".coverage-patch/scripts/lcov.info"),
   );
   fs.copyFileSync(
     path.join(gateFixture, "reports/rust.lcov"),
@@ -210,7 +263,13 @@ function runGate(repo, env) {
   return spawnSync("bash", [gateScript], {
     cwd: repo,
     encoding: "utf8",
-    env: { PATH: process.env.PATH, RUST_REQUIRED: "true", RUST_TESTS_DIR_REQUIRED: "true", ...env },
+    env: {
+      PATH: process.env.PATH,
+      RUST_REQUIRED: "true",
+      RUST_TESTS_DIR_REQUIRED: "true",
+      SCRIPTS_COVERAGE_REQUIRED: "true",
+      ...env,
+    },
   });
 }
 
@@ -221,6 +280,7 @@ test("the gate uses the tested PR's first parent and merges every required repor
   assert.equal(git(repo, "rev-parse", "refs/no-mistakes/coverage-base"), base);
   const seen = fs.readFileSync(path.join(repo, ".coverage-patch/seen.lcov"), "utf8");
   assert.match(seen, /SF:\/repo\/web\.js/);
+  assert.match(seen, /SF:\.github\/scripts\/sample\.cjs/);
   assert.match(seen, /SF:\/repo\/other\.rs/);
   assert.match(seen, /SF:\/repo\/crates\/no-mistakes\/src\/tests\/plan\.rs/);
   assert.ok(seen.includes(`SF:${repo}/crates/demo/src/lib.rs\nend_of_record`));
@@ -268,6 +328,23 @@ test("the gate script fails closed on missing input", () => {
   assert.equal(scoped.status, 0, scoped.stderr);
   const optional = runGate(repo, { GITHUB_EVENT_NAME: "pull_request", RUST_REQUIRED: "false" });
   assert.equal(optional.status, 0, optional.stderr);
+
+  fs.copyFileSync(
+    path.join(gateFixture, "reports/tests-dir.lcov"),
+    path.join(repo, ".coverage-patch/rust/tests-dir.lcov"),
+  );
+  fs.writeFileSync(path.join(repo, ".coverage-patch/scripts/lcov.info"), "");
+  const emptyScripts = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
+  assert.equal(emptyScripts.status, 1, emptyScripts.stderr);
+  assert.match(
+    emptyScripts.stderr,
+    /Missing or empty LCOV report: \.coverage-patch\/scripts\/lcov\.info/,
+  );
+  const optionalScripts = runGate(repo, {
+    GITHUB_EVENT_NAME: "pull_request",
+    SCRIPTS_COVERAGE_REQUIRED: "false",
+  });
+  assert.equal(optionalScripts.status, 0, optionalScripts.stderr);
 });
 
 const flat = (value) =>

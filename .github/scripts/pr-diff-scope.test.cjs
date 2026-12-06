@@ -59,7 +59,10 @@ test("native suites use only the path scope to decide which jobs run", () => {
     }
   }
   assert.doesNotMatch(source, /^  (?:macos|windows)-smoke:/m);
-  assert.match(source, /node --test[^\n]*pr-diff-scope\.test\.cjs/);
+  assert.match(
+    source,
+    /node \.github\/scripts\/node-test-lcov\.cjs run [^\n]*-- [^\n]*pr-diff-scope\.test\.cjs/,
+  );
   assert.doesNotMatch(source, /needs\.changes\.outputs\.docs-only/);
   const release = readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8");
   assert.doesNotMatch(release, /pr-diff-scope|outputs\.macos/);

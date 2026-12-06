@@ -59,8 +59,8 @@ test("frontend memory accounting restores a requirements-keyed wheelhouse and in
   assert.doesNotMatch(workflow, /uses: actions\/cache@[a-f0-9]{40}/);
 
   assert.match(run, /^        timeout-minutes: 3\n/);
-  assert.match(run, /install-wheels\.test\.cjs/);
-  assert.match(run, /frontend-memory-accounting-workflow\.test\.cjs/);
+  assert.match(run, /\.github\/scripts\/frontend-memory-accounting\/install-wheels\.test\.cjs/);
+  assert.match(run, /\.github\/scripts\/frontend-memory-accounting-workflow\.test\.cjs/);
   assert.match(
     run,
     /bash \.github\/scripts\/frontend-memory-accounting\/install-wheels\.sh \\\n\s+\.github\/scripts\/frontend-memory-accounting\/requirements\.txt \\\n\s+"\$RUNNER_TEMP\/frontend-memory-accounting-wheels" \\\n\s+"\$RUNNER_TEMP\/frontend-memory-accounting-venv"/,

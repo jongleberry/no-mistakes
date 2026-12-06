@@ -168,7 +168,10 @@ test("Rust validation uses the same path scope on every event and merges skip wi
     job("tests"),
     /^    if: \$\{\{ github\.event_name == 'pull_request' && !cancelled\(\) && needs.changes.outputs.rust == 'true' \}\}$/m,
   );
-  assert.match(workflow, /node --test[^\n]*rust-pr-scope.test.cjs/);
+  assert.match(
+    workflow,
+    /node \.github\/scripts\/node-test-lcov\.cjs run [^\n]*-- [^\n]*rust-pr-scope\.test\.cjs/,
+  );
   assert.match(job("tests-gate"), /name: Tests with coverage\n/);
   assert.match(
     job("tests-gate"),

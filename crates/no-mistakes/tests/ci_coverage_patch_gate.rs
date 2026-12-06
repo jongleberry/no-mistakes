@@ -94,6 +94,7 @@ fn prepare_gate_repo(
     let patch_dir = root.join(".coverage-patch");
     std::fs::create_dir(&patch_dir).expect("create .coverage-patch");
     std::fs::create_dir(patch_dir.join("javascript")).expect("create javascript dir");
+    std::fs::create_dir(patch_dir.join("scripts")).expect("create scripts dir");
     std::fs::create_dir(patch_dir.join("rust")).expect("create rust dir");
     std::fs::create_dir(patch_dir.join("runtime")).expect("create runtime dir");
     std::fs::copy(
@@ -101,6 +102,11 @@ fn prepare_gate_repo(
         patch_dir.join("javascript/lcov.info"),
     )
     .expect("copy javascript.lcov");
+    std::fs::copy(
+        fixture.join("reports/scripts.lcov"),
+        patch_dir.join("scripts/lcov.info"),
+    )
+    .expect("copy scripts.lcov");
     std::fs::copy(
         fixture.join("reports").join(rust_report),
         patch_dir.join("rust/lcov.info"),

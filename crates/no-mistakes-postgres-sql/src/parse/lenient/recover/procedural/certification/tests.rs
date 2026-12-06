@@ -406,3 +406,28 @@ fn repeated_declare_set_config_and_cte_named_dml_targets_are_not_certified_clean
         "{typed_assign}"
     );
 }
+
+#[test]
+fn procedural_dialect_forwards_inheritance_empty_projection_and_interval_qualifiers() {
+    for sql in [
+        "DO $$ BEGIN PERFORM pg_advisory_lock(1) FROM jobs *; END $$;",
+        "DO $$ BEGIN PERFORM pg_advisory_lock(1) WHERE EXISTS (SELECT FROM jobs); END $$;",
+    ] {
+        let facts = crate::statements::extract_sql_statement_facts(sql);
+        assert!(
+            facts
+                .function_calls
+                .iter()
+                .any(|call| call.name_parts == ["pg_advisory_lock"]),
+            "{sql}: {facts:#?}"
+        );
+    }
+
+    let valid_interval = "DO $$ DECLARE v interval; BEGIN v := INTERVAL '1' DAY; END $$;";
+    let valid_facts = crate::statements::extract_sql_statement_facts(valid_interval);
+    assert!(!valid_facts.parse_failed, "{valid_facts:#?}");
+
+    let invalid_interval = "DO $$ DECLARE v interval; BEGIN v := INTERVAL '1' WEEK; END $$;";
+    let invalid_facts = crate::statements::extract_sql_statement_facts(invalid_interval);
+    assert!(invalid_facts.parse_failed, "{invalid_facts:#?}");
+}

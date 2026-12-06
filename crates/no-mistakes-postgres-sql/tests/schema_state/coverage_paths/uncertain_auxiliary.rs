@@ -40,6 +40,10 @@ fn skipped_cascades_withhold_transitive_routines_and_views() {
             "{name}"
         );
     }
+    for name in ["via_routine", "via_view", "other_schema_view", "view_typed"] {
+        assert!(!view_is_proven(&state, name), "{name}");
+    }
+    assert!(view_is_proven(&state, "other_overload_view"));
 }
 
 fn replay_fixture() -> SchemaState {
@@ -58,4 +62,14 @@ fn routine_is_proven(state: &SchemaState, schema: &str, name: &str, types: &[&st
         .unwrap()
         .1
         .has_proven_identity()
+}
+
+fn view_is_proven(state: &SchemaState, name: &str) -> bool {
+    state
+        .relation("public", name)
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap()
+        .has_proven_definition()
 }

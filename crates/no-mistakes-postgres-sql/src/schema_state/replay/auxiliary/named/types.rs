@@ -14,6 +14,7 @@ pub(super) fn drop(
 ) {
     let Some(key) = enum_key(state, name) else {
         if cascade {
+            super::super::type_references::invalidate_view_candidates(state, name, at);
             super::invalidate_untracked_type_routines(state, name, at);
             if !if_exists || !state.opaque_statements.is_empty() {
                 resolve::poison_all_defined(
@@ -37,6 +38,7 @@ pub(super) fn drop(
         schema: Some(key.0.clone()),
         name: key.1.clone(),
     };
+    super::super::type_references::invalidate_view_candidates(state, &resolved, at);
     array_candidates::invalidate(state, &resolved, at);
     drop_enum_partition_roots(state, &key, at);
     let columns: Vec<_> = state
@@ -62,6 +64,20 @@ pub(super) fn drop(
         super::cascade_function(state, &function, at);
     }
     super::expression_dependents::drop_enum(state, &key, at);
+    let views: Vec<_> = state
+        .relations
+        .iter()
+        .filter(|(_, relation)| {
+            relation
+                .view
+                .as_ref()
+                .is_some_and(|view| view.type_dependencies.contains(&key))
+        })
+        .map(|(key, _)| key.clone())
+        .collect();
+    if !views.is_empty() {
+        super::super::views::cascade_relation_dependents(state, &views, at);
+    }
 }
 
 fn drop_enum_partition_roots(

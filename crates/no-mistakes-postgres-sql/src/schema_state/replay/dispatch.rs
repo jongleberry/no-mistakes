@@ -5,7 +5,6 @@ use super::{alter, apply_table, columns, indexes_sequences, resolve, scope};
 
 pub(super) fn apply_object_event(
     state: &mut SchemaState,
-    ctx: &mut columns::ReplayContext,
     kind: &Kind,
     provenance: &SchemaProvenance,
 ) {
@@ -16,9 +15,7 @@ pub(super) fn apply_object_event(
             only,
             mutation,
         } => {
-            alter::apply(
-                state, &ctx.views, table, *if_exists, *only, mutation, provenance,
-            );
+            alter::apply(state, table, *if_exists, *only, mutation, provenance);
         }
         Kind::SetColumnDefault {
             table,
@@ -52,25 +49,9 @@ pub(super) fn apply_object_event(
             table,
             if_exists,
             cascade,
-        } => {
-            if *cascade && !ctx.views.is_empty() {
-                ctx.views_may_have_cascaded = true;
-            }
-            apply_table::drop_table(state, table, *if_exists, *cascade, provenance);
-        }
-        Kind::CreateView {
-            name,
-            temporary,
-            if_not_exists,
-        } => ctx.create_view(state, name, *temporary, *if_not_exists),
-        Kind::DropView { name } => ctx.drop_view(state, name),
-        Kind::AlterView {
-            name,
-            new_name,
-            rename_only,
-        } => ctx.alter_view(state, name, new_name, *rename_only),
-        Kind::CreateIndex(i) => indexes_sequences::create_index(state, ctx, i, provenance),
-        Kind::RenameIndex(index) => alter::rename_index(state, &ctx.views, index, provenance),
+        } => apply_table::drop_table(state, table, *if_exists, *cascade, provenance),
+        Kind::CreateIndex(i) => indexes_sequences::create_index(state, i, provenance),
+        Kind::RenameIndex(index) => alter::rename_index(state, index, provenance),
         Kind::AttachIndex(index) => alter::partition::attach_index(state, index, provenance),
         Kind::DropIndex {
             name,
@@ -84,7 +65,6 @@ pub(super) fn apply_object_event(
             owned_by,
         } => indexes_sequences::create_sequence(
             state,
-            &ctx.views,
             name,
             *if_not_exists,
             *temporary,

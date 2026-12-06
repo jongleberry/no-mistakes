@@ -13,14 +13,7 @@ fn replay(files: &[&str]) -> SchemaState {
 #[test]
 fn attaching_nested_partition_reuses_foreign_keys_and_detach_keeps_them_local() {
     let attached = replay(&["1_nested_partitions.sql"]);
-    assert!(
-        attached
-            .opaque_statements
-            .iter()
-            .all(|statement| statement.categories == [Cat::Triggers]),
-        "{:?}",
-        attached.opaque_statements
-    );
+    assert!(attached.opaque_statements.is_empty());
     let regional = attached.relation("public", "regional_stock").unwrap();
     let warehouse = attached.relation("public", "warehouse").unwrap();
 
@@ -44,6 +37,14 @@ fn attaching_nested_partition_reuses_foreign_keys_and_detach_keeps_them_local() 
     );
     assert!(!regional.check_constraints["id_range"].local);
     assert_eq!(regional.check_constraints["id_range"].inheritance_count, 1);
+    assert_eq!(
+        regional.triggers["touch"].inherited_from,
+        Some(("public".into(), "stock".into()))
+    );
+    assert_eq!(
+        warehouse.triggers["touch"].inherited_from,
+        Some(("public".into(), "regional_stock".into()))
+    );
     let regional_index = &regional.indexes["regional_stock_lower_expr_payload_idx"];
     assert_eq!(
         regional_index.partition_of,
@@ -60,14 +61,7 @@ fn attaching_nested_partition_reuses_foreign_keys_and_detach_keeps_them_local() 
     );
 
     let detached = replay(&["1_nested_partitions.sql", "2_detach_partition.sql"]);
-    assert!(
-        detached
-            .opaque_statements
-            .iter()
-            .all(|statement| statement.categories == [Cat::Triggers]),
-        "{:?}",
-        detached.opaque_statements
-    );
+    assert!(detached.opaque_statements.is_empty());
     let regional = detached.relation("public", "regional_stock").unwrap();
     let warehouse = detached.relation("public", "warehouse").unwrap();
     assert_eq!(regional.partition_of, None);
@@ -85,6 +79,8 @@ fn attaching_nested_partition_reuses_foreign_keys_and_detach_keeps_them_local() 
         "accounts"
     );
     assert_eq!(warehouse.columns[0].inheritance_count, 1);
+    assert!(regional.triggers.is_empty());
+    assert!(warehouse.triggers.is_empty());
 }
 
 #[test]
@@ -237,6 +233,46 @@ fn unresolved_index_attachment_targets_narrow_index_uncertainty_where_possible()
     let retained = unknown.relation("public", "retained").unwrap();
     assert!(!retained.coverage.indexes.is_proven());
     assert!(retained.coverage.constraints.is_proven());
+}
+
+#[test]
+fn cascade_from_a_qualified_relation_withholds_dependent_expression_evidence() {
+    let state = replay(&["7_drop_expression_dependencies.sql"]);
+    assert!(state.relation("discarded", "target").is_none());
+    assert!(state
+        .relation("retained", "target")
+        .unwrap()
+        .coverage
+        .all_proven());
+    assert!(state
+        .relation("public", "keeps_default")
+        .unwrap()
+        .coverage
+        .all_proven());
+    for (table, category) in [
+        ("uses_default", Cat::Columns),
+        ("uses_type", Cat::Columns),
+        ("uses_check", Cat::Constraints),
+        ("uses_index", Cat::Indexes),
+        ("uses_predicate", Cat::Indexes),
+    ] {
+        let relation = state.relation("public", table).unwrap();
+        assert!(
+            matches!(
+                relation.coverage.category(category),
+                CategoryCoverage::Unknown { file, line: 21, .. }
+                    if file == "7_drop_expression_dependencies.sql"
+            ),
+            "{table}: {:?}",
+            relation.coverage.category(category)
+        );
+        for other in Cat::ALL.into_iter().filter(|other| *other != category) {
+            assert!(
+                relation.coverage.category(other).is_proven(),
+                "{table}.{other:?}"
+            );
+        }
+    }
 }
 
 #[test]

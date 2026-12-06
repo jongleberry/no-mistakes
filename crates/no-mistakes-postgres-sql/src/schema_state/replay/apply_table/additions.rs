@@ -4,10 +4,9 @@ use crate::schema_state::events::{SqlQualifiedName, SqlSchemaColumnDef, SqlSchem
 use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind, SchemaState,
 };
-use std::collections::BTreeSet;
 
 pub(in crate::schema_state::replay) fn add_column(
-    (state, views): (&mut SchemaState, &BTreeSet<(String, String)>),
+    state: &mut SchemaState,
     table: &SqlQualifiedName,
     only: bool,
     if_not_exists: bool,
@@ -18,7 +17,7 @@ pub(in crate::schema_state::replay) fn add_column(
     let Some(key) = resolve::relation_key(state, table) else {
         return false;
     };
-    let (built, seq) = build_column(state, views, &key.0, &key.1, column, provenance);
+    let (built, seq) = build_column(state, &key.0, &key.1, column, provenance);
     if let Some(rel) = state.relations.get_mut(&key) {
         if rel
             .columns
@@ -63,7 +62,6 @@ pub(in crate::schema_state::replay) fn add_column(
 
 pub(in crate::schema_state::replay) fn add_constraint(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     table: &SqlQualifiedName,
     only: bool,
     constraint: &SqlSchemaConstraintDef,
@@ -74,8 +72,7 @@ pub(in crate::schema_state::replay) fn add_constraint(
     };
     let merging_check = matches!(constraint, SqlSchemaConstraintDef::Check { name: Some(name), .. }
         if state.relations[&key].check_constraints.contains_key(name));
-    let Some(name) = apply_constraints::apply_to_key(state, views, &key, constraint, provenance)
-    else {
+    let Some(name) = apply_constraints::apply_to_key(state, &key, constraint, provenance) else {
         if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. })
             && state.relations[&key].kind == SchemaRelationKind::PartitionedTable
         {
@@ -94,7 +91,7 @@ pub(in crate::schema_state::replay) fn add_constraint(
         SqlSchemaConstraintDef::PrimaryKey { .. } | SqlSchemaConstraintDef::Unique { .. }
             if relation.kind == SchemaRelationKind::PartitionedTable =>
         {
-            partition::propagate_index(state, views, &key, &name, provenance);
+            partition::propagate_index(state, &key, &name, provenance);
         }
         SqlSchemaConstraintDef::ForeignKey { .. }
             if relation.kind == SchemaRelationKind::PartitionedTable =>

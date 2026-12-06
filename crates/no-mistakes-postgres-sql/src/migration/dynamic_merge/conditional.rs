@@ -72,8 +72,15 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             }
             kind => {
                 if let Kind::Auxiliary(auxiliary) = kind {
-                    if let Auxiliary::RenameFunction { conditional, .. } = auxiliary.as_mut() {
+                    if let Auxiliary::RenameView { conditional, .. }
+                    | Auxiliary::DropView { conditional, .. }
+                    | Auxiliary::RenameFunction { conditional, .. } = auxiliary.as_mut()
+                    {
                         *conditional = true;
+                        continue;
+                    }
+                    if let Auxiliary::CreateView(view) = auxiliary.as_mut() {
+                        view.conditional = true;
                         continue;
                     }
                     if let Some(conditional) = make_named_mutation_conditional(auxiliary) {
@@ -129,6 +136,7 @@ fn make_named_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
 
 fn conditional_scope(kind: &Kind) -> (Option<&crate::schema_state::SqlQualifiedName>, Vec<Cat>) {
     match kind {
+        Kind::Auxiliary(event) => (event.relation(), event.affected_categories()),
         Kind::AddColumnIdentity { table, .. } => (
             Some(table),
             vec![Cat::Columns, Cat::Constraints, Cat::Indexes],

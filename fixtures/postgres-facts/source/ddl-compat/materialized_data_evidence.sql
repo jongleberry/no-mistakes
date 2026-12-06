@@ -1,0 +1,1 @@
+CREATE MATERIALIZED VIEW report_without_data AS SELECT 1 AS id WITH NO DATA;

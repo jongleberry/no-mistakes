@@ -48,6 +48,21 @@ fn routine_typmods_and_comment_scope_follow_canonical_signatures() {
 }
 
 #[test]
+fn a_skipped_routine_drop_preserves_uncertainty_about_external_candidates() {
+    let state = replay("03_external_routine_drop.sql");
+    let function = state.functions.values().next().unwrap();
+    assert!(!function.has_proven_identity());
+    let external = state
+        .relation("public", "external_routine_consumer")
+        .unwrap();
+    assert!(!external.view.as_ref().unwrap().has_proven_definition());
+    let control = state
+        .relation("public", "unrelated_routine_control")
+        .unwrap();
+    assert!(control.view.as_ref().unwrap().has_proven_definition());
+}
+
+#[test]
 fn conditional_additions_follow_descendants_and_respect_only() {
     let state = replay("04_conditional_inheritance.sql");
     for name in ["conditional_parent", "conditional_child", "only_parent"] {
@@ -120,6 +135,9 @@ fn conditional_column_drop_and_validation_track_inheritance_scope() {
 fn partial_metadata_mutations_do_not_invent_historical_owners() {
     let state = replay("09_partial_metadata.sql");
     let table = state.relation("public", "external_policy_table").unwrap();
+    assert_eq!(table.policies.len(), 1);
+    assert!(table.policies.contains_key("modeled_policy"));
+    assert!(table.triggers.is_empty());
     assert!(table.indexes.is_empty());
     assert!(!state
         .sequences
@@ -198,4 +216,12 @@ fn conditional_object_mutations_withhold_key_trigger_and_comment_evidence() {
         .unwrap();
     assert!(!routine.has_proven_identity());
     assert!(routine.comment.is_none());
+
+    let triggered = state.relation("public", "optional_trigger_target").unwrap();
+    assert!(!triggered.coverage.triggers.is_proven());
+    assert_eq!(
+        triggered.triggers["candidate"].function.name,
+        "original_trigger"
+    );
+    assert!(triggered.coverage.columns.is_proven());
 }

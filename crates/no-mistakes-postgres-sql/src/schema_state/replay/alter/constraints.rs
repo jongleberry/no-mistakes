@@ -110,14 +110,7 @@ pub(in crate::schema_state::replay) fn drop_referencing_foreign_keys(
     }
 }
 
-pub(super) fn rename(
-    state: &mut SchemaState,
-    views: &std::collections::BTreeSet<(String, String)>,
-    key: RelationKey,
-    old: &str,
-    new: &str,
-    only: bool,
-) {
+pub(super) fn rename(state: &mut SchemaState, key: RelationKey, old: &str, new: &str, only: bool) {
     let local = state
         .relations
         .get_mut(&key)
@@ -137,7 +130,7 @@ pub(super) fn rename(
         .get(old)
         .is_some_and(|index| index.constraint_backed)
     {
-        index_constraints::rename_on_relation(state, views, &key, old, new);
+        index_constraints::rename_on_relation(state, &key, old, new);
     }
 }
 

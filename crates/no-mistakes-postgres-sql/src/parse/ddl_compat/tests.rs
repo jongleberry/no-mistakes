@@ -174,6 +174,35 @@ fn malformed_attachment_and_like_tokens_cannot_supply_schema_edges() {
 }
 
 #[test]
+fn compatibility_guards_keep_non_like_tables_and_malformed_comments_separate() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::Tokenizer;
+
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/scoped-guard-inputs.sql"
+    ));
+    for (offset, statement) in sql.lines().enumerate() {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, statement)
+            .tokenize_with_location()
+            .unwrap();
+        if offset < 2 {
+            assert!(matches!(
+                parse_postgres_sql(statement).unwrap().as_slice(),
+                [Statement::CreateTable(_)]
+            ));
+            assert!(super::table_like_copies(&tokens).is_empty(), "{statement}");
+        } else {
+            assert!(parse_postgres_sql(statement).is_err(), "{statement}");
+            assert!(
+                super::relation_object_comment(&tokens).is_none(),
+                "{statement}"
+            );
+        }
+    }
+}
+
+#[test]
 fn incomplete_analyze_and_identity_options_are_not_rewritten_as_complete_ddl() {
     use sqlparser::dialect::PostgreSqlDialect;
     use sqlparser::tokenizer::{Token, Tokenizer};
@@ -196,6 +225,36 @@ fn incomplete_analyze_and_identity_options_are_not_rewritten_as_complete_ddl() {
         };
         assert!(rewritten.is_none(), "{statement}");
         assert!(parse_postgres_sql(statement).is_err(), "{statement}");
+    }
+}
+
+#[test]
+fn incomplete_located_materialized_view_suffix_does_not_prove_no_data() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::Tokenizer;
+
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/materialized_data_evidence.sql"
+    ));
+    let statements = parse_postgres_sql(sql).unwrap();
+    let [Statement::CreateView(view)] = statements.as_slice() else {
+        panic!("{statements:?}");
+    };
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, sql)
+        .tokenize_with_location()
+        .unwrap();
+    assert!(super::materialized_view::without_data(view, &tokens));
+    assert!(!super::materialized_view::without_data(view, &[]));
+    for first in ["NO", "DATA"] {
+        let start = tokens
+            .iter()
+            .position(|token| super::word(token, first))
+            .unwrap();
+        assert!(
+            !super::materialized_view::without_data(view, &tokens[start..]),
+            "{first}"
+        );
     }
 }
 
@@ -245,12 +304,12 @@ fn index_only_modifier_matches_the_located_table_reference() {
 }
 
 #[test]
-fn partial_like_sources_do_not_supply_definition_metadata() {
+fn partial_trigger_and_like_sources_do_not_supply_definition_metadata() {
     use sqlparser::tokenizer::Token;
 
     let tokens = located_boundary_inputs();
-    let [.., like, _, _, _] = tokens.as_slice() else {
-        panic!("expected LIKE and utility inputs");
+    let [.., like, without_list, unclosed_arguments, _] = tokens.as_slice() else {
+        panic!("expected trigger, LIKE and utility inputs");
     };
     let open = like
         .iter()
@@ -258,6 +317,13 @@ fn partial_like_sources_do_not_supply_definition_metadata() {
         .unwrap();
     assert_eq!(super::table_like_copies(like).len(), 1);
     assert!(super::table_like_copies(&like[..open]).is_empty());
+    for (tokens, source) in [without_list, unclosed_arguments]
+        .into_iter()
+        .zip(LOCATED_BOUNDARIES.lines().skip(4))
+    {
+        assert!(super::trigger::arguments(tokens).is_none(), "{source}");
+        assert!(parse_postgres_sql(source).is_err(), "{source}");
+    }
 }
 
 #[test]

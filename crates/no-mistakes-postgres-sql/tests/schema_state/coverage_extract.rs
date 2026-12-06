@@ -128,3 +128,24 @@ fn cloned_definitions_are_opaque_and_quoted_type_names_keep_their_case() {
     assert!(!clone.coverage.indexes.is_proven());
     assert!(clone.coverage.partitions.is_proven());
 }
+
+#[test]
+fn an_alter_rename_spelling_from_another_dialect_cannot_prove_a_postgres_rename() {
+    use no_mistakes_postgres_sql::SchemaCoverageCategory;
+
+    let file = "coverage_extract_dialect_rename.sql";
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &[file]);
+    let state = SchemaState::from_migration_files(&[&loaded[0].1]);
+    assert!(state.relation("public", "rename_subject").is_some());
+    assert!(state.relation("public", "unsupported_name").is_none());
+    let control = state.relation("public", "renamed_control").unwrap();
+    assert!(control.coverage.all_proven());
+    assert_eq!(state.opaque_statements.len(), 1);
+    let opaque = &state.opaque_statements[0];
+    assert_eq!(
+        opaque.target,
+        Some(("public".into(), "rename_subject".into()))
+    );
+    assert_eq!(opaque.line, 4);
+    assert_eq!(opaque.categories, SchemaCoverageCategory::ALL);
+}

@@ -5,9 +5,9 @@ pub use constraints::SqlSchemaConstraintDef;
 mod mutation;
 mod table_like;
 use super::model::{SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind};
+pub use index::SqlQualifiedName;
 pub use index::{
-    SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef,
-    SqlSchemaRenameIndex,
+    SqlSchemaAttachIndex, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex,
 };
 pub use mutation::SqlSchemaTableMutation;
 pub use table_like::SqlSchemaTableLike;
@@ -95,19 +95,6 @@ pub enum SqlSchemaEventKind {
         table: SqlQualifiedName,
         if_exists: bool,
         cascade: bool,
-    },
-    CreateView {
-        name: SqlQualifiedName,
-        temporary: bool,
-        if_not_exists: bool,
-    },
-    DropView {
-        name: SqlQualifiedName,
-    },
-    AlterView {
-        name: SqlQualifiedName,
-        new_name: SqlQualifiedName,
-        rename_only: bool,
     },
     CreateIndex(SqlSchemaCreateIndex),
     RenameIndex(SqlSchemaRenameIndex),

@@ -1,0 +1,3 @@
+CREATE OR REPLACE TRIGGER multi_event
+    AFTER TRUNCATE OR INSERT OR UPDATE OF "Target Column" OR DELETE ON event_table
+    FOR EACH STATEMENT EXECUTE FUNCTION observe_event('second');

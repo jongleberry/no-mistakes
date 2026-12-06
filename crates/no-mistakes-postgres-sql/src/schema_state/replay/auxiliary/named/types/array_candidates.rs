@@ -65,6 +65,7 @@ pub(super) fn invalidate(
             }
         }
     }
+    super::super::super::views::invalidate_targets(state, affected, at);
 }
 
 fn matches_candidate(data_type: &str, dropped: &SqlQualifiedName) -> bool {

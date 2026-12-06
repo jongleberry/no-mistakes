@@ -7,12 +7,12 @@ mod alter;
 mod auxiliary;
 mod columns;
 mod comment;
-mod expression_details;
-use expression_details::check_naming_column;
 mod index_attach;
 mod index_rename;
 mod names;
 pub(super) use names::{ident_parts, qualified_name};
+mod expression_details;
+use expression_details::check_naming_column;
 
 mod search_path;
 mod table;
@@ -36,7 +36,6 @@ pub(crate) fn record_statement(
     }
     if views::record_sequence_owner(tokens, line, &source_order, out)
         || index_attach::record_utility(statement, tokens, line, &source_order, out)
-        || views::record_view_stmt(statement, line, &source_order, out)
     {
         return;
     }

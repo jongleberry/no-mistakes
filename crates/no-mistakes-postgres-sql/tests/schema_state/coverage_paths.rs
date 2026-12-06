@@ -1,14 +1,39 @@
 use super::{fixture_dir, load_sql_files};
 use no_mistakes_postgres_sql::{SchemaCoverageCategory as Cat, SchemaState};
 
+#[path = "coverage_paths/bound_view_columns.rs"]
+mod bound_view_columns;
+#[path = "coverage_dependencies.rs"]
+mod coverage_dependencies;
+#[path = "coverage_extract.rs"]
+mod coverage_extract;
+#[path = "coverage_scope.rs"]
+mod coverage_scope;
+#[path = "coverage_paths/late_view_cascades.rs"]
+mod late_view_cascades;
+#[path = "parser_auxiliary_edges.rs"]
+mod parser_auxiliary_edges;
+#[path = "coverage_paths/remaining_view_edges.rs"]
+mod remaining_view_edges;
+#[path = "coverage_paths/view_replay_coverage.rs"]
+mod view_replay_coverage;
+#[path = "coverage_paths/view_scope_buffer.rs"]
+mod view_scope_buffer;
+#[path = "coverage_paths/view_tail_coverage.rs"]
+mod view_tail_coverage;
+
 #[path = "coverage_paths/final_routine_review.rs"]
 mod final_routine_review;
 #[path = "coverage_paths/late_review.rs"]
 mod late_review;
+#[path = "review_cascades.rs"]
+mod review_cascades;
 #[path = "coverage_paths/routine_binding.rs"]
 mod routine_binding;
 #[path = "coverage_paths/routine_coverage.rs"]
 mod routine_coverage;
+#[path = "view_renames.rs"]
+mod view_renames;
 
 #[test]
 fn unsupported_index_syntax_only_invalidates_index_coverage() {
@@ -96,9 +121,54 @@ fn inherited_constraint_removals_preserve_local_and_unrelated_evidence() {
 }
 
 #[test]
+fn column_cascade_uses_dependencies_after_rename() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["column_dependent_objects.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    for name in ["column_source", "column_source_child"] {
+        let relation = state.relation("public", name).unwrap();
+        assert_eq!(
+            relation
+                .columns
+                .iter()
+                .map(|col| col.name.as_str())
+                .collect::<Vec<_>>(),
+            ["source_id", "code"]
+        );
+        assert_eq!(relation.indexes.len(), 2);
+        assert!(relation.check_constraints.is_empty());
+    }
+    assert!(!state
+        .sequences
+        .contains_key(&("public".into(), "column_source_payload_seq".into())));
+    let consumer = state.relation("public", "column_consumer").unwrap();
+    assert_eq!(
+        consumer.foreign_keys["column_consumer_lookup_fkey"].referenced_columns,
+        ["source_id"]
+    );
+    assert!(!consumer.coverage.columns.is_proven());
+    for name in [
+        "uses_payload",
+        "uses_all_columns",
+        "uses_payload_indirectly",
+    ] {
+        assert!(state.relation("public", name).is_none(), "{name}");
+    }
+    let independent = state.relation("public", "uses_only_id").unwrap();
+    assert!(independent.coverage.indexes.is_proven());
+    let ambiguous = state.relation("public", "ambiguous_column_use").unwrap();
+    assert!(!ambiguous.coverage.indexes.is_proven());
+}
+
+#[test]
 fn enum_drop_cascades_to_bound_casts() {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &["enum_cast_dependencies.sql"]);
     let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    assert!(state.relation("public", "enum_cast_view").is_none());
+    assert!(state.relation("public", "enum_cast_downstream").is_none());
+    assert!(state.relation("public", "enum_cast_other").is_some());
     let defaults = state.relation("public", "enum_cast_defaults").unwrap();
     assert!(defaults.coverage.columns.is_proven());
     assert!(defaults.columns[0].default_expression.is_none());
@@ -161,6 +231,19 @@ fn conditional_enum_changes_withhold_only_the_selected_values() {
     assert!(!state.enums[&("public".into(), "status".into())].has_proven_values());
     assert!(!state.enums[&("public".into(), "maybe_dropped_status".into())].has_proven_values());
     assert!(state.enums[&("enum_review".into(), "status".into())].has_proven_values());
+}
+
+#[test]
+fn skipped_view_cascades_withhold_dependent_policy_proof() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["review_skipped_view_policies.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let restricted = state.relation("public", "restricted_rows").unwrap();
+    let unrelated = state.relation("public", "unrelated_rows").unwrap();
+    assert!(!restricted.coverage.rls.is_proven());
+    assert!(unrelated.coverage.rls.is_proven());
 }
 
 #[test]
@@ -286,6 +369,20 @@ fn implicit_builtin_regclass_defaults_lose_coverage_only_for_the_dropped_target(
         assert!(unchanged.coverage.all_proven(), "{name}");
         assert!(unchanged.columns[0].default_expression.is_some());
     }
+}
+
+#[test]
+fn a_proven_view_call_signature_does_not_bind_to_a_different_overload() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["view_function_cast_overloads.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let schema = "view_overload";
+    assert!(state.relation(schema, "typed_tracked").is_none());
+    let external = state.relation(schema, "typed_external").unwrap();
+    assert!(!external.view.as_ref().unwrap().has_proven_definition());
+    assert!(!external.coverage.indexes.is_proven());
 }
 
 #[test]

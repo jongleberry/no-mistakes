@@ -8,7 +8,6 @@ type PartitionChildren = BTreeMap<RelationKey, Vec<RelationKey>>;
 
 pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     parent: &RelationKey,
     child: &RelationKey,
     provenance: &SchemaProvenance,
@@ -18,7 +17,7 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
         return;
     }
     let children = partition_children(state);
-    let mut occupied = OccupiedIndexNames::new(views);
+    let mut occupied = OccupiedIndexNames::default();
     let incomplete = if state.relations[child].indexes.is_empty() {
         BTreeSet::new()
     } else {
@@ -54,13 +53,12 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
 
 pub(in crate::schema_state::replay) fn propagate_index(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     root: &RelationKey,
     index: &str,
     provenance: &SchemaProvenance,
 ) {
     let children = partition_children(state);
-    let mut occupied = OccupiedIndexNames::new(views);
+    let mut occupied = OccupiedIndexNames::default();
     propagate(
         state,
         root,
@@ -89,7 +87,7 @@ fn propagate(
     root: &RelationKey,
     index: String,
     children: &PartitionChildren,
-    occupied: &mut OccupiedIndexNames<'_>,
+    occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) {
     let mut visited = BTreeSet::from([root]);

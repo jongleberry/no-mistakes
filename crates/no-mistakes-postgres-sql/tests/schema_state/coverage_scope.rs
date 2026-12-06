@@ -46,7 +46,7 @@ fn unknown_search_path_blocks_unqualified_references_and_preserves_qualified_cha
                     Cat::Columns,
                     Cat::Constraints,
                     Cat::Indexes,
-                    Cat::Triggers,
+                    Cat::Triggers
                 ],
             ),
             (15, None, &[Cat::Indexes]),
@@ -261,7 +261,7 @@ fn qualified_table_changes_require_proven_type_resolution() {
             .iter()
             .map(|statement| statement.line)
             .collect::<Vec<_>>(),
-        [8, 10, 12, 15],
+        [8, 10, 12],
         "{:#?}",
         state.opaque_statements
     );
@@ -427,10 +427,42 @@ fn on_commit_drop_temp_tables_expire_on_commit_and_implicit_tx() {
 #[test]
 fn existing_views_block_conditional_create_table_if_not_exists() {
     let state = replay("view_blocks_conditional_create.sql");
-    assert!(state.relation("public", "items").is_none());
+    assert!(state
+        .relation("public", "items")
+        .is_some_and(|rel| rel.kind == no_mistakes_postgres_sql::SchemaRelationKind::View));
     assert!(state
         .relation("public", "replaceable")
-        .is_some_and(|rel| rel.primary_key.is_some()));
+        .is_some_and(
+            |rel| rel.kind == no_mistakes_postgres_sql::SchemaRelationKind::Table
+                && rel.primary_key.is_some()
+        ));
+}
+
+#[test]
+fn retrying_a_conditional_routine_drop_keeps_other_overloads_proven() {
+    let state = replay("coverage_conditional_routine_drop.sql");
+    for (data_type, view, proven) in [
+        ("integer", "integer_consumer", false),
+        ("text", "text_consumer", true),
+    ] {
+        let (_, function) = state
+            .functions
+            .iter()
+            .find(|(key, _)| key.name == "coverage_overload" && key.argument_types == [data_type])
+            .unwrap();
+        assert_eq!(function.has_proven_identity(), proven, "{data_type}");
+        assert_eq!(
+            state
+                .relation("public", view)
+                .unwrap()
+                .view
+                .as_ref()
+                .unwrap()
+                .has_proven_definition(),
+            proven,
+            "{view}"
+        );
+    }
 }
 
 #[test]

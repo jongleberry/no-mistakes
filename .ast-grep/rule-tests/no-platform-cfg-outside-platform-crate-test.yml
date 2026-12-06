@@ -1,0 +1,137 @@
+id: no-platform-cfg-outside-platform-crate
+valid:
+  - |
+    #[cfg(test)]
+    mod tests;
+  - |
+    #[cfg(all(
+        test,
+        unix,
+        any(nm_shard_all, nm_shard_0),
+    ))]
+    mod tests;
+  - |
+    #[cfg(feature = "mermaid-validation")]
+    mod mermaid;
+  - |
+    #[cfg_attr(
+        feature = "example",
+        doc = "Works on unix."
+    )]
+    fn documented() {}
+  - |
+    #[cfg_attr(feature = "example", allow(unix))]
+    fn neutral_attr() {}
+  - |
+    use std::{path::Path, io};
+  - |
+    use std::{os::raw::c_int, path::Path as unix};
+  - |
+    use std::os::{raw::c_int, raw as unix};
+  - |
+    #[cfg_attr(/* feature */ feature = "unix", doc = "Works on unix.", allow(unix))]
+    fn neutral_commented_attr() {}
+  - |
+    fn neutral(path: &std::path::Path) -> bool {
+        no_mistakes_invocation::platform::fs::is_executable(path)
+    }
+invalid:
+  - |
+    #[cfg(unix)]
+    fn unix_only() {}
+  - |
+    #[cfg(all(
+        unix,
+        feature = "example",
+    ))]
+    fn multiline_unix() {}
+  - |
+    #[cfg(windows)]
+    fn windows_only() {}
+  - |
+    #[cfg(target_os = "macos")]
+    fn macos_only() {}
+  - |
+    #[cfg_attr(
+        windows,
+        expect(dead_code)
+    )]
+    fn gated_attr() {}
+  - |
+    #[cfg_attr(
+        all(
+            unix,
+            feature = "example",
+        ),
+        doc = "ok"
+    )]
+    fn multiline_cfg_attr_all() {}
+  - |
+    #![cfg(unix)]
+    fn file_level() {}
+  - |
+    fn check_host() -> bool {
+        cfg!(all(not(feature = "example"), windows))
+    }
+  - |
+    fn check_std_cfg() -> bool {
+        std::cfg!(windows)
+    }
+  - |
+    fn check_nested_cfg() {
+        assert!(cfg!(unix));
+    }
+  - |
+    use std::os::unix::fs::PermissionsExt;
+  - |
+    use std::{os::unix::fs::PermissionsExt, path::Path};
+  - |
+    use std::os::{unix::fs::PermissionsExt, windows::fs::OpenOptionsExt};
+  - |
+    #[cfg_attr(
+        /* platform restriction */
+        unix,
+        allow(dead_code)
+    )]
+    fn commented_bare_cfg_attr() {}
+  - |
+    #[cfg_attr(
+        /* platform restriction */
+        target_os /* os */ = "macos",
+        doc = "ok"
+    )]
+    fn commented_kv_cfg_attr() {}
+  - |
+    #[cfg_attr(
+        all /* c */ (
+            unix,
+            feature = "example",
+        ),
+        doc = "ok"
+    )]
+    fn commented_compound_cfg_attr() {}
+  - |
+    use std::os::unix::{fs::PermissionsExt as Ext, fs::FileExt};
+  - |
+    use std::os::{unix as u, raw::c_int};
+  - |
+    use std::os::{unix::fs::PermissionsExt as Ext, windows::*};
+  - |
+    use std::os::{unix::{fs::FileExt}};
+  - |
+    use std::{os::unix as u, path::Path};
+  - |
+    use std::{os::unix::fs::PermissionsExt as Ext, os::windows::*};
+  - |
+    use std::{
+        os::{
+            unix::fs::PermissionsExt as Ext,
+            windows::*,
+            linux::{fs::MetadataExt},
+        },
+        path::Path,
+    };
+  - |
+    fn make_link(a: &std::path::Path, b: &std::path::Path) {
+        let _ = std::os::unix::fs::symlink(a, b);
+    }

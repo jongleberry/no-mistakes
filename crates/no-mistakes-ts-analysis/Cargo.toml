@@ -23,6 +23,7 @@ anyhow = "1"
 dashmap = "6.2.1"
 globset = "0.4"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+no-mistakes-invocation.workspace = true
 no-mistakes-ts-facts.workspace = true
 oxc_allocator = "0.160.0"
 oxc_ast = "0.160.0"

@@ -192,7 +192,7 @@ test("Windows-only modules stay in patch coverage and crap scope once native LCO
   for (const directory of [
     "crates/no-mistakes-invocation/src/invocation/child/process_tree",
     "crates/no-mistakes-invocation/src/invocation/deadline/output/stdio",
-    "crates/no-mistakes-napi/src/filesystem",
+    "crates/no-mistakes-invocation/src/platform/fs",
   ]) {
     assert.equal(scoped(directory + "/windows.rs", rule), true, directory);
     assert.equal(scoped(directory + "/windows.rs", crapRule), true, directory);

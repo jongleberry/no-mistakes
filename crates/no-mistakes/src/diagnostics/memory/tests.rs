@@ -1,39 +1,7 @@
 #[test]
-#[cfg(unix)]
-fn process_peak_rss_is_available_and_positive() {
-    assert!(super::peak_rss_kib().is_some_and(|rss| rss > 0));
-}
-
-#[test]
-#[cfg(not(unix))]
-fn unsupported_platform_omits_peak_rss() {
-    assert_eq!(super::peak_rss_kib(), None);
-}
-
-#[test]
-#[cfg(unix)]
-fn failed_samples_and_platform_units_preserve_memory_semantics() {
-    assert_eq!(super::sampled_peak_rss(|_| -1, false), None);
+fn memory_contract_delegates_peak_rss_to_platform_crate() {
     assert_eq!(
-        super::sampled_peak_rss(
-            |usage| {
-                usage.ru_maxrss = -1;
-                0
-            },
-            false
-        ),
-        None
+        super::peak_rss_kib().is_some(),
+        no_mistakes_invocation::platform::process_usage::peak_rss_kib().is_some(),
     );
-    for (bytes, expected) in [(false, 4096), (true, 4)] {
-        assert_eq!(
-            super::sampled_peak_rss(
-                |usage| {
-                    usage.ru_maxrss = 4096;
-                    0
-                },
-                bytes
-            ),
-            Some(expected)
-        );
-    }
 }

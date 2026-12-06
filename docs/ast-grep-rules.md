@@ -332,6 +332,18 @@ let bin = env!("CARGO_BIN_EXE_no-mistakes");
 Fix: call the library function directly, or move the test under the crate's
 `tests/` directory. The rule has no inline suppression.
 
+### `no-platform-cfg-outside-platform-crate`
+
+Flags OS-specific `#[cfg(...)]` / `#[cfg_attr(...)]` attributes (excluding
+test-gated attributes containing `test`), `cfg!(...)` macro invocations, and
+`std::os::{unix,windows,fd,linux,macos}` imports or paths in production Rust
+source outside `crates/no-mistakes-invocation/`. All explicit OS branches belong
+behind OS-neutral helpers in `no_mistakes_invocation::platform` so native macOS
+and Windows CI can be gated on platform-crate changes (#5823, #5818).
+
+Test files remain temporarily ignored until #5824 moves Windows path tests into
+the platform crate.
+
 ## Adding more rules of this shape
 
 1. `ast-grep new rule -y -l rust <id>` from the repo root creates a stub in

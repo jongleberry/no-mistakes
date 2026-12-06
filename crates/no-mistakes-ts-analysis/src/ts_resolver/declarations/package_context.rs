@@ -11,7 +11,10 @@ pub(super) fn lookup_importer(
         .ok()
         .zip(std::path::absolute(consumer_root).ok())
         .and_then(|(importer, root)| {
-            lookup_absolute(specifier, &comparable(&importer), &comparable(&root))
+            let importer =
+                no_mistakes_invocation::platform::path::strip_verbatim_os_prefix(&importer);
+            let root = no_mistakes_invocation::platform::path::strip_verbatim_os_prefix(&root);
+            lookup_absolute(specifier, &importer, &root)
         })
 }
 
@@ -54,30 +57,4 @@ fn lookup_absolute(specifier: &str, importer: &Path, consumer_root: &Path) -> Op
         .and_then(|parent| std::fs::canonicalize(parent).ok())
         .filter(|parent| Some(parent.as_path()) == actual.parent())
         .map(|_| mapped)
-}
-
-#[cfg(not(windows))]
-fn comparable(path: &Path) -> PathBuf {
-    path.to_path_buf()
-}
-
-#[cfg(windows)]
-fn comparable(path: &Path) -> PathBuf {
-    use std::path::Prefix;
-    let mut components = path.components();
-    let Some(Component::Prefix(prefix)) = components.next() else {
-        return path.to_path_buf();
-    };
-    let mut output = match prefix.kind() {
-        Prefix::VerbatimDisk(drive) => PathBuf::from(format!("{}:", char::from(drive))),
-        Prefix::VerbatimUNC(server, share) => {
-            let mut unc = PathBuf::from(r"\\");
-            unc.push(server);
-            unc.push(share);
-            unc
-        }
-        _ => return path.to_path_buf(),
-    };
-    output.extend(components.map(|component| component.as_os_str()));
-    output
 }

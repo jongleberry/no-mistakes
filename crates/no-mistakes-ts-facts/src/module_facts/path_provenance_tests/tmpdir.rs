@@ -3,9 +3,11 @@ use super::*;
 #[test]
 fn node_tmpdir_uses_host_primary_variable_without_changing_direct_env_reads() {
     let read = read("platform-tmpdir.mjs");
+    let expected_primary =
+        ["TMPDIR", "TEMP"][usize::from(no_mistakes_invocation::platform::path::is_windows_host())];
     assert_eq!(
         read.origin("readdirSync(tmpdir())").env.as_deref(),
-        Some(if cfg!(windows) { "TEMP" } else { "TMPDIR" })
+        Some(expected_primary)
     );
     for name in ["TMPDIR", "TEMP"] {
         assert_eq!(

@@ -1,0 +1,183 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+#
+# Platform-specific code belongs in the platform crate (crates/no-mistakes-invocation).
+# Callers outside it use OS-neutral helpers so native macOS/Windows CI runs
+# only when platform code changes (#5823, #5818).
+id: no-platform-cfg-outside-platform-crate
+language: rust
+severity: error
+message: >-
+  OS-specific cfg, cfg!, or std::os::* usage outside no-mistakes-invocation.
+  Move the platform-specific branch behind an OS-neutral helper in
+  no-mistakes-invocation::platform.
+rule:
+  any:
+    # #[cfg(...)] / #![cfg(...)]
+    - kind: attribute
+      all:
+        - has:
+            kind: identifier
+            regex: '^cfg$'
+            stopBy: neighbor
+        - has:
+            kind: identifier
+            regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+            stopBy: end
+        - not:
+            has:
+              kind: identifier
+              regex: '^test$'
+              stopBy: end
+    # #[cfg_attr(PRED, ...)] / #![cfg_attr(PRED, ...)] — inspect only PRED (before first ',').
+    - any:
+        - kind: identifier
+          regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+        - kind: token_tree
+          all:
+            - has:
+                kind: identifier
+                regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+                stopBy: end
+            - not:
+                has:
+                  kind: identifier
+                  regex: '^test$'
+                  stopBy: end
+      all:
+        - inside:
+            kind: token_tree
+            inside:
+              kind: attribute
+              has:
+                kind: identifier
+                regex: '^cfg_attr$'
+                stopBy: neighbor
+              stopBy: neighbor
+            stopBy: neighbor
+        - not:
+            follows:
+              regex: '^,$'
+              stopBy: end
+    # cfg!(...), std::cfg!(...), core::cfg!(...), and cfg!(...) nested in another macro.
+    - kind: macro_invocation
+      all:
+        - regex: '(?s)^(?:(?:std|core)::)?cfg\s*!'
+        - has:
+            kind: identifier
+            regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+            stopBy: end
+    - kind: token_tree
+      all:
+        - follows:
+            regex: '^!$'
+            stopBy: neighbor
+            follows:
+              kind: identifier
+              regex: '^cfg$'
+              stopBy: neighbor
+        - has:
+            kind: identifier
+            regex: '^(unix|windows|target_os|target_family|target_arch|target_env)$'
+            stopBy: end
+    # std::os::{unix,windows,fd,linux,macos} direct and grouped imports/paths.
+    - kind: scoped_identifier
+      regex: '^(::)?std::os::(unix|windows|fd|linux|macos)(::|$)'
+    - kind: scoped_use_list
+      has:
+        field: path
+        regex: '^(::)?std::os::(unix|windows|fd|linux|macos)(::|$)'
+        stopBy: neighbor
+    - kind: scoped_use_list
+      all:
+        - has:
+            field: path
+            regex: '^(::)?std$'
+            stopBy: neighbor
+        - has:
+            field: list
+            has:
+              matches: std-os-entry
+              stopBy: neighbor
+            stopBy: neighbor
+    - kind: scoped_use_list
+      all:
+        - has:
+            field: path
+            regex: '^(::)?std::os$'
+            stopBy: neighbor
+        - has:
+            field: list
+            has:
+              matches: platform-os-entry
+              stopBy: neighbor
+            stopBy: neighbor
+utils:
+  platform-os-entry:
+    any:
+      - kind: identifier
+        regex: '^(unix|windows|fd|linux|macos)$'
+      - kind: scoped_identifier
+        regex: '^(unix|windows|fd|linux|macos)(::|$)'
+      - kind: use_as_clause
+        has:
+          field: path
+          regex: '^(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: use_wildcard
+        has:
+          regex: '^(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: scoped_use_list
+        has:
+          field: path
+          regex: '^(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+  std-os-entry:
+    any:
+      - kind: scoped_identifier
+        regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
+      - kind: use_as_clause
+        has:
+          field: path
+          regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: use_wildcard
+        has:
+          regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: scoped_use_list
+        has:
+          field: path
+          regex: '^os::(unix|windows|fd|linux|macos)(::|$)'
+          stopBy: neighbor
+      - kind: scoped_use_list
+        all:
+          - has:
+              field: path
+              regex: '^os$'
+              stopBy: neighbor
+          - has:
+              field: list
+              has:
+                matches: platform-os-entry
+                stopBy: neighbor
+              stopBy: neighbor
+files:
+  - "crates/*/src/**/*.rs"
+ignores:
+  # Platform crate itself owns OS-specific adapters.
+  - "crates/no-mistakes-invocation/**"
+  # Test-only files remain exempt until #5824 moves Windows path tests into the platform crate.
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/tests_*.rs"
+  - "crates/*/src/**/tests.rs"
+  - "crates/*/src/**/test_support/**"
+  - "crates/*/src/**/test_support.rs"
+  - "crates/no-mistakes-napi/src/tests_planning/**"
+  - "crates/no-mistakes-napi/src/validation_coverage_tests/**"
+  - "crates/no-mistakes-napi/src/analyze_project/domain_parity_tests/**"
+  - "crates/no-mistakes-ts-facts/src/module_facts/path_provenance_tests/**"

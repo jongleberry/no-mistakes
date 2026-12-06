@@ -77,7 +77,16 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes-rules-actions/src/download_integrity.rs", withNapi("rust-actions-rules")],
     [
       "crates/no-mistakes-invocation/src/invocation.rs",
-      withNapi("rust-lockfile", "rust-invocation"),
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-invocation",
+        "rust-lockfile",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+        "rust-ts-facts",
+      ),
     ],
     ["crates/no-mistakes-coverage/src/lib.rs", withNapi("rust-complexity", "rust-coverage")],
     ["crates/no-mistakes-metrics/src/lib.rs", withNapi("rust-complexity")],
@@ -111,7 +120,16 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes/src/lib.rs", withNapi()],
     [
       "crates/no-mistakes/tests/common/saved_fixture.rs",
-      withNapi("rust-lockfile", "rust-invocation"),
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-invocation",
+        "rust-lockfile",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+        "rust-ts-facts",
+      ),
     ],
   ]) {
     check(filePath, expected);
@@ -145,7 +163,16 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
   check("fixtures/coverage/standard_records.lcov", withNapi("rust-complexity", "rust-coverage"));
   check(
     "fixtures/invocation/deadline-json/unicode.json",
-    withNapi("rust-lockfile", "rust-invocation"),
+    withNapi(
+      "rust-actions-rules",
+      "rust-complexity",
+      "rust-invocation",
+      "rust-lockfile",
+      "rust-postgres",
+      "rust-queues-rules",
+      "rust-rule-kernel",
+      "rust-ts-facts",
+    ),
   );
   check(
     "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",

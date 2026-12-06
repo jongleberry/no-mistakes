@@ -287,7 +287,7 @@ The complexity step of `Rust crate tests` (`crate-tests`) feeds `Tests with cove
 Changes under `crates/no-mistakes-invocation/` or `fixtures/invocation/` select
 `cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object`
 plus `cargo test --locked -p no-mistakes --test suite_contracts invocation_contract::`,
-which verifies the `lock status` CLI and diagnostics hook seam without requiring
+which verifies the `lock status` CLI, diagnostics hooks, and `platform` seams without requiring
 a prebuilt `no-mistakes` binary for the macOS/Windows `cli_smoke` target. The
 invocation step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-invocation`.
 

@@ -48,5 +48,4 @@ pub(in crate::check_ratchet) fn line_at<'a>(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[cfg(unix)]
 mod tests;

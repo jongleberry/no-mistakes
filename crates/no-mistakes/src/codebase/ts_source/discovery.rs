@@ -140,23 +140,11 @@ pub fn filter_discovered_files_by_skip_directories(
 
 // Git paths use `/` even on Windows. Normalize native separators before
 // byte-identity visible membership probes compare resolver candidates.
-#[cfg(windows)]
 fn normalized_visible_path(path: &Path) -> PathBuf {
-    normalize_discovery_path(path)
-}
-
-#[cfg(not(windows))]
-fn normalized_visible_path(path: &Path) -> PathBuf {
-    if path.components().any(|component| {
-        matches!(
-            component,
-            std::path::Component::CurDir | std::path::Component::ParentDir
-        )
-    }) {
-        normalize_discovery_path(path)
-    } else {
-        path.to_path_buf()
-    }
+    no_mistakes_invocation::platform::path::normalize_visible_os_path(
+        path,
+        normalize_discovery_path,
+    )
 }
 
 pub fn discover_source_files(root: &Path, extra_skip: &[String]) -> Vec<PathBuf> {

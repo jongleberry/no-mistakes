@@ -10,14 +10,14 @@ const RUST_MARKDOWN_PREFIXES = readFileSync(join(__dirname, "rust-markdown-input
   .split(/\r?\n/);
 const RUST_TREES = ["crates/", "fixtures/", "test-cases/"];
 
-// Inputs of the Rust build and of clippy, at any depth.
-const COMPILE_INPUTS = [
-  /\.rs$/,
+const CARGO_AND_TOOLCHAIN_INPUTS = [
   /(^|\/)Cargo\.(?:toml|lock)$/,
   /(^|\/)rust-toolchain(?:\.toml)?$/,
-  /(^|\/)\.?clippy\.toml$/,
   /(^|\/)\.cargo\//,
 ];
+
+// Inputs of the Rust build and of clippy, at any depth.
+const COMPILE_INPUTS = [/\.rs$/, ...CARGO_AND_TOOLCHAIN_INPUTS, /(^|\/)\.?clippy\.toml$/];
 
 // Other files the Rust, coverage, standalone and native jobs read.
 const VALIDATION_FILES = new Set([
@@ -42,6 +42,35 @@ const NATIVE_PACKAGE = /^packages\/no-mistakes(?:-[^/]+)?\//;
 const CI_SCRIPT =
   /^\.github\/scripts\/(?!fixtures\/)(?![^/]*\.test\.)(?:build-artifact-source|build-native|cargo-|check-coverage-patch|coverage-|discard-coverage-cache|download-native-runtime|native[-_]|drop-rust-test-executables|export-tests-dir-lcov|libtest-argv-runner|nextest|postgres-source-identities|pr-diff-scope|push-diff-base|report-native|rust-|smoke|standalone-|tests-gate|with-resource-samples|workflow-contract|vitest-native-api)[^/]*$/;
 
+const NATIVE_FILES = new Set([
+  "crates/no-mistakes/tests/common/saved_fixture.rs",
+  ".github/coverage-patch.yml",
+  ".github/workflows/ci.yml",
+  ".github/workflows/release.yml",
+  ".github/workflows/native-build-timings.yml",
+]);
+const NATIVE_MARKDOWN_PREFIXES = [
+  "crates/no-mistakes-invocation/",
+  "crates/no-mistakes-napi/",
+  "fixtures/invocation/",
+  "fixtures/napi/",
+  "fixtures/check/aggregate-agents-md-max-size/",
+  "fixtures/check-runner/empty/",
+  "fixtures/test-plan/test-runner-selector-grouping/",
+  "fixtures/tsconfig/paths-precedence/",
+  "fixtures/codebase/dependencies/bounded-import-closure/",
+  "test-cases/integration-tests/declared-deadlines/fixture/",
+  "test-cases/rules/github-actions-download-integrity/",
+  "test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-excluded-roots/",
+];
+const NATIVE_PREFIXES = [...NATIVE_MARKDOWN_PREFIXES, "tests/js/", ".github/actions/"];
+const NATIVE_PATTERNS = [
+  ...CARGO_AND_TOOLCHAIN_INPUTS,
+  /(^|\/)build\.rs$/,
+  NATIVE_PACKAGE,
+  CI_SCRIPT,
+];
+
 // Inputs of the Rust build and clippy.
 function isRustSourceInput(path) {
   return (
@@ -64,4 +93,16 @@ function isRustInput(path) {
   );
 }
 
-module.exports = { RUST_MARKDOWN_PREFIXES, isRustInput, isRustSourceInput };
+// Inputs that can alter macOS or Windows native builds, tests, or packaging (#5818).
+function isNativeInput(path) {
+  if (MARKDOWN.test(path)) {
+    return NATIVE_MARKDOWN_PREFIXES.some((prefix) => path.startsWith(prefix));
+  }
+  return (
+    NATIVE_FILES.has(path) ||
+    NATIVE_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
+    NATIVE_PATTERNS.some((pattern) => pattern.test(path))
+  );
+}
+
+module.exports = { RUST_MARKDOWN_PREFIXES, isNativeInput, isRustInput, isRustSourceInput };

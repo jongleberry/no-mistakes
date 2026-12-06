@@ -1,8 +1,5 @@
-use super::analysis_tests::analyze;
-use super::{gha_kind, RULE_ID};
-
-#[path = "assume_write_tests.rs"]
-mod assume_write_tests;
+use super::super::github_actions_workflow_files::gha_kind;
+use super::{check, check_with_files, RULE_ID};
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use crate::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -10,11 +7,6 @@ use std::path::{Path, PathBuf};
 
 const WORKFLOW: &str = ".github/workflows/ci.yml";
 const ACTION: &str = ".github/actions/local/action.yml";
-
-// Lock definite violations here; policy_tests separately checks default report and advice.
-fn check(rel: &str, source: &str) -> Vec<RuleFinding> {
-    analyze(rel, source, false, crate::config::v2::Unanalyzable::Ignore).findings
-}
 
 fn step_of(message: &str) -> usize {
     message
@@ -46,40 +38,26 @@ fn fixture_files(scenario: &str) -> &'static [&'static str] {
             ".github/workflows/shape.yml",
             ".no-mistakes.yml",
         ],
-        "pass" => &[
-            ".github/workflows/ci.yaml",
-            ".github/workflows/empty-job.yml",
-            ".github/workflows/override.yml",
-            ".github/workflows/reusable-empty.yml",
-            ".github/workflows/reusable-read.yml",
-            ".no-mistakes.yml",
-        ],
-        "abstain" => &[
-            ".github/actions/local/action.yml",
-            ".github/actions/node/action.yaml",
-            ".github/workflows/broken.yml",
-            ".github/workflows/callable-job-write.yml",
-            ".github/workflows/callable-write.yml",
-            ".github/workflows/ci.yml",
-            ".github/workflows/job-expression.yml",
-            ".github/workflows/mapping-on.yml",
-            ".github/workflows/nested/old.yml",
-            ".github/workflows/null-permissions-call.yml",
-            ".github/workflows/null-permissions.yml",
-            ".github/workflows/pull-request-target.yml",
-            ".github/workflows/reusable-list.yml",
-            ".github/workflows/reusable-push.yml",
-            ".github/workflows/reusable.yml",
-            ".github/workflows/text.yml",
-            ".no-mistakes.yml",
-        ],
-        "flow" => &[".github/workflows/ci.yml", ".no-mistakes.yml"],
         "suppression" => &[
             ".github/workflows/ci.yml",
             ".github/workflows/compact.yml",
             ".github/workflows/disabled.yml",
             ".no-mistakes.yml",
         ],
+        "assume-unspecified" => &[
+            ".github/workflows/missing.yml",
+            ".github/workflows/callable.yml",
+            ".github/workflows/callable-write.yml",
+            ".github/workflows/read.yml",
+            ".github/workflows/write.yml",
+            ".github/workflows/token.yml",
+            ".github/workflows/persist-false.yml",
+            ".github/workflows/null-permissions.yml",
+            ".github/workflows/suppressed.yml",
+            ".no-mistakes.yml",
+            ".no-mistakes.off.yml",
+        ],
+        "flow" => &[".github/workflows/ci.yml", ".no-mistakes.yml"],
         other => panic!("unknown fixture scenario {other}"),
     }
 }
@@ -106,42 +84,50 @@ fn enabled_config() -> NoMistakesConfig {
     config
 }
 
-#[test]
-fn yaml_booleans_are_only_true_and_false() {
-    let value: serde_yaml::Value = serde_yaml::from_str(
-        "on: workflow_call\nno: no\nyes: yes\noff: off\nflag: TRUE\nallow: FALSE\n",
-    )
-    .unwrap();
-    let map = value.as_mapping().unwrap();
-    let key = |name: &str| serde_yaml::Value::String(name.to_string());
-    assert!(
-        map.contains_key(key("on")),
-        "on must stay a string key: {value:?}"
-    );
-    assert_eq!(map[&key("no")].as_str(), Some("no"));
-    assert_eq!(map[&key("yes")].as_str(), Some("yes"));
-    assert_eq!(map[&key("off")].as_str(), Some("off"));
-    assert_eq!(map[&key("flag")].as_bool(), Some(true));
-    assert_eq!(map[&key("allow")].as_bool(), Some(false));
+fn saved_config(root: &Path, name: &str) -> NoMistakesConfig {
+    serde_yaml::from_str(&std::fs::read_to_string(root.join(name)).unwrap()).unwrap()
+}
+
+fn finding_ids(findings: &[RuleFinding]) -> Vec<String> {
+    let mut got: Vec<String> = findings
+        .iter()
+        .map(|finding| {
+            let file = Path::new(&finding.file)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("");
+            format!("{file}:{}", finding.target.as_deref().unwrap_or(""))
+        })
+        .collect();
+    got.sort();
+    got
+}
+
+fn assert_checkout_lines(root: &Path, findings: &[RuleFinding]) {
+    for finding in findings {
+        let line = std::fs::read_to_string(root.join(&finding.file))
+            .unwrap()
+            .lines()
+            .nth(finding.line - 1)
+            .unwrap_or("")
+            .to_string();
+        assert!(
+            line.contains("uses: actions/checkout@v4"),
+            "{line} for {}",
+            finding.file
+        );
+    }
 }
 
 #[test]
 fn kind_selection_reports_missing_workflows() {
     assert_eq!(gha_kind(".github/workflows/ci.yml"), Some(false));
-    // GitHub does not run workflow files in subdirectories.
     assert!(gha_kind(".github/workflows/nested/ci.yaml").is_none());
     assert_eq!(gha_kind(ACTION), Some(true));
     assert_eq!(gha_kind(".github/actions/node/action.yaml"), Some(true));
     assert!(gha_kind(".github/workflows/ci.json").is_none());
     assert!(gha_kind(".github/actions/build/ci.yml").is_none());
     assert!(gha_kind("docs/ci.yml").is_none());
-    assert!(check("README.md", "uses: actions/checkout@v4\n").is_empty());
-    assert!(check(ACTION, "on: [:").is_empty());
-    assert!(check(
-        ACTION,
-        "permissions:\n  contents: write\non: workflow_call\nruns:\n  using: composite\n  steps:\n    - uses: actions/checkout@v4\n",
-    )
-    .is_empty());
     let sources = crate::codebase::rules::source_store_for_files(&[]);
     let root = tempfile::tempdir().unwrap();
     let paths = [root.path().join("README.md"), root.path().join(WORKFLOW)];
@@ -149,7 +135,7 @@ fn kind_selection_reports_missing_workflows() {
         root.path(),
         &paths,
         &sources,
-        super::RULE_ID,
+        RULE_ID,
         &gha_kind,
         &|_, _, _, _| panic!("a missing source is not judged"),
     );
@@ -161,105 +147,20 @@ fn kind_selection_reports_missing_workflows() {
 
 #[test]
 fn omitted_options_run_and_unknown_options_are_rejected() {
-    assert!(
-        super::check_with_files(Path::new("."), &enabled_config(), &[])
-            .unwrap()
-            .is_empty()
-    );
+    assert!(check_with_files(Path::new("."), &enabled_config(), &[])
+        .unwrap()
+        .is_empty());
     let mut config = enabled_config();
     config.rules[0].options = serde_yaml::from_str("nope: true").unwrap();
-    let error = super::check_with_files(Path::new("."), &config, &[]).unwrap_err();
+    let error = check_with_files(Path::new("."), &config, &[]).unwrap_err();
     assert!(error.to_string().contains("invalid options"), "{error}");
-}
-
-#[test]
-fn unproven_or_structural_documents_do_not_flag() {
-    let silent = [
-        "name: ci\n",
-        "- just\n",
-        "on: push\njobs: []\n",
-        "on: push\njobs:\n  build: hello\n",
-        "on: push\njobs:\n  build:\n    permissions:\n      contents: write\n    steps: {}\n",
-        "on: 1\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n",
-        "on: true\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n",
-        "on:\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n",
-    ];
-    for source in silent {
-        assert!(check(WORKFLOW, source).is_empty(), "{source}");
-    }
-}
-
-#[test]
-fn proven_checkouts_keep_step_identity_and_real_uses_lines() {
-    let source = "\
-name: ci
-on: push
-uses: actions/checkout@v4
-jobs:
-  build:
-    permissions:
-      contents: write
-    steps:
-      - uses: 4
-      - # kept
-        uses: actions/setup-node@v4
-      - uses: \"plain\"
-      - run: |
-          echo uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-";
-    let findings = check(WORKFLOW, source);
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    let line = source
-        .lines()
-        .position(|line| line.trim_start().starts_with("- uses: actions/checkout@v4"))
-        .unwrap()
-        + 1;
-    assert_eq!(findings[0].line, line);
-    assert_eq!(findings[0].target.as_deref(), Some("build"));
-    assert!(findings[0].message.contains("step 5"));
-    assert!(findings[0]
-        .message
-        .contains("persist-credentials is not false"));
-    assert!(findings[0].message.contains("actions/checkout"));
-    assert_eq!(findings[0].rule, RULE_ID);
-
-    let bom = format!("\u{feff}{source}");
-    let bom_findings = check(WORKFLOW, &bom);
-    assert_eq!(bom_findings.len(), 1, "{bom_findings:?}");
-    assert_eq!(bom_findings[0].target.as_deref(), Some("build"));
-
-    let flow = "\
-on: push
-permissions: {contents: write}
-jobs: {build: {steps: [{uses: actions/checkout@v4}, {uses: actions/checkout@v4}]}}
-";
-    let flow_findings = check(WORKFLOW, flow);
-    assert_eq!(flow_findings.len(), 2, "{flow_findings:?}");
-    assert!(flow_findings.iter().all(|finding| finding.line == 1));
-    assert!(flow_findings[0].message.contains("step 1"));
-    assert!(flow_findings[1].message.contains("step 2"));
-
-    let braced = "\
-on: push
-jobs:
-  build:
-    permissions:
-      contents: write
-    steps:
-      - {uses: actions/checkout@v4}
-";
-    let braced_findings = check(WORKFLOW, braced);
-    assert_eq!(braced_findings.len(), 1, "{braced_findings:?}");
-    assert_eq!(braced_findings[0].line, 1);
+    assert!(error.to_string().contains(RULE_ID), "{error}");
 }
 
 #[test]
 fn ignore_policy_preserves_definite_persisted_write_findings() {
-    // Output cases moved to cli_gha_snapshot_checkout_credentials.
-    // Line text is not in the JSON rules array; keep the source correlation.
     let (root, config, files) = load_fixture("fail");
-    let findings = super::check_with_files(&root, &config, &files).unwrap();
+    let findings = check_with_files(&root, &config, &files).unwrap();
     for finding in &findings {
         if finding.line == 1 {
             continue;
@@ -309,7 +210,7 @@ fn ignore_policy_preserves_definite_persisted_write_findings() {
     );
 
     let (root, config, files) = load_fixture("flow");
-    let findings = super::check_with_files(&root, &config, &files).unwrap();
+    let findings = check_with_files(&root, &config, &files).unwrap();
     let flow = std::fs::read_to_string(root.join(".github/workflows/ci.yml")).unwrap();
     assert!(
         findings.iter().any(|finding| {
@@ -325,10 +226,8 @@ fn ignore_policy_preserves_definite_persisted_write_findings() {
 
 #[test]
 fn suppression_directives_hide_file_line_and_next_line() {
-    // CLI JSON is post-suppression. Raw versus suppressed counts stay here.
-    // Output cases moved to cli_gha_snapshot_checkout_credentials.
     let (root, config, files) = load_fixture("suppression");
-    let raw = super::check_with_files(&root, &config, &files).unwrap();
+    let raw = check_with_files(&root, &config, &files).unwrap();
     assert_eq!(raw.len(), 6, "{raw:?}");
     let findings = crate::codebase::rules::run_filesystem_rules(&root, None).unwrap();
     assert_eq!(findings.len(), 2, "{findings:?}");
@@ -343,44 +242,90 @@ fn suppression_directives_hide_file_line_and_next_line() {
 }
 
 #[test]
-fn compact_crlf_workflow_keeps_each_uses_line() {
-    let source = "on: push
-permissions: write-all
-jobs:
-  a:
-    runs-on: ubuntu-latest
-    steps:
-    - run: echo hi
-    - uses: actions/checkout@v4
-  b:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo
-      - uses: actions/checkout@v4
-"
-    .replace('\n', "\r\n");
-    let findings = check(WORKFLOW, &source);
-    let mut expected: Vec<_> = source
-        .lines()
-        .enumerate()
-        .filter(|(_, line)| line.contains("uses: actions/checkout"))
-        .map(|(index, _)| index + 1)
-        .collect();
-    let mut got: Vec<_> = findings.iter().map(|finding| finding.line).collect();
-    got.sort_unstable();
-    expected.sort_unstable();
-    assert_eq!(got, expected);
+fn saved_fixture_keeps_declared_bounds_and_optional_unspecified_assumptions() {
+    let (root, config, files) = load_fixture("assume-unspecified");
+    let findings = check_with_files(&root, &config, &files).unwrap();
+    assert_eq!(
+        finding_ids(&findings),
+        vec![
+            "callable-write.yml:build".to_string(),
+            "callable.yml:build".to_string(),
+            "missing.yml:build".to_string(),
+            "suppressed.yml:build".to_string(),
+            "write.yml:build".to_string(),
+        ]
+    );
+    assert_checkout_lines(&root, &findings);
+    for finding in &findings {
+        if finding.file.ends_with("write.yml") {
+            assert!(finding
+                .message
+                .contains("workflow permissions grant contents: write"));
+            assert!(!finding.message.contains("assumeWriteWhenUnspecified"));
+        } else {
+            assert!(finding.message.contains("assumeWriteWhenUnspecified"));
+        }
+    }
+
+    let off = saved_config(&root, ".no-mistakes.off.yml");
+    let off_findings = check_with_files(&root, &off, &files).unwrap();
+    assert_checkout_lines(&root, &off_findings);
+
+    let filtered =
+        crate::codebase::rules::run_filesystem_rules(&root, Some(&root.join(".no-mistakes.yml")))
+            .unwrap();
+    assert!(filtered
+        .iter()
+        .all(|finding| !finding.file.ends_with("suppressed.yml")));
+    assert_eq!(filtered.len() + 1, findings.len());
+
+    let filtered_off = crate::codebase::rules::run_filesystem_rules(
+        &root,
+        Some(&root.join(".no-mistakes.off.yml")),
+    )
+    .unwrap();
+    assert_eq!(finding_ids(&filtered_off), finding_ids(&off_findings));
 }
 
 #[test]
-fn checkout_uses_parser_handles_quotes_comments_and_unversioned_refs() {
-    use super::uses::is_checkout_uses;
-    assert!(is_checkout_uses("actions/checkout@v4"));
-    assert!(is_checkout_uses("\"actions/checkout@v4\""));
-    assert!(is_checkout_uses("'actions/checkout@v4'"));
-    assert!(is_checkout_uses("actions/checkout@v4 # pinned"));
-    assert!(is_checkout_uses("\"actions/checkout\" # comment"));
-    assert!(is_checkout_uses("ACTIONS/CHECKOUT/"));
-    assert!(!is_checkout_uses("\"actions/checkout#other@v4\""));
-    assert!(!is_checkout_uses("actions/setup-node@v4"));
+fn checkout_uses_variants_are_classified_from_saved_workflow() {
+    let root = fixture_root("3304-uses");
+    let config = saved_config(&root, ".no-mistakes.yml");
+    let files = vec![root.join(".github/workflows/ci.yml")];
+    let findings = check_with_files(&root, &config, &files).unwrap();
+    assert_eq!(findings.len(), 4, "{findings:?}");
+    let mut targets: Vec<_> = findings
+        .iter()
+        .map(|finding| finding.target.as_deref().unwrap())
+        .collect();
+    targets.sort_unstable();
+    assert_eq!(targets, ["case", "comment", "quoted", "slash"]);
+    assert!(findings
+        .iter()
+        .all(|finding| finding.file == ".github/workflows/ci.yml"));
+}
+
+#[test]
+fn saved_default_branch_conventions_are_explicit_and_cannot_whitelist_pr_refs() {
+    let root = fixture_root("ref-safety");
+    for suffix in [
+        "empty",
+        "expression",
+        "heads-empty",
+        "pull-root",
+        "pull",
+        "type",
+    ] {
+        let name = format!(".no-mistakes.invalid-default-{suffix}.yml");
+        let error = check(&root, &saved_config(&root, &name))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("defaultBranch"), "{error}");
+        if suffix != "type" {
+            assert!(
+                error.contains("nonempty literal base branch name"),
+                "{error}"
+            );
+        }
+    }
 }

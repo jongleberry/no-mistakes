@@ -15,6 +15,7 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
 
   for (const [rule, relativeRoot, configRel] of [
     ["github-actions-action-timeout-pair", "fixture/fail-step", null],
+    ["github-actions-checkout-credentials", "fixture/3304-uses", null],
     ["github-actions-composite-step-schema", "fixture/fail", null],
     ["github-actions-download-integrity", "fixture/helpers", null],
     ["github-actions-env-policy", "fixture/violations", "configs/policy.yml"],

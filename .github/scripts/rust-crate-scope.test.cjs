@@ -179,6 +179,10 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     ),
   );
   check(
+    "test-cases/rules/github-actions-checkout-credentials/fixture/3304-uses/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
     "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",
     withNapi("rust-actions-rules"),
   );

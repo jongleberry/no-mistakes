@@ -1,20 +1,11 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-pub(super) use super::github_actions_workflow_files::gha_kind;
-
-mod checkout;
 mod diagnostics;
-mod events;
-mod findings;
-mod inputs;
-mod permissions;
-mod refs;
-mod uses;
 
-pub const RULE_ID: &str = "github-actions-checkout-credentials";
+pub use no_mistakes_rules_actions::checkout_credentials::RULE_ID;
 
 /// `assumeWriteWhenUnspecified` defaults to false. Unknown option keys are rejected.
 #[derive(Debug, Default, Deserialize)]
@@ -85,23 +76,3 @@ pub use diagnostics::run as diagnostics_with_files_and_sources;
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "github_actions_checkout_credentials/tests/policy.rs"]
-mod policy_tests;
-
-#[cfg(test)]
-#[path = "github_actions_checkout_credentials/tests/permission_bounds.rs"]
-mod permission_bounds_tests;
-
-#[cfg(test)]
-#[path = "github_actions_checkout_credentials/tests/ref_safety.rs"]
-mod ref_safety_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "github_actions_checkout_credentials/uses_fixture_tests.rs"]
-mod uses_fixture_tests;
-
-#[cfg(test)]
-#[path = "github_actions_checkout_credentials/tests/analysis.rs"]
-mod analysis_tests;

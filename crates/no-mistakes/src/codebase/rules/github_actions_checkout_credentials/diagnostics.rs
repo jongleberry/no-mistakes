@@ -1,10 +1,12 @@
-use super::{checkout, gha_kind, Options, RULE_ID};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use crate::codebase::rules::{self};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use super::{Options, RULE_ID};
+use crate::codebase::rules;
+use crate::codebase::rules::github_actions_workflow_files::gha_kind;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_actions::checkout_credentials::analyze_with_default_branch;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -64,7 +66,7 @@ fn check_file(
     }
     match sources.read_path(path) {
         Ok(content) => {
-            diagnostics = checkout::analyze_with_default_branch(
+            diagnostics = analyze_with_default_branch(
                 &rel,
                 &content,
                 assume_unspecified,
@@ -102,3 +104,6 @@ fn check_file(
     }
     diagnostics
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

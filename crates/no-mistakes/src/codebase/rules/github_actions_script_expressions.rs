@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 pub use no_mistakes_rules_actions::script_expressions::RULE_ID;
 pub(crate) use no_mistakes_rules_actions::script_expressions::{
-    compile_patterns, step_run_lines, step_uses_lines, Options, StepRun, StepUse,
+    compile_patterns, step_run_lines, Options, StepRun,
 };
 
 super::borrowed_source_rule_entrypoints!();

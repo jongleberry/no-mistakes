@@ -1,4 +1,4 @@
-pub(super) fn is_checkout_uses(uses: &str) -> bool {
+pub fn is_checkout_uses(uses: &str) -> bool {
     let uses = strip_comment(uses).trim();
     let uses = unquote(uses).trim();
     let name = match uses.split_once('@') {
@@ -41,3 +41,6 @@ fn unquote(value: &str) -> &str {
         value
     }
 }
+
+#[cfg(test)]
+mod tests;

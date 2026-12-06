@@ -18,7 +18,7 @@ mod tests;
 
 pub use compile::compile;
 pub use compiled::Compiled;
-pub use scan::{evaluate, Evaluation};
+pub use scan::{evaluate, evaluate_table, finish_evaluation, Evaluation, TableEvaluation};
 
 pub const RULE_ID: &str = "postgres-column-naming";
 

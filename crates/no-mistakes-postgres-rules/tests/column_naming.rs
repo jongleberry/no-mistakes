@@ -49,3 +49,16 @@ fn evaluates_saved_pass_fail_and_stale_allow_fixtures() {
         stale.findings
     );
 }
+
+#[test]
+fn empty_catalog_keeps_ignore_pattern_unused() {
+    let options: Options = serde_yaml::from_str(
+        "schemaCatalogPath: schema.json\nignoreTablePatterns: ['^ignored_']\n",
+    )
+    .unwrap();
+    let compiled = compile(&options, None).unwrap();
+    let catalog = SchemaCatalog::default();
+    let evaluation = evaluate(&catalog, &compiled, "schema.json");
+    assert!(evaluation.findings.is_empty(), "{:#?}", evaluation.findings);
+    assert_eq!(evaluation.used_ignore_patterns, vec![false]);
+}

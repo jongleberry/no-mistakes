@@ -57,11 +57,10 @@ pub(super) fn column_checks_active(
                 let tracked = active
                     .filter(|(_, index)| index.columns.contains_key(&table))
                     .map_or(tracked, |(items, _)| items);
-                let Some(column) = tracked.iter().find(|item| {
-                    (item.identity == table
-                        || item.unique_owner.as_deref() == Some(table.as_str()))
-                        && item.column == use_.column
-                }) else {
+                let Some(column) = tracked
+                    .iter()
+                    .find(|item| item.matches_table(&table) && item.column == use_.column)
+                else {
                     continue;
                 };
                 findings.push(sql_finding(

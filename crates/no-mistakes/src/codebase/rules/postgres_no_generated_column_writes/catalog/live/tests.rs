@@ -144,4 +144,14 @@ ALTER TABLE audit.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;";
     assert_eq!(resolved.name, "audit.items");
     assert!(resolved.generated.contains("g"));
     assert!(catalog.get("archive.items").is_none());
+
+    let ambient_sql = "\
+CREATE TABLE items (id int);
+CREATE TABLE public.items (id int, g int);
+ALTER TABLE audit.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;";
+    let ambient_facts = extract_migration_facts(ambient_sql);
+    let ambient_replayed = live_tables(&[&ambient_facts], &LiveTables::default());
+    assert!(!ambient_replayed["audit.items"].visible_by_bare);
+    let ambient_catalog = super::super::catalog_from_tables(&ambient_replayed, &[]);
+    assert!(ambient_catalog.get("items").is_none());
 }

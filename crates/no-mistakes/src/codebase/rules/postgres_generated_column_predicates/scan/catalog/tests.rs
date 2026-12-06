@@ -334,15 +334,19 @@ fn bare_extra_binds_to_unique_search_path_owner_and_leaves_ambiguous_names_unbou
         "SET search_path TO audit; CREATE TABLE items (id text, g text);",
     );
     let live = super::live_columns(&[&unique]);
-    let opts = super::super::super::compile::compile_options(&super::super::super::Options {
-        extra_generated_columns: vec![super::super::super::ExtraGeneratedColumn {
-            table: "items".into(),
-            column: "g".into(),
-            source_column: "id".into(),
-        }],
-        ..Default::default()
-    })
-    .unwrap();
+    let build_opts = |functions| {
+        super::super::super::compile::compile_options(&super::super::super::Options {
+            functions,
+            extra_generated_columns: vec![super::super::super::ExtraGeneratedColumn {
+                table: "items".into(),
+                column: "g".into(),
+                source_column: "id".into(),
+            }],
+            ..Default::default()
+        })
+        .unwrap()
+    };
+    let opts = build_opts(None);
     let tracked = super::tracked_columns(&live, &opts);
     assert_eq!(tracked[0].identity, "audit.items");
 
@@ -359,28 +363,55 @@ fn bare_extra_binds_to_unique_search_path_owner_and_leaves_ambiguous_names_unbou
     let public_tracked = super::tracked_columns(&live_public, &opts);
     assert_eq!(public_tracked[0].identity, "items");
     assert_eq!(public_tracked[0].unique_owner.as_deref(), Some("public.items"));
-    let public_cols = super::column_index(&live_public);
-    let q = crate::codebase::postgres::extract_sql_statement_facts(
+    let public_cols = super::column_index(&live_public).with_external_relations(&public_tracked);
+    let hit_counts = |sql: &str, opts, tracked, cols, sp| {
+        crate::codebase::postgres::extract_sql_statement_facts(sql)
+            .selects
+            .iter()
+            .map(|s| {
+                super::super::ownership::column_checks_active(
+                    "q.sql",
+                    &s.column_uses,
+                    opts,
+                    tracked,
+                    cols,
+                    None,
+                    sp,
+                )
+                .findings
+                .len()
+            })
+            .collect::<Vec<_>>()
+    };
+    let hits = hit_counts(
         "SELECT id FROM public.items WHERE g = 'x'; SELECT id FROM items WHERE g = 'x'; SELECT id FROM pg_temp.items WHERE g = 'x';",
+        &opts,
+        &public_tracked,
+        &public_cols,
+        None,
     );
-    let hits: Vec<_> = q
-        .selects
-        .iter()
-        .map(|s| {
-            super::super::ownership::column_checks_active(
-                "q.sql",
-                &s.column_uses,
-                &opts,
-                &public_tracked,
-                &public_cols,
-                None,
-                None,
-            )
-            .findings
-            .len()
-        })
-        .collect();
     assert_eq!(hits, [1, 1, 0]);
+    let single_q = crate::codebase::postgres::extract_sql_statement_facts(
+        "SELECT id FROM public.items WHERE g = 'x';",
+    );
+    assert_eq!(
+        super::super::verdicts::judge("where", &single_q, &public_tracked, &public_cols).status,
+        crate::codebase::postgres::SqlVerdictStatus::Violation
+    );
+
+    let archive = crate::codebase::postgres::extract_migration_facts(
+        "CREATE TABLE archive.items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);",
+    );
+    let archive_live = super::live_columns(&[&archive]);
+    let mixed_opts = build_opts(Some(vec!["lower".into()]));
+    let archive_tracked = super::tracked_columns(&archive_live, &mixed_opts);
+    assert!(archive_tracked.iter().any(|item| item.identity == "items" && item.unique_owner.is_none()));
+    let archive_cols = super::column_index(&archive_live).with_external_relations(&archive_tracked);
+    let public_sp = no_mistakes_postgres_sql::types::SqlCreationNamespace::Single("public".into());
+    assert_eq!(hit_counts("SELECT id FROM items WHERE g = 'x';", &mixed_opts, &archive_tracked, &archive_cols, Some(&public_sp)), [1]);
+    let plain_archive = crate::codebase::postgres::extract_migration_facts("CREATE TABLE archive.items (id text, g text);");
+    let plain_live = super::live_columns(&[&plain_archive]);
+    assert_eq!(hit_counts("SELECT id FROM archive.items WHERE g = 'x';", &opts, &super::tracked_columns(&plain_live, &opts), &super::column_index(&plain_live), None), [0]);
 
     let temp_only = crate::codebase::postgres::extract_migration_facts(
         "CREATE TEMP TABLE items (id text, g text);",

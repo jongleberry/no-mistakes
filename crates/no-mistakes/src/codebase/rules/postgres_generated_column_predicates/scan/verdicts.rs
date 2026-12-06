@@ -79,7 +79,7 @@ pub(super) fn judge(
         }
         if tracked
             .iter()
-            .any(|item| item.identity == table && item.column == use_.column)
+            .any(|item| item.matches_table(&table) && item.column == use_.column)
         {
             return SqlBranchJudgment::violation(true);
         }

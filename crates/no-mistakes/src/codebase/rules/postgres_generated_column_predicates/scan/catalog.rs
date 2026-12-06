@@ -17,6 +17,12 @@ pub(super) struct Tracked {
     pub(super) function: Option<String>,
 }
 
+impl Tracked {
+    pub(super) fn matches_table(&self, table: &str) -> bool {
+        self.identity == table || self.unique_owner.as_deref() == Some(table)
+    }
+}
+
 pub(super) struct LiveTable {
     display: String,
     columns: BTreeMap<String, SqlColumnMetadata>,
@@ -84,20 +90,22 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
                     (Some((owner, entry)), None) if entry.created_unqualified => {
                         (owner.clone(), None)
                     }
-                    (Some((owner, _)), None) => (table.clone(), Some(owner.clone())),
+                    (Some((owner, _)), None) if *owner == format!("public.{table}") => {
+                        (table.clone(), Some(owner.clone()))
+                    }
                     _ => (table.clone(), None),
                 }
             } else {
                 (table.clone(), None)
             };
-        if tracked.iter().any(|item| {
-            (item.identity == identity
-                || unique_owner.as_deref() == Some(item.identity.as_str())
-                || item.table == table)
-                && item.column == column
-        }) {
+        if tracked
+            .iter()
+            .any(|item| (item.identity == identity || item.table == table) && item.column == column)
+        {
             continue;
         }
+        let unique_owner = unique_owner
+            .filter(|owner| !tracked.iter().any(|item| item.identity == *owner && item.column == column));
         tracked.push(Tracked {
             identity,
             unique_owner,

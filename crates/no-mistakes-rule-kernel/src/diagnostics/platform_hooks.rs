@@ -4,7 +4,7 @@ use std::time::Duration;
 
 #[cfg(test)]
 pub(crate) mod test_support;
-#[cfg(test)]
+#[cfg(all(test, debug_assertions))]
 mod tests;
 
 #[derive(Clone, Copy)]

@@ -64,6 +64,7 @@ if command -v jq >/dev/null 2>&1 && jq -e . "$report" >/dev/null 2>&1; then
   jq -r '
     def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
     def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
+    def single_line: gsub("[\r\n]+"; " ");
     def ranges:
       reduce .[] as $n ([]; if length > 0 and .[-1][1] + 1 == $n
         then .[-1][1] = $n else . + [[$n, $n]] end)
@@ -75,11 +76,11 @@ if command -v jq >/dev/null 2>&1 && jq -e . "$report" >/dev/null 2>&1; then
         "Changed-line coverage failures:",
         ($rules[] |
           if ((.uncoveredLines // []) | length) > 0 then
-            "- [\(.rule)] \(.file): line(s) \(.uncoveredLines | ranges) (\(.message))"
+            "- [\(.rule | single_line)] \(.file | single_line): line(s) \(.uncoveredLines | ranges) (\(.message | single_line))"
           else
-            "- [\(.rule)] \(.file):\(.line): \(.message)"
+            "- [\(.rule | single_line)] \(.file | single_line):\(.line): \(.message | single_line)"
           end),
-        ($incomplete[] | "- [incomplete:\(.consumer)] \(.message)")
+        ($incomplete[] | "- [incomplete:\(.consumer | single_line)] \(.message | single_line)")
       else empty end),
     ($rules[] |
       "::error file=\(.file | prop),line=\(.line),title=\(.rule | prop)::\((.file + ":" + (.line | tostring) + ": " + .message) | data)"),

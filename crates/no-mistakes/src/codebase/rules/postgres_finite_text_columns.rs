@@ -1,34 +1,10 @@
-use crate::codebase::postgres::AllowEntry;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
+use no_mistakes_postgres_rules::finite_text_columns::{compile, evaluate, Options};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-mod collect;
-pub(in crate::codebase::rules) mod compile;
-mod parse;
-mod pin;
-mod scan;
-mod text;
-
-pub const RULE_ID: &str = "postgres-finite-text-columns";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) schema_catalog_path: String,
-    #[serde(default = "default_column_types")]
-    pub(crate) column_types: Vec<String>,
-    pub(crate) name_patterns: Vec<String>,
-    pub(crate) skip_generated_columns: bool,
-    pub(crate) ignore_table_patterns: Vec<String>,
-    pub(crate) allow: Vec<AllowEntry>,
-}
-
-fn default_column_types() -> Vec<String> {
-    vec!["text".to_string(), "character varying".to_string()]
-}
+pub use no_mistakes_postgres_rules::finite_text_columns::RULE_ID;
 
 super::prepared_rule_entrypoints!(super::check_prepared_schema_rule);
 
@@ -45,14 +21,18 @@ pub(crate) fn check_with_files_sources_and_facts(
         "ignoreTablePatterns",
         |rule| {
             let options: Options = rule.try_rule_options()?;
-            let compiled = compile::compile(&options, rule.message.clone())?;
+            let compiled = compile(&options, rule.message.clone())?;
             Ok((
-                options.schema_catalog_path,
+                options.schema_catalog_path().to_string(),
                 compiled,
-                options.ignore_table_patterns,
+                options.ignore_table_patterns().to_vec(),
             ))
         },
-        scan::scan,
+        |catalog, compiled, path, usage| {
+            let evaluation = evaluate(catalog, compiled, path);
+            usage.suppress(evaluation.used_ignore_table_patterns.into_iter());
+            evaluation.findings
+        },
     )
 }
 

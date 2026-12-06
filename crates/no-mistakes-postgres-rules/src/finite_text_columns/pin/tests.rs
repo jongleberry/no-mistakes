@@ -1,6 +1,9 @@
+use super::super::parse::expression;
+use super::pinned_literals_expr;
+
 fn pins(sql: &str, column: &str) -> Option<Vec<String>> {
-    let expr = super::super::parse::expression(sql)?;
-    super::super::pin::pinned_literals_expr(&expr, column)
+    let expr = expression(sql)?;
+    pinned_literals_expr(&expr, column)
 }
 
 fn eq(sql: &str, column: &str, expected: Option<&[&str]>) {

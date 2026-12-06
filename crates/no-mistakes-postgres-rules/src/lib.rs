@@ -3,6 +3,7 @@
 pub mod bounded_statements;
 pub mod constraint_validate;
 pub mod explicit_columns;
+pub mod finite_text_columns;
 pub mod fk_index;
 pub mod grouping_not_aggregation;
 pub mod identifier_length;

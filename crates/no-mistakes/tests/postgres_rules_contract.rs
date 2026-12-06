@@ -168,11 +168,13 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     for file in [
         "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
         "crates/no-mistakes-postgres-rules/src/explicit_columns/fragment_ast.rs",
+        "crates/no-mistakes-postgres-rules/src/finite_text_columns/scan.rs",
         "crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs",
         "crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
         "test-cases/rules/postgres-redundant-index/fixture/catalog-view-locations/schema.json",
+        "test-cases/rules/postgres-finite-text-columns/fixture/fail/schema.json",
         "test-cases/rules/postgres-fk-index/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-no-add-column/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-identifier-length/fixture/fail/migrations/long.sql",
@@ -228,6 +230,44 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         cargo_checks("fixtures/postgres/identifier-length/max-bytes.sql")
             .iter()
             .any(|name| name == "rust-postgres-rules-validation")
+    );
+    assert_eq!(
+        cargo_checks("fixtures/postgres/finite-text/review-followups/schema.json"),
+        vec![
+            "rust-postgres-rules-validation",
+            "rust-postgres-sql-contract",
+            "rust-postgres-sql-validation",
+        ]
+    );
+    assert_eq!(
+        cargo_checks("test-cases/rules/postgres-finite-text-columns/fixture/pass/schema.json"),
+        vec!["rust-postgres-rules-validation"]
+    );
+}
+
+#[test]
+fn prepared_finite_text_dispatch_preserves_findings_and_stale_allow() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-finite-text-columns/fixture");
+    let findings = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
+    assert!(
+        findings.iter().any(|finding| {
+            finding.rule == "postgres-finite-text-columns"
+                && finding.target.as_deref() == Some("column:invoices.status")
+        }),
+        "{findings:?}"
+    );
+
+    let findings = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
+    assert!(
+        findings.iter().any(|finding| {
+            finding.rule == "postgres-finite-text-columns"
+                && finding.target.as_deref() == Some("column:accounts.missing")
+                && finding
+                    .message
+                    .contains("stale postgres-finite-text-columns allow entry")
+        }),
+        "{findings:?}"
     );
 }
 

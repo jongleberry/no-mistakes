@@ -1,5 +1,5 @@
-use super::super::compile::compile;
 use super::super::Options;
+use super::compile;
 
 fn expect_err(yaml: &str, snippet: &str) {
     let options: Options = serde_yaml::from_str(yaml).unwrap();

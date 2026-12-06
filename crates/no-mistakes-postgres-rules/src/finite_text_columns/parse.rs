@@ -1,4 +1,4 @@
-use crate::codebase::postgres::parse_postgres_expression;
+use no_mistakes_postgres_engine::parse_postgres_expression;
 use sqlparser::ast::Expr;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;

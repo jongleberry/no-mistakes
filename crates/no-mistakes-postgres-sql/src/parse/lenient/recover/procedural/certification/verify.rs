@@ -48,11 +48,12 @@ fn declaration_name_offset(code: &[&TokenWithSpan], was_declarations: bool) -> O
         return Some(bare.len());
     };
     if word(first, "DECLARE") {
-        let tail = &unlabeled[1..];
+        let tail = super::super::wrapper::after_declares(&unlabeled[1..]);
+        let declare_count = unlabeled.len() - tail.len();
         if tail.is_empty() || tail.first().is_some_and(|t| word(t, "BEGIN")) {
             return Some(label_len);
         }
-        return super::super::declaration::matches(tail).then_some(label_len + 2);
+        return super::super::declaration::matches(tail).then_some(label_len + declare_count + 1);
     }
     if was_declarations && !word(first, "BEGIN") && !word(first, "END") {
         return super::super::declaration::matches(unlabeled).then_some(label_len + 1);

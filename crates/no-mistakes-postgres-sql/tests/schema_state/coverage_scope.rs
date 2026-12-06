@@ -441,28 +441,39 @@ fn existing_views_block_conditional_create_table_if_not_exists() {
 #[test]
 fn retrying_a_conditional_routine_drop_keeps_other_overloads_proven() {
     let state = replay("coverage_conditional_routine_drop.sql");
-    for (data_type, view, proven) in [
-        ("integer", "integer_consumer", false),
-        ("text", "text_consumer", true),
-    ] {
-        let (_, function) = state
+    assert!(
+        state
             .functions
-            .iter()
-            .find(|(key, _)| key.name == "coverage_overload" && key.argument_types == [data_type])
-            .unwrap();
-        assert_eq!(function.has_proven_identity(), proven, "{data_type}");
-        assert_eq!(
-            state
-                .relation("public", view)
-                .unwrap()
-                .view
-                .as_ref()
-                .unwrap()
-                .has_proven_definition(),
-            proven,
-            "{view}"
-        );
-    }
+            .keys()
+            .all(|key| !(key.name == "coverage_overload" && key.argument_types == ["integer"])),
+        "unconditional exact DROP FUNCTION IF EXISTS removes uncertain overload"
+    );
+    assert!(
+        !state
+            .relation("public", "integer_consumer")
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap()
+            .has_proven_definition(),
+        "integer_consumer should remain unproven after cascading overload drops"
+    );
+    let (_, function) = state
+        .functions
+        .iter()
+        .find(|(key, _)| key.name == "coverage_overload" && key.argument_types == ["text"])
+        .unwrap();
+    assert!(function.has_proven_identity(), "text overload stays proven");
+    assert!(
+        state
+            .relation("public", "text_consumer")
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap()
+            .has_proven_definition(),
+        "text_consumer stays proven"
+    );
 }
 
 #[path = "coverage_scope/final_review.rs"]

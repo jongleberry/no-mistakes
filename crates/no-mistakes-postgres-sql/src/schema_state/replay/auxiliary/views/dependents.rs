@@ -56,7 +56,7 @@ pub(in crate::schema_state::replay) fn cascade_relation_dependents(
     super::named::cascade_relations(state, &deleted, at);
 }
 
-pub(super) fn invalidate_possible_removals(
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals(
     state: &mut SchemaState,
     roots: &[RelationKey],
     cascade: bool,

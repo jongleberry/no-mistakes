@@ -1,3 +1,4 @@
+use super::super::super::views;
 use crate::schema_state::{SchemaFunctionKey, SchemaProvenance, SchemaState};
 
 pub(super) fn drop_function(
@@ -31,8 +32,14 @@ pub(super) fn drop_function(
             uncertain.push(relation.clone());
         }
     }
-    super::super::super::views::invalidate_targets(state, uncertain, at);
-    super::super::super::views::cascade_relation_dependents(state, &dropped, at);
+    views::invalidate_possible_removals(
+        state,
+        &uncertain,
+        true,
+        "DROP FUNCTION CASCADE may remove the view",
+        at,
+    );
+    views::cascade_relation_dependents(state, &dropped, at);
 }
 
 pub(super) fn invalidate_view_calls(
@@ -40,7 +47,7 @@ pub(super) fn invalidate_view_calls(
     name: &crate::schema_state::SqlQualifiedName,
     at: &SchemaProvenance,
 ) {
-    let roots = state
+    let roots: Vec<_> = state
         .relations
         .iter()
         .filter_map(|(key, relation)| {
@@ -51,7 +58,13 @@ pub(super) fn invalidate_view_calls(
                 .then(|| key.clone())
         })
         .collect();
-    super::super::super::views::invalidate_targets(state, roots, at);
+    views::invalidate_possible_removals(
+        state,
+        &roots,
+        true,
+        "DROP FUNCTION CASCADE may remove the view",
+        at,
+    );
 }
 
 fn matches_name(

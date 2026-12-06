@@ -78,3 +78,23 @@ fn non_temporary_creation_schema_skips_pg_temp() {
     assert!(state.relation("app", "after_do_rollback").is_none());
     assert!(state.relation("public", "after_do_rollback").is_some());
 }
+
+#[test]
+fn candidate_view_drop_from_regclass_and_conditional_view_rename_regressions() {
+    let state = replay("view_quick_win_regressions.sql");
+    let v = state
+        .relation("public", "v")
+        .expect("recreated view public.v");
+    assert_eq!(
+        v.view.as_ref().map(|view| view.definition.as_str()),
+        Some("SELECT 2 AS y")
+    );
+    assert!(
+        state.relation("public", "sizes").is_none(),
+        "FROM pg_catalog.pg_relation_size('public.t') view should drop with CASCADE"
+    );
+    let holder = state
+        .relation("public", "holder")
+        .expect("public.holder survives");
+    assert!(!holder.coverage.columns.is_proven());
+}

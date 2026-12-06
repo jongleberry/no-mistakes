@@ -31,6 +31,11 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     };
     if *conditional {
+        super::super::super::dependencies::invalidate_renamed_relation_expressions(
+            state,
+            key.clone(),
+            at,
+        );
         invalidate_targets(state, vec![key], at);
         resolve::apply_opaque(
             state,

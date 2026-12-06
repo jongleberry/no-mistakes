@@ -3,7 +3,7 @@ pub fn git_visible_files(root: &Path) -> Option<Vec<String>> {
     git_ls_paths(root).map(|paths| {
         paths
             .into_iter()
-            .map(|path| path.to_string_lossy().into_owned())
+            .map(|path| no_mistakes_invocation::RepoPath::slash_os_display(&path))
             .collect()
     })
 }

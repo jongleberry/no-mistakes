@@ -1,0 +1,12 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include:
+      - dotnet-clients/src/Covered.cs
+      - dotnet-clients/src/AbsPrefixed.cs
+    options:
+      base: HEAD
+      lcovFiles: ['coverage.lcov']
+      stripPrefixes: ['candidate-clients', '/ci/custom-workspace']
+      min: 80
+      unanalyzable: report

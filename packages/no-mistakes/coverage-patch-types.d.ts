@@ -11,4 +11,6 @@ export interface CoveragePatchRuleOptions {
   baselineFile?: string;
   /** Each uncovered-lines entry caps the number of missed lines for its file. */
   exceptions?: ComplexityBaselineEntry[];
+  /** Path prefixes stripped from LCOV SF records (absolute prefixes, or relative subpaths stripped after root / CI work stripping). */
+  stripPrefixes?: string[];
 }

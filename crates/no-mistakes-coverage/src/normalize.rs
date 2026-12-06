@@ -107,7 +107,8 @@ pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, P
     if let Some(raw_root) = options.root.as_deref() {
         if let Ok(root) = clean_path(raw_root) {
             if let Some(res) = strip_prefix_match(&cleaned, &root) {
-                return res.and_then(ensure_relative_result);
+                return res
+                    .and_then(|path| apply_relative_strip_prefixes(path, &options.strip_prefixes));
             }
             foreign = is_foreign_absolute(cleaned.kind, root.kind);
         }
@@ -133,11 +134,29 @@ pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, P
         && matches!(cleaned.kind, PathKind::PosixAbs | PathKind::WindowsDrive(_))
     {
         if let Some(stripped) = strip_ci_work_segments(cleaned.suffix_after_drive()) {
-            return ensure_relative_result(stripped);
+            return apply_relative_strip_prefixes(stripped, &options.strip_prefixes);
         }
     }
 
     Ok(cleaned.text)
+}
+
+fn apply_relative_strip_prefixes(
+    path: String,
+    strip_prefixes: &[String],
+) -> Result<String, PathNormalizeError> {
+    let path = ensure_relative_result(path)?;
+    let cleaned = clean_path(&path)?;
+    for raw_prefix in strip_prefixes {
+        if let Ok(prefix) = clean_path(raw_prefix) {
+            if prefix.kind == PathKind::Relative && !prefix.text.is_empty() {
+                if let Some(res) = strip_prefix_match(&cleaned, &prefix) {
+                    return res.and_then(ensure_relative_result);
+                }
+            }
+        }
+    }
+    Ok(path)
 }
 
 fn ensure_relative_result(path: String) -> Result<String, PathNormalizeError> {

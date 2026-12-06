@@ -102,6 +102,11 @@ exceptions default to no allowances.
   [baseline format](complexity.md). Each entry uses the symbol
   `uncovered-lines` and a `max` number of uncovered changed lines for its file.
   Tighten the cap as tests are added.
+- `stripPrefixes` is an optional list of path prefixes stripped from LCOV
+  `SF:` records before matching changed files. Entries match in order:
+  absolute prefixes strip before matching the repository root, and relative
+  subpaths (such as `candidate-clients` for CI jobs that check out the PR into a
+  subdirectory) strip after root or CI workspace stripping.
 
 Suppress a finding with `no-mistakes-disable-next-line coverage-patch`,
 `no-mistakes-disable-line coverage-patch`, or

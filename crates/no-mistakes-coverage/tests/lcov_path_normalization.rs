@@ -289,3 +289,50 @@ fn covers_direct_path_normalization_variants_and_errors() {
         assert!(!err.to_string().is_empty());
     }
 }
+
+#[test]
+fn strips_relative_nested_checkout_prefixes_after_ci_and_root_normalization() {
+    let ci_nested = NormalizeOptions::default().with_strip_prefix("candidate-clients");
+    assert_eq!(
+        normalize_path(
+            "/home/runner/work/vouchington-clients/vouchington-clients/candidate-clients/dotnet-clients/src/Foo.cs",
+            &ci_nested
+        ),
+        Ok("dotnet-clients/src/Foo.cs".to_string())
+    );
+    assert_eq!(
+        normalize_path(
+            r"C:\a\vouchington-clients\vouchington-clients\candidate-clients\dotnet-clients\src\Foo.cs",
+            &ci_nested
+        ),
+        Ok("dotnet-clients/src/Foo.cs".to_string())
+    );
+    assert_eq!(
+        normalize_path(
+            "/home/runner/work/vouchington-clients/vouchington-clients/other-dir/dotnet-clients/src/Foo.cs",
+            &ci_nested
+        ),
+        Ok("other-dir/dotnet-clients/src/Foo.cs".to_string())
+    );
+    assert_eq!(
+        normalize_path(
+            "/home/runner/work/vouchington-clients/vouchington-clients/candidate-clients",
+            &ci_nested
+        ),
+        Err(PathNormalizeError::Empty)
+    );
+
+    let root_nested = NormalizeOptions::default()
+        .with_root("/workspace")
+        .with_strip_prefix("candidate-clients");
+    assert_eq!(
+        normalize_path("/workspace/candidate-clients/src/Foo.cs", &root_nested),
+        Ok("src/Foo.cs".to_string())
+    );
+
+    let strict_root = root_nested.with_reject_outside_root(true);
+    assert_eq!(
+        normalize_path("/outside/candidate-clients/src/Foo.cs", &strict_root),
+        Err(PathNormalizeError::OutsideRoot)
+    );
+}

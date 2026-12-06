@@ -90,7 +90,8 @@ fn run_application(
         .transpose()?;
     let baseline = BaselineIndex::build(RULE_ID, baseline.as_ref(), &options.exceptions)?;
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
-    let mut coverage = PatchCoverage::new(&root.to_string_lossy());
+    let mut coverage =
+        PatchCoverage::with_strip_prefixes(&root.to_string_lossy(), &options.strip_prefixes);
     let canonical_root = root.canonicalize()?;
     let loaded_lcovs: Vec<Result<(&str, Arc<str>)>> = options
         .lcov_files

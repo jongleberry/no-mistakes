@@ -4,6 +4,7 @@ const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
 const { isPoolConstructor } = require("./postgres-pool-constructor");
+const { NON_CLIENT } = require("./postgres-held-client-join");
 const { resolveModuleBinding } = require("./postgres-module-binding");
 const {
   adoptPool,
@@ -34,8 +35,11 @@ function classifyIdentifier(node, context, env, seen) {
   const variable = resolveVariable(node, context);
   if (!variable) return { kind: "other" };
   if (env.heldBindings?.has(variable)) {
-    env.usedHeldBindings = true;
-    return { kind: "held-client", variable, name: node.name };
+    const target = env.heldBindings.get(variable);
+    if (target && target !== NON_CLIENT && (!env.held || env.held.has(target))) {
+      env.usedHeldBindings = true;
+      return { kind: "held-client", variable, name: node.name };
+    }
   }
   if (variable.defs.length !== 1 || seen.has(variable)) {
     return { kind: "unknown", reason: "reassigned" };

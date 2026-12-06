@@ -157,7 +157,9 @@ function isNullishOptionalCall(call, held, context, env) {
   const object = unwrapExpression(callee.object);
   if (object?.type !== "Identifier") return false;
   const variable = resolveVariable(object, context);
-  if (!variable || held.bindings?.has(variable) || variable.defs.length !== 1) return false;
+  const callScope = context.sourceCode?.getScope?.(call)?.variableScope;
+  if (!variable || !callScope || variable.scope?.variableScope !== callScope) return false;
+  if (held.bindings?.has(variable) || variable.defs.length !== 1) return false;
   const def = variable.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier" || def.node.init) {
     return false;
@@ -166,12 +168,15 @@ function isNullishOptionalCall(call, held, context, env) {
   return variable.references.every((ref) => {
     if (!ref.isWrite() || ref.init) return true;
     const assign = ref.identifier?.parent;
-    return (
-      assign?.type === "AssignmentExpression" &&
-      assign.operator === "=" &&
-      assign.left === ref.identifier &&
-      Boolean(connectCheckout(assign.right, context, env))
-    );
+    if (
+      assign?.type !== "AssignmentExpression" ||
+      assign.operator !== "=" ||
+      assign.left !== ref.identifier
+    ) {
+      return false;
+    }
+    const checkout = connectCheckout(assign.right, context, env);
+    return Boolean(checkout && !checkout.unknownPool);
   });
 }
 

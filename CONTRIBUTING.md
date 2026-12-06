@@ -246,8 +246,9 @@ Changes under `crates/no-mistakes-rules-actions/` select
 `cargo test --locked -p no-mistakes-rules-actions` and
 `node --test crates/no-mistakes/tests/actions-rules-contract.cjs`.
 CI runs the contract against the Linux CLI and addon it already built. PRs
-whose Rust inputs belong only to this crate use its focused suite. The
-workspace coverage and native runtime checks still run on the PR.
+whose Rust inputs belong only to this crate use its focused suite. Workspace
+coverage and Linux Rust tests still run on the PR; macOS and Windows native jobs
+skip on `pull_request` unless a native input changes.
 
 Changes under `crates/no-mistakes-lockfile/` select the crate's own tests and
 one CLI and N-API contract test. Run the parser and diff suite with
@@ -383,15 +384,21 @@ and runner-capacity limits that still prevent the ten-minute target.
 Pull requests run the validation jobs for Markdown changes as well as code
 changes. Documentation contract tests are part of the Rust coverage build and
 the required `Docs tests` check runs documentation tests independently. The
-docs-only path detector does not skip that non-macOS matrix. macOS native
-build, compile, Rust test, and API test jobs run on a pull request only when
-the diff can differ on macOS: native bindings, platform packages, Cargo
-manifests, the toolchain file, build scripts, path and filesystem modules, or
-CI workflows. A docs-only or postgres-rule-only pull request skips those jobs.
-The pull request diff starts at the merge base with the base branch, so a
-workflow edit that exists only on the base does not count. `Tests with coverage`
-treats that skip as success. Pushes to
-`main` and the release workflow always run the macOS jobs. Markdown under
+docs-only path detector does not skip that non-macOS matrix. Native macOS and
+Windows build, compile, Rust test, and API test jobs run on a pull request only
+when a changed path matches `isNativeInput` in
+[`.github/scripts/rust-input-scope.cjs`](.github/scripts/rust-input-scope.cjs)
+(platform/invocation, N-API, native fixtures and JS suites, platform
+packages, Cargo/toolchain/build scripts, or native CI/release wiring). A
+docs-only, postgres-rule-only, or non-platform Rust pull request skips those
+native jobs on `pull_request` (Linux Rust tests and coverage still run whenever
+the diff matches the Rust input allowlist, and Linux runtime and JavaScript
+checks always run); merge-queue runs, pushes to `main`, and manual dispatches
+still select the native jobs for any Rust change. The pull request diff starts at
+the merge base with the base branch, so a workflow edit that exists only on the
+base does not count. `Tests with coverage` treats intentional skips as success.
+Pushes to `main` select the native jobs for any Rust change, and the release
+workflow always runs its native jobs. Markdown under
 `crates/`, `packages/`, `plugins/`, `fixtures/`, `test-cases/`, `tests/`,
 `evals/`, `.ast-grep/`, and `docs/eslint-rules/`, plus pages read by unit and
 package tests, remains test input; update the docs-only detector tests when

@@ -102,6 +102,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         nullable: true,
         local_not_null: false,
         not_null_no_inherit: false,
+        enum_type: None,
         default_expression: None,
         default_ast: None,
         default_provenance: None,

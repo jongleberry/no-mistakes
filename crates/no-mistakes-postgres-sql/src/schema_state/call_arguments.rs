@@ -42,3 +42,6 @@ fn argument_type(expr: &Expr, columns: &BTreeMap<String, String>) -> Option<Stri
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests;

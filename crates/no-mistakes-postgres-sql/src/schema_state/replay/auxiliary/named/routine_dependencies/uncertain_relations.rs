@@ -48,3 +48,6 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_type_rout
         .collect();
     invalidate_functions(state, roots, at);
 }
+
+#[cfg(test)]
+mod tests;

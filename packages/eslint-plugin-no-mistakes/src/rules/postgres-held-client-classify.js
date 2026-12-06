@@ -162,6 +162,25 @@ function connectCheckout(expression, context, env) {
   if (callee?.type !== "MemberExpression") return null;
   const method = memberPropertyName(callee);
   if (method === "connect") return poolHold(callee.object, node, context, env);
+  if (method && method !== "call") {
+    const prop = require("./postgres-held-client-calls").localObjectProperty(
+      callee.object,
+      method,
+      context,
+      new Set(),
+    );
+    const fn = prop?.value ? unwrapExpression(prop.value) : null;
+    if (isFunction(fn)) {
+      return require("./postgres-held-client-checkout").returnsCheckout(
+        fn,
+        node,
+        context,
+        env,
+        connectCheckout,
+      );
+    }
+    return null;
+  }
   if (method !== "call") return null;
   const invoked = require("./postgres-held-client-pool").invokedCall(node, context, env);
   if (invoked?.method !== "connect") return null;

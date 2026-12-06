@@ -2,6 +2,8 @@
 
 const {
   carryExits,
+  collectContinues,
+  collectReturns,
   finishFinally,
   normal,
   stopped,
@@ -100,29 +102,50 @@ function execTry(statement, held, state, execStatement) {
 function execSwitch(statement, held, state, execStatement, execExpression) {
   const entry = execExpression(statement.discriminant, held, state);
   if (entry.mode !== "normal") return entry;
-  const exits = [];
-  let falling = null;
+  const cases = (statement.cases ?? []).filter(Boolean);
   let selector = entry;
-  for (const item of statement.cases ?? []) {
-    if (!item) continue;
-    if (item.test) selector = execExpression(item.test, selector, state);
-    const joined = falling ? unionState([selector, falling]) : null;
-    const opened = falling
-      ? carryExits(normal(joined.map, joined.bindings), falling.breaks, falling.continues)
-      : selector;
-    const after = execStatement({ type: "BlockStatement", body: item.consequent }, opened, state);
+  const selectors = [];
+  for (const item of cases) {
+    if (item.test && selector.mode === "normal") {
+      selector = execExpression(item.test, selector, state);
+    }
+    selectors.push(item.test ? selector : null);
+  }
+  const exits = [];
+  const labeledBreaks = [];
+  const continues = [];
+  const returns = [];
+  let falling = null;
+  for (let i = 0; i < cases.length; i += 1) {
+    const item = cases[i];
+    const direct = item.test ? selectors[i] : selector;
+    const incoming = [direct?.mode === "normal" ? direct : null, falling].filter(Boolean);
+    if (incoming.length === 0) continue;
+    const joined = unionState(incoming);
+    const after = execStatement(
+      { type: "BlockStatement", body: item.consequent },
+      normal(joined.map, joined.bindings),
+      state,
+    );
     const { unlabeled, labeled } = splitBreaks(after);
     for (const u of unlabeled) exits.push(normal(u.map, u.bindings));
-    if (after.mode === "normal") exits.push(carryExits(after, labeled, after.continues));
-    else if (after.mode !== "break" || labeled.length > 0) {
-      const next = after.mode === "break" ? stopped(after.map, "break", after.bindings) : after;
-      exits.push(carryExits(next, labeled, after.continues));
-    }
-    falling = after.mode === "normal" ? after : null;
+    labeledBreaks.push(...labeled);
+    continues.push(...collectContinues(after));
+    returns.push(...collectReturns(after));
+    falling = after.mode === "normal" ? normal(after.map, after.bindings) : null;
   }
   if (falling) exits.push(falling);
-  if (!(statement.cases ?? []).some((item) => item && !item.test)) exits.push(selector);
-  return unionNormal(exits, entry);
+  if (selector.mode === "normal" && !cases.some((item) => !item.test)) exits.push(selector);
+  if (exits.length > 0) {
+    return carryExits(unionNormal(exits, entry), labeledBreaks, continues, returns);
+  }
+  const base =
+    selector.mode !== "normal"
+      ? selector
+      : returns.length > 0 && labeledBreaks.length === 0 && continues.length === 0
+        ? stopped(unionState(returns).map, "return", unionState(returns).bindings)
+        : stopped(entry.map, "abrupt", entry.bindings);
+  return carryExits(base, labeledBreaks, continues, returns);
 }
 
 module.exports = { execSwitch, execTry };

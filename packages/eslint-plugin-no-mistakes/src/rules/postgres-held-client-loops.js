@@ -5,6 +5,7 @@ const {
   collectBreaks,
   collectContinues,
   normal,
+  stopped,
   unionNormal,
   unionState,
 } = require("./postgres-held-client-join");
@@ -65,9 +66,11 @@ function execDoWhile(statement, entry, state, execStatement, execExpression) {
     ...b1.unlabeled.map((item) => normal(item.map, item.bindings)),
     ...b2.unlabeled.map((item) => normal(item.map, item.bindings)),
   ].filter(Boolean);
-  if (exits.length === 0 && body1.mode === "return") {
+  if (exits.length === 0) {
+    const abrupt = afterTest1 && afterTest1.mode !== "normal" ? afterTest1 : body1;
+    const base = abrupt.mode === "return" ? abrupt : stopped(abrupt.map, "abrupt", abrupt.bindings);
     return carryExits(
-      body1,
+      base,
       [...b1.labeled, ...b2.labeled],
       [...c1.labeled, ...c2.labeled],
       [...(body1.returns ?? []), ...(body2?.returns ?? [])],

@@ -2,13 +2,8 @@
 
 const NON_CLIENT = Symbol("non-client");
 
-function normal(map, bindings = new Map()) {
-  return { map, bindings, mode: "normal" };
-}
-
-function stopped(map, mode, bindings = new Map()) {
-  return { map, bindings, mode };
-}
+const normal = (map, bindings = new Map()) => ({ map, bindings, mode: "normal" });
+const stopped = (map, mode, bindings = new Map()) => ({ map, bindings, mode });
 
 function mergeExitList(base, extra) {
   if (!extra?.length) return base;
@@ -149,6 +144,23 @@ const collectBreaks = (state) => collectByMode(state, "break", "breaks");
 const collectContinues = (state) => collectByMode(state, "continue", "continues");
 const collectReturns = (state) => collectByMode(state, "return", "returns");
 
+function joinAbrupt(items, subset, mode, lists, returns) {
+  const joined = unionState(subset);
+  const labels = subset.map((s) => s.label ?? null);
+  const uniform = Boolean(labels[0]) && labels.every((l) => l === labels[0]);
+  const unlabeled = labels.some((l) => !l);
+  const result = stopped(joined.map, uniform || unlabeled ? mode : "abrupt", joined.bindings);
+  if (uniform) result.label = labels[0];
+  const field = `${mode}s`;
+  const extra = uniform
+    ? items.flatMap((s) => (s.mode === mode ? (s[field] ?? []) : collectByMode(s, mode, field)))
+    : unlabeled
+      ? lists[field].filter((x) => x.label)
+      : lists[field];
+  const next = { ...lists, [field]: extra };
+  return carryExits(result, next.breaks, next.continues, returns);
+}
+
 function unionNormal(states, fallback) {
   const present = states.filter(Boolean);
   const items = present.length ? present : [fallback];
@@ -160,23 +172,9 @@ function unionNormal(states, fallback) {
     const joined = unionState(live);
     return carryExits(normal(joined.map, joined.bindings), breaks, continues, returns);
   }
-  const broken = items.filter((state) => state.mode === "break");
-  if (broken.length > 0) {
-    const joined = unionState(broken);
-    const result = stopped(joined.map, "break", joined.bindings);
-    const labels = broken.map((state) => state.label ?? null);
-    const uniform = labels[0] && labels.every((label) => label === labels[0]);
-    if (uniform) result.label = labels[0];
-    const extraBreaks = uniform ? broken.flatMap((state) => state.breaks ?? []) : breaks;
-    return carryExits(result, extraBreaks, continues, returns);
-  }
-  const conts = items.filter((state) => state.mode === "continue");
-  if (conts.length > 0) {
-    const joined = unionState(conts);
-    const result = stopped(joined.map, "continue", joined.bindings);
-    const labels = conts.map((state) => state.label ?? null);
-    if (labels[0] && labels.every((label) => label === labels[0])) result.label = labels[0];
-    return carryExits(result, breaks, continues, returns);
+  for (const mode of ["break", "continue"]) {
+    const subset = items.filter((state) => state.mode === mode);
+    if (subset.length > 0) return joinAbrupt(items, subset, mode, { breaks, continues }, returns);
   }
   const joined = unionState(items);
   return carryExits(stopped(joined.map, "return", joined.bindings), breaks, continues, returns);

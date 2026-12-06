@@ -3,17 +3,12 @@
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
-const { classify, writtenBesides } = require("./postgres-held-client-classify");
+const { calleeName, classify, writtenBesides } = require("./postgres-held-client-classify");
 const { identifierCheckout } = require("./postgres-held-client-checkout");
 const { dedupeEffects, heldEffectCache } = require("./postgres-held-client-env");
 
-function poolApi() {
-  return require("./postgres-held-client-pool");
-}
-
-function judgeApi() {
-  return require("./postgres-held-client-judge");
-}
+const poolApi = () => require("./postgres-held-client-pool");
+const judgeApi = () => require("./postgres-held-client-judge");
 
 function argumentEffect(args, index, owner, context, env) {
   if (!Array.isArray(args) || index < 0 || index >= args.length) return { type: "unknown" };
@@ -41,8 +36,36 @@ function collectLocalEffects(kind, node, fn, context, env, stack, addEffect) {
   }
 }
 
+function collectTransactionHelper(node, fn, context, env, addEffect) {
+  const tx = require("./postgres-held-client-callbacks").transactionCallback(node, context, env);
+  if (!tx) return false;
+  let found = null;
+  for (const arg of node.arguments ?? []) {
+    if (!arg || arg === tx.argument || isFunction(unwrapExpression(arg))) continue;
+    if (arg.type === "SpreadElement") return true;
+    const effect = poolApi().receiverEffect(arg, fn, context, env);
+    if (!effect) continue;
+    if (effect.type === "unknown") return true;
+    if (effect.type === "pool" || effect.type === "param") {
+      const same =
+        found &&
+        found.type === effect.type &&
+        found.key === effect.key &&
+        found.index === effect.index;
+      if (found && !same) return true;
+      found = effect;
+    }
+  }
+  if (found) addEffect(found);
+  return true;
+}
+
 function collectCall(node, fn, context, env, stack, addEffect) {
   const callee = unwrapExpression(node.callee);
+  const helper = calleeName(callee);
+  if (helper && env.transactionHelpers.has(helper)) {
+    if (collectTransactionHelper(node, fn, context, env, addEffect)) return;
+  }
   if (callee?.type === "MemberExpression") {
     const method = memberPropertyName(callee);
     const effect = poolApi().receiverEffect(callee.object, fn, context, env);

@@ -1,13 +1,11 @@
-use super::tasks::{
-    allocate_planning_artifact_lock_token, cleanup_planning_artifact_lock,
-    insert_planning_artifact_lock,
-};
+use super::tasks::{cleanup_lock, next_available_token, register_lock, SendCleanupHook};
 use super::{
     acquire_planning_artifact_lock_impl, rename_no_replace_impl,
     unlock_planning_artifact_lock_impl, AcquirePlanningArtifactLockTask,
     ReleasePlanningArtifactLockTask, RenameNoReplaceTask,
 };
 use napi::{Env, Task};
+use std::sync::atomic::AtomicU32;
 
 #[test]
 fn filesystem_contract_delegates_no_replace_rename_and_planning_locks() {
@@ -102,15 +100,32 @@ fn planning_artifact_lock_tasks_compute_reports_busy_missing_parent_and_unknown_
 
 #[test]
 fn planning_artifact_lock_token_lifecycle_registers_releases_and_cleans_up() {
+    assert_eq!(
+        next_available_token(&AtomicU32::new(0), |token| token == 1),
+        2
+    );
+
     let directory = tempfile::tempdir().unwrap();
     let lock_path = directory.path().join("artifact.lock");
 
     let held = AcquirePlanningArtifactLockTask::new(lock_path.clone())
         .compute()
         .unwrap();
-    let token = allocate_planning_artifact_lock_token();
+    let hook_err = register_lock(held, |_| {
+        Err::<Option<SendCleanupHook>, _>(napi::Error::from_reason("hook failed"))
+    })
+    .unwrap_err();
+    assert!(
+        hook_err.reason.contains("hook failed"),
+        "{}",
+        hook_err.reason
+    );
+
+    let held = AcquirePlanningArtifactLockTask::new(lock_path.clone())
+        .compute()
+        .unwrap();
+    let token = register_lock(held, |_| Ok(None::<SendCleanupHook>)).unwrap();
     assert_ne!(token, 0);
-    insert_planning_artifact_lock(token, held, None);
 
     let mut release = ReleasePlanningArtifactLockTask::new(token);
     release.compute().unwrap();
@@ -121,10 +136,9 @@ fn planning_artifact_lock_token_lifecycle_registers_releases_and_cleans_up() {
     let second_held = AcquirePlanningArtifactLockTask::new(lock_path)
         .compute()
         .unwrap();
-    let cleanup_token = allocate_planning_artifact_lock_token();
+    let cleanup_token = register_lock(second_held, |_| Ok(None::<SendCleanupHook>)).unwrap();
     assert_ne!(cleanup_token, token);
-    insert_planning_artifact_lock(cleanup_token, second_held, None);
-    cleanup_planning_artifact_lock(cleanup_token);
+    cleanup_lock(cleanup_token);
 
     let unknown = ReleasePlanningArtifactLockTask::new(cleanup_token)
         .compute()

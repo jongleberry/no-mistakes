@@ -4,3 +4,4 @@ DO $$ DECLARE acquired boolean; BEGIN acquired := pg_try_advisory_xact_lock(44);
 SELECT pg_advisory_xact_lock(45);
 DO $$ BEGIN PERFORM application.pg_advisory_xact_lock(46); END $$;
 DO $$ BEGIN FOR i IN 1..pg_advisory_xact_lock(47) LOOP NULL; END LOOP; END $$;
+DO $$ DECLARE c CURSOR (acquired boolean) FOR SELECT acquired; BEGIN OPEN c(pg_try_advisory_xact_lock(49)); END $$;

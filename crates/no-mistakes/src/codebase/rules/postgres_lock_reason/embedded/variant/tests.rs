@@ -1,5 +1,7 @@
 use super::*;
-use crate::codebase::postgres::{extract_sql_statement_facts, EmbeddedSqlSourcePosition};
+use crate::codebase::postgres::{
+    extract_sql_statement_facts, statements::SqlFactSite, EmbeddedSqlSourcePosition,
+};
 use crate::codebase::rules::postgres_lock_reason::options::CompiledOptions;
 use no_mistakes_postgres_sql::statement_facts::{SqlFactPosition, SqlVariantLocations};
 use std::path::PathBuf;

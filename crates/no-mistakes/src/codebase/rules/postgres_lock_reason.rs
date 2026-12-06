@@ -12,6 +12,7 @@ mod comment;
 mod comments_index;
 mod embedded;
 mod findings;
+mod gaps;
 mod options;
 #[cfg(test)]
 mod configuration_tests;

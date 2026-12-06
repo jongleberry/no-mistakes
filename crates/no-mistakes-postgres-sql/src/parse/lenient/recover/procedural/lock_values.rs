@@ -114,7 +114,7 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
     } else if word(first, "ASSERT") {
         append_parts(tail, offset + 1, &mut ranges.procedure, Some);
     } else if word(first, "OPEN") {
-        open_values(body, offset, &mut ranges.ordinary);
+        open_values(body, offset, &mut ranges.procedure);
     } else if let Some(start) = execute_start(body) {
         execute_values(&body[start..], offset + start, &mut ranges.ordinary);
     } else if word(first, "FETCH") || word(first, "MOVE") {
@@ -159,7 +159,7 @@ fn control_ranges(
                 } else if matches!(source, [Token::LParen, .., Token::RParen]) {
                     ranges.ordinary.push(offset + start..offset + at);
                 } else {
-                    cursor_arguments(source, offset + start, &mut ranges.ordinary);
+                    cursor_arguments(source, offset + start, &mut ranges.procedure);
                 }
             }
         } else if word(body[0], "FOREACH") {

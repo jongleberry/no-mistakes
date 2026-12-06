@@ -197,3 +197,30 @@ fn procedural_lock_value_recovery_handles_ranges_declarations_and_raise_forms() 
         "missing dollar-quoted RAISE argument: {rendered:#?}"
     );
 }
+
+#[test]
+fn do_blocks_calling_set_config_are_not_certified_clean() {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/source/regress-utilities/do-set-config.sql");
+    let sql = std::fs::read_to_string(path).unwrap();
+    let parsed = crate::parse::parse_postgres_sql_with_function_sources(&sql);
+    assert!(!crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed));
+    let facts = extract_migration_facts(&sql);
+    assert!(
+        !facts.unanalyzable_statements.is_empty(),
+        "expected failure for set_config DO block: {facts:#?}"
+    );
+    let statement_facts = crate::statements::extract_sql_statement_facts(&sql);
+    assert!(
+        statement_facts.parse_failed,
+        "expected parse_failed for set_config DO block: {statement_facts:#?}"
+    );
+    assert!(
+        statement_facts
+            .lock_inventory_unmatched_advisories
+            .is_empty(),
+        "no advisory call present: {statement_facts:#?}"
+    );
+    let empty_fact = crate::SqlFunctionCallFact::new(Vec::new(), 1, 1, None);
+    assert!(!empty_fact.is_builtin_advisory_acquisition());
+}

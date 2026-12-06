@@ -123,7 +123,7 @@ function boundClient(id, checkout, context) {
 
 function returnsCheckout(fn, origin, context, env, connectCheckout) {
   const stack = (env.checkoutStack ??= new Set());
-  if (!isFunction(fn) || stack.has(fn)) return null;
+  if (!isFunction(fn) || fn.generator || stack.has(fn)) return null;
   stack.add(fn);
   const prev = env.paramExprs;
   const { bindParamExprs } = require("./postgres-held-client-callbacks");

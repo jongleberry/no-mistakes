@@ -89,11 +89,10 @@ function strongest(effects, held, env) {
 
 function judgeTransactionCall(call, held, context, env, report) {
   const tx = transactionCallback(call, context, env);
-  if (!tx) return false;
-  if (!tx.hold.unknownPool) {
-    const hit = matchHeld(held, { type: "pool", key: tx.hold.poolKey }, env);
-    if (hit) report(call, hit);
-  }
+  if (!tx || tx.hold.unknownPool) return false;
+  const hit = matchHeld(held, { type: "pool", key: tx.hold.poolKey }, env);
+  if (!hit) return false;
+  report(call, hit);
   return true;
 }
 

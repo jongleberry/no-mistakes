@@ -23,7 +23,9 @@ pub(super) fn child_failures<'a>(
     let mut pending = facts.children.iter().collect::<Vec<_>>();
     let mut seen = HashSet::new();
     while let Some(child) = pending.pop() {
-        let path = crate::codebase::ts_source::normalize_discovery_path(&root.join(&child.file));
+        let path = crate::codebase::ts_source::normalize_discovery_path(
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &child.file),
+        );
         if !seen.insert((path.clone(), child.name.as_str())) {
             continue;
         }

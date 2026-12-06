@@ -146,6 +146,69 @@ fn target_file_not_found_is_an_error() {
     )
     .unwrap_err();
     assert!(err.to_string().contains("target file not found"));
+
+    let escaped =
+        run_usages(&root, None, "../outside.tsx", &[], &UsagesInclude::all()).unwrap_err();
+    assert!(escaped.to_string().contains("target file not found"));
+
+    let outside_abs = run_usages(
+        &root,
+        None,
+        "/nonexistent-outside-root/button.tsx",
+        &[],
+        &UsagesInclude::all(),
+    )
+    .unwrap_err();
+    assert!(outside_abs.to_string().contains("target file not found"));
+}
+
+#[test]
+fn backslash_relative_target_resolves_identically() {
+    let root = fixture();
+    let report = run_usages(
+        &root,
+        None,
+        "app\\components\\button.tsx#Button",
+        &[],
+        &UsagesInclude::all(),
+    )
+    .unwrap();
+    assert_eq!(report.target.file, "app/components/button.tsx");
+    assert_eq!(report.callsites.len(), 5);
+}
+
+#[test]
+fn parent_relative_target_and_frontend_root_resolve() {
+    let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/parent-relative/fixture");
+    let app_root = fixture_root.join("app");
+    let direct = run_usages(
+        &app_root,
+        None,
+        "../shared/Button.tsx#Button",
+        &[],
+        &UsagesInclude::all(),
+    )
+    .unwrap();
+    assert_eq!(direct.target.symbol.as_deref(), Some("Button"));
+    assert_eq!(direct.prop_types.unwrap(), vec!["ButtonProps".to_string()]);
+
+    let parent_visible_paths = crate::codebase::ts_source::discover_visible_paths(&fixture_root);
+    let via_frontend_root = run_usages_from_visible(
+        &app_root,
+        "../shared/Button.tsx#Button",
+        &["Page.tsx".to_string()],
+        &UsagesInclude::all(),
+        &crate::react_traits::report::types::FileConfig {
+            frontend_root: Some("../web".to_string()),
+            assert_no_fetch: None,
+        },
+        &parent_visible_paths,
+        None,
+    )
+    .unwrap();
+    assert_eq!(via_frontend_root.callsites.len(), 1);
+    assert_eq!(via_frontend_root.callsites[0].component, "Button");
 }
 
 #[test]

@@ -130,6 +130,28 @@ fn run_analyze_inner_with_facts_uses_default_targets_and_exact_child_paths() {
         .inherited_from_children
         .as_ref()
         .is_some_and(|agg| agg.has_state));
+
+    let mut parent_dot = component("Parent", "app/components/Parent.tsx");
+    parent_dot.children = vec![ComponentRef {
+        file: "./app/components/Child.tsx".to_string(),
+        name: "Child".to_string(),
+    }];
+    let mut child_dot = component("Child", "app/components/Child.tsx");
+    child_dot.has_state = true;
+    let shared_dot = facts(vec![
+        (root.join("app/components/Parent.tsx"), vec![parent_dot]),
+        (root.join("app/components/Child.tsx"), vec![child_dot]),
+    ]);
+    let session_results = run_with_session(&root, &file_config, &[], &shared_dot, None).unwrap();
+    let session_parent = session_results
+        .iter()
+        .find(|item| item.facts.name == "Parent")
+        .unwrap();
+    assert!(session_parent
+        .facts
+        .inherited_from_children
+        .as_ref()
+        .is_some_and(|agg| agg.has_state));
 }
 
 #[test]

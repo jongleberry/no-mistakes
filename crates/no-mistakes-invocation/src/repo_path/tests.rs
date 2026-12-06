@@ -278,3 +278,33 @@ fn os_boundaries_handle_posix_windows_verbatim_unc_and_outside_paths() {
         PathBuf::from(r"/repo\/src/a.ts")
     );
 }
+
+#[test]
+fn resolve_os_path_preserves_in_root_absolute_and_parent_relative_paths() {
+    let root = if cfg!(windows) {
+        Path::new(r"C:\repo")
+    } else {
+        Path::new("/repo")
+    };
+    let (in_root_abs, outside_abs) = if cfg!(windows) {
+        (r"C:\repo\src\a.ts", r"C:\outside\a.ts")
+    } else {
+        ("/repo/src/a.ts", "/outside/a.ts")
+    };
+    assert_eq!(
+        RepoPath::resolve_os_path(root, "src\\a.ts"),
+        root.join("src").join("a.ts")
+    );
+    assert_eq!(
+        RepoPath::resolve_os_path(root, in_root_abs),
+        root.join("src").join("a.ts")
+    );
+    assert_eq!(
+        RepoPath::resolve_os_path(root, outside_abs),
+        PathBuf::from(outside_abs)
+    );
+    assert_eq!(
+        RepoPath::resolve_os_path(root, "../shared/Button.tsx"),
+        root.join("../shared/Button.tsx")
+    );
+}

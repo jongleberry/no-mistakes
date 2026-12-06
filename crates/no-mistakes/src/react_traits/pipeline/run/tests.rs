@@ -63,6 +63,45 @@ fn run_analyze_inner_covers_root_fallback_child_aggregation_and_errors() {
 }
 
 #[test]
+fn run_analyze_accepts_parent_relative_frontend_root_and_child_refs() {
+    let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/parent-relative/fixture");
+    let app_root = fixture_root.join("app");
+    assert!(run_analyze(&app_root, None, &["Page.tsx".to_string()], None).is_ok());
+
+    let parent_visible_paths = crate::codebase::ts_source::discover_visible_paths(&fixture_root);
+    let file_config = FileConfig {
+        frontend_root: Some("../web".to_string()),
+        assert_no_fetch: None,
+    };
+    let web_components = run_analyze_inner_from_visible(
+        &app_root,
+        &file_config,
+        &["Page.tsx".to_string()],
+        None,
+        &parent_visible_paths,
+        None,
+    )
+    .unwrap();
+    assert!(web_components
+        .iter()
+        .any(|component| component.name == "Page"));
+
+    let mut home = component("Home", "Home.tsx");
+    home.children = vec![ComponentRef {
+        file: "../shared/Button.tsx".to_string(),
+        name: "Button".to_string(),
+    }];
+    let button_path =
+        crate::codebase::ts_resolver::normalize_path(&app_root.join("../shared/Button.tsx"));
+    let mut button = component("Button", "../shared/Button.tsx");
+    button.has_props = true;
+    let mut cache = HashMap::from([(button_path, vec![button])]);
+    let agg = aggregate_children(&home, &mut cache, &app_root, &mut HashSet::new());
+    assert!(agg.has_props);
+}
+
+#[test]
 fn run_analyze_inner_rejects_invalid_target_globs() {
     let root = fixture("nested");
     let file_config = FileConfig {
@@ -141,6 +180,10 @@ fn aggregate_children_skips_repeated_refs_and_unreadable_children() {
         ComponentRef {
             file: "app/components/Child.tsx".to_string(),
             name: "NotChild".to_string(),
+        },
+        ComponentRef {
+            file: "../outside.tsx".to_string(),
+            name: "Outside".to_string(),
         },
     ];
 

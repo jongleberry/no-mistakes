@@ -51,9 +51,53 @@ fn child_prerequisites_tolerate_duplicate_references_and_unprepared_children() {
         .unwrap();
     assert!(!parent.children.is_empty());
     parent.children.extend(parent.children.clone());
+    parent
+        .children
+        .push(crate::react_traits::report::types::ComponentRef {
+            file: "../outside.tsx".to_string(),
+            name: "Outside".to_string(),
+        });
     let sources = source_index(&shared);
     let failures = child_failures(&parent, &root, &sources);
     assert_eq!(failures.len(), 1);
     assert!(failures[0].0.ends_with("Child.tsx"));
     assert!(child_failures(&parent, &root, &HashMap::new()).is_empty());
+}
+
+#[test]
+fn child_prerequisites_resolve_parent_relative_child_refs() {
+    let app_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/parent-relative/fixture/app");
+    let button_path = crate::codebase::ts_source::normalize_discovery_path(
+        &app_root.join("../shared/Button.tsx"),
+    );
+    let mut shared = crate::codebase::check_facts::CheckFactMap::default();
+    shared.ts.insert(
+        button_path.clone(),
+        std::sync::Arc::new(crate::codebase::check_facts::CheckFileFacts {
+            parse_error: Some("button parse error".to_string()),
+            ..Default::default()
+        }),
+    );
+    let parent = crate::react_traits::report::types::ComponentFacts {
+        name: "Home".to_string(),
+        file: "Home.tsx".to_string(),
+        environment: crate::react_traits::report::types::Environment::Shared,
+        has_state: false,
+        has_props: false,
+        passes_props: false,
+        uses_memo: false,
+        uses_context_provider: false,
+        uses_suspense: false,
+        fetches: Vec::new(),
+        dependencies: Vec::new(),
+        children: vec![crate::react_traits::report::types::ComponentRef {
+            file: "../shared/Button.tsx".to_string(),
+            name: "Button".to_string(),
+        }],
+        inherited_from_children: None,
+    };
+    let sources = source_index(&shared);
+    let failures = child_failures(&parent, &app_root, &sources);
+    assert_eq!(failures, vec![(button_path, "button parse error")]);
 }

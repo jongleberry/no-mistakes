@@ -67,13 +67,7 @@ fn aggregate_children(
         if !visited.insert(key) {
             continue;
         }
-        let normalized_child_file =
-            crate::codebase::ts_source::normalize_discovery_path(Path::new(&child_ref.file));
-        let child_facts = child_path_index
-            .get(&child_ref.file)
-            .or_else(|| child_path_index.get(normalized_child_file.to_string_lossy().as_ref()))
-            .and_then(|path| file_cache.get(path))
-            .and_then(|components| components.iter().find(|item| item.name == child_ref.name));
+        let child_facts = super::lookup_child_component(child_ref, file_cache, child_path_index);
         if let Some(child_facts) = child_facts {
             merge_component(&mut agg, child_facts);
             let child_agg = aggregate_children(child_facts, file_cache, child_path_index, visited);

@@ -9,14 +9,7 @@ fn run_usages_from_visible(
 ) -> Result<UsagesReport> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let (path_part, symbol) = split_target(target);
-    let candidate = if Path::new(path_part).is_absolute() {
-        PathBuf::from(path_part)
-    } else {
-        root.join(path_part)
-    };
-    if !candidate.exists() {
-        anyhow::bail!("target file not found: {}", candidate.display());
-    }
+    let candidate = super::resolve_existing_target(&root, path_part)?;
     // `exists()` above guarantees this resolves; `?` keeps the rare race as an error.
     let target_abs = candidate.canonicalize()?;
 

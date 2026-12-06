@@ -373,12 +373,6 @@ crates/no-mistakes/src/playwright/rules/prepared/partial.rs 2
 crates/no-mistakes/src/postgres_lock_inventory.rs 1
 crates/no-mistakes/src/queue/globs.rs 1
 crates/no-mistakes/src/queue/lang.rs 1
-crates/no-mistakes/src/react_traits/pipeline/run.rs 2
-crates/no-mistakes/src/react_traits/pipeline/run_with_facts.rs 3
-crates/no-mistakes/src/react_traits/pipeline/run_with_facts/facts_only.rs 1
-crates/no-mistakes/src/react_traits/pipeline/run_with_facts/prerequisites.rs 1
-crates/no-mistakes/src/react_traits/pipeline/usages.rs 1
-crates/no-mistakes/src/react_traits/pipeline/usages_scan.rs 1
 crates/no-mistakes/src/registry_extension_query.rs 1
 crates/no-mistakes/src/rsc_callers_query.rs 1
 crates/no-mistakes/src/rsc_callers_query/prepare.rs 1

@@ -1,4 +1,5 @@
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 
 use super::schema::NoMistakesConfig;
@@ -12,7 +13,7 @@ pub(crate) fn automatic_v2_config_paths(root: &Path) -> Vec<PathBuf> {
         .flat_map(|stem| {
             crate::config::CONFIG_EXTENSIONS
                 .iter()
-                .map(move |extension| root.join(format!("{stem}.{extension}")))
+                .map(move |ext| RepoPath::resolve_os_path(root, &format!("{stem}.{ext}")))
         })
         .collect()
 }
@@ -61,7 +62,7 @@ pub(crate) fn load_v2_config_with_path(
     root: &Path,
     cli_config: Option<&Path>,
 ) -> Result<(NoMistakesConfig, Option<PathBuf>)> {
-    if cli_config.is_some() || !root.join(".no-mistakes").is_dir() {
+    if cli_config.is_some() || !RepoPath::resolve_os_path(root, ".no-mistakes").is_dir() {
         if cli_config.is_some() {
             return load_v2_config_with_path_from_visible(root, cli_config, &[]);
         }

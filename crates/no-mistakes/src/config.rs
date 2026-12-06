@@ -1,5 +1,6 @@
 use anyhow::{Context, Result};
 use jsonc_parser::ParseOptions;
+use no_mistakes_invocation::RepoPath;
 use serde::de::DeserializeOwned;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -63,9 +64,9 @@ fn find_config_path(
 
 pub fn find_automatic_config_path(root: &Path, stems: &[&str]) -> Result<Option<PathBuf>> {
     if !stems.iter().any(|stem| {
-        CONFIG_EXTENSIONS
-            .iter()
-            .any(|extension| root.join(format!("{stem}.{extension}")).exists())
+        CONFIG_EXTENSIONS.iter().any(|extension| {
+            RepoPath::resolve_os_path(root, &format!("{stem}.{extension}")).exists()
+        })
     }) {
         return Ok(None);
     }
@@ -85,7 +86,7 @@ pub fn find_automatic_config_path_from_visible(
     for stem in stems {
         let mut found_configs = Vec::new();
         for extension in CONFIG_EXTENSIONS {
-            let path = root.join(format!("{stem}.{extension}"));
+            let path = RepoPath::resolve_os_path(root, &format!("{stem}.{extension}"));
             if path.exists()
                 && visible_paths.contains(&crate::codebase::ts_resolver::normalize_path(&path))
             {
@@ -148,10 +149,14 @@ pub fn jsonc_parse_options() -> ParseOptions {
 
 pub fn resolve(root: &Path, path: &Path) -> PathBuf {
     if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        root.join(path)
+        return path.to_path_buf();
     }
+    if let Ok(repo_path) = RepoPath::from_relative_os_path(path) {
+        return repo_path.to_os_path(root);
+    }
+    let mut resolved = root.to_path_buf();
+    resolved.push(path);
+    resolved
 }
 
 #[path = "config/resolve.rs"]

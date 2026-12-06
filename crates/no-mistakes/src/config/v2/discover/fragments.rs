@@ -1,4 +1,5 @@
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -22,17 +23,13 @@ pub(crate) struct ConfigSelection {
 }
 
 pub(crate) fn select_fragments(root: &Path, visible: &[PathBuf]) -> Result<Vec<(PathBuf, String)>> {
-    let directory = root.join(".no-mistakes");
+    let directory = RepoPath::resolve_os_path(root, ".no-mistakes");
     if !directory.is_dir() {
         return Ok(Vec::new());
     }
     let mut files = Vec::new();
     for path in visible {
-        let absolute = if path.is_absolute() {
-            path.clone()
-        } else {
-            root.join(path)
-        };
+        let absolute = crate::config::resolve(root, path);
         if let Some(section) = classify_fragment(root, &absolute)? {
             files.push((absolute, section));
         }
@@ -44,7 +41,10 @@ pub(crate) fn select_fragments(root: &Path, visible: &[PathBuf]) -> Result<Vec<(
 }
 
 pub(crate) fn classify_fragment(root: &Path, path: &Path) -> Result<Option<String>> {
-    let directory = crate::codebase::ts_resolver::normalize_path(&root.join(".no-mistakes"));
+    let directory = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        root,
+        ".no-mistakes",
+    ));
     let path = crate::codebase::ts_resolver::normalize_path(path);
     let Ok(relative) = path.strip_prefix(&directory) else {
         return Ok(None);
@@ -52,7 +52,7 @@ pub(crate) fn classify_fragment(root: &Path, path: &Path) -> Result<Option<Strin
     let parts: Vec<_> = relative.components().collect();
     let dotfile = path
         .file_name()
-        .is_some_and(|name| name.to_string_lossy().starts_with('.'));
+        .is_some_and(|name| name.as_encoded_bytes().starts_with(b"."));
     if parts.len() < 2 {
         if dotfile
             || path.extension().is_some_and(|extension| extension == "md")
@@ -66,8 +66,8 @@ pub(crate) fn classify_fragment(root: &Path, path: &Path) -> Result<Option<Strin
             path.display()
         );
     }
-    let section = parts[0].as_os_str().to_string_lossy();
-    if !super::sections::SECTIONS.contains(&section.as_ref()) {
+    let section = RepoPath::slash_os_display(Path::new(parts[0].as_os_str()));
+    if !super::sections::SECTIONS.contains(&section.as_str()) {
         anyhow::bail!("unknown config section `{section}`: {}", path.display());
     }
     let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
@@ -77,7 +77,7 @@ pub(crate) fn classify_fragment(root: &Path, path: &Path) -> Result<Option<Strin
     if !crate::config::CONFIG_EXTENSIONS.contains(&extension) {
         anyhow::bail!("unsupported config fragment extension: {}", path.display());
     }
-    Ok(Some(section.into_owned()))
+    Ok(Some(section))
 }
 
 pub(crate) fn parse_sources_quiet(

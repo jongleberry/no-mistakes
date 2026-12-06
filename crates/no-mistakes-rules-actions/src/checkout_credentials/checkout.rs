@@ -1,13 +1,11 @@
 use super::events::has_event;
 use super::findings::{finding, reference, uncertain};
-use super::gha_kind;
 use super::inputs::{verdict, Verdict};
 use super::permissions::{job_proof, Proof};
 use super::refs::{self, RefRisk};
 use super::uses::is_checkout_uses;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use crate::codebase::rules::github_actions_script_expressions::{step_uses_lines, StepUse};
-use crate::config::v2::Unanalyzable;
+use crate::script_expressions::{gha_kind, step_uses_lines, StepUse};
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::{Mapping, Value};
 
 struct Checkout {
@@ -18,7 +16,7 @@ struct Checkout {
     reference: RefRisk,
 }
 
-pub(super) fn analyze_with_default_branch(
+pub fn analyze_with_default_branch(
     rel: &str,
     source: &str,
     assume_unspecified: bool,
@@ -173,3 +171,6 @@ fn scalar_name(key: &Value) -> String {
 fn mapping_get<'a>(map: &'a Mapping, key: &str) -> Option<&'a Value> {
     map.get(Value::String(key.to_owned()))
 }
+
+#[cfg(test)]
+mod tests;

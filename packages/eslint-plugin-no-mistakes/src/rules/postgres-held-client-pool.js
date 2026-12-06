@@ -166,6 +166,7 @@ function judgePoolCall(call, held, context, env, report) {
 module.exports = {
   effectsOf,
   invokedCall,
+  isReleasedIn,
   judgePoolCall,
   matchHeld,
   parameterIndex,

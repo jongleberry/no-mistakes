@@ -156,3 +156,6 @@ fn format_type_alias(ident: &sqlparser::ast::Ident, has_modifiers: bool) -> Stri
     }
     pg_quote_ident(&name)
 }
+
+#[cfg(test)]
+mod tests;

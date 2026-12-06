@@ -1,5 +1,6 @@
 //! Standard trait conversions and serde support for [`RepoPath`].
 
+use super::os_native::{parse_native_relative, OsPathSyntax};
 use super::{RepoPath, RepoPathError};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Borrow;
@@ -65,6 +66,6 @@ impl Serialize for RepoPath {
 impl<'de> Deserialize<'de> for RepoPath {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let raw = String::deserialize(deserializer)?;
-        Self::parse(&raw).map_err(serde::de::Error::custom)
+        parse_native_relative(&raw, OsPathSyntax::current()).map_err(serde::de::Error::custom)
     }
 }

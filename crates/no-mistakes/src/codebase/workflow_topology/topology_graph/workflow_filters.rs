@@ -138,7 +138,7 @@ fn normalize_workflow_filter(
     workflow_dirs: &[String],
     workflows: &HashMap<String, model::WorkflowNode>,
 ) -> Vec<String> {
-    let slashed = RepoPath::slash_os_display(Path::new(path));
+    let slashed = RepoPath::slash_portable_display(Path::new(path));
     let candidate = strip_leading_dot_slashes(&slashed);
     if candidate.is_empty()
         || candidate.starts_with('/')

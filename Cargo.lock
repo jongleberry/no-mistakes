@@ -1677,6 +1677,7 @@ dependencies = [
  "clap",
  "dashmap",
  "globset",
+ "no-mistakes-invocation",
  "no-mistakes-ts-facts",
  "rayon",
  "regex",

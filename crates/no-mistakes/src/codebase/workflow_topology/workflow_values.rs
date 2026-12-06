@@ -184,7 +184,8 @@ pub fn call_edge(job_id: &str, target: &str, job: &Value) -> model::WorkflowCall
 /// (not repeated, unlike the `--workflow` filter normalizer) — remaining
 /// `./`/`..` segments anywhere else are resolved by `normalize`.
 fn normalize_local_call_target(target: &str) -> String {
-    let slashed = no_mistakes_invocation::RepoPath::slash_os_display(std::path::Path::new(target));
+    let slashed =
+        no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(target));
     let stripped = slashed.strip_prefix("./").unwrap_or(&slashed);
     super::posix_path::normalize(stripped)
 }

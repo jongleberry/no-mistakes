@@ -65,3 +65,23 @@ fn allow_entries_cannot_hide_scope_configuration_errors() {
     assert_eq!(colon_findings.len(), 1, "{colon_findings:?}");
     assert_eq!(colon_findings[0].file, "src/v:1/legacy.js");
 }
+
+#[cfg(unix)]
+#[test]
+fn unix_root_level_colon_files_are_checked() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/rules/unused-allow-other"),
+    );
+    let findings = super::check_file(
+        &root.join("v:1").join("legacy.js"),
+        &root,
+        &std::collections::HashSet::new(),
+        &[super::ScopeSpec {
+            path: ".".to_string(),
+            banned_extensions: vec![".js".to_string()],
+        }],
+    );
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].file, "v:1/legacy.js");
+}

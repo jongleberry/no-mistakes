@@ -22,7 +22,7 @@ crates/no-mistakes-postgres-rules/src/relational_storage/scan.rs 1
 crates/no-mistakes-rule-kernel/src/baseline/io.rs 1
 crates/no-mistakes-rule-kernel/src/diagnostics/hot_files.rs 1
 crates/no-mistakes-rule-kernel/src/diagnostics/hot_files/render.rs 1
-crates/no-mistakes-rule-kernel/src/paths.rs 8
+crates/no-mistakes-rule-kernel/src/paths.rs 6
 crates/no-mistakes-rule-kernel/src/suppression/paths.rs 1
 crates/no-mistakes-rules-quality/src/crap/options.rs 4
 crates/no-mistakes-rules-queues/src/wait_scope.rs 2

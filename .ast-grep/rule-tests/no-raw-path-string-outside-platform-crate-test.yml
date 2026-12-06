@@ -24,7 +24,83 @@ valid:
     fn roundtrip_os_path(repo_path: &RepoPath, root: &Path) -> std::path::PathBuf {
         repo_path.to_os_path(root)
     }
+  - |
+    fn join_repo_path_parameter(root: &RepoPath, rel: &str) -> Result<RepoPath, RepoPathError> {
+        root.join(rel)
+    }
+  - |
+    fn join_repo_path_literal(repo_path: &RepoPath) -> Result<RepoPath, RepoPathError> {
+        repo_path.join("src/index.ts")
+    }
+  - |
+    fn join_repo_path_local() -> Result<RepoPath, RepoPathError> {
+        let root = RepoPath::root();
+        root.join("src/index.ts")
+    }
+  - |
+    fn join_repo_path_constructor() -> Result<RepoPath, RepoPathError> {
+        RepoPath::root().join("src/index.ts")
+    }
+  - |
+    fn join_repo_path_nested_constructor(raw: &str) -> Result<RepoPath, RepoPathError> {
+        RepoPath::parse(raw.trim()).unwrap().join("src/index.ts")
+    }
+  - |
+    fn join_repo_path_nested_local(raw: &str) -> Result<RepoPath, RepoPathError> {
+        let root = RepoPath::parse(raw.trim()).unwrap();
+        root.join("src/index.ts")
+    }
+  - |
+    fn join_url_parameter(root: &url::Url) -> Result<url::Url, url::ParseError> {
+        root.join("docs/spec")
+    }
+  - |
+    fn join_url_local() -> Result<url::Url, url::ParseError> {
+        let base = url::Url::parse("https://example.com/")?;
+        base.join("docs/spec")
+    }
+  - |
+    fn join_url_constructor() -> Result<url::Url, url::ParseError> {
+        url::Url::parse("https://example.com/").unwrap().join("docs/spec")
+    }
+  - |
+    fn join_url_constructor_question() -> Result<url::Url, url::ParseError> {
+        url::Url::parse("https://example.com/")?.join("docs/spec")
+    }
+  - |
+    fn join_repo_path_before_shadowing(root: &RepoPath, base: &Path) -> std::path::PathBuf {
+        let root = root.join("src/index.ts").unwrap().to_os_path(base);
+        root
+    }
+  - |
+    fn join_repo_path_before_later_shadow(root: &RepoPath, base: &Path) -> Result<(RepoPath, std::path::PathBuf), RepoPathError> {
+        let joined = root.join("src/index.ts")?;
+        let root = root.to_os_path(base);
+        Ok((joined, root))
+    }
+  - |
+    fn join_repo_path_after_sibling_shadow(root: &RepoPath, base: &Path) -> Result<RepoPath, RepoPathError> {
+        if true {
+            let root = root.to_os_path(base);
+            std::hint::black_box(root);
+        }
+        root.join("src/index.ts")
+    }
 invalid:
+  - |
+    fn bad_similar_type_name(root: &UrlPath) -> std::path::PathBuf {
+        root.join("src/index.ts")
+    }
+  - |
+    fn bad_shadowed_repo_path_root(root: &RepoPath, base: &Path) -> std::path::PathBuf {
+        let root = root.to_os_path(base);
+        root.join("src/index.ts")
+    }
+  - |
+    fn bad_shadowed_repo_path_dir(dir: &RepoPath, base: &Path) -> std::path::PathBuf {
+        let dir = dir.to_os_path(base);
+        dir.join("src/index.ts")
+    }
   - |
     fn bad_lossy(path: &std::path::Path) -> String {
         path.to_string_lossy().into_owned()
@@ -60,4 +136,13 @@ invalid:
   - |
     fn bad_nested_literal_join(dir: &std::path::Path) -> std::path::PathBuf {
         dir.join("src/index.ts")
+    }
+  - |
+    fn bad_os_path_constructor_chain(base: &Path) -> std::path::PathBuf {
+        RepoPath::root().to_os_path(base).join("src/index.ts")
+    }
+  - |
+    fn bad_os_path_local(base: &Path) -> std::path::PathBuf {
+        let converted = RepoPath::root().to_os_path(base);
+        converted.join("src/index.ts")
     }

@@ -2,7 +2,7 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
-const { calleeName } = require("./postgres-held-client-calls");
+const { resolveRuntimeVariable } = require("./async-target-bindings");
 
 const TRANSPARENT = new Set([
   "ChainExpression",
@@ -38,7 +38,7 @@ function parentMap(program, sourceCode) {
   return parents;
 }
 
-function isAwaited(node, parents) {
+function isAwaited(node, parents, context) {
   let current = node;
   const seen = new Set();
   while (current && !seen.has(current)) {
@@ -46,6 +46,14 @@ function isAwaited(node, parents) {
     const parent = parents.get(current);
     if (!parent) return false;
     if (parent.type === "AwaitExpression") return true;
+    if (
+      parent.type === "AssignmentExpression" &&
+      parent.operator === "=" &&
+      parent.right === current
+    ) {
+      current = parent;
+      continue;
+    }
     if (TRANSPARENT.has(parent.type)) {
       current = parent;
       continue;
@@ -61,17 +69,30 @@ function isAwaited(node, parents) {
         continue;
       }
     }
-    if (parent.type === "ArrayExpression" && combinatorAwaited(parent, parents)) return true;
+    if (parent.type === "ArrayExpression" && combinatorAwaited(parent, parents, context)) {
+      return true;
+    }
     return false;
   }
   return false;
 }
 
-function combinatorAwaited(array, parents) {
+function globalPromise(node, context) {
+  if (node?.type !== "Identifier" || node.name !== "Promise") return false;
+  const variable = resolveRuntimeVariable(node, context);
+  if (!variable || variable.defs.length === 0) return true;
+  return variable.defs.every((definition) => definition.type === "ImplicitGlobalVariable");
+}
+
+function combinatorAwaited(array, parents, context) {
   const call = parents.get(array);
   if (call?.type !== "CallExpression" || !call.arguments?.includes(array)) return false;
-  if (!COMBINATORS.has(calleeName(call.callee))) return false;
-  return isAwaited(call, parents);
+  const callee = unwrapExpression(call.callee);
+  if (callee?.type !== "MemberExpression" || !COMBINATORS.has(memberPropertyName(callee))) {
+    return false;
+  }
+  if (!globalPromise(unwrapExpression(callee.object), context)) return false;
+  return isAwaited(call, parents, context);
 }
 
 module.exports = { isAwaited, parentMap };

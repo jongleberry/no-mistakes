@@ -33,6 +33,7 @@ pub(crate) struct DotnetFileFacts {
     pub declaration_lines: Vec<u32>,
     pub references: Vec<String>,
     pub has_xunit_tests: bool,
+    pub has_assembly_attribute: bool,
     pub methods: Vec<String>,
     pub route_handlers: Vec<(String, String)>,
     pub http_calls: Vec<String>,

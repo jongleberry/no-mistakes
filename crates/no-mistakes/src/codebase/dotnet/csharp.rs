@@ -30,6 +30,7 @@ pub(crate) fn parse_csharp_file_with_sources(
         declaration_lines,
         references: extract_references(&stripped),
         has_xunit_tests: has_xunit_tests(&stripped),
+        has_assembly_attribute: has_assembly_attribute(&stripped),
         methods: extract_methods(&stripped),
         route_handlers: csharp_http::extract_http_routes(&kept),
         http_calls: crate::codebase::lang_frontends::extract_dotnet(&kept),
@@ -96,6 +97,10 @@ fn has_xunit_tests(source: &str) -> bool {
     csharp_xunit_regex().is_match(source)
 }
 
+fn has_assembly_attribute(source: &str) -> bool {
+    csharp_assembly_attribute_regex().is_match(source)
+}
+
 static CSHARP_FILE_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_BLOCK_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_USING_REGEX: OnceLock<Regex> = OnceLock::new();
@@ -103,6 +108,7 @@ static CSHARP_METHOD_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_DECLARATION_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_XUNIT_REGEX: OnceLock<Regex> = OnceLock::new();
+static CSHARP_ASSEMBLY_ATTRIBUTE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_KEYWORDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
 
 pub(super) fn csharp_file_namespace_regex() -> &'static Regex {
@@ -144,8 +150,15 @@ pub(super) fn csharp_reference_regex() -> &'static Regex {
 }
 
 fn csharp_xunit_regex() -> &'static Regex {
-    CSHARP_XUNIT_REGEX
-        .get_or_init(|| Regex::new(r"\[(?:Xunit\.)?(?:Fact|Theory)(?:\(|\])").expect("valid regex"))
+    CSHARP_XUNIT_REGEX.get_or_init(|| {
+        Regex::new(r"\[\s*(?:[^\]]*,\s*)?(?:Xunit\.)?(?:Fact|Theory)\s*(?:\(|\s*,|\s*\])")
+            .expect("valid regex")
+    })
+}
+
+fn csharp_assembly_attribute_regex() -> &'static Regex {
+    CSHARP_ASSEMBLY_ATTRIBUTE_REGEX
+        .get_or_init(|| Regex::new(r"(?m)^\s*\[\s*assembly\s*:").expect("valid regex"))
 }
 
 fn sorted_unique<I>(values: I) -> Vec<String>

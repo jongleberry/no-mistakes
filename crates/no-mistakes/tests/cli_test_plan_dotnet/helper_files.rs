@@ -131,4 +131,27 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
     ]);
     assert!(unreferenced.status.success());
     assert!(stdout(&unreferenced).trim().is_empty());
+
+    for file in [
+        "dotnet-clients/tests/Core.Tests/CombinedTraitTests.cs",
+        "dotnet-clients/tests/Core.Tests/TestAssembly.cs",
+    ] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            file,
+            "--format",
+            "commands",
+        ]);
+        assert!(output.status.success(), "{file}");
+        assert_eq!(
+            stdout(&output).trim(),
+            "dotnet test dotnet-clients/tests/Core.Tests/Core.Tests.csproj --no-restore",
+            "{file}"
+        );
+    }
 }

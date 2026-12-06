@@ -1,7 +1,6 @@
 //! Defer Unicode literal decoding until its optional UESCAPE is in the same inventory.
 use sqlparser::{
     dialect::{Dialect, PostgreSqlDialect},
-    keywords::Keyword,
     tokenizer::{Token, TokenWithSpan},
 };
 
@@ -72,8 +71,17 @@ pub(super) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
                 end = tokens[at].span.end;
                 next = at + 1;
             }
-            let decoded =
-                super::unicode::decode_unicode_string(&content, escape_after(&tokens[next..]));
+            let (clause, clause_end) = super::unicode_decode::escape_after_with_end(tokens, next);
+            let decoded = match clause {
+                super::unicode_decode::EscapeClause::Absent => {
+                    super::unicode::decode_unicode_string(&content, '\\')
+                }
+                super::unicode_decode::EscapeClause::Valid(escape) => {
+                    next = clause_end;
+                    super::unicode::decode_unicode_string(&content, escape)
+                }
+                super::unicode_decode::EscapeClause::Malformed => None,
+            };
             let token = match decoded {
                 Some(value) if !value.contains('\0') => Token::UnicodeStringLiteral(value),
                 // Preserve a located invalid token so recovery can keep neighbors.
@@ -93,20 +101,6 @@ pub(super) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
         }
     }
     *tokens = output;
-}
-
-fn escape_after(tokens: &[TokenWithSpan]) -> char {
-    let mut tokens = tokens
-        .iter()
-        .filter(|token| !matches!(token.token, Token::Whitespace(_)));
-    if !matches!(tokens.next().map(|t| &t.token), Some(Token::Word(word)) if word.quote_style.is_none() && word.keyword == Keyword::UESCAPE)
-    {
-        return '\\';
-    }
-    tokens
-        .next()
-        .and_then(|token| super::unicode_decode::escape_token(&token.token))
-        .unwrap_or('\\')
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

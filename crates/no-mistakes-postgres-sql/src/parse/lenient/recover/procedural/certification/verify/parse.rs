@@ -55,7 +55,9 @@ pub(super) fn omitted_query_safety(
     statement: Statement,
     recovered_sites: &FxHashSet<(usize, usize)>,
 ) -> (bool, bool) {
-    let relation_safe = statement.visit_erased(&mut RelationRead).is_continue();
+    let relation_safe = statement
+        .visit_erased(&mut RelationRead::default())
+        .is_continue();
     let mut calls = Vec::new();
     crate::function_calls::collect(&statement, &mut calls);
     let set_config = calls.iter().any(is_set_config);

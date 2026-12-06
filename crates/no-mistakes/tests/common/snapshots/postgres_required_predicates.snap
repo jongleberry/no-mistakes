@@ -2052,8 +2052,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "sql/001.sql",
-          "line": 12,
-          "message": "sql/001.sql:12: SQL could not be analyzed for required predicates",
+          "line": 13,
+          "message": "sql/001.sql:13: SQL could not be analyzed for required predicates",
           "rule": "postgres-required-predicates",
           "sourceLine": "EXECUTE format('SELECT * FROM %I', current_setting('app.table'));",
           "target": "unanalyzable"

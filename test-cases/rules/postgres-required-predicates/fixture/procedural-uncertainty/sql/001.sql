@@ -9,6 +9,7 @@ DO $$ DECLARE topic_id bigint; BEGIN
 END $$;
 
 DO $$ BEGIN
+    NULL;
     EXECUTE format('SELECT * FROM %I', current_setting('app.table'));
 END $$;
 

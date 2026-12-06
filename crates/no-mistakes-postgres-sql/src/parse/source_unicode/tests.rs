@@ -48,4 +48,32 @@ fn shared_inventory_combines_unicode_fragments_before_decoding() {
     assert_eq!(unicode.token, Token::UnicodeStringLiteral("AB".into()));
     assert_eq!(unicode.span.end.line, 2);
     assert_eq!(unicode.span.end.column, 6);
+
+    let report = crate::source::parse_postgres_source(&crate::source::PostgresSqlSource {
+        sql: sql.into(),
+        file_name: Some("unicode-recovery-edges.sql".into()),
+    });
+    assert!(
+        matches!(
+            report.statements.first().map(|stmt| &stmt.facts),
+            Some(crate::source::PostgresSqlStatementKind::Select { .. })
+        ),
+        "{report:#?}"
+    );
+    assert_eq!(report.statements[0].span.start.line, 1);
+    assert_eq!(report.statements[0].span.end.line, 2);
+}
+
+#[test]
+fn malformed_uescape_clause_keeps_diagnostics_and_spans() {
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/regress-utilities/unicode-malformed-uescape.sql"
+    );
+    let report = crate::source::parse_postgres_source(&crate::source::PostgresSqlSource {
+        sql: sql.into(),
+        file_name: Some("unicode-malformed-uescape.sql".into()),
+    });
+    assert!(!report.diagnostics.is_empty(), "{report:#?}");
+    assert_eq!(report.diagnostics[0].span.as_ref().unwrap().start.line, 1);
+    assert!(report.statements.is_empty(), "{report:#?}");
 }

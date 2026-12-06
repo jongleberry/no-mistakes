@@ -73,15 +73,17 @@ pub(super) fn code_tokens(tokens: &[TokenWithSpan]) -> Option<Vec<Cow<'_, Token>
     use crate::source::adjacent_strings::escape;
     let mut code: Vec<Cow<'_, Token>> = Vec::new();
     let mut gap = ContinuationGap::default();
+    let mut crossed_semicolon = false;
     let mut pending_escape: Option<Vec<u8>> = None;
     for item in tokens {
         if let Token::Whitespace(ws) = &item.token {
             gap.push(ws);
             continue;
         }
-        let continuation = gap.joins();
+        let continuation = !crossed_semicolon && gap.joins();
         gap = ContinuationGap::default();
-        if item.token == Token::SemiColon {
+        crossed_semicolon = item.token == Token::SemiColon;
+        if crossed_semicolon {
             flush_escape(&mut code, &mut pending_escape)?;
             continue;
         }

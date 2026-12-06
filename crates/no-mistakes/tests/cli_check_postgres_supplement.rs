@@ -196,7 +196,7 @@ fn postgres_supplement_static_rules_respect_category_specific_evidence() {
     assert_eq!(reports["lifecycle"]["exitCode"], 1);
     assert_eq!(
         reports["lifecycle"]["report"]["rules"][0]["target"],
-        "table:deliveries"
+        "table:public.deliveries"
     );
     assert_eq!(
         reports["lifecycle"]["report"]["rules"][0]["file"],

@@ -36,3 +36,21 @@ pub(super) fn coverage(
         .transpose()
         .map(|coverage| coverage.unwrap_or(BaselineCoverage::Incomplete))
 }
+
+pub(super) fn empty_results(
+    config: &NoMistakesConfig,
+    include_suppressed: bool,
+    include_sql_verdicts: bool,
+) -> super::CheckResults {
+    let mut results = super::CheckResults::empty_with_config(config);
+    results.include_suppressed = include_suppressed;
+    results.include_sql_verdicts = include_sql_verdicts;
+    results
+}
+
+pub(super) fn finish_incomplete(
+    results: &mut super::CheckResults,
+    baseline: Option<BaselineRun>,
+) -> Result<()> {
+    results.finish_baseline(baseline, BaselineCoverage::Incomplete)
+}

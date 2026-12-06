@@ -1,3 +1,3 @@
 CREATE TABLE entries (id bigint);
 CREATE TABLE copied (id bigint);
-ALTER TABLE copied DROP COLUMN id;
+DO $$ BEGIN IF true THEN ALTER TABLE copied ALTER COLUMN id SET DEFAULT 1; END IF; END $$;

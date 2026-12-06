@@ -58,7 +58,17 @@ impl RuleInput {
                     )
             }
             "postgres-no-duplicate-keyed-lookups" => {
-                !self.schema_catalog_path.trim().is_empty() || (live && self.views.is_some())
+                !self.schema_catalog_path.trim().is_empty()
+                    || self.views.as_ref().is_some_and(|views| {
+                        live || (views
+                            .get("plain")
+                            .and_then(serde_yaml::Value::as_sequence)
+                            .is_none_or(Vec::is_empty)
+                            && views
+                                .get("materialized")
+                                .and_then(serde_yaml::Value::as_sequence)
+                                .is_none_or(Vec::is_empty))
+                    })
             }
             _ => true,
         }

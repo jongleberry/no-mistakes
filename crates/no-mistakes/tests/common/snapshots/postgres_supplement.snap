@@ -39,9 +39,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<postgres-schema>",
           "line": 1,
-          "message": "<postgres-schema>: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "message": "<postgres-schema>: column:public.accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
           "rule": "postgres-column-naming",
-          "target": "column:accounts.sqlName"
+          "target": "column:public.accounts.sqlName"
         }
       ],
       "warnings": [

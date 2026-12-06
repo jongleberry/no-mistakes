@@ -54,3 +54,45 @@ fn grouping_without_saved_catalog_is_prepared_only_for_live_requests() {
         assert_eq!(plan.postgres_grouping, live);
     }
 }
+
+#[test]
+fn trigger_function_naming_alone_warns_without_function_inventory() {
+    let root = root();
+    let sql = root.join("01_accounts.sql");
+    let sources = source_store_for_files(std::slice::from_ref(&sql));
+    let config = load_v2_config(&root, Some(&root.join("trigger-function-naming.yml"))).unwrap();
+    let mut plan = CheckFactPlan::default();
+    configure_catalog_supplement_plan(&config, &mut plan, false).unwrap();
+    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        vec![sql],
+        Vec::new(),
+        plan,
+        None,
+        Arc::clone(&sources),
+    );
+    let result = catalog_checks(CatalogCheckInputs {
+        root: &root,
+        config: &config,
+        facts: &facts,
+        files: &[],
+        sources: &sources,
+        request: CatalogCheckRequest {
+            connection_env: None,
+            conflicts: None,
+            treatment: None,
+        },
+    })
+    .unwrap()
+    .unwrap();
+    let matching: Vec<_> = result
+        .warnings
+        .iter()
+        .filter(|warning| {
+            warning.contains(
+                "postgres-object-naming cannot inspect function names from migration replay",
+            )
+        })
+        .collect();
+    assert_eq!(matching.len(), 1, "{:?}", result.warnings);
+}

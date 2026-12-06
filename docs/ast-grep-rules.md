@@ -356,7 +356,9 @@ Flags raw path string operations outside `crates/no-mistakes-invocation` (#5824)
 nested path-literal `.join("a/b")`). The join heuristics exclude receivers whose
 parameter or visible preceding local binding is typed or constructed as
 `RepoPath` or a URL type, plus direct `RepoPath::...` / `Url::...` receiver
-chains, because those `.join` calls are not raw `Path` joins. Pre-push and CI
+chains, because those `.join` calls are not raw `Path` joins. A same-name
+closure parameter that is not typed as `RepoPath` or a URL type shadows that
+positive evidence inside the closure. Pre-push and CI
 turn this rule off in the blanket `ast-grep scan` and run
 `.ast-grep/check-raw-path-strings.py` against
 `.ast-grep/raw-path-string-baseline.txt`, which can only shrink per file count.

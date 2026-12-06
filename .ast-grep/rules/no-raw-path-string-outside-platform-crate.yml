@@ -96,6 +96,24 @@ utils:
               field: value
               matches: repo-or-url-constructor-value
               stopBy: neighbor
+  untyped-root-closure-binding:
+    kind: closure_expression
+    has:
+      kind: closure_parameters
+      has:
+        kind: parameter
+        all:
+          - has:
+              field: pattern
+              pattern: $ROOT
+              stopBy: neighbor
+          - not:
+              has:
+                field: type
+                matches: repo-or-url-type
+                stopBy: neighbor
+        stopBy: neighbor
+      stopBy: neighbor
   typed-repo-or-url-root:
     all:
       - any:
@@ -125,6 +143,9 @@ utils:
                 stopBy: end
       - not:
           any:
+            - inside:
+                matches: untyped-root-closure-binding
+                stopBy: end
             - follows:
                 kind: let_declaration
                 stopBy: end
@@ -182,6 +203,24 @@ utils:
               field: value
               matches: repo-or-url-constructor-value
               stopBy: neighbor
+  untyped-dir-closure-binding:
+    kind: closure_expression
+    has:
+      kind: closure_parameters
+      has:
+        kind: parameter
+        all:
+          - has:
+              field: pattern
+              pattern: $DIR
+              stopBy: neighbor
+          - not:
+              has:
+                field: type
+                matches: repo-or-url-type
+                stopBy: neighbor
+        stopBy: neighbor
+      stopBy: neighbor
   typed-repo-or-url-dir:
     all:
       - any:
@@ -211,6 +250,9 @@ utils:
                 stopBy: end
       - not:
           any:
+            - inside:
+                matches: untyped-dir-closure-binding
+                stopBy: end
             - follows:
                 kind: let_declaration
                 stopBy: end

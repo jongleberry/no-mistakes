@@ -30,6 +30,13 @@ pub(super) fn effective_columns(
         uncertain: BTreeSet::new(),
     };
     let Some(catalog) = catalog else {
+        for (column, qualified, _) in &relation.pending_comparisons {
+            if *qualified {
+                if let Some(physical) = target.physical_name(column) {
+                    columns.uncertain.insert(physical.to_owned());
+                }
+            }
+        }
         return columns;
     };
     if relation.unqualified_columns.is_empty() && relation.pending_comparisons.is_empty() {

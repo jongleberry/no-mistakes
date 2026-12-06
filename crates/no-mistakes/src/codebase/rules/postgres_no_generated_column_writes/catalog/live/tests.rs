@@ -92,3 +92,13 @@ fn baseline_reconstructs_only_the_schema_selected_for_an_unqualified_alter() {
     let replayed = live_tables(&[&facts], &baseline);
     assert!(replayed["public.invoices"].columns[1].generated);
 }
+
+#[test]
+fn guarded_cascade_drop_of_absent_column_preserves_complete_and_ordered_flags() {
+    let sql = "\
+CREATE TABLE items (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+ALTER TABLE items DROP COLUMN IF EXISTS absent CASCADE;";
+    let facts = extract_migration_facts(sql);
+    let replayed = live_tables(&[&facts], &LiveTables::default());
+    assert!(replayed["items"].has_known_order());
+}

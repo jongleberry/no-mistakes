@@ -314,3 +314,15 @@ fn same_line_drop_prevents_later_temporary_predicate_finding() {
         .collect();
     assert_eq!(counts, [1, 0]);
 }
+
+#[test]
+fn temporary_relations_clear_between_schema_files() {
+    let file_a = crate::codebase::postgres::extract_migration_facts(
+        "CREATE TEMP TABLE items (id int);",
+    );
+    let file_b = crate::codebase::postgres::extract_migration_facts(
+        "CREATE TABLE items (id int); ALTER TABLE items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;",
+    );
+    let live = super::live_columns(&[&file_a, &file_b]);
+    assert!(live["items"]["g"].is_generated);
+}

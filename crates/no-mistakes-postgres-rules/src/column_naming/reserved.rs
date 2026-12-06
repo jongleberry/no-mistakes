@@ -1,7 +1,8 @@
-use super::compile::{lists_type, Compiled, ReservedCheck};
+use super::compile::lists_type;
+use super::compiled::{Compiled, ReservedCheck};
 use super::follow::leads_to;
 use super::singular::join_or;
-use crate::codebase::postgres::{CatalogColumn, CatalogForeignKey, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_engine::{CatalogColumn, CatalogForeignKey, CatalogTable, SchemaCatalog};
 
 pub(super) fn reserved_texts(
     column: &CatalogColumn,

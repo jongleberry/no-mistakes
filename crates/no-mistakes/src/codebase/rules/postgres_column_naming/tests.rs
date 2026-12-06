@@ -1,7 +1,3 @@
-mod config;
-mod names;
-mod naming_regressions;
-
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use crate::config::v2::NoMistakesConfig;
 use std::path::PathBuf;

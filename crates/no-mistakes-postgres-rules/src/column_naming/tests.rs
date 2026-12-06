@@ -1,6 +1,10 @@
+// cspell:ignore xuser xdelivery
+use super::{compile, Options};
+use std::collections::BTreeMap;
+
 fn expect_err(yaml: &str, snippet: &str) {
-    let options: super::super::Options = serde_yaml::from_str(yaml).unwrap();
-    let error = match super::super::compile::compile(&options, None) {
+    let options: Options = serde_yaml::from_str(yaml).unwrap();
+    let error = match compile(&options, None) {
         Err(error) => error.to_string(),
         Ok(_) => panic!("expected a config error containing {snippet}"),
     };
@@ -9,9 +13,7 @@ fn expect_err(yaml: &str, snippet: &str) {
 
 #[test]
 fn unknown_option_keys_are_rejected() {
-    let parsed = serde_yaml::from_str::<super::super::Options>(
-        "schemaCatalogPath: schema.json\ntypeRule: []\n",
-    );
+    let parsed = serde_yaml::from_str::<Options>("schemaCatalogPath: schema.json\ntypeRule: []\n");
     let Err(error) = parsed else {
         panic!("expected unknown field");
     };
@@ -21,7 +23,7 @@ fn unknown_option_keys_are_rejected() {
 
 #[test]
 fn unknown_allow_entry_keys_are_rejected() {
-    let parsed = serde_yaml::from_str::<super::super::Options>(
+    let parsed = serde_yaml::from_str::<Options>(
         "schemaCatalogPath: schema.json\nallow:\n  - object: 'column:a.b'\n    reason: legacy\n    reson: typo\n",
     );
     let Err(error) = parsed else {
@@ -197,5 +199,53 @@ fn every_option_error_is_reported() {
         ),
     ] {
         expect_err(yaml, snippet);
+    }
+}
+
+#[test]
+fn singularizer_applies_overrides_then_suffix_rules() {
+    let mut overrides = BTreeMap::new();
+    overrides.insert("people".to_string(), "person".to_string());
+    overrides.insert("aliases".to_string(), "alias".to_string());
+    overrides.insert("statuses".to_string(), "status".to_string());
+    let singular = |token: &str| super::singular::singularize(token, &overrides);
+    assert_eq!(singular("items"), "item");
+    assert_eq!(singular("currencies"), "currency");
+    assert_eq!(singular("addresses"), "address");
+    assert_eq!(singular("boxes"), "box");
+    assert_eq!(singular("batches"), "batch");
+    assert_eq!(singular("dishes"), "dish");
+    assert_eq!(singular("staff"), "staff");
+    assert_eq!(singular("people"), "person");
+    assert_eq!(singular("People"), "person");
+    assert_eq!(singular("aliases"), "alias");
+    assert_eq!(singular("statuses"), "status");
+    assert_eq!(
+        super::singular::singular_name("order_line_items", &overrides),
+        "order_line_item"
+    );
+    assert_eq!(
+        super::singular::singular_name("foo__bars", &overrides),
+        "foo__bar"
+    );
+}
+
+#[test]
+fn referenced_column_option_rejects_unknown_keys_and_non_booleans() {
+    for (yaml, expected) in [
+        (
+            "foreignKeys:\n  allowReferencedColumnNames: true\n",
+            "unknown field",
+        ),
+        (
+            "foreignKeys:\n  allowReferencedColumnName: sometimes\n",
+            "boolean",
+        ),
+    ] {
+        let error = serde_yaml::from_str::<Options>(yaml)
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(error.contains(expected), "{error}");
     }
 }

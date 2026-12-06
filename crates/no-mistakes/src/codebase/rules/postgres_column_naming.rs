@@ -1,166 +1,52 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
-use std::collections::BTreeMap;
+use no_mistakes_postgres_engine::CatalogCoverage;
+use no_mistakes_postgres_rules::column_naming::{compile, evaluate};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-mod compile;
-mod compile_fk;
-mod follow;
-mod foreign;
-mod require;
-mod reserved;
-mod scan;
-mod singular;
-mod types;
-
-pub const RULE_ID: &str = "postgres-column-naming";
-
-pub(super) fn validate_options(options: &Options, message: Option<String>) -> Result<()> {
-    compile::compile(options, message).map(drop)
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct Options {
-    pub(crate) schema_catalog_path: String,
-    pub(crate) type_rules: Vec<TypeRule>,
-    pub(crate) name_type_rules: Vec<NameTypeRule>,
-    pub(crate) skip_generated_columns: bool,
-    pub(crate) ignore_table_patterns: Vec<String>,
-    pub(crate) forbidden_column_names: Vec<ForbiddenName>,
-    pub(crate) foreign_keys: ForeignKeyOptions,
-    pub(crate) allow: Vec<ColumnAllowEntry>,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct ColumnAllowEntry {
-    pub(crate) object: String,
-    pub(crate) reason: String,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct TypeRule {
-    pub(crate) types: Vec<String>,
-    pub(crate) name_pattern: String,
-    pub(crate) hint: Option<String>,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct NameTypeRule {
-    pub(crate) name_pattern: String,
-    pub(crate) types: Vec<String>,
-    pub(crate) hint: Option<String>,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct ForbiddenName {
-    pub(crate) pattern: String,
-    pub(crate) hint: String,
-}
-
-#[derive(Deserialize, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct ForeignKeyOptions {
-    pub(crate) target_suffixes: Vec<TargetSuffix>,
-    pub(crate) reserved_suffixes: Vec<ReservedSuffix>,
-    #[serde(default = "default_target_match")]
-    pub(crate) target_match: String,
-    pub(crate) target_names: Vec<TargetName>,
-    pub(crate) check_self_references: bool,
-    pub(crate) allow_referenced_column_name: bool,
-    pub(crate) singular: BTreeMap<String, String>,
-    pub(crate) follow_composite_foreign_keys: bool,
-    pub(crate) require_foreign_key: Option<RequireForeignKey>,
-}
-
-impl Default for ForeignKeyOptions {
-    fn default() -> Self {
-        Self {
-            target_suffixes: Vec::new(),
-            reserved_suffixes: Vec::new(),
-            target_match: default_target_match(),
-            target_names: Vec::new(),
-            check_self_references: false,
-            allow_referenced_column_name: false,
-            singular: BTreeMap::new(),
-            follow_composite_foreign_keys: false,
-            require_foreign_key: None,
-        }
-    }
-}
-
-fn default_target_match() -> String {
-    "off".to_string()
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct TargetSuffix {
-    pub(crate) tables: Vec<String>,
-    pub(crate) suffixes: Vec<String>,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct ReservedSuffix {
-    pub(crate) suffix: String,
-    pub(crate) types: Vec<String>,
-    pub(crate) tables: Vec<String>,
-    pub(crate) hint: Option<String>,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct TargetName {
-    pub(crate) table_pattern: String,
-    pub(crate) name: String,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct RequireForeignKey {
-    pub(crate) types: Vec<String>,
-    pub(crate) name_pattern: String,
-    pub(crate) exempt: Vec<ExemptPattern>,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct ExemptPattern {
-    pub(crate) name_pattern: String,
-    pub(crate) reason: String,
-}
+pub use no_mistakes_postgres_rules::column_naming::{validate_options, Options, RULE_ID};
 
 super::prepared_rule_entrypoints!(super::check_prepared_schema_rule);
 
 pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
-    all_files: &[PathBuf],
+    _all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
-    super::catalog_rule::run_audited_catalog_rule(
-        super::PreparedRuleContext::new(root, config, all_files, sources, facts),
-        RULE_ID,
-        "ignoreTablePatterns",
-        |rule| {
-            let options: Options = rule.try_rule_options()?;
-            let compiled = compile::compile(&options, rule.message.clone())?;
-            Ok((
-                options.schema_catalog_path,
-                compiled,
-                options.ignore_table_patterns,
-            ))
-        },
-        scan::scan,
-    )
+    let mut findings = Vec::new();
+    for rule in config.rule_applications(RULE_ID) {
+        let options: Options = rule.try_rule_options()?;
+        let compiled = compile(&options, rule.message.clone())?;
+        let catalog_path = &options.schema_catalog_path;
+        let Some(catalog) =
+            super::selected_schema_catalog(root, config, rule, facts, catalog_path)?
+        else {
+            continue;
+        };
+        let ignore_patterns = &options.ignore_table_patterns;
+        let audit = super::allow_audit::AllowAudit::new(
+            root,
+            config,
+            rule,
+            Some(sources),
+            "ignoreTablePatterns",
+            ignore_patterns.len(),
+        );
+        let evaluation = evaluate(catalog, &compiled, catalog_path);
+        audit
+            .usage
+            .suppress(evaluation.used_ignore_patterns.into_iter());
+        findings.extend(evaluation.findings);
+        findings.extend(audit.finish(
+            |_| catalog.coverage() == CatalogCoverage::Complete,
+            |index| ignore_patterns[index].clone(),
+        ));
+    }
+    super::sort_findings(&mut findings);
+    Ok(findings)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -1,0 +1,51 @@
+use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_rules::column_naming::{compile, evaluate, Evaluation, Options, RULE_ID};
+use serde::Deserialize;
+use std::path::Path;
+
+#[derive(Deserialize)]
+struct FixtureConfig {
+    rules: Vec<FixtureRule>,
+}
+
+#[derive(Deserialize)]
+struct FixtureRule {
+    options: Options,
+}
+
+fn evaluate_fixture(scenario: &str) -> Evaluation {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-column-naming/fixture")
+        .join(scenario);
+    let config_raw = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
+    let config: FixtureConfig = serde_yaml::from_str(&config_raw).unwrap();
+    let options = &config.rules[0].options;
+    let catalog_raw = std::fs::read_to_string(root.join(&options.schema_catalog_path)).unwrap();
+    let catalog = SchemaCatalog::from_json(&catalog_raw).unwrap();
+    let compiled = compile(options, None).unwrap();
+    evaluate(&catalog, &compiled, &options.schema_catalog_path)
+}
+
+#[test]
+fn evaluates_saved_pass_fail_and_stale_allow_fixtures() {
+    let pass = evaluate_fixture("pass");
+    assert!(pass.findings.is_empty(), "{:#?}", pass.findings);
+
+    let fail = evaluate_fixture("fail");
+    assert_eq!(fail.findings.len(), 1, "{:#?}", fail.findings);
+    assert_eq!(fail.findings[0].rule, RULE_ID);
+    assert_eq!(
+        fail.findings[0].target.as_deref(),
+        Some("column:accounts.active")
+    );
+
+    let stale = evaluate_fixture("fail-stale-allow");
+    assert_eq!(stale.findings.len(), 1, "{:#?}", stale.findings);
+    assert!(
+        stale.findings[0]
+            .message
+            .contains("stale postgres-column-naming allow entry"),
+        "{:#?}",
+        stale.findings
+    );
+}

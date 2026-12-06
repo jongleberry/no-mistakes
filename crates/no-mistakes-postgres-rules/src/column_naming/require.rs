@@ -1,5 +1,6 @@
-use super::compile::{lists_type, Compiled};
-use crate::codebase::postgres::{CatalogColumn, CatalogTable, SchemaCatalog};
+use super::compile::lists_type;
+use super::compiled::{Compiled, RequireCheck};
+use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn require_text(
@@ -66,7 +67,7 @@ pub(super) fn stale_exempt(
 fn exempt_matches(
     catalog: &SchemaCatalog,
     compiled: &Compiled,
-    require: &super::compile::RequireCheck,
+    require: &RequireCheck,
     pattern: &regex::Regex,
 ) -> bool {
     catalog.logical_tables().any(|table| {

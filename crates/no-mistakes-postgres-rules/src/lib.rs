@@ -1,6 +1,7 @@
 //! PostgreSQL rule evaluation over borrowed, request-scoped SQL facts.
 
 pub mod bounded_statements;
+pub mod column_naming;
 pub mod constraint_validate;
 pub mod explicit_columns;
 pub mod finite_text_columns;

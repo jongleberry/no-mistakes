@@ -694,7 +694,10 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
   test("the push backstop runs the same partitions over the whole workspace", () => {
     assert.deepEqual(Object.keys(backstop.on).sort(), ["push", "workflow_dispatch"]);
     assert.deepEqual(backstop.on.push, { branches: ["main"] });
-    assert.equal(backstop.concurrency.group, "rust-backstop-${{ github.ref }}");
+    assert.equal(
+      backstop.concurrency.group,
+      "rust-backstop-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref }}",
+    );
     assert.equal(
       step(backstop.jobs["rust-tests"], "Cache Rust build artifacts").with["save-if"],
       "false",

@@ -4,7 +4,7 @@ const { execFileSync } = require("node:child_process");
 const { readFileSync, realpathSync, statSync, mkdtempSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
-const { extraOwnersForPath, parseCoveragePackages } = require("./rust-crate-scope.cjs");
+const { snapshotOwnersForPath, parseCoveragePackages } = require("./rust-crate-scope.cjs");
 
 function canonical(filename) {
   let resolved = path.resolve(filename);
@@ -95,7 +95,7 @@ function check(referenceFile) {
   const crossCrate = [];
   for (const file of files) {
     const owners = selected
-      ? extraOwnersForPath(path.relative(workspace, file).split(path.sep).join("/"))
+      ? snapshotOwnersForPath(path.relative(workspace, file).split(path.sep).join("/"))
       : [];
     if (!owners.length) ordinary.push(file);
     else if (owners.some((owner) => selected.includes(owner))) crossCrate.push(file);

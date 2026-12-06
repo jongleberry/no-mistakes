@@ -1,6 +1,14 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { readFileSync, existsSync, cpSync, mkdtempSync, renameSync, rmSync } = require("node:fs");
+const {
+  readFileSync,
+  existsSync,
+  cpSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
@@ -164,6 +172,47 @@ test("orphan snapshot audit failures propagate after successful tests", () => {
 });
 
 const snapshotFixture = path.join(root, "test-cases/rust-snapshot-references/fixture");
+const copySnapshotFixture = (destination) => {
+  cpSync(snapshotFixture, destination, { recursive: true });
+  for (const crate of ["no-mistakes-postgres-engine", "no-mistakes-rules-actions"]) {
+    const directory = path.join(destination, "crates", crate);
+    renameSync(path.join(directory, "Cargo.toml.fixture"), path.join(directory, "Cargo.toml"));
+    renameSync(path.join(directory, "src/lib.rs.fixture"), path.join(directory, "src/lib.rs"));
+  }
+};
+const auditWorkspace = (packages) => {
+  const directory = mkdtempSync(path.join(tmpdir(), "rust-snapshot-audit-"));
+  try {
+    const workspace = path.join(directory, "workspace");
+    copySnapshotFixture(workspace);
+    const references = path.join(workspace, "empty-references.txt");
+    writeFileSync(references, "");
+    return spawnSync(
+      process.execPath,
+      [path.join(__dirname, "rust-snapshot-references.cjs"), references],
+      {
+        cwd: workspace,
+        encoding: "utf8",
+        env: { ...process.env, COVERAGE_PACKAGES: JSON.stringify(packages) },
+      },
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+};
+
+test("actions contract outputs are not audited as cross-crate Rust snapshots", () => {
+  const result = auditWorkspace(["no-mistakes-rules-actions"]);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("dedicated cross-crate snapshot owners remain audited", () => {
+  const result = auditWorkspace(["no-mistakes-postgres-engine"]);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /postgres_positional_suffixes_direct\.snap/);
+  assert.match(result.stderr, /postgres_positional_suffixes_parameterized\.snap/);
+});
+
 const snapshotCases = JSON.parse(readFileSync(path.join(snapshotFixture, "cases.json"), "utf8"));
 for (const scenario of snapshotCases) {
   test(`snapshot references: ${scenario.name}`, () => {
@@ -179,16 +228,23 @@ for (const scenario of snapshotCases) {
 test("release archives retain orphan auditing and ignore generated snapshots", () => {
   const archive = mkdtempSync(path.join(tmpdir(), "rust-snapshot-archive-"));
   try {
-    cpSync(snapshotFixture, archive, { recursive: true });
+    copySnapshotFixture(archive);
     renameSync(path.join(archive, ".gitignore.fixture"), path.join(archive, ".gitignore"));
     renameSync(path.join(archive, "ignored.snap.fixture"), path.join(archive, "ignored.snap"));
     const files = snapshotFiles(archive);
     const relative = (items) =>
       items.map((file) => path.relative(archive, file).split(path.sep).join("/")).sort();
     assert.deepEqual(relative(files), [
+      "crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_direct.snap",
+      "crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_parameterized.snap",
       "member/snapshots/orphan.snap",
       "member/snapshots/used.snap",
       "outside/snapshots/fixture.snap",
+      "test-cases/rules/github-actions-composite-step-schema/contract-output.snap",
+      "test-cases/rules/github-actions-download-integrity/contract-output.snap",
+      "test-cases/rules/github-actions-max-inline-script-lines/contract-output.snap",
+      "test-cases/rules/github-actions-script-expressions/contract-output.snap",
+      "test-cases/rules/github-actions-test-timeout-literals/contract-output.snap",
     ]);
     assert.deepEqual(
       relative(

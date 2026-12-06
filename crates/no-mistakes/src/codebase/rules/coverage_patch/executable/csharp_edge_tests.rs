@@ -39,34 +39,46 @@ fn csharp_extensions_and_primary_constructor_base_calls() {
 #[test]
 fn csharp_conditional_bodies_and_attributes() {
     let conditional_method = concat!(
-        "public class C {\n",  // 1
-        "    public int Get()\n", // 2
-        "    #if DEBUG\n",     // 3
-        "        { return 1; }\n", // 4
-        "    #else\n",         // 5
-        "        => 2;\n",     // 6
-        "    #endif\n",        // 7
-        "    public int P {\n", // 8
-        "        set\n",       // 9
-        "        #if DEBUG\n", // 10
-        "            { _ = value; }\n", // 11
-        "        #else\n",     // 12
-        "            => _ = value;\n", // 13
-        "        #endif\n",    // 14
-        "    }\n",             // 15
-        "}\n",                 // 16
+        "public class C {\n",          // 1
+        "    public C(int x)\n",       // 2
+        "        : base(x)\n",         // 3 (constructor initializer)
+        "    #if DEBUG\n",             // 4
+        "        { }\n",               // 5
+        "    #endif\n",                // 6
+        "    public int Get()\n",      // 7
+        "    #if DEBUG\n",             // 8
+        "        { return 1; }\n",     // 9
+        "    #else\n",                 // 10
+        "        => 2;\n",             // 11
+        "    #endif\n",                // 12
+        "    public int P {\n",        // 13
+        "        set\n",               // 14
+        "        #if DEBUG\n",         // 15
+        "            { _ = value; }\n", // 16
+        "        #else\n",             // 17
+        "            => _ = value;\n", // 18
+        "        #endif\n",            // 19
+        "    }\n",                     // 20
+        "}\n",                         // 21
     );
     assert_eq!(
         spans(conditional_method),
-        Some(vec![(4, 4), (6, 6), (11, 11), (13, 13)])
+        Some(vec![(3, 3), (5, 5), (9, 9), (11, 11), (16, 16), (18, 18)])
     );
     assert_eq!(
-        csharp::first_executable_line(conditional_method, &BTreeSet::from([2, 3, 5, 7, 9, 10, 12, 14])),
+        csharp::first_executable_line(
+            conditional_method,
+            &BTreeSet::from([2, 4, 6, 7, 8, 10, 12, 14, 15, 17, 19])
+        ),
         Some(None)
     );
     assert_eq!(
-        csharp::first_executable_line(conditional_method, &BTreeSet::from([6])),
-        Some(Some(6))
+        csharp::first_executable_line(conditional_method, &BTreeSet::from([3])),
+        Some(Some(3))
+    );
+    assert_eq!(
+        csharp::first_executable_line(conditional_method, &BTreeSet::from([11])),
+        Some(Some(11))
     );
 
     let attributed = concat!(

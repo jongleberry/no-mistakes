@@ -135,7 +135,9 @@ fn collect_base_calls(node: Node<'_>, spans: &mut Vec<(u32, u32)>) {
 
 fn collect_conditional_bodies(node: Node<'_>, spans: &mut Vec<(u32, u32)>) {
     for child in named_children(node) {
-        if child.kind() == "preproc_if" {
+        if child.kind() == "constructor_initializer" {
+            push_csharp_span(spans, child);
+        } else if child.kind() == "preproc_if" {
             collect_preproc_branch_bodies(child, spans);
         }
     }

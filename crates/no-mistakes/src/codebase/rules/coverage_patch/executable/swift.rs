@@ -36,10 +36,17 @@ fn is_property_wrapper_call(node: Node<'_>, source: &str) -> bool {
     if !children.iter().any(|child| child.kind() != "user_type") {
         return false;
     }
-    let Some(owner) = attribute_owner(node) else {
+    let Some(parent) = node.parent() else {
         return false;
     };
-    if owner.kind() != "property_declaration" {
+    let in_wrapper_position = match parent.kind() {
+        "property_declaration" | "function_declaration" | "init_declaration" => true,
+        "modifiers" => parent
+            .parent()
+            .is_some_and(|owner| owner.kind() == "property_declaration"),
+        _ => false,
+    };
+    if !in_wrapper_position {
         return false;
     }
     !children.first().is_some_and(|name| {
@@ -48,16 +55,6 @@ fn is_property_wrapper_call(node: Node<'_>, source: &str) -> bool {
             "available" | "inline" | "objc" | "backDeployed"
         )
     })
-}
-
-fn attribute_owner(mut node: Node<'_>) -> Option<Node<'_>> {
-    while let Some(parent) = node.parent() {
-        if parent.kind() != "modifiers" {
-            return Some(parent);
-        }
-        node = parent;
-    }
-    None
 }
 
 fn collect_nodes(nodes: &[Node<'_>], source: &str, spans: &mut Vec<(u32, u32)>) {
@@ -97,6 +94,8 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
                 || has_named_child_kind(node, "willset_didset_block")
             {
                 push_swift_span(spans, node, source);
+            } else {
+                collect_property_wrapper_calls(node, source, spans);
             }
         }
         "subscript_declaration" => {
@@ -123,6 +122,24 @@ fn collect_enum_defaults(entry: Node<'_>, source: &str, spans: &mut Vec<(u32, u3
             } else if in_default && token.is_named() && !token.is_extra() {
                 push_swift_span(spans, token, source);
             }
+        }
+    }
+}
+
+fn collect_property_wrapper_calls(
+    property: Node<'_>,
+    source: &str,
+    spans: &mut Vec<(u32, u32)>,
+) {
+    for child in named_children(property).into_iter().flat_map(|node| {
+        if node.kind() == "modifiers" {
+            named_children(node)
+        } else {
+            vec![node]
+        }
+    }) {
+        if child.kind() == "attribute" && is_property_wrapper_call(child, source) {
+            push_swift_span(spans, child, source);
         }
     }
 }

@@ -156,20 +156,35 @@ fn swift_enum_associated_value_defaults_are_executable() {
     );
 
     let wrapper = concat!(
-        "@inline(__always)\n",                         // 1 (metadata on func)
-        "public func compute() -> Int {\n",            // 2
-        "    @available(iOS 17, *)\n",                 // 3 (metadata on property)
-        "    @Clamped(max: loadLimit())\n",            // 4 (property wrapper runtime call)
-        "    var count = 0\n",                         // 5
-        "    return count\n",                          // 6
-        "}\n",                                         // 7
+        "@inline(__always)\n",                                  // 1 (metadata on func)
+        "public func compute(\n",                               // 2
+        "    @Clamped(max: loadLimit())\n",                     // 3 (param wrapper call)
+        "    input: Int) -> Int {\n",                           // 4
+        "    @available(iOS 17, *)\n",                          // 5 (metadata on property)
+        "    @Clamped(max: loadLimit())\n",                     // 6 (local wrapper call)
+        "    var count = 0\n",                                  // 7
+        "    return count + input\n",                           // 8
+        "}\n",                                                  // 9
+        "public struct Config {\n",                             // 10
+        "    @Published public var name: String\n",             // 11 (bare attr stored prop)
+        "    @Clamped(max: loadLimit())\n",                     // 12 (stored prop wrapper)
+        "    public var limit: Int\n",                          // 13
+        "}\n",                                                  // 14
     );
     assert_eq!(
-        swift::first_executable_line(wrapper, &BTreeSet::from([1, 3])),
+        swift::first_executable_line(wrapper, &BTreeSet::from([1, 5, 11, 13])),
         Some(None)
     );
     assert_eq!(
-        swift::first_executable_line(wrapper, &BTreeSet::from([4])),
-        Some(Some(4))
+        swift::first_executable_line(wrapper, &BTreeSet::from([3])),
+        Some(Some(3))
+    );
+    assert_eq!(
+        swift::first_executable_line(wrapper, &BTreeSet::from([6])),
+        Some(Some(6))
+    );
+    assert_eq!(
+        swift::first_executable_line(wrapper, &BTreeSet::from([12])),
+        Some(Some(12))
     );
 }

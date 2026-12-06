@@ -1,6 +1,7 @@
 mod central_packages;
 mod config;
 mod csharp;
+mod csharp_attributes;
 mod csharp_http;
 mod csharp_strip;
 mod dependency_diff;

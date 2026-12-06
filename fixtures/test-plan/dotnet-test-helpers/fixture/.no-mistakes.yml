@@ -1,0 +1,15 @@
+tests:
+  dotnet:
+    projects:
+      core:
+        project: dotnet-clients/src/Core/Core.csproj
+      core-tests:
+        project: dotnet-clients/tests/Core.Tests/Core.Tests.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

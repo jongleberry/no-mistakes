@@ -1,0 +1,165 @@
+use super::*;
+
+fn helper_fixture_root() -> std::path::PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/dotnet-test-helpers/fixture"),
+    )
+}
+
+#[test]
+fn partial_test_helper_selects_owning_csproj_without_bare_target() {
+    let root = helper_fixture_root();
+    let changed = "dotnet-clients/tests/Core.Tests/GreeterTests.Helper.cs";
+
+    let json_output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        changed,
+        "--format",
+        "json",
+    ]);
+    assert!(
+        json_output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&json_output.stderr)
+    );
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&json_output)).unwrap();
+    let selected: Vec<&str> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(selected, vec!["dotnet-clients/tests/Core.Tests/GreeterTests.cs"]);
+    assert_eq!(
+        plan["selected_tests"][0]["targets"][0]["config"],
+        "dotnet-clients/tests/Core.Tests/Core.Tests.csproj"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["targets"][0]["runner_args"],
+        serde_json::json!([
+            "dotnet-clients/tests/Core.Tests/Core.Tests.csproj",
+            "--no-restore"
+        ])
+    );
+
+    let commands_output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        changed,
+        "--format",
+        "commands",
+    ]);
+    assert!(commands_output.status.success());
+    assert_eq!(
+        stdout(&commands_output).trim(),
+        "dotnet test dotnet-clients/tests/Core.Tests/Core.Tests.csproj --no-restore"
+    );
+
+    let checks_output = run(&[
+        "impacted-checks",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        changed,
+        "--format",
+        "json",
+    ]);
+    assert!(
+        checks_output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&checks_output.stderr)
+    );
+    let checks_report: serde_json::Value = serde_json::from_str(&stdout(&checks_output)).unwrap();
+    let commands: Vec<_> = checks_report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|check| check["command"].as_array())
+        .collect();
+    assert_eq!(
+        commands,
+        vec![&vec![
+            serde_json::json!("dotnet"),
+            serde_json::json!("test"),
+            serde_json::json!("dotnet-clients/tests/Core.Tests/Core.Tests.csproj"),
+            serde_json::json!("--no-restore"),
+        ]]
+    );
+}
+
+#[test]
+fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
+    let root = helper_fixture_root();
+
+    let referenced = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "dotnet-clients/tests/Core.Tests/ContractPaths.cs",
+        "--format",
+        "commands",
+    ]);
+    assert!(referenced.status.success());
+    assert_eq!(
+        stdout(&referenced).trim(),
+        "dotnet test dotnet-clients/tests/Core.Tests/Core.Tests.csproj --no-restore"
+    );
+
+    for unreferenced_file in [
+        "dotnet-clients/tests/Core.Tests/UnusedHelper.cs",
+        "dotnet-clients/tests/Core.Tests/IndexerHelper.cs",
+    ] {
+        let unreferenced = run(&[
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            unreferenced_file,
+            "--format",
+            "commands",
+        ]);
+        assert!(unreferenced.status.success(), "{unreferenced_file}");
+        assert!(stdout(&unreferenced).trim().is_empty(), "{unreferenced_file}");
+    }
+
+    for file in [
+        "dotnet-clients/tests/Core.Tests/CombinedTraitTests.cs",
+        "dotnet-clients/tests/Core.Tests/QualifiedAttributeTests.cs",
+        "dotnet-clients/tests/Core.Tests/SuffixedAttributeTests.cs",
+        "dotnet-clients/tests/Core.Tests/NestedBracketAttrTests.cs",
+        "dotnet-clients/tests/Core.Tests/TestAssembly.cs",
+    ] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            file,
+            "--format",
+            "commands",
+        ]);
+        assert!(output.status.success(), "{file}");
+        assert_eq!(
+            stdout(&output).trim(),
+            "dotnet test dotnet-clients/tests/Core.Tests/Core.Tests.csproj --no-restore",
+            "{file}"
+        );
+    }
+}

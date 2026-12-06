@@ -18,15 +18,39 @@ fn collect_dotnet_project_edges(
         let Some(source_files) = facts.files_by_project.get(&project.project_path) else {
             continue;
         };
-        let test_files = source_files.iter().filter(|path| {
-            facts
-                .files
-                .get(*path)
-                .is_some_and(|file| file.has_xunit_tests)
-        });
+        let test_files: Vec<&PathBuf> = source_files
+            .iter()
+            .filter(|path| {
+                facts
+                    .files
+                    .get(*path)
+                    .is_some_and(|file| file.has_xunit_tests)
+            })
+            .collect();
+        let assembly_files: std::collections::BTreeSet<PathBuf> = source_files
+            .iter()
+            .filter(|path| {
+                facts
+                    .files
+                    .get(*path)
+                    .is_some_and(|file| file.has_assembly_attribute)
+            })
+            .cloned()
+            .collect();
+        if !assembly_files.is_empty() {
+            for &source in &test_files {
+                push_dotnet_file_edges(
+                    edges,
+                    source,
+                    &assembly_files,
+                    EdgeKind::DotnetProjectDependency,
+                    interner,
+                );
+            }
+        }
         for reference in &project.project_references {
             if let Some(target_files) = facts.files_by_project.get(reference) {
-                for source in test_files.clone() {
+                for &source in &test_files {
                     push_dotnet_file_edges(
                         edges,
                         source,

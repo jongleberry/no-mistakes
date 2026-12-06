@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>Core.Tests</AssemblyName>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Company.Core.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="GreeterTests.cs" />
+    <Compile Include="GreeterTests.Helper.cs" />
+    <Compile Include="CombinedTraitTests.cs" />
+    <Compile Include="QualifiedAttributeTests.cs" />
+    <Compile Include="SuffixedAttributeTests.cs" />
+    <Compile Include="NestedBracketAttrTests.cs" />
+    <Compile Include="IndexerHelper.cs" />
+    <Compile Include="TestAssembly.cs" />
+    <Compile Include="ContractPaths.cs" />
+    <Compile Include="UnusedHelper.cs" />
+    <ProjectReference Include="../../src/Core/Core.csproj" />
+  </ItemGroup>
+</Project>

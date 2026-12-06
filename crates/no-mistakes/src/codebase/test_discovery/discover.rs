@@ -50,7 +50,7 @@ fn discover_from_projects_from_files(
     let mut targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>> = BTreeMap::new();
     let mut matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
     let authoritative_projects = match request.runner {
-        TestRunner::Vitest | TestRunner::Playwright => !projects.is_empty(),
+        TestRunner::Vitest | TestRunner::Playwright | TestRunner::Dotnet => !projects.is_empty(),
         // Jest never auto-discovers `jest.config.*`. Recovered configs, an
         // explicit empty `tests.jest.configs` list, and filename fallback
         // must not invent a default-on suite.

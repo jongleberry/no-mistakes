@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::{
+    csharp_attributes::collect_attribute_flags,
     csharp_http,
     csharp_strip::{strip_comments_and_strings, strip_comments_keep_strings},
     DotnetFileFacts,
@@ -21,6 +22,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     let declarations_source = crate::codebase::rules::csharp_code_mask(&source);
     let declaration_lines = named_declarations(&declarations_source, csharp_declaration_regex());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
+    let (has_xunit_tests, has_assembly_attribute) = collect_attribute_flags(&source);
     Some(DotnetFileFacts {
         path: path.to_path_buf(),
         project,
@@ -29,7 +31,8 @@ pub(crate) fn parse_csharp_file_with_sources(
         declarations,
         declaration_lines,
         references: extract_references(&stripped),
-        has_xunit_tests: has_xunit_tests(&stripped),
+        has_xunit_tests,
+        has_assembly_attribute,
         methods: extract_methods(&stripped),
         route_handlers: csharp_http::extract_http_routes(&kept),
         http_calls: crate::codebase::lang_frontends::extract_dotnet(&kept),
@@ -92,17 +95,12 @@ pub(super) fn csharp_reference_keywords() -> &'static HashSet<&'static str> {
     })
 }
 
-fn has_xunit_tests(source: &str) -> bool {
-    csharp_xunit_regex().is_match(source)
-}
-
 static CSHARP_FILE_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_BLOCK_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_USING_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_METHOD_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_DECLARATION_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_REGEX: OnceLock<Regex> = OnceLock::new();
-static CSHARP_XUNIT_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_KEYWORDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
 
 pub(super) fn csharp_file_namespace_regex() -> &'static Regex {
@@ -141,11 +139,6 @@ pub(super) fn csharp_declaration_regex() -> &'static Regex {
 pub(super) fn csharp_reference_regex() -> &'static Regex {
     CSHARP_REFERENCE_REGEX
         .get_or_init(|| Regex::new(r"\b[A-Z][A-Za-z0-9_]*\b").expect("valid regex"))
-}
-
-fn csharp_xunit_regex() -> &'static Regex {
-    CSHARP_XUNIT_REGEX
-        .get_or_init(|| Regex::new(r"\[(?:Xunit\.)?(?:Fact|Theory)(?:\(|\])").expect("valid regex"))
 }
 
 fn sorted_unique<I>(values: I) -> Vec<String>

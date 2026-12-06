@@ -3,7 +3,7 @@
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
-const { globalFetch, unboundGlobal } = require("./postgres-held-client-bindings");
+const { globalFetch, unboundGlobal, writtenBesides } = require("./postgres-held-client-bindings");
 const { localObjectProperty } = require("./postgres-held-client-calls");
 const { classify } = require("./postgres-held-client-classify");
 const { parameterIndex } = require("./postgres-held-client-pool");
@@ -64,6 +64,22 @@ function allowed(call, env, context) {
   return false;
 }
 
+function localMethodEffect(object, method, context, env) {
+  if (!method) return null;
+  const prop = localObjectProperty(object, method, context, new Set());
+  if (prop?.mutated || prop?.uncertain) return unknown(method);
+  if (!prop?.value) return null;
+  const value = unwrapExpression(prop.value);
+  if (isFunction(value)) return { certainty: "local", fn: value, name: method };
+  const propKind = valueKind(value, context, env);
+  if (propKind.kind === "local-function") {
+    return { certainty: "local", fn: propKind.fn, name: method };
+  }
+  if (propKind.kind === "external") return definite(propKind.name || method);
+  if (propKind.kind === "unknown") return unknown(method);
+  return null;
+}
+
 function describeMember(member, owner, context, env, call) {
   const method = memberPropertyName(member);
   const object = unwrapExpression(member.object);
@@ -76,7 +92,7 @@ function describeMember(member, owner, context, env, call) {
   if (method === "fetch" && unboundGlobal(object, context, "globalThis")) return definite("fetch");
   if (owner && object?.type === "Identifier") {
     const index = parameterIndex(owner, object, context);
-    if (index >= 0) {
+    if (index >= 0 && !writtenBesides(resolveVariable(object, context), object)) {
       return {
         certainty: "param",
         index,
@@ -94,11 +110,9 @@ function describeMember(member, owner, context, env, call) {
   if (kind.kind === "local-function" && method === "call") {
     return { certainty: "local", fn: kind.fn, name: "call", offset: 1 };
   }
-  if (kind.kind === "other" && method) {
-    const prop = localObjectProperty(member.object, method, context, new Set());
-    if (prop?.mutated || prop?.uncertain) return unknown(method);
-    const value = prop?.value ? unwrapExpression(prop.value) : null;
-    if (isFunction(value)) return { certainty: "local", fn: value, name: method };
+  if (kind.kind === "other") {
+    const local = localMethodEffect(member.object, method, context, env);
+    if (local) return local;
   }
   if (kind.kind === "unknown") return unknown(method || "call");
   return null;
@@ -108,7 +122,9 @@ function describeIdentifier(identifier, owner, context, env) {
   if (globalFetch(identifier, context)) return definite("fetch");
   if (owner) {
     const index = parameterIndex(owner, identifier, context);
-    if (index >= 0) return { certainty: "param", index, method: false, name: identifier.name };
+    if (index >= 0 && !writtenBesides(resolveVariable(identifier, context), identifier)) {
+      return { certainty: "param", index, method: false, name: identifier.name };
+    }
   }
   const kind = valueKind(identifier, context, env);
   if (kind.kind === "local-function") {
@@ -142,10 +158,23 @@ function mapArgument(effect, call, owner, context, env) {
   const argument = unwrapExpression(args[effect.index]);
   if (owner && argument?.type === "Identifier") {
     const index = parameterIndex(owner, argument, context);
-    if (index >= 0) return { ...effect, index };
+    if (index >= 0 && !writtenBesides(resolveVariable(argument, context), argument)) {
+      return {
+        certainty: "param",
+        index,
+        method: effect.method,
+        name: effect.name,
+        call: effect.call,
+        ownerFn: effect.ownerFn,
+      };
+    }
   }
   if (argument?.type === "Identifier" && env.allowReceivers.has(argument.name)) return null;
   const kind = valueKind(argument, context, env);
+  if (kind.kind === "other" && effect.method) {
+    const local = localMethodEffect(argument, effect.name, context, env);
+    if (local) return local;
+  }
   if (checkout && kind.kind !== "external") return null;
   if (kind.kind === "local-function") return { certainty: "local", fn: kind.fn };
   if (kind.kind === "external") {

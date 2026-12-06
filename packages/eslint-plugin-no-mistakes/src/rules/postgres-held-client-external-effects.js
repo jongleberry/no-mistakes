@@ -1,17 +1,15 @@
 "use strict";
 
 const { isFunction } = require("./async-ast");
-const { awaitedCalls, dedupe } = require("./postgres-held-client-external-summary");
+const {
+  awaitedCalls,
+  dedupe,
+  mergeReleased,
+  translateReleased,
+} = require("./postgres-held-client-external-summary");
 
 function externalApi() {
   return require("./postgres-held-client-external");
-}
-
-function mergeReleased(effect, releasedVars) {
-  if (!releasedVars?.size && !effect?.releasedVars?.size) return effect;
-  const merged = new Set(effect.releasedVars ?? []);
-  for (const variable of releasedVars ?? []) merged.add(variable);
-  return { ...effect, releasedVars: merged };
 }
 
 function applyList(effects, call, owner, ctx, offset = 0) {
@@ -22,45 +20,75 @@ function applyList(effects, call, owner, ctx, offset = 0) {
   return mapped;
 }
 
-function expandLocal(fn, call, owner, ctx, offset, releasedVars) {
+function expandLocal(fn, call, owner, ctx, offset, releasedVars, releasedParams) {
   const active = (ctx.env.externalExpanding ??= new Set());
   if (active.has(fn)) return [];
   const summary = functionEffects(fn, ctx);
   active.add(fn);
   try {
     const expanded = applyList(summary, call, owner, ctx, offset);
-    return releasedVars?.size
-      ? expanded.map((item) => mergeReleased(item, releasedVars))
-      : expanded;
+    return expanded.map((item) => mergeReleased(item, releasedVars, releasedParams));
   } finally {
     active.delete(fn);
   }
 }
 
+function applyBridged(fn, effect, call, owner, ctx, offset, initOffset) {
+  let chained = expandLocal(fn, effect.call, effect.ownerFn, ctx, initOffset);
+  for (const bridge of effect.bridges ?? []) {
+    chained = applyList(chained, bridge.call, bridge.ownerFn, ctx, bridge.offset ?? 0);
+  }
+  chained = applyList(chained, call, owner, ctx, offset);
+  return chained.map((item) => mergeReleased(item, effect.releasedVars, effect.releasedParams));
+}
+
 function applyEffect(effect, call, owner, ctx, offset = 0) {
-  if (effect?.certainty === "invoke") return applyInvoke(effect, call, owner, ctx, offset);
-  if (effect?.certainty !== "param") return effect ? [effect] : [];
-  const shifted = offset ? { ...effect, index: effect.index + offset } : effect;
+  if (!effect) return [];
+  const translated = translateReleased(effect, call, owner, offset, ctx);
+  if (translated.certainty === "invoke") return applyInvoke(translated, call, owner, ctx, offset);
+  if (translated.certainty !== "param") return [translated];
+  const shifted = offset ? { ...translated, index: translated.index + offset } : translated;
   const mapped = externalApi().mapArgument(shifted, call, owner, ctx.context, ctx.env);
   if (!mapped) return [];
   if (mapped.certainty === "local") {
-    if (effect.method && effect.name === "call" && effect.call) {
-      const inner = expandLocal(
+    if (translated.method && translated.name === "apply") {
+      return [
+        mergeReleased(
+          { certainty: "unknown", name: "apply" },
+          translated.releasedVars,
+          translated.releasedParams,
+        ),
+      ];
+    }
+    if (translated.method && translated.call) {
+      return applyBridged(
         mapped.fn,
-        effect.call,
-        effect.ownerFn,
+        translated,
+        call,
+        owner,
         ctx,
-        1,
-        effect.releasedVars,
+        offset,
+        translated.name === "call" ? 1 : 0,
       );
-      return applyList(inner, call, owner, ctx, offset);
     }
-    if (effect.method && effect.name === "apply") {
-      return [mergeReleased({ certainty: "unknown", name: "apply" }, effect.releasedVars)];
-    }
-    return expandLocal(mapped.fn, call, owner, ctx, 0, effect.releasedVars);
+    return expandLocal(
+      mapped.fn,
+      call,
+      owner,
+      ctx,
+      0,
+      translated.releasedVars,
+      translated.releasedParams,
+    );
   }
-  return [mergeReleased(mapped, effect.releasedVars)];
+  if (mapped.certainty === "param") {
+    const bridged = {
+      ...mapped,
+      bridges: [...(translated.bridges ?? []), { call, ownerFn: owner, offset }],
+    };
+    return [mergeReleased(bridged, translated.releasedVars, translated.releasedParams)];
+  }
+  return [mergeReleased(mapped, translated.releasedVars, translated.releasedParams)];
 }
 
 function applyInvoke(effect, call, owner, ctx, offset = 0) {
@@ -86,9 +114,7 @@ function applyInvoke(effect, call, owner, ctx, offset = 0) {
     } finally {
       active.delete(bound.fn);
     }
-    return effect.releasedVars?.size
-      ? effects.map((item) => mergeReleased(item, effect.releasedVars))
-      : effects;
+    return effects.map((item) => mergeReleased(item, effect.releasedVars, effect.releasedParams));
   }
   if (bound?.certainty === "param") {
     return [
@@ -100,11 +126,12 @@ function applyInvoke(effect, call, owner, ctx, offset = 0) {
         ownerFn: effect.ownerFn,
         offset: effect.offset ?? 0,
         releasedVars: effect.releasedVars,
+        releasedParams: effect.releasedParams,
         bridges: [...(effect.bridges ?? []), { call, ownerFn: owner, offset }],
       },
     ];
   }
-  return bound ? [mergeReleased(bound, effect.releasedVars)] : [];
+  return bound ? [mergeReleased(bound, effect.releasedVars, effect.releasedParams)] : [];
 }
 
 function functionEffects(fn, ctx) {
@@ -119,7 +146,11 @@ function functionEffects(fn, ctx) {
   stack.add(fn);
   const { allowed, describeCall } = externalApi();
   const effects = [];
-  for (const { call, releasedVars, uncertain } of awaitedCalls(fn, parents, context)) {
+  for (const { call, releasedVars, releasedParams, uncertain } of awaitedCalls(
+    fn,
+    parents,
+    context,
+  )) {
     if (allowed(call, env, context)) continue;
     const effect = describeCall(call, fn, context, env);
     if (!effect) continue;
@@ -128,7 +159,9 @@ function functionEffects(fn, ctx) {
         ? { certainty: "unknown", name: effect.name }
         : effect;
     if (base.certainty === "local") {
-      effects.push(...expandLocal(base.fn, call, fn, ctx, base.offset ?? 0, releasedVars));
+      effects.push(
+        ...expandLocal(base.fn, call, fn, ctx, base.offset ?? 0, releasedVars, releasedParams),
+      );
       continue;
     }
     if (base.certainty === "param" && base.method === false) {
@@ -136,11 +169,12 @@ function functionEffects(fn, ctx) {
         mergeReleased(
           { certainty: "invoke", index: base.index, name: base.name, call, ownerFn: fn },
           releasedVars,
+          releasedParams,
         ),
       );
       continue;
     }
-    effects.push(mergeReleased(base, releasedVars));
+    effects.push(mergeReleased(base, releasedVars, releasedParams));
   }
   stack.delete(fn);
   const unique = dedupe(effects, fn, context, env);

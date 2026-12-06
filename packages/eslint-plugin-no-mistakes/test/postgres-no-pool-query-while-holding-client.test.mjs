@@ -129,6 +129,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("labeled-breaks-no-unlabeled-exit.js"),
       poolCase("labeled-continues-no-inner-update.js"),
       poolCase("do-while-labeled-break-abrupt.js"),
+      poolCase("object-method-connect-callback-quiet.js"),
     ],
     invalid: [
       poolCase("held-query.js"),
@@ -226,6 +227,10 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("object-method-checkout.js"),
       poolCase("switch-default-before-case-checkout.js"),
       poolCase("helper-transaction-wrapper.js", configured),
+      poolCase("object-unrelated-getter-pool.js"),
+      poolCase("switch-labeled-break-finally.js"),
+      poolCase("nested-continue-with-return.js"),
+      poolCase("labeled-block-primary-continue.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

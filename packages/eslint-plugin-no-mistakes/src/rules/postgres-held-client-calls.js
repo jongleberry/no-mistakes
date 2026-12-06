@@ -159,11 +159,9 @@ function localObjectProperty(object, name, context, seen) {
   if (literal?.type !== "ObjectExpression") return null;
   let found = null;
   for (const property of literal.properties ?? []) {
-    if (property?.type !== "Property" || property.computed || property.kind !== "init") {
-      return { uncertain: true };
-    }
+    if (property?.type !== "Property" || property.computed) return { uncertain: true };
     if (propertyKey(property) !== name) continue;
-    if (found) return { uncertain: true };
+    if (property.kind !== "init" || found) return { uncertain: true };
     found = property.value;
   }
   return found ? { value: found } : null;

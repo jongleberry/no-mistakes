@@ -75,8 +75,10 @@ function consumeLabel(name, state) {
   const joined = unionState([...bases, ...matched]);
   const result = normal(joined.map, joined.bindings);
   if (pending.length > 0) result.breaks = pending;
-  if (state.continues?.length) result.continues = state.continues;
-  if (state.returns?.length) result.returns = state.returns;
+  const conts = collectContinues(state);
+  const rets = collectReturns(state);
+  if (conts.length) result.continues = conts;
+  if (rets.length) result.returns = rets;
   return result;
 }
 
@@ -145,13 +147,13 @@ const collectContinues = (state) => collectByMode(state, "continue", "continues"
 const collectReturns = (state) => collectByMode(state, "return", "returns");
 
 function joinAbrupt(items, subset, mode, lists, returns) {
-  const joined = unionState(subset);
+  const field = `${mode}s`;
   const labels = subset.map((s) => s.label ?? null);
   const uniform = Boolean(labels[0]) && labels.every((l) => l === labels[0]);
   const unlabeled = labels.some((l) => !l);
+  const joined = unionState(!uniform && unlabeled ? lists[field].filter((x) => !x.label) : subset);
   const result = stopped(joined.map, uniform || unlabeled ? mode : "abrupt", joined.bindings);
   if (uniform) result.label = labels[0];
-  const field = `${mode}s`;
   const extra = uniform
     ? items.flatMap((s) => (s.mode === mode ? (s[field] ?? []) : collectByMode(s, mode, field)))
     : unlabeled

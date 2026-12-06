@@ -139,12 +139,14 @@ function execSwitch(statement, held, state, execStatement, execExpression) {
   if (exits.length > 0) {
     return carryExits(unionNormal(exits, entry), labeledBreaks, continues, returns);
   }
+  const abrupt = [...labeledBreaks, ...continues, ...returns];
+  const joined = abrupt.length > 0 ? unionState(abrupt) : entry;
   const base =
     selector.mode !== "normal"
       ? selector
       : returns.length > 0 && labeledBreaks.length === 0 && continues.length === 0
         ? stopped(unionState(returns).map, "return", unionState(returns).bindings)
-        : stopped(entry.map, "abrupt", entry.bindings);
+        : stopped(joined.map, "abrupt", joined.bindings);
   return carryExits(base, labeledBreaks, continues, returns);
 }
 

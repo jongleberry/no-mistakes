@@ -146,23 +146,27 @@ function connectCheckout(expression, context, env) {
   if (node?.type === "AwaitExpression") node = unwrapExpression(node.argument);
   if (node?.type !== "CallExpression") return null;
   const callee = unwrapExpression(node.callee);
+  const checkout = (fn) =>
+    require("./postgres-held-client-checkout").returnsCheckout(
+      fn,
+      node,
+      context,
+      env,
+      connectCheckout,
+    );
   if (callee?.type === "Identifier") {
     const target = classify(callee, context, env, new Set());
-    if (target.kind === "local-function") {
-      return require("./postgres-held-client-checkout").returnsCheckout(
-        target.fn,
-        node,
-        context,
-        env,
-        connectCheckout,
-      );
-    }
-    return null;
+    return target.kind === "local-function" ? checkout(target.fn) : null;
   }
   if (callee?.type !== "MemberExpression") return null;
   const method = memberPropertyName(callee);
-  if (method === "connect") return poolHold(callee.object, node, context, env);
-  if (method && method !== "call") {
+  if (method === "connect") {
+    return require("./postgres-held-client-callbacks").connectCallback(node, context, env)
+      ? null
+      : poolHold(callee.object, node, context, env);
+  }
+  if (method !== "call") {
+    if (!method) return null;
     const prop = require("./postgres-held-client-calls").localObjectProperty(
       callee.object,
       method,
@@ -170,18 +174,8 @@ function connectCheckout(expression, context, env) {
       new Set(),
     );
     const fn = prop?.value ? unwrapExpression(prop.value) : null;
-    if (isFunction(fn)) {
-      return require("./postgres-held-client-checkout").returnsCheckout(
-        fn,
-        node,
-        context,
-        env,
-        connectCheckout,
-      );
-    }
-    return null;
+    return isFunction(fn) ? checkout(fn) : null;
   }
-  if (method !== "call") return null;
   const invoked = require("./postgres-held-client-pool").invokedCall(node, context, env);
   if (invoked?.method !== "connect") return null;
   if (invoked.type === "pool" && invoked.key != null) {

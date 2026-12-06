@@ -180,13 +180,16 @@ In a TypeScript/JavaScript workspace, omit `tsconfig` so test impact follows
 the config that owns each importing file among the discovered configs;
 otherwise the root tsconfig. Passing `tsconfig` deliberately forces a
 single config for the whole plan.
-### Vitest setup dependency tracing
 
 Read a plan by group: `direct` holds changed tests and tests one import hop
-away; `dependencies` holds multi-hop and resource paths. Run both. Write
-`setupFiles` and `globalSetup` as literal paths that resolve, so the planner can
-trace setup changes; otherwise it falls back as described below, and the plan is
-less precise.
+away; `dependencies` holds multi-hop and resource paths. Run every group the
+plan lists (Playwright plans can also carry `coverage` and `sample`).
+
+### Vitest setup dependency tracing
+
+Write `setupFiles` and `globalSetup` as literal paths that resolve, so the
+planner can trace setup changes; otherwise it falls back as described below,
+and the plan is less precise.
 
 `tests plan vitest` and `testsPlan()` statically trace each project's effective
 `setupFiles` and `globalSetup`, including their ordinary import/re-export

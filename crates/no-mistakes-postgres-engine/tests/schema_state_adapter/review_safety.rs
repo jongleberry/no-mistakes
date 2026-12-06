@@ -273,3 +273,21 @@ fn schema_moves_withhold_old_routines_and_report_uncertainty_in_the_destination(
         ["destination_schema_control"]
     );
 }
+
+#[test]
+fn uncertain_enums_mark_selected_catalog_partial() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let state = load_state("edge-cases", &["uncertain_enum_coverage.sql"]);
+    assert!(state.opaque_statements.is_empty());
+    let public = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert_eq!(public.coverage(), CatalogCoverage::Partial);
+    assert!(public.enum_type("status").is_none());
+
+    let enum_review = SchemaCatalog::from_schema_state(&state, Some("enum_review")).unwrap();
+    assert_eq!(enum_review.coverage(), CatalogCoverage::Complete);
+    assert!(enum_review.enum_type("status").is_some());
+
+    let all = SchemaCatalog::from_schema_state(&state, None).unwrap();
+    assert_eq!(all.coverage(), CatalogCoverage::Partial);
+}

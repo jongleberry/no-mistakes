@@ -51,7 +51,10 @@ pub(super) fn functions(
     (functions, all_proven)
 }
 
-pub(super) fn enums(state: &SchemaState, schema: Option<&str>) -> BTreeMap<String, SnapshotEnum> {
+pub(super) fn enums(
+    state: &SchemaState,
+    schema: Option<&str>,
+) -> (BTreeMap<String, SnapshotEnum>, bool) {
     let imported = state
         .relations
         .values()
@@ -64,20 +67,25 @@ pub(super) fn enums(state: &SchemaState, schema: Option<&str>) -> BTreeMap<Strin
                 .filter_map(|column| column.enum_type.as_ref())
         })
         .collect::<std::collections::BTreeSet<_>>();
-    state
+    let mut all_proven = true;
+    let enums = state
         .enums
         .iter()
-        .filter(|(_, entry)| entry.has_proven_values())
         .filter(|(key, _)| schema.is_none_or(|schema| key.0 == schema) || imported.contains(key))
-        .map(|((owner, name), entry)| {
-            (
+        .filter_map(|((owner, name), entry)| {
+            if !entry.has_proven_values() {
+                all_proven = false;
+                return None;
+            }
+            Some((
                 super::quote::format_reference(owner, name, schema),
                 SnapshotEnum {
                     values: entry.values.clone(),
                 },
-            )
+            ))
         })
-        .collect()
+        .collect();
+    (enums, all_proven)
 }
 
 pub(super) fn view(rel: &SchemaRelation) -> Option<SnapshotView> {

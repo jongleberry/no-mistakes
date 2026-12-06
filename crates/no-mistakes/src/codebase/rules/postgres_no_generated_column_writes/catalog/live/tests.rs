@@ -128,3 +128,20 @@ ALTER TABLE IF EXISTS audit.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) 
     let catalog = super::super::catalog_from_tables(&replayed, &[]);
     assert!(catalog.get("items").is_none());
 }
+
+#[test]
+fn non_public_qualified_alter_preserves_ambient_bare_visibility_with_peer_namesake() {
+    let sql = "\
+SET search_path TO audit;
+CREATE TABLE items (id int);
+CREATE TABLE archive.items (id int, g int);
+ALTER TABLE audit.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;";
+    let facts = extract_migration_facts(sql);
+    let replayed = live_tables(&[&facts], &LiveTables::default());
+    assert!(replayed["audit.items"].visible_by_bare);
+    let catalog = super::super::catalog_from_tables(&replayed, &[]);
+    let resolved = catalog.get("items").expect("bare items resolves to audit.items");
+    assert_eq!(resolved.name, "audit.items");
+    assert!(resolved.generated.contains("g"));
+    assert!(catalog.get("archive.items").is_none());
+}

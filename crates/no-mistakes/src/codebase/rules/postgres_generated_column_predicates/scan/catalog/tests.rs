@@ -353,10 +353,34 @@ fn bare_extra_binds_to_unique_search_path_owner_and_leaves_ambiguous_names_unbou
     assert_eq!(super::tracked_columns(&live_ambig, &opts)[0].identity, "items");
 
     let qualified_public = crate::codebase::postgres::extract_migration_facts(
-        "CREATE TABLE public.items (id text, g text);",
+        "CREATE TABLE public.items (id text); CREATE TEMP TABLE items (id text);",
     );
     let live_public = super::live_columns(&[&qualified_public]);
-    assert_eq!(super::tracked_columns(&live_public, &opts)[0].identity, "items");
+    let public_tracked = super::tracked_columns(&live_public, &opts);
+    assert_eq!(public_tracked[0].identity, "items");
+    assert_eq!(public_tracked[0].unique_owner.as_deref(), Some("public.items"));
+    let public_cols = super::column_index(&live_public);
+    let q = crate::codebase::postgres::extract_sql_statement_facts(
+        "SELECT id FROM public.items WHERE g = 'x'; SELECT id FROM items WHERE g = 'x'; SELECT id FROM pg_temp.items WHERE g = 'x';",
+    );
+    let hits: Vec<_> = q
+        .selects
+        .iter()
+        .map(|s| {
+            super::super::ownership::column_checks_active(
+                "q.sql",
+                &s.column_uses,
+                &opts,
+                &public_tracked,
+                &public_cols,
+                None,
+                None,
+            )
+            .findings
+            .len()
+        })
+        .collect();
+    assert_eq!(hits, [1, 1, 0]);
 
     let temp_only = crate::codebase::postgres::extract_migration_facts(
         "CREATE TEMP TABLE items (id text, g text);",
@@ -413,4 +437,32 @@ CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS A
     );
     let skipped_live = super::live_columns(&[&skipped]);
     assert!(!skipped_live.contains_key("items"));
+
+    let outside_path = crate::codebase::postgres::extract_migration_facts(
+        "CREATE TABLE archive.items (id text);\n\
+         SET search_path TO audit, public;\n\
+         CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);",
+    );
+    let outside_live = super::live_columns(&[&outside_path]);
+    assert!(outside_live["items"]["g"].is_generated);
+    let opts = super::super::super::compile::compile_options(&super::super::super::Options {
+        functions: Some(vec!["lower".into()]),
+        ..Default::default()
+    })
+    .unwrap();
+    let tracked = super::tracked_columns(&outside_live, &opts);
+    let columns = super::column_index(&outside_live);
+    let q = crate::codebase::postgres::extract_sql_statement_facts(
+        "SELECT id FROM items WHERE g = 'x';",
+    );
+    let found = super::super::ownership::column_checks_active(
+        "q.sql",
+        &q.selects[0].column_uses,
+        &opts,
+        &tracked,
+        &columns,
+        None,
+        None,
+    );
+    assert_eq!(found.findings.len(), 1);
 }

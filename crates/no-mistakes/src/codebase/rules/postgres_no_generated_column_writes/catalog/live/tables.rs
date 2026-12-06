@@ -55,7 +55,7 @@ pub(super) fn alter_key(
     if key != relation_suffix_key(key) && resolved == relation_suffix_key(key) {
         let mut table = tables.remove(&resolved)?;
         table.can_qualify = false;
-        table.visible_by_bare |= key == format!("public.{resolved}");
+        table.visible_by_bare = true;
         tables.insert(key.to_owned(), table);
         Some(key.to_owned())
     } else {

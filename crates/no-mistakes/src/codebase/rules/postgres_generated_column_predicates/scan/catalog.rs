@@ -11,6 +11,7 @@ pub(super) use live::{active_catalog, live_columns, temporary_timeline};
 pub(super) struct Tracked {
     pub(super) table: String,
     pub(super) identity: String,
+    pub(super) unique_owner: Option<String>,
     pub(super) column: String,
     pub(super) source: String,
     pub(super) function: Option<String>,
@@ -61,6 +62,7 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
             tracked.push(Tracked {
                 table: table.display.clone(),
                 identity: identity.clone(),
+                unique_owner: None,
                 column: column_name.clone(),
                 source: source.clone(),
                 function: Some(function.to_string()),
@@ -70,28 +72,35 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
     for extra in &opts.extras {
         let table = extra.table.trim().to_ascii_lowercase();
         let column = extra.column.trim().to_ascii_lowercase();
-        let identity = if crate::codebase::postgres::idents::relation_suffix_key(&table) == table
-            && !live.contains_key(&table)
-        {
-            let mut owners = live.iter().filter(|(key, _)| {
-                !key.starts_with("pg_temp.")
-                    && crate::codebase::postgres::idents::relation_suffix_key(key) == table
-            });
-            match (owners.next(), owners.next()) {
-                (Some((owner, entry)), None) if entry.created_unqualified => owner.clone(),
-                _ => table.clone(),
-            }
-        } else {
-            table.clone()
-        };
-        if tracked
-            .iter()
-            .any(|item| (item.identity == identity || item.table == table) && item.column == column)
-        {
+        let (identity, unique_owner) =
+            if crate::codebase::postgres::idents::relation_suffix_key(&table) == table
+                && !live.contains_key(&table)
+            {
+                let mut owners = live.iter().filter(|(key, _)| {
+                    !key.starts_with("pg_temp.")
+                        && crate::codebase::postgres::idents::relation_suffix_key(key) == table
+                });
+                match (owners.next(), owners.next()) {
+                    (Some((owner, entry)), None) if entry.created_unqualified => {
+                        (owner.clone(), None)
+                    }
+                    (Some((owner, _)), None) => (table.clone(), Some(owner.clone())),
+                    _ => (table.clone(), None),
+                }
+            } else {
+                (table.clone(), None)
+            };
+        if tracked.iter().any(|item| {
+            (item.identity == identity
+                || unique_owner.as_deref() == Some(item.identity.as_str())
+                || item.table == table)
+                && item.column == column
+        }) {
             continue;
         }
         tracked.push(Tracked {
             identity,
+            unique_owner,
             table,
             column,
             source: extra.source_column.trim().to_ascii_lowercase(),

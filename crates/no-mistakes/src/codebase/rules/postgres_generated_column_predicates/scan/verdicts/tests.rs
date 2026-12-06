@@ -9,6 +9,7 @@ fn a_same_named_column_on_another_table_is_clear() {
     let tracked = [super::Tracked {
         table: "orders".to_string(),
         identity: "orders".to_string(),
+        unique_owner: None,
         column: "total".to_string(),
         source: "id".to_string(),
         function: None,

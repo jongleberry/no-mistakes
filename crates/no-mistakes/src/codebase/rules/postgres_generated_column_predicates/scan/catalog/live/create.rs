@@ -42,24 +42,19 @@ pub(super) fn apply(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSc
         ) && schema.is_none()
             && key == base
             && tables.contains_key(&format!("public.{key}"));
-        let ordered_first_match = matches!(
+        let ordered_path_match = matches!(
             creation_namespace,
             SqlCreationNamespace::Ordered(schemas)
-                if schemas
-                    .first()
-                    .is_some_and(|first| tables.contains_key(&format!("{first}.{key}")))
+                if schema.is_none()
+                    && key == base
+                    && schemas
+                        .iter()
+                        .any(|candidate| tables.contains_key(&format!("{candidate}.{key}")))
         );
-        let ordered_namesake_match = matches!(creation_namespace, SqlCreationNamespace::Ordered(_))
-            && schema.is_none()
-            && key == base
-            && tables.keys().any(|existing| {
-                !existing.starts_with("pg_temp.") && relation_suffix_key(existing) == base
-            });
         if tables.contains_key(&key)
             || explicit_public_match
             || legacy_public_match
-            || ordered_first_match
-            || ordered_namesake_match
+            || ordered_path_match
         {
             return;
         }

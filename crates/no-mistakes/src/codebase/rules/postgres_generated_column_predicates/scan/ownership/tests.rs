@@ -60,6 +60,7 @@ fn unresolved_candidate_tables_and_incomplete_joins_are_distinguished() {
     let tracked = vec![Tracked {
         table: "public.orders".into(),
         identity: "public.orders".into(),
+        unique_owner: None,
         column: "created_at".into(),
         source: "id".into(),
         function: Some("uuid_extract_timestamp".into()),

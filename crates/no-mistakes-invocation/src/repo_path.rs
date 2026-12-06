@@ -1,5 +1,6 @@
 //! OS-neutral repository-relative path type and pure lexical operations.
 
+pub mod cli_target;
 mod os;
 mod traits;
 

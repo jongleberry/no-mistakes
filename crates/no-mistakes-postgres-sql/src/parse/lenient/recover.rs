@@ -2,6 +2,7 @@ use super::LocatedStatement;
 mod bodies;
 pub(crate) mod failure;
 pub(super) use failure::failed_source;
+mod fallback;
 mod label;
 mod locations;
 mod partition;
@@ -12,8 +13,7 @@ mod query_locks;
 mod schema;
 mod select_into;
 pub(super) use bodies::concatenated_strings;
-use bodies::{peel_do_body, recover_chr_encoded};
-use partition::recover_partition_change;
+use bodies::peel_do_body;
 pub(crate) use procedural::{procedural_values, BodyState};
 use sqlparser::ast::Statement;
 use sqlparser::dialect::PostgreSqlDialect;
@@ -46,6 +46,9 @@ pub(super) fn parse_chunks_with_function_calls(
             (&mut handled_procedural, &mut error_line),
             procedural_body,
         );
+        if let Some(original) = original {
+            crate::source::restore_generated_storage(&mut produced, original);
+        }
         failure::reject_incompatible(&mut produced, original, procedural_body, recursive_views);
         if handled_procedural.is_none() {
             failure::partial_chunk(original, &mut produced);
@@ -145,55 +148,13 @@ fn parse_chunk(
             partition::parsed(statement, allow_concurrent_detach)
         }
         _ if !create_valid => Vec::new(),
-        _ => {
-            if let Some(tokens) = original {
-                if let Some((statement, functions, arbiter)) =
-                    crate::source::recover_conflict_calls(tokens)
-                {
-                    let mut located = LocatedStatement::plain(statement);
-                    located.complete = true;
-                    located.recovered_functions = functions;
-                    located.policy_arbiter = arbiter;
-                    return vec![located];
-                }
-            }
-            if let Some((partition_change, named)) =
-                recover_partition_change(&chunk, original, allow_concurrent_detach)
-            {
-                let mut located = LocatedStatement::plain(partition_change);
-                located.partition_complete = named;
-                return vec![located];
-            }
-            let recovered = recover_chr_encoded(&chunk, original, allow_concurrent_detach);
-            if recovered.is_empty() {
-                let failed = procedural_body && queries::loop_action_start(&chunk).is_err();
-                let expressions = queries::recover(&chunk, original, procedural_body);
-                let action_projected = expressions.iter().any(|(_, synthetic)| !synthetic);
-                // Preserve guarded DML/DDL recovery alongside the condition.
-                let mut projected: Vec<_> = expressions
-                    .into_iter()
-                    .map(|(statement, synthetic)| LocatedStatement::functions(statement, synthetic))
-                    .collect();
-                let schema =
-                    schema::recover(&chunk, original, allow_concurrent_detach, procedural_body);
-                let has_schema = schema.is_some();
-                *handled_procedural = (failed && has_schema).then_some(false);
-                if schema.as_ref().is_some_and(|item| item.complete) {
-                    // The complete utility also validated its IF/ELSIF guard;
-                    // its synthetic condition is not partial statement recovery.
-                    for item in &mut projected {
-                        item.complete = true;
-                    }
-                }
-                projected.extend(schema);
-                if !has_schema && !action_projected {
-                    projected.extend(failure::guarded_action(&chunk, original));
-                }
-                projected
-            } else {
-                recovered
-            }
-        }
+        _ => fallback::recover_unparsed(
+            &chunk,
+            original,
+            allow_concurrent_detach,
+            handled_procedural,
+            procedural_body,
+        ),
     }
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

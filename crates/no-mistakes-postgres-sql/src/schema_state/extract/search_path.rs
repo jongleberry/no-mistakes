@@ -1,0 +1,73 @@
+use super::ident_parts;
+use crate::idents::ident_key;
+use crate::schema_state::events::SqlSchemaEventKind;
+use sqlparser::ast::{ContextModifier, DiscardObject, Expr, Reset, Set, Statement, Value};
+mod identifier_list;
+mod set_config;
+use identifier_list::parse_search_path_list;
+use set_config::extract_set_config_search_path;
+
+pub(super) fn extract(statement: &Statement) -> Option<SqlSchemaEventKind> {
+    match statement {
+        Statement::Set(Set::SingleAssignment {
+            variable,
+            scope,
+            values,
+            ..
+        }) if is_search_path(variable) => {
+            if matches!(values.as_slice(), [Expr::Identifier(ident)]
+                if ident.quote_style.is_none() && ident.value.eq_ignore_ascii_case("default"))
+            {
+                return Some(SqlSchemaEventKind::SearchPath {
+                    schemas: Vec::new(),
+                    default: true,
+                    local: *scope == Some(ContextModifier::Local),
+                });
+            }
+            let Some(schemas) = values.iter().map(extract_schema_expr).collect() else {
+                return Some(SqlSchemaEventKind::UnknownSearchPath {
+                    local: Some(*scope == Some(ContextModifier::Local)),
+                });
+            };
+            Some(SqlSchemaEventKind::SearchPath {
+                schemas,
+                default: false,
+                local: *scope == Some(ContextModifier::Local),
+            })
+        }
+        Statement::Reset(reset)
+            if matches!(&reset.reset, Reset::ALL)
+                || matches!(&reset.reset, Reset::ConfigurationParameter(name) if is_search_path(name)) =>
+        {
+            Some(SqlSchemaEventKind::SearchPath {
+                schemas: Vec::new(),
+                default: true,
+                local: false,
+            })
+        }
+        Statement::Discard {
+            object_type: DiscardObject::ALL,
+        } => Some(SqlSchemaEventKind::DiscardSession),
+        Statement::Query(query) => extract_set_config_search_path(query),
+        _ => None,
+    }
+}
+
+fn is_search_path(name: &sqlparser::ast::ObjectName) -> bool {
+    let parts = ident_parts(name);
+    matches!(parts.as_slice(), [name] if name.eq_ignore_ascii_case("search_path"))
+}
+
+fn extract_schema_expr(expr: &Expr) -> Option<String> {
+    match expr {
+        Expr::Identifier(ident) => Some(ident_key(ident)),
+        Expr::Value(value) => match &value.value {
+            Value::SingleQuotedString(text)
+            | Value::DoubleQuotedString(text)
+            | Value::EscapedStringLiteral(text) => Some(text.clone()),
+            Value::DollarQuotedString(text) => Some(text.value.clone()),
+            _ => None,
+        },
+        _ => None,
+    }
+}

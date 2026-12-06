@@ -35,6 +35,7 @@ mod expression_identity;
 mod expression_roots;
 mod expressions;
 mod generated;
+pub(crate) use generated::restore_from_original as restore_generated_storage;
 mod index_only;
 mod indexes;
 mod insert;

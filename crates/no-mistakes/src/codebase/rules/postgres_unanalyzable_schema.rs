@@ -9,7 +9,10 @@ use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::Ru
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-/// Rules that consume migration facts from lenient SQL parsing.
+mod statements;
+
+/// Rules that consume migration facts from the lenient SQL parser. Catalog
+/// snapshot rules load JSONC and cannot contain a synthetic SQL marker.
 pub const RULE_IDS: &[&str] = &[
     "postgres-constraint-validate",
     "postgres-fk-index",
@@ -53,16 +56,8 @@ pub(crate) fn diagnostics_for_rule(
     if !RULE_IDS.contains(&rule_id) {
         return Ok(AnalysisDiagnostics::default());
     }
-    // This standalone entrypoint historically fails on unreadable SQL; its
-    // prepared aggregate scanner deliberately tolerates recorded read errors.
-    diagnostics_for_ids(
-        root,
-        config,
-        files,
-        facts,
-        &[rule_id],
-        rule_id == "postgres-idempotent-insert",
-    )
+    // Standalone callers fail on unreadable SQL; prepared aggregate scans tolerate recorded errors.
+    diagnostics_for_ids(root, config, files, facts, &[rule_id], rule_id == "postgres-idempotent-insert")
 }
 
 fn diagnostics_for_ids(
@@ -76,9 +71,7 @@ fn diagnostics_for_ids(
     let mut output = AnalysisDiagnostics::default();
     for rule_id in rule_ids {
         for rule in config.rule_applications(rule_id) {
-            let policy = if rule.delegate_sql_gaps
-                && *rule_id == "postgres-no-generated-column-writes"
-            {
+            let policy = if rule.delegate_sql_gaps && *rule_id == "postgres-no-generated-column-writes" {
                 Unanalyzable::Ignore
             } else {
                 config.effective_rule_analysis(rule)?.unanalyzable
@@ -87,8 +80,8 @@ fn diagnostics_for_ids(
                 continue;
             }
             let options: ScopeOptions = rule.try_rule_options()?;
-            let catalog_mode = *rule_id == super::postgres_redundant_index::RULE_ID
-                && options.use_schema_catalog;
+            let catalog_mode =
+                *rule_id == super::postgres_redundant_index::RULE_ID && options.use_schema_catalog;
             if catalog_mode
                 && !(options.advise_narrower_partial_twins
                     && RulePathFilter::matches_path(root, config, rule, &options.schema_catalog_path)?)
@@ -96,17 +89,8 @@ fn diagnostics_for_ids(
                 continue;
             }
             let mut selected = selected_rule_files(root, config, rule, files)?;
-            if matches!(
-                *rule_id,
-                "postgres-idempotent-insert" | "postgres-sql-statement-policy"
-            ) {
-                retain_scoped(
-                    root,
-                    rule_id,
-                    &options.include,
-                    &options.exclude,
-                    &mut selected,
-                )?;
+            if matches!(*rule_id, "postgres-idempotent-insert" | "postgres-sql-statement-policy") {
+                retain_scoped(root, rule_id, &options.include, &options.exclude, &mut selected)?;
             }
             let schema = super::schema_options(&options.sql_include, options.sql_include_locked);
             let paths = postgres_sql_paths(root, &selected, &schema)?;
@@ -114,21 +98,10 @@ fn diagnostics_for_ids(
                 || rule.options.get("unanalyzableSql").is_some()
                 || config.unanalyzable.is_some()
                 || config.unanalyzable_sql.is_some();
-            let tolerate_source_failure = catalog_mode
+            let tolerate = catalog_mode
                 || (!strict_read_errors
-                    && matches!(
-                        *rule_id,
-                        "postgres-idempotent-insert" | "postgres-no-generated-column-writes"
-                    ));
-            append_rule(
-                root,
-                rule_id,
-                (policy, explicit_policy),
-                &paths,
-                facts,
-                &mut output,
-                tolerate_source_failure,
-            )?;
+                    && matches!(*rule_id, "postgres-idempotent-insert" | "postgres-no-generated-column-writes"));
+            append_rule(root, rule_id, (policy, explicit_policy), &paths, facts, &mut output, tolerate)?;
         }
     }
     output.findings.sort();
@@ -175,14 +148,13 @@ fn append_rule(
             file
         };
         let rel = relative_slash_path(root, path);
-        for statement in &file.unanalyzable_statements {
-            let line = statement.line.max(1);
-            let policy =
-                if (statement.valid_unsupported || statement.procedural_body) && !explicit_policy {
-                    Unanalyzable::Advise
-                } else {
-                    policy
-                };
+        for (line, head, advisory_by_default) in statements::for_rule(file, rule_id) {
+            let line = line.max(1);
+            let policy = if advisory_by_default && !explicit_policy {
+                Unanalyzable::Advise
+            } else {
+                policy
+            };
             output.unanalyzable(
                 policy,
                 RuleFinding { causes: Vec::new(),
@@ -190,11 +162,11 @@ fn append_rule(
                     file: rel.clone(),
                     line,
                     message: format!(
-                        "{rel}:{line}: SQL statement `{}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore",
-                        statement.head
+                        "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
                     ),
                     import: None,
-                    target: Some(statement.head.clone()), uncovered_lines: Vec::new()
+                    target: Some(head.to_owned()),
+                    uncovered_lines: Vec::new(),
                 },
             );
         }

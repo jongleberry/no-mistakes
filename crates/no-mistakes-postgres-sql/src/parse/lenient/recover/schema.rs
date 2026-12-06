@@ -26,7 +26,7 @@ fn ddl_start_at(
             | Keyword::DELETE
             | Keyword::MERGE,
         ) => Some(index),
-        Some(Keyword::COMMIT | Keyword::ROLLBACK)
+        Some(Keyword::COMMIT | Keyword::ROLLBACK | Keyword::SET)
             if procedural_body
                 && ((after_loop && index == 0)
                     || (index > 0 && guarded_prefix(&tokens[..index], true))) =>
@@ -158,7 +158,7 @@ pub(super) fn recover(
     let is_txn_action = procedural_body
         && matches!(
             keyword_of(&tokens[start]),
-            Some(Keyword::COMMIT | Keyword::ROLLBACK)
+            Some(Keyword::COMMIT | Keyword::ROLLBACK | Keyword::SET)
         );
     if action.is_some_and(|at| !guarded_prefix(&tokens[at..start], is_txn_action)) {
         return None;

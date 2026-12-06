@@ -34,6 +34,7 @@ mod output_label;
 pub mod parse;
 pub mod predicate_normalization;
 pub mod schema;
+pub mod schema_state;
 pub mod source;
 pub mod sql_include_policy;
 pub mod sql_names;
@@ -68,6 +69,13 @@ pub use offset::{
 pub use order::{canonical_order_keys, order_by_ascending, CanonicalOrderKey};
 pub use parse::{parse_postgres_expression, parse_postgres_sql, PostgresParseError};
 pub use schema::extract_create_table_metadata;
+pub use schema_state::{
+    CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCheckConstraint, SchemaColumn,
+    SchemaCoverageCategory, SchemaForeignKey, SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex,
+    SchemaIndexKey, SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind,
+    SchemaSequence, SchemaState, SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaEvent,
+    SqlSchemaEventKind,
+};
 pub use source::*;
 pub use sql_names::decoded_parts;
 pub use statement_facts::SqlLifecycleFacts;

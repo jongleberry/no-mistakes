@@ -1,5 +1,6 @@
 use sqlparser::ast::DollarQuotedString;
-use sqlparser::tokenizer::TokenWithSpan;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
+use std::collections::BTreeMap;
 
 pub(super) fn start_line(code: &[&TokenWithSpan]) -> usize {
     code.first()
@@ -16,14 +17,132 @@ pub(super) fn body_position(
     body: &DollarQuotedString,
     code: &[&TokenWithSpan],
 ) -> (usize, usize) {
-    let line = start_line(code);
+    body_offset(outer, body, code.first().copied())
+}
+
+pub(super) struct BodySpan {
+    pub(super) start: (usize, usize),
+    pub(super) end: (usize, usize),
+    pub(super) order: Vec<usize>,
+}
+
+#[derive(Default)]
+pub(super) struct OrderIndex {
+    orders: BTreeMap<Vec<usize>, (usize, usize)>,
+    exact: BTreeMap<(usize, usize), Vec<usize>>,
+    by_line: BTreeMap<usize, Vec<usize>>,
+    body_spans: Vec<BodySpan>,
+}
+
+impl OrderIndex {
+    pub(super) fn insert(&mut self, order: Vec<usize>, pos: (usize, usize)) {
+        self.orders.insert(order.clone(), pos);
+        self.exact
+            .entry(pos)
+            .and_modify(|prev| {
+                if order < *prev {
+                    *prev = order.clone();
+                }
+            })
+            .or_insert_with(|| order.clone());
+        self.by_line
+            .entry(pos.0)
+            .and_modify(|prev| {
+                if order < *prev {
+                    *prev = order.clone();
+                }
+            })
+            .or_insert(order);
+    }
+
+    pub(super) fn push_body_span(&mut self, span: BodySpan) {
+        self.body_spans.push(span);
+    }
+
+    pub(super) fn get(&self, order: &[usize]) -> Option<&(usize, usize)> {
+        self.orders.get(order)
+    }
+
+    pub(super) fn find(&self, target: (usize, usize)) -> Option<Vec<usize>> {
+        self.exact
+            .get(&target)
+            .cloned()
+            .or_else(|| {
+                self.body_spans
+                    .iter()
+                    .find(|span| span.start <= target && target <= span.end)
+                    .map(|span| span.order.clone())
+            })
+            .or_else(|| self.by_line.get(&target.0).cloned())
+    }
+}
+
+pub(super) fn body_span(
+    outer: &TokenWithSpan,
+    body: &DollarQuotedString,
+    code: &[&TokenWithSpan],
+    order: Vec<usize>,
+) -> BodySpan {
+    let start = body_offset(outer, body, code.first().copied());
+    let end = code
+        .last()
+        .map_or(start, |last| body_end(outer, body, last));
+    BodySpan { start, end, order }
+}
+
+fn body_offset(
+    outer: &TokenWithSpan,
+    body: &DollarQuotedString,
+    token: Option<&TokenWithSpan>,
+) -> (usize, usize) {
+    let line = token.map_or(1, |t| t.span.start.line as usize);
+    let col = token.map_or(0, |t| t.span.start.column as usize);
     let column = if line == 1 {
         outer.span.start.column as usize
             + body.tag.as_ref().map_or(2, |tag| tag.chars().count() + 2)
-            + start_column(code)
+            + col
             - 1
     } else {
-        start_column(code)
+        col
     };
     (outer.span.start.line as usize + line - 1, column)
+}
+
+fn body_end(
+    outer: &TokenWithSpan,
+    body: &DollarQuotedString,
+    token: &TokenWithSpan,
+) -> (usize, usize) {
+    let line = token.span.end.line as usize;
+    let col = token.span.end.column as usize;
+    let column = if line == 1 {
+        outer.span.start.column as usize
+            + body.tag.as_ref().map_or(2, |tag| tag.chars().count() + 2)
+            + col
+            - 1
+    } else {
+        col
+    };
+    (outer.span.start.line as usize + line - 1, column)
+}
+
+pub(super) fn word(token: &TokenWithSpan, expected: &str) -> bool {
+    matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
+}
+
+pub(super) fn object_name(tokens: &[&TokenWithSpan], mut cursor: usize) -> (String, usize) {
+    let mut parts = Vec::new();
+    while let Some(Token::Word(word)) = tokens.get(cursor).map(|t| &t.token) {
+        parts.push(if word.quote_style.is_some() {
+            word.value.clone()
+        } else {
+            word.value.to_ascii_lowercase()
+        });
+        cursor += 1;
+        if !matches!(tokens.get(cursor).map(|t| &t.token), Some(Token::Period)) {
+            break;
+        }
+        cursor += 1;
+    }
+    (parts.join("."), cursor)
 }

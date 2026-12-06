@@ -17,6 +17,7 @@ crates/no-mistakes-postgres-engine/src/catalog/findings.rs 1
 crates/no-mistakes-postgres-engine/src/catalog/paths.rs 1
 crates/no-mistakes-postgres-engine/src/embedded/scoped_bindings_tests/delayed.rs 1
 crates/no-mistakes-postgres-engine/src/embedded/walk/closed_values/fixture.rs 1
+crates/no-mistakes-postgres-rules/src/column_naming/require.rs 1
 crates/no-mistakes-rule-kernel/src/baseline/io.rs 1
 crates/no-mistakes-rule-kernel/src/diagnostics/hot_files.rs 1
 crates/no-mistakes-rule-kernel/src/diagnostics/hot_files/render.rs 1
@@ -209,7 +210,6 @@ crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/bodies.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/column_bound_advice.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/scan/groups.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_catalog_counts/baseline.rs 4
-crates/no-mistakes/src/codebase/rules/postgres_column_naming/require.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids/fingerprint.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_lock_inventory/baseline.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_lock_inventory/options.rs 2

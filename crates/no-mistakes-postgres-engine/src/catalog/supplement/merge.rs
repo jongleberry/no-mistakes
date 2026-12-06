@@ -92,7 +92,13 @@ pub(super) fn merge(
             &mut conflicts,
         );
         if !omitted_partition_leaf {
-            complete_categories.retain(|category| available.contains(category));
+            complete_categories.retain(|category| {
+                if candidate.is_none() && view.is_none() {
+                    super::coverage::replay(relation, *category)
+                } else {
+                    available.contains(category)
+                }
+            });
         }
         if available.contains(&SchemaCoverageCategory::Indexes)
             && !conflicts[start..]

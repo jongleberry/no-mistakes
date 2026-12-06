@@ -39,6 +39,7 @@ struct Projection {
 struct Evidence {
     columns_complete: bool,
     partitions_complete: bool,
+    supplemental_keys_complete: bool,
     database_indexes_complete: bool,
 }
 
@@ -90,6 +91,9 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
     for (index, rule) in applications(config) {
         let options: RuleInput = rule.try_rule_options()?;
         if !options.uses_catalog(&rule.rule, live.is_some()) {
+            if cache::missing_lock_rewrite_evidence(rule) {
+                reports.warnings.insert("postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath".into());
+            }
             continue;
         }
         let Some(scope) = projection_scope(root, config, rule, &options, live.is_some(), facts)?
@@ -102,7 +106,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             reports.skipped(&rule.rule);
             continue;
         }
-        scope::warn_missing_function_inventory(
+        cache::warn_missing_function_inventory(
             rule,
             live.is_none() && scope.path.is_empty() && !scope.migrations.is_empty(),
             &mut reports,

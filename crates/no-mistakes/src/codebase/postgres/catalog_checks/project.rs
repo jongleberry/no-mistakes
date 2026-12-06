@@ -57,6 +57,7 @@ pub(super) fn project(
                     evidence: Evidence {
                         columns_complete: complete,
                         partitions_complete: complete,
+                        supplemental_keys_complete: complete,
                         database_indexes_complete: true,
                     },
                 }));
@@ -75,6 +76,7 @@ pub(super) fn project(
             evidence: Evidence {
                 columns_complete: static_category_complete(state, Category::Columns),
                 partitions_complete: static_category_complete(state, Category::Partitions),
+                supplemental_keys_complete: false,
                 database_indexes_complete: false,
             },
         }));
@@ -94,6 +96,9 @@ pub(super) fn project(
     let evidence = |selected| Evidence {
         columns_complete: complete_category(selected, Category::Columns),
         partitions_complete: complete_category(selected, Category::Partitions),
+        supplemental_keys_complete: [Category::Columns, Category::Constraints, Category::Indexes]
+            .into_iter()
+            .all(|category| complete_category(selected, category)),
         database_indexes_complete: if selected == CatalogTreatment::Database {
             supplement.has_complete_database_projection_index_state()
         } else {

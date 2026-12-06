@@ -10,6 +10,8 @@ pub(super) struct RuleInput {
     pub(super) schema_catalog_path: String,
     use_schema_catalog: bool,
     views: Option<serde_yaml::Value>,
+    key_column_map: Option<serde_yaml::Value>,
+    fingerprint_name_pattern: Option<String>,
     partition_keys: String,
     banned_shapes: Vec<String>,
     sql_include: Option<Vec<String>>,
@@ -27,10 +29,21 @@ impl RuleInput {
             // These rules also have checks that work without a catalog.
             "postgres-column-check-constraints"
             | "postgres-lock-ordering"
-            | "postgres-lock-written-rows-only"
-            | "postgres-json-relation-ids" => live || !self.schema_catalog_path.trim().is_empty(),
+            | "postgres-lock-written-rows-only" => {
+                live || !self.schema_catalog_path.trim().is_empty()
+            }
+            "postgres-json-relation-ids" => {
+                live || !self.schema_catalog_path.trim().is_empty()
+                    || self
+                        .key_column_map
+                        .as_ref()
+                        .and_then(serde_yaml::Value::as_mapping)
+                        .is_some_and(|map| !map.is_empty())
+                    || self.fingerprint_name_pattern.is_some()
+            }
             "postgres-required-predicates" => {
-                !self.schema_catalog_path.trim().is_empty() || self.partition_keys == "require"
+                live || !self.schema_catalog_path.trim().is_empty()
+                    || self.partition_keys == "require"
             }
             "postgres-sql-shape-policy" => {
                 !self.schema_catalog_path.trim().is_empty()
@@ -178,21 +191,4 @@ pub(super) fn requires_database_indexes(rule: &str) -> bool {
         rule,
         "postgres-conflict-ordering" | "postgres-lock-ordering" | "postgres-redundant-index"
     )
-}
-
-pub(super) fn warn_missing_function_inventory(
-    rule: &RuleDef,
-    static_only: bool,
-    reports: &mut super::Reports,
-) {
-    if static_only
-        && rule.rule == "postgres-object-naming"
-        && rule
-            .options
-            .get("patterns")
-            .and_then(|patterns| patterns.get("function"))
-            .is_some()
-    {
-        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
-    }
 }

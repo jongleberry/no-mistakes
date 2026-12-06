@@ -140,3 +140,46 @@ fn dropped_tables_only_survive_in_the_database_projection() {
         .table("retired")
         .is_some());
 }
+
+#[test]
+fn missing_catalog_table_preserves_proven_replay_categories() {
+    let root = fixture_root();
+    let migration = "column-skip-migration.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(migration)).unwrap());
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let result = supplement_from_file(
+        &state,
+        Some("public"),
+        &root,
+        "dropped-tables.json",
+        &FsSources,
+    )
+    .unwrap();
+
+    for category in [
+        SchemaCoverageCategory::Columns,
+        SchemaCoverageCategory::Constraints,
+        SchemaCoverageCategory::Indexes,
+        SchemaCoverageCategory::Partitions,
+    ] {
+        assert!(result.has_complete_category(category), "{category:?}");
+    }
+    assert!(!result.has_complete_category(SchemaCoverageCategory::Rls));
+    assert!(!result.has_complete_database_index_state());
+    assert!(result.has_complete_database_projection_index_state());
+    assert!(result.conflicts.iter().any(|conflict| {
+        conflict.object == "table:public.entries"
+            && conflict.field == "relationKind"
+            && conflict.catalog_value.is_null()
+    }));
+    assert!(result
+        .project(CatalogTreatment::Sql)
+        .unwrap()
+        .table("entries")
+        .is_some());
+    assert!(result
+        .project(CatalogTreatment::Database)
+        .unwrap()
+        .table("entries")
+        .is_none());
+}

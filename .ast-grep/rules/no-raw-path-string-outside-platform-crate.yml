@@ -120,16 +120,13 @@ utils:
                 pattern: $ROOT
                 stopBy: neighbor
           stopBy: neighbor
-      - not:
-          has:
-            matches: typed-repo-or-url-root-let
-            stopBy: end
   typed-repo-or-url-root:
     all:
       - any:
           - inside:
               kind: function_item
-              stopBy: end
+              stopBy:
+                matches: untyped-root-closure-binding
               has:
                 kind: parameter
                 all:
@@ -147,15 +144,13 @@ utils:
               stopBy: end
           - inside:
               matches: any-node
-              stopBy: end
+              stopBy:
+                matches: untyped-root-closure-binding
               follows:
                 matches: typed-repo-or-url-root-let
                 stopBy: end
       - not:
           any:
-            - inside:
-                matches: untyped-root-closure-binding
-                stopBy: end
             - follows:
                 kind: let_declaration
                 stopBy: end
@@ -237,16 +232,13 @@ utils:
                 pattern: $DIR
                 stopBy: neighbor
           stopBy: neighbor
-      - not:
-          has:
-            matches: typed-repo-or-url-dir-let
-            stopBy: end
   typed-repo-or-url-dir:
     all:
       - any:
           - inside:
               kind: function_item
-              stopBy: end
+              stopBy:
+                matches: untyped-dir-closure-binding
               has:
                 kind: parameter
                 all:
@@ -264,15 +256,13 @@ utils:
               stopBy: end
           - inside:
               matches: any-node
-              stopBy: end
+              stopBy:
+                matches: untyped-dir-closure-binding
               follows:
                 matches: typed-repo-or-url-dir-let
                 stopBy: end
       - not:
           any:
-            - inside:
-                matches: untyped-dir-closure-binding
-                stopBy: end
             - follows:
                 kind: let_declaration
                 stopBy: end

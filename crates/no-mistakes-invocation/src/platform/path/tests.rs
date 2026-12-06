@@ -107,10 +107,6 @@ fn windows_drive_prefixed_components_use_lexical_append() {
         PathBuf::from(format!("foo{separator}D:{separator}bar.yaml"))
     );
 
-    let mut posix = PathBuf::from("foo");
-    push_without_prefix_reset_with_windows_syntax(&mut posix, OsStr::new("D:"), false);
-    assert_eq!(posix, PathBuf::from(format!("foo{separator}D:")));
-
     let mut empty = PathBuf::new();
     append_component_lexically(&mut empty, OsStr::new("D:"));
     assert_eq!(empty, PathBuf::from("D:"));

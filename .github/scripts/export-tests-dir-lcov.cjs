@@ -177,4 +177,10 @@ if (require.main === module) {
   }
 }
 
-module.exports = { exportTestsDirLcov, exportScopedLcov };
+module.exports = {
+  escapeRegex,
+  exportScopedLcov,
+  exportTestsDirLcov,
+  mergeRawProfiles,
+  resolveLlvmTool,
+};

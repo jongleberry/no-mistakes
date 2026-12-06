@@ -95,12 +95,16 @@ function run(
   );
   const lockLog = path.resolve("target/native-api-lock-events.jsonl");
   fs.rmSync(lockLog, { force: true });
+  // Vitest's forks pool terminates workers before LLVM's exit-time .profraw flush; see docs/development/ci-builds.md.
+  const coveragePoolArgs =
+    suite === "platform" && process.env.LLVM_PROFILE_FILE ? ["--pool=threads"] : [];
   invoke(
     [
       "run",
       ...runFiles,
       "--config",
       path.join(__dirname, "vitest-native-api.config.cjs"),
+      ...coveragePoolArgs,
       "--reporter=default",
       "--reporter=json",
       "--outputFile.json=target/native-api-tests.json",

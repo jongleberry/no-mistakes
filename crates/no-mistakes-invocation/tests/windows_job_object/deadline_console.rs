@@ -42,18 +42,18 @@ fn native_console_ignores_the_oem_output_code_page() {
     const CHILD: &str = "NO_MISTAKES_TEST_DEADLINE_CONSOLE_CHILD";
     const SUCCESS: &str = "deadline-console-unicode-ok";
     if std::env::var_os(CHILD).is_some() {
-        // Keep diagnostics on the inherited pipe after allocating a private console.
+        // Keep diagnostics on the inherited pipe after allocating a private console,
+        // and return normally so LLVM's exit-time profile writer flushes on Windows.
         let mut diagnostic =
             File::from(std::io::stderr().as_handle().try_clone_to_owned().unwrap());
-        let result = console_roundtrip();
-        if let Err(error) = &result {
+        if let Err(error) = console_roundtrip() {
             let _ = writeln!(diagnostic, "deadline console regression: {error}");
             let _ = diagnostic.flush();
-        } else {
-            writeln!(diagnostic, "{SUCCESS}").unwrap();
-            diagnostic.flush().unwrap();
+            panic!("deadline console regression: {error}");
         }
-        std::process::exit(if result.is_ok() { 0 } else { 1 });
+        writeln!(diagnostic, "{SUCCESS}").unwrap();
+        diagnostic.flush().unwrap();
+        return;
     }
     let name = concat!(
         module_path!(),

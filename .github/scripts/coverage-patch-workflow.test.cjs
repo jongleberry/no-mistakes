@@ -19,23 +19,58 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
     /needs\.tests\.result == 'skipped' && needs\.changes\.outputs\.rust == 'false'/,
   );
   assert.match(patch.if, /needs\.quality-source\.result == 'success'/);
+  for (const [job, scope] of [
+    ["native-rust-tests", "windows"],
+    ["native-rust-tests-macos", "macos"],
+    ["native-api-tests", "windows"],
+    ["native-api-tests-macos", "macos"],
+  ]) {
+    const escaped = job.replace(/-/g, "\\-");
+    assert.match(
+      patch.if,
+      new RegExp(
+        `needs\\.${escaped}\\.result == 'skipped' && needs\\.changes\\.outputs\\.${scope} == 'false'`,
+      ),
+    );
+  }
   assert.deepEqual(patch.needs, [
     "changes",
     "linux-runtime",
     "quality-source",
     "javascript-coverage",
     "tests",
+    "native-rust-tests",
+    "native-rust-tests-macos",
+    "native-api-tests",
+    "native-api-tests-macos",
   ]);
   assert.equal(patch.steps[0].with["fetch-depth"], 2);
   assert.equal(patch.steps[0].with["persist-credentials"], false);
   const artifacts = patch.steps.flatMap((step) => (step.with?.name ? [step.with.name] : []));
-  for (const [job, name] of [
-    ["quality-source", "github-scripts-patch-lcov"],
-    ["javascript-coverage", "javascript-patch-lcov"],
-    ["tests", "rust-patch-lcov"],
+  for (const [job, name, downloadName] of [
+    ["quality-source", "github-scripts-patch-lcov", "github-scripts-patch-lcov"],
+    ["javascript-coverage", "javascript-patch-lcov", "javascript-patch-lcov"],
+    ["tests", "rust-patch-lcov", "rust-patch-lcov"],
+    [
+      "native-rust-tests",
+      "native-rust-patch-lcov-${{ runner.os }}",
+      "native-rust-patch-lcov-Windows",
+    ],
+    [
+      "native-rust-tests-macos",
+      "native-rust-patch-lcov-${{ runner.os }}",
+      "native-rust-patch-lcov-macOS",
+    ],
+    ["native-api-tests", "native-api-patch-lcov-${{ runner.os }}", "native-api-patch-lcov-Windows"],
+    [
+      "native-api-tests-macos",
+      "native-api-patch-lcov-${{ runner.os }}",
+      "native-api-patch-lcov-macOS",
+    ],
   ]) {
-    assert.ok(artifacts.includes(name));
+    assert.ok(artifacts.includes(downloadName), downloadName);
     const producer = jobs[job].steps.find((step) => step.with?.name === name);
+    assert.ok(producer, `${job}: ${name}`);
     assert.match(producer.with.path, /lcov\.info/);
     if (job === "quality-source") {
       assert.match(expr(producer.if), /github\.event_name == 'pull_request'/);
@@ -55,8 +90,20 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   assert.ok(testsDirExport, "tests job must export crates/no-mistakes/src/tests patch LCOV");
   assert.match(testsDirExport.run, /target\/llvm-cov\/tests-dir\.lcov/);
   assert.doesNotMatch(testsDirExport.run, /--ignore-filename-regex/);
+  for (const [job, stepName] of [
+    ["native-rust-tests", "Export native Rust LCOV"],
+    ["native-rust-tests-macos", "Export native Rust LCOV"],
+    ["native-api-tests", "Export native API LCOV"],
+    ["native-api-tests-macos", "Export native API LCOV"],
+  ]) {
+    const exporter = jobs[job].steps.find((step) => step.name === stepName);
+    assert.ok(exporter, `${job}: ${stepName}`);
+    assert.match(exporter.run, /node \.github\/scripts\/native-lcov\.cjs/);
+  }
   assert.match(patch.steps.at(-1).env.RUST_TESTS_DIR_REQUIRED, /rust-coverage-core/);
   assert.equal(patch.steps.at(-1).env.SCRIPTS_COVERAGE_REQUIRED, "true");
+  assert.match(patch.steps.at(-1).env.WINDOWS_REQUIRED, /outputs\.windows/);
+  assert.match(patch.steps.at(-1).env.MACOS_REQUIRED, /outputs\.macos/);
   assert.equal(gate.name, "Tests with coverage");
   assert.ok(gate.needs.includes("coverage-patch"));
 });
@@ -94,6 +141,7 @@ test("CI runs the coverage tooling tests on the required source policy lane", ()
     shardingTestStep.run,
     /^node \.github\/scripts\/node-test-lcov\.cjs run [\w-]+ -- [^\n]*\.github\/scripts\/export-tests-dir-lcov\.test\.cjs\b/,
   );
+  assert.match(shardingTestStep.run, /\.github\/scripts\/native-lcov\.test\.cjs\b/);
   assert.match(shardingTestStep.run, /\.github\/scripts\/rust-profile-pooling\.test\.cjs\b/);
   const contractsStep = sourceSteps.find((step) => step.name === "Test parallel CI contracts");
   assert.match(
@@ -134,20 +182,21 @@ test("a skipped patch check fails the required gate on pull requests", () => {
   }
 });
 
-test("Linux patch coverage skips Windows-only modules and still requires Linux LCOV", () => {
+test("Windows-only modules stay in patch coverage and crap scope once native LCOV is merged", () => {
   const {
-    rules: [rule],
+    rules: [rule, crapRule],
   } = readWorkflow(path.join(__dirname, "../coverage-patch.yml"));
-  const scoped = (file) =>
-    rule.include.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
-    !rule.exclude.some((pattern) => path.posix.matchesGlob(file, pattern));
+  const scoped = (candidate, targetRule) =>
+    targetRule.include.some((pattern) => path.posix.matchesGlob(candidate, pattern)) &&
+    !targetRule.exclude.some((pattern) => path.posix.matchesGlob(candidate, pattern));
   for (const directory of [
     "crates/no-mistakes-invocation/src/invocation/child/process_tree",
     "crates/no-mistakes-invocation/src/invocation/deadline/output/stdio",
     "crates/no-mistakes-napi/src/filesystem",
   ]) {
-    assert.equal(scoped(directory + "/windows.rs"), false, directory);
-    assert.equal(scoped(directory + ".rs"), true, directory);
+    assert.equal(scoped(directory + "/windows.rs", rule), true, directory);
+    assert.equal(scoped(directory + "/windows.rs", crapRule), true, directory);
+    assert.equal(scoped(directory + ".rs", rule), true, directory);
   }
   assert.equal(rule.options.unanalyzable ?? "report", "report");
 });
@@ -279,6 +328,10 @@ function gateRepository() {
   fs.mkdirSync(path.join(repo, ".coverage-patch/javascript"), { recursive: true });
   fs.mkdirSync(path.join(repo, ".coverage-patch/scripts"));
   fs.mkdirSync(path.join(repo, ".coverage-patch/rust"));
+  fs.mkdirSync(path.join(repo, ".coverage-patch/native-windows/rust"), { recursive: true });
+  fs.mkdirSync(path.join(repo, ".coverage-patch/native-windows/api"), { recursive: true });
+  fs.mkdirSync(path.join(repo, ".coverage-patch/native-macos/rust"), { recursive: true });
+  fs.mkdirSync(path.join(repo, ".coverage-patch/native-macos/api"), { recursive: true });
   fs.cpSync(path.join(gateFixture, "runtime"), path.join(repo, ".coverage-patch/runtime"), {
     recursive: true,
   });
@@ -298,6 +351,17 @@ function gateRepository() {
     path.join(gateFixture, "reports/tests-dir.lcov"),
     path.join(repo, ".coverage-patch/rust/tests-dir.lcov"),
   );
+  for (const [src, dest] of [
+    ["native-windows-rust.lcov", "native-windows/rust/lcov.info"],
+    ["native-windows-api.lcov", "native-windows/api/lcov.info"],
+    ["native-macos-rust.lcov", "native-macos/rust/lcov.info"],
+    ["native-macos-api.lcov", "native-macos/api/lcov.info"],
+  ]) {
+    fs.copyFileSync(
+      path.join(gateFixture, "reports", src),
+      path.join(repo, ".coverage-patch", dest),
+    );
+  }
   return { repo, base };
 }
 
@@ -310,6 +374,8 @@ function runGate(repo, env) {
       RUST_REQUIRED: "true",
       RUST_TESTS_DIR_REQUIRED: "true",
       SCRIPTS_COVERAGE_REQUIRED: "true",
+      WINDOWS_REQUIRED: "true",
+      MACOS_REQUIRED: "true",
       ...env,
     },
   });
@@ -325,10 +391,19 @@ test("the gate uses the tested PR's first parent and merges every required repor
   assert.match(seen, /SF:\.github\/scripts\/sample\.cjs/);
   assert.match(seen, /SF:\/repo\/other\.rs/);
   assert.match(seen, /SF:\/repo\/crates\/no-mistakes\/src\/tests\/plan\.rs/);
+  assert.match(seen, /SF:crates\/demo\/src\/unknown_simple\.rs/);
+  assert.match(seen, /SF:crates\/demo\/src\/windows_api\.rs/);
+  assert.match(seen, /SF:crates\/demo\/src\/macos_rust\.rs/);
+  assert.match(seen, /SF:crates\/demo\/src\/macos_api\.rs/);
   assert.ok(seen.includes(`SF:${repo}/crates/demo/src/lib.rs\nend_of_record`));
   for (const empty of ["lib.rs", "mod_renamed.rs", "traits.rs", "types.rs"]) {
     assert.ok(seen.includes(`SF:${repo}/crates/demo/src/${empty}\nend_of_record`));
   }
+  assert.equal(
+    seen.includes(`SF:${repo}/crates/demo/src/unknown_simple.rs\nend_of_record`),
+    false,
+    "repo-relative native SF record must not get a duplicate empty record",
+  );
   assert.ok(
     ["body.rs", "array_return.rs", "raw_ident.rs", "nested_array.rs"].every(
       (name) => !seen.includes(name),
@@ -363,12 +438,38 @@ test("the gate script fails closed on missing input", () => {
     emptyTestsDir.stderr,
     /Missing or empty LCOV report: \.coverage-patch\/rust\/tests-dir\.lcov/,
   );
+  fs.copyFileSync(
+    path.join(gateFixture, "reports/tests-dir.lcov"),
+    path.join(repo, ".coverage-patch/rust/tests-dir.lcov"),
+  );
+  for (const [src, rel, toggle] of [
+    ["native-windows-rust.lcov", "native-windows/rust/lcov.info", "WINDOWS_REQUIRED"],
+    ["native-windows-api.lcov", "native-windows/api/lcov.info", "WINDOWS_REQUIRED"],
+    ["native-macos-rust.lcov", "native-macos/rust/lcov.info", "MACOS_REQUIRED"],
+    ["native-macos-api.lcov", "native-macos/api/lcov.info", "MACOS_REQUIRED"],
+  ]) {
+    const file = path.join(repo, ".coverage-patch", rel);
+    fs.writeFileSync(file, "");
+    const failed = runGate(repo, { GITHUB_EVENT_NAME: "pull_request" });
+    assert.equal(failed.status, 1, failed.stderr);
+    assert.match(
+      failed.stderr,
+      new RegExp(`Missing or empty LCOV report: \\.coverage-patch/${rel.replace(/\./g, "\\.")}`),
+    );
+    assert.equal(runGate(repo, { GITHUB_EVENT_NAME: "pull_request", [toggle]: "false" }).status, 0);
+    fs.copyFileSync(path.join(gateFixture, "reports", src), file);
+  }
   const scoped = runGate(repo, {
     GITHUB_EVENT_NAME: "pull_request",
     RUST_TESTS_DIR_REQUIRED: "false",
   });
   assert.equal(scoped.status, 0, scoped.stderr);
-  const optional = runGate(repo, { GITHUB_EVENT_NAME: "pull_request", RUST_REQUIRED: "false" });
+  const optional = runGate(repo, {
+    GITHUB_EVENT_NAME: "pull_request",
+    RUST_REQUIRED: "false",
+    WINDOWS_REQUIRED: "false",
+    MACOS_REQUIRED: "false",
+  });
   assert.equal(optional.status, 0, optional.stderr);
 
   fs.copyFileSync(
@@ -428,6 +529,13 @@ test("every non-pull-request event except a main push runs uninstrumented Rust t
   );
   const run = job.steps.find(({ name }) => name === "Run Rust tests").run;
   assert.doesNotMatch(run, /llvm-cov|instrument/);
+  for (const nativeJob of ["native-api-tests", "native-api-tests-macos"]) {
+    const step = jobs[nativeJob].steps.find(
+      ({ name }) => name === "Instrument N-API addon for coverage",
+    );
+    assert.ok(step, nativeJob);
+    assert.match(step.run, /--features no-mistakes\/default/, nativeJob);
+  }
 });
 
 test("release runs JavaScript tests without coverage", () => {

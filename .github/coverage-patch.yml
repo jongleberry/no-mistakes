@@ -6,10 +6,6 @@ rules:
       - 'packages/**/*.{js,mjs,cjs}'
       - '.github/scripts/**/*.cjs'
     exclude: &patch_exclude
-      # reason: Windows-only modules do not compile on Linux; native Windows tests still run.
-      - 'crates/no-mistakes-invocation/src/invocation/child/process_tree/windows.rs'
-      - 'crates/no-mistakes-invocation/src/invocation/deadline/output/stdio/windows.rs'
-      - 'crates/no-mistakes-napi/src/filesystem/windows.rs'
       # reason: Unit test files are not production code; the complexity rule checks them separately.
       - 'crates/**/src/**/tests.rs'
       - 'crates/**/src/**/*_tests.rs'
@@ -69,8 +65,8 @@ rules:
         - paths: ['packages/**']
           max: 90
   # crap scores only files with coverage. Rust test modules and build scripts have
-  # none, so they get the complexity cap on every function. Windows-only modules are
-  # not listed: crap scores them once macOS and Windows coverage is merged.
+  # none, so they get the complexity cap on every function. Windows-only and macOS
+  # modules are scored once native coverage is merged.
   - rule: complexity
     scope: repository
     include:

@@ -127,6 +127,10 @@ fn prepare_gate_repo(
 }
 
 fn run_gate(root: &Path, tests_dir_required: bool) -> Output {
+    run_gate_with_native(root, tests_dir_required, false)
+}
+
+fn run_gate_with_native(root: &Path, tests_dir_required: bool, native_required: bool) -> Output {
     let script = repo_root().join(".github/scripts/check-coverage-patch.sh");
     let mut cmd = Command::new("bash");
     cmd.arg(&script)
@@ -145,6 +149,8 @@ fn run_gate(root: &Path, tests_dir_required: bool) -> Output {
         )
         .env("RUST_REQUIRED", "true")
         .env("RUST_TESTS_DIR_REQUIRED", tests_dir_required.to_string())
+        .env("WINDOWS_REQUIRED", native_required.to_string())
+        .env("MACOS_REQUIRED", native_required.to_string())
         .env(
             "CARGO_BIN_EXE_no-mistakes",
             env!("CARGO_BIN_EXE_no-mistakes"),
@@ -360,4 +366,49 @@ fn function_without_lcov_has_no_crap_score_and_only_coverage_patch_fails() {
         ],
         "{report}"
     );
+}
+
+#[test]
+fn native_windows_and_macos_lcov_merge_and_recognize_repo_relative_paths() {
+    let (_temp, root, _base) =
+        prepare_gate_repo(&["crates/demo/src/unknown_simple.rs"], false, "rust.lcov");
+    let reports = repo_root().join(".github/scripts/fixtures/coverage-patch-gate/reports");
+    let patch_dir = root.join(".coverage-patch");
+    for os in ["native-windows", "native-macos"] {
+        let dir = patch_dir.join(os);
+        std::fs::create_dir(&dir).expect("create native os dir");
+        std::fs::create_dir(dir.join("rust")).expect("create native rust dir");
+        std::fs::create_dir(dir.join("api")).expect("create native api dir");
+    }
+    for (src, dest) in [
+        ("native-windows-rust.lcov", "native-windows/rust/lcov.info"),
+        ("native-windows-api.lcov", "native-windows/api/lcov.info"),
+        ("native-macos-rust.lcov", "native-macos/rust/lcov.info"),
+        ("native-macos-api.lcov", "native-macos/api/lcov.info"),
+    ] {
+        std::fs::copy(reports.join(src), patch_dir.join(dest)).expect("copy native lcov fixture");
+    }
+
+    let output = run_gate_with_native(&root, false, true);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
+
+    let merged = std::fs::read_to_string(patch_dir.join("merged.lcov")).expect("read merged.lcov");
+    assert!(
+        merged.contains("SF:crates/demo/src/unknown_simple.rs\n"),
+        "{merged}"
+    );
+    let synthesized = format!(
+        "SF:{}/crates/demo/src/unknown_simple.rs\nend_of_record",
+        root.display()
+    );
+    assert!(
+        !merged.contains(&synthesized),
+        "repo-relative record must not synthesize empty SF"
+    );
+
+    let report = parse_report(&output);
+    assert_eq!(report["rules"], serde_json::json!([]), "{report}");
+    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    assert!(report.get("incomplete").is_none(), "{report}");
 }

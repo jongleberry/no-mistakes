@@ -1848,19 +1848,33 @@ runs the coverage tooling tests in parallel with the instrumented build.
 Merge-queue Rust tests run without instrumentation.
 
 The gate downloads the merged JavaScript LCOV, the merged `.github/scripts`
-LCOV from `quality-source`, and, when Rust runs, the Rust LCOV from the
-selected Cargo packages. When the selection includes `no-mistakes`, it also
-requires the supplemental `tests-dir.lcov` export for
-`crates/no-mistakes/src/tests/` from the same profile and binary inventory. It
-feeds those reports into the rule and requires 90% coverage of changed,
-instrumented lines per scoped file. The
+LCOV from `quality-source`, and, when Rust runs, the Linux Rust LCOV from the
+selected Cargo packages plus the Windows and macOS LCOV exports from
+`native-rust-tests`, `native-rust-tests-macos`, `native-api-tests`, and
+`native-api-tests-macos`. On pull requests, the native Rust jobs instrument
+`no-mistakes-invocation` during test precompilation while keeping main-branch
+caches uninstrumented, and the native API jobs instrument only
+`no-mistakes-napi` via `cargo rustc --features no-mistakes/default -- -C instrument-coverage`
+after the shared CLI/addon build so `no-mistakes` matches the root build features and
+is not rebuilt. Under `LLVM_PROFILE_FILE`,
+the single-file platform API suite runs with `--pool=threads` so workers share
+normal process exit and flush LLVM `.profraw` counters on Windows and macOS
+rather than being terminated by `forks` cleanup.
+<!-- cspell:ignore profdata profraw -->
+
+[`native-lcov.cjs`](../../.github/scripts/native-lcov.cjs) merges each job's
+raw profile files with `llvm-profdata`, exports LCOV via `llvm-cov`, and
+normalizes `SF:` paths to repo-relative POSIX paths. When the selection includes
+`no-mistakes`, the gate also requires the supplemental `tests-dir.lcov` export for
+`crates/no-mistakes/src/tests/` from the same profile and binary inventory. It feeds those
+reports into the rule and requires 90% coverage of changed, instrumented lines
+per scoped file. The
 [gate config](../../.github/coverage-patch.yml) selects Rust production sources
 (including `crates/no-mistakes/src/tests/`, while keeping nested `tests/`
-subdirectories and test-only files out of scope), the JavaScript sources covered
-by Vitest, and the production `.github/scripts/**/*.cjs` CI scripts (excluding
-`*.test.cjs` and `fixtures/**`). It lists Windows-only Rust
-modules outside Linux LCOV scope. Those modules still run through native
-Windows tests. Missing LCOV for an in-scope file fails the patch check when any
+subdirectories and test-only files out of scope, plus Windows-only and macOS
+modules measured by the native jobs), the JavaScript sources covered by Vitest,
+and the production `.github/scripts/**/*.cjs` CI scripts (excluding `*.test.cjs`
+and `fixtures/**`). Missing LCOV for an in-scope file fails the patch check when any
 changed line is executable (anchored on the first executable changed line), or
 when the file cannot be analyzed (unsupported extension, unreadable, or
 unparseable); changes that add only declarations (no executable lines) pass

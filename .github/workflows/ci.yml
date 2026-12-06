@@ -406,7 +406,7 @@ jobs:
       - name: Test Rust coverage sharding
         if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run rust-coverage-sharding -- .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-coverage-partition.test.cjs .github/scripts/coverage-library-cache.test.cjs .github/scripts/rust-profile-pooling.test.cjs .github/scripts/export-tests-dir-lcov.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run rust-coverage-sharding -- .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-coverage-partition.test.cjs .github/scripts/coverage-library-cache.test.cjs .github/scripts/rust-profile-pooling.test.cjs .github/scripts/export-tests-dir-lcov.test.cjs .github/scripts/native-lcov.test.cjs .github/scripts/native-lcov-normalize.test.cjs
       - name: Check repository documentation and consumer identifiers
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -1215,6 +1215,7 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with:
           toolchain: stable
+          components: ${{ github.event_name == 'pull_request' && 'llvm-tools-preview' || '' }}
 
       - name: Cache Cargo dependencies
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -1231,6 +1232,9 @@ jobs:
       - name: Precompile native Rust test targets
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 7
+        env:
+          RUSTFLAGS: ${{ github.event_name == 'pull_request' && format('{0} -C instrument-coverage --cfg coverage', env.RUSTFLAGS) || env.RUSTFLAGS }}
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/nm-build-%9m.profraw', runner.temp) || '' }}
         run: node .github/scripts/native-test-archive.cjs build
 
       - name: Upload native-rust-archive
@@ -1344,6 +1348,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Rust
+        if: ${{ github.event_name == 'pull_request' }}
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+
       - name: Download native-rust-archive
         timeout-minutes: 6
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -1354,8 +1366,11 @@ jobs:
           path: target/native-test-artifacts
 
       - name: Run platform-specific Rust tests
+        id: native-rust-tests
         timeout-minutes: 5
         shell: bash
+        env:
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-rust-cov/native-%9m.profraw', github.workspace) || '' }}
         run: node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
       - name: Retain native Rust case execution inventory
         if: ${{ always() }}
@@ -1369,6 +1384,21 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 1
+
+      - name: Export native Rust LCOV
+        if: ${{ github.event_name == 'pull_request' && steps.native-rust-tests.outcome == 'success' }}
+        timeout-minutes: 2
+        run: node .github/scripts/native-lcov.cjs rust-archive target/native-rust-cov target/native-test-artifacts/manifest.json target/native-rust-lcov/lcov.info crates/no-mistakes-invocation
+
+      - name: Upload native Rust LCOV
+        if: ${{ github.event_name == 'pull_request' && steps.native-rust-tests.outcome == 'success' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-rust-patch-lcov-${{ runner.os }}
+          path: target/native-rust-lcov/lcov.info
+          retention-days: 1
+          if-no-files-found: error
 
   native-rust-tests-macos:
     name: Native Rust tests (${{ matrix.os }}, ${{ matrix.shard }}/${{ matrix.total }})
@@ -1413,6 +1443,7 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with:
           toolchain: stable
+          components: ${{ github.event_name == 'pull_request' && 'llvm-tools-preview' || '' }}
 
       - name: Cache Cargo dependencies
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -1430,6 +1461,9 @@ jobs:
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 7
         shell: bash
+        env:
+          RUSTFLAGS: ${{ github.event_name == 'pull_request' && format('{0} -C instrument-coverage --cfg coverage', env.RUSTFLAGS) || env.RUSTFLAGS }}
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/nm-build-%9m.profraw', runner.temp) || '' }}
         run: node .github/scripts/native-test-archive.cjs build
 
       - name: Upload native-rust-archive
@@ -1474,6 +1508,8 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 5
         shell: bash
+        env:
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-rust-cov/native-%9m.profraw', github.workspace) || '' }}
         run: node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
 
       - name: Retain native Rust case execution inventory
@@ -1489,6 +1525,21 @@ jobs:
           retention-days: 7
           overwrite: true
           compression-level: 1
+
+      - name: Export native Rust LCOV
+        if: ${{ github.event_name == 'pull_request' && steps.native-rust-tests.outcome == 'success' }}
+        timeout-minutes: 2
+        run: node .github/scripts/native-lcov.cjs rust-archive target/native-rust-cov target/native-test-artifacts/manifest.json target/native-rust-lcov/lcov.info crates/no-mistakes-invocation
+
+      - name: Upload native Rust LCOV
+        if: ${{ github.event_name == 'pull_request' && steps.native-rust-tests.outcome == 'success' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-rust-patch-lcov-${{ runner.os }}
+          path: target/native-rust-lcov/lcov.info
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Set up pnpm and Node.js (attempt 1 of 2)
         id: pnpm-setup
@@ -1618,6 +1669,7 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with:
           toolchain: stable
+          components: ${{ github.event_name == 'pull_request' && 'llvm-tools-preview' || '' }}
 
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -1665,6 +1717,15 @@ jobs:
           if [[ "$COLD_BUILD" != true && "$GITHUB_REF" == refs/heads/main && "$NATIVE_RUST_CACHE_HIT" != true ]]; then
             node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
           fi
+          cp "${{ matrix.addon }}" target/debug/no-mistakes.node
+
+      - name: Instrument N-API addon for coverage
+        if: ${{ github.event_name == 'pull_request' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo rustc --locked -p no-mistakes-napi --lib --features no-mistakes/default -- -C instrument-coverage
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node
 
       - name: Save verified workspace artifacts
@@ -1734,6 +1795,8 @@ jobs:
         id: real-napi
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         shell: bash
+        env:
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-api-cov/napi-%9m.profraw', github.workspace) || '' }}
         run: |
           set -euo pipefail
           addon_path="$(node -e 'process.stdout.write(require("node:path").resolve("target/debug/no-mistakes.node"))')"
@@ -1762,6 +1825,21 @@ jobs:
             target/native-api-shard.json
             target/native-api-tests-durations.csv
             target/native-api-tests-summary.md
+
+      - name: Export native API LCOV
+        if: ${{ github.event_name == 'pull_request' && steps.real-napi.outcome == 'success' }}
+        timeout-minutes: 2
+        run: node .github/scripts/native-lcov.cjs object target/native-api-cov target/debug/no-mistakes.node target/native-api-lcov/lcov.info crates/no-mistakes-napi
+
+      - name: Upload native API LCOV
+        if: ${{ github.event_name == 'pull_request' && steps.real-napi.outcome == 'success' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-api-patch-lcov-${{ runner.os }}
+          path: target/native-api-lcov/lcov.info
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Run CLI check on a saved fixture
         if: ${{ !cancelled() && steps.native-cli.outcome == 'success' }}
@@ -1861,6 +1939,7 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with:
           toolchain: stable
+          components: ${{ github.event_name == 'pull_request' && 'llvm-tools-preview' || '' }}
 
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -1904,6 +1983,15 @@ jobs:
           if [[ "$COLD_BUILD" != true && "$GITHUB_REF" == refs/heads/main && "$NATIVE_RUST_CACHE_HIT" != true ]]; then
             node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
           fi
+          cp "${{ matrix.addon }}" target/debug/no-mistakes.node
+
+      - name: Instrument N-API addon for coverage
+        if: ${{ github.event_name == 'pull_request' && steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo rustc --locked --config profile.dev.package.no-mistakes.codegen-units=64 --config profile.test.package.no-mistakes.codegen-units=64 -p no-mistakes-napi --lib --features no-mistakes/default -- -C instrument-coverage
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node
 
       - name: Save verified workspace artifacts
@@ -1973,6 +2061,8 @@ jobs:
         id: real-napi
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         shell: bash
+        env:
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-api-cov/napi-%9m.profraw', github.workspace) || '' }}
         run: |
           set -euo pipefail
           addon_path="$(node -e 'process.stdout.write(require("node:path").resolve("target/debug/no-mistakes.node"))')"
@@ -2001,6 +2091,21 @@ jobs:
             target/native-api-shard.json
             target/native-api-tests-durations.csv
             target/native-api-tests-summary.md
+
+      - name: Export native API LCOV
+        if: ${{ github.event_name == 'pull_request' && steps.real-napi.outcome == 'success' }}
+        timeout-minutes: 2
+        run: node .github/scripts/native-lcov.cjs object target/native-api-cov target/debug/no-mistakes.node target/native-api-lcov/lcov.info crates/no-mistakes-napi
+
+      - name: Upload native API LCOV
+        if: ${{ github.event_name == 'pull_request' && steps.real-napi.outcome == 'success' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-api-patch-lcov-${{ runner.os }}
+          path: target/native-api-lcov/lcov.info
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Run CLI check on a saved fixture
         if: ${{ !cancelled() && steps.native-cli.outcome == 'success' }}
@@ -2969,7 +3074,18 @@ jobs:
 
   coverage-patch:
     name: Changed-line coverage
-    needs: [changes, linux-runtime, quality-source, javascript-coverage, tests]
+    needs:
+      [
+        changes,
+        linux-runtime,
+        quality-source,
+        javascript-coverage,
+        tests,
+        native-rust-tests,
+        native-rust-tests-macos,
+        native-api-tests,
+        native-api-tests-macos,
+      ]
     if: >-
       ${{ !cancelled() &&
           github.event_name == 'pull_request' &&
@@ -2978,7 +3094,15 @@ jobs:
           needs.quality-source.result == 'success' &&
           needs.javascript-coverage.result == 'success' &&
           (needs.tests.result == 'success' ||
-           (needs.tests.result == 'skipped' && needs.changes.outputs.rust == 'false')) }}
+           (needs.tests.result == 'skipped' && needs.changes.outputs.rust == 'false')) &&
+          (needs.native-rust-tests.result == 'success' ||
+           (needs.native-rust-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
+          (needs.native-rust-tests-macos.result == 'success' ||
+           (needs.native-rust-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')) &&
+          (needs.native-api-tests.result == 'success' ||
+           (needs.native-api-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
+          (needs.native-api-tests-macos.result == 'success' ||
+           (needs.native-api-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')) }}
     runs-on: ubuntu-slim
     timeout-minutes: 12
     steps:
@@ -3013,6 +3137,34 @@ jobs:
         with:
           name: rust-patch-lcov
           path: .coverage-patch/rust
+      - name: Download Windows native Rust LCOV
+        if: ${{ needs.changes.outputs.windows == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-rust-patch-lcov-Windows
+          path: .coverage-patch/native-windows/rust
+      - name: Download Windows native API LCOV
+        if: ${{ needs.changes.outputs.windows == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-api-patch-lcov-Windows
+          path: .coverage-patch/native-windows/api
+      - name: Download macOS native Rust LCOV
+        if: ${{ needs.changes.outputs.macos == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-rust-patch-lcov-macOS
+          path: .coverage-patch/native-macos/rust
+      - name: Download macOS native API LCOV
+        if: ${{ needs.changes.outputs.macos == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-api-patch-lcov-macOS
+          path: .coverage-patch/native-macos/api
       - name: Enforce patch coverage
         timeout-minutes: 2
         shell: bash
@@ -3020,6 +3172,8 @@ jobs:
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
           RUST_TESTS_DIR_REQUIRED: ${{ needs.changes.outputs.rust-coverage-core }}
           SCRIPTS_COVERAGE_REQUIRED: "true"
+          WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}
+          MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
         run: bash .github/scripts/check-coverage-patch.sh
 
   tests-gate:

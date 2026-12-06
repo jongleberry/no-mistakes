@@ -1,0 +1,189 @@
+const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} = require("node:fs");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
+const { test } = require("node:test");
+const { exportNativeLcov } = require("./native-lcov.cjs");
+
+const fixtureDir = join(__dirname, "fixtures/export-tests-dir-lcov");
+
+const rustc = (...args) => spawnSync("rustc", args, { encoding: "utf8" });
+const sysroot = rustc("--print", "sysroot").stdout?.trim();
+const host = rustc("-vV").stdout?.match(/^host: (.+)$/m)?.[1];
+const suffix = process.platform === "win32" ? ".exe" : "";
+const tools = sysroot && host ? join(sysroot, "lib/rustlib", host, "bin") : "";
+const profdata = join(tools, `llvm-profdata${suffix}`);
+const cov = join(tools, `llvm-cov${suffix}`);
+
+function runTool(command, args, options = {}) {
+  const result = spawnSync(command, args, { encoding: "utf8", ...options });
+  assert.equal(result.status, 0, result.stderr || String(result.error));
+  return result.stdout;
+}
+
+function buildScenario() {
+  assert.ok(existsSync(profdata) && existsSync(cov), "requires rustup llvm-tools-preview");
+  const temp = mkdtempSync(join(tmpdir(), "nm-native-lcov-"));
+  const workspace = join(temp, "no-mistakes");
+  const binDir = join(workspace, "target/debug");
+  const profrawDir = join(workspace, "target/native-cov");
+  cpSync(fixtureDir, workspace, { recursive: true });
+  mkdirSync(binDir, { recursive: true });
+  mkdirSync(profrawDir, { recursive: true });
+
+  const names = ["unrelated_runner", "lib_runner", "cli_runner"];
+  names.forEach((name, index) => {
+    const out = join(binDir, `${name}${suffix}`);
+    runTool("rustc", ["-C", "instrument-coverage", `${name}.rs`, "-o", out], { cwd: workspace });
+    runTool(out, [], {
+      env: { ...process.env, LLVM_PROFILE_FILE: join(profrawDir, `run-${index}.profraw`) },
+    });
+  });
+
+  const manifestPath = join(workspace, "target/native-test-artifacts/manifest.json");
+  mkdirSync(join(workspace, "target/native-test-artifacts"), { recursive: true });
+  writeFileSync(
+    manifestPath,
+    JSON.stringify({ files: names.map((name) => ({ path: `target/debug/${name}${suffix}` })) }),
+  );
+
+  return {
+    temp,
+    workspace,
+    profrawDir,
+    manifestPath,
+    cliRel: `target/debug/cli_runner${suffix}`,
+    unrelatedRel: `target/debug/unrelated_runner${suffix}`,
+  };
+}
+
+test("rust-archive mode exports merged repo-relative LCOV from manifest objects", () => {
+  const scenario = buildScenario();
+  try {
+    const output = join(scenario.workspace, "target/native-rust-lcov/lcov.info");
+    exportNativeLcov(
+      "rust-archive",
+      "target/native-cov",
+      "target/native-test-artifacts/manifest.json",
+      "target/native-rust-lcov/lcov.info",
+      "crates/no-mistakes",
+      scenario.workspace,
+    );
+    const lcov = readFileSync(output, "utf8");
+    const records = lcov
+      .split("\n")
+      .filter((line) => line.startsWith("SF:"))
+      .map((line) => line.slice(3))
+      .sort();
+    assert.deepEqual(records, [
+      "crates/no-mistakes/src/impacted_checks/args.rs",
+      "crates/no-mistakes/src/other/util.rs",
+      "crates/no-mistakes/src/tests/plan.rs",
+    ]);
+    for (const pattern of [/^DA:1,1$/m, /^DA:2,1$/m, /^DA:5,1$/m, /^DA:6,1$/m])
+      assert.match(lcov, pattern);
+    assert.doesNotMatch(lcov, /runner\.rs/);
+  } finally {
+    rmSync(scenario.temp, { recursive: true, force: true });
+  }
+});
+
+test("object mode exports normalized repo-relative LCOV for a single object", () => {
+  const scenario = buildScenario();
+  try {
+    const output = join(scenario.workspace, "target/native-api-lcov/lcov.info");
+    const cli = join(__dirname, "native-lcov.cjs");
+    runTool(
+      process.execPath,
+      [
+        cli,
+        "object",
+        "target/native-cov",
+        scenario.cliRel,
+        "target/native-api-lcov/lcov.info",
+        "crates/no-mistakes",
+      ],
+      { cwd: scenario.workspace },
+    );
+    const lcov = readFileSync(output, "utf8");
+    assert.equal(lcov.includes("SF:crates/no-mistakes/src/tests/plan.rs"), true);
+    assert.equal(lcov.includes("SF:crates/no-mistakes/src/other/util.rs"), false);
+  } finally {
+    rmSync(scenario.temp, { recursive: true, force: true });
+  }
+});
+
+test("fails closed on missing profraw, outside objects, or empty scoped LCOV", () => {
+  const scenario = buildScenario();
+  try {
+    const output = join(scenario.workspace, "target/native-lcov/lcov.info");
+    writeFileSync(join(scenario.temp, "outside-obj"), "");
+    const badManifest = join(scenario.workspace, "target/native-test-artifacts/bad.json");
+    writeFileSync(badManifest, JSON.stringify({ files: [{ path: "../outside-obj" }] }));
+    const emptyProfraw = join(scenario.workspace, "target/empty-profraw");
+    mkdirSync(emptyProfraw, { recursive: true });
+
+    const cases = [
+      [
+        [
+          "object",
+          "target/native-cov",
+          scenario.unrelatedRel,
+          output,
+          "crates/no-mistakes/src/tests",
+        ],
+        /no LCOV records under crates\/no-mistakes\/src\/tests/,
+      ],
+      [
+        ["rust-archive", "target/native-cov", badManifest, output, "crates/no-mistakes"],
+        /outside the workspace/,
+      ],
+      [
+        ["object", emptyProfraw, scenario.cliRel, output, "crates/no-mistakes"],
+        /no raw Rust coverage profiles/,
+      ],
+      [
+        ["object", "target/native-cov", scenario.cliRel, output, "crates/missing"],
+        /source directory is missing/,
+      ],
+      [
+        ["object", "target/no-profraw", scenario.cliRel, output, "crates/no-mistakes"],
+        /profile directory is missing/,
+      ],
+    ];
+    for (const [args, pattern] of cases) {
+      assert.throws(() => exportNativeLcov(...args, scenario.workspace), pattern);
+    }
+    assert.equal(existsSync(output), false);
+
+    writeFileSync(badManifest, JSON.stringify({ files: [] }));
+    assert.throws(
+      () =>
+        exportNativeLcov(
+          "rust-archive",
+          "target/native-cov",
+          badManifest,
+          output,
+          "crates/no-mistakes",
+          scenario.workspace,
+        ),
+      /no coverage objects/,
+    );
+    const cliBad = spawnSync(process.execPath, [join(__dirname, "native-lcov.cjs"), "bad"], {
+      encoding: "utf8",
+    });
+    assert.equal(cliBad.status, 1);
+    assert.match(cliBad.stderr, /usage: native-lcov\.cjs/);
+  } finally {
+    rmSync(scenario.temp, { recursive: true, force: true });
+  }
+});

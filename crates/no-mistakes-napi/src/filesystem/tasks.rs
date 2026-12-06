@@ -33,14 +33,14 @@ impl Task for RenameNoReplaceTask {
     }
 }
 
-struct SendCleanupHook(CleanupEnvHook<u32>);
+pub(super) struct SendCleanupHook(CleanupEnvHook<u32>);
 
 // SAFETY: the hook pointer is only registered and removed on the Env's JS thread.
 unsafe impl Send for SendCleanupHook {}
 
 struct PlanningArtifactLock {
     file: File,
-    hook: SendCleanupHook,
+    hook: Option<SendCleanupHook>,
 }
 
 static PLANNING_ARTIFACT_LOCKS: OnceLock<Mutex<HashMap<u32, PlanningArtifactLock>>> =
@@ -51,7 +51,24 @@ fn planning_artifact_locks() -> &'static Mutex<HashMap<u32, PlanningArtifactLock
     PLANNING_ARTIFACT_LOCKS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-fn cleanup_planning_artifact_lock(token: u32) {
+pub(super) fn allocate_planning_artifact_lock_token() -> u32 {
+    let locks = planning_artifact_locks().lock().unwrap();
+    loop {
+        let token = NEXT_PLANNING_ARTIFACT_LOCK.fetch_add(1, Ordering::Relaxed);
+        if token != 0 && !locks.contains_key(&token) {
+            return token;
+        }
+    }
+}
+
+pub(super) fn insert_planning_artifact_lock(token: u32, file: File, hook: Option<SendCleanupHook>) {
+    planning_artifact_locks()
+        .lock()
+        .unwrap()
+        .insert(token, PlanningArtifactLock { file, hook });
+}
+
+pub(super) fn cleanup_planning_artifact_lock(token: u32) {
     if let Ok(mut locks) = planning_artifact_locks().lock() {
         locks.remove(&token);
     }
@@ -77,28 +94,10 @@ impl Task for AcquirePlanningArtifactLockTask {
     }
 
     fn resolve(&mut self, env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
-        let locks = planning_artifact_locks().lock().unwrap();
-        loop {
-            let token = NEXT_PLANNING_ARTIFACT_LOCK.fetch_add(1, Ordering::Relaxed);
-            if token != 0 && !locks.contains_key(&token) {
-                drop(locks);
-                let hook = match env.add_env_cleanup_hook(token, cleanup_planning_artifact_lock) {
-                    Ok(hook) => hook,
-                    Err(error) => {
-                        drop(output);
-                        return Err(error);
-                    }
-                };
-                planning_artifact_locks().lock().unwrap().insert(
-                    token,
-                    PlanningArtifactLock {
-                        file: output,
-                        hook: SendCleanupHook(hook),
-                    },
-                );
-                return Ok(token);
-            }
-        }
+        let token = allocate_planning_artifact_lock_token();
+        let hook = env.add_env_cleanup_hook(token, cleanup_planning_artifact_lock)?;
+        insert_planning_artifact_lock(token, output, Some(SendCleanupHook(hook)));
+        Ok(token)
     }
 }
 
@@ -123,7 +122,7 @@ impl Task for ReleasePlanningArtifactLockTask {
             .unwrap()
             .remove(&self.token)
             .ok_or_else(|| napi::Error::from_reason("unknown planning artifact lock"))?;
-        self.hook = Some(hook);
+        self.hook = hook;
         unlock_planning_artifact_lock_impl(&file)
             .map_err(|error| napi::Error::from_reason(error.to_string()))?;
         Ok(())

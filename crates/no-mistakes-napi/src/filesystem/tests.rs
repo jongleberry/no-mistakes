@@ -1,3 +1,7 @@
+use super::tasks::{
+    allocate_planning_artifact_lock_token, cleanup_planning_artifact_lock,
+    insert_planning_artifact_lock,
+};
 use super::{
     acquire_planning_artifact_lock_impl, rename_no_replace_impl,
     unlock_planning_artifact_lock_impl, AcquirePlanningArtifactLockTask,
@@ -94,4 +98,40 @@ fn planning_artifact_lock_tasks_compute_reports_busy_missing_parent_and_unknown_
     assert!(release_unknown
         .resolve(Env::from_raw(std::ptr::null_mut()), ())
         .is_ok());
+}
+
+#[test]
+fn planning_artifact_lock_token_lifecycle_registers_releases_and_cleans_up() {
+    let directory = tempfile::tempdir().unwrap();
+    let lock_path = directory.path().join("artifact.lock");
+
+    let held = AcquirePlanningArtifactLockTask::new(lock_path.clone())
+        .compute()
+        .unwrap();
+    let token = allocate_planning_artifact_lock_token();
+    assert_ne!(token, 0);
+    insert_planning_artifact_lock(token, held, None);
+
+    let mut release = ReleasePlanningArtifactLockTask::new(token);
+    release.compute().unwrap();
+    release
+        .resolve(Env::from_raw(std::ptr::null_mut()), ())
+        .unwrap();
+
+    let second_held = AcquirePlanningArtifactLockTask::new(lock_path)
+        .compute()
+        .unwrap();
+    let cleanup_token = allocate_planning_artifact_lock_token();
+    assert_ne!(cleanup_token, token);
+    insert_planning_artifact_lock(cleanup_token, second_held, None);
+    cleanup_planning_artifact_lock(cleanup_token);
+
+    let unknown = ReleasePlanningArtifactLockTask::new(cleanup_token)
+        .compute()
+        .unwrap_err();
+    assert!(
+        unknown.reason.contains("unknown planning artifact lock"),
+        "{}",
+        unknown.reason
+    );
 }

@@ -185,8 +185,9 @@ single config for the whole plan.
 Read a plan by group: `direct` holds changed tests and tests one import hop
 away; `dependencies` holds multi-hop and resource paths. Run both. List
 `setupFiles` and `globalSetup` as literal paths; a dynamic or unresolved value
-raises `test-config-fallback` and the plan falls back to that project's tests
-only, not the whole suite, so a setup change may miss other projects.
+raises `test-config-fallback` and the plan falls back to the owning project's
+tests, or to the discovered Vitest framework set when no owner is known, and
+sets `fallback_triggered`. Either way a literal path keeps the plan precise.
 
 `tests plan vitest` and `testsPlan()` statically trace each project's effective
 `setupFiles` and `globalSetup`, including their ordinary import/re-export

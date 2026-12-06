@@ -31,7 +31,7 @@ fn load_workspace_metadata_from_files(
         .iter()
         .map(|path| normalize_path(path))
         .collect::<crate::fx::PathSet>();
-    let pnpm_path = normalize_path(&root.join("pnpm-workspace.yaml"));
+    let pnpm_path = root_file(root, "pnpm-workspace.yaml");
     if visible.contains(&pnpm_path) {
         let content = sources.read(&pnpm_path)?;
         let resolved = resolve_pnpm_include(root, &content, |path| sources.read(path).ok())?;
@@ -53,7 +53,7 @@ fn load_workspace_metadata_from_files(
         });
     }
 
-    let pkg_path = normalize_path(&root.join("package.json"));
+    let pkg_path = root_file(root, "package.json");
     if visible.contains(&pkg_path) {
         let value = sources.parse_json(&pkg_path)?;
         let root_pkg: PackageJson = serde_json::from_value((*value).clone())?;
@@ -81,7 +81,7 @@ fn load_optional_root_dependency_names(
     visible: &crate::fx::PathSet,
     sources: WorkspaceSources<'_>,
 ) -> std::collections::HashSet<String> {
-    let pkg_path = normalize_path(&root.join("package.json"));
+    let pkg_path = root_file(root, "package.json");
     if !visible.contains(&pkg_path) {
         return std::collections::HashSet::new();
     }

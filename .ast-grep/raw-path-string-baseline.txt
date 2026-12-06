@@ -325,10 +325,6 @@ crates/no-mistakes/src/codebase/workflow_topology/impact/actions.rs 2
 crates/no-mistakes/src/codebase/workflow_topology/impact/snapshot.rs 2
 crates/no-mistakes/src/codebase/workflow_topology/topology_graph/workflow_filters.rs 1
 crates/no-mistakes/src/codebase/workflow_topology/workflow_values.rs 1
-crates/no-mistakes/src/codebase/workspaces/globs.rs 3
-crates/no-mistakes/src/codebase/workspaces/loading.rs 1
-crates/no-mistakes/src/codebase/workspaces/pnpm_include.rs 1
-crates/no-mistakes/src/codebase/workspaces/pnpm_include_load.rs 3
 crates/no-mistakes/src/config.rs 3
 crates/no-mistakes/src/config/v2/discover.rs 2
 crates/no-mistakes/src/config/v2/discover/fragments.rs 5

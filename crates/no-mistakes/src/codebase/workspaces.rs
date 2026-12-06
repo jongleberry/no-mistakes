@@ -9,6 +9,12 @@ use super::workspace_resolution::{
 pub use super::workspace_resolution::{IndexedWorkspaceMap, WorkspaceMap, WorkspacePackage};
 use crate::codebase::ts_resolver::VisiblePathLookup;
 use crate::codebase::{glob_normalize, ts_resolver::normalize_path};
+use no_mistakes_invocation::RepoPath;
+
+fn root_file(root: &Path, relative: &str) -> PathBuf {
+    let repo_path = RepoPath::parse(relative).expect("static workspace manifest path");
+    normalize_path(&repo_path.to_os_path(root))
+}
 #[cfg(not(test))]
 macro_rules! workspace_load_metrics {
     ($root:expr) => {};

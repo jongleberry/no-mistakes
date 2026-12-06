@@ -60,7 +60,7 @@ const runTestsGate = (results, extraEnv = {}) =>
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -87,19 +87,27 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-actions-rules",
         "rust-complexity",
         "rust-postgres",
+        "rust-queues-rules",
         "rust-rule-kernel",
         "rust-ts-facts",
       ),
     ],
     [
       "crates/no-mistakes-rule-kernel/src/lib.rs",
-      withNapi("rust-actions-rules", "rust-complexity", "rust-postgres", "rust-rule-kernel"),
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+      ),
     ],
+    ["crates/no-mistakes-rules-queues/src/priority_mix.rs", withNapi("rust-queues-rules")],
     ["crates/no-mistakes-napi/src/lib.rs", withNapi()],
     ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-postgres")],
     ["crates/no-mistakes-postgres-engine/src/lib.rs", withNapi("rust-postgres")],
     ["crates/no-mistakes-postgres-rules/src/lib.rs", withNapi("rust-postgres")],
-    ["crates/no-mistakes-ts-analysis/src/lib.rs", withNapi("rust-postgres")],
+    ["crates/no-mistakes-ts-analysis/src/lib.rs", withNapi("rust-postgres", "rust-queues-rules")],
     ["crates/no-mistakes/src/lib.rs", withNapi()],
     [
       "crates/no-mistakes/tests/common/saved_fixture.rs",
@@ -160,7 +168,13 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
   for (const [filePath, expected] of [
     [
       "fixtures/metrics/complexity/example.ts",
-      withNapi("rust-actions-rules", "rust-complexity", "rust-postgres", "rust-rule-kernel"),
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+      ),
     ],
     ["fixtures/metrics/crap/ceiling.rs", withNapi("rust-complexity")],
     [
@@ -169,6 +183,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
         "rust-actions-rules",
         "rust-complexity",
         "rust-postgres",
+        "rust-queues-rules",
         "rust-rule-kernel",
         "rust-ts-facts",
       ),
@@ -352,11 +367,29 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
     ],
     [
       [],
+      "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0",
+      lines(
+        true,
+        ["rust-queues-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-queues"],
+      ),
+    ],
+    [
+      [],
       "M\0crates/no-mistakes-rules-actions/src/download_integrity/judge.rs\0M\0crates/no-mistakes/src/lib.rs\0",
       lines(
         true,
         ["rust-actions-rules", "rust-napi"],
         ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions"],
+      ),
+    ],
+    [
+      [],
+      "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0",
+      lines(
+        true,
+        ["rust-queues-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-queues"],
       ),
     ],
     [[], "M\0README.md\0", lines(false, [], [])],
@@ -388,7 +421,7 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       .map(({ id }) => id)
       .filter(Boolean)
       .join(","),
-    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres",
+    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules",
   );
   for (const { job, stepId, output, env } of CRATE_JOBS) {
     assert.equal(

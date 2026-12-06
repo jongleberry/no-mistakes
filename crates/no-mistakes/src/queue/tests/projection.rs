@@ -1,8 +1,8 @@
 use super::*;
 use crate::edge_index::{CanonicalEdge, PreparedRelationshipIndex};
 use crate::queue::graph_build::public_node;
-use crate::queue::graph_model::PreparedProjectReport;
 use crate::queue::types::{JobKey, RelationshipNode};
+use crate::queue::PreparedProjectReport;
 
 #[test]
 fn typed_index_preserves_colliding_file_and_job_nodes() {

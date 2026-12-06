@@ -15,6 +15,12 @@ pub(in crate::queue) struct ConfiguredTestScope {
     include_tests: Option<GlobSet>,
 }
 
+impl no_mistakes_rules_queues::TestScopeMatcher for ConfiguredTestScope {
+    fn is_match(&self, root: &Path, path: &Path) -> bool {
+        ConfiguredTestScope::is_match(self, root, path)
+    }
+}
+
 impl ConfiguredTestScope {
     pub(in crate::queue) fn empty() -> Self {
         Self::default()

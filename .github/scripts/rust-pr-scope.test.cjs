@@ -108,6 +108,7 @@ test("empty, mixed, deleted and renamed inputs stay conservative", () => {
       "rust-coverage=true",
       "rust-postgres=true",
       "rust-rule-kernel=true",
+      "rust-queues-rules=true",
       "rust-napi=true",
       "rust-ts-facts=true",
       "",

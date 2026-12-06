@@ -1,7 +1,51 @@
 use crate::cli::related_edge_view;
+use crate::edge_index::{CanonicalEdge, PreparedRelationshipIndex};
+use crate::queue::extract::FileFacts;
 use crate::queue::graph::RelatedDirection;
-use crate::queue::graph_model::{PreparedProjectReport, ProjectReport};
-use crate::queue::types::Edge;
+use crate::queue::graph_build::{build_report_and_relationships, public_node};
+use crate::queue::graph_model::{InternalProducer, InternalWorker, ProjectReport};
+use crate::queue::test_scope::ConfiguredTestScope;
+use crate::queue::types::{Edge, EdgeKind, RelationshipNode};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+/// A queue report coupled to its request-scoped typed relationship index.
+///
+/// This is hidden from the stable serialized API. CLI and N-API projections
+/// use it so traversal never recovers node types from `queueFile#job` strings.
+#[doc(hidden)]
+#[derive(Debug, Clone)]
+pub struct PreparedProjectReport {
+    pub(crate) report: ProjectReport,
+    pub(crate) relationships: PreparedRelationshipIndex<RelationshipNode, EdgeKind>,
+}
+
+impl PreparedProjectReport {
+    pub fn report(&self) -> &ProjectReport {
+        &self.report
+    }
+}
+
+pub(super) fn build_prepared_report(
+    root: &Path,
+    producers: Vec<InternalProducer>,
+    workers: Vec<InternalWorker>,
+    facts: &HashMap<PathBuf, FileFacts>,
+    test_scope: &ConfiguredTestScope,
+) -> PreparedProjectReport {
+    let (report, relationships) =
+        build_report_and_relationships(root, producers, workers, facts, test_scope);
+    let relationships = PreparedRelationshipIndex::from_edges(
+        relationships
+            .into_iter()
+            .map(|edge| CanonicalEdge::new(edge.from, edge.to, edge.kind)),
+        |node| public_node(root, node),
+    );
+    PreparedProjectReport {
+        report,
+        relationships,
+    }
+}
 
 impl From<RelatedDirection> for crate::edge_index::EdgeDirection {
     fn from(direction: RelatedDirection) -> Self {
@@ -13,9 +57,11 @@ impl From<RelatedDirection> for crate::edge_index::EdgeDirection {
     }
 }
 
-impl From<(String, String, crate::queue::types::EdgeKind)> for Edge {
-    fn from((from, to, kind): (String, String, crate::queue::types::EdgeKind)) -> Self {
-        Self { from, to, kind }
+fn queue_relationship_edge(from: &str, to: &str, kind: &EdgeKind) -> Edge {
+    Edge {
+        from: from.to_owned(),
+        to: to.to_owned(),
+        kind: *kind,
     }
 }
 
@@ -25,12 +71,7 @@ pub fn related(report: &ProjectReport, roots: &[String], direction: RelatedDirec
 
 impl PreparedProjectReport {
     pub fn edge_view(&self, roots: &[String], depth: Option<usize>) -> Vec<Edge> {
-        crate::cli::prepared_edge_view(
-            &self.relationships,
-            roots,
-            depth,
-            crate::cli::project_relationship_edge,
-        )
+        crate::cli::prepared_edge_view(&self.relationships, roots, depth, queue_relationship_edge)
     }
 
     pub fn related(&self, roots: &[String], direction: RelatedDirection) -> Vec<Edge> {
@@ -38,7 +79,7 @@ impl PreparedProjectReport {
             &self.relationships,
             roots,
             direction.into(),
-            crate::cli::project_relationship_edge,
+            queue_relationship_edge,
         )
     }
 }

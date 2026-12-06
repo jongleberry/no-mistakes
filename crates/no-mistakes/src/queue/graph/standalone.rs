@@ -1,9 +1,8 @@
 use super::{
     build_filter, build_prepared_report, build_report, queue_project_facts_from_ts,
-    ConfiguredTestScope, FileFacts, InternalProducer, InternalWorker, Path, PathBuf,
-    PreparedProjectReport, ProjectReport,
+    resolve_queue_relationships_with_resolver, ConfiguredTestScope, FileFacts, InternalProducer,
+    InternalWorker, Path, PathBuf, PreparedProjectReport, ProjectReport,
 };
-use crate::queue::graph_resolution::{queue_definitions, resolve_producers, resolve_workers};
 use std::collections::HashMap;
 
 pub(super) fn analyze_project(
@@ -148,46 +147,26 @@ fn analyze_project_inner<T>(
         &workspace,
         &visible_set,
     );
-    let remapper =
-        crate::codebase::ts_source::FrozenPathRemapper::from_paths(facts.keys().cloned());
-    crate::queue::factory_resolve::resolve_imported_queue_names(&mut facts, &resolver, &remapper);
+    let (lang_producers, lang_workers) = if let Some(config) = loaded_config.as_ref() {
+        crate::queue::lang::language_queue_sites(root, &session, config.as_ref(), filter.as_ref())?
+    } else {
+        (Vec::new(), Vec::new())
+    };
     let test_scope = loaded_config
         .as_ref()
         .map(|config| {
             ConfiguredTestScope::from_session(root, config.as_ref(), &visible_paths, &session)
         })
         .unwrap_or_else(ConfiguredTestScope::empty);
-    let queue_defs = queue_definitions(&facts);
-    let definitions = crate::queue::factory_resolve::definition_files(&facts, root, &test_scope);
-    let mut producers =
-        resolve_producers(&mut facts, &queue_defs, &definitions, &resolver, &remapper);
-    let mut workers = resolve_workers(&facts, &definitions, &resolver, &remapper);
-    if let Some(config) = loaded_config.as_ref() {
-        let (lang_producers, lang_workers) = crate::queue::lang::language_queue_sites(
-            root,
-            &session,
-            config.as_ref(),
-            filter.as_ref(),
-        )?;
-        producers.extend(lang_producers);
-        workers.extend(lang_workers);
-    }
-    crate::queue::graph_resolution::resolve_job_option_sites(
-        &mut facts,
-        &queue_defs,
-        &definitions,
+    Ok(resolve_queue_relationships_with_resolver(
+        root,
+        &facts,
         &resolver,
-        &remapper,
-    );
-    crate::queue::job_options::judge_into_facts(root, &mut facts, &test_scope);
-    crate::queue::worker_rate_limit::resolve(&mut facts, &resolver, &remapper);
-    crate::queue::rate_limit::resolve(&mut facts, &resolver, &remapper);
-    crate::queue::job_state::resolve_sites(
-        &mut facts,
-        &queue_defs,
-        &definitions,
-        &resolver,
-        &remapper,
-    );
-    Ok(builder(root, producers, workers, &facts, &test_scope))
+        &test_scope,
+        |root, mut producers, mut workers, facts| {
+            producers.extend(lang_producers);
+            workers.extend(lang_workers);
+            builder(root, producers, workers, facts, &test_scope)
+        },
+    ))
 }

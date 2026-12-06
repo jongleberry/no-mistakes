@@ -1,0 +1,107 @@
+use super::queue_cycles;
+use crate::boundary::EmptyTestScope;
+use crate::extract::{ProducerSite, WorkerSite};
+use crate::extract_model::{EnqueuePriority, ProducerBinding};
+use crate::graph_model::{InternalProducer, InternalWorker};
+use crate::types::QueueKey;
+use std::path::PathBuf;
+
+fn site(worker_index: Option<usize>) -> ProducerSite {
+    ProducerSite {
+        file: PathBuf::from("/repo/workers/side.ts"),
+        line: 4,
+        binding: ProducerBinding::Named("leaf".to_string()),
+        job: Some("ping".to_string()),
+        job_import: None,
+        raw_job: None,
+        worker_index,
+        self_dedup: false,
+        priority: EnqueuePriority::Unprioritized,
+    }
+}
+
+#[test]
+fn cycle_edges_skip_a_missing_worker_and_an_unresolved_worker_queue() {
+    let root = PathBuf::from("/repo");
+    let file = PathBuf::from("/repo/workers/side.ts");
+    let queues = root.join("queues.ts");
+    let target = Some(QueueKey {
+        queue_file: queues,
+        queue_name: "leaf".to_string(),
+    });
+    let producers = vec![
+        InternalProducer {
+            site: site(Some(3)),
+            queue: target.clone(),
+        },
+        InternalProducer {
+            site: site(Some(0)),
+            queue: target,
+        },
+    ];
+    let workers = vec![InternalWorker {
+        site: WorkerSite {
+            file,
+            line: 2,
+            queue_name: None,
+            queue_name_import: None,
+            jobs: vec!["ping".to_string()],
+            processor_specifier: None,
+            processor_file: None,
+            wildcard: false,
+        },
+        queue: None,
+        reachable_files: Default::default(),
+    }];
+    let findings = queue_cycles(&root, &producers, &workers, &EmptyTestScope);
+    assert!(
+        findings.is_empty(),
+        "an enqueue is not a cycle edge without its worker queue: {findings:?}"
+    );
+}
+
+#[test]
+fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
+    let root = PathBuf::from("/repo");
+    let file = root.join("workers/side.ts");
+    let queues = root.join("queues.ts");
+    let producers = vec![InternalProducer {
+        site: ProducerSite {
+            file: file.clone(),
+            line: 4,
+            binding: ProducerBinding::Named("leaf".to_string()),
+            job: Some("ping".to_string()),
+            job_import: None,
+            raw_job: None,
+            worker_index: Some(0),
+            self_dedup: false,
+            priority: EnqueuePriority::Unprioritized,
+        },
+        queue: Some(QueueKey {
+            queue_file: queues.clone(),
+            queue_name: "leaf".to_string(),
+        }),
+    }];
+    let workers = vec![InternalWorker {
+        site: WorkerSite {
+            file,
+            line: 2,
+            queue_name: Some("side".to_string()),
+            queue_name_import: None,
+            jobs: vec!["ping".to_string()],
+            processor_specifier: None,
+            processor_file: None,
+            wildcard: false,
+        },
+        queue: Some(QueueKey {
+            queue_file: queues,
+            queue_name: "side".to_string(),
+        }),
+        reachable_files: Default::default(),
+    }];
+    let findings = queue_cycles(&root, &producers, &workers, &EmptyTestScope);
+    assert!(
+        findings.is_empty(),
+        "a one-way enqueue is not a cycle: {findings:?}"
+    );
+}

@@ -23,6 +23,7 @@ checks:
         - crates/no-mistakes/tests/postgres_rules_contract.rs
         - crates/no-mistakes/tests/postgres_sql_contract.rs
         - crates/no-mistakes/tests/quality_rules_contract.rs
+        - crates/no-mistakes/tests/queue_rules_contract.rs
         - crates/no-mistakes/tests/rule_kernel_contract.rs
         - crates/no-mistakes/tests/ts_analysis_contract.rs
         - crates/no-mistakes/tests/ts_facts_contract.rs

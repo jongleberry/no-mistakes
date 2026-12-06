@@ -437,6 +437,7 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
     COMPLEXITY_REQUIRED: "false",
     COVERAGE_REQUIRED: "false",
     POSTGRES_REQUIRED: "false",
+    QUEUES_RULES_REQUIRED: "false",
     RULE_KERNEL_REQUIRED: "false",
     TS_FACTS_REQUIRED: "false",
   };

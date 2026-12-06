@@ -18,6 +18,7 @@ const CRATE_JOBS = [
     ["no-mistakes-postgres-sql", "no-mistakes-postgres-engine", "no-mistakes-postgres-rules"],
   ],
   ["rule-kernel", ["no-mistakes-rule-kernel"]],
+  ["queues-rules", ["no-mistakes-rules-queues"]],
   ["napi", ["no-mistakes-napi"]],
   ["ts-facts", ["no-mistakes-ts-facts"]],
 ].map(([scope, crates]) => ({

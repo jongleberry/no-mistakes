@@ -67,7 +67,7 @@ fn trimmed_id(step: &Step) -> Option<&str> {
         .filter(|id| !id.is_empty())
 }
 
-pub(super) fn local_action_dir(uses: &str) -> Option<&str> {
+pub fn local_action_dir(uses: &str) -> Option<&str> {
     let uses = uses.trim().trim_matches(['"', '\'']);
     let rel = uses.strip_prefix("./")?.trim_start_matches('/');
     if rel.is_empty()
@@ -79,3 +79,6 @@ pub(super) fn local_action_dir(uses: &str) -> Option<&str> {
     }
     Some(rel)
 }
+
+#[cfg(test)]
+mod tests;

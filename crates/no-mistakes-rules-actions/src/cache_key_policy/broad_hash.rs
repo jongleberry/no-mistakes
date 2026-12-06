@@ -1,8 +1,7 @@
 use super::hit;
 use super::options::Options;
 use super::scan::Step;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use crate::config::v2::Unanalyzable;
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 
 pub(super) fn check(
     rel: &str,

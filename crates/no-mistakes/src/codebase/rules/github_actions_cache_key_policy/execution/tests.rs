@@ -1,10 +1,20 @@
-use super::super::*;
-use crate::codebase::rules::github_actions_workflow_files::gha_kind;
-use super::{assert_needles, assert_silent, expect_jobs, rows, source, widget_options};
+use super::super::tests::{assert_needles, assert_silent, config, fixture, rows, source};
+use super::{diagnostics_with_files_and_sources, rules};
+use crate::codebase::ts_source::discover_files;
+
+fn discovered_rows(root: &str, name: &str) -> Vec<no_mistakes_rule_kernel::finding::RuleFinding> {
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture(root));
+    let cfg = config(name);
+    let files = discover_files(&root, &cfg.filesystem.skip_directories);
+    let sources = rules::source_store_for_files(&files);
+    diagnostics_with_files_and_sources(&root, &cfg, &files, &sources, false)
+        .unwrap()
+        .findings
+}
 
 #[test]
 fn policy_fixture_reports_only_the_configured_cache_gaps() {
-    let findings = rows("policy", "policy");
+    let findings = discovered_rows("policy", "policy");
     let platform = "missing platform fragments";
     let digest = "does not prove a digest of `widgets.lock`";
     let restore = "sets restore-keys";
@@ -125,7 +135,7 @@ fn policy_fixture_reports_only_the_configured_cache_gaps() {
     assert_eq!(findings.len(), 60, "{findings:?}");
 }
 
-fn assert_scanned_fixtures(findings: &[RuleFinding]) {
+fn assert_scanned_fixtures(findings: &[no_mistakes_rule_kernel::finding::RuleFinding]) {
     for (suffix, relative) in [
         ("printf-output.yml", ".github/workflows/printf-output.yml"),
         ("heredoc-output.yml", ".github/workflows/heredoc-output.yml"),
@@ -158,108 +168,93 @@ fn assert_scanned_fixtures(findings: &[RuleFinding]) {
         ),
     ] {
         assert_silent(findings, suffix);
-        assert!(gha_kind(relative).is_some(), "{relative}");
-        let jobs = expect_jobs(
-            &source("policy", relative),
-            gha_kind(relative) == Some(true),
-        );
         assert!(
-            jobs.iter()
-                .flat_map(|job| &job.steps)
-                .any(|step| step.run.is_some() || step.uses.is_some()),
-            "{relative} was not scanned"
+            rules::github_actions_workflow_files::gha_kind(relative).is_some(),
+            "{relative}"
         );
-        if matches!(
-            suffix,
-            "printf-output.yml"
-                | "heredoc-output.yml"
-                | "brace-output.yml"
-                | "multiline-key.yml"
-                | "quoted-key.yml"
-                | "here-string.yml"
-                | "shift-output.yml"
-                | "indirect-output.yml"
-        ) {
-            let proved = super::judge_findings(relative, &jobs, &widget_options(), None, &|_| None);
-            assert!(proved.is_empty(), "{relative}: {proved:?}");
-        }
     }
 }
 
 #[test]
-fn redirect_words_keep_suffixes_escapes_and_the_next_operator() {
-    let targets = shell_cmd::redirect_targets;
-    assert_eq!(
-        targets("echo é >'x'>$GITHUB_OUTPUT"),
-        vec!["x".to_string(), "$GITHUB_OUTPUT".to_string()]
+fn incomplete_redirect_fixtures_still_prove_the_lockfile() {
+    let findings = rows("policy", "policy");
+    for (file, needle) in [
+        ("trailing-amp.yml", "widgets.lock &"),
+        ("trailing-fd.yml", "widgets.lock >&"),
+        ("end-amp-redirect.yml", "widgets.lock &>"),
+        ("end-fd-dup.yml", "widgets.lock 2>&"),
+        ("lone-redirect.yml", "widgets.lock >"),
+    ] {
+        let relative = format!(".github/workflows/{file}");
+        let text = source("policy", &relative);
+        assert!(text.contains(needle), "{file}");
+        assert_silent(&findings, file);
+    }
+    let text = source("policy", ".github/workflows/digit-suffix.yml");
+    assert!(text.contains(">&1\"widgets.lock\""));
+    assert_needles(
+        &findings,
+        "digit-suffix.yml",
+        &["does not prove a digest of `widgets.lock`"],
     );
-    assert_eq!(
-        targets("echo x > \"$OUT\".bak"),
-        vec!["$OUT.bak".to_string()]
-    );
-    assert_eq!(
-        targets("echo x >/tmp/orders>$GITHUB_OUTPUT"),
-        vec!["/tmp/orders".to_string(), "$GITHUB_OUTPUT".to_string()]
-    );
-    assert_eq!(
-        targets("echo x >/tmp/orders\\>name"),
-        vec!["/tmp/orders>name".to_string()]
-    );
-    assert_eq!(
-        targets("echo x >/tmp/orders\\"),
-        vec!["/tmp/orders".to_string()]
-    );
-    assert!(targets("echo x >\"$\"GITHUB_OUTPUT").is_empty());
-    assert_eq!(
-        targets("echo x >out\" widgets.lock\""),
-        vec!["out widgets.lock".to_string()]
-    );
-    assert!(!text::command_hashes_lockfile(
-        "sha256sum orders.lock >out\" widgets.lock\"",
-        "widgets.lock"
-    ));
-    assert_eq!(
-        targets("echo x > \"$OUT\"bak"),
-        vec!["$OUT.bak".to_string()]
-    );
-    assert_eq!(
-        targets("echo x >\\$GITHUB_OUTPUT"),
-        vec!["\\$GITHUB_OUTPUT".to_string()]
-    );
-    assert!(targets("echo x > '$OUT'\"\"").is_empty());
-    assert!(targets("echo x > \"\"'$OUT'").is_empty());
-    assert_eq!(targets("echo x > \"$OUT\"''"), vec!["$OUT".to_string()]);
-    assert_eq!(targets("echo x > ''\"$OUT\""), vec!["$OUT".to_string()]);
-    let prove = |run: &str| output::proven_output_names(run, "widgets.lock");
-    assert!(prove(
-        "digest=$(sha256sum widgets.lock)\n\
-         OUT=$GITHUB_OUTPUT\n\
-         OUTbak=$GITHUB_OUTPUT\n\
-         echo \"digest=$digest\" > \"$OUT\".bak\n\
-         echo \"digest=$digest\" > \"$OUT\"bak\n\
-         echo \"digest=$digest\" >\\$GITHUB_OUTPUT\n\
-         echo \"digest=$digest\" > '$OUT'\"\"\n\
-         echo \"digest=$digest\" > \"\"'$OUT'\n"
-    )
-    .is_empty());
-    assert_eq!(
-        prove(
-            "digest=$(sha256sum widgets.lock)\n\
-             OUTbak=$GITHUB_OUTPUT\n\
-             OUT=$GITHUB_OUTPUT\n\
-             echo \"digest=$digest\" > \"$OUTbak\"\n\
-             echo \"digest=$digest\" >$GITHUB_OUTPUT\n\
-             echo \"digest=$digest\" > \"$OUT\"''\n\
-             echo \"digest=$digest\" > ''\"$OUT\"\n"
-        ),
-        vec!["digest".to_string()]
-    );
-    assert_eq!(
-        prove(
-            "digest=$(sha256sum widgets.lock)\n\
-             echo \"digest=$digest\" >/tmp/orders>\"$GITHUB_OUTPUT\"\n\
-             echo \"digest=$digest\" é >'x'>\"$GITHUB_OUTPUT\"\n"
-        ),
-        vec!["digest".to_string()]
-    );
+}
+
+#[test]
+fn only_stdout_file_descriptors_prove_workflow_outputs() {
+    let findings = rows("policy", "policy");
+    for file in [
+        "stderr-redirect.yml",
+        "stderr-append.yml",
+        "fd-three-redirect.yml",
+        "fd-three-append.yml",
+    ] {
+        assert_needles(
+            &findings,
+            file,
+            &["does not prove a digest of `widgets.lock`"],
+        );
+    }
+    assert_silent(&findings, "stdout-append.yml");
+}
+
+#[test]
+fn group_redirect_fixtures_match_the_suffix() {
+    let findings = rows("policy", "policy");
+    for file in ["group-output.yml", "subshell-output.yml"] {
+        let text = source("policy", &format!(".github/workflows/{file}"));
+        assert!(text.contains(">> \"$GITHUB_OUTPUT\""), "{file}");
+        assert_silent(&findings, file);
+    }
+    for file in [
+        "group-amp-output.yml",
+        "paren-amp-output.yml",
+        "group-heredoc-amp.yml",
+    ] {
+        let text = source("policy", &format!(".github/workflows/{file}"));
+        assert!(text.contains(">& \"$GITHUB_OUTPUT\""), "{file}");
+        assert_silent(&findings, file);
+    }
+    for file in [
+        "group-plain.yml",
+        "group-other-file.yml",
+        "group-amp-fd.yml",
+        "group-amp-spaced-fd.yml",
+        "group-stdout-dup.yml",
+        "group-amp-quoted.yml",
+    ] {
+        let text = source("policy", &format!(".github/workflows/{file}"));
+        assert!(text.contains("echo \"digest=$digest\""), "{file}");
+        assert_needles(
+            &findings,
+            file,
+            &["does not prove a digest of `widgets.lock`"],
+        );
+    }
+    for file in ["group-pipeline.yml", "group-own-stdout.yml"] {
+        assert_needles(
+            &findings,
+            file,
+            &["does not prove a digest of `widgets.lock`"],
+        );
+    }
 }

@@ -1,6 +1,7 @@
-use super::super::super::{Event, Write};
+use super::super::super::output::{Event, Write};
 use super::super::emit::{self, Pending};
 use super::{after_first, commit};
+use rustc_hash::FxHashSet;
 
 #[test]
 fn a_passed_write_is_not_emitted() {
@@ -25,7 +26,7 @@ fn a_passed_write_is_not_emitted() {
     assert!(matches!(events.first(), Some(Event::Write(_))));
     assert_eq!(after_first(""), "");
     assert_eq!(after_first("( echo"), "echo");
-    let mut outputs = crate::fx::fx_set();
+    let mut outputs = FxHashSet::default();
     let mut sink = Vec::new();
     emit::record_closed(&mut sink, &mut outputs, "echo hi", false);
     assert!(sink.is_empty());

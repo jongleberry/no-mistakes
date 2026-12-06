@@ -3,9 +3,11 @@ use super::options::{CacheSpec, Options};
 use super::output::proven_output_names;
 use super::scan::{Field, Job, Step};
 use super::text::{has_fragment, hash_args, norm_literal_path, path_entries};
-use crate::config::v2::Unanalyzable;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+
+mod messages;
+use messages::{digest_message, missing_key, platform_message, restore_message};
 
 pub(super) fn judge(
     rel: &str,
@@ -162,39 +164,5 @@ fn restore_present(field: Option<&Field>) -> bool {
     field.is_some_and(|field| field.value.lines().any(|line| !line.trim().is_empty()))
 }
 
-fn platform_message(path: &str, missing: &[String]) -> String {
-    let list = missing
-        .iter()
-        .map(|part| format!("`{part}`"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!(
-        "Cache key for `{path}` is missing platform fragments {list}. Add each fragment as its own expression, such as ${{{{ runner.os }}}}. A different context such as matrix.os does not satisfy runner.os."
-    )
-}
-
-fn digest_message(path: &str, lockfile: &str, key: &str, options: &Options) -> String {
-    let hashed = hash_args(key)
-        .iter()
-        .any(|arg| norm_literal_path(arg) == lockfile);
-    if hashed && !options.allow_hash_files {
-        return format!(
-            "Cache key for `{path}` calls hashFiles for `{lockfile}`, but allowHashFiles is false. Set allowHashFiles to true or add a preceding run step that writes a hash of `{lockfile}` to the GITHUB_OUTPUT name referenced by the key."
-        );
-    }
-    format!(
-        "Cache key for `{path}` does not prove a digest of `{lockfile}`. Use hashFiles('{lockfile}') when allowHashFiles is true, or a preceding run step that writes a hash of `{lockfile}` to the GITHUB_OUTPUT name referenced by the key."
-    )
-}
-
-fn missing_key(path: &str) -> String {
-    format!(
-        "Cache step for `{path}` has no key. Set key to include the configured platform fragments and a digest of the configured lockfile."
-    )
-}
-
-fn restore_message(path: &str) -> String {
-    format!(
-        "Cache for `{path}` sets restore-keys. Remove restore-keys so a partial prefix cannot restore another platform or lockfile, or set rejectRestoreKeys to false."
-    )
-}
+#[cfg(test)]
+mod tests;

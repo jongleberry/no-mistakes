@@ -80,7 +80,10 @@ fn comment_starts(root: Node<'_>) -> Vec<usize> {
 fn push_children<'a>(node: Node<'a>, in_word: bool, pending: &mut Vec<(Node<'a>, bool)>) {
     let mut cursor = node.walk();
     let start = pending.len();
-    pending.extend(node.named_children(&mut cursor).map(|child| (child, in_word)));
+    pending.extend(
+        node.named_children(&mut cursor)
+            .map(|child| (child, in_word)),
+    );
     pending[start..].reverse();
 }
 
@@ -188,5 +191,4 @@ fn matches_path_word(decoded: &str, target: &str) -> bool {
 }
 
 #[cfg(test)]
-#[path = "shell_bash_tests.rs"]
 mod tests;

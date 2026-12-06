@@ -1,5 +1,5 @@
 pub(super) fn inheriting(body: &str) -> Vec<(&str, bool)> {
-    super::super::super::shell_cmd::inherits_redirect(body)
+    super::super::shell_cmd::inherits_redirect(body)
 }
 
 pub(super) fn starts(chars: &[(usize, char)], index: usize, prefix: &[char]) -> bool {

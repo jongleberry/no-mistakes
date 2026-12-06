@@ -1,8 +1,8 @@
-use super::super::super::output_syntax::{command_assign, shell_assignment};
-use super::super::super::shell_cmd::{piped_head, split_head};
-use super::super::{remember_assign, writes_output, Event, Write};
+use super::super::output::{remember_assign, writes_output, Event, Write};
+use super::super::output_syntax::{command_assign, shell_assignment};
+use super::super::shell_cmd::{piped_head, split_head};
 use super::{body, stdout};
-use crate::fx::FxHashSet;
+use rustc_hash::FxHashSet;
 
 pub(super) enum Pending {
     Event(Event),

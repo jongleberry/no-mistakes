@@ -1,6 +1,6 @@
-use super::super::super::shell_cmd::redirects_stdout;
-use super::super::writes_output;
-use crate::fx::{fx_set, FxHashSet};
+use super::super::output::writes_output;
+use super::super::shell_cmd::redirects_stdout;
+use rustc_hash::FxHashSet;
 
 #[derive(Clone, Copy)]
 pub(super) enum Stdout {
@@ -10,7 +10,7 @@ pub(super) enum Stdout {
 }
 
 pub(super) fn stdout_leaves(line: &str) -> bool {
-    !matches!(stdout_binding(line, &fx_set()), Stdout::Inherit)
+    !matches!(stdout_binding(line, &FxHashSet::default()), Stdout::Inherit)
 }
 
 pub(super) fn stdout_binding(line: &str, outputs: &FxHashSet<String>) -> Stdout {

@@ -1,5 +1,5 @@
-use super::super::github_actions_workflow_files::step_lines;
 use super::text::{is_cache_action, path_entries};
+use crate::workflow_step_lines;
 use serde_yaml::Value;
 
 #[derive(Debug)]
@@ -46,7 +46,7 @@ pub(super) fn analyze(source: &str, action: bool, configured: &[String]) -> Docu
     if action && value["runs"]["using"].as_str() != Some("composite") {
         return Document::Ignored;
     }
-    let jobs = map_jobs(step_lines::walk_steps(source, action));
+    let jobs = map_jobs(workflow_step_lines::walk_steps(source, action));
     let seen = jobs
         .iter()
         .flat_map(|job| &job.steps)
@@ -61,7 +61,7 @@ pub(super) fn analyze(source: &str, action: bool, configured: &[String]) -> Docu
     }
 }
 
-fn map_jobs(jobs: Vec<step_lines::Job>) -> Vec<Job> {
+fn map_jobs(jobs: Vec<workflow_step_lines::Job>) -> Vec<Job> {
     jobs.into_iter()
         .map(|job| Job {
             steps: job.steps.into_iter().map(map_step).collect(),
@@ -69,7 +69,7 @@ fn map_jobs(jobs: Vec<step_lines::Job>) -> Vec<Job> {
         .collect()
 }
 
-fn map_step(step: step_lines::Step) -> Step {
+fn map_step(step: workflow_step_lines::Step) -> Step {
     let mut out = Step {
         line: step.line,
         ..Step::default()
@@ -93,7 +93,7 @@ fn map_step(step: step_lines::Step) -> Step {
     out
 }
 
-fn make_field(field: step_lines::Field) -> Option<Field> {
+fn make_field(field: workflow_step_lines::Field) -> Option<Field> {
     Some(Field {
         line: field.value_line,
         value: field.value,
@@ -195,3 +195,6 @@ fn step_count(steps: &Value) -> usize {
         })
         .unwrap_or(0)
 }
+
+#[cfg(test)]
+mod tests;

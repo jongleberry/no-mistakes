@@ -19,3 +19,13 @@ rules:
       checks:
         redundant-subquery-lock: fail
         prelock-to-read-prior-value: advise
+  - rule: postgres-grouping-not-aggregation
+    scope: repository
+    options:
+      executorNames: []
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      executorNames: []
+      views:
+        namePattern: '^active_'

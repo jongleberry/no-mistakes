@@ -5,8 +5,7 @@ use crate::schema_state::events::{SqlSchemaConstraintDef, SqlSchemaCreateTable};
 use crate::schema_state::model::{
     RelationCoverage, SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind,
 };
-use crate::schema_state::objects::SchemaRelation;
-use crate::schema_state::SchemaState;
+use crate::schema_state::{objects::SchemaRelation, SchemaState};
 use std::collections::BTreeMap;
 mod additions;
 mod copies;

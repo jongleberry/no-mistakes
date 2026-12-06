@@ -88,12 +88,10 @@ impl Context<'_> {
                 if let Some(partial) = project(index, predicate) {
                     indexes.push(partial);
                 } else {
-                    let source = self
-                        .sources
-                        .read_source_path(&self.root.join(catalog_path))?;
+                    let (file, line, source) = self.catalog_source(catalog_path, catalog_line)?;
                     self.report(
-                        catalog_path.into(),
-                        catalog_line,
+                        file,
+                        line,
                         &source,
                         SqlVerdictStatus::Abstain,
                         format!(
@@ -140,12 +138,7 @@ impl Context<'_> {
                     }
                     (sql_rel(self.root, creator.path), creator.line, source)
                 } else {
-                    (
-                        catalog_path.into(),
-                        catalog_line,
-                        self.sources
-                            .read_source_path(&self.root.join(catalog_path))?,
-                    )
+                    self.catalog_source(catalog_path, catalog_line)?
                 };
                 self.report(
                     file,
@@ -162,6 +155,19 @@ impl Context<'_> {
         failures.sort();
         failures.dedup();
         Ok(failures)
+    }
+
+    fn catalog_source(
+        &self,
+        alias: &str,
+        line: usize,
+    ) -> anyhow::Result<(String, usize, std::sync::Arc<str>)> {
+        let path = self.facts.catalog_projection_path(alias).unwrap_or(Some(alias));
+        let Some(path) = path else {
+            return Ok((self.facts.catalog_report_path(alias).into(), 1, "".into()));
+        };
+        let source = self.sources.read_source_path(&self.root.join(path))?;
+        Ok((path.into(), line, source))
     }
 
     fn report(

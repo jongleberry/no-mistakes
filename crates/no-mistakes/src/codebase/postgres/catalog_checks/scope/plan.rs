@@ -6,7 +6,10 @@ use anyhow::Result;
 pub fn configure_catalog_supplement_plan(
     config: &NoMistakesConfig,
     plan: &mut CheckFactPlan,
+    live_catalog: bool,
 ) -> Result<()> {
+    plan.postgres_grouping |=
+        live_catalog && config.rule_configured("postgres-grouping-not-aggregation");
     let mut supplemental_paths = std::collections::BTreeSet::new();
     let mut legacy_paths = std::collections::BTreeSet::new();
     for (_, rule) in applications(config) {

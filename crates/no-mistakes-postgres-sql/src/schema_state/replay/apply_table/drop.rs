@@ -12,6 +12,11 @@ pub(in crate::schema_state::replay) fn drop_table(
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
+        if let Some(schema) = table.schema.as_ref().filter(|schema| *schema != "pg_temp") {
+            state
+                .dropped_tables
+                .insert((schema.clone(), table.name.clone()), provenance.clone());
+        }
         if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
             resolve::apply_opaque(
                 state,

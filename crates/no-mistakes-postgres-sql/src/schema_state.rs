@@ -43,7 +43,12 @@ impl SchemaState {
     pub fn from_migration_files(files: &[&SqlSchemaFileFacts]) -> Self {
         let owned: Vec<(String, &SqlSchemaFileFacts)> = files
             .iter()
-            .map(|facts| (facts.path.to_string_lossy().replace('\\', "/"), *facts))
+            .map(|facts| {
+                (
+                    no_mistakes_invocation::RepoPath::slash_os_display(&facts.path),
+                    *facts,
+                )
+            })
             .collect();
         let pairs: Vec<(&str, &SqlSchemaFileFacts)> = owned
             .iter()

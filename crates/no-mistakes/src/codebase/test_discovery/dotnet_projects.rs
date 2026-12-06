@@ -79,8 +79,10 @@ fn collect_projects(
     let mut projects = Vec::new();
     let mut missing = Vec::new();
     for configured_project in configured {
-        let project_path =
-            crate::codebase::ts_resolver::normalize_path(&root.join(&configured_project.project));
+        let project_path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+            root,
+            std::path::Path::new(&configured_project.project),
+        ));
         let Some(project_facts) = facts.projects.get(&project_path) else {
             missing.push(configured_project);
             continue;

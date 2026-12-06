@@ -37,7 +37,12 @@ pub(crate) fn excluded_config_paths(
                 crate::config::v2::schema::StringOrList::values,
             )
         })
-        .map(|path| crate::codebase::ts_resolver::normalize_path(&root.join(path)))
+        .map(|path| {
+            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root,
+                std::path::Path::new(&path),
+            ))
+        })
         .filter(|path| !plan.retains_indexable_path(path))
         .collect()
 }

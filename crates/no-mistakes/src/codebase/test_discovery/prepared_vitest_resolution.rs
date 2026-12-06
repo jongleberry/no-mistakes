@@ -19,7 +19,7 @@ impl PreparedTestProjects {
             let fallback_root = project
                 .scope
                 .as_deref()
-                .map(|scope| root.join(scope))
+                .map(|scope| crate::config::resolve(root, std::path::Path::new(scope)))
                 .unwrap_or_else(|| root.to_path_buf());
             for setup in &mut project.vitest_setup {
                 // Explicit policies intentionally clear the project scope.

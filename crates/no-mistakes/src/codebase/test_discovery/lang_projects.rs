@@ -57,7 +57,10 @@ fn project_for(
     project_arg: Option<&str>,
 ) -> ConfigProject {
     let slash = entry.trim_end_matches('/');
-    let package_root = crate::codebase::ts_resolver::normalize_path(&root.join(slash));
+    let package_root = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        root,
+        Path::new(slash),
+    ));
     let runner_project_arg = match runner {
         TestRunner::Cargo => Some(cargo_package_name(&package_root, slash)),
         TestRunner::Php => project_arg.map(str::to_string),

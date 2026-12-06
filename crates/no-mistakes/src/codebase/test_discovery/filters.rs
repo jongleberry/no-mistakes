@@ -58,7 +58,7 @@ fn is_python_test_path(rel: &str) -> bool {
 }
 
 fn is_cargo_test_path(rel: &str) -> bool {
-    let slash = rel.replace('\\', "/");
+    let slash = no_mistakes_invocation::RepoPath::slash_os_display(std::path::Path::new(rel));
     slash.contains("/tests/") && slash.ends_with(".rs")
         || slash.ends_with("/tests.rs")
         || slash.ends_with("_test.rs")

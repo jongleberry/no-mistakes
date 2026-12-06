@@ -1,25 +1,4 @@
 use super::*;
-use crate::config::v2::{
-    schema::{RuleDef, RuleScope},
-    NoMistakesConfig,
-};
-use std::path::PathBuf;
-
-fn fixture() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/duplicate-function-body")
-}
-
-fn config(options: &str) -> NoMistakesConfig {
-    let mut config = NoMistakesConfig::default();
-    config.rules.push(RuleDef {
-        rule: RULE_ID.to_string(),
-        scope: Some(RuleScope::Repository),
-        options: serde_yaml::from_str(options).unwrap(),
-        ..Default::default()
-    });
-    config
-}
 
 fn tokens(body: &str, identifiers: bool, raise: bool, keep: &[&str]) -> Vec<String> {
     normalize::normalized_tokens(
@@ -195,7 +174,8 @@ fn option_errors_name_the_field() {
         ),
     ];
     for (options, expected) in cases {
-        let error = check_with_files(&fixture(), &config(options), &[]).unwrap_err();
+        let parsed: Options = serde_yaml::from_str(options).unwrap();
+        let error = compile(&parsed, None).err().unwrap();
         assert!(
             error.to_string().contains(expected),
             "{expected} not in {error}"

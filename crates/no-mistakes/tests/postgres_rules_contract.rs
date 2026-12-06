@@ -157,6 +157,38 @@ fn prepared_grouping_dispatch_preserves_select_sites() {
 }
 
 #[test]
+fn prepared_duplicate_function_body_dispatch_preserves_findings_and_stale_allow() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-duplicate-function-body/fixture");
+    let findings = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
+    let targets: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.rule == "postgres-duplicate-function-body")
+        .filter_map(|finding| finding.target.as_deref())
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "function:fn_reject_invoices_update",
+            "function:fn_reject_orders_update",
+            "function:fn_reject_refunds_update",
+        ]
+    );
+
+    let findings = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
+    assert!(
+        findings.iter().any(|finding| {
+            finding.rule == "postgres-duplicate-function-body"
+                && finding.target.as_deref() == Some("function:fn_orders_audit")
+                && finding.message.contains(
+                    "stale postgres-duplicate-function-body allow entry: function:fn_orders_audit",
+                )
+        }),
+        "{findings:?}"
+    );
+}
+
+#[test]
 fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cargo_checks = |file: &str| {
@@ -193,6 +225,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     for file in [
         "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
         "crates/no-mistakes-postgres-rules/src/column_naming/scan.rs",
+        "crates/no-mistakes-postgres-rules/src/duplicate_function_body/scan.rs",
         "crates/no-mistakes-postgres-rules/src/explicit_columns/fragment_ast.rs",
         "crates/no-mistakes-postgres-rules/src/finite_text_columns/scan.rs",
         "crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs",
@@ -203,6 +236,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes-postgres-rules/src/table_shape/check.rs",
         "test-cases/rules/postgres-column-naming/fixture/fail/schema.json",
         "test-cases/rules/postgres-column-naming/fixture/fail-stale-allow/schema.json",
+        "test-cases/rules/postgres-duplicate-function-body/fixture/fail/schema.json",
         "test-cases/rules/postgres-relational-storage/configs/stale.yml",
         "test-cases/rules/postgres-relational-storage/fixture/stale/schema.json",
         "test-cases/rules/postgres-redundant-index/fixture/catalog-view-locations/schema.json",
@@ -222,6 +256,16 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
             "{file}"
         );
     }
+    assert_eq!(
+        cargo_checks("test-cases/rules/postgres-duplicate-function-body/fixture/pass/schema.json"),
+        vec!["rust-postgres-rules-validation"]
+    );
+    assert_eq!(
+        cargo_checks(
+            "test-cases/rules/postgres-duplicate-function-body/fixture/fail-stale-allow/schema.json"
+        ),
+        vec!["rust-postgres-rules-contract"]
+    );
     assert_eq!(
         cargo_checks("test-cases/rules/postgres-fk-index/fixture/pass/migrations/001.sql"),
         vec!["rust-postgres-rules-validation"]

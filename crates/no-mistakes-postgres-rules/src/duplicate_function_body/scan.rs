@@ -1,5 +1,5 @@
 use super::{Compiled, RULE_ID};
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, SchemaCatalog};
+use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 
@@ -19,7 +19,7 @@ struct GroupKey {
     tokens: Vec<String>,
 }
 
-pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
+pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<RuleFinding> {
     let mut groups: BTreeMap<GroupKey, Vec<String>> = BTreeMap::new();
     for function in catalog.functions() {
         let Some(body) = function.body.as_deref() else {
@@ -81,6 +81,7 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFindi
     }
     compiled
         .allow
+        .clone()
         .apply(&compiled.schema_catalog_path, findings)
 }
 

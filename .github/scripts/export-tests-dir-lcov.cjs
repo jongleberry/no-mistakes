@@ -56,21 +56,58 @@ function validateObject(file, canonicalTarget) {
   return file;
 }
 
-function mergeRawProfiles(target, mergedProfile, env) {
+function runProfdataMerge(llvmProfdata, inputs, mergedProfile, env) {
+  const result = spawnSync(llvmProfdata, ["merge", "-sparse", ...inputs, "-o", mergedProfile], {
+    env,
+    encoding: "utf8",
+  });
+  if (result.error) throw result.error;
+  return result;
+}
+
+function probeRawProfiles(llvmProfdata, inputs, env) {
+  const valid = [];
+  const corrupt = [];
+  for (const file of inputs) {
+    const probe = spawnSync(llvmProfdata, ["show", file], { env, encoding: "utf8" });
+    if (probe.status === 0) {
+      valid.push(file);
+    } else {
+      const error = (probe.stderr || probe.stdout || `exit ${probe.status}`).trim();
+      corrupt.push({ file, name: basename(file), size: statSync(file).size, error });
+    }
+  }
+  return { valid, corrupt };
+}
+
+function mergeRawProfiles(target, mergedProfile, env = process.env, options = {}) {
   const inputs = readdirSync(target, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".profraw"))
     .map((entry) => join(target, entry.name))
     .sort();
   if (!inputs.length) throw new Error(`no raw Rust coverage profiles in ${target}`);
   const llvmProfdata = resolveLlvmTool("llvm-profdata", env.LLVM_PROFDATA);
-  const result = spawnSync(llvmProfdata, ["merge", "-sparse", ...inputs, "-o", mergedProfile], {
-    env,
-    encoding: "utf8",
-  });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
+  const result = runProfdataMerge(llvmProfdata, inputs, mergedProfile, env);
+  if (result.status === 0) return { merged: inputs, corrupt: [] };
+
+  const { valid, corrupt } = probeRawProfiles(llvmProfdata, inputs, env);
+  if (corrupt.length === 0) {
     throw new Error(`llvm-profdata merge exited ${result.status}: ${(result.stderr || "").trim()}`);
   }
+  options.onCorrupt?.(corrupt);
+  const details = corrupt
+    .map((entry) => `${entry.name} (${entry.size} bytes): ${entry.error}`)
+    .join("; ");
+  if (!options.allowPartialCorrupt || valid.length === 0) {
+    throw new Error(
+      `llvm-profdata merge failed (${corrupt.length}/${inputs.length} corrupt profile(s)): ${details}`,
+    );
+  }
+  const retry = runProfdataMerge(llvmProfdata, valid, mergedProfile, env);
+  if (retry.status !== 0) {
+    throw new Error(`llvm-profdata merge exited ${retry.status}: ${(retry.stderr || "").trim()}`);
+  }
+  return { merged: valid, corrupt };
 }
 
 function exportLcov(targetDir, workspaceRoot, objectsJsonPath, outputPath, source, env, merge) {

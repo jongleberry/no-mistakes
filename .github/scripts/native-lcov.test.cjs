@@ -1,12 +1,14 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const {
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } = require("node:fs");
 const { tmpdir } = require("node:os");
@@ -183,6 +185,106 @@ test("fails closed on missing profraw, outside objects, or empty scoped LCOV", (
     });
     assert.equal(cliBad.status, 1);
     assert.match(cliBad.stderr, /usage: native-lcov\.cjs/);
+  } finally {
+    rmSync(scenario.temp, { recursive: true, force: true });
+  }
+});
+
+test("drops and warns on corrupt profraw files when valid profiles remain, and fails closed when all are corrupt", () => {
+  const scenario = buildScenario();
+  try {
+    const corruptFixture = join(fixtureDir, "corrupt.profraw");
+    const corruptSize = statSync(corruptFixture).size;
+    copyFileSync(corruptFixture, join(scenario.profrawDir, "corrupt.profraw"));
+
+    const output = join(scenario.workspace, "target/native-rust-lcov/lcov.info");
+    const originalError = console.error;
+    const messages = [];
+    console.error = (...args) => messages.push(args.join(" "));
+    let result;
+    try {
+      result = exportNativeLcov(
+        "rust-archive",
+        "target/native-cov",
+        "target/native-test-artifacts/manifest.json",
+        "target/native-rust-lcov/lcov.info",
+        "crates/no-mistakes",
+        scenario.workspace,
+        { ...process.env, GITHUB_ACTIONS: "false" },
+      );
+    } finally {
+      console.error = originalError;
+    }
+    assert.equal(result.corrupt.length, 1);
+    assert.equal(result.corrupt[0].name, "corrupt.profraw");
+    assert.equal(result.corrupt[0].size, corruptSize);
+    assert.ok(
+      messages.some((line) =>
+        line.startsWith(
+          `Warning: corrupt native coverage profile corrupt.profraw (${corruptSize} bytes):`,
+        ),
+      ),
+    );
+    assert.equal(
+      messages.some((line) => line.includes("::warning")),
+      false,
+    );
+    const lcov = readFileSync(output, "utf8");
+    assert.equal(lcov.includes("SF:crates/no-mistakes/src/tests/plan.rs"), true);
+
+    const cliOutput = join(scenario.workspace, "target/native-cli-corrupt-lcov/lcov.info");
+    const cliResult = spawnSync(
+      process.execPath,
+      [
+        join(__dirname, "native-lcov.cjs"),
+        "rust-archive",
+        "target/native-cov",
+        "target/native-test-artifacts/manifest.json",
+        "target/native-cli-corrupt-lcov/lcov.info",
+        "crates/no-mistakes",
+      ],
+      {
+        cwd: scenario.workspace,
+        env: { ...process.env, GITHUB_ACTIONS: "true" },
+        encoding: "utf8",
+      },
+    );
+    assert.equal(cliResult.status, 0, cliResult.stderr);
+    assert.match(
+      cliResult.stderr,
+      new RegExp(
+        `Warning: corrupt native coverage profile corrupt\\.profraw \\(${corruptSize} bytes\\):`,
+      ),
+    );
+    assert.match(
+      cliResult.stderr,
+      new RegExp(
+        `::warning title=Corrupt native coverage profile::corrupt native coverage profile corrupt\\.profraw \\(${corruptSize} bytes\\):`,
+      ),
+    );
+    assert.equal(
+      readFileSync(cliOutput, "utf8").includes("SF:crates/no-mistakes/src/tests/plan.rs"),
+      true,
+    );
+
+    const allCorruptDir = join(scenario.workspace, "target/all-corrupt-cov");
+    mkdirSync(allCorruptDir, { recursive: true });
+    copyFileSync(corruptFixture, join(allCorruptDir, "corrupt.profraw"));
+    const failedOutput = join(scenario.workspace, "target/all-corrupt-lcov/lcov.info");
+    assert.throws(
+      () =>
+        exportNativeLcov(
+          "rust-archive",
+          "target/all-corrupt-cov",
+          "target/native-test-artifacts/manifest.json",
+          "target/all-corrupt-lcov/lcov.info",
+          "crates/no-mistakes",
+          scenario.workspace,
+          { ...process.env, GITHUB_ACTIONS: "false" },
+        ),
+      new RegExp(`corrupt\\.profraw \\(${corruptSize} bytes\\)`),
+    );
+    assert.equal(existsSync(failedOutput), false);
   } finally {
     rmSync(scenario.temp, { recursive: true, force: true });
   }

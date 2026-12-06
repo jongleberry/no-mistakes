@@ -100,6 +100,24 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
     assert.ok(exporter, `${job}: ${stepName}`);
     assert.match(exporter.run, /node \.github\/scripts\/native-lcov\.cjs/);
   }
+  for (const [job, stepName, clearTarget] of [
+    ["native-test-build", "Precompile native Rust test targets", null],
+    ["native-rust-tests", "Run platform-specific Rust tests", "target/native-rust-cov"],
+    ["native-rust-tests-macos", "Precompile native Rust test targets", null],
+    ["native-rust-tests-macos", "Run platform-specific Rust tests", "target/native-rust-cov"],
+    ["native-api-tests", "Run real N-API API test", "target/native-api-cov"],
+    ["native-api-tests-macos", "Run real N-API API test", "target/native-api-cov"],
+  ]) {
+    const step = jobs[job].steps.find((candidate) => candidate.name === stepName);
+    assert.ok(step, `${job}: ${stepName}`);
+    assert.match(step.env.LLVM_PROFILE_FILE, /%p/);
+    assert.match(step.env.LLVM_PROFILE_FILE, /%m/);
+    assert.doesNotMatch(step.env.LLVM_PROFILE_FILE, /%9m/);
+    if (clearTarget) {
+      assert.equal(step.shell, "bash", `${job}: ${stepName}`);
+      assert.match(step.run, new RegExp(`rm -rf ${clearTarget}\\b`), `${job}: ${stepName}`);
+    }
+  }
   assert.match(patch.steps.at(-1).env.RUST_TESTS_DIR_REQUIRED, /rust-coverage-core/);
   assert.equal(patch.steps.at(-1).env.SCRIPTS_COVERAGE_REQUIRED, "true");
   assert.match(patch.steps.at(-1).env.WINDOWS_REQUIRED, /outputs\.windows/);

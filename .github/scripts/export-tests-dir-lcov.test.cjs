@@ -1,18 +1,24 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const {
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { test } = require("node:test");
-const { exportTestsDirLcov, exportScopedLcov } = require("./export-tests-dir-lcov.cjs");
+const {
+  exportTestsDirLcov,
+  exportScopedLcov,
+  mergeRawProfiles,
+} = require("./export-tests-dir-lcov.cjs");
 
 const fixtureDir = join(__dirname, "fixtures/export-tests-dir-lcov");
 
@@ -152,6 +158,23 @@ test("scoped LCOV merges raw profiles and reports archived objects without Cargo
     assert.match(lcov, /^SF:.*\/crates\/no-mistakes\/src\/other\/util\.rs$/m);
     assert.match(lcov, /^DA:5,1$/m);
     assert.doesNotMatch(lcov, /runner\.rs/);
+  } finally {
+    rmSync(scenario.temp, { recursive: true, force: true });
+  }
+});
+
+test("mergeRawProfiles fails closed by default when a corrupt profraw file is present", () => {
+  const scenario = buildInstrumentedScenario();
+  try {
+    rmSync(scenario.merged);
+    const corruptFixture = join(fixtureDir, "corrupt.profraw");
+    const corruptSize = statSync(corruptFixture).size;
+    copyFileSync(corruptFixture, join(scenario.targetDir, "corrupt.profraw"));
+    assert.throws(
+      () => mergeRawProfiles(scenario.targetDir, scenario.merged),
+      new RegExp(`\\(1/4 corrupt profile\\(s\\)\\): corrupt\\.profraw \\(${corruptSize} bytes\\):`),
+    );
+    assert.equal(existsSync(scenario.merged), false);
   } finally {
     rmSync(scenario.temp, { recursive: true, force: true });
   }

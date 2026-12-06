@@ -16,6 +16,7 @@ coverage*.txt
 missing_*.txt
 lcov.info
 *.profraw
+!.github/scripts/fixtures/**/*.profraw
 *.profdata
 .DS_Store
 .jules/

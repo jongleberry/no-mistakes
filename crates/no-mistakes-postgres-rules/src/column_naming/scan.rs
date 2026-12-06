@@ -1,14 +1,16 @@
 use super::compile::lists_type;
 use super::compiled::Compiled;
 use super::foreign::foreign_key_texts;
-use super::require::{require_text, stale_exempt};
+use super::require::require_text;
 use super::reserved::reserved_texts;
 use super::singular::join_or;
-use super::RULE_ID;
-use no_mistakes_postgres_engine::{
-    catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog,
-};
-use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
+use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::collections::BTreeSet;
+
+mod table_evaluation;
+
+pub use table_evaluation::{evaluate_table, finish_evaluation, TableEvaluation};
 
 pub struct Evaluation {
     pub findings: Vec<RuleFinding>,
@@ -16,54 +18,20 @@ pub struct Evaluation {
 }
 
 pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Evaluation {
-    let mut used_ignore_patterns = vec![false; compiled.ignore.len()];
-    let mut findings = Vec::new();
-    for table in catalog.logical_tables() {
-        for column in &table.columns {
-            if compiled.skip_generated && column.generated.is_some() {
-                continue;
-            }
-            let texts = column_texts(column, table, catalog, compiled);
-            if texts.is_empty()
-                || suppress_ignored(&compiled.ignore, &table.name, &mut used_ignore_patterns)
-            {
-                continue;
-            }
-            let object = CatalogObjectRef::Column {
-                table: table.name.clone(),
-                column: column.name.clone(),
-            };
-            let line = catalog.column_line(&table.name, &column.name);
-            for text in texts {
-                let mut finding = catalog_finding(RULE_ID, path, &object, &text);
-                finding.line = line;
-                findings.push((object.clone(), finding));
-            }
-        }
-    }
-    apply_message(compiled, findings.iter_mut().map(|(_, finding)| finding));
-    let mut findings = compiled
-        .allow
-        .clone()
-        .bind_catalog_columns(catalog)
-        .apply_objects(path, findings);
-    findings.extend(stale_exempt(catalog, compiled, path));
-    sort_findings(&mut findings);
-    Evaluation {
-        findings,
-        used_ignore_patterns,
-    }
+    let evaluation = catalog
+        .logical_tables()
+        .map(|table| evaluate_table(catalog, compiled, path, table))
+        .reduce(TableEvaluation::merge)
+        .unwrap_or_else(TableEvaluation::empty);
+    finish_evaluation(catalog, compiled, path, evaluation)
 }
 
-fn suppress_ignored(ignore: &[regex::Regex], table_name: &str, used: &mut [bool]) -> bool {
-    let mut suppressed = false;
-    for (slot, pattern) in used.iter_mut().zip(ignore) {
-        if pattern.is_match(table_name) {
-            *slot = true;
-            suppressed = true;
-        }
-    }
-    suppressed
+fn ignore_matches(ignore: &[regex::Regex], table_name: &str) -> BTreeSet<usize> {
+    ignore
+        .iter()
+        .enumerate()
+        .filter_map(|(index, pattern)| pattern.is_match(table_name).then_some(index))
+        .collect()
 }
 
 fn column_texts(

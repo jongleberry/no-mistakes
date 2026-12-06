@@ -40,3 +40,6 @@ pub(super) fn apply_projection(
         bind_catalog(alternate_rule, key);
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -56,10 +56,11 @@ def scan_counts() -> dict[str, int]:
         sys.stderr.write(proc.stderr)
         sys.stderr.write(proc.stdout)
         raise SystemExit(proc.returncode or 1)
+    rows = [line for line in proc.stdout.splitlines() if line.strip()]
+    if proc.returncode == 1 and not rows and proc.stderr.strip():
+        fail(f"ast-grep raw-path scan failed before producing findings: {proc.stderr.strip()}")
     counts: Counter[str] = Counter()
-    for line in proc.stdout.splitlines():
-        if not line.strip():
-            continue
+    for line in rows:
         row = json.loads(line)
         file_path = str(row["file"]).replace("\\", "/")
         counts[file_path] += 1

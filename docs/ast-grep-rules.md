@@ -352,14 +352,15 @@ the platform crate.
 Flags raw path string operations outside `crates/no-mistakes-invocation` (#5824):
 `.to_string_lossy()`, `.replace('\\', "/")`, `std::path::MAIN_SEPARATOR` /
 `MAIN_SEPARATOR_STR`, and `Path::join` on repository-relative strings
-(`Path::join`, `Path::new`/`PathBuf::from` + `.join`, `root.join(...)`, and
-nested path-literal `.join("a/b")`). The join heuristics exclude receivers whose
-parameter or visible preceding local binding is typed or constructed as
-`RepoPath` or a URL type, plus direct `RepoPath::...` / `Url::...` receiver
-chains, because those `.join` calls are not raw `Path` joins. A same-name
-closure parameter that is not typed as `RepoPath` or a URL type shadows that
-positive evidence inside the closure. Pre-push and CI
-turn this rule off in the blanket `ast-grep scan` and run
+(`Path::join`, `Path::new`/`PathBuf::from` + `.join`, `root.join(...)`,
+call-result receivers such as `repo_root().join(...)` and
+`ctx.root().join(...)`, and nested path-literal `.join("a/b")`). The join
+heuristics exclude receivers whose parameter or visible preceding local binding
+is typed or constructed as `RepoPath` or a URL type, plus direct
+`RepoPath::...` / `Url::...` receiver chains, because those `.join` calls are
+not raw `Path` joins. A same-name closure parameter that is not typed as
+`RepoPath` or a URL type shadows that positive evidence inside the closure.
+Pre-push and CI turn this rule off in the blanket `ast-grep scan` and run
 `.ast-grep/check-raw-path-strings.py` against
 `.ast-grep/raw-path-string-baseline.txt`, which can only shrink per file count.
 

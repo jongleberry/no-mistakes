@@ -182,3 +182,6 @@ pub(super) fn reference_columns(
     let columns = relation.primary_key.as_ref()?.columns.clone();
     Some((key, columns))
 }
+
+#[cfg(test)]
+mod expressions_tests;

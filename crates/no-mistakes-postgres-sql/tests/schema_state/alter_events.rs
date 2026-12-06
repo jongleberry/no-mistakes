@@ -331,3 +331,90 @@ fn cascades_foreign_keys_when_their_backing_keys_are_removed_indirectly() {
     assert!(untouched.coverage.constraints.is_proven());
     assert!(untouched.foreign_keys.contains_key("untouched_ref_id_fkey"));
 }
+
+fn state_from_sql(sql: &str) -> SchemaState {
+    let mut facts = super::extract_migration_facts(sql);
+    facts.set_path(std::path::PathBuf::from("01.sql"));
+    SchemaState::from_named_files(&[("01.sql", &facts)])
+}
+
+#[test]
+fn rename_and_drop_column_update_qualified_included_indexes() {
+    let renamed = state_from_sql(
+        r#"
+        CREATE TABLE public.items (id integer, code text, payload text);
+        CREATE INDEX items_code_idx ON public.items (items.code) INCLUDE (code) WHERE items.code IS NOT NULL;
+        ALTER TABLE public.items RENAME COLUMN code TO code_new;
+        "#,
+    );
+    let relation = renamed.relation("public", "items").unwrap();
+    let index = &relation.indexes["items_code_idx"];
+    assert_eq!(index.include_columns, ["code_new"]);
+    assert!(
+        index
+            .predicate
+            .as_deref()
+            .is_some_and(|pred| pred.contains("code_new")),
+        "{:?}",
+        index.predicate
+    );
+    assert!(!index.definition.contains("items.code_new"));
+
+    let dropped = state_from_sql(
+        r#"
+        CREATE TABLE public.items (id integer, code text);
+        CREATE INDEX items_code_idx ON public.items (items.code) WHERE items.code IS NOT NULL;
+        ALTER TABLE public.items DROP COLUMN code;
+        "#,
+    );
+    let dropped_rel = dropped.relation("public", "items").unwrap();
+    assert!(!dropped_rel.indexes.contains_key("items_code_idx"));
+}
+
+#[test]
+fn dropping_partitioned_parent_marks_uncertain_child_and_cascades_index_fks() {
+    let uncertain_drop = state_from_sql(
+        r#"
+        CREATE TABLE public.parent (id integer) PARTITION BY LIST (id);
+        CREATE TABLE public.child PARTITION OF public.parent FOR VALUES IN (1);
+        DO $cond$
+        BEGIN
+            IF random() < 0.5 THEN
+                EXECUTE 'ALTER TABLE public.parent DETACH PARTITION public.child';
+            END IF;
+        END
+        $cond$;
+        DROP TABLE public.parent;
+        "#,
+    );
+    let child = uncertain_drop.relation("public", "child").unwrap();
+    assert!(!child.coverage.partitions.is_proven());
+    assert!(!child.coverage.columns.is_proven());
+
+    let dropped_index = state_from_sql(
+        r#"
+        CREATE TABLE public.parent (id integer) PARTITION BY LIST (id);
+        CREATE UNIQUE INDEX parent_id_idx ON public.parent (id);
+        CREATE TABLE public.child PARTITION OF public.parent FOR VALUES IN (1);
+        CREATE TABLE public.child_ref (pid integer REFERENCES public.child (id));
+        DROP INDEX public.parent_id_idx CASCADE;
+        "#,
+    );
+    let child_ref = dropped_index.relation("public", "child_ref").unwrap();
+    assert!(child_ref.foreign_keys.is_empty());
+}
+
+#[test]
+fn opaque_alter_index_marks_known_owner_indexes_unknown() {
+    let state = state_from_sql(
+        r#"
+        CREATE TABLE public.items (id integer);
+        CREATE INDEX items_idx ON public.items (id);
+        ALTER INDEX public.items_idx SET (fillfactor = 70);
+        ALTER INDEX public.missing_idx SET (fillfactor = 70);
+        "#,
+    );
+    let items = state.relation("public", "items").unwrap();
+    assert!(!items.coverage.indexes.is_proven());
+    assert!(!state.opaque_statements.is_empty());
+}

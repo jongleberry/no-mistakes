@@ -113,3 +113,6 @@ impl SqlSchemaTableMutation {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;

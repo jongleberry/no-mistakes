@@ -24,6 +24,7 @@ pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser:
         .collect()
 }
 mod raise;
+pub(super) use raise::invalid_standalone_raise;
 mod ranges;
 mod sql;
 mod wrapper;

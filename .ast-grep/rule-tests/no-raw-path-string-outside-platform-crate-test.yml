@@ -86,6 +86,18 @@ valid:
         }
         root.join("src/index.ts")
     }
+  - |
+    fn join_repo_path_local_nested() {
+        let root = RepoPath::root();
+        if true {
+            root.join("src/index.ts");
+        }
+    }
+  - |
+    fn join_repo_path_local_nested_tail() {
+        let root = RepoPath::root();
+        std::hint::black_box(root.join("src/index.ts"))
+    }
 invalid:
   - |
     fn bad_similar_type_name(root: &UrlPath) -> std::path::PathBuf {
@@ -100,6 +112,34 @@ invalid:
     fn bad_shadowed_repo_path_dir(dir: &RepoPath, base: &Path) -> std::path::PathBuf {
         let dir = dir.to_os_path(base);
         dir.join("src/index.ts")
+    }
+  - |
+    fn bad_later_typed_repo_path_root(root: &Path) -> std::path::PathBuf {
+        let joined = root.join("src/index.ts");
+        let root = RepoPath::root();
+        std::hint::black_box(root);
+        joined
+    }
+  - |
+    fn bad_later_typed_repo_path_dir(dir: &Path) -> std::path::PathBuf {
+        let joined = dir.join("src/index.ts");
+        let dir = RepoPath::root();
+        std::hint::black_box(dir);
+        joined
+    }
+  - |
+    fn bad_sibling_typed_repo_path_root(root: &Path) -> std::path::PathBuf {
+        if true {
+            let root = RepoPath::root();
+            std::hint::black_box(root);
+        }
+        root.join("src/index.ts")
+    }
+  - |
+    fn bad_own_initializer_repo_path_root(root: &Path) -> std::path::PathBuf {
+        let root = RepoPath::parse(root.join("src/index.ts").to_str().unwrap()).unwrap();
+        std::hint::black_box(root);
+        PathBuf::new()
     }
   - |
     fn bad_lossy(path: &std::path::Path) -> String {

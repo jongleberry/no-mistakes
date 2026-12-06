@@ -55,6 +55,8 @@ rule:
         - not:
             matches: repo-or-url-constructor-join
 utils:
+  any-node:
+    regex: '^'
   repo-or-url-type:
     regex: '(?:^|[^A-Za-z0-9_])(?:RepoPath|Url)$'
   repo-or-url-constructor-value:
@@ -78,14 +80,30 @@ utils:
       - pattern: url::Url::parse($$$)?.join($ARG)
       - pattern: Url::parse($$$).unwrap().join($ARG)
       - pattern: Url::parse($$$)?.join($ARG)
+  typed-repo-or-url-root-let:
+    kind: let_declaration
+    all:
+      - has:
+          field: pattern
+          pattern: $ROOT
+          stopBy: neighbor
+      - any:
+          - has:
+              field: type
+              matches: repo-or-url-type
+              stopBy: neighbor
+          - has:
+              field: value
+              matches: repo-or-url-constructor-value
+              stopBy: neighbor
   typed-repo-or-url-root:
     all:
-      - inside:
-          kind: function_item
-          stopBy: end
-          has:
-            any:
-              - kind: parameter
+      - any:
+          - inside:
+              kind: function_item
+              stopBy: end
+              has:
+                kind: parameter
                 all:
                   - has:
                       field: pattern
@@ -95,22 +113,16 @@ utils:
                       field: type
                       matches: repo-or-url-type
                       stopBy: neighbor
-              - kind: let_declaration
-                all:
-                  - has:
-                      field: pattern
-                      pattern: $ROOT
-                      stopBy: neighbor
-                  - any:
-                      - has:
-                          field: type
-                          matches: repo-or-url-type
-                          stopBy: neighbor
-                      - has:
-                          field: value
-                          matches: repo-or-url-constructor-value
-                          stopBy: neighbor
-            stopBy: end
+                stopBy: end
+          - follows:
+              matches: typed-repo-or-url-root-let
+              stopBy: end
+          - inside:
+              matches: any-node
+              stopBy: end
+              follows:
+                matches: typed-repo-or-url-root-let
+                stopBy: end
       - not:
           any:
             - follows:
@@ -154,14 +166,30 @@ utils:
                               field: value
                               matches: repo-or-url-constructor-value
                               stopBy: neighbor
+  typed-repo-or-url-dir-let:
+    kind: let_declaration
+    all:
+      - has:
+          field: pattern
+          pattern: $DIR
+          stopBy: neighbor
+      - any:
+          - has:
+              field: type
+              matches: repo-or-url-type
+              stopBy: neighbor
+          - has:
+              field: value
+              matches: repo-or-url-constructor-value
+              stopBy: neighbor
   typed-repo-or-url-dir:
     all:
-      - inside:
-          kind: function_item
-          stopBy: end
-          has:
-            any:
-              - kind: parameter
+      - any:
+          - inside:
+              kind: function_item
+              stopBy: end
+              has:
+                kind: parameter
                 all:
                   - has:
                       field: pattern
@@ -171,22 +199,16 @@ utils:
                       field: type
                       matches: repo-or-url-type
                       stopBy: neighbor
-              - kind: let_declaration
-                all:
-                  - has:
-                      field: pattern
-                      pattern: $DIR
-                      stopBy: neighbor
-                  - any:
-                      - has:
-                          field: type
-                          matches: repo-or-url-type
-                          stopBy: neighbor
-                      - has:
-                          field: value
-                          matches: repo-or-url-constructor-value
-                          stopBy: neighbor
-            stopBy: end
+                stopBy: end
+          - follows:
+              matches: typed-repo-or-url-dir-let
+              stopBy: end
+          - inside:
+              matches: any-node
+              stopBy: end
+              follows:
+                matches: typed-repo-or-url-dir-let
+                stopBy: end
       - not:
           any:
             - follows:

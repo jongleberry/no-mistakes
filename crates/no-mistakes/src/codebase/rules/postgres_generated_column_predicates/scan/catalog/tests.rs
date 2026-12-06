@@ -351,6 +351,18 @@ fn bare_extra_binds_to_unique_search_path_owner_and_leaves_ambiguous_names_unbou
     );
     let live_ambig = super::live_columns(&[&ambiguous]);
     assert_eq!(super::tracked_columns(&live_ambig, &opts)[0].identity, "items");
+
+    let qualified_public = crate::codebase::postgres::extract_migration_facts(
+        "CREATE TABLE public.items (id text, g text);",
+    );
+    let live_public = super::live_columns(&[&qualified_public]);
+    assert_eq!(super::tracked_columns(&live_public, &opts)[0].identity, "items");
+
+    let temp_only = crate::codebase::postgres::extract_migration_facts(
+        "CREATE TEMP TABLE items (id text, g text);",
+    );
+    let timeline = super::temporary_timeline(&temp_only, &opts);
+    assert!(timeline[0].tracked.iter().all(|item| item.identity == "items"));
 }
 
 #[test]
@@ -371,12 +383,28 @@ DROP TABLE IF EXISTS items;";
 #[test]
 fn ordered_guarded_create_checks_first_schema_not_public_fallback() {
     let sql = "\
-CREATE TABLE public.items (id text);
+CREATE TABLE public.other (id text);
 SET search_path TO audit, public;
 CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);";
     let file = crate::codebase::postgres::extract_migration_facts(sql);
     let live = super::live_columns(&[&file]);
     assert!(live["items"]["g"].is_generated);
+
+    let qualified_existing = crate::codebase::postgres::extract_migration_facts(
+        "CREATE TABLE items (id text PRIMARY KEY, g text);\n\
+         SET search_path TO audit, public;\n\
+         CREATE TABLE IF NOT EXISTS public.items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);",
+    );
+    let qualified_live = super::live_columns(&[&qualified_existing]);
+    assert!(!qualified_live.contains_key("public.items"));
+    assert!(!qualified_live["items"]["g"].is_generated);
+
+    let namesake = crate::codebase::postgres::extract_migration_facts(
+        "CREATE TABLE public.items (id text, g text);\n\
+         SET search_path TO audit, public;\n\
+         CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);",
+    );
+    assert!(!super::live_columns(&[&namesake]).contains_key("items"));
 
     let skipped = crate::codebase::postgres::extract_migration_facts(
         "CREATE TABLE audit.items (id text);\n\

@@ -73,11 +73,12 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
         let identity = if crate::codebase::postgres::idents::relation_suffix_key(&table) == table
             && !live.contains_key(&table)
         {
-            let mut owners = live
-                .keys()
-                .filter(|key| crate::codebase::postgres::idents::relation_suffix_key(key) == table);
+            let mut owners = live.iter().filter(|(key, _)| {
+                !key.starts_with("pg_temp.")
+                    && crate::codebase::postgres::idents::relation_suffix_key(key) == table
+            });
             match (owners.next(), owners.next()) {
-                (Some(owner), None) => owner.clone(),
+                (Some((owner, entry)), None) if entry.created_unqualified => owner.clone(),
                 _ => table.clone(),
             }
         } else {

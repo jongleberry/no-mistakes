@@ -100,6 +100,14 @@ pub(super) fn add<'a>(
     if_not_exists: bool,
     table_if_exists: bool,
 ) {
+    let bare = relation_suffix_key(key);
+    if table_if_exists
+        && key != bare
+        && !tables.contains_key(key)
+        && !(key == format!("public.{bare}") && tables.get(bare).is_some_and(|t| t.can_qualify))
+    {
+        return;
+    }
     let Some(key) = alter_key(tables, key, table) else {
         return;
     };

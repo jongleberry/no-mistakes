@@ -34,15 +34,14 @@ pub(super) fn apply(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSc
     };
     if *if_not_exists {
         let base = relation_part_key(unqualified_table);
+        let explicit_public_match =
+            schema.is_none() && key == format!("public.{base}") && tables.contains_key(&base);
         let legacy_public_match = matches!(
             creation_namespace,
             SqlCreationNamespace::Ambient | SqlCreationNamespace::Unresolved
         ) && schema.is_none()
-            && if key == base {
-                tables.contains_key(&format!("public.{key}"))
-            } else {
-                key == format!("public.{base}") && tables.contains_key(&base)
-            };
+            && key == base
+            && tables.contains_key(&format!("public.{key}"));
         let ordered_first_match = matches!(
             creation_namespace,
             SqlCreationNamespace::Ordered(schemas)
@@ -50,7 +49,18 @@ pub(super) fn apply(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSc
                     .first()
                     .is_some_and(|first| tables.contains_key(&format!("{first}.{key}")))
         );
-        if tables.contains_key(&key) || legacy_public_match || ordered_first_match {
+        let ordered_namesake_match = matches!(creation_namespace, SqlCreationNamespace::Ordered(_))
+            && schema.is_none()
+            && key == base
+            && tables.keys().any(|existing| {
+                !existing.starts_with("pg_temp.") && relation_suffix_key(existing) == base
+            });
+        if tables.contains_key(&key)
+            || explicit_public_match
+            || legacy_public_match
+            || ordered_first_match
+            || ordered_namesake_match
+        {
             return;
         }
     }

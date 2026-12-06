@@ -115,3 +115,16 @@ ALTER TABLE public.items ADD COLUMN note text;";
     let catalog = super::super::catalog_from_tables(&replayed, &[]);
     assert!(catalog.get("items").is_some_and(|table| table.generated.contains("g")));
 }
+
+#[test]
+fn skipped_if_exists_qualified_alter_does_not_rekey_or_poison_ambient_bare_table() {
+    let sql = "\
+CREATE TABLE items (id int, g int);
+CREATE TABLE archive.items (id int, g int);
+ALTER TABLE IF EXISTS audit.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;";
+    let facts = extract_migration_facts(sql);
+    let replayed = live_tables(&[&facts], &LiveTables::default());
+    assert!(!replayed.contains_key("audit.items"));
+    let catalog = super::super::catalog_from_tables(&replayed, &[]);
+    assert!(catalog.get("items").is_none());
+}

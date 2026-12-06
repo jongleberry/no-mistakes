@@ -73,6 +73,16 @@ invalid:
         root.join("src/index.ts")
     }
   - |
+    fn bad_shadowed_repo_path_root(root: &RepoPath, base: &Path) -> std::path::PathBuf {
+        let root = root.to_os_path(base);
+        root.join("src/index.ts")
+    }
+  - |
+    fn bad_shadowed_repo_path_dir(dir: &RepoPath, base: &Path) -> std::path::PathBuf {
+        let dir = dir.to_os_path(base);
+        dir.join("src/index.ts")
+    }
+  - |
     fn bad_lossy(path: &std::path::Path) -> String {
         path.to_string_lossy().into_owned()
     }

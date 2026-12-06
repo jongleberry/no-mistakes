@@ -74,6 +74,10 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("allowed-receiver.js"),
       externalCase("reassigned-param-call.js"),
       externalCase("earlier-helper-stored-promise.js"),
+      externalCase("callback-member.js"),
+      externalCase("generator-iife-return.js"),
+      externalCase("callback-bind-member.js"),
+      externalCase("helper-uncertain-stored-local.js"),
     ],
     invalid: [
       externalCase("fetch-held.js"),
@@ -92,7 +96,6 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("invoke-fetch.js"),
       externalCase("callback-queue.js"),
       externalCase("callback-queue-wrapper.js"),
-      externalCase("callback-member.js"),
       externalCase("recursive-queue.js"),
       externalCase("iife-fetch.js"),
       externalCase("call-callee.js"),

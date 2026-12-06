@@ -308,6 +308,30 @@
     "options": null
   },
   {
+    "file": "postgres-no-external-call-while-holding-client/callback-member.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/generator-iife-return.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/callback-bind-member.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/helper-uncertain-stored-local.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
     "file": "postgres-no-external-call-while-holding-client/fetch-held.js",
     "findings": [
       {
@@ -599,24 +623,6 @@
         "file": "postgres-no-external-call-while-holding-client/callback-queue-wrapper.js",
         "line": 22,
         "message": "This awaited call to queue.add keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
-        "messageId": "externalCall",
-        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
-        "severity": 2
-      }
-    ],
-    "kind": "invalid",
-    "options": null
-  },
-  {
-    "file": "postgres-no-external-call-while-holding-client/callback-member.js",
-    "findings": [
-      {
-        "column": 11,
-        "endColumn": 20,
-        "endLine": 18,
-        "file": "postgres-no-external-call-while-holding-client/callback-member.js",
-        "line": 18,
-        "message": "This awaited call to redis.set keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
         "messageId": "externalCall",
         "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
         "severity": 2

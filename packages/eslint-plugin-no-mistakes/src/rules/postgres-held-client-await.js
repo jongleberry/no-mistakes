@@ -60,7 +60,7 @@ function enclosingIifeCall(node, parents) {
     }
     return null;
   }
-  if (!isFunction(current)) return null;
+  if (!isFunction(current) || current.generator) return null;
   let outer = parents.get(current);
   while (outer && TRANSPARENT.has(outer.type)) outer = parents.get(outer);
   if (outer?.type === "CallExpression" && unwrapExpression(outer.callee) === current) return outer;

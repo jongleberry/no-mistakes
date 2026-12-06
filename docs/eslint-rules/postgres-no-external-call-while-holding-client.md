@@ -248,9 +248,8 @@ it. There is no autofix.
 
 Release the client before the awaited call. Put `client.release()` in
 `finally`, and move the queue, cache, HTTP, or SDK call to after that
-`finally`. For a transaction callback, finish the Postgres work and return
-before the external call, or pass the callback a client that is not still
-required.
+`finally`. For a transaction callback, finish the Postgres work and let the transaction
+helper return and release its client before starting the awaited external call.
 
 ## Limits
 

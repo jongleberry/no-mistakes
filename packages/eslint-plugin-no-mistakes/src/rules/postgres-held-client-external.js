@@ -83,6 +83,7 @@ function localMethodEffect(object, method, context, env) {
 function localFunctionEffect(fn, method, name) {
   if (method && name === "apply") return unknown("apply");
   if (method && name === "call") return { certainty: "local", fn, name: "call", offset: 1 };
+  if (method) return unknown(name);
   return { certainty: "local", fn };
 }
 

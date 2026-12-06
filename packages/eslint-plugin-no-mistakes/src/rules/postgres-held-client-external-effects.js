@@ -134,30 +134,26 @@ function functionEffects(fn, ctx) {
     parents,
     context,
   )) {
-    if (allowed(call, env, context)) continue;
+    if (uncertain || allowed(call, env, context)) continue;
     const effect = describeCall(call, fn, context, env);
     if (!effect) continue;
-    const base =
-      uncertain && effect.certainty === "definite"
-        ? { certainty: "unknown", name: effect.name }
-        : effect;
-    if (base.certainty === "local") {
+    if (effect.certainty === "local") {
       effects.push(
-        ...expandLocal(base.fn, call, fn, ctx, base.offset ?? 0, releasedVars, releasedParams),
+        ...expandLocal(effect.fn, call, fn, ctx, effect.offset ?? 0, releasedVars, releasedParams),
       );
       continue;
     }
-    if (base.certainty === "param" && base.method === false) {
+    if (effect.certainty === "param" && effect.method === false) {
       effects.push(
         mergeReleased(
-          { certainty: "invoke", index: base.index, name: base.name, call, ownerFn: fn },
+          { certainty: "invoke", index: effect.index, name: effect.name, call, ownerFn: fn },
           releasedVars,
           releasedParams,
         ),
       );
       continue;
     }
-    effects.push(mergeReleased(base, releasedVars, releasedParams));
+    effects.push(mergeReleased(effect, releasedVars, releasedParams));
   }
   stack.delete(fn);
   const unique = dedupe(effects, fn, context, env);

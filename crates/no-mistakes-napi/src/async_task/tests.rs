@@ -254,3 +254,20 @@ fn concurrent_progress_polling_does_not_wait_for_the_invocation_lock_and_cleans_
         }
     }
 }
+
+#[test]
+fn text_json_value_task_returns_plain_text_without_json_pool_warning() {
+    use napi::Task;
+
+    fn render(_options: serde_json::Value) -> napi::Result<String> {
+        Ok("graph TD; A-->B;".to_string())
+    }
+
+    let buffer = napi::bindgen_prelude::Buffer::from(br#"{"jobs":1}"#.to_vec());
+    let mut task = super::JsonValueTask::new_text(buffer, render);
+    let output = task.compute().unwrap();
+    assert_eq!(
+        std::str::from_utf8(output.as_ref()).unwrap(),
+        "graph TD; A-->B;"
+    );
+}

@@ -1,6 +1,5 @@
-#[cfg(not(coverage))]
 use super::{async_task, AsyncTask};
-#[cfg(all(not(test), not(coverage)))]
+#[cfg(not(test))]
 use napi_derive::napi;
 use no_mistakes::codebase::analysis_session::AnalysisSession;
 use no_mistakes::codebase::postgres::{

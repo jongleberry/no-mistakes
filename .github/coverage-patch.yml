@@ -14,21 +14,19 @@ rules:
       - 'packages/eslint-plugin-no-mistakes/src/**/*.js'
       - 'packages/no-mistakes/test-timeout-policy/*.mjs'
     exclude: &patch_exclude
-      # These modules compile only on Windows. Native Windows tests still run.
+      # reason: Windows-only modules do not compile on Linux; native Windows tests still run.
       - 'crates/no-mistakes-invocation/src/invocation/child/process_tree/windows.rs'
       - 'crates/no-mistakes-invocation/src/invocation/deadline/output/stdio/windows.rs'
       - 'crates/no-mistakes-napi/src/filesystem/windows.rs'
-      # filesystem.rs declares this module under cfg(not(coverage)), so no LCOV record exists.
-      - 'crates/no-mistakes-napi/src/filesystem/tasks.rs'
+      # reason: Unit test files are not production code; the complexity rule checks them separately.
       - 'crates/**/src/**/tests.rs'
       - 'crates/**/src/**/*_tests.rs'
-      # cargo-llvm-cov's default ignore regex drops every path under tests/.
-      # Production code under crates/no-mistakes/src/tests/ is exported separately
-      # via llvm-cov for patch coverage; keep actual test directories out of scope.
+      # reason: cargo-llvm-cov's default ignore regex drops every path under tests/; production code under crates/no-mistakes/src/tests/ is exported separately via llvm-cov, so keep actual test directories out of scope.
       - 'crates/**/src/?*/**/tests/**'
       - 'crates/no-mistakes-napi/src/tests/**'
-      # Test submodule declared under cfg(test) in prepared_plan/tests.rs.
+      # reason: Test submodule declared under cfg(test) in prepared_plan/tests.rs.
       - 'crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs'
+      # reason: Vitest test file for test-timeout-policy (not production source).
       - 'packages/no-mistakes/test-timeout-policy/*.test.mjs'
     options:
       base: refs/no-mistakes/coverage-base

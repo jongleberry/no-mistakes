@@ -3,7 +3,6 @@
 // child modules so their registrations use the same declarative boundary.
 macro_rules! json_binding {
     ($rust_name:ident, $js_name:literal, $implementation:path, independent) => {
-        #[cfg(not(coverage))]
         #[cfg_attr(not(test), napi(js_name = $js_name))]
         pub fn $rust_name(
             env: napi::Env,
@@ -13,7 +12,6 @@ macro_rules! json_binding {
         }
     };
     ($rust_name:ident, $js_name:literal, $implementation:path, pure) => {
-        #[cfg(not(coverage))]
         #[cfg_attr(not(test), napi(js_name = $js_name))]
         pub fn $rust_name(
             options_json: napi::bindgen_prelude::Buffer,
@@ -25,21 +23,18 @@ macro_rules! json_binding {
         json_binding!($rust_name, $js_name, $implementation, value);
     };
     ($rust_name:ident, $js_name:literal, $implementation:path, value) => {
-        #[cfg(not(coverage))]
         #[cfg_attr(not(test), napi(js_name = $js_name))]
         pub fn $rust_name(options_json: napi::bindgen_prelude::Buffer) -> AsyncTask<JsonValueTask> {
             AsyncTask::new(JsonValueTask::new(options_json, $implementation))
         }
     };
     ($rust_name:ident, $js_name:literal, $implementation:path, text) => {
-        #[cfg(not(coverage))]
         #[cfg_attr(not(test), napi(js_name = $js_name))]
         pub fn $rust_name(options_json: napi::bindgen_prelude::Buffer) -> AsyncTask<JsonValueTask> {
             AsyncTask::new(JsonValueTask::new_text(options_json, $implementation))
         }
     };
     ($rust_name:ident, $js_name:literal, $implementation:path, string) => {
-        #[cfg(not(coverage))]
         #[cfg_attr(not(test), napi(js_name = $js_name))]
         pub fn $rust_name(
             options_json: napi::bindgen_prelude::Buffer,

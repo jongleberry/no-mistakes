@@ -1,6 +1,5 @@
-#[cfg(not(coverage))]
 use super::{AsyncTask, JsonValueTask};
-#[cfg(all(not(test), not(coverage)))]
+#[cfg(not(test))]
 use napi_derive::napi;
 use no_mistakes::codebase::rules::complexity::{analyze_complexity, ComplexityApiOptions};
 

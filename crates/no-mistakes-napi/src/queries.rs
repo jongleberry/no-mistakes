@@ -1,12 +1,10 @@
 use std::path::PathBuf;
 
-#[cfg(not(coverage))]
 use napi::bindgen_prelude::AsyncTask;
-#[cfg(all(not(test), not(coverage)))]
+#[cfg(not(test))]
 use napi_derive::napi;
 use serde::Deserialize;
 
-#[cfg(not(coverage))]
 use super::async_task::JsonValueTask;
 use super::options::{parse_options_value, to_napi_error};
 use no_mistakes::cli::Format;

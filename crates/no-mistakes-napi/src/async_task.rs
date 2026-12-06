@@ -3,7 +3,6 @@ use napi::{Env, Task};
 pub(crate) mod independent;
 pub(crate) mod observed;
 mod pure;
-#[cfg(not(coverage))]
 pub use pure::PureJsonTask;
 
 #[cfg_attr(
@@ -33,7 +32,6 @@ impl JsonValueTask {
         }
     }
 
-    #[cfg(not(coverage))]
     pub(crate) fn new_text(
         options_json: Buffer,
         run: fn(serde_json::Value) -> napi::Result<String>,

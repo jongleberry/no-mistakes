@@ -143,8 +143,8 @@ fn expand_workspace_globs_from_files(
         .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("package.json"))
         .filter_map(|path| path.parent())
         .filter_map(|dir| {
-            let rel = RepoPath::from_os_path(root, dir).ok()?;
-            if include.is_match(rel.as_str()) && !exclude.is_match(rel.as_str()) {
+            let rel = dir.strip_prefix(root).ok()?;
+            if include.is_match(rel) && !exclude.is_match(rel) {
                 Some(dir.to_path_buf())
             } else {
                 None

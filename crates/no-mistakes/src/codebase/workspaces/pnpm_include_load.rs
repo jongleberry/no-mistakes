@@ -54,7 +54,14 @@ fn load_includes(
             );
             continue;
         }
-        let Ok(repo_path) = RepoPath::parse(source) else {
+        let Some((repo_path, path)) = RepoPath::parse(source)
+            .ok()
+            .map(|repo_path| {
+                let path = normalize_path(&repo_path.to_os_path(root));
+                (repo_path, path)
+            })
+            .filter(|(_, path)| path.starts_with(root))
+        else {
             reject_include(
                 source,
                 kind,
@@ -66,7 +73,6 @@ fn load_includes(
             );
             continue;
         };
-        let path = normalize_path(&repo_path.to_os_path(root));
         let Some(text) = read(&path) else {
             reject_include(
                 source,

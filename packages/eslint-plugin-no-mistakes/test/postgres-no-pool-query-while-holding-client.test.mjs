@@ -95,6 +95,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("spread-conjunction-default.js"),
       poolCase("ts-this-param-default-supplied.ts"),
       poolCase("forwarded-default-function-fallback.js"),
+      poolCase("captured-optional-client.js"),
     ],
     invalid: [
       poolCase("held-query.js"),

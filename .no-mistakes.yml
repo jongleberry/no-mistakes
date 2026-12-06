@@ -100,6 +100,10 @@ checks:
         - crates/no-mistakes/src/codebase/rules/shell_compatibility/zsh.rs
         - crates/no-mistakes/src/codebase/rules/forbidden_dependencies/selectors/path_selector.rs
         - crates/no-mistakes-napi/src/filesystem.rs
+        - crates/no-mistakes/src/codebase/posix_path.rs
+        - crates/no-mistakes/src/codebase/rules/file_extension_policy.rs
+        - crates/no-mistakes/src/codebase/rules/nextjs_no_api_routes.rs
+        - crates/no-mistakes/src/codebase/playwright_facts/paths.rs
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "invocation_contract::"]
       fileArgs: none
     - name: rust-invocation-not-a-directory-cli

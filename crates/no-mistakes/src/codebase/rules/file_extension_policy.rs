@@ -1,5 +1,6 @@
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{discover_files, relative_slash_path};
+use crate::codebase::ts_source::discover_files;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use rayon::prelude::*;
@@ -64,12 +65,15 @@ pub(crate) fn check_with_files_and_sources(
         let mut findings = scan(root, &opts, &files, &config_file, &audit);
         findings.extend(audit.finish_files(
             |index| {
-                scope.exact(&opts.allowlist[index]) && audited(&opts.allowlist[index], &opts.scopes)
+                scope.exact(&opts.allowlist[index])
+                    && RepoPath::parse(&opts.allowlist[index])
+                        .is_ok_and(|entry| audited(&entry, &opts.scopes))
             },
             |index| {
                 let file = &opts.allowlist[index];
-                let path = crate::codebase::ts_resolver::normalize_path(&root.join(file));
-                if audited(&relative_slash_path(root, &path), &opts.scopes) {
+                if RepoPath::from_root_or_relative(root, file)
+                    .is_ok_and(|path| audited(&path, &opts.scopes))
+                {
                     file.clone()
                 } else {
                     String::new()
@@ -108,9 +112,9 @@ fn scan(
 fn escaping_scope_findings(opts: &Options, config_file: &str) -> Vec<RuleFinding> {
     opts.scopes
         .iter()
-        .filter(|scope| normalized_scope_path(&scope.path).is_none())
+        .filter(|scope| parsed_scope_path(&scope.path).is_none())
         .map(|scope| {
-            let display = scope.path.replace('\\', "/");
+            let display = RepoPath::slash_os_display(Path::new(&scope.path));
             RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
@@ -131,28 +135,29 @@ pub(crate) fn check_file(
     allowlist: &HashSet<&str>,
     scopes: &[ScopeSpec],
 ) -> Vec<RuleFinding> {
-    let rel = relative_slash_path(root, path);
+    let Ok(rel) = RepoPath::from_os_path(root, path) else {
+        return Vec::new();
+    };
+    let rel_str = rel.as_str();
 
-    if allowlist.contains(rel.as_str()) {
+    if allowlist.contains(rel_str) {
         return Vec::new();
     }
 
     // Skip TypeScript declaration files
-    if is_typescript_declaration_file(&rel) {
+    if is_typescript_declaration_file(rel_str) {
         return Vec::new();
     }
 
-    let ext = file_extension(&rel);
+    let ext = file_extension(rel_str);
 
     for scope in scopes {
         // `./src` and `src/../src` are the same prefix as `src`. An escaping
         // scope is one config finding from `scan`, not a hit on each file.
-        let Some(scope_path) = normalized_scope_path(&scope.path) else {
+        let Some(scope_path) = parsed_scope_path(&scope.path) else {
             continue;
         };
-        let in_scope =
-            scope_path == "." || rel == scope_path || rel.starts_with(&format!("{scope_path}/"));
-        if !in_scope {
+        if !scope_path.contains(&rel) {
             continue;
         }
         if scope
@@ -164,9 +169,9 @@ pub(crate) fn check_file(
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
-                file: rel.clone(),
+                file: rel_str.to_string(),
                 line: 1,
-                message: format!("{rel}: file uses {ext} extension — align with scope policy"),
+                message: format!("{rel_str}: file uses {ext} extension — align with scope policy"),
                 import: None,
                 target: None,
             }];
@@ -175,13 +180,8 @@ pub(crate) fn check_file(
     Vec::new()
 }
 
-fn normalized_scope_path(path: &str) -> Option<String> {
-    let normalized = crate::codebase::posix_path::normalize(path);
-    if normalized == ".." || normalized.starts_with("../") {
-        None
-    } else {
-        Some(normalized)
-    }
+fn parsed_scope_path(path: &str) -> Option<RepoPath> {
+    RepoPath::parse(path).ok()
 }
 
 fn is_typescript_declaration_file(rel: &str) -> bool {

@@ -1,0 +1,63 @@
+id: no-raw-path-string-outside-platform-crate
+valid:
+  - |
+    fn convert_at_boundary(root: &Path, file: &Path) -> Result<RepoPath, RepoPathError> {
+        RepoPath::from_os_path(root, file)
+    }
+  - |
+    fn join_repo_paths(parts: &[String]) -> String {
+        parts.join("/")
+    }
+  - |
+    fn join_comma(parts: &[String]) -> String {
+        parts.join(", ")
+    }
+  - |
+    fn decode_lossy(bytes: &[u8]) -> std::borrow::Cow<'_, str> {
+        String::from_utf8_lossy(bytes)
+    }
+  - |
+    fn render_url(base: &url::Url) -> Result<url::Url, url::ParseError> {
+        base.join("https://example.com/path")
+    }
+  - |
+    fn roundtrip_os_path(repo_path: &RepoPath, root: &Path) -> std::path::PathBuf {
+        repo_path.to_os_path(root)
+    }
+invalid:
+  - |
+    fn bad_lossy(path: &std::path::Path) -> String {
+        path.to_string_lossy().into_owned()
+    }
+  - |
+    fn bad_backslash_replace(raw: &str) -> String {
+        raw.replace('\\', "/")
+    }
+  - |
+    fn bad_backslash_str_replace(raw: &str) -> String {
+        raw.replace("\\", "/")
+    }
+  - |
+    fn bad_main_separator(raw: &str) -> String {
+        raw.replace(std::path::MAIN_SEPARATOR, "/")
+    }
+  - |
+    fn bad_main_separator_str(raw: &str) -> String {
+        raw.replace(std::path::MAIN_SEPARATOR_STR, "/")
+    }
+  - |
+    fn bad_root_join(root: &std::path::Path, rel: &str) -> std::path::PathBuf {
+        root.join(rel)
+    }
+  - |
+    fn bad_path_new_join(rel: &str) -> std::path::PathBuf {
+        Path::new("src").join(rel)
+    }
+  - |
+    fn bad_path_buf_join(rel: &str) -> std::path::PathBuf {
+        PathBuf::from("web").join(rel)
+    }
+  - |
+    fn bad_nested_literal_join(dir: &std::path::Path) -> std::path::PathBuf {
+        dir.join("src/index.ts")
+    }

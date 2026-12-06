@@ -33,13 +33,16 @@ time, rather than as a new native Rust-source `no-mistakes` rule.
 - `.ast-grep/inline-fixture-write-baseline.txt` — the completed migration's empty
   baseline. Keep the file empty; it cannot grow again.
 - `.ast-grep/check-inline-fixture-writes.py` — gates the fixture-write ban.
+- `.ast-grep/raw-path-string-baseline.txt` — shrink-only `<path> <count>` baseline for raw path string handling outside `no-mistakes-invocation`.
+- `.ast-grep/check-raw-path-strings.py` — gates `no-raw-path-string-outside-platform-crate` against the baseline.
 
 Run locally:
 
 ```sh
 ast-grep test --skip-snapshot-tests
-ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg
+ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate
 python3 .ast-grep/check-inline-fixture-writes.py --base origin/main
+python3 .ast-grep/check-raw-path-strings.py --base origin/main
 ```
 
 All rules use `severity: error`, so a plain `ast-grep scan` exits non-zero on
@@ -344,6 +347,21 @@ and Windows CI can be gated on platform-crate changes (#5823, #5818).
 Test files remain temporarily ignored until #5824 moves Windows path tests into
 the platform crate.
 
+### `no-raw-path-string-outside-platform-crate`
+
+Flags raw path string operations outside `crates/no-mistakes-invocation` (#5824):
+`.to_string_lossy()`, `.replace('\\', "/")`, `std::path::MAIN_SEPARATOR` /
+`MAIN_SEPARATOR_STR`, and `Path::join` on repository-relative strings
+(`Path::join`, `Path::new`/`PathBuf::from` + `.join`, `root.join(...)`, and
+nested path-literal `.join("a/b")`). Pre-push and CI turn this rule off in the
+blanket `ast-grep scan` and run `.ast-grep/check-raw-path-strings.py` against
+`.ast-grep/raw-path-string-baseline.txt`, which can only shrink per file count.
+
+Fix: represent repository-relative paths with `no_mistakes_invocation::RepoPath`
+and convert to/from OS paths at I/O boundaries using `RepoPath::from_os_path`,
+`RepoPath::to_os_path`, `RepoPath::relative_os_display`, or
+`RepoPath::slash_os_display`.
+
 ## Adding more rules of this shape
 
 1. `ast-grep new rule -y -l rust <id>` from the repo root creates a stub in
@@ -361,6 +379,7 @@ the platform crate.
    later match, so leave every other call site caught.
 5. `ast-grep scan` is already wired into `.husky/pre-push` and into the
    `ast-analysis` job in `.github/workflows/ci.yml`. A new rule under
-   `.ast-grep/rules/` is picked up by that scan. The inline fixture-write rules
-   are the exception: the scan turns them off and
-   `.ast-grep/check-inline-fixture-writes.py` enforces the baseline.
+   `.ast-grep/rules/` is picked up by that scan. The inline fixture-write and
+   raw-path-string rules are the exception: the scan turns them off and
+   `.ast-grep/check-inline-fixture-writes.py` /
+   `.ast-grep/check-raw-path-strings.py` enforce their shrink-only baselines.

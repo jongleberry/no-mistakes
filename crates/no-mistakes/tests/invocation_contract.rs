@@ -56,4 +56,15 @@ fn cli_lock_status_and_diagnostics_hooks_use_invocation_crate() {
         assert!(stderr.contains("[memory] peak_rss_kib:"), "{stderr}");
         assert!(stderr.contains("[cpu] "), "{stderr}");
     }
+
+    let repo_path = no_mistakes::invocation::RepoPath::parse("./src\\app/route.ts").unwrap();
+    assert_eq!(repo_path.as_str(), "src/app/route.ts");
+    assert_eq!(
+        no_mistakes::invocation::RepoPath::from_os_path(
+            std::path::Path::new("/repo"),
+            &repo_path.to_os_path(std::path::Path::new("/repo")),
+        )
+        .unwrap(),
+        repo_path
+    );
 }

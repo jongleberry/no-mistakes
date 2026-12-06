@@ -77,11 +77,14 @@ echo "Running ast-grep rule tests..."
 ast-grep test --skip-snapshot-tests </dev/null &
 pid_ast_test=$!
 echo "Running ast-grep source scan..."
-ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg </dev/null &
+ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate </dev/null &
 pid_ast_scan=$!
 echo "Checking the inline fixture baseline..."
 python3 .ast-grep/check-inline-fixture-writes.py --base "$base" </dev/null &
 pid_fixtures=$!
+echo "Checking the raw path string baseline..."
+python3 .ast-grep/check-raw-path-strings.py --base "$base" </dev/null &
+pid_raw_paths=$!
 
 echo "Running cargo fmt..."
 cargo fmt --all -- --check </dev/null &
@@ -122,6 +125,7 @@ pid_cspell=$!
 wait "$pid_ast_test" || fail=1
 wait "$pid_ast_scan" || fail=1
 wait "$pid_fixtures" || fail=1
+wait "$pid_raw_paths" || fail=1
 wait "$pid_fmt" || fail=1
 if [ -n "$pid_clippy" ]; then
   wait "$pid_clippy" || fail=1

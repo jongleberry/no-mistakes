@@ -59,7 +59,7 @@ fn path_helpers_handle_absolute_and_relative_paths() {
             );
         }
         None => {
-            let rendered = relative_string(&cwd, unrelated_outside_path());
+            let rendered = relative_string(&cwd, Path::new("/outside/file.ts"));
             assert!(!rendered.is_empty());
             assert!(!rendered.contains('\\'));
         }
@@ -67,34 +67,17 @@ fn path_helpers_handle_absolute_and_relative_paths() {
 }
 
 #[test]
-fn relative_string_handles_filesystem_root_without_a_parent() {
-    let root = filesystem_root();
-    assert!(root.parent().is_none());
-    let outside = unrelated_outside_path();
-    let rendered = relative_string(root, outside);
-    assert!(!rendered.contains('\\'));
-    if cfg!(windows) {
-        assert_eq!(rendered, outside.to_string_lossy().replace('\\', "/"));
-    } else {
-        // Every absolute Unix path is under `/`, so the root prefix is stripped.
-        assert_eq!(rendered, "other/file.ts");
-    }
-}
-
-fn filesystem_root() -> &'static Path {
-    if cfg!(windows) {
-        Path::new(r"C:\")
-    } else {
-        Path::new("/")
-    }
-}
-
-fn unrelated_outside_path() -> &'static Path {
-    if cfg!(windows) {
-        Path::new(r"Z:\other\file.ts")
-    } else {
-        Path::new("/other/file.ts")
-    }
+fn relative_string_delegates_to_repo_path_display() {
+    let root = Path::new("/repo");
+    let nested = root.join("tests/app.spec.ts");
+    assert_eq!(
+        relative_string(root, &nested),
+        no_mistakes_invocation::RepoPath::relative_os_display(root, &nested)
+    );
+    assert_eq!(
+        relative_string(root, Path::new("/outside/app.spec.ts")),
+        "/outside/app.spec.ts"
+    );
 }
 
 #[test]

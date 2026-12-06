@@ -30,4 +30,16 @@ fn allow_entries_cannot_hide_scope_configuration_errors() {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].rule, super::RULE_ID);
     assert!(findings[0].message.contains("configured root escapes"));
+
+    let outside = root.parent().unwrap().join("outside.js");
+    assert!(super::check_file(
+        &outside,
+        &root,
+        &std::collections::HashSet::new(),
+        &[super::ScopeSpec {
+            path: ".".to_string(),
+            banned_extensions: vec![".js".to_string()],
+        }],
+    )
+    .is_empty());
 }

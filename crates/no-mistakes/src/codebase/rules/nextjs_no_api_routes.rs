@@ -1,3 +1,4 @@
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_source::{
@@ -72,17 +73,16 @@ pub(crate) fn is_nextjs_api_route(path: &Path, target_roots: &[PathBuf]) -> bool
         return false;
     }
     target_roots.iter().any(|target_root| {
-        let Ok(rel) = path.strip_prefix(target_root) else {
+        let Ok(rel) = RepoPath::from_os_path(target_root, path) else {
             return false;
         };
-        let rel = rel.to_string_lossy().replace('\\', "/");
         is_app_route_handler(&rel) || is_pages_api_route(&rel)
     })
 }
 
-fn is_app_route_handler(rel: &str) -> bool {
-    rel.starts_with("app/") && rel.rsplit('/').next().is_some_and(route_handler_filename)
-        || rel.starts_with("src/app/") && rel.rsplit('/').next().is_some_and(route_handler_filename)
+fn is_app_route_handler(rel: &RepoPath) -> bool {
+    (rel.starts_with_dir("app") || rel.starts_with_dir("src/app"))
+        && rel.file_name().is_some_and(route_handler_filename)
 }
 
 fn route_handler_filename(name: &str) -> bool {
@@ -99,8 +99,8 @@ fn route_handler_filename(name: &str) -> bool {
     )
 }
 
-fn is_pages_api_route(rel: &str) -> bool {
-    rel.starts_with("pages/api/") || rel.starts_with("src/pages/api/")
+fn is_pages_api_route(rel: &RepoPath) -> bool {
+    rel.starts_with_dir("pages/api") || rel.starts_with_dir("src/pages/api")
 }
 
 #[cfg(test)]

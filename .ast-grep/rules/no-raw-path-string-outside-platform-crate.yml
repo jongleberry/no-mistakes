@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+#
+# Raw path string conversions (`to_string_lossy`, `replace('\\', "/")`,
+# `MAIN_SEPARATOR`, and `Path::join` on repository-relative strings) belong in
+# the platform crate (`crates/no-mistakes-invocation`) behind `RepoPath` (#5824).
+# Pre-push and CI run `.ast-grep/check-raw-path-strings.py` against a shrink-only
+# baseline so existing sites can only decrease.
+id: no-raw-path-string-outside-platform-crate
+language: rust
+severity: error
+message: >-
+  Raw path string manipulation outside no-mistakes-invocation. Use
+  no_mistakes_invocation::RepoPath (and RepoPath::from_os_path / to_os_path /
+  relative_os_display at I/O boundaries) instead (#5824).
+rule:
+  any:
+    - pattern: $EXPR.to_string_lossy()
+    - pattern: $EXPR.replace('\\', "/")
+    - pattern: $EXPR.replace("\\", "/")
+    - pattern: $EXPR.replace('\\', '/')
+    - pattern: $EXPR.replace(r"\", "/")
+    - kind: identifier
+      regex: '^MAIN_SEPARATOR(_STR)?$'
+    - pattern: Path::join($$$)
+    - pattern: std::path::Path::join($$$)
+    - pattern: Path::new($BASE).join($REL)
+    - pattern: std::path::Path::new($BASE).join($REL)
+    - pattern: PathBuf::from($BASE).join($REL)
+    - pattern: std::path::PathBuf::from($BASE).join($REL)
+    - all:
+        - pattern: $ROOT.join($ARG)
+        - has:
+            field: function
+            has:
+              field: value
+              kind: identifier
+              regex: '^(root|repo_root|project_root|workspace_root|target_root|base_root|check_root)$'
+              stopBy: neighbor
+            stopBy: neighbor
+    - all:
+        - pattern: $DIR.join($LIT)
+        - has:
+            field: arguments
+            has:
+              kind: string_literal
+              regex: '^"[^"\n]*/[^"\n]+"$'
+              not:
+                regex: '://'
+              stopBy: neighbor
+            stopBy: neighbor
+files:
+  - "crates/*/src/**/*.rs"
+ignores:
+  - "crates/no-mistakes-invocation/**"
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/tests_*.rs"
+  - "crates/*/src/**/tests.rs"
+  - "crates/*/src/**/test_support/**"
+  - "crates/*/src/**/test_support.rs"
+  - "crates/no-mistakes-napi/src/tests_planning/**"
+  - "crates/no-mistakes-napi/src/validation_coverage_tests/**"
+  - "crates/no-mistakes-napi/src/analyze_project/domain_parity_tests/**"
+  - "crates/no-mistakes-ts-facts/src/module_facts/path_provenance_tests/**"

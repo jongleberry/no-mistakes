@@ -189,10 +189,9 @@ fn push_plain(segment: &str, double_quoted: bool, out: &mut String) -> Result<()
 }
 
 fn expansion_expr<'a>(node: Node<'_>, source: &'a str) -> &'a str {
-    let mut cursor = node.walk();
-    let range = node
-        .named_children(&mut cursor)
-        .find(|c| c.kind() == "variable")
-        .map_or_else(|| node.byte_range(), |var| var.byte_range());
-    &source[range]
+    let raw = &source[node.byte_range()];
+    let body = raw.strip_prefix('$').unwrap_or(raw);
+    body.strip_prefix('{')
+        .and_then(|s| s.strip_suffix('}'))
+        .unwrap_or(body)
 }

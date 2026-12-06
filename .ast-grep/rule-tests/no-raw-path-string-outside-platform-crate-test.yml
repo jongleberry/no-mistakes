@@ -86,6 +86,43 @@ valid:
         }
         root.join("src/index.ts")
     }
+  - |
+    fn join_repo_path_local_nested() {
+        let root = RepoPath::root();
+        if true {
+            root.join("src/index.ts");
+        }
+    }
+  - |
+    fn join_repo_path_local_nested_tail() {
+        let root = RepoPath::root();
+        std::hint::black_box(root.join("src/index.ts"))
+    }
+  - |
+    static CAPTURED_REPO_PATH_JOIN: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let root = RepoPath::root();
+        let captured = || root.join("src/index.ts");
+        std::hint::black_box(captured());
+    });
+  - |
+    fn join_repo_path_typed_closure_parameter() {
+        let root = RepoPath::root();
+        let typed = |root: &RepoPath| root.join("src/index.ts");
+        std::hint::black_box(typed(&root));
+    }
+  - |
+    fn join_repo_path_parameter_inside_other_closure(root: &RepoPath) {
+        let files = Vec::new();
+        let mapped = files.map(|file| root.join("src/index.ts"));
+        std::hint::black_box(mapped);
+    }
+  - |
+    fn join_repo_path_local_inside_other_closure() {
+        let dir = RepoPath::root();
+        let files = Vec::new();
+        let mapped = files.map(|file| dir.join("src/index.ts"));
+        std::hint::black_box(mapped);
+    }
 invalid:
   - |
     fn bad_similar_type_name(root: &UrlPath) -> std::path::PathBuf {
@@ -101,6 +138,138 @@ invalid:
         let dir = dir.to_os_path(base);
         dir.join("src/index.ts")
     }
+  - |
+    fn bad_later_typed_repo_path_root(root: &Path) -> std::path::PathBuf {
+        let joined = root.join("src/index.ts");
+        let root = RepoPath::root();
+        std::hint::black_box(root);
+        joined
+    }
+  - |
+    fn bad_later_typed_repo_path_dir(dir: &Path) -> std::path::PathBuf {
+        let joined = dir.join("src/index.ts");
+        let dir = RepoPath::root();
+        std::hint::black_box(dir);
+        joined
+    }
+  - |
+    fn bad_sibling_typed_repo_path_root(root: &Path) -> std::path::PathBuf {
+        if true {
+            let root = RepoPath::root();
+            std::hint::black_box(root);
+        }
+        root.join("src/index.ts")
+    }
+  - |
+    fn bad_own_initializer_repo_path_root(root: &Path) -> std::path::PathBuf {
+        let root = RepoPath::parse(root.join("src/index.ts").to_str().unwrap()).unwrap();
+        std::hint::black_box(root);
+        PathBuf::new()
+    }
+  - |
+    static BAD_CLOSURE_SHADOWED_REPO_PATH_ROOT: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let root = RepoPath::root();
+        let from_disk = |root: &Path| root.join("src/index.ts");
+        std::hint::black_box(from_disk(&root.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_CLOSURE_SHADOWED_REPO_PATH_DIR: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let dir = RepoPath::root();
+        let from_disk = |dir: &Path| dir.join("src/index.ts");
+        std::hint::black_box(from_disk(&dir.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_BARE_CLOSURE_SHADOWED_REPO_PATH_ROOT: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let root = RepoPath::root();
+        let from_disk = |root| root.join("src/index.ts");
+        std::hint::black_box(from_disk(&root.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_BARE_CLOSURE_SHADOWED_REPO_PATH_DIR: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let dir = RepoPath::root();
+        let from_disk = |dir| dir.join("src/index.ts");
+        std::hint::black_box(from_disk(&dir.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_RETURNED_CLOSURE_SHADOWED_REPO_PATH_ROOT: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let root = RepoPath::root();
+        let make_reader = || {
+            |root: &Path| root.join("src/index.ts")
+        };
+        std::hint::black_box((root, make_reader));
+    });
+  - |
+    static BAD_RETURNED_CLOSURE_SHADOWED_REPO_PATH_DIR: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let dir = RepoPath::root();
+        let make_reader = || {
+            |dir: &Path| dir.join("src/index.ts")
+        };
+        std::hint::black_box((dir, make_reader));
+    });
+  - |
+    static BAD_CLOSURE_LATER_TYPED_REPO_PATH_ROOT: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let root = RepoPath::root();
+        let from_disk = |root: &Path| {
+            let joined = root.join("src/index.ts");
+            let root = RepoPath::root();
+            std::hint::black_box(root);
+            joined
+        };
+        std::hint::black_box(from_disk(&root.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_CLOSURE_LATER_TYPED_REPO_PATH_DIR: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let dir = RepoPath::root();
+        let from_disk = |dir: &Path| {
+            let joined = dir.join("src/index.ts");
+            let dir = RepoPath::root();
+            std::hint::black_box(dir);
+            joined
+        };
+        std::hint::black_box(from_disk(&dir.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_CLOSURE_SIBLING_TYPED_REPO_PATH_ROOT: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let root = RepoPath::root();
+        let from_disk = |root: &Path| {
+            if true {
+                let root = RepoPath::root();
+                std::hint::black_box(root);
+            }
+            root.join("src/index.ts")
+        };
+        std::hint::black_box(from_disk(&root.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_CLOSURE_SIBLING_TYPED_REPO_PATH_DIR: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let dir = RepoPath::root();
+        let from_disk = |dir: &Path| {
+            if true {
+                let dir = RepoPath::root();
+                std::hint::black_box(dir);
+            }
+            dir.join("src/index.ts")
+        };
+        std::hint::black_box(from_disk(&dir.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_CLOSURE_OWN_INITIALIZER_REPO_PATH_ROOT: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let root = RepoPath::root();
+        let from_disk = |root: &Path| {
+            let root = RepoPath::parse(root.join("src/index.ts").to_str().unwrap()).unwrap();
+            std::hint::black_box(root);
+        };
+        std::hint::black_box(from_disk(&root.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_CLOSURE_OWN_INITIALIZER_REPO_PATH_DIR: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let dir = RepoPath::root();
+        let from_disk = |dir: &Path| {
+            let dir = RepoPath::parse(dir.join("src/index.ts").to_str().unwrap()).unwrap();
+            std::hint::black_box(dir);
+        };
+        std::hint::black_box(from_disk(&dir.to_os_path(Path::new("."))));
+    });
   - |
     fn bad_lossy(path: &std::path::Path) -> String {
         path.to_string_lossy().into_owned()

@@ -354,12 +354,14 @@ Flags raw path string operations outside `crates/no-mistakes-invocation` (#5824)
 `MAIN_SEPARATOR_STR`, and `Path::join` on repository-relative strings
 (`Path::join`, `Path::new`/`PathBuf::from` + `.join`, `root.join(...)`, and
 nested path-literal `.join("a/b")`). The join heuristics exclude receivers whose
-same-function parameter or local binding is typed or constructed as `RepoPath` or
-a URL type, plus direct `RepoPath::...` / `Url::...` receiver chains, because
-those `.join` calls are not raw `Path` joins. Pre-push and CI turn this rule off
-in the blanket `ast-grep scan` and run `.ast-grep/check-raw-path-strings.py`
-against `.ast-grep/raw-path-string-baseline.txt`, which can only shrink per file
-count.
+parameter or visible preceding local binding is typed or constructed as
+`RepoPath` or a URL type, plus direct `RepoPath::...` / `Url::...` receiver
+chains, because those `.join` calls are not raw `Path` joins. A same-name
+closure parameter that is not typed as `RepoPath` or a URL type shadows that
+positive evidence inside the closure. Pre-push and CI
+turn this rule off in the blanket `ast-grep scan` and run
+`.ast-grep/check-raw-path-strings.py` against
+`.ast-grep/raw-path-string-baseline.txt`, which can only shrink per file count.
 
 Fix: represent repository-relative paths with `no_mistakes_invocation::RepoPath`
 and convert to/from OS paths at I/O boundaries using `RepoPath::from_os_path`,

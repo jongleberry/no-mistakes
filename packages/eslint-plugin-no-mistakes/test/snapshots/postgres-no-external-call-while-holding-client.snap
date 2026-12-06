@@ -1393,5 +1393,23 @@
     ],
     "kind": "invalid",
     "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/single-assign-stored-promise.js",
+    "findings": [
+      {
+        "column": 5,
+        "endColumn": 18,
+        "endLine": 10,
+        "file": "postgres-no-external-call-while-holding-client/single-assign-stored-promise.js",
+        "line": 10,
+        "message": "This awaited call to fetch keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
   }
 ]

@@ -102,6 +102,24 @@ function unwrapPromiseInit(expr, context) {
   return calls;
 }
 
+function dominatesInBlock(assign, awaitNode, parents) {
+  const parentOf = (node) => parents?.get(node) ?? node?.parent;
+  const stmt = parentOf(assign);
+  if (stmt?.type !== "ExpressionStatement") return false;
+  const block = parentOf(stmt);
+  if (!Array.isArray(block?.body)) return false;
+  const writeIndex = block.body.indexOf(stmt);
+  if (writeIndex < 0) return false;
+  let current = awaitNode;
+  while (current) {
+    const parent = parentOf(current);
+    if (!parent || isFunction(parent)) return false;
+    if (parent === block) return block.body.indexOf(current) > writeIndex;
+    current = parent;
+  }
+  return false;
+}
+
 function isWriteAfter(ref, awaitPos, awaitFn, inLoop, parents) {
   if (inLoop || enclosingFunction(ref.identifier, parents) !== awaitFn) return false;
   const writePos = nodePos(ref.identifier);
@@ -132,6 +150,19 @@ function storedPromiseTargets(awaitNode, context, parents) {
   const calls = [...unwrapPromiseInit(def.node.init, context)];
   if (priorWrites.length === 0 && !defAfter) {
     return calls.length ? { uncertain: false, calls } : null;
+  }
+  if (!def.node.init && !defAfter && !inLoop && priorWrites.length === 1) {
+    const ref = priorWrites[0];
+    const assign = parents?.get(ref.identifier) ?? ref.identifier?.parent;
+    if (
+      assign?.type === "AssignmentExpression" &&
+      assign.operator === "=" &&
+      assign.left === ref.identifier &&
+      dominatesInBlock(assign, awaitNode, parents)
+    ) {
+      const assignedCalls = unwrapPromiseInit(assign.right, context);
+      return assignedCalls.length ? { uncertain: false, calls: assignedCalls } : null;
+    }
   }
   for (const ref of priorWrites) {
     const assign = ref.identifier?.parent;

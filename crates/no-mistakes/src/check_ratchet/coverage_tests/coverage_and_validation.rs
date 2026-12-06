@@ -90,6 +90,14 @@ fn runner_policy_exclude_paths_omits_excluded_workflows_from_ratchet_coverage() 
         analysis_profiles: BTreeSet::new(),
     };
     assert!(coverage.checked(&entry(".github/workflows/ci.yml")));
+    assert!(coverage.checked(&entry(".github/workflows")));
     assert!(!coverage.checked(&entry(".github/workflows/ignored.yml")));
     assert!(!coverage.checked(&entry(".github/actions/local/action.yml")));
+
+    let mut skipped = config;
+    skipped.filesystem.skip_directories = vec![".github".into()];
+    let skipped_coverage =
+        BaselineCoverage::planned(root, &skipped, &CheckFactPlan::default()).unwrap();
+    assert!(!skipped_coverage.checked(&entry(".github/workflows/ci.yml")));
+    assert!(!skipped_coverage.checked(&entry(".github/workflows")));
 }

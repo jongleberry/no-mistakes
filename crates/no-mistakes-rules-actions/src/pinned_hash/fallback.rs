@@ -146,3 +146,6 @@ pub(super) fn trailing_comment(line: &str, initial_quote: Option<char>) -> Optio
     }
     None
 }
+
+#[cfg(test)]
+mod tests;

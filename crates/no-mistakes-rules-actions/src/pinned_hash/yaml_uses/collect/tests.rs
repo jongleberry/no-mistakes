@@ -1,5 +1,5 @@
 use super::{collect_uses_from_root, ActionUse};
-use crate::codebase::yaml_document::Document;
+use crate::yaml_document::Document;
 
 fn collect_uses<'doc>(
     doc: &'doc Document,

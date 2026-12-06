@@ -1,27 +1,18 @@
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
-use globset::{Glob, GlobSet, GlobSetBuilder};
+use globset::GlobSet;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+pub(crate) use no_mistakes_rules_actions::pinned_hash::{
+    build_exclude_globset, build_patterns, Options,
+};
+pub use no_mistakes_rules_actions::pinned_hash::RULE_ID;
+use no_mistakes_rules_actions::pinned_hash::{check_malformed_yaml, check_parsed_yaml};
 use regex::Regex;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod execution;
-mod fallback;
-mod yaml_images;
-mod yaml_uses;
-use fallback::append_malformed_uses;
 #[doc(hidden)]
 pub use execution::diagnostics_with_files_and_sources;
-
-pub const RULE_ID: &str = "github-actions-pinned-hash";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) exclude_paths: Vec<String>,
-    pub(crate) images: bool,
-}
 
 super::borrowed_source_rule_entrypoints!();
 
@@ -34,25 +25,6 @@ pub fn check(
 }
 
 pub(crate) use execution::check_with_files_sources_and_deferred_suppression;
-
-pub(crate) fn build_exclude_globset(patterns: &[String]) -> GlobSet {
-    let mut builder = GlobSetBuilder::new();
-    for pat in patterns {
-        if let Ok(glob) = Glob::new(pat) {
-            builder.add(glob);
-        }
-    }
-    builder.build().unwrap_or_else(|_| GlobSet::empty())
-}
-
-pub(crate) fn build_patterns() -> (Regex, Regex, Regex) {
-    (
-        Regex::new(r"^\s*-?\s*uses:\s+(\S+)(.*)$").expect("uses pattern"),
-        Regex::new(r"^[0-9a-fA-F]{40}$").expect("sha pattern"),
-        // Allow `# v1`, `# v1.2`, `# v1.2.3`, `# 1.87.0`, `# v1.0.0-beta+build.1`
-        Regex::new(r"^#\s*v?\d+(?:\.\d+)*(?:[-+][\w.+-]+)?\s*$").expect("version comment pattern"),
-    )
-}
 
 fn check_file_with_sources(
     path: &Path,
@@ -89,81 +61,31 @@ fn check_source(
     content: &str,
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Vec<RuleFinding> {
-    let (uses_re, sha_re, version_re) = patterns;
     let file = relative_slash_path(root, path);
-    let mut findings = Vec::new();
-
     match sources.parse_yaml_documents_path(path) {
         Ok(_) => {
             let positional = sources.positional_yaml(path, content);
-            let doc = &positional.document;
-            yaml_uses::append_uses(doc, content, &file, sha_re, version_re, &mut findings);
-            if images {
-                yaml_images::append_images(doc, &file, &mut findings);
-            }
-            if let Some(line) = positional.incomplete_line {
-                if let Some(comment_free) = &positional.recovery {
-                    let start_root = doc.roots().len();
-                    yaml_uses::append_uses_from_comment_free(
-                        comment_free,
-                        start_root,
-                        content,
-                        &file,
-                        sha_re,
-                        version_re,
-                        &mut findings,
-                    );
-                    if images {
-                        yaml_images::append_images_from_root(
-                            comment_free,
-                            start_root,
-                            &file,
-                            &mut findings,
-                        );
-                    }
-                } else {
-                    append_malformed_uses(
-                        content,
-                        &file,
-                        uses_re,
-                        sha_re,
-                        version_re,
-                        line,
-                        &mut findings,
-                    );
-                }
-                findings.push(super::source_access::unanalyzable_source(
-                    root,
-                    path,
-                    RULE_ID,
-                    "cannot parse YAML with comment locations".to_string(),
-                ));
-            }
-        }
-        Err(error) => {
-            append_malformed_uses(
-                content,
-                &file,
-                uses_re,
-                sha_re,
-                version_re,
-                1,
-                &mut findings,
-            );
-            findings.push(super::source_access::unanalyzable_source(
-                root,
+            check_parsed_yaml(
                 path,
-                RULE_ID,
-                format!("cannot parse YAML: {error}"),
-            ));
+                root,
+                &file,
+                &positional.document,
+                positional.incomplete_line,
+                positional.recovery.as_ref(),
+                content,
+                patterns,
+                images,
+            )
         }
+        Err(error) => check_malformed_yaml(
+            path,
+            root,
+            &file,
+            content,
+            patterns,
+            &error.to_string(),
+        ),
     }
-    findings.sort_by(|left, right| {
-        left.line
-            .cmp(&right.line)
-            .then(left.message.cmp(&right.message))
-    });
-    findings
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

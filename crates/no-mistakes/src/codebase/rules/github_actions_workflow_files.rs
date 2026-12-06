@@ -150,30 +150,5 @@ pub(in crate::codebase::rules) fn interpolated_expression_end(value: &str) -> Op
     None
 }
 
-pub(in crate::codebase::rules) struct YamlImageRef<'a> {
-    pub(in crate::codebase::rules) root_index: usize,
-    pub(in crate::codebase::rules) resolved_id: usize,
-    pub(in crate::codebase::rules) line: usize,
-    pub(in crate::codebase::rules) key: &'static str,
-    pub(in crate::codebase::rules) image: Option<&'a str>,
-    pub(in crate::codebase::rules) aliased: bool,
-}
-
-pub(in crate::codebase::rules) enum YamlImageEvent<'a> {
-    Image(YamlImageRef<'a>),
-    Limited { root_line: usize },
-}
-
-pub(in crate::codebase::rules) enum ImageVisit {
-    Continue,
-    Limited,
-}
-
-pub(in crate::codebase::rules) fn is_sha256_pinned(image: &str) -> bool {
-    image.rsplit_once("@sha256:").is_some_and(|(name, digest)| {
-        !name.is_empty() && digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_hexdigit())
-    })
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

@@ -1,0 +1,43 @@
+use super::{
+    build_exclude_globset, build_patterns, check_malformed_yaml, check_parsed_yaml, RULE_ID,
+};
+use crate::yaml_document::Document;
+use std::path::Path;
+
+#[test]
+fn check_parsed_and_malformed_yaml_preserve_diagnostics() {
+    assert_eq!(RULE_ID, "github-actions-pinned-hash");
+    assert!(build_exclude_globset(&["*.yml".to_string()]).is_match("a.yml"));
+
+    let (uses_re, sha_re, version_re) = build_patterns();
+    let patterns = (&uses_re, &sha_re, &version_re);
+    let source = "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n";
+    let (doc, incomplete) = Document::parse_with_comments(source);
+    let findings = check_parsed_yaml(
+        Path::new(".github/workflows/ci.yml"),
+        Path::new("."),
+        ".github/workflows/ci.yml",
+        &doc,
+        incomplete,
+        None,
+        source,
+        patterns,
+        false,
+    );
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].line, 4);
+    assert!(findings[0].message.contains("actions/checkout@v4"));
+
+    let malformed = check_malformed_yaml(
+        Path::new(".github/workflows/bad.yml"),
+        Path::new("."),
+        ".github/workflows/bad.yml",
+        "- uses: actions/checkout@v4\njobs: [\n",
+        patterns,
+        "unexpected EOF",
+    );
+    assert_eq!(malformed.len(), 2);
+    assert!(malformed
+        .iter()
+        .any(|f| f.target.as_deref() == Some("unanalyzable")));
+}

@@ -3,12 +3,22 @@ use super::{alias_line_of, ImageTraversal, ImageVisit, ImageWalker, YamlImageEve
 impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
     pub(super) fn inspect_root(&mut self, root: usize) {
         let doc = self.document;
-        if matches!(self.traversal, ImageTraversal::ContainerPolicy { action: true }) {
+        if matches!(
+            self.traversal,
+            ImageTraversal::ContainerPolicy { action: true }
+        ) {
             self.inspect_composite(root);
             return;
         }
-        if let Some((jobs_id, jobs)) = doc.field(root, "jobs").and_then(|id| Some((id, doc.mapping(id)?))) {
-            let alias = self.traversal.tracks_occurrences().then(|| alias_line_of(doc, jobs_id, None)).flatten();
+        if let Some((jobs_id, jobs)) = doc
+            .field(root, "jobs")
+            .and_then(|id| Some((id, doc.mapping(id)?)))
+        {
+            let alias = self
+                .traversal
+                .tracks_occurrences()
+                .then(|| alias_line_of(doc, jobs_id, None))
+                .flatten();
             for entry in jobs.as_chunks::<2>().0 {
                 if self.traversal.tracks_occurrences() && (self.limited || !self.charge(1)) {
                     return;
@@ -24,11 +34,14 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
 
     fn inspect_composite(&mut self, root: usize) {
         let doc = self.document;
-        if let Some((sid, steps, runs_id)) = doc
-            .field(root, "runs")
-            .and_then(|r| doc.field(r, "steps").and_then(|s| Some((s, doc.sequence(s)?, r))))
-        {
-            self.inspect_steps(steps, self.occurrence_alias(sid, self.occurrence_alias(runs_id, None)));
+        if let Some((sid, steps, runs_id)) = doc.field(root, "runs").and_then(|r| {
+            doc.field(r, "steps")
+                .and_then(|s| Some((s, doc.sequence(s)?, r)))
+        }) {
+            self.inspect_steps(
+                steps,
+                self.occurrence_alias(sid, self.occurrence_alias(runs_id, None)),
+            );
         }
     }
 
@@ -45,12 +58,17 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
     }
 
     fn map_cost(&self, id: usize) -> usize {
-        self.document.mapping(id).map_or(1, |mapping| mapping.len() / 2 + 1)
+        self.document
+            .mapping(id)
+            .map_or(1, |mapping| mapping.len() / 2 + 1)
     }
 
     fn inspect_job(&mut self, job: usize, alias_line: Option<usize>) {
         let doc = self.document;
-        if doc.mapping(job).is_none() || (self.traversal.tracks_occurrences() && self.limited) || !self.charge_mapping(job) {
+        if doc.mapping(job).is_none()
+            || (self.traversal.tracks_occurrences() && self.limited)
+            || !self.charge_mapping(job)
+        {
             return;
         }
         self.inspect_field(job, "uses", alias_line, true);
@@ -66,7 +84,10 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
             self.inspect_field(p, k, a, false);
         }
         self.inspect_services(job, alias_line);
-        if let Some((sid, steps)) = doc.field(job, "steps").and_then(|id| Some((id, doc.sequence(id)?))) {
+        if let Some((sid, steps)) = doc
+            .field(job, "steps")
+            .and_then(|id| Some((id, doc.sequence(id)?)))
+        {
             self.inspect_steps(steps, self.occurrence_alias(sid, alias_line));
         }
     }
@@ -79,19 +100,27 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         let svc_alias = self.occurrence_alias(sid, alias_line);
         if let Some(services) = doc.mapping(sid) {
             for svc in services.as_chunks::<2>().0 {
-                if (self.traversal.tracks_occurrences() && self.limited) || !self.charge_mapping(svc[1]) {
+                if (self.traversal.tracks_occurrences() && self.limited)
+                    || !self.charge_mapping(svc[1])
+                {
                     return;
                 }
                 let item_alias = self.occurrence_alias(svc[1], svc_alias);
                 if doc.mapping(svc[1]).is_some() {
                     self.inspect_field(svc[1], "image", item_alias, false);
                 } else if self.traversal.tracks_occurrences() {
-                    let Some(img) = self.normalize_scalar(svc[1], false) else { continue };
+                    let Some(img) = self.normalize_scalar(svc[1], false) else {
+                        continue;
+                    };
                     self.emit(svc[1], "services", img, item_alias, doc.nodes[svc[0]].line);
                 }
             }
         } else if self.traversal.tracks_occurrences() {
-            if let Some(img) = self.normalize_scalar(sid, false).flatten().filter(|s| s.contains("${{")) {
+            if let Some(img) = self
+                .normalize_scalar(sid, false)
+                .flatten()
+                .filter(|s| s.contains("${{"))
+            {
                 self.emit_field(job, sid, "services", Some(img), svc_alias);
             }
         }

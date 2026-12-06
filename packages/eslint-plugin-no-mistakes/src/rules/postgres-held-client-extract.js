@@ -5,7 +5,7 @@ const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
 const { classify, writtenBesides } = require("./postgres-held-client-classify");
 const { identifierCheckout } = require("./postgres-held-client-checkout");
-const { heldEffectCache } = require("./postgres-held-client-env");
+const { dedupeEffects, heldEffectCache } = require("./postgres-held-client-env");
 
 function poolApi() {
   return require("./postgres-held-client-pool");
@@ -23,45 +23,20 @@ function argumentEffect(args, index, owner, context, env) {
   return poolApi().receiverEffect(args[index], owner, context, env);
 }
 
-function keyId(value, env) {
-  if (!value) return "";
-  if (typeof value !== "object") return String(value);
-  const ids = (env.effectKeyIds ??= new WeakMap());
-  let id = ids.get(value);
-  if (id === undefined) ids.set(value, (id = env.effectKeyNext = (env.effectKeyNext ?? 0) + 1));
-  return String(id);
-}
-
-function dedupeEffects(effects, env) {
-  const seen = new Set();
-  const unique = [];
-  for (const effect of effects) {
-    const rel = effect.releasedVars
-      ? [...effect.releasedVars]
-          .map((v) => keyId(v, env))
-          .sort()
-          .join(",")
-      : "";
-    const sig = `${effect.type}:${keyId(effect.key, env)}:${effect.index ?? ""}:${effect.method ?? ""}:${effect.defaultFor ?? ""}:${rel}`;
-    if (seen.has(sig)) continue;
-    seen.add(sig);
-    unique.push(effect);
-  }
-  return unique;
-}
-
 function collectLocalEffects(kind, node, fn, context, env, stack, addEffect) {
   const { mergeReleased, resolveDefault } = judgeApi();
   for (const effect of effectsOf(kind.fn, context, env, stack)) {
     const clean = resolveDefault(effect, node, fn, context);
     if (!clean) continue;
-    const mapped =
-      clean.type === "param"
-        ? mergeReleased(
-            argumentEffect(node.arguments, clean.index, fn, context, env),
-            clean.releasedVars,
-          )
-        : clean;
+    let mapped = clean;
+    if (clean.type === "param") {
+      mapped = mergeReleased(
+        argumentEffect(node.arguments, clean.index, fn, context, env),
+        clean.releasedVars,
+      );
+      if (mapped && clean.defaultGuards?.length) mapped.defaultGuards = clean.defaultGuards;
+      if (mapped && clean.uncertain) mapped.uncertain = true;
+    }
     if (mapped) addEffect(mapped);
   }
 }
@@ -132,7 +107,7 @@ function straightRelease(statement, releasedVars, context) {
 }
 
 function effectsOf(fn, context, env, stack = new Set()) {
-  if (!isFunction(fn) || fn.generator) return [];
+  if (!isFunction(fn)) return [];
   if (env.effects.has(fn)) return env.effects.get(fn);
   const contextCache = heldEffectCache(env);
   if (contextCache.has(fn)) return contextCache.get(fn);
@@ -147,35 +122,42 @@ function effectsOf(fn, context, env, stack = new Set()) {
   const effects = [];
   const releasedVars = new Set();
   const keys = context.sourceCode?.visitorKeys ?? {};
-  const addWith = (rel, defaultFor) => (effect) => {
+  const addWith = (rel, defaultIdx) => (effect) => {
     const next = judgeApi().mergeReleased({ ...effect }, rel);
-    if (defaultFor !== undefined) next.defaultFor = defaultFor;
+    if (defaultIdx !== undefined) {
+      const prev = next.defaultGuards ?? [];
+      next.defaultGuards = prev.some((g) => g.index === defaultIdx)
+        ? prev
+        : [...prev, { index: defaultIdx }];
+    }
     effects.push(next);
   };
-  const walk = (node, rel, defaultFor) => {
+  const walk = (node, rel, defaultIdx) => {
     if (!node?.type || (isFunction(node) && node !== fn)) return;
     if (node.type === "CallExpression") {
-      collectCall(node, fn, context, env, stack, addWith(rel, defaultFor));
+      collectCall(node, fn, context, env, stack, addWith(rel, defaultIdx));
     }
     for (const key of keys[node.type] ?? []) {
       const value = node[key];
-      if (Array.isArray(value)) value.forEach((child) => walk(child, rel, defaultFor));
-      else if (value?.type) walk(value, rel, defaultFor);
+      if (Array.isArray(value)) value.forEach((child) => walk(child, rel, defaultIdx));
+      else if (value?.type) walk(value, rel, defaultIdx);
     }
   };
   for (let i = 0; i < (fn.params?.length ?? 0); i += 1) {
     const param = fn.params[i];
     if (param?.type === "AssignmentPattern" && param.right) walk(param.right, releasedVars, i);
   }
-  if (fn.body?.type === "BlockStatement") {
-    let prefix = true;
-    for (const stmt of fn.body.body ?? []) {
-      if (prefix && straightRelease(stmt, releasedVars, context)) continue;
-      prefix = false;
-      walk(stmt, releasedVars, undefined);
+  if (!fn.generator) {
+    if (fn.body?.type === "BlockStatement") {
+      let prefix = true;
+      for (const stmt of fn.body.body ?? []) {
+        if (prefix && straightRelease(stmt, releasedVars, context)) continue;
+        prefix = false;
+        walk(stmt, releasedVars, undefined);
+      }
+    } else {
+      walk(fn.body, releasedVars, undefined);
     }
-  } else {
-    walk(fn.body, releasedVars, undefined);
   }
   stack.delete(fn);
   const usedHeld = env.usedHeldBindings;

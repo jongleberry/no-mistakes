@@ -85,22 +85,23 @@ function execExpression(node, held, state, awaited = false) {
       }
       if (next.mode !== "normal") return next;
       const beforeRight = next;
-      next = execExpression(current.right, next, state);
       if (current.operator === "||=" || current.operator === "&&=" || current.operator === "??=") {
-        let assignBase = next;
-        if (current.operator !== "&&=" && left?.type === "Identifier" && next.mode === "normal") {
+        let rightEntry = beforeRight;
+        if (current.operator !== "&&=" && left?.type === "Identifier") {
           const lhsVar = resolveVariable(left, state.context);
           const lhsHold = lhsVar ? beforeRight.bindings?.get(lhsVar) : null;
-          if (lhsHold && lhsHold !== NON_CLIENT && next.map?.has(lhsHold)) {
-            assignBase = without(next, lhsHold);
+          if (lhsHold && lhsHold !== NON_CLIENT && beforeRight.map?.has(lhsHold)) {
+            rightEntry = without(beforeRight, lhsHold);
           }
         }
+        const afterRight = execExpression(current.right, rightEntry, state);
         const assigned =
-          assignBase.mode === "normal"
-            ? bindClient(left, current.right, assignBase, state.context, state.env)
-            : assignBase;
+          afterRight.mode === "normal"
+            ? bindClient(left, current.right, afterRight, state.context, state.env)
+            : afterRight;
         return unionNormal([beforeRight, assigned], beforeRight);
       }
+      next = execExpression(current.right, next, state);
       if (current.operator !== "=" || next.mode !== "normal") return next;
       return bindClient(left, current.right, next, state.context, state.env);
     }

@@ -11,13 +11,8 @@ function poolApi() {
   return require("./postgres-held-client-pool");
 }
 
-function defaultExecuted(index, args, context) {
-  const items = args ?? [];
-  for (let i = 0; i <= index && i < items.length; i += 1) {
-    if (items[i]?.type === "SpreadElement") return "spread";
-  }
-  if (index >= items.length) return true;
-  const value = unwrapExpression(items[index]);
+function defaultArgState(node, context) {
+  const value = unwrapExpression(node);
   if (!value) return true;
   if (value.type === "UnaryExpression" && value.operator === "void") return true;
   if (value.type === "Identifier") {
@@ -30,22 +25,48 @@ function defaultExecuted(index, args, context) {
   return false;
 }
 
-function resolveDefault(effect, node, fn, context) {
-  if (effect.defaultFor === undefined) return effect;
-  const idx = effect.defaultFor;
-  const items = node.arguments ?? [];
-  const hasSpread = items.slice(0, idx + 1).some((item) => item?.type === "SpreadElement");
-  const rawArg = !hasSpread ? unwrapExpression(items[idx]) : null;
-  const forwarded =
-    rawArg?.type === "Identifier" ? poolApi().parameterIndex(fn, rawArg, context) : -1;
-  if (forwarded >= 0 && !writtenBesides(resolveVariable(rawArg, context), rawArg)) {
-    return { ...effect, defaultFor: forwarded };
+function resolveGuard(guard, items, fn, context) {
+  for (let i = 0; i <= guard.index && i < items.length; i += 1) {
+    if (items[i]?.type === "SpreadElement") return "spread";
   }
-  const defState = defaultExecuted(idx, items, context);
-  if (defState === false) return null;
-  if (defState === "spread") return mergeReleased({ type: "unknown" }, effect.releasedVars);
-  const clean = defState === "maybe" ? { ...effect, uncertain: true } : { ...effect };
-  delete clean.defaultFor;
+  if (fn && guard.index < items.length) {
+    const rawArg = unwrapExpression(items[guard.index]);
+    const forwarded =
+      rawArg?.type === "Identifier" ? poolApi().parameterIndex(fn, rawArg, context) : -1;
+    if (forwarded >= 0 && !writtenBesides(resolveVariable(rawArg, context), rawArg)) {
+      const start = fn.params?.[0]?.type === "Identifier" && fn.params[0].name === "this" ? 1 : 0;
+      const param = fn.params?.[forwarded + start];
+      if (param?.type === "AssignmentPattern" && param.right) {
+        const fb = defaultArgState(param.right, context);
+        if (fb === false) return false;
+        return {
+          keep: { index: forwarded, uncertain: Boolean(guard.uncertain || fb === "maybe") },
+        };
+      }
+      return { keep: { index: forwarded, uncertain: Boolean(guard.uncertain) } };
+    }
+  }
+  const state = guard.index >= items.length ? true : defaultArgState(items[guard.index], context);
+  if (state === false) return false;
+  return { uncertain: Boolean(guard.uncertain || state === "maybe") };
+}
+
+function resolveDefault(effect, node, fn, context) {
+  if (!effect.defaultGuards?.length) return effect;
+  const items = node.arguments ?? [];
+  const kept = [];
+  let uncertain = Boolean(effect.uncertain);
+  for (const guard of effect.defaultGuards) {
+    const res = resolveGuard(guard, items, fn, context);
+    if (res === false) return null;
+    if (res === "spread") return mergeReleased({ type: "unknown" }, effect.releasedVars);
+    if (res.keep) kept.push(res.keep);
+    else if (res.uncertain) uncertain = true;
+  }
+  const clean = { ...effect };
+  if (kept.length) clean.defaultGuards = kept;
+  else delete clean.defaultGuards;
+  if (uncertain) clean.uncertain = true;
   return clean;
 }
 
@@ -63,24 +84,17 @@ function localFunction(callee, context, env) {
 }
 
 function helperEffects(fn, call, held, context, env) {
-  if (fn?.generator) return null;
   const mapped = [];
   for (const effect of effectsOf(fn, context, env)) {
-    let uncertain = effect.uncertain;
-    if (effect.defaultFor !== undefined) {
-      const state = defaultExecuted(effect.defaultFor, call.arguments, context);
-      if (state === false) continue;
-      if (state === "spread") {
-        mapped.push(mergeReleased({ type: "unknown" }, effect.releasedVars));
-        continue;
-      }
-      if (state === "maybe") uncertain = true;
-    }
-    const base = uncertain ? { ...effect, uncertain: true } : effect;
+    const base = resolveDefault(effect, call, null, context);
+    if (!base) continue;
     const resolved =
       base.type === "param"
         ? mergeReleased(
-            { ...argumentEffect(call.arguments, base.index, null, context, env), uncertain },
+            {
+              ...argumentEffect(call.arguments, base.index, null, context, env),
+              ...(base.uncertain ? { uncertain: true } : {}),
+            },
             base.releasedVars,
           )
         : base;
@@ -148,7 +162,6 @@ function invokedCall(call, context, env) {
 }
 
 module.exports = {
-  defaultExecuted,
   helperEffects,
   invokedCall,
   judgeCheckout,

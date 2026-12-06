@@ -184,8 +184,14 @@ fn preserves_display_types_enum_resolution_and_option_toggles() {
     let primary_off = eval_with_config(&mixed, &config_path("primary-off.yml"));
     assert!(primary_off
         .iter()
+        .any(|finding| finding.message.contains("foreign key uses")));
+    assert!(primary_off
+        .iter()
         .all(|finding| !finding.message.contains("primary key uses")));
     let fk_off_uuid = eval_with_config(&mixed, &config_path("foreign-off-uuid.yml"));
+    assert!(fk_off_uuid
+        .iter()
+        .any(|finding| finding.message.contains("primary key uses")));
     assert!(fk_off_uuid
         .iter()
         .all(|finding| !finding.message.contains("foreign key uses")));

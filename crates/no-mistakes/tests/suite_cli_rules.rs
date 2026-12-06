@@ -337,6 +337,8 @@ mod cli_snapshot_dependabot_cooldown_policy;
 mod cli_snapshot_complexity;
 #[path = "cli_snapshot_coverage_patch.rs"]
 mod cli_snapshot_coverage_patch;
+#[path = "cli_snapshot_coverage_patch_lcov_globs.rs"]
+mod cli_snapshot_coverage_patch_lcov_globs;
 #[path = "cli_snapshot_coverage_patch_native.rs"]
 mod cli_snapshot_coverage_patch_native;
 #[path = "cli_snapshot_coverage_patch_strip_prefixes.rs"]

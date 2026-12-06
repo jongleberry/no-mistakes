@@ -2,7 +2,10 @@
 
 mod io;
 
-pub use io::{parse_baseline_json, read_baseline_file, read_baseline_with, relative_baseline_path};
+pub use io::{
+    parse_baseline_json, read_baseline_file, read_baseline_with, relative_baseline_path,
+    relative_glob_path,
+};
 
 use anyhow::{ensure, Result};
 use serde::{Deserialize, Serialize};

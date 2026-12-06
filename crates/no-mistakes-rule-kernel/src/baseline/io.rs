@@ -31,6 +31,24 @@ pub fn relative_baseline_path(rule_id: &str, field: &str, raw: &str) -> Result<P
     Ok(normalized)
 }
 
+/// Validates and normalizes a repository-relative slash glob pattern.
+pub fn relative_glob_path(rule_id: &str, field: &str, raw: &str) -> Result<String> {
+    relative_baseline_path(rule_id, field, raw)?;
+    let pattern = raw
+        .split('/')
+        .filter(|part| !part.is_empty() && *part != ".")
+        .collect::<Vec<_>>()
+        .join("/");
+    globset::GlobBuilder::new(&pattern)
+        .literal_separator(true)
+        .build()
+        .map_err(|error| {
+            anyhow::Error::new(error)
+                .context(format!("{rule_id} {field} contains invalid glob `{raw}`"))
+        })?;
+    Ok(pattern)
+}
+
 pub fn parse_baseline_json(rule_id: &str, raw: &str) -> Result<BaselineFile> {
     let doc: BaselineFile = serde_json::from_str(raw).context(InvalidBaseline)?;
     validate_baseline_file(rule_id, &doc).context(InvalidBaseline)?;

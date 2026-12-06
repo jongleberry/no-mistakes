@@ -12,8 +12,11 @@ on:
 permissions:
   contents: read
 
+# Pushes to main share one group without cancelling: a started run finishes and
+# GitHub keeps only the newest pending push run. Manual dispatches use their own
+# group so a dispatch never displaces a pending push run and skips failure reporting.
 concurrency:
-  group: rust-backstop-${{ github.ref }}
+  group: rust-backstop-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref }}
   cancel-in-progress: false
 
 env:

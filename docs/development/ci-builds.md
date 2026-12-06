@@ -1508,10 +1508,13 @@ pull requests no longer build; the ast-grep rule `no-cli-binary-in-library-tests
 and the `default-feature Clippy` check guard it before a merge. The backstop runs
 on push rather than on a four-hour schedule so a miss is reported right after the
 merge that caused it, not sampled. The workflow is separate from Test CI because Test CI
-only builds caches on a push to main. Its concurrency group
-(`rust-backstop-${{ github.ref }}`, `cancel-in-progress: false`) never cancels
-a running backstop, and GitHub keeps at most one pending run, so a burst of
-merges collapses into the running run plus one run for the newest commit. The
+only builds caches on a push to main. Its concurrency group uses
+`rust-backstop-${{ github.ref }}` for pushes and
+`rust-backstop-dispatch-${{ github.run_id }}` for `workflow_dispatch`, with
+`cancel-in-progress: false`: a running backstop is never cancelled, GitHub keeps
+at most one pending push run so a burst of merges collapses into the running run
+plus one run for the newest commit, and manual dispatches never displace a
+pending push run and skip `push`-only failure reporting. The
 backstop only restores the Rust cache (`save-if: "false"`), so it does not
 compete with Test CI's push-time cache saves for a key. A failed push run opens
 (or comments on) an open `ci` issue titled "Rust backstop failed on main" with

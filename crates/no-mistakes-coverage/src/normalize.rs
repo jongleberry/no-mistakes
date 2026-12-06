@@ -3,7 +3,7 @@
 mod clean;
 mod helpers;
 
-use clean::{clean_path, is_foreign_absolute, strip_prefix_match, PathKind};
+use clean::{clean_path, is_foreign_absolute, strip_prefix_match, CleanedPath, PathKind};
 use helpers::{strip_ci_work_segments, strip_file_url};
 use std::fmt;
 
@@ -82,21 +82,10 @@ impl std::error::Error for PathNormalizeError {}
 
 /// Normalizes an LCOV `SF:` path relative to `options.root` / `strip_prefixes`.
 pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, PathNormalizeError> {
-    if raw.contains('\0') {
-        return Err(PathNormalizeError::ContainsNul);
-    }
-    if raw.is_empty() {
-        return Err(PathNormalizeError::Empty);
-    }
-
-    let unurl = strip_file_url(raw)?;
-    if unurl.contains(['\r', '\n']) {
-        return Err(PathNormalizeError::ContainsLineBreak);
-    }
-    let cleaned = clean_path(&unurl)?;
+    let cleaned = parse_cleaned_path(raw)?;
 
     for raw_prefix in &options.strip_prefixes {
-        if let Ok(prefix) = clean_path(raw_prefix) {
+        if let Ok(prefix) = parse_cleaned_path(raw_prefix) {
             if let Some(res) = strip_prefix_match(&cleaned, &prefix) {
                 return res.and_then(ensure_relative_result);
             }
@@ -141,6 +130,21 @@ pub fn normalize_path(raw: &str, options: &NormalizeOptions) -> Result<String, P
     Ok(cleaned.text)
 }
 
+fn parse_cleaned_path(raw: &str) -> Result<CleanedPath, PathNormalizeError> {
+    if raw.contains('\0') {
+        return Err(PathNormalizeError::ContainsNul);
+    }
+    if raw.is_empty() {
+        return Err(PathNormalizeError::Empty);
+    }
+
+    let unurl = strip_file_url(raw)?;
+    if unurl.contains(['\r', '\n']) {
+        return Err(PathNormalizeError::ContainsLineBreak);
+    }
+    clean_path(&unurl)
+}
+
 fn apply_relative_strip_prefixes(
     path: String,
     strip_prefixes: &[String],
@@ -148,7 +152,7 @@ fn apply_relative_strip_prefixes(
     let path = ensure_relative_result(path)?;
     let cleaned = clean_path(&path)?;
     for raw_prefix in strip_prefixes {
-        if let Ok(prefix) = clean_path(raw_prefix) {
+        if let Ok(prefix) = parse_cleaned_path(raw_prefix) {
             if prefix.kind == PathKind::Relative && !prefix.text.is_empty() {
                 if let Some(res) = strip_prefix_match(&cleaned, &prefix) {
                     return res.and_then(ensure_relative_result);

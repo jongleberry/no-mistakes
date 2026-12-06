@@ -160,6 +160,7 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
         strip_prefixes: vec![
             "candidate-clients".to_owned(),
             "/ci/custom-workspace".to_owned(),
+            "file:///ci/url-workspace".to_owned(),
         ],
     }
     .validate()
@@ -168,7 +169,8 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
         valid.strip_prefixes,
         vec![
             "candidate-clients".to_owned(),
-            "/ci/custom-workspace".to_owned()
+            "/ci/custom-workspace".to_owned(),
+            "file:///ci/url-workspace".to_owned(),
         ]
     );
 
@@ -192,7 +194,7 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
 
     let mut coverage = PatchCoverage::with_strip_prefixes("/repository", &valid.strip_prefixes);
     let diagnostics = coverage.add_lcov(
-        b"SF:/home/runner/work/vouchington-clients/vouchington-clients/candidate-clients/dotnet-clients/src/Foo.cs\nDA:3,1\nend_of_record\nSF:/ci/custom-workspace/dotnet-clients/src/Bar.cs\nDA:3,0\nend_of_record\n",
+        b"SF:/home/runner/work/vouchington-clients/vouchington-clients/candidate-clients/dotnet-clients/src/Foo.cs\nDA:3,1\nend_of_record\nSF:/ci/custom-workspace/dotnet-clients/src/Bar.cs\nDA:3,0\nend_of_record\nSF:file:///ci/url-workspace/dotnet-clients/src/Url.cs\nDA:3,1\nend_of_record\n",
     );
     assert!(diagnostics.is_empty(), "{diagnostics:#?}");
 
@@ -201,6 +203,17 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
     assert!(coverage
         .evaluate(
             "dotnet-clients/src/Foo.cs",
+            &changed,
+            80,
+            &baseline,
+            None,
+            |_| false
+        )
+        .unwrap()
+        .is_empty());
+    assert!(coverage
+        .evaluate(
+            "dotnet-clients/src/Url.cs",
             &changed,
             80,
             &baseline,

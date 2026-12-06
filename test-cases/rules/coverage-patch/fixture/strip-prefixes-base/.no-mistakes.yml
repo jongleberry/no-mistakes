@@ -5,6 +5,6 @@ rules:
     options:
       base: HEAD
       lcovFiles: ['coverage.lcov']
-      stripPrefixes: ['candidate-clients', '/ci/custom-workspace']
+      stripPrefixes: ['candidate-clients', '/ci/custom-workspace', 'file:///ci/url-workspace']
       min: 80
       unanalyzable: report

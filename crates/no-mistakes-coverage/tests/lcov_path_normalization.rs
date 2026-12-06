@@ -335,4 +335,20 @@ fn strips_relative_nested_checkout_prefixes_after_ci_and_root_normalization() {
         normalize_path("/outside/candidate-clients/src/Foo.cs", &strict_root),
         Err(PathNormalizeError::OutsideRoot)
     );
+
+    let file_url_prefix = NormalizeOptions::default().with_strip_prefix("file:///ci/url-workspace");
+    assert_eq!(
+        normalize_path(
+            "file:///ci/url-workspace/dotnet-clients/src/Foo.cs",
+            &file_url_prefix
+        ),
+        Ok("dotnet-clients/src/Foo.cs".to_string())
+    );
+    assert_eq!(
+        normalize_path(
+            "/ci/url-workspace/dotnet-clients/src/Foo.cs",
+            &file_url_prefix
+        ),
+        Ok("dotnet-clients/src/Foo.cs".to_string())
+    );
 }

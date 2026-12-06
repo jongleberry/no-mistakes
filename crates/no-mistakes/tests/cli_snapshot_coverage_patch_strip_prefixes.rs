@@ -19,6 +19,7 @@ fn coverage_patch_strip_prefixes_json_matches_snapshot() {
         "dotnet-clients/src/Covered.cs",
         "dotnet-clients/src/Uncovered.cs",
         "dotnet-clients/src/AbsPrefixed.cs",
+        "dotnet-clients/src/FileUrlPrefixed.cs",
     ] {
         std::fs::copy(patch.join(file), root.join(file)).unwrap();
     }

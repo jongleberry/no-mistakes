@@ -4,9 +4,10 @@ rules:
     include:
       - dotnet-clients/src/Covered.cs
       - dotnet-clients/src/AbsPrefixed.cs
+      - dotnet-clients/src/FileUrlPrefixed.cs
     options:
       base: HEAD
       lcovFiles: ['coverage.lcov']
-      stripPrefixes: ['candidate-clients', '/ci/custom-workspace']
+      stripPrefixes: ['candidate-clients', '/ci/custom-workspace', 'file:///ci/url-workspace']
       min: 80
       unanalyzable: report

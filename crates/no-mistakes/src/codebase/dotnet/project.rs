@@ -14,7 +14,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> (Option<DotnetProjectFacts>, Vec<String>) {
     let root = normalize_path(root);
-    let project_path = resolve_msbuild_path(&root, &config.project);
+    let project_path = normalize_path(&crate::config::resolve(&root, Path::new(&config.project)));
     let project_dir = project_path.parent().unwrap_or(&root).to_path_buf();
     let mut warnings = Vec::new();
     let source = match crate::codebase::ts_source::SourceStore::read_prepared_or_open(

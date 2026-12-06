@@ -30,10 +30,11 @@ pub(crate) fn configured_projects(
     let mut projects = config_projects(config);
     let mut seen = projects
         .iter()
-        .map(|project| resolve_msbuild_path(&root, &project.project))
+        .map(|project| normalize_path(&crate::config::resolve(&root, Path::new(&project.project))))
         .collect::<HashSet<_>>();
     for project in solution_projects(&root, config) {
-        let project_path = resolve_msbuild_path(&root, &project.project);
+        let project_path =
+            normalize_path(&crate::config::resolve(&root, Path::new(&project.project)));
         if seen.insert(project_path) {
             projects.push(project);
         }

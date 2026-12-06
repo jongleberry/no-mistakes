@@ -169,5 +169,10 @@ fn resolve_msbuild_path_handles_backslashes_parent_relative_and_absolute_paths()
             ),
             PathBuf::from(r"C:\repo\tests\App.Tests.csproj")
         );
+    } else {
+        assert_eq!(
+            super::super::resolve_msbuild_path(base, r"/work/repo/dotnet-clients\App.sln"),
+            PathBuf::from("/work/repo/dotnet-clients/App.sln")
+        );
     }
 }

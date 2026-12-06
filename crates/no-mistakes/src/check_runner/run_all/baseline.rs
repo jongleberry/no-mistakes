@@ -1,0 +1,38 @@
+use super::prepared::PreparedCheckInputs;
+use anyhow::Result;
+use no_mistakes::check_ratchet::{BaselineCoverage, BaselineRun};
+use no_mistakes::codebase::{
+    analysis_session::AnalysisSession, check_facts::CheckFactPlan,
+    rules::disable_directive_audit::PreparedDisableDirectives, ts_source::SourceStore,
+};
+use no_mistakes::config::v2::NoMistakesConfig;
+use std::path::{Path, PathBuf};
+
+pub(super) fn load_baseline(
+    root: &Path,
+    prepared: &PreparedCheckInputs,
+    sources: &SourceStore,
+    write: bool,
+) -> Result<Option<BaselineRun>> {
+    BaselineRun::load(
+        root,
+        sources,
+        &prepared.visible_paths,
+        prepared.config.baseline_ratchet.as_deref(),
+        write,
+    )
+}
+
+pub(super) fn coverage(
+    baseline: Option<&BaselineRun>,
+    config: &NoMistakesConfig,
+    plan: &CheckFactPlan,
+    files: &[PathBuf],
+    session: &AnalysisSession,
+    directives: &PreparedDisableDirectives,
+) -> Result<BaselineCoverage> {
+    baseline
+        .map(|baseline| baseline.coverage(config, plan, files, session, directives))
+        .transpose()
+        .map(|coverage| coverage.unwrap_or(BaselineCoverage::Incomplete))
+}

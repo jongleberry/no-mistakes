@@ -66,7 +66,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
     let sources = source_store_for_files(&paths);
     let config = load_v2_config(&root, Some(&root.join("saved.yml"))).unwrap();
     let mut plan = CheckFactPlan::default();
-    configure_catalog_supplement_plan(&config, &mut plan).unwrap();
+    configure_catalog_supplement_plan(&config, &mut plan, false).unwrap();
     let facts = collect_check_facts_with_graph_files_playwright_and_sources(
         &root,
         paths.to_vec(),

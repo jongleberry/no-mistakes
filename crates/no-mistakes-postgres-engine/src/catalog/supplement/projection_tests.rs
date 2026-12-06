@@ -119,26 +119,30 @@ fn dropped_tables_only_survive_in_the_database_projection() {
     )
     .unwrap();
 
-    assert_eq!(result.conflicts.len(), 1);
-    let conflict = &result.conflicts[0];
-    assert_eq!(conflict.object, "table:public.retired");
-    assert_eq!(conflict.field, "presence");
-    assert_eq!(conflict.migration.file, migration);
-    assert_eq!(conflict.migration.line, 2);
+    assert_eq!(result.conflicts.len(), 2);
+    for (table, line) in [("legacy_accounts", 8), ("retired", 2)] {
+        let conflict = result
+            .conflicts
+            .iter()
+            .find(|conflict| conflict.object == format!("table:public.{table}"))
+            .unwrap();
+        assert_eq!(conflict.field, "presence");
+        assert_eq!(conflict.migration.file, migration);
+        assert_eq!(conflict.migration.line, line);
+    }
     for policy in [CatalogTreatment::Sql, CatalogTreatment::Skip] {
         let projected = result.project(policy).unwrap();
         assert!(projected.table("retired").is_none());
+        assert!(projected.table("legacy_accounts").is_none());
         assert!(projected.table("ephemeral").is_some());
         assert_eq!(
             projected.table("rebuilt").unwrap().columns[0].name,
             "new_id"
         );
     }
-    assert!(result
-        .project(CatalogTreatment::Database)
-        .unwrap()
-        .table("retired")
-        .is_some());
+    let database = result.project(CatalogTreatment::Database).unwrap();
+    assert!(database.table("retired").is_some());
+    assert!(database.table("legacy_accounts").is_some());
 }
 
 #[test]

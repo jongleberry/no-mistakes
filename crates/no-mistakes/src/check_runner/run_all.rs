@@ -8,6 +8,7 @@ use no_mistakes::codebase::rules::rule_selectors::RuleSelection;
 use no_mistakes::diagnostics::{measure_if_enabled, TimingKind};
 use no_mistakes::invocation::{check_timeout, set_timeout_phase};
 use std::{path::PathBuf, sync::Arc};
+mod baseline;
 mod entry;
 mod playwright;
 mod setup;
@@ -42,7 +43,11 @@ fn run(
     )?;
     let config_path = prepared.config_path.clone();
     let config = &prepared.config;
-    let mut check_plan = setup::build(&session, &root, &prepared, include_runner_config_deadlines)?;
+    let setup_options = (
+        include_runner_config_deadlines,
+        options.connection_env.is_some(),
+    );
+    let mut check_plan = setup::build(&session, &root, &prepared, setup_options)?;
     let runner_deadline_plan = include_runner_config_deadlines
         .then(|| check_plan.plan.integration_runner_configs.clone())
         .flatten();
@@ -58,7 +63,7 @@ fn run(
         )
     });
     let sources = prepared.visible_paths.source_store_for(&root);
-    let baseline = setup::load_baseline(&root, &prepared, &sources, write_baseline)?;
+    let baseline = baseline::load_baseline(&root, &prepared, &sources, write_baseline)?;
     let disable_directives = PreparedDisableDirectives::prepare_with_session(
         &root,
         config,
@@ -95,19 +100,14 @@ fn run(
         &mut check_plan.plan,
     )?;
     let needs_shared_facts = check_plan.fact_demand.needs_shared_facts();
-    let mut coverage = baseline
-        .as_ref()
-        .map(|baseline| {
-            baseline.coverage(
-                config,
-                &check_plan.plan,
-                &views.filesystem,
-                &session,
-                &disable_directives,
-            )
-        })
-        .transpose()?
-        .unwrap_or(BaselineCoverage::Incomplete);
+    let mut coverage = baseline::coverage(
+        baseline.as_ref(),
+        config,
+        &check_plan.plan,
+        &views.filesystem,
+        &session,
+        &disable_directives,
+    )?;
     let (discovered, graph_files) = select_graph_files(
         views,
         needs_shared_facts,

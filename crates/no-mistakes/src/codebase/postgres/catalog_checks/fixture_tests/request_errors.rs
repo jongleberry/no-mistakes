@@ -55,11 +55,14 @@ fn scope_planning_and_projection_reject_invalid_request_inputs() {
     };
     let invalid_path = config_for("invalid-catalog-path.yml");
     assert!(
-        configure_catalog_supplement_plan(&invalid_path, &mut CheckFactPlan::default()).is_err()
+        configure_catalog_supplement_plan(&invalid_path, &mut CheckFactPlan::default(), false)
+            .is_err()
     );
 
     let mut config = config_for("invalid-catalog-option.yml");
-    assert!(configure_catalog_supplement_plan(&config, &mut CheckFactPlan::default()).is_err());
+    assert!(
+        configure_catalog_supplement_plan(&config, &mut CheckFactPlan::default(), false).is_err()
+    );
     let facts = CheckFactMap::default();
     let prepare = |config: &NoMistakesConfig| {
         catalog_checks(CatalogCheckInputs {

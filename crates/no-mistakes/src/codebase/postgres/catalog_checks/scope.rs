@@ -1,11 +1,11 @@
-use super::Scope;
-use crate::codebase::check_facts::CheckFactMap;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use serde::Deserialize;
 use std::path::Path;
 mod plan;
+mod projection;
 pub use plan::configure_catalog_supplement_plan;
+pub(super) use projection::projection_scope;
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -29,6 +29,9 @@ impl RuleInput {
     pub(super) fn uses_catalog(&self, rule: &str, live: bool) -> bool {
         match rule {
             "postgres-redundant-index" => self.use_schema_catalog,
+            "postgres-grouping-not-aggregation" => {
+                live || !self.schema_catalog_path.trim().is_empty()
+            }
             // These rules also have checks that work without a catalog.
             "postgres-column-check-constraints"
             | "postgres-lock-ordering"
@@ -82,38 +85,6 @@ pub(super) fn needs_saved_catalog(
         );
     }
     Ok(true)
-}
-
-pub(super) fn selects_saved_catalog(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    path: &str,
-) -> Result<bool> {
-    // Query rules may scope the SQL files independently of their catalog evidence.
-    if !matches!(
-        rule.rule.as_str(),
-        "postgres-array-columns"
-            | "postgres-catalog-counts"
-            | "postgres-column-check-constraints"
-            | "postgres-column-naming"
-            | "postgres-column-requires-trigger"
-            | "postgres-duplicate-function-body"
-            | "postgres-finite-text-columns"
-            | "postgres-key-column-types"
-            | "postgres-lock-written-rows-only"
-            | "postgres-materialized-view-shape"
-            | "postgres-object-naming"
-            | "postgres-polymorphic-target"
-            | "postgres-redundant-index"
-            | "postgres-relational-storage"
-            | "postgres-required-comments"
-            | "postgres-status-with-lifecycle-timestamps"
-            | "postgres-table-shape"
-    ) {
-        return Ok(true);
-    }
-    crate::codebase::rules::path_filter::RulePathFilter::matches_path(root, config, rule, path)
 }
 
 pub(super) fn migration_scope(
@@ -175,26 +146,4 @@ pub(super) fn requires_database_indexes(rule: &str) -> bool {
         rule,
         "postgres-conflict-ordering" | "postgres-lock-ordering" | "postgres-redundant-index"
     )
-}
-
-pub(super) fn projection_scope(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    options: &RuleInput,
-    live: bool,
-    facts: &CheckFactMap,
-) -> Result<Option<Scope>> {
-    let migrations = migration_scope(config, rule, options);
-    let path = options.schema_catalog_path.trim().to_owned();
-    if !live && !path.is_empty() {
-        if !selects_saved_catalog(root, config, rule, &path)? {
-            return Ok(None);
-        }
-        if migrations.is_empty() {
-            facts.validate_saved_catalog_version(&path)?;
-            return Ok(None);
-        }
-    }
-    Ok(Some(Scope { migrations, path }))
 }

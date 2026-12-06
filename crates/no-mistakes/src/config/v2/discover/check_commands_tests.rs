@@ -66,3 +66,37 @@ fn supersedes_rejects_file_arguments_at_either_end() {
         assert!(validate_supersedes(&invalid).is_err(), "{invalid:?}");
     }
 }
+
+#[test]
+fn entrypoints_parse_and_validate_with_always_and_globs() {
+    let valid = crate::config::v2::discover::parse_v2_config_quiet(
+        std::path::Path::new("."),
+        "checks:\n  commands:\n    - name: shard\n      entrypoints: [\"scripts/shard-*.mts\"]\n      command: [node, scripts/run.mts]\n      fileArgs: none\n",
+        std::path::Path::new("valid.yml"),
+    )
+    .unwrap();
+    assert_eq!(
+        valid.checks.commands[0].entrypoints,
+        vec!["scripts/shard-*.mts".to_string()]
+    );
+
+    let invalid_always = crate::config::v2::discover::parse_v2_config_quiet(
+        std::path::Path::new("."),
+        "checks:\n  commands:\n    - name: invalid\n      always: true\n      entrypoints: [\"scripts/shard.mts\"]\n      command: [echo, always]\n      fileArgs: none\n",
+        std::path::Path::new("invalid.yml"),
+    )
+    .unwrap_err();
+    assert!(invalid_always.to_string().contains(
+        "checks.commands[0].always runs once for the whole project, so file selection is invalid; remove entrypoints"
+    ));
+
+    let invalid_glob = crate::config::v2::discover::parse_v2_config_quiet(
+        std::path::Path::new("."),
+        "checks:\n  commands:\n    - name: invalid\n      entrypoints: [\"[\"]\n      command: [echo, invalid]\n      fileArgs: none\n",
+        std::path::Path::new("invalid.yml"),
+    )
+    .unwrap_err();
+    assert!(invalid_glob
+        .to_string()
+        .contains("checks.commands[0].entrypoints[0]"));
+}

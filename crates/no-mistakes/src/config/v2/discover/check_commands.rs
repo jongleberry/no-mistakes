@@ -3,7 +3,11 @@ use crate::config::source_locations::ConfigPath;
 
 pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
     for (index, command) in config.checks.commands.iter().enumerate() {
-        for (field, patterns) in [("include", &command.include), ("exclude", &command.exclude)] {
+        for (field, patterns) in [
+            ("include", &command.include),
+            ("exclude", &command.exclude),
+            ("entrypoints", &command.entrypoints),
+        ] {
             path_globs::validate_globs(
                 patterns,
                 &format!("checks.commands[{index}].{field}"),
@@ -34,6 +38,11 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
         if command.always && (!command.include.is_empty() || !command.exclude.is_empty()) {
             anyhow::bail!(
                 "checks.commands[{index}].always runs once for the whole project, so file selection is invalid; remove include and exclude"
+            );
+        }
+        if command.always && !command.entrypoints.is_empty() {
+            anyhow::bail!(
+                "checks.commands[{index}].always runs once for the whole project, so file selection is invalid; remove entrypoints"
             );
         }
     }

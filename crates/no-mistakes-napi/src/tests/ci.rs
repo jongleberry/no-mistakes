@@ -162,6 +162,29 @@ fn impacted_checks_json_generic_only_skips_test_frameworks() {
 }
 
 #[test]
+fn impacted_checks_json_selects_transitive_entrypoint_shards() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/entrypoints");
+    let options = json!({
+        "root": root,
+        "changedFiles": ["src/billing.mts"],
+        "genericOnly": true,
+    })
+    .to_string();
+    let value: serde_json::Value = serde_json::from_str(
+        &impacted_checks_json_impl(crate::options::test_json_arg(options)).unwrap(),
+    )
+    .unwrap();
+    let names: Vec<_> = value["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|check| check["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, vec!["explain-shard-a"]);
+}
+
+#[test]
 fn impacted_checks_json_timings_are_opt_in_and_ordered() {
     let root = impacted_checks_multi_framework_root();
     let changed_files = [

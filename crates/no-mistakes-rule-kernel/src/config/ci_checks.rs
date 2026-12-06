@@ -39,6 +39,9 @@ pub struct CheckCommandDef {
     pub include: Vec<String>,
     /// File globs (relative to root) that suppress this command.
     pub exclude: Vec<String>,
+    /// Repo-relative file paths or globs whose transitive dependencies trigger this command.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub entrypoints: Vec<String>,
     /// Command tokens, e.g. `["pnpm", "exec", "eslint"]`.
     pub command: Vec<String>,
     /// How matched file paths are added to the command invocation.
@@ -56,6 +59,7 @@ impl Default for CheckCommandDef {
             name: String::new(),
             include: Vec::new(),
             exclude: Vec::new(),
+            entrypoints: Vec::new(),
             command: Vec::new(),
             file_args: CheckFileArgs::Append,
             always: false,

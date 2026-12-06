@@ -6,6 +6,7 @@ use crate::tests::Warning;
 use anyhow::Result;
 
 mod args;
+mod entrypoints;
 pub(super) mod generic;
 mod prepare;
 mod test_checks;
@@ -51,32 +52,30 @@ fn generate_impacted_checks_with_timing_and_cache(
     let mut checks: Vec<CheckCommand> = Vec::new();
     let mut warnings: Vec<Warning> = Vec::new();
     let mut fallback_triggered = false;
-    let graph_builds;
 
-    if let Some(request) = prepared.framework_request() {
-        for framework in &frameworks {
-            timing.run_phase(discover_phase(*framework), || {
-                request.discover_tests(*framework).map(|_| ())
-            })?;
-        }
+    if let Some(request) = prepared.prepared_request() {
+        if !frameworks.is_empty() {
+            for framework in &frameworks {
+                timing.run_phase(discover_phase(*framework), || {
+                    request.discover_tests(*framework).map(|_| ())
+                })?;
+            }
 
-        for framework in &frameworks {
-            let framework_args = plan_args_for(args, Some(*framework));
-            let phase = select_phase(*framework);
-            let started = timing.start_phase(phase);
-            let plan_result = crate::tests::plan::generate_plan_with_prepared(
-                &framework_args,
-                request,
-                Some(timing),
-            );
-            let plan = timing.finish_phase_result(phase, started, plan_result)?;
-            fallback_triggered |= plan.fallback_triggered;
-            warnings.extend(plan.warnings.iter().cloned());
-            test_checks::append_test_checks(&mut checks, &plan);
+            for framework in &frameworks {
+                let framework_args = plan_args_for(args, Some(*framework));
+                let phase = select_phase(*framework);
+                let started = timing.start_phase(phase);
+                let plan_result = crate::tests::plan::generate_plan_with_prepared(
+                    &framework_args,
+                    request,
+                    Some(timing),
+                );
+                let plan = timing.finish_phase_result(phase, started, plan_result)?;
+                fallback_triggered |= plan.fallback_triggered;
+                warnings.extend(plan.warnings.iter().cloned());
+                test_checks::append_test_checks(&mut checks, &plan);
+            }
         }
-        graph_builds = usize::from(request.graph_is_initialized());
-    } else {
-        graph_builds = 0;
     }
 
     let generic = timing.run_phase("generic-checks", || {
@@ -85,8 +84,12 @@ fn generate_impacted_checks_with_timing_and_cache(
             &prepared.changed_files,
             &prepared.missing,
             args.skip_always,
+            prepared.prepared_request(),
         )
     })?;
+    let graph_builds = prepared
+        .prepared_request()
+        .map_or(0, |request| usize::from(request.graph_is_initialized()));
     let checks = merge_generic_checks(prepared.config(), checks, generic);
 
     let stats = prepared.stats();

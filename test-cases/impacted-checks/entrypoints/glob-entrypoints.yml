@@ -1,0 +1,11 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["scripts/**/*.test.mts"]
+checks:
+  commands:
+    - name: explain-all
+      entrypoints: ["scripts/explain/**"]
+      command: ["node", "scripts/explain/run.mts"]
+      fileArgs: none

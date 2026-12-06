@@ -46,9 +46,13 @@ impl<'a> FileMatcher<'a> {
 pub(super) fn compile_globs<'p>(patterns: impl Iterator<Item = &'p str>) -> Result<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {
-        builder.add(Glob::new(pattern.trim_start_matches("./"))?);
+        builder.add(repository_glob(pattern)?);
     }
     builder.build().map_err(Into::into)
+}
+
+pub(super) fn repository_glob(pattern: &str) -> Result<Glob, globset::Error> {
+    Glob::new(pattern.trim_start_matches("./"))
 }
 
 pub(crate) fn matching_files(

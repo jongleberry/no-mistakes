@@ -11,6 +11,7 @@ rules:
   - {rule: crap, scope: repository, options: {bogusOption: true}}
   - {rule: duplication, scope: repository, options: {bogusOption: true}}
   - {rule: config-path-references, scope: repository, options: {bogusOption: true}}
+  - {rule: container-image-policy, scope: repository, options: {bogusOption: true}}
   - {rule: coverage-producer-assertion-owner, scope: repository, options: {bogusOption: true}}
   - {rule: csharp-max-lines-per-file, scope: repository, options: {bogusOption: true}}
   - {rule: csharp-no-async-void-delegate, scope: repository, options: {bogusOption: true}}

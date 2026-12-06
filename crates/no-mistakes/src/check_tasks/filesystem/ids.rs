@@ -37,6 +37,7 @@ pub(in super::super) const FILESYSTEM_RULE_IDS: &[&str] = &[
     rules::CRAP,
     rules::DUPLICATION,
     rules::CONFIG_PATH_REFERENCES,
+    rules::CONTAINER_IMAGE_POLICY,
     rules::CSHARP_MAX_LINES_PER_FILE,
     rules::CSHARP_NO_ASYNC_VOID_DELEGATE,
     rules::CSP_ALLOWED_ORIGINS,

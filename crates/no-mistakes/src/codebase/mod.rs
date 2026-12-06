@@ -7,6 +7,7 @@ pub(crate) mod command_lex;
 pub mod comment_only;
 pub mod config;
 pub mod dependencies;
+pub(crate) mod dockerfile_document;
 pub mod dotnet;
 #[doc(hidden)]
 pub mod fact_panic;

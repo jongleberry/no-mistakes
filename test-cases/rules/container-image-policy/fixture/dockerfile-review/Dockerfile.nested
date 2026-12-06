@@ -1,0 +1,2 @@
+ARG FLAG=${PRESENT:+${ABSENT}}
+FROM ${FLAG:+ghcr.io/acme/}${FLAG:-docker.io/}tool:1

@@ -1,0 +1,7 @@
+FROM ghcr.io/acme/base@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+RUN echo '<<EOF'
+FROM external.example/app:1
+RUN <<'REAL'
+FROM external.example/ignored:1
+REAL
+FROM external.example/after:1

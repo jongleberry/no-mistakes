@@ -1,0 +1,6 @@
+name: Empty
+jobs:
+  empty:
+    services: none
+    container: null
+  scalar: disabled

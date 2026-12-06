@@ -1,5 +1,4 @@
 use crate::codebase::ts_source::relative_slash_path;
-use crate::codebase::yaml_document::Document;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -96,16 +95,17 @@ fn check_source(
 
     match sources.parse_yaml_documents_path(path) {
         Ok(_) => {
-            let (doc, incomplete_line) = Document::parse_with_comments(content);
-            yaml_uses::append_uses(&doc, content, &file, sha_re, version_re, &mut findings);
+            let positional = sources.positional_yaml(path, content);
+            let doc = &positional.document;
+            yaml_uses::append_uses(doc, content, &file, sha_re, version_re, &mut findings);
             if images {
-                yaml_images::append_images(&doc, &file, &mut findings);
+                yaml_images::append_images(doc, &file, &mut findings);
             }
-            if let Some(line) = incomplete_line {
-                if let Some(comment_free) = Document::parse_with_scalars(content) {
+            if let Some(line) = positional.incomplete_line {
+                if let Some(comment_free) = &positional.recovery {
                     let start_root = doc.roots().len();
                     yaml_uses::append_uses_from_comment_free(
-                        &comment_free,
+                        comment_free,
                         start_root,
                         content,
                         &file,
@@ -115,7 +115,7 @@ fn check_source(
                     );
                     if images {
                         yaml_images::append_images_from_root(
-                            &comment_free,
+                            comment_free,
                             start_root,
                             &file,
                             &mut findings,

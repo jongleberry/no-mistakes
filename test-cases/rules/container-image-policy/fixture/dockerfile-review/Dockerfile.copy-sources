@@ -1,0 +1,9 @@
+ARG TOOL=ghcr.io/acme/tool:1
+FROM ${TOOL} AS build
+COPY --from=+0 /src /dst
+COPY --from=9223372036854775808 /src /dst
+ONBUILD COPY --from=downstream.stage /src /dst
+ONBUILD COPY --from=docker.io/library/tool /src /dst
+FROM scratch
+COPY --from=build /src /dst
+COPY --from=${TOOL} /src /dst

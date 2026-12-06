@@ -1,0 +1,5 @@
+# no-mistakes-disable-next-line container-image-policy: reviewed
+FROM \
+    external.example/first:1
+FROM \
+    external.example/second:1

@@ -131,3 +131,60 @@ fn check_json_runner_policy_matches_cli_channels() {
             && row["directive"]["line"] == 83
     }));
 }
+
+#[test]
+fn check_json_container_image_policy_reports_all_policy_channels() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/container-image-policy");
+    let options = json!({
+        "root": base.join("fixture/main"),
+        "config": base.join("configs/advise.yml"),
+        "includeSuppressed": true,
+    });
+    let report: serde_json::Value = serde_json::from_str(
+        &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    )
+    .unwrap();
+    let rule = "container-image-policy";
+    assert!(report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["rule"] == rule && row["file"] == "Dockerfile"));
+    assert!(report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["rule"] == rule && row["file"] == ".github/workflows/ci.yml"));
+    assert!(report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["rule"] == rule && row["file"] == ".github/actions/release/action.yml"));
+    assert_eq!(
+        report["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["rule"] == rule)
+            .count(),
+        2,
+        "{report}"
+    );
+    assert!(
+        report["suppressed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["rule"] == rule && row["file"] == "Dockerfile"),
+        "{report}"
+    );
+    assert!(
+        report["suppressed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["rule"] == rule && row["file"] == "docker/Dockerfile.file-disabled"),
+        "{report}"
+    );
+}

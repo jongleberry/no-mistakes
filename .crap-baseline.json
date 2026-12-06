@@ -86,7 +86,7 @@
       "maxComplexity": 31
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/shell_compatibility/bash/condition/arith.rs",
+      "file": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/arith.rs",
       "symbol": "scan_inline_arith_writes_with_offsets",
       "max": 32,
       "maxComplexity": 32

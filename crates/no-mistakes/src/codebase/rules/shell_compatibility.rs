@@ -2,20 +2,20 @@ use super as rules;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rules_actions::shell_compatibility::{bash, format_finding, format_message, zsh};
 use rayon::prelude::*;
 use rules::{analysis_policy::AnalysisDiagnostics, path_filter::GlobMatcher, RuleFinding};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-mod bash;
-mod format;
-mod lex;
-mod read_targets;
-mod zsh;
+pub use no_mistakes_rules_actions::shell_compatibility::{
+    BASH_EMPTY_ARRAY_NOUNSET, ZSH_READONLY_PARAMETER,
+};
 
-pub use bash::RULE_ID as BASH_EMPTY_ARRAY_NOUNSET;
-pub(in crate::codebase::rules) use format::validate_options;
-pub use zsh::RULE_ID as ZSH_READONLY_PARAMETER;
+pub(in crate::codebase::rules) fn validate_options(id: &str, options: &Options) -> Result<()> {
+    GlobMatcher::new(&options.files, &format!("{id} options.files"))?;
+    Ok(())
+}
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -79,7 +79,7 @@ fn diagnostics_for_rule(
             sources,
             |path| {
                 matcher.is_match(&relative_slash_path(root, path))
-                    || (!bash && zsh::likely_shell_file(path))
+                    || (!bash && likely_shell_file(path))
             },
         )?;
         let ctx = ScanCtx {
@@ -142,15 +142,15 @@ fn scan_file(ctx: &ScanCtx<'_>, path: &Path) -> AnalysisDiagnostics {
                 .rule
                 .message
                 .clone()
-                .unwrap_or_else(|| format::message(true, target));
+                .unwrap_or_else(|| format_message(true, target));
             diag.findings
-                .push(format::finding(ctx.id, &file, line, target, msg));
+                .push(format_finding(ctx.id, &file, line, target, msg));
         }
         for (line, detail) in result.unanalyzable {
             let msg = format!("Cannot prove bash array safety: {detail}");
             diag.unanalyzable(
                 ctx.unanalyzable,
-                format::finding(ctx.id, &file, line, "unanalyzable", msg),
+                format_finding(ctx.id, &file, line, "unanalyzable", msg),
             );
         }
     } else {
@@ -159,12 +159,18 @@ fn scan_file(ctx: &ScanCtx<'_>, path: &Path) -> AnalysisDiagnostics {
                 .rule
                 .message
                 .clone()
-                .unwrap_or_else(|| format::message(false, target));
+                .unwrap_or_else(|| format_message(false, target));
             diag.findings
-                .push(format::finding(ctx.id, &file, line, target, msg));
+                .push(format_finding(ctx.id, &file, line, target, msg));
         }
     }
     diag
+}
+
+fn likely_shell_file(path: &Path) -> bool {
+    path.extension()
+        .is_none_or(|ext| matches!(ext.to_str(), Some("sh" | "zsh")))
+        || no_mistakes_invocation::platform::fs::is_executable(path)
 }
 
 fn resolve_unanalyzable(

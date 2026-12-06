@@ -10,7 +10,7 @@
 - `no-mistakes-ts-facts` — OXC TS parsing, module facts, value-flow (no `no-mistakes` dep; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/tRPC/fetch (`SourceAccess`, `hooks`).
 - `no-mistakes-postgres-rules` — SQL rules. `no-mistakes-rules-queues` — queues.
-- `no-mistakes-coverage` — LCOV. `no-mistakes-rules-actions` — GitHub Actions.
+- `no-mistakes-coverage` — LCOV. `no-mistakes-rules-actions` — Actions & shell.
 - `no-mistakes-metrics` — complexity, duplication. `no-mistakes-rules-quality` — rules.
 ## Performance Guidelines
 [Core rules](no-mistakes/AGENTS.md). [Rust Markdown inputs](../docs/development/ci-builds.md#rust-markdown-inputs).

@@ -9,8 +9,9 @@ mod tests;
 #[derive(Default)]
 pub(in crate::migration) struct Scope {
     blocks: Vec<&'static str>,
-    // A plain RETURN makes the remaining body non-definite, including after a branch closes.
+    // Unconditional RETURN makes the remaining body unreachable; conditional RETURN makes it conditional.
     execution_stopped: bool,
+    conditional_return: bool,
     // Block depth of an unconditional RAISE EXCEPTION; the rest of that block is
     // unreachable until its EXCEPTION handler (or the block end) is reached.
     raised_at: Option<usize>,
@@ -41,7 +42,11 @@ impl Scope {
                     unquoted_word(next, "NEXT") || unquoted_word(next, "QUERY")
                 });
                 if !continues {
-                    self.execution_stopped = true;
+                    if self.blocks.iter().all(|kind| *kind == "BEGIN") {
+                        self.execution_stopped = true;
+                    } else {
+                        self.conditional_return = true;
+                    }
                 }
                 break;
             }
@@ -86,10 +91,10 @@ impl Scope {
         }
         if was_stopped {
             ExecutionState::Unreachable
-        } else if self.blocks.iter().all(|kind| *kind == "BEGIN") {
-            ExecutionState::Definite
-        } else {
+        } else if self.conditional_return || !self.blocks.iter().all(|kind| *kind == "BEGIN") {
             ExecutionState::Conditional
+        } else {
+            ExecutionState::Definite
         }
     }
 }

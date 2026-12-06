@@ -8,7 +8,6 @@ pub(super) fn format_relation_key(
     let bare = pg_quote_ident(name);
     match selected_schema {
         Some(_) => bare,
-        None if schema == "public" => bare,
         None => format!("{}.{bare}", pg_quote_ident(schema)),
     }
 }
@@ -21,7 +20,6 @@ pub(super) fn format_reference(
     let bare = pg_quote_ident(ref_name);
     match selected_schema {
         Some(selected) if ref_schema == selected => bare,
-        None if ref_schema == "public" => bare,
         _ => format!("{}.{bare}", pg_quote_ident(ref_schema)),
     }
 }

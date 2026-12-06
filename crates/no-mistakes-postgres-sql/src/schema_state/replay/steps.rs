@@ -96,6 +96,15 @@ pub(super) fn drop_table(
         }
         return;
     };
+    drop_resolved_key(state, key, cascade, provenance);
+}
+
+pub(super) fn drop_resolved_key(
+    state: &mut crate::schema_state::SchemaState,
+    key: (String, String),
+    cascade: bool,
+    provenance: &crate::schema_state::SchemaProvenance,
+) {
     let descendants = super::resolve::descendant_closure(state, key, cascade);
     remove_dropped_tables(state, descendants.dropped.clone());
     for (us, ut) in descendants.uncertain {
@@ -136,58 +145,4 @@ pub(super) fn remove_dropped_tables(
         state.relations.remove(rel_key);
     }
     super::dependencies::remove_owned_sequences(state, &dropped);
-}
-
-pub(super) fn apply_view_event(
-    state: &crate::schema_state::SchemaState,
-    ctx: &mut super::columns::ReplayContext,
-    kind: &crate::schema_state::SqlSchemaEventKind,
-) {
-    use crate::schema_state::SqlSchemaEventKind as Kind;
-    match kind {
-        Kind::CreateView { name, temporary } => {
-            let schema = if *temporary {
-                "pg_temp".to_string()
-            } else {
-                super::resolve::creation_schema(state, name.schema.as_deref())
-            };
-            ctx.views.insert((schema, name.name.clone()));
-        }
-        Kind::DropView { name } => {
-            if let Some(key) = resolve_view_key(state, ctx, name) {
-                ctx.views.remove(&key);
-            }
-        }
-        Kind::AlterView {
-            name,
-            new_name,
-            rename_only,
-        } => {
-            if let Some(old_key) = resolve_view_key(state, ctx, name) {
-                ctx.views.remove(&old_key);
-                let target_schema = if *rename_only {
-                    old_key.0
-                } else {
-                    new_name.schema.clone().unwrap_or(old_key.0)
-                };
-                ctx.views.insert((target_schema, new_name.name.clone()));
-            }
-        }
-        _ => {}
-    }
-}
-
-fn resolve_view_key(
-    state: &crate::schema_state::SchemaState,
-    ctx: &super::columns::ReplayContext,
-    name: &crate::schema_state::SqlQualifiedName,
-) -> Option<(String, String)> {
-    if let Some(schema) = &name.schema {
-        let key = (schema.clone(), name.name.clone());
-        return ctx.views.contains(&key).then_some(key);
-    }
-    super::resolve::effective_search_path(state)
-        .into_iter()
-        .map(|schema| (schema, name.name.clone()))
-        .find(|key| ctx.views.contains(key))
 }

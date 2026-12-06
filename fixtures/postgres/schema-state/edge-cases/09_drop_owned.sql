@@ -1,0 +1,2 @@
+CREATE TABLE public.owned_tbl(id int);
+DROP OWNED BY CURRENT_USER CASCADE;

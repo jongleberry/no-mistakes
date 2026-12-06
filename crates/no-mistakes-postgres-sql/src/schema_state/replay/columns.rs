@@ -2,7 +2,7 @@ use crate::schema_state::events::SqlSchemaColumnDef;
 use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{SchemaColumn, SchemaSequence};
 use crate::schema_state::SchemaState;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 mod context;
 pub(super) use context::ReplayContext;
@@ -33,7 +33,7 @@ pub(super) struct TxState {
     implicit_do: bool,
     saved_search_path: Option<(Vec<String>, bool)>,
     pub(super) unknown_path: bool,
-    commit_drop_tables: BTreeSet<(String, String)>,
+    commit_drop_tables: BTreeMap<(String, String), SchemaProvenance>,
 }
 
 impl TxState {
@@ -41,8 +41,16 @@ impl TxState {
         self.active
     }
 
-    pub(super) fn record_commit_drop(&mut self, key: (String, String)) {
-        self.commit_drop_tables.insert(key);
+    pub(super) fn record_commit_drop(
+        &mut self,
+        key: (String, String),
+        provenance: SchemaProvenance,
+    ) {
+        self.commit_drop_tables.insert(key, provenance);
+    }
+
+    pub(super) fn clear_commit_drop(&mut self, key: &(String, String)) {
+        self.commit_drop_tables.remove(key);
     }
 
     pub(super) fn begin(&mut self) {
@@ -68,11 +76,10 @@ impl TxState {
             state.search_path = saved;
             self.unknown_path = unknown;
         }
-        let dropped: Vec<_> = std::mem::take(&mut self.commit_drop_tables)
-            .into_iter()
-            .collect();
-        if !dropped.is_empty() {
-            super::steps::remove_dropped_tables(state, dropped);
+        for (key, provenance) in std::mem::take(&mut self.commit_drop_tables) {
+            if state.relations.contains_key(&key) {
+                super::steps::drop_resolved_key(state, key, false, &provenance);
+            }
         }
         self.active = chain;
         self.implicit_do = false;
@@ -126,12 +133,12 @@ pub(super) fn build_column(
     let col_prov = SchemaProvenance::new(fallback.file.clone(), col.line);
     let (default_expression, seq) = if col.is_serial && col.default_expression.is_none() {
         let seq_name =
-            super::names::allocate_schema_name(state, schema, table, Some(&col.name), "seq");
+            super::names::allocate_schema_name(state, None, schema, table, Some(&col.name), "seq");
         let visible = super::resolve::effective_search_path(state)
             .into_iter()
             .find(|candidate| {
                 candidate == schema
-                    || super::resolve::schema_name_taken(state, candidate, &seq_name)
+                    || super::resolve::schema_name_taken(state, None, candidate, &seq_name)
             });
         let name = crate::idents::pg_quote_ident(&seq_name);
         let target = if visible.as_deref() == Some(schema) {

@@ -66,7 +66,6 @@ impl OrderIndex {
     pub(super) fn find(&self, target: (usize, usize)) -> Option<Vec<usize>> {
         self.exact
             .get(&target)
-            .or_else(|| self.by_line.get(&target.0))
             .cloned()
             .or_else(|| {
                 self.body_spans
@@ -74,6 +73,7 @@ impl OrderIndex {
                     .find(|span| span.start <= target && target <= span.end)
                     .map(|span| span.order.clone())
             })
+            .or_else(|| self.by_line.get(&target.0).cloned())
     }
 }
 

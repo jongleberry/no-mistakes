@@ -14,6 +14,10 @@ fn root() -> PathBuf {
     )
 }
 
+fn fixture(name: &str) -> PathBuf {
+    root().join(name)
+}
+
 #[test]
 fn saved_live_payload_prefers_database_conflicts_and_rejects_wrong_scope() {
     let root = root();

@@ -3,8 +3,8 @@ use super::*;
 #[test]
 fn ordering_catalog_binds_only_ordering_rules_and_read_errors_do_not_cache() {
     let root = root();
-    let sources = source_store_for_files(&[root.join("ordering-catalog.json")]);
-    let config = load_v2_config(&root, Some(&root.join("saved.yml"))).unwrap();
+    let sources = source_store_for_files(&[fixture("ordering-catalog.json")]);
+    let config = load_v2_config(&root, Some(&fixture("saved.yml"))).unwrap();
     let input = ProjectInput {
         root: &root,
         sources: &sources,
@@ -50,7 +50,7 @@ fn scope_planning_and_projection_reject_invalid_request_inputs() {
     let root = root();
     let sources = source_store_for_files(&[]);
     let config_for = |name: &str| {
-        serde_yaml::from_str::<NoMistakesConfig>(&std::fs::read_to_string(root.join(name)).unwrap())
+        serde_yaml::from_str::<NoMistakesConfig>(&std::fs::read_to_string(fixture(name)).unwrap())
             .unwrap()
     };
     let invalid_path = config_for("invalid-catalog-path.yml");
@@ -79,17 +79,16 @@ fn scope_planning_and_projection_reject_invalid_request_inputs() {
         })
     };
     assert!(prepare(&config).is_err());
-    let invalid: Vec<Vec<CatalogConflictAllowance>> = serde_json::from_str(
-        &std::fs::read_to_string(root.join("invalid-allowances.json")).unwrap(),
-    )
-    .unwrap();
+    let invalid: Vec<Vec<CatalogConflictAllowance>> =
+        serde_json::from_str(&std::fs::read_to_string(fixture("invalid-allowances.json")).unwrap())
+            .unwrap();
     config.postgres_catalog.allow = invalid.into_iter().next().unwrap();
     assert!(prepare(&config)
         .err()
         .unwrap()
         .to_string()
         .contains("non-empty reason"));
-    let mut config = load_v2_config(&root, Some(&root.join("saved.yml"))).unwrap();
+    let mut config = load_v2_config(&root, Some(&fixture("saved.yml"))).unwrap();
     config.rules[0].options["schemaCatalogPath"] = serde_yaml::Value::String(String::new());
     config.postgres_catalog.sql_include = vec!["[".into()];
     assert!(prepare(&config).is_err());

@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn live_options_are_deferred_and_lock_rewrites_warn_without_evidence() {
     let root = root();
-    let config = load_v2_config(&root, Some(&root.join("live-options.yml"))).unwrap();
+    let config = load_v2_config(&root, Some(&fixture("live-options.yml"))).unwrap();
     for rule in &config.rules[..3] {
         let input: RuleInput = rule.try_rule_options().unwrap();
         assert!(input.uses_catalog(&rule.rule, true), "{}", rule.rule);
@@ -44,7 +44,7 @@ fn live_options_are_deferred_and_lock_rewrites_warn_without_evidence() {
 #[test]
 fn grouping_without_saved_catalog_is_prepared_only_for_live_requests() {
     let root = root();
-    let config = load_v2_config(&root, Some(&root.join("live-options.yml"))).unwrap();
+    let config = load_v2_config(&root, Some(&fixture("live-options.yml"))).unwrap();
     let rule = &config.rules[4];
     let input: RuleInput = rule.try_rule_options().unwrap();
     for live in [false, true] {
@@ -58,9 +58,9 @@ fn grouping_without_saved_catalog_is_prepared_only_for_live_requests() {
 #[test]
 fn trigger_function_naming_alone_warns_without_function_inventory() {
     let root = root();
-    let sql = root.join("01_accounts.sql");
+    let sql = fixture("01_accounts.sql");
     let sources = source_store_for_files(std::slice::from_ref(&sql));
-    let config = load_v2_config(&root, Some(&root.join("trigger-function-naming.yml"))).unwrap();
+    let config = load_v2_config(&root, Some(&fixture("trigger-function-naming.yml"))).unwrap();
     let mut plan = CheckFactPlan::default();
     configure_catalog_supplement_plan(&config, &mut plan, false).unwrap();
     let facts = collect_check_facts_with_graph_files_playwright_and_sources(

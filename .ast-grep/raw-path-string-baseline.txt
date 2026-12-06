@@ -37,10 +37,8 @@ crates/no-mistakes/src/codebase/ci_workflows/secret_facts.rs 1
 crates/no-mistakes/src/codebase/config.rs 1
 crates/no-mistakes/src/codebase/config/project.rs 1
 crates/no-mistakes/src/codebase/import_usages/paths.rs 2
-crates/no-mistakes/src/codebase/postgres/check_analysis/map/postgres_catalog.rs 1
 crates/no-mistakes/src/codebase/postgres/check_analysis/map/sql_locations.rs 1
 crates/no-mistakes/src/codebase/postgres/executed_source/imports.rs 1
-crates/no-mistakes/src/codebase/postgres/profiles.rs 1
 crates/no-mistakes/src/codebase/postgres/query_annotation/heads/source_prerequisite_tests/extended.rs 9
 crates/no-mistakes/src/codebase/postgres/query_annotation/heads/support.rs 2
 crates/no-mistakes/src/codebase/postgres/ratchet/advisory.rs 1

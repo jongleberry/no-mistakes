@@ -2,12 +2,10 @@ use crate::codebase::check_facts::CheckFactMap;
 
 impl CheckFactMap {
     pub(crate) fn validate_saved_catalog_version(&self, path: &str) -> anyhow::Result<()> {
-        let normalized = crate::codebase::postgres::normalize_schema_catalog_path(path)?;
-        if let Some(Err(error)) = self
-            .postgres_map()
-            .catalogs
-            .get(normalized.to_string_lossy().as_ref())
-        {
+        let normalized = no_mistakes_invocation::RepoPath::slash_os_display(
+            &crate::codebase::postgres::normalize_schema_catalog_path(path)?,
+        );
+        if let Some(Err(error)) = self.postgres_map().catalogs.get(&normalized) {
             if error.is::<no_mistakes_postgres_engine::catalog::UnsupportedSavedCatalog>() {
                 return Err(anyhow::anyhow!(error.to_string()));
             }
@@ -32,9 +30,9 @@ impl CheckFactMap {
         &self,
         path: &str,
     ) -> anyhow::Result<&crate::codebase::postgres::SchemaCatalog> {
-        let normalized = crate::codebase::postgres::normalize_schema_catalog_path(path)?
-            .to_string_lossy()
-            .into_owned();
+        let normalized = no_mistakes_invocation::RepoPath::slash_os_display(
+            &crate::codebase::postgres::normalize_schema_catalog_path(path)?,
+        );
         match self.postgres_map().catalogs.get(&normalized) {
             Some(Ok(catalog)) => Ok(catalog),
             Some(Err(error)) => Err(anyhow::anyhow!(error.to_string())),

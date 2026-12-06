@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 
 use super::project_items::item_values;
 use super::{
-    msbuild_path, normalize_path, project_static::parse_project_static, DotnetConfigProject,
-    DotnetProjectFacts,
+    normalize_path, project_static::parse_project_static, resolve_msbuild_path,
+    DotnetConfigProject, DotnetProjectFacts,
 };
 
 pub(in crate::codebase::dotnet) fn parse_project(
@@ -14,7 +14,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> (Option<DotnetProjectFacts>, Vec<String>) {
     let root = normalize_path(root);
-    let project_path = normalize_path(&root.join(&config.project));
+    let project_path = normalize_path(&crate::config::resolve(&root, Path::new(&config.project)));
     let project_dir = project_path.parent().unwrap_or(&root).to_path_buf();
     let mut warnings = Vec::new();
     let source = match crate::codebase::ts_source::SourceStore::read_prepared_or_open(
@@ -179,7 +179,7 @@ fn item_paths(
                 .get("Identity")
                 .or_else(|| value.get("identity"))
                 .and_then(|value| value.as_str())?;
-            Some(normalize_path(&project_dir.join(msbuild_path(raw))))
+            Some(resolve_msbuild_path(project_dir, raw))
         })
         .collect()
 }

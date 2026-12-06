@@ -10,7 +10,7 @@ use regexes::{
 };
 
 use super::project_items::default_compile_files;
-use super::{msbuild_path, normalize_path, DotnetProjectFacts};
+use super::{resolve_msbuild_path, DotnetProjectFacts};
 
 pub(in crate::codebase::dotnet) fn parse_project_static(
     project_path: &Path,
@@ -108,12 +108,7 @@ fn static_compile_operations(
                 .split(';')
                 .map(str::trim)
                 .filter(|value| !value.is_empty())
-                .map(|value| {
-                    (
-                        operation,
-                        normalize_path(&project_dir.join(msbuild_path(value))),
-                    )
-                })
+                .map(|value| (operation, resolve_msbuild_path(project_dir, value)))
                 .collect()
         })
         .collect()
@@ -160,7 +155,7 @@ fn static_path_items(
 ) -> BTreeSet<PathBuf> {
     static_item_values(source, element, attribute)
         .into_iter()
-        .map(|value| normalize_path(&project_dir.join(msbuild_path(&value))))
+        .map(|value| resolve_msbuild_path(project_dir, &value))
         .collect()
 }
 

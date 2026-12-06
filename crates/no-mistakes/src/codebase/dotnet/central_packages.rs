@@ -81,7 +81,7 @@ fn central_package_import_target(
     if project.contains("$(") {
         return None;
     }
-    let target = super::normalize_path(&central_dir.join(project.replace('\\', "/")));
+    let target = super::resolve_msbuild_path(central_dir, project);
     central_files.contains(&target).then_some(target)
 }
 

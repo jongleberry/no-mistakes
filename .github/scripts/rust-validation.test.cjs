@@ -91,16 +91,19 @@ test("orphan snapshot audit failures propagate after successful tests", () => {
   assert.equal(result.status, 19, result.stderr);
 });
 
+const snapshotFixture = path.join(root, "test-cases/rust-snapshot-references/fixture");
 const auditWorkspace = (packages) => {
   const directory = mkdtempSync(path.join(tmpdir(), "rust-snapshot-audit-"));
   try {
-    const references = path.join(directory, "references.txt");
+    const workspace = path.join(directory, "workspace");
+    cpSync(snapshotFixture, workspace, { recursive: true });
+    const references = path.join(workspace, "empty-references.txt");
     writeFileSync(references, "");
     return spawnSync(
       process.execPath,
       [path.join(__dirname, "rust-snapshot-references.cjs"), references],
       {
-        cwd: root,
+        cwd: workspace,
         encoding: "utf8",
         env: { ...process.env, COVERAGE_PACKAGES: JSON.stringify(packages) },
       },
@@ -122,7 +125,6 @@ test("dedicated cross-crate snapshot owners remain audited", () => {
   assert.match(result.stderr, /postgres_positional_suffixes_parameterized\.snap/);
 });
 
-const snapshotFixture = path.join(root, "test-cases/rust-snapshot-references/fixture");
 const snapshotCases = JSON.parse(readFileSync(path.join(snapshotFixture, "cases.json"), "utf8"));
 for (const scenario of snapshotCases) {
   test(`snapshot references: ${scenario.name}`, () => {
@@ -145,9 +147,16 @@ test("release archives retain orphan auditing and ignore generated snapshots", (
     const relative = (items) =>
       items.map((file) => path.relative(archive, file).split(path.sep).join("/")).sort();
     assert.deepEqual(relative(files), [
+      "crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_direct.snap",
+      "crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_parameterized.snap",
       "member/snapshots/orphan.snap",
       "member/snapshots/used.snap",
       "outside/snapshots/fixture.snap",
+      "test-cases/rules/github-actions-composite-step-schema/contract-output.snap",
+      "test-cases/rules/github-actions-download-integrity/contract-output.snap",
+      "test-cases/rules/github-actions-max-inline-script-lines/contract-output.snap",
+      "test-cases/rules/github-actions-script-expressions/contract-output.snap",
+      "test-cases/rules/github-actions-test-timeout-literals/contract-output.snap",
     ]);
     assert.deepEqual(
       relative(

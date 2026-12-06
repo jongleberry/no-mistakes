@@ -1,4 +1,5 @@
 use super::super::facts::{owning_package, LangFileFacts};
+use no_mistakes_invocation::RepoPath;
 use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -17,7 +18,7 @@ pub(super) fn yaml_route_facts(
         package: owning_package(path, roots, apps),
         module: path
             .file_stem()
-            .map(|name| name.to_string_lossy().into_owned()),
+            .map(|n| RepoPath::slash_os_display(Path::new(n))),
         route_handlers: extract_yaml_routes(source),
         ..LangFileFacts::default()
     }

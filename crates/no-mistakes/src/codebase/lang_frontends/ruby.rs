@@ -61,7 +61,7 @@ fn ruby_module_key(path: &Path, roots: &[PathBuf]) -> Option<String> {
         .filter(|candidate| path.starts_with(candidate))
         .max_by_key(|candidate| candidate.components().count())?;
     let rel = path.strip_prefix(root).ok()?;
-    let key = rel.to_string_lossy().replace('\\', "/");
+    let key = no_mistakes_invocation::RepoPath::slash_os_display(rel);
     Some(key.trim_end_matches(".rb").to_string())
 }
 
@@ -75,7 +75,9 @@ fn extract_requires(source: &str, path: &Path, roots: &[PathBuf]) -> Vec<String>
             imports.push(key);
         }
         if let Some(stem) = resolved.file_stem() {
-            imports.push(stem.to_string_lossy().into_owned());
+            imports.push(no_mistakes_invocation::RepoPath::slash_os_display(
+                Path::new(stem),
+            ));
         }
     }
     imports.sort();

@@ -46,9 +46,9 @@ fn parse_rust_file(
     let source = sources.read_path(path).ok()?;
     let text = strip_comments_keep_strings_rust(&source);
     let package = owning_package(path, roots, packages);
-    let package_root = package
-        .as_ref()
-        .map(|name| crate::codebase::ts_resolver::normalize_path(&root.join(name)));
+    let package_root = package.as_ref().map(|name| {
+        crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(name)))
+    });
     let src_root = package_root.as_ref().map(|pkg| {
         let src = pkg.join("src");
         if src.is_dir() {

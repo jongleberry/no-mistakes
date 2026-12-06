@@ -78,7 +78,7 @@ fn parse_dart_file(
 
 fn dart_module(path: &Path, package_root: &Path, package_name: Option<&str>) -> Option<String> {
     let rel = path.strip_prefix(package_root).ok()?;
-    let rel = rel.to_string_lossy().replace('\\', "/");
+    let rel = no_mistakes_invocation::RepoPath::slash_os_display(rel);
     if let Some(name) = package_name {
         if let Some(rest) = rel.strip_prefix("lib/") {
             return Some(format!("package:{name}/{rest}"));

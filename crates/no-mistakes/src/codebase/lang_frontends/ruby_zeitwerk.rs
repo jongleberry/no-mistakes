@@ -30,10 +30,7 @@ pub(super) fn attach_zeitwerk_refs(
             let rel = zeitwerk_rel(&reference);
             let Some(target) = app_files.iter().copied().find(|candidate| {
                 under_app(owner, candidate)
-                    && candidate
-                        .to_string_lossy()
-                        .replace('\\', "/")
-                        .ends_with(&rel)
+                    && no_mistakes_invocation::RepoPath::slash_os_display(candidate).ends_with(&rel)
             }) else {
                 continue;
             };

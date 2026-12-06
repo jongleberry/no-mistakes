@@ -1,10 +1,13 @@
 use super::extract_elixir_imports;
-use std::path::PathBuf;
+use no_mistakes_invocation::RepoPath;
+use std::path::{Path, PathBuf};
 
 fn phoenix_fixture_file(relative: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/lang-frontends/phoenix-routes")
-        .join(relative)
+    let base = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/lang-frontends/phoenix-routes",
+    );
+    RepoPath::resolve_os_path(&base, relative)
 }
 
 #[test]

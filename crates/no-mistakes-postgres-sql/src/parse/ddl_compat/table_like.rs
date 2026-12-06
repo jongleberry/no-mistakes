@@ -111,6 +111,7 @@ fn elements(code: &[TokenWithSpan]) -> Option<Elements> {
                 start = index + 1;
             }
             Token::LParen | Token::LBracket => depth += 1,
+            Token::RBracket if depth == 0 => return None,
             Token::RParen | Token::RBracket => depth -= 1,
             _ => {}
         }

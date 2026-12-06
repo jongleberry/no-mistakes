@@ -109,7 +109,7 @@ fn windows_drive_prefixed_components_use_lexical_append() {
 
     let mut empty = PathBuf::new();
     append_component_lexically(&mut empty, OsStr::new("D:"));
-    assert_eq!(empty, PathBuf::from("D:"));
+    assert_eq!(empty, PathBuf::from(format!(".{separator}D:")));
     let mut trailing = PathBuf::from(format!("foo{separator}"));
     append_component_lexically(&mut trailing, OsStr::new("D:"));
     assert_eq!(trailing, PathBuf::from(format!("foo{separator}D:")));
@@ -125,6 +125,14 @@ fn normalize_os_path_keeps_interior_windows_drive_prefixes_contained() {
     assert_eq!(
         normalize_os_path(Path::new("./foo/D:bar.yaml")),
         PathBuf::from(r"foo\D:bar.yaml")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("./D:bar.yaml")),
+        PathBuf::from(r".\D:bar.yaml")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("foo/../D:/bar.yaml")),
+        PathBuf::from(r".\D:\bar.yaml")
     );
 
     let root = Path::new(r"C:\repo");

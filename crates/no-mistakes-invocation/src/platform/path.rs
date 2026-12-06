@@ -87,7 +87,10 @@ pub fn normalize_os_path(path: &Path) -> PathBuf {
                     push_without_prefix_reset(&mut normalized, component.as_os_str());
                 }
             }
-            other => push_without_prefix_reset(&mut normalized, other.as_os_str()),
+            Component::Prefix(_) | Component::RootDir => {
+                normalized.push(component.as_os_str());
+            }
+            Component::Normal(name) => push_without_prefix_reset(&mut normalized, name),
         }
     }
     normalized
@@ -116,7 +119,10 @@ fn is_windows_drive_prefixed(component: &OsStr) -> bool {
 
 fn append_component_lexically(path: &mut PathBuf, component: &OsStr) {
     let mut value = path.as_os_str().to_os_string();
-    if !value.is_empty() && !ends_with_separator(&value) {
+    if value.is_empty() {
+        value.push(".");
+        value.push(std::path::MAIN_SEPARATOR_STR);
+    } else if !ends_with_separator(&value) {
         value.push(std::path::MAIN_SEPARATOR_STR);
     }
     value.push(component);

@@ -61,3 +61,4 @@ SET search_path TO audit, pg_temp;
 ALTER TABLE ordered_temp ADD COLUMN derived integer GENERATED ALWAYS AS (id + 1) STORED;
 UPDATE audit.ordered_temp SET derived = 2 WHERE id = 1;
 UPDATE pg_temp.ordered_temp SET derived = 2 WHERE id = 1;
+UPDATE ordered_temp SET derived = 2 WHERE id = 1;

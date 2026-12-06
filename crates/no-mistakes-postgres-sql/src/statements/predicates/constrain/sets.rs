@@ -1,26 +1,77 @@
 use super::Cols;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+type Clause = (bool, BTreeSet<String>);
 
 pub(super) fn union(mut left: Cols, right: Cols) -> Cols {
     left.proven.extend(right.proven);
     left.pending.extend(right.pending);
     left.pending.retain(|name| !left.proven.contains(name));
+    for (name, clauses) in right.deferred {
+        if left.proven.contains(&name) {
+            continue;
+        }
+        left.deferred.entry(name).or_default().extend(clauses);
+    }
+    left.deferred.retain(|name, _| !left.proven.contains(name));
     left
 }
 
 pub(super) fn intersect(left: Cols, right: Cols) -> Cols {
     let mut proven = BTreeSet::new();
     let mut pending = BTreeSet::new();
-    for name in left.proven.union(&left.pending) {
-        let on_right = right.proven.contains(name) || right.pending.contains(name);
-        if !on_right {
+    let mut deferred = BTreeMap::new();
+    let all_left: BTreeSet<&str> = left
+        .proven
+        .iter()
+        .chain(&left.pending)
+        .chain(left.deferred.keys())
+        .map(String::as_str)
+        .collect();
+    for name in all_left {
+        let left_clauses = clauses_for(&left, name);
+        let right_clauses = clauses_for(&right, name);
+        if left_clauses.is_empty() || right_clauses.is_empty() {
             continue;
         }
         if left.proven.contains(name) && right.proven.contains(name) {
-            proven.insert(name.clone());
-        } else {
-            pending.insert(name.clone());
+            proven.insert(name.to_owned());
+            continue;
+        }
+        let mut combined: BTreeSet<Clause> = BTreeSet::new();
+        for (ql, rl) in &left_clauses {
+            for (qr, rr) in &right_clauses {
+                let mut idents = rl.clone();
+                idents.extend(rr.iter().cloned());
+                let qualified = *ql && *qr;
+                if !qualified && idents.is_empty() {
+                    pending.insert(name.to_owned());
+                    continue;
+                }
+                combined.insert((qualified, idents));
+            }
+        }
+        if !combined.is_empty() {
+            deferred.insert(name.to_owned(), combined);
         }
     }
-    Cols { proven, pending }
+    Cols {
+        proven,
+        pending,
+        deferred,
+    }
+}
+
+fn clauses_for(cols: &Cols, name: &str) -> Vec<Clause> {
+    if cols.proven.contains(name) {
+        return vec![(true, BTreeSet::new())];
+    }
+    let mut out = Vec::new();
+    if cols.pending.contains(name) {
+        out.push((false, BTreeSet::new()));
+    }
+    if let Some(clauses) = cols.deferred.get(name) {
+        out.extend(clauses.iter().cloned());
+    }
+    out
 }

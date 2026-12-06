@@ -1,6 +1,7 @@
 use super::Ctx;
 use crate::idents::{unwrap_expr, visit_child_exprs};
 use sqlparser::ast::{Expr, Ident};
+use std::collections::BTreeSet;
 
 pub(super) fn references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
     let expr = unwrap_expr(expr);
@@ -12,6 +13,29 @@ pub(super) fn references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
         found = found || references(child, ctx);
     });
     found
+}
+
+pub(super) fn collect_unqualified_identifiers(
+    expr: &Expr,
+    positions: Option<&[(u32, u32)]>,
+    out: &mut BTreeSet<String>,
+) {
+    let expr = unwrap_expr(expr);
+    if let Expr::Identifier(ident) = expr {
+        if !is_placeholder(ident, positions) {
+            out.insert(crate::idents::ident_key(ident));
+        }
+        return;
+    }
+    visit_child_exprs(expr, &mut |child| {
+        collect_unqualified_identifiers(child, positions, out);
+    });
+}
+
+fn is_placeholder(ident: &Ident, positions: Option<&[(u32, u32)]>) -> bool {
+    positions.is_some_and(|positions| {
+        super::super::super::value::is_placeholder_ident_at(ident, Some(positions))
+    })
 }
 
 pub(super) fn qualifier_and_column(parts: &[Ident]) -> Option<(String, String)> {
@@ -50,14 +74,17 @@ pub(super) fn qualifier_matches(
 
 fn node_references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
     match expr {
-        Expr::Identifier(ident)
-            if ctx.positions.is_some_and(|positions| {
-                super::super::super::value::is_placeholder_ident_at(ident, Some(positions))
-            }) =>
-        {
-            false
+        Expr::Identifier(ident) if is_placeholder(ident, ctx.positions) => false,
+        Expr::Identifier(ident) => {
+            if ctx.from_items <= 1 {
+                return true;
+            }
+            let key = crate::idents::ident_key(ident);
+            ctx.instances[ctx.index]
+                .column_aliases
+                .iter()
+                .any(|alias| alias == &key)
         }
-        Expr::Identifier(_) => ctx.from_items <= 1,
         Expr::CompoundIdentifier(parts) => qualifier_and_column(parts)
             .is_some_and(|(qualifier, _)| qualifier_matches(&qualifier, ctx)),
         _ => false,

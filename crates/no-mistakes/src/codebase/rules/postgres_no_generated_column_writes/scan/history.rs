@@ -70,8 +70,12 @@ impl Catalogs {
     pub(super) fn uncertain_creation(&self, name: &str) -> bool {
         if let Some(path) = self.write_search_path(name) {
             return self
-                .uncertain_tables
-                .contains(self.scoped_target(name, path).as_deref().unwrap_or(name));
+                .scoped_target(name, path)
+                .is_some_and(|key| self.uncertain_tables.contains(&key))
+                || (matches!(
+                    path,
+                    SqlCreationNamespace::Ordered(_) | SqlCreationNamespace::Unresolved
+                ) && self.uncertain_tables.contains(name));
         }
         self.relation_key(name)
             .is_some_and(|key| self.uncertain_tables.contains(&key))
@@ -115,12 +119,11 @@ impl Catalogs {
             .filter(|_| relation_suffix_key(name) == name)
     }
 
-    fn scoped_target(&self, name: &str, path: &SqlCreationNamespace) -> Option<String> {
-        let temporary = format!("pg_temp.{name}");
-        if self.known_tables.contains_key(&temporary) {
-            return Some(temporary);
-        }
-        path.schema(None).map(|schema| format!("{schema}.{name}"))
+    pub(super) fn scoped_target(&self, name: &str, path: &SqlCreationNamespace) -> Option<String> {
+        SqlCreationNamespace::mutation_key(Some(path), name, None, |key| {
+            self.known_tables.contains_key(key)
+        })
+        .map(std::borrow::Cow::into_owned)
     }
 
     fn relation_key(&self, name: &str) -> Option<String> {

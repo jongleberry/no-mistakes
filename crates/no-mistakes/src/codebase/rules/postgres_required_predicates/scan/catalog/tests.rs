@@ -28,6 +28,7 @@ fn a_missing_catalog_adds_no_partition_findings() {
         column_aliases: Vec::new(),
         constrained_columns: Vec::new(),
         unqualified_columns: Vec::new(),
+        pending_comparisons: Vec::new(),
         line: 1,
     };
     assert!(super::partition_columns(

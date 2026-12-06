@@ -20,7 +20,12 @@ pub(super) fn catalog_from_tables(
             .filter(|column| column.generated)
             .map(|column| column.name.to_string())
             .collect::<std::collections::BTreeSet<_>>();
-        if generated.is_empty() {
+        if generated.is_empty()
+            && !table
+                .columns
+                .iter()
+                .any(|column| column.generated_after_guard == Some(true))
+        {
             continue;
         }
         catalog.insert_table_with_key(

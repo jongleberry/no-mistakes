@@ -53,3 +53,6 @@ pub(super) fn sort_calls(functions: &mut Vec<DdlFunctionReference>) {
     });
     functions.dedup();
 }
+
+#[cfg(test)]
+mod tests;

@@ -40,3 +40,6 @@ fn literal_relation(literal: &str) -> Option<SqlQualifiedName> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests;

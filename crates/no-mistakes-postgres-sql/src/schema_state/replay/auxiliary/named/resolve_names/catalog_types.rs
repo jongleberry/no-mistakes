@@ -70,3 +70,6 @@ pub(super) fn builtin_catalog_type(name: &str) -> bool {
             | "tsquery"
     )
 }
+
+#[cfg(test)]
+mod tests;

@@ -17,7 +17,9 @@ function mapsDiffer(a, b) {
 }
 
 function execTry(statement, held, state, execStatement) {
-  const throwState = statement.handler?.body
+  const { recordThrow } = require("./postgres-held-client-walk");
+  const collectThrows = Boolean(statement.handler?.body || statement.finalizer);
+  const throwState = collectThrows
     ? { map: new Map(held.map), bindings: new Map(held.bindings) }
     : null;
   if (throwState) state.throwStacks.push(throwState);
@@ -42,14 +44,20 @@ function execTry(statement, held, state, execStatement) {
     if (afterCatch.mode === "normal") paths.push(afterCatch);
     else abrupt.push(afterCatch);
     if (afterCatch.returns?.length) abrupt.push(...afterCatch.returns);
+  } else if (throwState?.map.size) {
+    abrupt.push(normal(throwState.map, throwState.bindings));
   }
   const pending = paths.length > 0 ? unionNormal(paths, held) : unionNormal(abrupt, held);
-  if (!statement.finalizer) return pending;
+  if (!statement.finalizer) {
+    if (throwState?.map.size && !statement.handler?.body) recordThrow(throwState, state);
+    return pending;
+  }
   const allBranches = [...paths, ...abrupt];
   const finallyJoined = unionState(allBranches.length > 0 ? allBranches : [held]);
   const finallyEntry = normal(finallyJoined.map, finallyJoined.bindings);
   const afterFinally = execStatement(statement.finalizer, finallyEntry, state);
   if (afterFinally.mode !== "normal") return afterFinally;
+  if (!statement.handler?.body && throwState?.map.size) recordThrow(afterFinally, state);
   let continuation = null;
   if (paths.length > 0 && abrupt.length > 0 && mapsDiffer(finallyEntry.map, pending.map)) {
     continuation = execStatement(statement.finalizer, normal(pending.map, pending.bindings), state);

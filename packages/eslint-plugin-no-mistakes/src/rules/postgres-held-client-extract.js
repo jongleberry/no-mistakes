@@ -6,8 +6,12 @@ const { resolveVariable } = require("./async-target-bindings");
 const { classify, writtenBesides } = require("./postgres-held-client-classify");
 const { identifierCheckout } = require("./postgres-held-client-checkout");
 
-function receiverEffect(node, owner, context, env) {
-  return require("./postgres-held-client-pool").receiverEffect(node, owner, context, env);
+function poolApi() {
+  return require("./postgres-held-client-pool");
+}
+
+function judgeApi() {
+  return require("./postgres-held-client-judge");
 }
 
 function argumentEffect(args, index, owner, context, env) {
@@ -15,7 +19,7 @@ function argumentEffect(args, index, owner, context, env) {
   for (let position = 0; position <= index; position += 1) {
     if (!args[position] || args[position].type === "SpreadElement") return { type: "unknown" };
   }
-  return receiverEffect(args[index], owner, context, env);
+  return poolApi().receiverEffect(args[index], owner, context, env);
 }
 
 function keyId(value, env) {
@@ -45,11 +49,36 @@ function dedupeEffects(effects, env) {
   return unique;
 }
 
+function collectLocalEffects(kind, node, fn, context, env, stack, addEffect) {
+  const { defaultExecuted, mergeReleased } = judgeApi();
+  for (const effect of effectsOf(kind.fn, context, env, stack)) {
+    let clean = effect;
+    if (effect.defaultFor !== undefined) {
+      const defState = defaultExecuted(effect.defaultFor, node.arguments, context);
+      if (defState === false) continue;
+      if (defState === "spread") {
+        addEffect(mergeReleased({ type: "unknown" }, effect.releasedVars));
+        continue;
+      }
+      clean = { ...effect };
+      delete clean.defaultFor;
+    }
+    const mapped =
+      clean.type === "param"
+        ? mergeReleased(
+            argumentEffect(node.arguments, clean.index, fn, context, env),
+            clean.releasedVars,
+          )
+        : clean;
+    if (mapped) addEffect(mapped);
+  }
+}
+
 function collectCall(node, fn, context, env, stack, addEffect) {
   const callee = unwrapExpression(node.callee);
   if (callee?.type === "MemberExpression") {
     const method = memberPropertyName(callee);
-    const effect = receiverEffect(callee.object, fn, context, env);
+    const effect = poolApi().receiverEffect(callee.object, fn, context, env);
     if (method !== "query" && method !== "connect") {
       if (method == null && (effect?.type === "pool" || effect?.type === "unknown")) {
         addEffect({ type: "unknown" });
@@ -67,22 +96,21 @@ function collectCall(node, fn, context, env, stack, addEffect) {
   }
   const kind = classify(callee, context, env, new Set());
   if (kind.kind === "local-function" && kind.fn !== fn) {
-    for (const effect of effectsOf(kind.fn, context, env, stack)) {
-      const mapped =
-        effect.type === "param"
-          ? argumentEffect(node.arguments, effect.index, fn, context, env)
-          : effect;
-      if (mapped) addEffect(mapped);
-    }
+    collectLocalEffects(kind, node, fn, context, env, stack, addEffect);
     return;
   }
   if (!env.checkoutHelpers.has(callee.name)) return;
+  const argEffects = [];
   for (const arg of node.arguments ?? []) {
     const effect =
       !arg || arg.type === "SpreadElement"
         ? { type: "unknown" }
-        : receiverEffect(arg, fn, context, env);
-    if (effect) addEffect(effect);
+        : poolApi().receiverEffect(arg, fn, context, env);
+    if (effect) argEffects.push(effect);
+  }
+  for (const effect of argEffects) addEffect(effect);
+  if (!argEffects.some((e) => e.type === "pool" || e.type === "param" || e.type === "unknown")) {
+    addEffect({ type: "unknown" });
   }
 }
 
@@ -120,21 +148,21 @@ function effectsOf(fn, context, env, stack = new Set()) {
     return [];
   }
   stack.add(fn);
+  const prevUsed = env.usedHeldBindings;
+  env.usedHeldBindings = false;
   const effects = [];
   const releasedVars = new Set();
   const keys = context.sourceCode?.visitorKeys ?? {};
   const addWith = (rel, defaultFor) => (effect) => {
-    const next = { ...effect };
-    const combined = new Set(effect.releasedVars ?? []);
-    for (const variable of rel) combined.add(variable);
-    if (combined.size > 0) next.releasedVars = combined;
+    const next = judgeApi().mergeReleased({ ...effect }, rel);
     if (defaultFor !== undefined) next.defaultFor = defaultFor;
     effects.push(next);
   };
   const walk = (node, rel, defaultFor) => {
     if (!node?.type || (isFunction(node) && node !== fn)) return;
-    if (node.type === "CallExpression")
+    if (node.type === "CallExpression") {
       collectCall(node, fn, context, env, stack, addWith(rel, defaultFor));
+    }
     for (const key of keys[node.type] ?? []) {
       const value = node[key];
       if (Array.isArray(value)) value.forEach((child) => walk(child, rel, defaultFor));
@@ -156,10 +184,12 @@ function effectsOf(fn, context, env, stack = new Set()) {
     walk(fn.body, releasedVars, undefined);
   }
   stack.delete(fn);
+  const usedHeld = env.usedHeldBindings;
+  env.usedHeldBindings = prevUsed || usedHeld;
   const unique = dedupeEffects(effects, env);
-  if (env.incomplete?.delete(fn)) return unique;
+  if (env.incomplete?.delete(fn) || usedHeld) return unique;
   env.effects.set(fn, unique);
   return unique;
 }
 
-module.exports = { argumentEffect, effectsOf };
+module.exports = { argumentEffect, effectsOf, releaseCallTarget, straightRelease };

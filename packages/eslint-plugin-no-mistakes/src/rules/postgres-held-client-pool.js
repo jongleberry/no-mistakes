@@ -95,6 +95,14 @@ function strongest(effects, held, env) {
 
 function judgeMemberCall(call, callee, held, context, env, report) {
   const method = memberPropertyName(callee);
+  if (method) {
+    const prop = localObjectProperty(callee.object, method, context, new Set());
+    if (prop?.value && isFunction(unwrapExpression(prop.value))) {
+      const hit = helperEffects(unwrapExpression(prop.value), call, held, context, env);
+      if (hit) report(call, hit);
+      return;
+    }
+  }
   if (method === "query" || method === "connect" || !method) {
     const hit = matchHeld(held, memberCheckout(callee, context, env), env);
     if (hit) report(call, hit);
@@ -102,12 +110,6 @@ function judgeMemberCall(call, callee, held, context, env, report) {
   }
   if (method === "call") {
     const hit = matchHeld(held, invokedCall(call, context, env), env);
-    if (hit) report(call, hit);
-    return;
-  }
-  const prop = localObjectProperty(callee.object, method, context, new Set());
-  if (prop?.value && isFunction(unwrapExpression(prop.value))) {
-    const hit = helperEffects(unwrapExpression(prop.value), call, held, context, env);
     if (hit) report(call, hit);
     return;
   }

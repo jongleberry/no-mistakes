@@ -117,7 +117,11 @@ function unionBindings(states, mergedMap) {
     }
     if (lost || targets.size !== 1) continue;
     const only = targets.values().next().value;
-    if (only && only !== NON_CLIENT && mergedMap.has(only)) bindings.set(variable, only);
+    if (!only || only === NON_CLIENT || !mergedMap.has(only)) continue;
+    if (states.some((state) => state?.map?.has(only) && state.bindings?.get(variable) !== only)) {
+      continue;
+    }
+    bindings.set(variable, only);
   }
   return bindings;
 }

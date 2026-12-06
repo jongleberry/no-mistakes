@@ -33,7 +33,10 @@ function classifyIdentifier(node, context, env, seen) {
   if (globalFetch(node, context)) return { kind: "external", module: null, name: "fetch" };
   const variable = resolveVariable(node, context);
   if (!variable) return { kind: "other" };
-  if (env.heldBindings?.has(variable)) return { kind: "held-client", variable, name: node.name };
+  if (env.heldBindings?.has(variable)) {
+    env.usedHeldBindings = true;
+    return { kind: "held-client", variable, name: node.name };
+  }
   if (variable.defs.length !== 1 || seen.has(variable)) {
     return { kind: "unknown", reason: "reassigned" };
   }

@@ -300,7 +300,7 @@ fn same_line_drop_prevents_later_temporary_predicate_finding() {
         .iter()
         .map(|u| {
             let active = super::active_catalog(&timeline, u);
-            super::super::ownership::column_findings_active(
+            super::super::ownership::column_checks_active(
                 "temp-session.sql",
                 std::slice::from_ref(*u),
                 &opts,
@@ -309,6 +309,7 @@ fn same_line_drop_prevents_later_temporary_predicate_finding() {
                 active,
                 None,
             )
+            .findings
             .len()
         })
         .collect();

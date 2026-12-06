@@ -9,10 +9,10 @@ mod messages;
 mod ownership;
 mod verdicts;
 use catalog::{ColumnIndex, Tracked};
-use messages::sql_finding;
+use messages::{sql_finding, unresolved_search_path_advisory};
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 use ownership::column_findings;
-use ownership::{column_findings_active, owner};
+use ownership::{column_checks_active, owner};
 
 pub(super) fn scan(
     root: &Path,
@@ -114,31 +114,9 @@ pub(super) fn scan(
                 schema.search_path_before((use_.line, use_.position_column))
             })
         };
-        for (select_index, select) in file.selects.iter().enumerate() {
-            for (column_index, use_) in select.column_uses.iter().enumerate() {
-                let active = catalog::active_catalog(timeline, use_);
-                for finding in column_findings_active(
-                    &rel,
-                    std::slice::from_ref(use_),
-                    opts,
-                    &tracked,
-                    &columns,
-                    active,
-                    search_path(use_),
-                ) {
-                    dedup.push(
-                        &mut findings,
-                        file,
-                        SqlFactSite::Column(select_index, column_index),
-                        source.as_deref(),
-                        finding,
-                    );
-                }
-            }
-        }
-        for (index, use_) in file.mutation_column_uses.iter().enumerate() {
+        let mut record_use = |site: SqlFactSite, use_: &crate::codebase::postgres::statements::SqlColumnUseFact| {
             let active = catalog::active_catalog(timeline, use_);
-            for finding in column_findings_active(
+            let checked = column_checks_active(
                 &rel,
                 std::slice::from_ref(use_),
                 opts,
@@ -146,15 +124,29 @@ pub(super) fn scan(
                 &columns,
                 active,
                 search_path(use_),
-            ) {
-                dedup.push(
-                    &mut findings,
-                    file,
-                    SqlFactSite::MutationColumn(index),
-                    source.as_deref(),
-                    finding,
-                );
+            );
+            for finding in checked.findings {
+                dedup.push(&mut findings, file, site.clone(), source.as_deref(), finding);
             }
+            for (line, clause, table, column) in checked.unresolved {
+                context.record_sql_advisory(unresolved_search_path_advisory(
+                    &opts.embedded,
+                    &rel,
+                    source.as_deref().unwrap_or(""),
+                    line,
+                    clause,
+                    &table,
+                    &column,
+                ));
+            }
+        };
+        for (select_index, select) in file.selects.iter().enumerate() {
+            for (column_index, use_) in select.column_uses.iter().enumerate() {
+                record_use(SqlFactSite::Column(select_index, column_index), use_);
+            }
+        }
+        for (index, use_) in file.mutation_column_uses.iter().enumerate() {
+            record_use(SqlFactSite::MutationColumn(index), use_);
         }
     }
     findings.sort();

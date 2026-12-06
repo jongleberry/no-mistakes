@@ -320,4 +320,13 @@ fn adapter_preserves_always_identity_storage_code() {
     let table = catalog.table("explicit_identity").unwrap();
     assert_eq!(table.columns[0].name, "id");
     assert_eq!(table.columns[0].identity.as_deref(), Some("a"));
+
+    let ordered = load_state(
+        "ordered-migrations",
+        &["1_init.sql", "sub/2_child.sql", "sub/10_child_fk.sql"],
+    );
+    let multi = SchemaCatalog::from_schema_state(&ordered, None).unwrap();
+    assert!(multi.table("public.accounts").is_some());
+    assert!(multi.table("accounts").is_none());
+    assert!(multi.relation("missing.accounts").is_none());
 }

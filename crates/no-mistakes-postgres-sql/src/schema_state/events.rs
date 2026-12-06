@@ -1,7 +1,6 @@
 mod index;
-pub use index::{SqlSchemaCreateIndex, SqlSchemaIndexKeyDef};
-
 use super::model::{SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind};
+pub use index::{SqlSchemaCreateIndex, SqlSchemaIndexKeyDef};
 use serde::{Deserialize, Serialize};
 
 /// Decoded PostgreSQL object name retaining optional schema qualification.
@@ -82,6 +81,7 @@ pub enum SqlSchemaEventKind {
     CreateView {
         name: SqlQualifiedName,
         temporary: bool,
+        if_not_exists: bool,
     },
     DropView {
         name: SqlQualifiedName,

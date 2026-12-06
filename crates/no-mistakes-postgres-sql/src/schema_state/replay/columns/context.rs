@@ -42,4 +42,72 @@ impl ReplayContext {
             });
         true
     }
+
+    pub(in crate::schema_state::replay) fn apply_view_event(
+        &mut self,
+        state: &SchemaState,
+        kind: &crate::schema_state::SqlSchemaEventKind,
+    ) {
+        use crate::schema_state::SqlSchemaEventKind as Kind;
+        match kind {
+            Kind::CreateView {
+                name,
+                temporary,
+                if_not_exists,
+            } => {
+                let schema = if *temporary {
+                    "pg_temp".to_string()
+                } else {
+                    super::super::resolve::creation_schema(state, name.schema.as_deref())
+                };
+                if *if_not_exists
+                    && super::super::resolve::schema_name_taken(
+                        state,
+                        Some(&self.views),
+                        &schema,
+                        &name.name,
+                    )
+                {
+                    return;
+                }
+                self.views.insert((schema, name.name.clone()));
+            }
+            Kind::DropView { name } => {
+                if let Some(key) = self.resolve_view_key(state, name) {
+                    self.views.remove(&key);
+                }
+            }
+            Kind::AlterView {
+                name,
+                new_name,
+                rename_only,
+            } => {
+                if let Some(old_key) = self.resolve_view_key(state, name) {
+                    self.views.remove(&old_key);
+                    let target_schema = if *rename_only {
+                        old_key.0
+                    } else {
+                        new_name.schema.clone().unwrap_or(old_key.0)
+                    };
+                    self.views.insert((target_schema, new_name.name.clone()));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn resolve_view_key(
+        &self,
+        state: &SchemaState,
+        name: &crate::schema_state::SqlQualifiedName,
+    ) -> Option<(String, String)> {
+        if let Some(schema) = &name.schema {
+            let key = (schema.clone(), name.name.clone());
+            return self.views.contains(&key).then_some(key);
+        }
+        super::super::resolve::effective_search_path(state)
+            .into_iter()
+            .map(|schema| (schema, name.name.clone()))
+            .find(|key| self.views.contains(key))
+    }
 }

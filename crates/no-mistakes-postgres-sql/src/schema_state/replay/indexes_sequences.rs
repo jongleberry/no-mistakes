@@ -1,14 +1,17 @@
 pub(super) mod ownership;
 use super::resolve;
-use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
-use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance};
-use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
-use crate::schema_state::SchemaState;
+use crate::schema_state::{
+    events::{SqlQualifiedName, SqlSchemaCreateIndex},
+    model::{SchemaCoverageCategory, SchemaProvenance},
+    objects::{SchemaIndex, SchemaIndexKey, SchemaSequence},
+    SchemaState,
+};
 use ownership::resolve_owner;
 use std::collections::BTreeSet;
 
 pub(super) fn create_index(
     state: &mut SchemaState,
+    views: &BTreeSet<(String, String)>,
     index: &SqlSchemaCreateIndex,
     provenance: &SchemaProvenance,
 ) {
@@ -35,10 +38,16 @@ pub(super) fn create_index(
         .as_ref()
         .map(|n| n.name.clone())
         .unwrap_or_else(|| {
-            let columns = default_index_columns(index);
-            super::names::allocate_schema_name(state, &key.0, &key.1, Some(&columns), "idx")
+            super::names::allocate_schema_name(
+                state,
+                Some(views),
+                &key.0,
+                &key.1,
+                Some(&super::names::default_index_columns(index)),
+                "idx",
+            )
         });
-    if index.if_not_exists && resolve::schema_name_taken(state, &key.0, &name) {
+    if index.if_not_exists && resolve::schema_name_taken(state, Some(views), &key.0, &name) {
         return;
     }
     let Some(rel) = state.relations.get_mut(&key) else {
@@ -118,6 +127,7 @@ pub(super) fn drop_index(
 
 pub(super) fn create_sequence(
     state: &mut SchemaState,
+    views: &BTreeSet<(String, String)>,
     name: &SqlQualifiedName,
     if_not_exists: bool,
     temporary: bool,
@@ -133,7 +143,7 @@ pub(super) fn create_sequence(
     let resolved_change = owned_by
         .flatten()
         .and_then(|parts| resolve_owner(state, parts));
-    if if_not_exists && resolve::schema_name_taken(state, &schema, &name.name) {
+    if if_not_exists && resolve::schema_name_taken(state, Some(views), &schema, &name.name) {
         return;
     }
     state.sequences.insert(
@@ -174,20 +184,4 @@ pub(super) fn opaque_index(
         reason,
         provenance,
     );
-}
-
-fn default_index_columns(index: &SqlSchemaCreateIndex) -> String {
-    let mut occupied = BTreeSet::new();
-    let parts: Vec<_> = index
-        .keys
-        .iter()
-        .filter_map(|key| key.column.as_deref().or(key.inferred_name.as_deref()))
-        .chain(index.include_columns.iter().map(String::as_str))
-        .map(|base| {
-            let name = resolve::allocate_name(base, |candidate| occupied.contains(candidate));
-            occupied.insert(name.clone());
-            name
-        })
-        .collect();
-    parts.join("_")
 }

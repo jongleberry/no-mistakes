@@ -29,7 +29,7 @@ pub(crate) fn record_statement(
         });
         return;
     }
-    if comment::record_sequence_owner(tokens, line, &source_order, out) {
+    if views::record_sequence_owner(tokens, line, &source_order, out) {
         return;
     }
     match statement {

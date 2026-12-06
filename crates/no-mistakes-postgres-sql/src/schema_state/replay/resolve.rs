@@ -1,11 +1,13 @@
-use crate::schema_state::events::SqlQualifiedName;
-use crate::schema_state::model::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance};
-use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
-use crate::schema_state::SchemaState;
+use crate::schema_state::{
+    events::SqlQualifiedName,
+    model::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance},
+    objects::{SchemaColumn, SchemaRelation},
+    SchemaState,
+};
 use crate::types::SqlUnanalyzableStatement;
 
 mod unsupported_ddl;
-use unsupported_ddl::unsupported_ddl_categories;
+use unsupported_ddl::unanalyzable_categories;
 
 pub(super) fn apply_unanalyzable(
     state: &mut SchemaState,
@@ -18,18 +20,6 @@ pub(super) fn apply_unanalyzable(
     let provenance = SchemaProvenance::new(file, stmt.line);
     let reason = format!("unanalyzable SQL statement `{}`", stmt.head);
     poison_all_defined(state, &categories, &reason, &provenance);
-}
-
-fn unanalyzable_categories(stmt: &SqlUnanalyzableStatement) -> Option<Vec<SchemaCoverageCategory>> {
-    use SchemaCoverageCategory as Cat;
-    if !stmt.valid_unsupported {
-        return Some(Cat::ALL.to_vec());
-    }
-    let mut words = stmt.head.split_whitespace();
-    let first = words.next()?.to_ascii_uppercase();
-    let second = words.next().map(str::to_ascii_uppercase);
-    let third = words.next().map(str::to_ascii_uppercase);
-    unsupported_ddl_categories((first.as_str(), second.as_deref(), third.as_deref()))
 }
 
 pub(super) fn apply_opaque(
@@ -145,24 +135,32 @@ pub(super) fn descendant_closure(
     root: (String, String),
     include_inheritance: bool,
 ) -> Descendants {
+    let mut queue = vec![(root.clone(), true)];
     let mut dropped = vec![root];
-    let mut uncertain = Vec::new();
+    let mut uncertain = Vec::<(String, String)>::new();
     let mut cursor = 0;
-    while cursor < dropped.len() {
-        let parent = dropped[cursor].clone();
+    while cursor < queue.len() {
+        let (parent, parent_dropped) = queue[cursor].clone();
         cursor += 1;
         let children: Vec<_> = state
             .relations
             .iter()
             .filter(|(rel_key, rel)| {
                 !dropped.contains(rel_key)
+                    && !uncertain.contains(rel_key)
                     && (rel.partition_of.as_ref() == Some(&parent)
                         || (include_inheritance && rel.inherited_from.contains(&parent)))
             })
-            .map(|(rel_key, rel)| (rel_key.clone(), rel.coverage.partitions.is_proven()))
+            .map(|(rel_key, rel)| {
+                (
+                    rel_key.clone(),
+                    parent_dropped && rel.coverage.partitions.is_proven(),
+                )
+            })
             .collect();
-        for (child, proven) in children {
-            if proven {
+        for (child, child_dropped) in children {
+            queue.push((child.clone(), child_dropped));
+            if child_dropped {
                 dropped.push(child);
             } else {
                 uncertain.push(child);
@@ -172,22 +170,18 @@ pub(super) fn descendant_closure(
     Descendants { dropped, uncertain }
 }
 
-pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -> bool {
-    state
-        .relations
-        .contains_key(&(schema.to_string(), name.to_string()))
-        || state
-            .sequences
-            .contains_key(&(schema.to_string(), name.to_string()))
+pub(super) fn schema_name_taken(
+    state: &SchemaState,
+    views: Option<&std::collections::BTreeSet<(String, String)>>,
+    schema: &str,
+    name: &str,
+) -> bool {
+    let key = (schema.to_string(), name.to_string());
+    state.relations.contains_key(&key)
+        || state.sequences.contains_key(&key)
+        || views.is_some_and(|views| views.contains(&key))
         || state
             .relations
             .iter()
             .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(name))
-}
-
-pub(super) fn allocate_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> String {
-    std::iter::once(base.to_string())
-        .chain((1usize..).map(|suffix| format!("{base}{suffix}")))
-        .find(|candidate| !taken(candidate))
-        .expect("name suffixes are unbounded")
 }

@@ -9,20 +9,33 @@ pub(super) fn collect_gaps<'a>(
     prepared: &'a RatchetNativeFile,
     gaps: &mut BTreeMap<(usize, usize, &'a str), bool>,
 ) {
+    let mut used = vec![false; prepared.statement_gap_keys.len()];
     for event in file
         .schema_events
         .iter()
         .filter(|event| event.kind.is_copied_column_like_gap())
     {
-        let matched = prepared.statement_gap_keys.iter().find(|(span, _)| {
-            span.start.line as usize <= event.line && event.line <= span.end.line as usize
-        });
+        let on_line = |&(idx, (span, _)): &(usize, &(sqlparser::tokenizer::Span, String))| {
+            !used[idx]
+                && span.start.line as usize <= event.line
+                && event.line <= span.end.line as usize
+        };
+        let matched = prepared
+            .statement_gap_keys
+            .iter()
+            .enumerate()
+            .filter(on_line)
+            .find(|(_, (_, key))| key.contains("\0like\0"))
+            .or_else(|| prepared.statement_gap_keys.iter().enumerate().find(on_line));
         let (line, column, key) = match matched {
-            Some((span, key)) => (
-                span.start.line as usize,
-                span.start.column as usize,
-                key.as_str(),
-            ),
+            Some((idx, (span, key))) => {
+                used[idx] = true;
+                (
+                    span.start.line as usize,
+                    span.start.column as usize,
+                    key.as_str(),
+                )
+            }
             None => (event.line, 1, "CREATE TABLE LIKE"),
         };
         gaps.entry((line, column, key)).or_insert(false);

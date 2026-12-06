@@ -280,4 +280,33 @@ fn shared_error_policy_resolves_and_advise_maps_to_report_for_schema() {
         Unanalyzable::Report
     );
     assert_eq!(project_sql_policy("error"), Some(Unanalyzable::Error));
+    let mut cfg: NoMistakesConfig = serde_yaml::from_str(
+        "effort: max\nunanalyzable: ignore\nrules:\n  - rule: postgres-lock-reason\n    scope: repository\n    options:\n      unanalyzableSql: \" ERROR \"\n  - rule: postgres-require-query-annotation\n    scope: repository\n    options:\n      unanalyzableSql: \" Error \"\n",
+    )
+    .unwrap();
+    cfg.materialize_analysis_defaults().unwrap();
+    assert_eq!(
+        cfg.requested_rule_analysis(&cfg.rules[0])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Error
+    );
+    assert_eq!(
+        cfg.requested_rule_analysis(&cfg.rules[1])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Error
+    );
+    assert_eq!(
+        canonical_sql_policy("postgres-lock-reason", Unanalyzable::Error),
+        "fail"
+    );
+    assert_eq!(
+        canonical_sql_policy("postgres-require-query-annotation", Unanalyzable::Error),
+        "report"
+    );
+    assert_eq!(
+        canonical_sql_policy("postgres-grouping-not-aggregation", Unanalyzable::Error),
+        "advise"
+    );
 }

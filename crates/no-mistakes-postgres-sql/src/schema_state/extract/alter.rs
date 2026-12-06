@@ -154,7 +154,11 @@ fn unmodeled_alter_operation(
             "unmodeled ALTER TABLE column mutation",
         ),
         Op::RenameTable { .. } => (Cat::ALL.to_vec(), "unmodeled ALTER TABLE RENAME"),
-        Op::DropConstraint { .. } | Op::RenameConstraint { .. } => (
+        Op::DropConstraint { .. } => (
+            vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
+            "unmodeled ALTER TABLE constraint drop",
+        ),
+        Op::RenameConstraint { .. } => (
             vec![Cat::Constraints, Cat::Indexes],
             "unmodeled ALTER TABLE constraint mutation",
         ),

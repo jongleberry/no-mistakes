@@ -27,8 +27,7 @@ pub(super) fn create_table(
     };
     let key = (schema.clone(), create.table.name.clone());
     if create.if_not_exists
-        && (resolve::schema_name_taken(state, &schema, &create.table.name)
-            || ctx.views.contains(&key)
+        && (resolve::schema_name_taken(state, Some(&ctx.views), &schema, &create.table.name)
             || ctx.blocks_conditional_create(state, &schema, create, provenance))
     {
         return;
@@ -114,10 +113,12 @@ pub(super) fn create_table(
     }
     if create.on_commit_drop {
         if tx.is_active() {
-            tx.record_commit_drop(key);
+            tx.record_commit_drop(key, provenance.clone());
         } else {
-            super::steps::remove_dropped_tables(state, vec![key]);
+            super::steps::drop_resolved_key(state, key, false, provenance);
         }
+    } else {
+        tx.clear_commit_drop(&key);
     }
 }
 

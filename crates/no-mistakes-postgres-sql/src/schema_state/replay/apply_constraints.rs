@@ -167,7 +167,7 @@ fn index_backed_name(
     label: &str,
 ) -> String {
     super::names::allocate_generated_name(&key.1, columns, label, |candidate| {
-        resolve::schema_name_taken(state, &key.0, candidate)
+        resolve::schema_name_taken(state, None, &key.0, candidate)
             || state
                 .relations
                 .get(key)

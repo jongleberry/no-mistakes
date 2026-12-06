@@ -152,9 +152,9 @@ fn apply_event<'a>(
             cascade,
         } => apply_table::drop_table(state, table, *if_exists, *cascade, &provenance),
         Kind::CreateView { .. } | Kind::DropView { .. } | Kind::AlterView { .. } => {
-            steps::apply_view_event(state, ctx, &event.kind)
+            ctx.apply_view_event(state, &event.kind)
         }
-        Kind::CreateIndex(i) => indexes_sequences::create_index(state, i, &provenance),
+        Kind::CreateIndex(i) => indexes_sequences::create_index(state, &ctx.views, i, &provenance),
         Kind::DropIndex {
             name,
             if_exists,
@@ -167,6 +167,7 @@ fn apply_event<'a>(
             owned_by,
         } => indexes_sequences::create_sequence(
             state,
+            &ctx.views,
             name,
             *if_not_exists,
             *temporary,

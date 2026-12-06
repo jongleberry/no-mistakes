@@ -272,3 +272,34 @@ fn cascade_invalidates_expression_categories_on_candidate_relations() {
         .coverage
         .all_proven());
 }
+
+#[test]
+fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
+    use SchemaCoverageCategory as Cat;
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["09_review_round4.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    assert!(!proven(&state, "do_ret", Cat::Columns));
+    assert!(!proven(&state, "nn_tbl", Cat::Columns));
+    let public_rep = state.relation("public", "t_rep").unwrap();
+    assert!(public_rep.columns.iter().all(|c| c.name != "temp_only"));
+    let public_part0 = state.relation("public", "t_part0").unwrap();
+    assert!(public_part0
+        .columns
+        .iter()
+        .any(|c| c.name == "after_commit"));
+    assert!(!proven(&state, "g_mid", Cat::Columns));
+    assert!(!proven(&state, "g_leaf", Cat::Columns));
+    let v_idx_t = state.relation("public", "v_idx_t").unwrap();
+    assert!(v_idx_t.indexes.contains_key("v_idx_t_a_idx1"));
+    assert!(state.relation("public", "mv_tbl").is_some());
+
+    let drop_owned = load_sql_files(&fixture_dir("edge-cases"), &["09_drop_owned.sql"]);
+    let owned_state =
+        SchemaState::from_named_files(&[(drop_owned[0].0.as_str(), &drop_owned[0].1)]);
+    assert!(!proven(&owned_state, "owned_tbl", Cat::Columns));
+
+    let select_into = load_sql_files(&fixture_dir("edge-cases"), &["09_select_into.sql"]);
+    let into_state =
+        SchemaState::from_named_files(&[(select_into[0].0.as_str(), &select_into[0].1)]);
+    assert!(!into_state.opaque_statements.is_empty());
+}

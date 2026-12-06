@@ -140,4 +140,21 @@ fn collect_reports_copied_column_like_gaps_with_and_without_allowance() {
         exempted.exemption.as_deref(),
         Some("copied columns checked manually")
     );
+
+    let same_line = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-generated-column-predicates/fixture/same-line-like.sql",
+    );
+    let same_files = vec![same_line];
+    let mut same_facts = CheckFactMap {
+        files: same_files.clone(),
+        ..Default::default()
+    };
+    let same_sources = source_store_for_files(&same_files);
+    same_facts.postgres_payload = check_analysis::prepare(&root, &same_sources, &plan, &same_facts);
+    let same_sites = collect(&root, &same_facts);
+    let line1: Vec<_> = same_sites.iter().filter(|s| s.line == 1).collect();
+    let line2: Vec<_> = same_sites.iter().filter(|s| s.line == 2).collect();
+    assert_eq!(line1.len(), 1);
+    assert_eq!(line2.len(), 2);
+    assert_ne!(line2[0].fingerprint, line2[1].fingerprint);
 }

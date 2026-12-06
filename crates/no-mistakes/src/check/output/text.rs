@@ -42,7 +42,7 @@ fn escaped(line: &str) -> Cow<'_, str> {
 }
 
 fn escape_required(character: char) -> bool {
-    character.is_control() || matches!(character, '\u{2028}' | '\u{2029}')
+    no_mistakes::text::should_escape(character)
 }
 
 pub(super) fn site_location(

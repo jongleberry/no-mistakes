@@ -111,6 +111,51 @@ fn check_selectors_unknown_selector_json_snapshot() {
 }
 
 #[test]
+fn check_selectors_escape_rule_id_control_characters_on_one_line() {
+    assert_escaped_selector_diagnostic(
+        "postgres-object-namng\u{1b}\n\u{2028}\u{2029}",
+        r"unknown rule selector `postgres-object-namng\u{1b}\n\u{2028}\u{2029}`",
+    );
+}
+
+#[test]
+fn check_selectors_escape_group_control_characters_on_one_line() {
+    assert_escaped_selector_diagnostic(
+        "group:unknown\u{1b}\n\u{2028}\u{2029}",
+        r"unknown rule group `unknown\u{1b}\n\u{2028}\u{2029}` in selector `group:unknown\u{1b}\n\u{2028}\u{2029}`",
+    );
+}
+
+#[test]
+fn check_selectors_escape_requirement_control_characters_on_one_line() {
+    assert_escaped_selector_diagnostic(
+        "requires:unknown\u{1b}\n\u{2028}\u{2029}",
+        r"unknown rule requirement `unknown\u{1b}\n\u{2028}\u{2029}` in selector `requires:unknown\u{1b}\n\u{2028}\u{2029}`",
+    );
+}
+
+#[test]
+fn check_selectors_keep_ordinary_rule_suggestions() {
+    let root = fixture_root("mixed");
+    let out = run_cli(&root, &["--only", "postgres-object-namng"]);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("Did you mean `postgres-object-naming`?"),
+        "{err:?}"
+    );
+}
+
+fn assert_escaped_selector_diagnostic(selector: &str, expected: &str) {
+    let root = fixture_root("mixed");
+    let out = run_cli(&root, &["--only", selector]);
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "{err:?}");
+    assert!(out.stdout.is_empty(), "{err:?}");
+    assert_eq!(err.lines().count(), 1, "{err:?}");
+    assert!(err.contains(expected), "{err:?}");
+}
+
+#[test]
 fn check_selectors_human_and_markdown_outputs_report_skipped_summary() {
     let mixed = fixture_root("mixed");
     let human = run_cli(&mixed, &["--skip", "requires:schemaCatalogPath"]);

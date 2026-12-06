@@ -63,6 +63,7 @@ pub mod test_support;
 mod testing_analysis_registration;
 #[doc(hidden)]
 pub mod tests;
+pub mod text;
 pub use ci::{run as ci_run, CiArgs};
 pub use impacted_checks::{run as impacted_checks_run, ImpactedChecksArgs};
 pub use tests::audit::{

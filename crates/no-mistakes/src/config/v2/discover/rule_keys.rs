@@ -73,8 +73,8 @@ impl<'a> Validation<'a> {
             return Ok(());
         }
         let suggestion = closest_rule_id(id, configurable_rule_ids())
-            .map(|candidate| format!(" Did you mean `{candidate}`?"))
-            .unwrap_or_default();
+            .map_or_else(String::new, |c| format!(" Did you mean `{c}`?"));
+        let id = crate::text::escape_control_chars(id);
         anyhow::bail!(
             "{}:{}: unknown rule ID `{id}`.{suggestion}",
             crate::codebase::ts_resolver::normalize_path(self.path).display(),

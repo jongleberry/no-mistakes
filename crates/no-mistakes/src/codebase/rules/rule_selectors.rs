@@ -2,6 +2,7 @@ pub use super::rule_groups::{
     rule_group, rule_requirements, rules_in_group, RuleGroup, RuleRequirement,
 };
 use super::rule_ids::configurable_rule_ids;
+use crate::text::escape_control_chars;
 use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::rule_ids::closest_rule_id;
 use serde::{Deserialize, Serialize};
@@ -24,7 +25,9 @@ impl RuleSelector {
             return match RuleGroup::parse(name) {
                 Some(group) => Ok(Self::Group(group)),
                 None => bail!(
-                    "unknown rule group `{name}` in selector `{raw}`; valid groups: {}",
+                    "unknown rule group `{}` in selector `{}`; valid groups: {}",
+                    escape_control_chars(name),
+                    escape_control_chars(raw),
                     valid_groups()
                 ),
             };
@@ -33,7 +36,9 @@ impl RuleSelector {
             return match RuleRequirement::parse(name) {
                 Some(requirement) => Ok(Self::Requires(requirement)),
                 None => bail!(
-                    "unknown rule requirement `{name}` in selector `{raw}`; supported requirements: {}",
+                    "unknown rule requirement `{}` in selector `{}`; supported requirements: {}",
+                    escape_control_chars(name),
+                    escape_control_chars(raw),
                     supported_requirements()
                 ),
             };
@@ -45,7 +50,8 @@ impl RuleSelector {
             .map(|candidate| format!(" Did you mean `{candidate}`?"))
             .unwrap_or_default();
         bail!(
-            "unknown rule selector `{raw}`.{suggestion} Expected a registered rule ID, `group:<name>` (valid groups: {}), or `requires:<requirement>` (supported requirements: {}).",
+            "unknown rule selector `{}`.{suggestion} Expected a registered rule ID, `group:<name>` (valid groups: {}), or `requires:<requirement>` (supported requirements: {}).",
+            escape_control_chars(raw),
             valid_groups(),
             supported_requirements()
         )

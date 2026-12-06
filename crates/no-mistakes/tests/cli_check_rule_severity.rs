@@ -51,6 +51,19 @@ fn unknown_rule_key_is_a_config_error_naming_key_rule_and_line() {
 }
 
 #[test]
+fn unknown_rule_id_escapes_control_characters_on_one_diagnostic_line() {
+    let (out, _) = check("rule-unknown-id-control-chars");
+    let err = stderr(&out);
+    assert!(!out.status.success(), "{err}");
+    assert_eq!(err.lines().count(), 1, "{err:?}");
+    assert!(
+        err.contains(r"unknown rule ID `unique-exprts\u{1b}\n\u{2028}\u{2029}`"),
+        "{err:?}"
+    );
+    assert!(err.contains("Did you mean `unique-exports`?"), "{err:?}");
+}
+
+#[test]
 fn bogus_severity_lists_the_supported_values() {
     let (out, _) = check("rule-severity-bogus");
     let err = stderr(&out);

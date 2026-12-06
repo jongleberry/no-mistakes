@@ -216,4 +216,39 @@ fn dynamic_key_filter_still_rejects_missing_literal_keys_without_left_dynamism()
             "{uncertain_left}"
         );
     }
+    let quoted_same = parse("{ 'true': skip, '${{ vars.FIELD }}': keep }");
+    let quoted_diff = parse("{ 'true': other, '${{ vars.FIELD }}': keep }");
+    let bool_row_val = parse("{ true: skip, mode: keep }");
+    let bool_row = Row::from([(Arc::clone(&gate), &bool_row_val)]);
+    assert!(matches!(
+        ComparisonBudget::default().entry(&bool_row, &[(Arc::clone(&gate), &quoted_same)], false),
+        Ok(Match::Uncertain("a dynamic matrix key"))
+    ));
+    assert!(matches!(
+        ComparisonBudget::default().entry(&bool_row, &[(Arc::clone(&gate), &quoted_diff)], false),
+        Ok(Match::No)
+    ));
+}
+
+#[test]
+fn quoted_scalar_keys_in_dynamic_exclusions_stay_uncertain_without_false_violation() {
+    use crate::codebase::rules::github_actions_runner_policy::{
+        diagnostics_with_files_and_sources, RULE_ID,
+    };
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("matrix-membership-review");
+    let files = [root.join(".github/workflows/nested-exclude-quoted-keys.yml")];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    for mode in ["advise", "ignore"] {
+        let config = serde_yaml::from_str(&format!(
+            "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      unanalyzable: {mode}\n      allowedLabels: [fleet-allowed]\n"
+        ))
+        .unwrap();
+        let report =
+            diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+        assert!(report.findings.is_empty(), "{mode}: {:?}", report.findings);
+        assert_eq!(report.advisories.len(), usize::from(mode == "advise"));
+    }
 }

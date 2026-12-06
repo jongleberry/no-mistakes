@@ -1,0 +1,10 @@
+jobs:
+  quoted-exclusion-key:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [fleet-allowed, fleet-denied]
+        gate: [{ true: skip, mode: keep }]
+        exclude:
+          - runner: fleet-denied
+            gate: { "true": skip, "${{ vars.FIELD }}": keep }

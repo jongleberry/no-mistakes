@@ -142,10 +142,9 @@ jobs:
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: consumer-check-workspace-v1-${{ steps.rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_INHERITS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_LTO }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
+          key: consumer-check-workspace-v1-${{ steps.rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_INHERITS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_LTO }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs', 'crates/*/src/**/*.sql', 'crates/*/src/**/*.txt', 'crates/*/src/**/*.inc') }}
           restore-keys: |
             consumer-check-workspace-v1-${{ steps.rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_INHERITS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_LTO }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
-            consumer-check-workspace-v1-${{ steps.rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_INHERITS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_LTO }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS }}-
           path: |
             target/consumer-check
             target/.rustc_info.json

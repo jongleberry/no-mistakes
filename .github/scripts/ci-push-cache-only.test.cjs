@@ -409,10 +409,25 @@ test("consumer-check keeps thin-LTO profile parity across rust-cache, workspace 
     "env.CARGO_PROFILE_CONSUMER_CHECK_INHERITS",
     "env.CARGO_PROFILE_CONSUMER_CHECK_LTO",
     "env.CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS",
-    "hashFiles('crates/**/*.rs')",
+    "hashFiles('crates/**/*.rs', 'crates/*/src/**/*.sql', 'crates/*/src/**/*.txt', 'crates/*/src/**/*.inc')",
   ]) {
     assert.ok(restore.with.key.includes(token), token);
   }
+  const restoreKeys = restore.with["restore-keys"]
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  assert.equal(
+    restoreKeys.length,
+    1,
+    "consumer-check workspace fallback must require matching Cargo manifests and lockfile",
+  );
+  assert.ok(
+    restoreKeys[0].includes(
+      "hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml')",
+    ),
+  );
   assert.equal(restore.with.path, save.with.path);
   for (const expectedPath of [
     "target/consumer-check",

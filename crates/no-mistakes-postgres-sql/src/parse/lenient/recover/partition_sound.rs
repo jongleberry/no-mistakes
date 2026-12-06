@@ -68,7 +68,9 @@ fn sound_bounds(for_values: &ForValues) -> bool {
         ForValues::Default => true,
         ForValues::In(values) => values.iter().all(|value| !sentinel(value)),
         ForValues::From { from, to } => from.len() == to.len() && !from.is_empty(),
-        ForValues::With { modulus, remainder } => *modulus > 0 && remainder < modulus,
+        ForValues::With { modulus, remainder } => {
+            i32::try_from(*modulus).is_ok() && remainder < modulus
+        }
     }
 }
 

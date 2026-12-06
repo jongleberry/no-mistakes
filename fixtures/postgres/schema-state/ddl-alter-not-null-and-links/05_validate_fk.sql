@@ -1,0 +1,1 @@
+ALTER TABLE ONLY fk_root VALIDATE CONSTRAINT linked_fk;

@@ -5,8 +5,11 @@ use crate::schema_state::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEve
 use crate::schema_state::model::SchemaCoverageCategory;
 use sqlparser::ast::{AlterColumnOperation, AlterTable, AlterTableOperation};
 
+mod mutations;
+
 pub(super) fn extract_alter_table(
     alter: &AlterTable,
+    tokens: &[sqlparser::tokenizer::TokenWithSpan],
     line: usize,
     source_order: &[usize],
     out: &mut Vec<SqlSchemaEvent>,
@@ -14,17 +17,33 @@ pub(super) fn extract_alter_table(
     let Some(table) = qualified_name(&alter.name) else {
         return;
     };
-    for operation in &alter.operations {
+    let noninheritable = crate::parse::noninheritable_inline_not_null_columns(tokens);
+    for operation in mutations::in_execution_order(&alter.operations) {
+        if let Some(mutation) = mutations::extract(operation) {
+            out.push(SqlSchemaEvent {
+                line,
+                source_order: source_order.to_vec(),
+                kind: SqlSchemaEventKind::AlterTable {
+                    table: table.clone(),
+                    if_exists: alter.if_exists,
+                    only: alter.only,
+                    mutation,
+                },
+            });
+            continue;
+        }
         let mut kind = match operation {
             AlterTableOperation::AddColumn {
                 column_def,
                 if_not_exists,
                 ..
             } => {
-                let (column, constraints) = extract_column(column_def, line);
+                let (mut column, constraints) = extract_column(column_def, line);
+                column.not_null_no_inherit = noninheritable.contains(&column_def.name.span.start);
                 SqlSchemaEventKind::AddColumn {
                     table: table.clone(),
                     table_if_exists: alter.if_exists,
+                    only: alter.only,
                     if_not_exists: *if_not_exists,
                     column,
                     constraints,
@@ -37,6 +56,7 @@ pub(super) fn extract_alter_table(
                 Some(constraint) => SqlSchemaEventKind::AddConstraint {
                     table: table.clone(),
                     table_if_exists: alter.if_exists,
+                    only: alter.only,
                     constraint,
                 },
                 None => opaque_alter(
@@ -52,11 +72,12 @@ pub(super) fn extract_alter_table(
             AlterTableOperation::ValidateConstraint { name } => {
                 SqlSchemaEventKind::ValidateConstraint {
                     table: table.clone(),
+                    only: alter.only,
                     name: ident_key(name),
                 }
             }
             AlterTableOperation::AlterColumn { column_name, op } => {
-                extract_alter_column(&table, &ident_key(column_name), op)
+                extract_alter_column(&table, &ident_key(column_name), alter.only, op)
             }
             AlterTableOperation::OwnerTo { .. } => continue,
             other => unmodeled_alter_operation(&table, other),
@@ -65,31 +86,14 @@ pub(super) fn extract_alter_table(
             categories, reason, ..
         } = kind
         {
-            let partition = match operation {
-                AlterTableOperation::AttachPartitionOf { partition, .. }
-                | AlterTableOperation::DetachPartitionOf { partition, .. } => {
-                    qualified_name(partition)
-                }
-                _ => None,
-            };
             kind = SqlSchemaEventKind::OpaqueAlter {
                 table: table.clone(),
                 if_exists: alter.if_exists,
+                only: alter.only,
                 categories,
                 reason,
-                partition,
-                invalidate_incoming_foreign_keys: matches!(
-                    operation,
-                    AlterTableOperation::DropConstraint {
-                        drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
-                        ..
-                    } | AlterTableOperation::RenameColumn { .. }
-                        | AlterTableOperation::RenameTable { .. }
-                        | AlterTableOperation::DropColumn {
-                            drop_behavior: Some(sqlparser::ast::DropBehavior::Cascade),
-                            ..
-                        }
-                ),
+                partition: mutations::partition_target(operation),
+                invalidate_incoming_foreign_keys: false,
             };
         }
         out.push(SqlSchemaEvent {
@@ -103,27 +107,32 @@ pub(super) fn extract_alter_table(
 fn extract_alter_column(
     table: &SqlQualifiedName,
     column: &str,
+    only: bool,
     op: &AlterColumnOperation,
 ) -> SqlSchemaEventKind {
     let col = column.to_string();
     match op {
         AlterColumnOperation::SetDefault { value } => SqlSchemaEventKind::SetColumnDefault {
             table: table.clone(),
+            only,
             column: col,
-            default_expression: Some(value.to_string()),
+            default_expression: Some(Box::new(value.clone())),
         },
         AlterColumnOperation::DropDefault => SqlSchemaEventKind::SetColumnDefault {
             table: table.clone(),
+            only,
             column: col,
             default_expression: None,
         },
         AlterColumnOperation::SetNotNull => SqlSchemaEventKind::SetColumnNotNull {
             table: table.clone(),
+            only,
             column: col,
             not_null: true,
         },
         AlterColumnOperation::DropNotNull => SqlSchemaEventKind::SetColumnNotNull {
             table: table.clone(),
+            only,
             column: col,
             not_null: false,
         },
@@ -157,20 +166,7 @@ fn unmodeled_alter_operation(
         ]
     };
     let (categories, reason) = match op {
-        Op::DropColumn { .. } => (
-            vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
-            "unmodeled ALTER TABLE column mutation",
-        ),
-        Op::RenameColumn { .. } => (part_cats(), "unmodeled ALTER TABLE column rename"),
         Op::RenameTable { .. } => (Cat::ALL.to_vec(), "unmodeled ALTER TABLE RENAME"),
-        Op::DropConstraint { .. } => (
-            vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
-            "unmodeled ALTER TABLE constraint drop",
-        ),
-        Op::RenameConstraint { .. } => (
-            vec![Cat::Constraints, Cat::Indexes],
-            "unmodeled ALTER TABLE constraint mutation",
-        ),
         Op::AttachPartition { .. }
         | Op::AttachPartitionOf { .. }
         | Op::DetachPartitionOf { .. }

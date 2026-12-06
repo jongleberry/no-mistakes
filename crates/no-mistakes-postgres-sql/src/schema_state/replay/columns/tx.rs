@@ -97,7 +97,7 @@ impl TxState {
         }
         for (key, provenance) in std::mem::take(&mut self.commit_drop_tables) {
             if state.relations.contains_key(&key) {
-                super::super::steps::drop_resolved_key(state, key, false, &provenance);
+                super::super::apply_table::drop_resolved_key(state, key, false, &provenance);
             }
         }
         self.active = chain;

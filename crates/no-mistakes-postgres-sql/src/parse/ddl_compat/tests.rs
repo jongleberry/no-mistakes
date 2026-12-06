@@ -150,3 +150,157 @@ fn incomplete_metadata_clauses_remain_parse_failures_with_original_heads() {
         );
     }
 }
+
+#[test]
+fn malformed_attachment_and_like_tokens_cannot_supply_schema_edges() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::Tokenizer;
+
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/invalid-schema-copies.sql"
+    ));
+    for statement in sql.lines() {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, statement)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(parse_postgres_sql(statement).is_err(), "{statement}");
+        if statement.starts_with("ALTER INDEX") {
+            assert!(super::parse_index_attach(&tokens).is_none(), "{statement}");
+        } else {
+            assert!(super::table_like_copies(&tokens).is_empty(), "{statement}");
+        }
+    }
+}
+
+#[test]
+fn incomplete_analyze_and_identity_options_are_not_rewritten_as_complete_ddl() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Tokenizer};
+
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/incomplete_utility_operands.sql"
+    ));
+    for statement in sql.lines() {
+        let tokens: Vec<_> = Tokenizer::new(&PostgreSqlDialect {}, statement)
+            .tokenize_with_location()
+            .unwrap()
+            .into_iter()
+            .filter(|token| !matches!(token.token, Token::Whitespace(_) | Token::SemiColon))
+            .collect();
+        let rewritten = if statement.starts_with("ANALYZE") {
+            super::analyze::rewrite(&tokens)
+        } else {
+            super::sequence::rewrite(&tokens)
+        };
+        assert!(rewritten.is_none(), "{statement}");
+        assert!(parse_postgres_sql(statement).is_err(), "{statement}");
+    }
+}
+
+const LOCATED_BOUNDARIES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../fixtures/postgres-facts/source/ddl-compat/located-boundaries.sql"
+));
+
+fn located_boundary_inputs() -> Vec<Vec<sqlparser::tokenizer::TokenWithSpan>> {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Tokenizer};
+
+    LOCATED_BOUNDARIES
+        .lines()
+        .map(|statement| {
+            Tokenizer::new(&PostgreSqlDialect {}, statement)
+                .tokenize_with_location()
+                .unwrap()
+                .into_iter()
+                .filter(|token| !matches!(token.token, Token::Whitespace(_) | Token::SemiColon))
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn index_only_modifier_matches_the_located_table_reference() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::Tokenizer;
+
+    let source = LOCATED_BOUNDARIES
+        .lines()
+        .take(3)
+        .collect::<Vec<_>>()
+        .join("\n");
+    let indexes = parse_postgres_sql(&source).expect("three valid CREATE INDEX statements");
+    let mixed_sources = Tokenizer::new(&PostgreSqlDialect {}, &source)
+        .tokenize_with_location()
+        .unwrap();
+    for (statement, expected) in indexes.iter().zip([true, false, true]) {
+        let Statement::CreateIndex(index) = statement else {
+            panic!("{statement:?}");
+        };
+        assert_eq!(super::index_only::has_only(index, &mixed_sources), expected);
+    }
+    assert_eq!(indexes.len(), 3);
+}
+
+#[test]
+fn partial_like_sources_do_not_supply_definition_metadata() {
+    use sqlparser::tokenizer::Token;
+
+    let tokens = located_boundary_inputs();
+    let [.., like, _, _, _] = tokens.as_slice() else {
+        panic!("expected LIKE and utility inputs");
+    };
+    let open = like
+        .iter()
+        .position(|token| token.token == Token::LParen)
+        .unwrap();
+    assert_eq!(super::table_like_copies(like).len(), 1);
+    assert!(super::table_like_copies(&like[..open]).is_empty());
+}
+
+#[test]
+fn sequence_name_compatibility_cannot_rewrite_a_non_table_alteration() {
+    let source = LOCATED_BOUNDARIES.lines().last().unwrap();
+    let tokens = located_boundary_inputs();
+    assert!(super::sequence::rewrite(tokens.last().unwrap()).is_none());
+    assert!(parse_postgres_sql(source).is_err(), "{source}");
+}
+
+#[test]
+fn inline_not_null_rewrite_only_accepts_complete_add_column_operations() {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Tokenizer};
+
+    let fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/inline_not_null_boundaries.sql"
+    ));
+    for (index, statement) in fixture.lines().enumerate() {
+        let tokens: Vec<_> = Tokenizer::new(&PostgreSqlDialect {}, statement)
+            .tokenize_with_location()
+            .unwrap()
+            .into_iter()
+            .filter(|token| !matches!(token.token, Token::Whitespace(_) | Token::SemiColon))
+            .collect();
+        let markers = super::inline_not_null::columns(&tokens);
+        let rewrite = super::inline_not_null::rewrite(&tokens);
+        if index == 0 {
+            assert_eq!(markers.len(), 2);
+            assert!(rewrite.is_some());
+            assert!(matches!(
+                parse_postgres_sql(statement).unwrap().as_slice(),
+                [Statement::AlterTable(_)]
+            ));
+            let no = tokens
+                .iter()
+                .position(|token| super::word(token, "NO"))
+                .unwrap();
+            assert!(super::inline_not_null::columns(&tokens[no..=no]).is_empty());
+        } else {
+            assert!(markers.is_empty(), "{statement}");
+            assert!(rewrite.is_none(), "{statement}");
+        }
+    }
+}

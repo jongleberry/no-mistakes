@@ -3,6 +3,8 @@ use super::schema::{recover as recover_schema_ddl, start_in};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer};
 
+mod partition_tests;
+
 fn schema_ddl_start(tokens: &[Token]) -> Option<usize> {
     start_in(tokens, false, false)
 }
@@ -28,20 +30,6 @@ fn recovers_only_complete_postgres_partition_transitions() {
         .find(|line| line.starts_with("ALTER TABLE accounts ADD COLUMN"))
         .unwrap();
     assert!(super::partition::recover_partition_change(&tokens(ordinary), None, true).is_none());
-}
-
-#[test]
-fn recovers_only_structurally_valid_partition_bounds() {
-    let sql = std::fs::read_to_string(
-        crate::test_support::rule_fixture_root("postgres-bounded-statements")
-            .join("sql/temporary-partition-bound-controls.sql"),
-    )
-    .unwrap();
-    let statements = crate::parse::parse_postgres_sql_lenient(&sql);
-    assert_eq!(
-        statements.iter().map(partition_label).collect::<Vec<_>>(),
-        ["AttachOf", "AttachOf", "AttachOf", "Attach", "AttachOf", "AttachOf",]
-    );
 }
 
 fn partition_label(statement: &sqlparser::ast::Statement) -> &'static str {
@@ -199,7 +187,7 @@ fn concatenated_strings_joins_dollar_quoted_literals() {
 fn parse_chunks_recovers_alter_when_begin_would_swallow_the_body() {
     let statements = parse_chunks_with_sources(
         vec![tokens(
-        "BEGIN IF NOT EXISTS (SELECT 1) THEN ALTER TABLE t ADD CONSTRAINT c CHECK (true) NOT VALID",
+            "BEGIN IF NOT EXISTS (SELECT 1) THEN ALTER TABLE t ADD CONSTRAINT c CHECK (true) NOT VALID",
         )],
         &[],
         true,

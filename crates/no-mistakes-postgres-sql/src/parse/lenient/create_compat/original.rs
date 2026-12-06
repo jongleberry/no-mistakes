@@ -137,19 +137,35 @@ fn partition_columns(tokens: &[Token], after_name: usize) -> bool {
     if tokens.get(at) != Some(&Token::LParen) {
         return true;
     }
-    at += 1;
-    if !tokens.get(at).is_some_and(pg_ident::col_id) {
-        return false;
-    }
-    at += 1;
-    while tokens.get(at) == Some(&Token::Comma) {
-        at += 1;
-        if !tokens.get(at).is_some_and(pg_ident::col_id) {
-            return false;
+    let mut depth = 0usize;
+    let mut expects_element = true;
+    for token in &tokens[at + 1..] {
+        match token {
+            Token::Comma if depth == 0 && !expects_element => expects_element = true,
+            Token::RParen if depth == 0 => return !expects_element,
+            token if expects_element => {
+                if !pg_ident::col_id(token)
+                    && ![
+                        "CHECK",
+                        "CONSTRAINT",
+                        "UNIQUE",
+                        "PRIMARY",
+                        "FOREIGN",
+                        "EXCLUDE",
+                    ]
+                    .iter()
+                    .any(|kind| word(token, kind))
+                {
+                    return false;
+                }
+                expects_element = false;
+            }
+            Token::LParen | Token::LBracket => depth += 1,
+            Token::RParen | Token::RBracket => depth = depth.saturating_sub(1),
+            _ => (),
         }
-        at += 1;
     }
-    tokens.get(at) == Some(&Token::RParen)
+    false
 }
 
 fn word(token: &Token, expected: &str) -> bool {

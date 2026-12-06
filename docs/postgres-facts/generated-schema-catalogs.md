@@ -15,7 +15,9 @@ format causes a fatal error that names the file and gives the command to
 regenerate it. The diagnostic shows the catalog path and escaped schema name
 separately, and uses the fixed template
 `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`.
-Replace `SCHEMA_NAME` and `CATALOG_PATH` with the displayed schema and path.
+Inspect the displayed schema name and path and single-quote both arguments for
+your shell (escaping any embedded `'`) so spaces or special shell characters
+such as `$(...)` are not interpreted by the shell.
 Set `DATABASE_URL` to the database whose schema you want to capture before
 running the command. Invalid catalogs also fail to load.
 [Catalog generation](../cli/postgres-catalog.md)

@@ -48,3 +48,63 @@ fn apply_projection_warns_for_lock_rewrite_and_clears_required_predicates_catalo
         "postgres-required-predicates used explicit requirements because PostgreSQL catalog evidence is unavailable"
     ));
 }
+
+#[test]
+fn apply_projection_keeps_catalog_independent_json_relation_ids_and_scope_uses_unlocked_include() {
+    let json_rule: RuleDef = serde_yaml::from_str(
+        "rule: postgres-json-relation-ids\noptions:\n  schemaCatalogPath: saved.json\n  idKeyPattern: 'Id$'\n",
+    )
+    .unwrap();
+    let mut eff = json_rule.clone();
+    let mut alt = json_rule.clone();
+    let mut projections = Projections::default();
+    let mut reports = Reports::default();
+    let options: RuleInput = serde_yaml::from_str("schemaCatalogPath: saved.json\n").unwrap();
+    apply_projection(
+        &mut eff,
+        &mut alt,
+        &json_rule,
+        &options,
+        None,
+        &mut projections,
+        &mut reports,
+    );
+    assert!(eff.enabled);
+    assert_eq!(
+        eff.options["schemaCatalogPath"],
+        serde_yaml::Value::String(String::new())
+    );
+    assert!(reports.warnings.contains(
+        "postgres-json-relation-ids used static key checks because PostgreSQL catalog evidence is unavailable"
+    ));
+
+    let mapped_options: RuleInput =
+        serde_yaml::from_str("schemaCatalogPath: saved.json\nfingerprintNamePattern: '^fp_'\n")
+            .unwrap();
+    let mut mapped_eff = json_rule.clone();
+    let mut mapped_alt = json_rule.clone();
+    apply_projection(
+        &mut mapped_eff,
+        &mut mapped_alt,
+        &json_rule,
+        &mapped_options,
+        None,
+        &mut projections,
+        &mut reports,
+    );
+    assert!(!mapped_eff.enabled);
+
+    let scoped_rule: RuleDef = serde_yaml::from_str(
+        "rule: postgres-redundant-index\noptions:\n  useSchemaCatalog: true\n  sqlInclude:\n    - db/migrations/*.sql\n",
+    )
+    .unwrap();
+    let unlocked_input: RuleInput =
+        serde_yaml::from_str("useSchemaCatalog: true\nsqlInclude:\n  - db/migrations/*.sql\n")
+            .unwrap();
+    let patterns = super::super::scope::migration_scope(
+        &crate::config::v2::NoMistakesConfig::default(),
+        &scoped_rule,
+        &unlocked_input,
+    );
+    assert_eq!(patterns, vec!["db/migrations/*.sql".to_string()]);
+}

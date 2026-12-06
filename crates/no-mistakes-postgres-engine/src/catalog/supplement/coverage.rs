@@ -1,8 +1,18 @@
 use crate::catalog::from_state::format_relation_key;
 use crate::catalog::snapshot::Snapshot;
 use crate::catalog::CatalogCoverage;
-use no_mistakes_postgres_sql::{SchemaCoverageCategory as Category, SchemaRelation, SchemaState};
+use no_mistakes_postgres_sql::{
+    OpaqueSchemaStatement, SchemaCoverageCategory as Category, SchemaRelation, SchemaState,
+};
 use std::collections::BTreeSet;
+
+pub(super) fn opaque_in_scope(
+    statement: &OpaqueSchemaStatement,
+    output_schema: Option<&str>,
+) -> bool {
+    output_schema
+        .is_none_or(|selected| statement.target.as_ref().is_none_or(|(s, _)| s == selected))
+}
 
 pub(super) fn level(categories: &BTreeSet<Category>) -> CatalogCoverage {
     if categories.len() == Category::ALL.len() {
@@ -41,10 +51,11 @@ pub(super) fn database(
         }
     }
     for statement in &state.opaque_statements {
-        if statement
-            .target
-            .as_ref()
-            .is_none_or(|(schema, _)| scope.is_some_and(|scope| schema != scope))
+        if opaque_in_scope(statement, sql.schema.as_deref())
+            && statement
+                .target
+                .as_ref()
+                .is_none_or(|(schema, _)| scope.is_some_and(|scope| schema != scope))
         {
             for category in &statement.categories {
                 complete.remove(category);

@@ -37,7 +37,7 @@ pub(super) fn merge(
         if let Some(supplied) = matched {
             known.valid = supplied.valid;
             known.ready = supplied.ready;
-            known.live = supplied.live;
+            known.live = supplied.live.or(known.live);
             known.attached_partition = supplied.attached_partition;
             for (left, right) in known.keys.iter_mut().zip(&supplied.keys) {
                 left.ordering_supported = right.ordering_supported.or(left.ordering_supported);

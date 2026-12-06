@@ -29,6 +29,11 @@ pub(super) fn apply_projection(
         reports.warnings.insert(
             "postgres-required-predicates used explicit requirements because PostgreSQL catalog evidence is unavailable".into(),
         );
+    } else if options.can_check_json_ids_without_catalog(&rule.rule) {
+        effective_rule.options["schemaCatalogPath"] = serde_yaml::Value::String(String::new());
+        reports.warnings.insert(
+            "postgres-json-relation-ids used static key checks because PostgreSQL catalog evidence is unavailable".into(),
+        );
     } else {
         effective_rule.enabled = false;
         if alternate_key.is_none() {

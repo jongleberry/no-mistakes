@@ -61,7 +61,9 @@ pub(super) fn merge(
         }
         baseline.has_descendants = baseline.has_descendants.or(candidate.has_descendants);
     } else {
-        baseline.relation_kind.clone_from(&candidate.relation_kind);
+        if baseline.relation_kind.is_empty() {
+            baseline.relation_kind.clone_from(&candidate.relation_kind);
+        }
         baseline.partition_of.clone_from(&candidate.partition_of);
         baseline
             .inherited_from

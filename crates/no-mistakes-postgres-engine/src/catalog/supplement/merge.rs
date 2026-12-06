@@ -173,7 +173,9 @@ pub(super) fn merge(
         .keys()
         .all(|key| observed_index_tables.contains(key));
     for statement in &state.opaque_statements {
-        if !result.resolves_statement(statement) {
+        if super::coverage::opaque_in_scope(statement, schema)
+            && !result.resolves_statement(statement)
+        {
             for category in &statement.categories {
                 result.complete_categories.remove(category);
             }

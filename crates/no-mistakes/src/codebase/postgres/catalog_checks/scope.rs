@@ -26,6 +26,16 @@ impl RuleInput {
         rule == "postgres-required-predicates" && self.partition_keys != "require"
     }
 
+    pub(super) fn can_check_json_ids_without_catalog(&self, rule: &str) -> bool {
+        rule == "postgres-json-relation-ids"
+            && !self
+                .key_column_map
+                .as_ref()
+                .and_then(serde_yaml::Value::as_mapping)
+                .is_some_and(|map| !map.is_empty())
+            && self.fingerprint_name_pattern.is_none()
+    }
+
     pub(super) fn uses_catalog(&self, rule: &str, live: bool) -> bool {
         match rule {
             "postgres-redundant-index" => self.use_schema_catalog,
@@ -102,8 +112,9 @@ pub(super) fn migration_scope(
     rule: &RuleDef,
     input: &RuleInput,
 ) -> Vec<String> {
-    let mut patterns = if input.sql_include_locked {
-        input.sql_include.clone().unwrap_or_default()
+    let explicit = input.sql_include.clone().unwrap_or_default();
+    let mut patterns = if input.sql_include_locked || !explicit.is_empty() {
+        explicit
     } else {
         let scopes = rule
             .projects

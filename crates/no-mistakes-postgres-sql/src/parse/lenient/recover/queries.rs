@@ -103,6 +103,7 @@ fn select(
         located.insert(0, TokenWithSpan::new(token, span));
     }
     super::query_locks::rewrite_located(&mut located);
+    super::between::normalize_symmetric(&mut located).then_some(())?;
     if procedural_body && !super::select_into::normalize(&mut located) {
         return None;
     }

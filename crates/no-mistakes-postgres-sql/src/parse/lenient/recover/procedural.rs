@@ -34,6 +34,7 @@ const MAX_CONTROL_DEPTH: u8 = 64;
 #[derive(Default)]
 pub(crate) struct BodyState {
     pub(crate) declarations: bool,
+    do_body: bool,
     pending_label: Option<String>,
     blocks: Vec<wrapper::Block>,
     control_depth: u8,
@@ -43,7 +44,10 @@ pub(super) fn filter_body(
     statements: Vec<super::LocatedStatement>,
     schema_wrapper: bool,
 ) -> Vec<super::LocatedStatement> {
-    let mut procedural = BodyState::default();
+    let mut procedural = BodyState {
+        do_body: true,
+        ..Default::default()
+    };
     let mut previous: Option<Arc<[TokenWithSpan]>> = None;
     let mut control = false;
     statements
@@ -164,7 +168,7 @@ impl BodyState {
         if word(first, "PERFORM") {
             return sql::perform(&code[1..]);
         }
-        if let Some(valid) = blocks::keyword_statement(first, code) {
+        if let Some(valid) = blocks::keyword_statement(first, code, self.do_body) {
             return valid;
         }
         assignment::matches(code) || commands::matches(code) || sql::matches(code)

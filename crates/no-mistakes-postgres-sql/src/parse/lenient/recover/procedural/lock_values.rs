@@ -130,7 +130,7 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
             source.and_then(|source| super::commands::cursor_count(source, multiple))
         {
             let start = offset + 1 + start;
-            ranges.ordinary.push(start..start + count.len());
+            ranges.procedure.push(start..start + count.len());
         }
     }
 }

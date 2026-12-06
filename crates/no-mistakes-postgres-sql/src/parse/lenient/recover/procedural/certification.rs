@@ -1,5 +1,8 @@
-use super::{commands, word};
+use super::word;
 use crate::erased_visit::VisitErased;
+use crate::fx::FxHashSet;
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 use super::super::super::source::RelationRead;
@@ -18,8 +21,13 @@ pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (b
     if let Some(projection) = expression_projection(&tokens) {
         produced.push(projection);
     }
-    let (omitted_safe, omitted_set_config) = omitted_queries_status(&tokens);
-    let has_set_config = omitted_set_config || produced.iter().any(calls_set_config);
+    let produced_calls = collected_calls(&produced);
+    let recovered_sites: FxHashSet<(usize, usize)> = produced_calls
+        .iter()
+        .map(|call| (call.line, call.column))
+        .collect();
+    let (omitted_safe, omitted_set_config) = omitted_queries_status(&tokens, &recovered_sites);
+    let has_set_config = omitted_set_config || produced_calls.iter().any(is_set_config);
     let all_projected = produced
         .iter()
         .all(|item| item.function_projection && item.recovery_failure.is_none());
@@ -33,23 +41,26 @@ fn is_set_config(call: &crate::SqlFunctionCallFact) -> bool {
         .is_some_and(|name| name.eq_ignore_ascii_case("set_config"))
 }
 
-fn calls_set_config(item: &LocatedStatement) -> bool {
-    if item.recovered_functions.iter().any(is_set_config) {
-        return true;
-    }
-    if !item.function_projection {
-        return false;
-    }
+fn collected_calls(produced: &[LocatedStatement]) -> Vec<crate::SqlFunctionCallFact> {
     let mut calls = Vec::new();
-    crate::function_calls::collect_projected(&item.statement, &mut calls, item.synthetic_select);
-    calls.iter().any(is_set_config)
+    for item in produced {
+        calls.extend(item.recovered_functions.iter().cloned());
+        if item.function_projection {
+            crate::function_calls::collect_projected(
+                &item.statement,
+                &mut calls,
+                item.synthetic_select,
+            );
+        }
+    }
+    calls
 }
 
 fn expression_projection(tokens: &[TokenWithSpan]) -> Option<LocatedStatement> {
     if !tokens.iter().any(|item| {
         [
             "RAISE", "ASSERT", "WHILE", "DECLARE", "CASE", "WHEN", "FOR", "FOREACH", "EXIT",
-            "CONTINUE", "OPEN",
+            "CONTINUE", "OPEN", "FETCH", "MOVE",
         ]
         .iter()
         .any(|name| word(&item.token, name))
@@ -78,17 +89,19 @@ fn expression_projection(tokens: &[TokenWithSpan]) -> Option<LocatedStatement> {
 }
 
 // Control recovery can discard SQL nested inside expressions or cursor and loop headers.
-fn omitted_queries_status(tokens: &[TokenWithSpan]) -> (bool, bool) {
+fn omitted_queries_status(
+    tokens: &[TokenWithSpan],
+    recovered_sites: &FxHashSet<(usize, usize)>,
+) -> (bool, bool) {
     let code: Vec<_> = tokens
         .iter()
-        .map(|item| &item.token)
-        .filter(|token| !matches!(token, Token::Whitespace(_)))
+        .filter(|item| !matches!(item.token, Token::Whitespace(_)))
         .collect();
     let (mut safe, mut has_set_config) = (true, false);
     let mut at = 1;
     while at < code.len() {
-        let previous = code[at - 1];
-        let token = code[at];
+        let previous = &code[at - 1].token;
+        let token = &code[at].token;
         let query_start = matches!(previous, Token::LParen)
             || ["FOR", "IS", "IN"].iter().any(|name| word(previous, name));
         if word(previous, "EXECUTE") && word(token, "format")
@@ -111,8 +124,10 @@ fn omitted_queries_status(tokens: &[TokenWithSpan]) -> (bool, bool) {
             continue;
         }
         let end = at + query_end(&code[at..]);
-        let (query_safe, query_set_config) =
-            commands::parsed_statement(&code[at..end]).map_or((false, false), omitted_query_safety);
+        let (query_safe, query_set_config) = parsed_located_statement(&code[at..end])
+            .map_or((false, false), |statement| {
+                omitted_query_safety(statement, recovered_sites)
+            });
         safe &= query_safe;
         has_set_config |= query_set_config;
         at = end;
@@ -120,19 +135,38 @@ fn omitted_queries_status(tokens: &[TokenWithSpan]) -> (bool, bool) {
     (safe, has_set_config)
 }
 
-fn omitted_query_safety(statement: sqlparser::ast::Statement) -> (bool, bool) {
+fn parsed_located_statement(code: &[&TokenWithSpan]) -> Option<sqlparser::ast::Statement> {
+    if code.iter().any(|item| super::ranges::marker(&item.token)) {
+        return None;
+    }
+    let mut tokens: Vec<_> = code.iter().map(|item| (*item).clone()).collect();
+    super::super::query_locks::rewrite_located(&mut tokens);
+    super::super::between::normalize_symmetric(&mut tokens).then_some(())?;
+    super::super::select_into::normalize(&mut tokens).then_some(())?;
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
+    let statement = parser.parse_statement().ok()?;
+    (parser.peek_token().token == Token::EOF).then_some(statement)
+}
+
+fn omitted_query_safety(
+    statement: sqlparser::ast::Statement,
+    recovered_sites: &FxHashSet<(usize, usize)>,
+) -> (bool, bool) {
     let relation_safe = statement.visit_erased(&mut RelationRead).is_continue();
     let mut calls = Vec::new();
     crate::function_calls::collect(&statement, &mut calls);
     let set_config = calls.iter().any(is_set_config);
-    (relation_safe && calls.is_empty(), set_config)
+    let unrecovered_calls = calls
+        .iter()
+        .any(|call| !recovered_sites.contains(&(call.line, call.column)));
+    (relation_safe && !unrecovered_calls, set_config)
 }
 
-fn query_end(query: &[&Token]) -> usize {
+fn query_end(query: &[&TokenWithSpan]) -> usize {
     let mut depth = 0;
     query
         .iter()
-        .position(|token| match token {
+        .position(|item| match &item.token {
             Token::LParen => {
                 depth += 1;
                 false

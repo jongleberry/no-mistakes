@@ -7,6 +7,9 @@ pub(super) fn normalize_symmetric(tokens: &mut Vec<TokenWithSpan>) -> bool {
     let mut valid = true;
     let mut after_period = false;
     tokens.retain(|token| {
+        if matches!(token.token, Token::Whitespace(_)) {
+            return true;
+        }
         let keyword = match &token.token {
             Token::Word(word) if word.quote_style.is_none() => word.keyword,
             _ => Keyword::NoKeyword,

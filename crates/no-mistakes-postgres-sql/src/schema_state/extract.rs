@@ -19,6 +19,7 @@ pub(crate) fn record_statement(
     tokens: &[sqlparser::tokenizer::TokenWithSpan],
     line: usize,
     source_order: Vec<usize>,
+    procedural_body: bool,
     out: &mut Vec<SqlSchemaEvent>,
 ) {
     if let Some(kind) = search_path::extract(statement) {
@@ -177,6 +178,6 @@ pub(crate) fn record_statement(
             "dynamic EXECUTE cannot be replayed statically",
             out,
         ),
-        other => comment::record_unmodeled_ddl(other, line, source_order, out),
+        other => comment::record_unmodeled_ddl(other, line, source_order, procedural_body, out),
     }
 }

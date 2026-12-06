@@ -56,6 +56,40 @@ pub(super) fn extract_create_table(
     ))
 }
 
+pub(super) fn extract_select_into(
+    into: &sqlparser::ast::SelectInto,
+) -> Option<SqlSchemaCreateTable> {
+    let target = match into.targets.as_slice() {
+        [Expr::Identifier(ident)] => std::slice::from_ref(ident),
+        [Expr::CompoundIdentifier(idents)] => idents.as_slice(),
+        _ => return None,
+    };
+    let name = sqlparser::ast::ObjectName(
+        target
+            .iter()
+            .cloned()
+            .map(sqlparser::ast::ObjectNamePart::Identifier)
+            .collect(),
+    );
+    Some(SqlSchemaCreateTable {
+        table: qualified_name(&name)?,
+        temporary: into.temporary,
+        on_commit_drop: false,
+        if_not_exists: false,
+        partitioned: false,
+        partition_key: None,
+        partition_of: None,
+        inherits: Vec::new(),
+        columns_complete: false,
+        opaque_categories: vec![SchemaCoverageCategory::Columns],
+        opaque_column_reason: Some(
+            "SELECT ... INTO columns are not statically enumerated".to_string(),
+        ),
+        columns: Vec::new(),
+        constraints: Vec::new(),
+    })
+}
+
 fn opaque_create_info(table: &CreateTable) -> (Vec<SchemaCoverageCategory>, Option<String>) {
     use SchemaCoverageCategory as Cat;
     if table.query.is_some() {

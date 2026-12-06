@@ -109,27 +109,23 @@ fn extract_parsed_migration_facts(
         table_events::record(statement, &mut table_positions, &mut facts.table_events);
         let schema_order =
             table_positions.statement_order_at(line, position.column.max(1) as usize, ordinal);
-        if table_positions.executed(&schema_order) {
+        let executed = table_positions.executed(&schema_order);
+        if executed
+            || (table_positions.conditional(&schema_order)
+                && !matches!(statement, Statement::Execute { .. }))
+        {
+            let start = facts.schema_events.len();
             crate::schema_state::extract::record_statement(
                 statement,
                 tokens,
                 line,
                 schema_order,
+                procedural_body,
                 &mut facts.schema_events,
             );
-        } else if table_positions.conditional(&schema_order)
-            && !matches!(statement, Statement::Execute { .. })
-        {
-            let mut nested = Vec::new();
-            crate::schema_state::extract::record_statement(
-                statement,
-                tokens,
-                line,
-                schema_order,
-                &mut nested,
-            );
-            dynamic_merge::conditional::record_uncertainty(&mut nested);
-            facts.schema_events.extend(nested);
+            if !executed {
+                dynamic_merge::conditional::record_uncertainty(&mut facts.schema_events[start..]);
+            }
         }
         match statement {
             Statement::CreateIndex(index) => {

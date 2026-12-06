@@ -53,6 +53,7 @@ pub(super) fn record_unmodeled_ddl(
     statement: &Statement,
     line: usize,
     source_order: Vec<usize>,
+    procedural_body: bool,
     out: &mut Vec<SqlSchemaEvent>,
 ) {
     if let Statement::AlterIndex { name, .. } = statement {
@@ -133,18 +134,20 @@ pub(super) fn record_unmodeled_ddl(
             );
             return;
         }
-        Statement::Query(query)
-            if matches!(
-                query.body.as_ref(),
-                sqlparser::ast::SetExpr::Select(select) if select.into.is_some()
-            ) =>
-        {
-            push_opaque(
-                line,
-                source_order,
-                "SELECT ... INTO creates an unmodeled relation",
-                out,
-            );
+        Statement::Query(query) if !procedural_body => {
+            if let sqlparser::ast::SetExpr::Select(select) = query.body.as_ref() {
+                if let Some(event) = select
+                    .into
+                    .as_ref()
+                    .and_then(super::table::extract_select_into)
+                {
+                    out.push(SqlSchemaEvent {
+                        line,
+                        source_order,
+                        kind: SqlSchemaEventKind::CreateTable(event),
+                    });
+                }
+            }
             return;
         }
         _ => return,

@@ -320,5 +320,40 @@ fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
     let select_into = load_sql_files(&fixture_dir("edge-cases"), &["09_select_into.sql"]);
     let into_state =
         SchemaState::from_named_files(&[(select_into[0].0.as_str(), &select_into[0].1)]);
-    assert!(!into_state.opaque_statements.is_empty());
+    assert!(proven(&into_state, "keep_tbl", Cat::Columns));
+    assert!(proven(&into_state, "keep_tbl", Cat::Constraints));
+    assert!(proven(&into_state, "keep_tbl", Cat::Indexes));
+    assert!(into_state.relation("public", "v").is_none());
+    assert!(!proven(&into_state, "into_tbl", Cat::Columns));
+    assert!(into_state.relation("pg_temp", "temp_into").is_none());
+    assert!(into_state.relation("public", "a").is_none());
+
+    let round5 = load_sql_files(&fixture_dir("edge-cases"), &["09_review_round5.sql"]);
+    let r5_state = SchemaState::from_named_files(&[(round5[0].0.as_str(), &round5[0].1)]);
+    assert!(!proven(&r5_state, "ctas_plain", Cat::Columns));
+    assert!(proven(&r5_state, "ctas_plain", Cat::Constraints));
+    assert!(proven(&r5_state, "ctas_plain", Cat::Indexes));
+    assert!(!proven(&r5_state, "ctas_unique", Cat::Constraints));
+    assert!(!proven(&r5_state, "ctas_unique", Cat::Indexes));
+    assert!(r5_state.relation("public", "stale_t").is_none());
+    assert!(!proven(&r5_state, "casc_idx", Cat::Indexes));
+    assert!(r5_state
+        .relation("public", "casc_idx")
+        .unwrap()
+        .indexes
+        .is_empty());
+    let arm_cols: Vec<_> = r5_state
+        .relation("public", "arm_ret")
+        .unwrap()
+        .columns
+        .iter()
+        .map(|col| col.name.as_str())
+        .collect();
+    assert_eq!(arm_cols, ["id"]);
+    assert!(round5[0]
+        .1
+        .ddl_facts()
+        .schema_events
+        .iter()
+        .all(|ev| !format!("{:?}", ev.kind).contains("dead")));
 }

@@ -77,6 +77,23 @@ pub(super) fn discard_temporary(
     ctx.views.retain(|(schema, _)| schema != "pg_temp");
 }
 
+pub(super) fn drop_unqualified_temp(
+    state: &mut crate::schema_state::SchemaState,
+    tx: &mut super::columns::TxState,
+    kind: &crate::schema_state::SqlSchemaEventKind,
+    provenance: &crate::schema_state::SchemaProvenance,
+) -> bool {
+    if let crate::schema_state::SqlSchemaEventKind::DropTable { table, cascade, .. } = kind {
+        let temp_key = ("pg_temp".to_string(), table.name.clone());
+        if table.schema.is_none() && state.relations.contains_key(&temp_key) {
+            tx.clear_commit_drop(&temp_key);
+            drop_resolved_key(state, temp_key, *cascade, provenance);
+            return true;
+        }
+    }
+    false
+}
+
 pub(super) fn drop_table(
     state: &mut crate::schema_state::SchemaState,
     table: &crate::schema_state::SqlQualifiedName,

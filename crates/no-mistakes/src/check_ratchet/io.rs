@@ -40,30 +40,26 @@ impl BaselineRun {
             "baselineRatchet destination must be outside config discovery"
         );
         let context = || format!("read check baseline `{file}`");
-        let baseline = match crate::baseline_file_io::check_path(root, &path)? {
-            true => {
-                let raw = sources.read_path(&path).with_context(context)?;
-                let baseline: BaselineDocument =
-                    serde_json::from_str(&raw).with_context(context)?;
-                validate(&baseline).with_context(context)?;
-                Some(baseline)
-            }
-            false => {
-                ensure!(
-                    write,
-                    "check baseline `{file}` is missing; run no-mistakes check --write-baseline"
-                );
-                ensure!(
-                    !visible.git_index_paths_for(root).contains(&path)
-                        && !(visible.git_index_available_for(root)
-                            && crate::baseline_file_io::staged_deletion(
-                                root,
-                                &relative.to_string_lossy().replace('\\', "/"),
-                            )?),
-                    "restore the tracked check baseline before rewriting it"
-                );
-                None
-            }
+        let baseline = if crate::baseline_file_io::check_path(root, &path)? {
+            let raw = sources.read_path(&path).with_context(context)?;
+            let baseline: BaselineDocument = serde_json::from_str(&raw).with_context(context)?;
+            validate(&baseline).with_context(context)?;
+            Some(baseline)
+        } else {
+            ensure!(
+                write,
+                "check baseline `{file}` is missing; run no-mistakes check --write-baseline"
+            );
+            ensure!(
+                !visible.git_index_paths_for(root).contains(&path)
+                    && !(visible.git_index_available_for(root)
+                        && crate::baseline_file_io::staged_deletion(
+                            root,
+                            &relative.to_string_lossy().replace('\\', "/"),
+                        )?),
+                "restore the tracked check baseline before rewriting it"
+            );
+            None
         };
         Ok(Some(Self {
             root: root.to_path_buf(),
@@ -92,7 +88,11 @@ impl BaselineRun {
             let doc = report.document(!existing, unchecked);
             validate(&doc)?;
             crate::baseline_file_io::publish(&self.root, &self.file, &doc, existing)?;
-            report = report.mark_written((!existing).then_some(doc.entries), &coverage);
+            report = if existing {
+                report.mark_refresh_written()
+            } else {
+                report.mark_initial_write(doc.entries, &coverage)
+            };
         }
         Ok(report)
     }

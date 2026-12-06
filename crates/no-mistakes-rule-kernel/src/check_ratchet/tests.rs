@@ -1,6 +1,6 @@
 use super::{
-    validate, BaselineDocument, BaselineEntry, BaselineReport, BaselineSite, Coverage, EntryIndex,
-    VERSION,
+    fingerprint, validate, BaselineDocument, BaselineEntry, BaselineReport, BaselineSite, Coverage,
+    EntryIndex, VERSION,
 };
 use std::collections::BTreeSet;
 
@@ -221,7 +221,7 @@ fn refresh_prunes_stale_entries_without_accepting_new_sites() {
     assert_eq!(report.stale[0].fingerprint, "fp-stale");
     assert!(report.document(false, unchecked).entries.is_empty());
 
-    let report = report.mark_written(None, &coverage);
+    let report = report.mark_refresh_written();
     assert!(report.baseline_updated);
     assert!(report.has_failures());
     assert!(report.stale.is_empty());
@@ -233,18 +233,20 @@ fn refresh_prunes_stale_entries_without_accepting_new_sites() {
 #[test]
 fn initial_write_moves_current_sites_to_baselined() {
     let coverage = TestCoverage { complete: true };
-    let (report, unchecked) = BaselineReport::compare(
-        "baseline.json".into(),
-        Vec::new(),
-        vec![site("fp-current", &["active"])],
-        &coverage,
-    );
+    let fp = fingerprint(["current"]);
+    let mut current = site(&fp, &["active"]);
+    current.kind = "unanalyzable".into();
+    let (report, unchecked) =
+        BaselineReport::compare("baseline.json".into(), Vec::new(), vec![current], &coverage);
     let document = report.document(true, unchecked);
-    assert_eq!(document.entries, vec![entry("fp-current", 1, &["active"])]);
+    validate(&document).expect("first baseline document must be valid");
+    let mut expected = entry(&fp, 1, &["active"]);
+    expected.kind = "unanalyzable".into();
+    assert_eq!(document.entries, vec![expected]);
 
-    let report = report.mark_written(Some(document.entries), &coverage);
+    let report = report.mark_initial_write(document.entries, &coverage);
     assert!(report.baseline_updated);
     assert!(!report.has_failures());
-    assert_eq!(report.counts["sql"].baselined, 1);
-    assert_eq!(report.baselined[0].fingerprint, "fp-current");
+    assert_eq!(report.counts["unanalyzable"].baselined, 1);
+    assert_eq!(report.baselined[0].fingerprint, fp);
 }

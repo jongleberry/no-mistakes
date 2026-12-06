@@ -271,3 +271,34 @@ fn set_local_inside_do_applies_within_do_and_resets_afterwards() {
     assert!(state.relation("billing", "inside_tx_after_do").is_some());
     assert!(state.relation("public", "after_tx").is_some());
 }
+
+#[test]
+fn conditional_direct_ddl_in_do_invalidates_targeted_constraints() {
+    let state = replay("conditional_do_direct_ddl.sql");
+    assert!(!state
+        .coverage("public", "items", Cat::Constraints)
+        .unwrap()
+        .is_proven());
+    assert!(!state
+        .coverage("public", "items", Cat::Indexes)
+        .unwrap()
+        .is_proven());
+}
+
+#[test]
+fn on_commit_drop_temp_tables_expire_on_commit_and_implicit_tx() {
+    let state = replay("temp_on_commit_drop.sql");
+    assert!(state.relation("pg_temp", "items").is_none());
+    assert!(state.relation("pg_temp", "ephemeral_stmt").is_none());
+    let public_items = state.relation("public", "items").unwrap();
+    assert!(public_items.columns.iter().any(|col| col.name == "label"));
+}
+
+#[test]
+fn existing_views_block_conditional_create_table_if_not_exists() {
+    let state = replay("view_blocks_conditional_create.sql");
+    assert!(state.relation("public", "items").is_none());
+    assert!(state
+        .relation("public", "replaceable")
+        .is_some_and(|rel| rel.primary_key.is_some()));
+}

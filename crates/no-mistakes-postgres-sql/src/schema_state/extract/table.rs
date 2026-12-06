@@ -34,6 +34,8 @@ pub(super) fn extract_create_table(
         SqlSchemaCreateTable {
             table: name,
             temporary: table.temporary,
+            on_commit_drop: table.temporary
+                && matches!(table.on_commit, Some(sqlparser::ast::OnCommit::Drop)),
             if_not_exists: table.if_not_exists,
             partitioned: table.partition_by.is_some(),
             partition_key: table.partition_by.as_ref().map(ToString::to_string),

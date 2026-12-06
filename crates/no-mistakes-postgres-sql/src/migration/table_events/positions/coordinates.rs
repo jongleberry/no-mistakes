@@ -1,5 +1,6 @@
 use sqlparser::ast::DollarQuotedString;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+use std::collections::BTreeMap;
 
 pub(super) fn start_line(code: &[&TokenWithSpan]) -> usize {
     code.first()
@@ -23,6 +24,57 @@ pub(super) struct BodySpan {
     pub(super) start: (usize, usize),
     pub(super) end: (usize, usize),
     pub(super) order: Vec<usize>,
+}
+
+#[derive(Default)]
+pub(super) struct OrderIndex {
+    orders: BTreeMap<Vec<usize>, (usize, usize)>,
+    exact: BTreeMap<(usize, usize), Vec<usize>>,
+    by_line: BTreeMap<usize, Vec<usize>>,
+    body_spans: Vec<BodySpan>,
+}
+
+impl OrderIndex {
+    pub(super) fn insert(&mut self, order: Vec<usize>, pos: (usize, usize)) {
+        self.orders.insert(order.clone(), pos);
+        self.exact
+            .entry(pos)
+            .and_modify(|prev| {
+                if order < *prev {
+                    *prev = order.clone();
+                }
+            })
+            .or_insert_with(|| order.clone());
+        self.by_line
+            .entry(pos.0)
+            .and_modify(|prev| {
+                if order < *prev {
+                    *prev = order.clone();
+                }
+            })
+            .or_insert(order);
+    }
+
+    pub(super) fn push_body_span(&mut self, span: BodySpan) {
+        self.body_spans.push(span);
+    }
+
+    pub(super) fn get(&self, order: &[usize]) -> Option<&(usize, usize)> {
+        self.orders.get(order)
+    }
+
+    pub(super) fn find(&self, target: (usize, usize)) -> Option<Vec<usize>> {
+        self.exact
+            .get(&target)
+            .or_else(|| self.by_line.get(&target.0))
+            .cloned()
+            .or_else(|| {
+                self.body_spans
+                    .iter()
+                    .find(|span| span.start <= target && target <= span.end)
+                    .map(|span| span.order.clone())
+            })
+    }
 }
 
 pub(super) fn body_span(

@@ -1,18 +1,21 @@
-use super::fingerprint::reason;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::postgres_analysis::RatchetSqlSite;
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_sql::parse::fingerprint_text;
-use sqlparser::tokenizer::{Span, Token, TokenWithSpan, Whitespace};
+use sqlparser::tokenizer::{Span, Token, TokenWithSpan};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
 };
 
+#[path = "native/copied_columns.rs"]
+mod copied_columns;
+
 #[derive(Clone, Default)]
 pub(crate) struct RatchetNativeFile {
     pub(crate) statements: Vec<(Span, String)>,
+    pub(crate) statement_gap_keys: Vec<(Span, String)>,
     reasons: BTreeMap<usize, String>,
     pub(crate) ddl_only: bool,
 }
@@ -79,13 +82,19 @@ pub(crate) fn prepare(
     } else {
         tokens
     };
+    let raw_statements: Vec<_> = fingerprint_text::statements(tokens).collect();
     RatchetNativeFile {
         ddl_only: false,
-        statements: fingerprint_text::statements(tokens)
-            .map(|(lines, parts)| (lines, crate::check_ratchet::fingerprint(parts)))
+        statements: raw_statements
+            .iter()
+            .map(|(lines, parts)| (*lines, crate::check_ratchet::fingerprint(parts)))
             .collect(),
-        reasons: if has_failures {
-            reasons(source, tokens)
+        statement_gap_keys: raw_statements
+            .into_iter()
+            .map(|(lines, parts)| (lines, parts.join("\0")))
+            .collect(),
+        reasons: if has_failures || source.contains("no-mistakes-unanalyzable") {
+            copied_columns::reasons(source, tokens)
         } else {
             BTreeMap::new()
         },
@@ -117,6 +126,9 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
                         *visible = true;
                     }
                 }
+            }
+            if !prepared.ddl_only {
+                copied_columns::collect_gaps(file, prepared, gaps);
             }
         }
     }
@@ -157,30 +169,6 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
                     unproven: false,
                     exemption: prepared.and_then(|file| file.reasons.get(&line)).cloned(),
                 })
-        })
-        .collect()
-}
-
-fn reasons(source: &str, tokens: &[TokenWithSpan]) -> BTreeMap<usize, String> {
-    let lines = source.lines().collect::<Vec<_>>();
-    tokens
-        .iter()
-        .filter_map(|token| {
-            let Token::Whitespace(Whitespace::SingleLineComment { comment, prefix }) = &token.token
-            else {
-                return None;
-            };
-            if prefix != "--" {
-                return None;
-            }
-            let line = token.span.start.line as usize;
-            let column = token.span.start.column as usize;
-            let leading = lines
-                .get(line.checked_sub(1)?)?
-                .chars()
-                .take(column.saturating_sub(1))
-                .all(char::is_whitespace);
-            Some((line + usize::from(leading), reason(comment)?.to_owned()))
         })
         .collect()
 }

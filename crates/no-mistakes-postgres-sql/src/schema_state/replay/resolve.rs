@@ -135,12 +135,18 @@ pub(super) fn column_mut<'a>(
         .find(|col| col.name == column)
 }
 
+pub(super) struct Descendants {
+    pub(super) dropped: Vec<(String, String)>,
+    pub(super) uncertain: Vec<(String, String)>,
+}
+
 pub(super) fn descendant_closure(
     state: &SchemaState,
     root: (String, String),
     include_inheritance: bool,
-) -> Vec<(String, String)> {
+) -> Descendants {
     let mut dropped = vec![root];
+    let mut uncertain = Vec::new();
     let mut cursor = 0;
     while cursor < dropped.len() {
         let parent = dropped[cursor].clone();
@@ -153,11 +159,17 @@ pub(super) fn descendant_closure(
                     && (rel.partition_of.as_ref() == Some(&parent)
                         || (include_inheritance && rel.inherited_from.contains(&parent)))
             })
-            .map(|(rel_key, _)| rel_key.clone())
+            .map(|(rel_key, rel)| (rel_key.clone(), rel.coverage.partitions.is_proven()))
             .collect();
-        dropped.extend(children);
+        for (child, proven) in children {
+            if proven {
+                dropped.push(child);
+            } else {
+                uncertain.push(child);
+            }
+        }
     }
-    dropped
+    Descendants { dropped, uncertain }
 }
 
 pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -> bool {

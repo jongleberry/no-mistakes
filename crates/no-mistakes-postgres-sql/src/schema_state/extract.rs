@@ -1,8 +1,7 @@
 //! Extract ordered `SqlSchemaEvent` records from sqlparser AST statements.
 use super::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
 use super::model::SchemaCoverageCategory;
-use crate::idents::ident_key;
-use sqlparser::ast::{ObjectName, ObjectType, SequenceOptions, Statement};
+use sqlparser::ast::{ObjectType, SequenceOptions, Statement};
 
 mod alter;
 mod columns;
@@ -12,6 +11,8 @@ use expression_details::check_naming_column;
 
 mod search_path;
 mod table;
+mod views;
+pub(super) use views::{ident_parts, qualified_name};
 
 pub(crate) fn record_statement(
     statement: &Statement,
@@ -151,6 +152,15 @@ pub(crate) fn record_statement(
             source_order,
             out,
         ),
+        Statement::CreateView(v) => views::record_create_view(v, line, source_order, out),
+        Statement::AlterView(a) => views::record_alter_view(a, line, source_order, out),
+        Statement::Drop {
+            object_type: ObjectType::View | ObjectType::MaterializedView,
+            names,
+            ..
+        } => comment::push_drops(names, line, &source_order, out, |name| {
+            SqlSchemaEventKind::DropView { name }
+        }),
         Statement::Drop {
             object_type: ObjectType::Schema | ObjectType::Type,
             cascade: true,
@@ -168,27 +178,5 @@ pub(crate) fn record_statement(
             out,
         ),
         other => comment::record_unmodeled_ddl(other, line, source_order, out),
-    }
-}
-
-pub(super) fn ident_parts(name: &ObjectName) -> Vec<String> {
-    name.0
-        .iter()
-        .filter_map(|part| part.as_ident().map(ident_key))
-        .collect()
-}
-
-pub(super) fn qualified_name(name: &ObjectName) -> Option<SqlQualifiedName> {
-    let parts = ident_parts(name);
-    match parts.as_slice() {
-        [name] => Some(SqlQualifiedName {
-            schema: None,
-            name: name.clone(),
-        }),
-        [.., schema, name] => Some(SqlQualifiedName {
-            schema: Some(schema.clone()),
-            name: name.clone(),
-        }),
-        [] => None,
     }
 }

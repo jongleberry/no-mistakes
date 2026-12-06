@@ -16,8 +16,22 @@ pub(in crate::migration) struct Scope {
     raised_at: Option<usize>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::migration) enum ExecutionState {
+    Definite,
+    Conditional,
+    Unreachable,
+}
+
 impl Scope {
     pub(in crate::migration) fn advance(&mut self, code: &[&TokenWithSpan]) -> bool {
+        self.advance_state(code) == ExecutionState::Definite
+    }
+
+    pub(in crate::migration) fn advance_state(
+        &mut self,
+        code: &[&TokenWithSpan],
+    ) -> ExecutionState {
         let was_stopped = self.execution_stopped || self.raised_at.is_some();
         let mut at = 0;
         let mut pending_loop = false;
@@ -70,7 +84,13 @@ impl Scope {
             }
             at += 1;
         }
-        !was_stopped && self.blocks.iter().all(|kind| *kind == "BEGIN")
+        if was_stopped {
+            ExecutionState::Unreachable
+        } else if self.blocks.iter().all(|kind| *kind == "BEGIN") {
+            ExecutionState::Definite
+        } else {
+            ExecutionState::Conditional
+        }
     }
 }
 

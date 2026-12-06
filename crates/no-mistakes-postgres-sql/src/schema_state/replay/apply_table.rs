@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 pub(super) fn create_table(
     state: &mut SchemaState,
     ctx: &ReplayContext,
+    tx: &mut super::columns::TxState,
     create: &SqlSchemaCreateTable,
     provenance: &SchemaProvenance,
 ) {
@@ -27,6 +28,7 @@ pub(super) fn create_table(
     let key = (schema.clone(), create.table.name.clone());
     if create.if_not_exists
         && (resolve::schema_name_taken(state, &schema, &create.table.name)
+            || ctx.views.contains(&key)
             || ctx.blocks_conditional_create(state, &schema, create, provenance))
     {
         return;
@@ -110,6 +112,13 @@ pub(super) fn create_table(
             apply_constraints::apply_to_key(state, &key, constraint, provenance);
         }
     }
+    if create.on_commit_drop {
+        if tx.is_active() {
+            tx.record_commit_drop(key);
+        } else {
+            super::steps::remove_dropped_tables(state, vec![key]);
+        }
+    }
 }
 
 pub(super) fn add_column(
@@ -164,37 +173,5 @@ pub(super) fn drop_table(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    let Some(key) = resolve::relation_key(state, table) else {
-        if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
-            resolve::apply_opaque(
-                state,
-                None,
-                &SchemaCoverageCategory::ALL,
-                "DROP TABLE CASCADE on unknown target",
-                provenance,
-            );
-        }
-        return;
-    };
-    // Partitions have an automatic dependency on the parent and are always dropped.
-    // Inheritance children are dropped only with CASCADE.
-    let dropped = resolve::descendant_closure(state, key, cascade);
-    for rel_key in &dropped {
-        state.relations.remove(rel_key);
-    }
-    super::dependencies::remove_owned_sequences(state, &dropped);
-    if cascade {
-        super::dependencies::invalidate_expression_dependencies(
-            state,
-            "DROP TABLE CASCADE may remove dependent expressions",
-            provenance,
-        );
-        for rel in state.relations.values_mut() {
-            rel.foreign_keys.retain(|_, fk| {
-                !dropped
-                    .iter()
-                    .any(|(ds, dt)| ds == &fk.referenced_schema && dt == &fk.referenced_table)
-            });
-        }
-    }
+    super::steps::drop_table(state, table, if_exists, cascade, provenance);
 }

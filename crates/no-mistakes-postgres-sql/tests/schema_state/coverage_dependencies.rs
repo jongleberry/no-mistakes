@@ -204,3 +204,12 @@ fn cascading_domain_and_extension_drops_invalidate_existing_relations() {
         .reason
         .contains("cascading domain, extension, or routine drop")));
 }
+
+#[test]
+fn dropping_parent_keeps_detached_partition_and_drops_attached_child() {
+    let state = replay("drop_parent_after_detach.sql");
+    assert!(state.relation("public", "partition_parent").is_none());
+    assert!(state.relation("public", "attached_child").is_none());
+    let detached = state.relation("public", "detached_child").unwrap();
+    assert!(!detached.coverage.all_proven());
+}

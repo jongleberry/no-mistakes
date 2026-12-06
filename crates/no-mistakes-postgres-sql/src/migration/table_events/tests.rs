@@ -121,3 +121,16 @@ fn transaction_projection_keeps_only_committed_table_events() {
         .iter()
         .any(|drop| drop.name == "orders"));
 }
+
+#[test]
+fn statement_order_index_returns_earliest_exact_match() {
+    let mut sql = String::new();
+    for index in 0..500 {
+        sql.push_str(&format!("SELECT {index}; SELECT {index};\n"));
+    }
+    let positions = super::positions::Positions::new(&sql);
+    assert_eq!(positions.statement_order_at(1, 1, 999), vec![0]);
+    assert_eq!(positions.statement_order_at(1, 11, 999), vec![1]);
+    assert_eq!(positions.statement_order_at(500, 1, 999), vec![998]);
+    assert_eq!(positions.statement_order_at(999, 99, 777), vec![777]);
+}

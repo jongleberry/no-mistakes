@@ -22,3 +22,17 @@ pub struct SqlSchemaIndexKeyDef {
     pub descending: bool,
     pub nulls_first: bool,
 }
+
+impl super::SqlSchemaEventKind {
+    #[doc(hidden)]
+    pub fn is_copied_column_like_gap(&self) -> bool {
+        matches!(
+            self,
+            Self::CreateTable(table)
+                if table
+                    .opaque_column_reason
+                    .as_deref()
+                    .is_some_and(|reason| reason.starts_with("CREATE TABLE LIKE "))
+        )
+    }
+}

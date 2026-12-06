@@ -3,7 +3,6 @@ use super::model::SchemaProvenance;
 use super::SchemaState;
 use crate::migration_order::cmp_sql_rel;
 use crate::types::SqlSchemaFileFacts;
-use std::collections::BTreeMap;
 
 mod apply_constraints;
 mod apply_table;
@@ -19,27 +18,14 @@ use steps::Step;
 pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState {
     let mut ordered: Vec<_> = files.to_vec();
     ordered.sort_by(|left, right| cmp_sql_rel(left.0, right.0));
-    let mut state = SchemaState {
-        migration_order: ordered
-            .iter()
-            .map(|(path, _)| (*path).to_string())
-            .collect(),
-        search_path: default_search_path(),
-        relations: BTreeMap::new(),
-        sequences: BTreeMap::new(),
-        opaque_statements: Vec::new(),
-    };
+    let mut state = steps::init_state(&ordered);
     let mut ctx = columns::ReplayContext::default();
     for (file, facts) in ordered {
-        state.search_path = default_search_path();
+        state.search_path = steps::default_search_path();
         replay_file(&mut state, &mut ctx, file, facts.ddl_facts());
-        steps::discard_temporary(&mut state);
+        steps::discard_temporary(&mut state, &mut ctx);
     }
     state
-}
-
-fn default_search_path() -> Vec<String> {
-    vec!["public".to_string()]
 }
 
 fn replay_file(
@@ -65,10 +51,12 @@ fn replay_file(
     let mut active_do = None;
     for step in steps {
         let order = step.sort_key().0;
-        if columns::sync_do_scope(&mut active_do, order, state, &mut tx) || previous != Some(order)
-        {
+        if previous != Some(order) {
             pending.flush(state, file);
             previous = Some(order);
+        }
+        if columns::sync_do_scope(&mut active_do, order, state, &mut tx) {
+            pending.flush(state, file);
         }
         match step {
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
@@ -107,16 +95,16 @@ fn apply_event<'a>(
         Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(),
         Kind::DiscardSession => {
-            tx.set_search_path(state, &[], true, false, default_search_path);
-            steps::discard_temporary(state);
+            tx.set_search_path(state, &[], true, false, steps::default_search_path);
+            steps::discard_temporary(state, ctx);
         }
         Kind::CommitTransaction { chain } => tx.commit(state, *chain),
         Kind::SearchPath {
             schemas,
             default,
             local,
-        } => tx.set_search_path(state, schemas, *default, *local, default_search_path),
-        Kind::CreateTable(create) => apply_table::create_table(state, ctx, create, &provenance),
+        } => tx.set_search_path(state, schemas, *default, *local, steps::default_search_path),
+        Kind::CreateTable(create) => apply_table::create_table(state, ctx, tx, create, &provenance),
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
             pending.apply_or_defer(state, &event.kind, &provenance)
         }
@@ -163,7 +151,10 @@ fn apply_event<'a>(
             if_exists,
             cascade,
         } => apply_table::drop_table(state, table, *if_exists, *cascade, &provenance),
-        Kind::CreateIndex(index) => indexes_sequences::create_index(state, index, &provenance),
+        Kind::CreateView { .. } | Kind::DropView { .. } | Kind::AlterView { .. } => {
+            steps::apply_view_event(state, ctx, &event.kind)
+        }
+        Kind::CreateIndex(i) => indexes_sequences::create_index(state, i, &provenance),
         Kind::DropIndex {
             name,
             if_exists,

@@ -45,8 +45,10 @@ pub(super) fn parse(
             explicit.insert(target_name.to_string());
             let default = if table == "bin"
                 && target_name == name
-                && visible.contains(directory.join("src/main.rs").as_path())
-            {
+                && visible.contains(
+                    crate::config::resolve(directory, std::path::Path::new("src/main.rs"))
+                        .as_path(),
+                ) {
                 "src/main.rs".to_string()
             } else {
                 format!("{base}/{target_name}.rs")
@@ -84,7 +86,10 @@ pub(super) fn parse(
         }
         if table == "bin"
             && !explicit.contains(&name)
-            && !explicit_paths.contains(&directory.join("src/main.rs"))
+            && !explicit_paths.contains(&crate::config::resolve(
+                directory,
+                std::path::Path::new("src/main.rs"),
+            ))
         {
             push(
                 &mut targets,
@@ -107,10 +112,14 @@ pub(super) fn parse(
             let parts = relative.components().collect::<Vec<_>>();
             let target_name = match parts.as_slice() {
                 [_] if path.extension().is_some_and(|ext| ext == "rs") => {
-                    path.file_stem()?.to_string_lossy().into_owned()
+                    no_mistakes_invocation::RepoPath::slash_os_display(std::path::Path::new(
+                        path.file_stem()?,
+                    ))
                 }
                 [folder, _] if path.file_name().is_some_and(|file| file == "main.rs") => {
-                    folder.as_os_str().to_string_lossy().into_owned()
+                    no_mistakes_invocation::RepoPath::slash_os_display(std::path::Path::new(
+                        folder.as_os_str(),
+                    ))
                 }
                 _ => continue,
             };

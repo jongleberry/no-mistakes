@@ -20,7 +20,8 @@ impl Package {
             let parent = target.entry.parent().expect("target entries have a parent");
             // Flat integration/bin entrypoints do not own unrelated sibling helpers.
             if !(target.flag == "--test" && parent == directory.join("tests"))
-                && !(target.flag == "--bin" && parent == directory.join("src/bin"))
+                && !(target.flag == "--bin"
+                    && parent == crate::config::resolve(directory, std::path::Path::new("src/bin")))
             {
                 scopes.entry(parent.to_path_buf()).or_default().push(id);
             }

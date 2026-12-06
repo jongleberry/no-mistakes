@@ -33,7 +33,12 @@ impl CargoTargets {
                 .rust
                 .packages
                 .iter()
-                .map(|scope| crate::codebase::ts_resolver::normalize_path(&root.join(scope)))
+                .map(|scope| {
+                    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                        root,
+                        Path::new(scope),
+                    ))
+                })
                 .collect(),
             ..Self::default()
         };

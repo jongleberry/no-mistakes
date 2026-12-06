@@ -149,7 +149,7 @@ fn relative_to_config(config: Option<&str>, path: &str) -> String {
 }
 
 fn slash(path: &str) -> String {
-    path.replace('\\', "/")
+    no_mistakes_invocation::RepoPath::slash_os_display(std::path::Path::new(path))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

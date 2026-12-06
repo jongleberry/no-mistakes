@@ -86,7 +86,11 @@ function execExpression(node, held, state, awaited = false) {
       const beforeRight = next;
       next = execExpression(current.right, next, state);
       if (current.operator === "||=" || current.operator === "&&=" || current.operator === "??=") {
-        return unionNormal([beforeRight, next], beforeRight);
+        const assigned =
+          next.mode === "normal"
+            ? bindClient(left, current.right, next, state.context, state.env)
+            : next;
+        return unionNormal([beforeRight, assigned], beforeRight);
       }
       if (current.operator !== "=" || next.mode !== "normal") return next;
       return bindClient(left, current.right, next, state.context, state.env);

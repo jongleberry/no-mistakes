@@ -11,12 +11,6 @@ function poolApi() {
   return require("./postgres-held-client-pool");
 }
 
-function localFunction(callee, context, env) {
-  if (callee?.type !== "Identifier") return null;
-  const kind = classify(callee, context, env, new Set());
-  return kind.kind === "local-function" ? kind.fn : null;
-}
-
 function isUndefinedArg(arg, context) {
   const value = unwrapExpression(arg);
   if (!value) return true;
@@ -36,6 +30,19 @@ function defaultExecuted(index, args, context) {
   return index >= items.length || isUndefinedArg(items[index], context);
 }
 
+function mergeReleased(effect, releasedVars) {
+  if (!effect || !releasedVars?.size) return effect;
+  const merged = new Set(effect.releasedVars ?? []);
+  for (const variable of releasedVars) merged.add(variable);
+  return { ...effect, releasedVars: merged };
+}
+
+function localFunction(callee, context, env) {
+  if (callee?.type !== "Identifier") return null;
+  const kind = classify(callee, context, env, new Set());
+  return kind.kind === "local-function" ? kind.fn : null;
+}
+
 function helperEffects(fn, call, held, context, env) {
   const mapped = [];
   for (const effect of effectsOf(fn, context, env)) {
@@ -43,17 +50,20 @@ function helperEffects(fn, call, held, context, env) {
       const state = defaultExecuted(effect.defaultFor, call.arguments, context);
       if (state === false) continue;
       if (state === "spread") {
-        mapped.push({ type: "unknown" });
+        mapped.push(mergeReleased({ type: "unknown" }, effect.releasedVars));
         continue;
       }
     }
-    mapped.push(
+    const resolved =
       effect.type === "param"
-        ? argumentEffect(call.arguments, effect.index, null, context, env)
-        : effect,
-    );
+        ? mergeReleased(
+            argumentEffect(call.arguments, effect.index, null, context, env),
+            effect.releasedVars,
+          )
+        : effect;
+    if (resolved) mapped.push(resolved);
   }
-  return poolApi().strongest(mapped.filter(Boolean), held, env);
+  return poolApi().strongest(mapped, held, env);
 }
 
 function judgeCheckout(call, held, context, env) {
@@ -115,9 +125,11 @@ function invokedCall(call, context, env) {
 }
 
 module.exports = {
+  defaultExecuted,
   helperEffects,
   invokedCall,
   judgeCheckout,
   judgeForeignPoolArg,
   localFunction,
+  mergeReleased,
 };

@@ -112,9 +112,8 @@ pub(super) fn migration_scope(
     rule: &RuleDef,
     input: &RuleInput,
 ) -> Vec<String> {
-    let explicit = input.sql_include.clone().unwrap_or_default();
-    let mut patterns = if input.sql_include_locked || !explicit.is_empty() {
-        explicit
+    let mut patterns = if input.sql_include_locked {
+        input.sql_include.clone().unwrap_or_default()
     } else {
         let scopes = rule
             .projects

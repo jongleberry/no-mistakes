@@ -94,17 +94,14 @@ fn apply_projection_keeps_catalog_independent_json_relation_ids_and_scope_uses_u
     );
     assert!(!mapped_eff.enabled);
 
-    let scoped_rule: RuleDef = serde_yaml::from_str(
-        "rule: postgres-redundant-index\noptions:\n  useSchemaCatalog: true\n  sqlInclude:\n    - db/migrations/*.sql\n",
+    let query_rule: RuleDef = serde_yaml::from_str(
+        "rule: postgres-required-predicates\noptions:\n  sqlInclude:\n    - queries/*.sql\n",
     )
     .unwrap();
     let unlocked_input: RuleInput =
-        serde_yaml::from_str("useSchemaCatalog: true\nsqlInclude:\n  - db/migrations/*.sql\n")
-            .unwrap();
-    let patterns = super::super::scope::migration_scope(
-        &crate::config::v2::NoMistakesConfig::default(),
-        &scoped_rule,
-        &unlocked_input,
-    );
+        serde_yaml::from_str("sqlInclude:\n  - queries/*.sql\n").unwrap();
+    let mut config = crate::config::v2::NoMistakesConfig::default();
+    config.postgres_catalog.sql_include = vec!["db/migrations/*.sql".to_string()];
+    let patterns = super::super::scope::migration_scope(&config, &query_rule, &unlocked_input);
     assert_eq!(patterns, vec!["db/migrations/*.sql".to_string()]);
 }

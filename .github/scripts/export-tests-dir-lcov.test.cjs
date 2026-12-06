@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const {
+  chmodSync,
   copyFileSync,
   cpSync,
   existsSync,
@@ -175,6 +176,23 @@ test("mergeRawProfiles fails closed by default when a corrupt profraw file is pr
       new RegExp(`\\(1/4 corrupt profile\\(s\\)\\): corrupt\\.profraw \\(${corruptSize} bytes\\):`),
     );
     assert.equal(existsSync(scenario.merged), false);
+
+    if (process.platform !== "win32") {
+      const signalWrapper = join(scenario.temp, "llvm-profdata-signal");
+      writeFileSync(
+        signalWrapper,
+        `#!${process.execPath}\nprocess.kill(process.pid, "SIGTERM");\n`,
+      );
+      chmodSync(signalWrapper, 0o755);
+      assert.throws(
+        () =>
+          mergeRawProfiles(scenario.targetDir, scenario.merged, {
+            ...process.env,
+            LLVM_PROFDATA: signalWrapper,
+          }),
+        /llvm-profdata merge terminated by signal SIGTERM/,
+      );
+    }
   } finally {
     rmSync(scenario.temp, { recursive: true, force: true });
   }

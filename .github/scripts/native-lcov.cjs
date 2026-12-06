@@ -100,12 +100,12 @@ function escapeWorkflowCommand(text) {
 
 function reportCorruptProfiles(corrupt, env) {
   for (const { name, size, error } of corrupt) {
-    const msg = `corrupt native coverage profile ${name} (${size} bytes): ${error}`;
-    console.error(`Warning: ${msg}`);
+    const safeMsg = escapeWorkflowCommand(
+      `corrupt native coverage profile ${name} (${size} bytes): ${error}`,
+    );
+    console.error(`Warning: ${safeMsg}`);
     if (env.GITHUB_ACTIONS === "true") {
-      console.error(
-        `::warning title=Corrupt native coverage profile::${escapeWorkflowCommand(msg)}`,
-      );
+      console.error(`::warning title=Corrupt native coverage profile::${safeMsg}`);
     }
   }
 }

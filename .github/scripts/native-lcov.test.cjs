@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const {
+  chmodSync,
   copyFileSync,
   cpSync,
   existsSync,
@@ -285,6 +286,44 @@ test("drops and warns on corrupt profraw files when valid profiles remain, and f
       new RegExp(`corrupt\\.profraw \\(${corruptSize} bytes\\)`),
     );
     assert.equal(existsSync(failedOutput), false);
+
+    if (process.platform !== "win32") {
+      // Simulate a profile whose header passes `show` but whose counters fail strict `merge`.
+      const badCounter = join(scenario.workspace, "target/bad-counter-cov");
+      mkdirSync(badCounter, { recursive: true });
+      copyFileSync(join(scenario.profrawDir, "run-1.profraw"), join(badCounter, "run-1.profraw"));
+      copyFileSync(
+        join(scenario.profrawDir, "run-2.profraw"),
+        join(badCounter, "corrupt-counter.profraw"),
+      );
+      const wrapper = join(scenario.temp, "llvm-profdata-counter-wrapper");
+      writeFileSync(
+        wrapper,
+        `#!${process.execPath}
+const { spawnSync } = require("node:child_process");
+const args = process.argv.slice(2);
+if (args[0] === "merge" && args.some((a) => a.endsWith("corrupt-counter.profraw"))) {
+  console.error("warning: corrupt-counter.profraw: malformed instrumentation profile data: counter out of range");
+  process.exit(1);
+}
+const res = spawnSync(${JSON.stringify(profdata)}, args, { stdio: "inherit" });
+process.exit(res.status ?? 1);
+`,
+      );
+      chmodSync(wrapper, 0o755);
+      const recovered = exportNativeLcov(
+        "rust-archive",
+        "target/bad-counter-cov",
+        "target/native-test-artifacts/manifest.json",
+        "target/bad-counter-lcov/lcov.info",
+        "crates/no-mistakes",
+        scenario.workspace,
+        { ...process.env, GITHUB_ACTIONS: "false", LLVM_PROFDATA: wrapper },
+      );
+      assert.equal(recovered.corrupt.length, 1);
+      assert.equal(recovered.corrupt[0].name, "corrupt-counter.profraw");
+      assert.match(recovered.corrupt[0].error, /counter out of range/);
+    }
   } finally {
     rmSync(scenario.temp, { recursive: true, force: true });
   }

@@ -4,6 +4,7 @@ const {
   existsSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   openSync,
   readdirSync,
   readFileSync,
@@ -13,6 +14,7 @@ const {
   statSync,
 } = require("node:fs");
 const { basename, dirname, isAbsolute, join, relative, resolve, sep } = require("node:path");
+const { tmpdir } = require("node:os");
 
 function resolveLlvmTool(name, override) {
   if (override) {
@@ -62,20 +64,29 @@ function runProfdataMerge(llvmProfdata, inputs, mergedProfile, env) {
     encoding: "utf8",
   });
   if (result.error) throw result.error;
+  if (result.signal !== null) {
+    throw new Error(`llvm-profdata merge terminated by signal ${result.signal}`);
+  }
   return result;
 }
 
 function probeRawProfiles(llvmProfdata, inputs, env) {
   const valid = [];
   const corrupt = [];
-  for (const file of inputs) {
-    const probe = spawnSync(llvmProfdata, ["show", file], { env, encoding: "utf8" });
-    if (probe.status === 0) {
-      valid.push(file);
-    } else {
-      const error = (probe.stderr || probe.stdout || `exit ${probe.status}`).trim();
-      corrupt.push({ file, name: basename(file), size: statSync(file).size, error });
+  const probeDir = mkdtempSync(join(tmpdir(), "nm-profdata-probe-"));
+  const probeProfile = join(probeDir, "probe.profdata");
+  try {
+    for (const file of inputs) {
+      const probe = runProfdataMerge(llvmProfdata, [file], probeProfile, env);
+      if (probe.status === 0) {
+        valid.push(file);
+      } else {
+        const error = (probe.stderr || probe.stdout || `exit ${probe.status}`).trim();
+        corrupt.push({ file, name: basename(file), size: statSync(file).size, error });
+      }
     }
+  } finally {
+    rmSync(probeDir, { recursive: true, force: true });
   }
   return { valid, corrupt };
 }

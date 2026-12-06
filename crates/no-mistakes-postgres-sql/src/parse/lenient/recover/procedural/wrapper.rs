@@ -6,8 +6,8 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 mod control;
 use control::{after_branch, after_control};
 pub(super) use control::{
-    case_arm_valid, case_header, exception_conditions, sqlstate_keyword, string_literal_at,
-    valid_sqlstate,
+    case_header, exception_conditions, sqlstate_keyword, string_literal_at, valid_sqlstate,
+    when_condition,
 };
 
 #[derive(Clone, PartialEq, Eq)]
@@ -19,6 +19,13 @@ pub(super) enum Block {
 }
 
 pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
+    complete_with_header_scans(tokens, || {})
+}
+
+pub(super) fn complete_with_header_scans(
+    tokens: &[TokenWithSpan],
+    mut header_scanned: impl FnMut(),
+) -> bool {
     let code: Vec<_> = tokens
         .iter()
         .map(|item| &item.token)
@@ -81,7 +88,7 @@ pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
         } else if !began {
             return false;
         } else {
-            let end = header_end(code, &mut semicolon_suffix);
+            let end = header_end(code, &mut semicolon_suffix, &mut header_scanned);
             let next = after_branch(first, rest, code, end, &mut blocks)
                 .or_else(|| after_control(first, rest, code, end, opening, &mut blocks));
             let Some(next) = next.unwrap_or_else(|| {
@@ -162,10 +169,17 @@ pub(super) fn merge_label(
     }
 }
 
-fn header_end(code: &[&Token], semicolon_suffix: &mut Option<usize>) -> usize {
+fn header_end(
+    code: &[&Token],
+    semicolon_suffix: &mut Option<usize>,
+    header_scanned: &mut impl FnMut(),
+) -> usize {
     let suffix = semicolon_suffix
         .filter(|&suffix| suffix < code.len())
-        .unwrap_or_else(|| code.len() - next_semicolon(code));
+        .unwrap_or_else(|| {
+            header_scanned();
+            code.len() - next_semicolon(code)
+        });
     *semicolon_suffix = Some(suffix);
     code.len() - suffix
 }

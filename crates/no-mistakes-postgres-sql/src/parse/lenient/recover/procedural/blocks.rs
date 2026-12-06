@@ -103,21 +103,8 @@ impl BodyState {
         }
         if word(first, "WHEN") {
             return Some(boundary(code, "THEN").is_some_and(|at| {
-                let valid = match self.blocks.last() {
-                    Some(wrapper::Block::Case {
-                        has_else: false,
-                        simple,
-                    }) => wrapper::case_arm_valid(&code[1..at], *simple),
-                    Some(wrapper::Block::Begin(_, true)) => {
-                        wrapper::exception_conditions(&code[1..at])
-                    }
-                    None => {
-                        wrapper::case_arm_valid(&code[1..at], true)
-                            || wrapper::exception_conditions(&code[1..at])
-                    }
-                    _ => false,
-                };
-                valid && (at + 1 == code.len() || self.control(&code[at + 1..]))
+                wrapper::when_condition(&code[1..at], self.blocks.last())
+                    && (at + 1 == code.len() || self.control(&code[at + 1..]))
             }));
         }
         if ["FOR", "WHILE", "FOREACH"]
@@ -127,7 +114,10 @@ impl BodyState {
             return Some(boundary(code, "LOOP").is_some_and(|at| {
                 self.blocks.push(wrapper::Block::Loop(opening));
                 let header_valid = if word(first, "FOR") {
-                    commands::for_header(&code[..at])
+                    commands::for_header_projection(&code[..at]).is_some_and(|unprojected| {
+                        self.unprojected_sql |= unprojected;
+                        true
+                    })
                 } else if word(first, "WHILE") {
                     assignment::expression(&code[1..at])
                 } else {

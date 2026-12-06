@@ -437,5 +437,9 @@ fn wrapper_retains_the_terminator_through_multiple_headers_then_advances() {
     let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
         .tokenize_with_location()
         .unwrap();
-    assert!(complete_wrapper(&tokens));
+    let mut scans = 0;
+    assert!(super::wrapper::complete_with_header_scans(&tokens, || {
+        scans += 1
+    }));
+    assert_eq!(scans, 2);
 }

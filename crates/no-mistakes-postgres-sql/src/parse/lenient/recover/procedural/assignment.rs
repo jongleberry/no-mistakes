@@ -1,5 +1,5 @@
+use crate::source::ProceduralDialect;
 use sqlparser::ast::Expr;
-use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
@@ -12,14 +12,14 @@ pub(super) fn target_end(code: &[&Token]) -> Option<usize> {
 }
 
 pub(in super::super) fn target(code: &[&Token]) -> bool {
-    parsed(code).is_some_and(|target| lvalue(&target))
+    value(code).is_some_and(|target| lvalue(&target))
 }
 
 pub(super) fn expression(code: &[&Token]) -> bool {
-    parsed(code).is_some()
+    value(code).is_some()
 }
 
-fn parsed(code: &[&Token]) -> Option<Expr> {
+pub(super) fn value(code: &[&Token]) -> Option<Expr> {
     (!code.is_empty()).then_some(())?;
     // A procedural range delimiter cannot occur inside an SQL expression.
     (!code.iter().any(|token| super::ranges::marker(token))).then_some(())?;
@@ -36,15 +36,8 @@ pub(super) fn parse_value(mut tokens: Vec<TokenWithSpan>) -> Option<Expr> {
     }
     super::super::query_locks::rewrite_located(&mut tokens);
     crate::parse::named_arguments::accept_infix(&mut tokens);
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
+    let mut parser = Parser::new(&ProceduralDialect).with_tokens_with_locations(tokens);
     let mut expression = parser.parse_expr().ok()?;
-    if super::word(&parser.peek_token().token, "ISNULL") {
-        parser.next_token();
-        expression = Expr::IsNull(Box::new(expression));
-    } else if super::word(&parser.peek_token().token, "NOTNULL") {
-        parser.next_token();
-        expression = Expr::IsNotNull(Box::new(expression));
-    }
     crate::parse::named_arguments::rewrite(&mut expression);
     (parser.peek_token().token == Token::EOF).then_some(expression)
 }

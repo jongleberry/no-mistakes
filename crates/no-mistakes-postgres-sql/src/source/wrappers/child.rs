@@ -9,7 +9,6 @@ impl<'a, 's> Context<'a, 's> {
         locations: &'a Locations<'s>,
         recursive_views: &'a RecursiveViews,
         fetch: &'a [crate::parse::fetch_expression::Clause],
-        generated: &'a [Span],
         markers: Markers<'a>,
         comments: super::super::metadata_preparation::Comments,
     ) -> Self {
@@ -19,7 +18,6 @@ impl<'a, 's> Context<'a, 's> {
             locations,
             recursive_views,
             fetch,
-            generated,
             markers: markers.inserts,
             cte_predicates: &[],
             index_only: markers.index_only,

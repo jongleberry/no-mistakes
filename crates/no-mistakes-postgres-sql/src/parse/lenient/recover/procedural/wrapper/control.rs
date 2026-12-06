@@ -60,6 +60,18 @@ pub(in super::super) fn valid_sqlstate(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || byte.is_ascii_uppercase())
 }
 
+pub(in super::super) fn when_condition(tokens: &[&Token], block: Option<&Block>) -> bool {
+    match block {
+        Some(Block::Case {
+            has_else: false,
+            simple,
+        }) => case_arm_valid(tokens, *simple),
+        Some(Block::Begin(_, true)) => exception_conditions(tokens),
+        None => case_arm_valid(tokens, true) || exception_conditions(tokens),
+        _ => false,
+    }
+}
+
 pub(super) fn after_branch<'a>(
     first: &Token,
     rest: &'a [&'a Token],
@@ -91,17 +103,14 @@ pub(super) fn after_branch<'a>(
         let header = &code[..end];
         let elsif = word(first, "ELSIF") || word(first, "ELSEIF");
         let next = boundary(header, "THEN")
-            .filter(|&at| match (elsif, blocks.last()) {
-                (true, Some(Block::If(false))) => assignment::expression(&header[1..at]),
-                (
-                    false,
-                    Some(Block::Case {
-                        has_else: false,
-                        simple,
-                    }),
-                ) => case_arm_valid(&header[1..at], *simple),
-                (false, Some(Block::Begin(_, true))) => exception_conditions(&header[1..at]),
-                _ => false,
+            .filter(|&at| {
+                let condition = &header[1..at];
+                if elsif {
+                    matches!(blocks.last(), Some(Block::If(false)))
+                        && assignment::expression(condition)
+                } else {
+                    when_condition(condition, blocks.last())
+                }
             })
             .map(|at| &code[at + 1..]);
         return Some(next);

@@ -117,6 +117,19 @@ fn extract_parsed_migration_facts(
                 schema_order,
                 &mut facts.schema_events,
             );
+        } else if table_positions.conditional(&schema_order)
+            && !matches!(statement, Statement::Execute { .. })
+        {
+            let mut nested = Vec::new();
+            crate::schema_state::extract::record_statement(
+                statement,
+                tokens,
+                line,
+                schema_order,
+                &mut nested,
+            );
+            dynamic_merge::conditional::record_uncertainty(&mut nested);
+            facts.schema_events.extend(nested);
         }
         match statement {
             Statement::CreateIndex(index) => {

@@ -1,20 +1,20 @@
+use super::super::dynamic::execution::{ExecutionState, Scope};
 use super::transactions::{self, Marker};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, VecDeque};
 
 mod coordinates;
 use coordinates::{
-    body_position, body_span, object_name, start_column, start_line, word, BodySpan,
+    body_position, body_span, object_name, start_column, start_line, word, OrderIndex,
 };
 
 /// Lexical statement ordinals retain ordering even when lenient ASTs lose spans.
 #[derive(Default)]
 pub(crate) struct Positions(
     BTreeMap<(String, String), VecDeque<Vec<usize>>>,
-    BTreeSet<Vec<usize>>,
+    BTreeMap<Vec<usize>, bool>,
     Vec<Marker>,
-    BTreeMap<Vec<usize>, (usize, usize)>,
-    Vec<BodySpan>,
+    OrderIndex,
 );
 
 impl Positions {
@@ -51,7 +51,7 @@ impl Positions {
                 continue;
             };
             let inner = super::super::super::parse::unicode::tokenize_raw_unicode(&body.value);
-            let mut scope = super::super::dynamic::execution::Scope::default();
+            let mut scope = Scope::default();
             for (inner_ordinal, stmt) in inner
                 .split(|t| matches!(t.token, Token::SemiColon))
                 .enumerate()
@@ -60,15 +60,21 @@ impl Positions {
                     .iter()
                     .filter(|t| !matches!(t.token, Token::Whitespace(_)))
                     .collect();
-                if !scope.advance(&inner_code) {
-                    self.1.insert(vec![ordinal, inner_ordinal]);
+                match scope.advance_state(&inner_code) {
+                    ExecutionState::Definite => {}
+                    ExecutionState::Conditional => {
+                        self.1.insert(vec![ordinal, inner_ordinal], true);
+                    }
+                    ExecutionState::Unreachable => {
+                        self.1.insert(vec![ordinal, inner_ordinal], false);
+                    }
                 }
                 self.record(&inner_code, &[ordinal, inner_ordinal]);
                 self.3.insert(
                     vec![ordinal, inner_ordinal],
                     body_position(token, body, &inner_code),
                 );
-                self.4.push(body_span(
+                self.3.push_body_span(body_span(
                     token,
                     body,
                     &inner_code,
@@ -99,23 +105,17 @@ impl Positions {
         column: usize,
         fallback_ordinal: usize,
     ) -> Vec<usize> {
-        let target = (line, column);
         self.3
-            .iter()
-            .find(|(_, &pos)| pos == target)
-            .or_else(|| self.3.iter().find(|(_, &(l, _))| l == line))
-            .map(|(order, _)| order.clone())
-            .or_else(|| {
-                self.4
-                    .iter()
-                    .find(|span| span.start <= target && target <= span.end)
-                    .map(|span| span.order.clone())
-            })
+            .find((line, column))
             .unwrap_or_else(|| vec![fallback_ordinal])
     }
 
     pub(in super::super) fn executed(&self, order: &[usize]) -> bool {
-        !self.1.contains(order)
+        !self.1.contains_key(order)
+    }
+
+    pub(in super::super) fn conditional(&self, order: &[usize]) -> bool {
+        self.1.get(order).copied() == Some(true)
     }
 
     pub(in super::super) fn apply_transaction_projection(

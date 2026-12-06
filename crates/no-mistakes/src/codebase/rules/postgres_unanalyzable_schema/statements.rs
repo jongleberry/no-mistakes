@@ -1,5 +1,4 @@
 use crate::codebase::postgres::SqlSchemaFileFacts;
-use no_mistakes_postgres_sql::schema_state::SqlSchemaEventKind;
 
 pub(super) fn for_rule<'a>(
     file: &'a SqlSchemaFileFacts,
@@ -16,17 +15,9 @@ pub(super) fn for_rule<'a>(
     let copied = file
         .schema_events
         .iter()
-        .filter_map(move |event| match &event.kind {
-            SqlSchemaEventKind::CreateTable(table)
-                if check_copied_columns
-                    && table
-                        .opaque_column_reason
-                        .as_deref()
-                        .is_some_and(|reason| reason.starts_with("CREATE TABLE LIKE ")) =>
-            {
-                Some((event.line, "CREATE TABLE LIKE", true))
-            }
-            _ => None,
+        .filter_map(move |event| {
+            (check_copied_columns && event.kind.is_copied_column_like_gap())
+                .then_some((event.line, "CREATE TABLE LIKE", true))
         });
     parsed.chain(copied)
 }

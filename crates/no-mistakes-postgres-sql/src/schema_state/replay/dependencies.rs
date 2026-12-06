@@ -88,6 +88,7 @@ pub(super) fn invalidate_partition_triggers(
     provenance: &SchemaProvenance,
 ) {
     for key in super::resolve::descendant_closure(state, root.clone(), false)
+        .dropped
         .into_iter()
         .skip(1)
     {

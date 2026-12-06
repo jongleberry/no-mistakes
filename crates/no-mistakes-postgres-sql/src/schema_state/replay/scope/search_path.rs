@@ -66,7 +66,10 @@ fn event_target(kind: &Kind) -> Option<&SqlQualifiedName> {
         Kind::CreateIndex(index) => Some(&index.table),
         Kind::DropIndex { name, .. }
         | Kind::DropSequence { name, .. }
-        | Kind::OpaqueIndex { name, .. } => Some(name),
+        | Kind::OpaqueIndex { name, .. }
+        | Kind::CreateView { name, .. }
+        | Kind::DropView { name }
+        | Kind::AlterView { name, .. } => Some(name),
         Kind::Opaque { target, .. } => target.as_ref(),
         _ => None,
     }

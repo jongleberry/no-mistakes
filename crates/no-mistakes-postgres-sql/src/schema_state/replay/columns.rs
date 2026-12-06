@@ -4,46 +4,8 @@ use crate::schema_state::objects::{SchemaColumn, SchemaSequence};
 use crate::schema_state::SchemaState;
 use std::collections::BTreeSet;
 
-#[derive(Default)]
-pub(super) struct ReplayContext {
-    pub(super) ambiguous_names: BTreeSet<String>,
-}
-
-impl ReplayContext {
-    pub(super) fn record_ambiguous_create(
-        &mut self,
-        event: &crate::schema_state::SqlSchemaEventKind,
-    ) {
-        if let crate::schema_state::SqlSchemaEventKind::CreateTable(create) = event {
-            if create.table.schema.is_none() && !create.temporary {
-                self.ambiguous_names.insert(create.table.name.clone());
-            }
-        }
-    }
-
-    pub(super) fn blocks_conditional_create(
-        &self,
-        state: &mut SchemaState,
-        schema: &str,
-        create: &crate::schema_state::SqlSchemaCreateTable,
-        provenance: &SchemaProvenance,
-    ) -> bool {
-        if create.temporary || !self.ambiguous_names.contains(&create.table.name) {
-            return false;
-        }
-        state
-            .opaque_statements
-            .push(crate::schema_state::OpaqueSchemaStatement {
-                file: provenance.file.clone(),
-                line: provenance.line,
-                reason: "CREATE TABLE IF NOT EXISTS cannot prove name was not created under unknown search_path"
-                    .to_string(),
-                target: Some((schema.to_string(), create.table.name.clone())),
-                categories: crate::schema_state::SchemaCoverageCategory::ALL.to_vec(),
-            });
-        true
-    }
-}
+mod context;
+pub(super) use context::ReplayContext;
 
 pub(super) fn sync_do_scope(
     active_do: &mut Option<usize>,
@@ -71,9 +33,18 @@ pub(super) struct TxState {
     implicit_do: bool,
     saved_search_path: Option<(Vec<String>, bool)>,
     pub(super) unknown_path: bool,
+    commit_drop_tables: BTreeSet<(String, String)>,
 }
 
 impl TxState {
+    pub(super) fn is_active(&self) -> bool {
+        self.active
+    }
+
+    pub(super) fn record_commit_drop(&mut self, key: (String, String)) {
+        self.commit_drop_tables.insert(key);
+    }
+
     pub(super) fn begin(&mut self) {
         self.active = true;
         self.implicit_do = false;
@@ -96,6 +67,12 @@ impl TxState {
         if let Some((saved, unknown)) = self.saved_search_path.take() {
             state.search_path = saved;
             self.unknown_path = unknown;
+        }
+        let dropped: Vec<_> = std::mem::take(&mut self.commit_drop_tables)
+            .into_iter()
+            .collect();
+        if !dropped.is_empty() {
+            super::steps::remove_dropped_tables(state, dropped);
         }
         self.active = chain;
         self.implicit_do = false;

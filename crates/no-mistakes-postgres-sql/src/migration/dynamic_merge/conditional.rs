@@ -2,7 +2,7 @@ use crate::schema_state::{
     SchemaCoverageCategory as Cat, SqlSchemaEvent, SqlSchemaEventKind as Kind,
 };
 
-pub(super) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
+pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
     for event in events {
         let (target, categories) = match &event.kind {
             Kind::Opaque { .. }

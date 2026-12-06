@@ -2,7 +2,7 @@ use super::{dynamic, trigger_locks, TriggerSource};
 use crate::types::SqlSchemaFileFacts;
 use std::collections::{BTreeMap, BTreeSet};
 
-mod conditional;
+pub(super) mod conditional;
 
 /// Merge the already discovered routine body SQL and static EXECUTE SQL.
 pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts, trigger: TriggerSource<'_>) {

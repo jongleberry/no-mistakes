@@ -79,6 +79,18 @@ pub enum SqlSchemaEventKind {
         if_exists: bool,
         cascade: bool,
     },
+    CreateView {
+        name: SqlQualifiedName,
+        temporary: bool,
+    },
+    DropView {
+        name: SqlQualifiedName,
+    },
+    AlterView {
+        name: SqlQualifiedName,
+        new_name: SqlQualifiedName,
+        rename_only: bool,
+    },
     CreateIndex(SqlSchemaCreateIndex),
     DropIndex {
         name: SqlQualifiedName,
@@ -125,6 +137,7 @@ pub enum SqlSchemaEventKind {
 pub struct SqlSchemaCreateTable {
     pub table: SqlQualifiedName,
     pub temporary: bool,
+    pub on_commit_drop: bool,
     pub if_not_exists: bool,
     pub partitioned: bool,
     pub partition_key: Option<String>,

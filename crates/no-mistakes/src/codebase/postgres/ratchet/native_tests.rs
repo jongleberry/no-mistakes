@@ -87,3 +87,57 @@ fn collect_ignores_unscoped_files_and_err_entries() {
     };
     assert!(collect(&root, &facts).is_empty());
 }
+
+#[test]
+fn collect_reports_copied_column_like_gaps_with_and_without_allowance() {
+    let copied = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-generated-column-predicates/fixture/copied-generated/sql/schema.sql");
+    let allowed = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-generated-column-predicates/fixture/copied-generated-allowed/sql/schema.sql");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let files = vec![copied.clone(), allowed.clone()];
+    let sources = source_store_for_files(&files);
+    let rule =
+        serde_yaml::from_str("rule: postgres-generated-column-predicates\nscope: repository\n")
+            .unwrap();
+    let includes = vec!["**/*.sql".to_string()];
+    let scope = crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::new(
+        "postgres-generated-column-predicates",
+        &includes,
+        &root,
+        &Default::default(),
+        &rule,
+    )
+    .unwrap();
+    let plan = CheckFactPlan {
+        baseline_ratchet: true,
+        postgres_schema: true,
+        postgres_sql_include: includes,
+        postgres_native_ratchet_scopes: std::sync::Arc::new(vec![scope]),
+        ..Default::default()
+    };
+    let mut facts = CheckFactMap {
+        files,
+        ..Default::default()
+    };
+    facts.postgres_payload = check_analysis::prepare(&root, &sources, &plan, &facts);
+    let sites = collect(&root, &facts);
+    let unallowed = sites
+        .iter()
+        .find(|site| site.file.ends_with("copied-generated/sql/schema.sql"))
+        .expect("copied-column LIKE statement should be collected");
+    assert_eq!(unallowed.line, 5);
+    assert_eq!(unallowed.exemption, None);
+    let exempted = sites
+        .iter()
+        .find(|site| {
+            site.file
+                .ends_with("copied-generated-allowed/sql/schema.sql")
+        })
+        .expect("exempted copied-column LIKE statement should be collected");
+    assert_eq!(exempted.line, 5);
+    assert_eq!(
+        exempted.exemption.as_deref(),
+        Some("copied columns checked manually")
+    );
+}

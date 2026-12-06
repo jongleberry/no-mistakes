@@ -1,6 +1,6 @@
 ---
 name: security-rules
-description: "Load before writing or reviewing an HTTP endpoint, auth or session code, secret handling, an outbound fetch to a user-supplied URL, HTML or SQL built from input, or an LLM prompt. Lists the defects to avoid and the patterns that need a stated reason: secrets, auth, SSRF, injection, CSRF, CSP, response exposure, API shape."
+description: "Load before writing or reviewing an HTTP endpoint, auth or session code, secret handling, an outbound fetch to a user-supplied URL, HTML or SQL built from input, a shell command or command line built from input (including a step in an agent or skill file that runs one), an auto-approved command list, or an LLM prompt. Lists the defects to avoid and the patterns that need a stated reason: secrets, auth, SSRF, injection, CSRF, CSP, response exposure, API shape."
 ---
 
 # Security and API rules
@@ -16,10 +16,13 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT substitute an admin credential for a missing client credential.
 - SHOULD NOT trust forwarded authentication claims unless the backend authenticates the verifying gateway and rejects requests that can bypass it.
 - MUST NOT rotate a signing secret without migrating what it signs.
+- SHOULD NOT let a failed credential, OTP, OAuth, MFA, or passkey verification reveal which identifier or factor was valid; return one generic response. A sign-in-only endpoint must not create an account.
 
 ## Injection and outbound requests
 
 - MUST NOT pass untrusted input to SQL, shell, file paths, templates, or regexes unescaped.
+- MUST NOT pass untrusted input to a command line, including one written as prose instructions in an agent or skill file that a model fills in and runs.
+- MUST NOT add a command to an auto-approved list (an agent permission allowlist, a sandbox bypass, a "safe commands" file) unless every flag, subcommand, and format string it accepts stays within the list's stated limit; a command whose format string expands to a shell command, or that has an output-file or exec flag, is not "read only".
 - MUST NOT fetch user-supplied URLs with a plain client; validate public addresses and revalidate redirects (SSRF).
 - MUST NOT ship open redirects or unsafe deserialization.
 - MUST NOT accept form-encoded or multipart bodies on cookie-authenticated JSON mutation routes that rely on JSON-only requests for CSRF protection.

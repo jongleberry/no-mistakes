@@ -40,8 +40,7 @@ Goal: AI-powered AST-based codebase intelligence for AI Agents.
 - Reduce Agent token usage
 - Allow custom error messages for agents
 - Automatically fix when possible
-- ESLint/oxlint rules judge one file and stay quiet, not `unanalyzable`, when
-  the answer is in another module; the Rust `check` owns cross-file cases.
+- ESLint/oxlint rules are best effort and judge one file. When they cannot parse or judge a construct, they skip it silently; they never report `unanalyzable` or other noise. They do no cross-file parsing: a check that needs another module belongs in the Rust `check`.
 
 ## Prepared analysis ownership
 

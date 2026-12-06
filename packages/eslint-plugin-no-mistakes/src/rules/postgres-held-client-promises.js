@@ -25,6 +25,14 @@ function nodePos(node) {
   return node?.range?.[0] ?? node?.start ?? null;
 }
 
+function enclosingFunction(node, parents) {
+  let current = parents?.get(node) ?? node?.parent;
+  while (current && !isFunction(current)) {
+    current = parents?.get(current) ?? current.parent;
+  }
+  return current ?? null;
+}
+
 function enclosingLoop(node, parents) {
   let current = parents?.get(node) ?? node?.parent;
   while (current && !isFunction(current)) {
@@ -94,8 +102,8 @@ function unwrapPromiseInit(expr, context) {
   return calls;
 }
 
-function isWriteAfter(ref, awaitPos, inLoop) {
-  if (inLoop) return false;
+function isWriteAfter(ref, awaitPos, awaitFn, inLoop, parents) {
+  if (inLoop || enclosingFunction(ref.identifier, parents) !== awaitFn) return false;
   const writePos = nodePos(ref.identifier);
   return awaitPos != null && writePos != null && writePos > awaitPos;
 }
@@ -108,13 +116,19 @@ function storedPromiseTargets(awaitNode, context, parents) {
   const def = variable.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier") return null;
   const awaitPos = nodePos(awaitNode);
+  const awaitFn = enclosingFunction(awaitNode, parents);
   const inLoop = Boolean(enclosingLoop(awaitNode, parents));
   const priorWrites = variable.references.filter(
     (ref) =>
-      ref.isWrite() && !ref.init && ref.identifier !== arg && !isWriteAfter(ref, awaitPos, inLoop),
+      ref.isWrite() &&
+      !ref.init &&
+      ref.identifier !== arg &&
+      !isWriteAfter(ref, awaitPos, awaitFn, inLoop, parents),
   );
   const defPos = nodePos(def.node);
-  const defAfter = !inLoop && defPos != null && awaitPos != null && defPos > awaitPos;
+  const sameScopeDef = enclosingFunction(def.node, parents) === awaitFn;
+  const defAfter =
+    !inLoop && sameScopeDef && defPos != null && awaitPos != null && defPos > awaitPos;
   const calls = [...unwrapPromiseInit(def.node.init, context)];
   if (priorWrites.length === 0 && !defAfter) {
     return calls.length ? { uncertain: false, calls } : null;

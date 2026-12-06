@@ -51,25 +51,8 @@ function applyEffect(effect, call, owner, ctx, offset = 0) {
   const mapped = externalApi().mapArgument(shifted, call, owner, ctx.context, ctx.env);
   if (!mapped) return [];
   if (mapped.certainty === "local") {
-    if (translated.method && translated.name === "apply") {
-      return [
-        mergeReleased(
-          { certainty: "unknown", name: "apply" },
-          translated.releasedVars,
-          translated.releasedParams,
-        ),
-      ];
-    }
     if (translated.method && translated.call) {
-      return applyBridged(
-        mapped.fn,
-        translated,
-        call,
-        owner,
-        ctx,
-        offset,
-        translated.name === "call" ? 1 : 0,
-      );
+      return applyBridged(mapped.fn, translated, call, owner, ctx, offset, mapped.offset ?? 0);
     }
     return expandLocal(
       mapped.fn,
@@ -137,7 +120,7 @@ function applyInvoke(effect, call, owner, ctx, offset = 0) {
 function functionEffects(fn, ctx) {
   const { parents, context, env, stack } = ctx;
   if (env.externalEffects?.has(fn)) return env.externalEffects.get(fn);
-  if (!isFunction(fn)) return [];
+  if (!isFunction(fn) || fn.generator) return [];
   if (stack.has(fn)) {
     env.externalIncomplete ??= new Set();
     for (const frame of stack) env.externalIncomplete.add(frame);

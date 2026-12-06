@@ -80,6 +80,12 @@ function localMethodEffect(object, method, context, env) {
   return null;
 }
 
+function localFunctionEffect(fn, method, name) {
+  if (method && name === "apply") return unknown("apply");
+  if (method && name === "call") return { certainty: "local", fn, name: "call", offset: 1 };
+  return { certainty: "local", fn };
+}
+
 function describeMember(member, owner, context, env, call) {
   const method = memberPropertyName(member);
   const object = unwrapExpression(member.object);
@@ -107,8 +113,8 @@ function describeMember(member, owner, context, env, call) {
   if (POSTGRES.has(kind.kind)) return null;
   if (kind.kind === "unknown" && method && CHECKOUT.has(method)) return null;
   if (kind.kind === "external") return definite(label(object, method, kind));
-  if (kind.kind === "local-function" && method === "call") {
-    return { certainty: "local", fn: kind.fn, name: "call", offset: 1 };
+  if (kind.kind === "local-function" && (method === "call" || method === "apply")) {
+    return localFunctionEffect(kind.fn, true, method);
   }
   if (kind.kind === "other") {
     const local = localMethodEffect(member.object, method, context, env);
@@ -176,7 +182,9 @@ function mapArgument(effect, call, owner, context, env) {
     if (local) return local;
   }
   if (checkout && kind.kind !== "external") return null;
-  if (kind.kind === "local-function") return { certainty: "local", fn: kind.fn };
+  if (kind.kind === "local-function") {
+    return localFunctionEffect(kind.fn, effect.method, effect.name);
+  }
   if (kind.kind === "external") {
     if (effect.method && argument?.type === "Identifier") {
       return definite(`${argument.name}.${effect.name}`);

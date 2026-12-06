@@ -50,6 +50,7 @@ pub(super) const POSTGRES_RULES: &[&str] = &[
 ];
 
 pub(super) const GITHUB_ACTIONS_RULES: &[&str] = &[
+    "container-image-policy",
     "dependabot-cooldown-policy",
     "github-actions-action-input-policy",
     "github-actions-action-timeout-pair",

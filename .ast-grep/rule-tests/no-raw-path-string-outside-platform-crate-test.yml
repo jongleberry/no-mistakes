@@ -69,6 +69,10 @@ valid:
     }
 invalid:
   - |
+    fn bad_similar_type_name(root: &UrlPath) -> std::path::PathBuf {
+        root.join("src/index.ts")
+    }
+  - |
     fn bad_lossy(path: &std::path::Path) -> String {
         path.to_string_lossy().into_owned()
     }

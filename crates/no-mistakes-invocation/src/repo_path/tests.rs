@@ -243,6 +243,9 @@ fn unix_os_boundaries_accept_colons_and_preserve_literal_backslashes() {
         RepoPath::relative_os_display(root, Path::new(r"/repo/src/sub\../legacy.js")),
         r"src/sub\../legacy.js"
     );
+    let serialized = RepoPath::from_relative_os_path(Path::new(r"src\file.ts")).unwrap();
+    let json = serde_json::to_string(&serialized).unwrap();
+    assert_eq!(serde_json::from_str::<RepoPath>(&json).unwrap(), serialized);
 }
 
 #[test]

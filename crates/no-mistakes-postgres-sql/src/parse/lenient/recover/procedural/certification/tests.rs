@@ -158,6 +158,24 @@ fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_
     );
     assert!(
         !crate::extract_sql_statement_facts(
+            "DO $$ BEGIN NULL; PERFORM 2 BETWEEN SYMMETRIC 3 AND 1; END $$;"
+        )
+        .parse_failed
+    );
+    assert!(
+        crate::extract_sql_statement_facts(
+            "DO $$ BEGIN PERFORM 2 BETWEEN SYMMETRIC ASYMMETRIC 3 AND 1; END $$;"
+        )
+        .parse_failed
+    );
+    assert!(
+        crate::extract_sql_statement_facts(
+            "DO $$ BEGIN NULL; PERFORM id FROM items WHERE id BETWEEN SYMMETRIC 5 AND 1; END $$;"
+        )
+        .parse_failed
+    );
+    assert!(
+        !crate::extract_sql_statement_facts(
             "DO $$ BEGIN NULL; SET CONSTRAINTS ALL DEFERRED; END $$;"
         )
         .parse_failed

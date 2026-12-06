@@ -91,7 +91,7 @@ pub(crate) fn resolve_pnpm_include_at_root(
     root: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Option<PnpmInclude>> {
-    let path = normalize_path(&root.join("pnpm-workspace.yaml"));
+    let path = root_file(root, "pnpm-workspace.yaml");
     let content = match sources.read_path(&path) {
         Ok(content) => content,
         Err(_) => return Ok(None),
@@ -111,7 +111,7 @@ pub(crate) fn resolve_pnpm_include(
     let root_norm = normalize_path(root);
     let mut docs = vec![Doc {
         label: "pnpm-workspace.yaml".to_string(),
-        path: root_norm.join("pnpm-workspace.yaml"),
+        path: root_file(&root_norm, "pnpm-workspace.yaml"),
         base_dir: root_norm.clone(),
         dir_rel: String::new(),
         body: root_map.clone(),

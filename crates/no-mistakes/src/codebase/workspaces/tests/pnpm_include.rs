@@ -368,3 +368,24 @@ fn missing_root_file_yields_no_include() {
         resolve_pnpm_include_at_root(Path::new("/repo/does-not-exist"), &sources).unwrap();
     assert!(resolved.is_none());
 }
+
+#[test]
+fn include_paths_normalize_separators_and_reject_escapes() {
+    let include = resolve(
+        "include:\n  ./pnpm\\packages.yaml: [packages]\n",
+        &[("/pnpm/packages.yaml", "packages: ['./nested/*']\n")],
+    );
+    assert_eq!(list(&include), ["pnpm/nested/*".to_string()]);
+
+    for escaping in ["../outside.yaml", "./pnpm/../../outside.yaml"] {
+        let yaml = format!("include:\n  {escaping}: [packages]\n");
+        let rejected = resolve(&yaml, &[]);
+        assert!(
+            rejected
+                .load_errors
+                .iter()
+                .any(|error| error.message.contains("escapes the workspace root")),
+            "{escaping}"
+        );
+    }
+}

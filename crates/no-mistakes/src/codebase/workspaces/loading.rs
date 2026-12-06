@@ -61,7 +61,7 @@ fn load_from_files_with_sources(
         .iter()
         .map(|path| normalize_path(path))
         .collect::<crate::fx::PathSet>();
-    let root_manifest = normalize_path(&root.join("package.json"));
+    let root_manifest = root_file(root, "package.json");
     let mut manifest_paths = visible
         .iter()
         .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("package.json"))

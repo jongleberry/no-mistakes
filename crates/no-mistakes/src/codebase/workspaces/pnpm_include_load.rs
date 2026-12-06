@@ -54,8 +54,7 @@ fn load_includes(
             );
             continue;
         }
-        let path = normalize_path(&root.join(source));
-        if !path.starts_with(root) {
+        let Ok(repo_path) = RepoPath::parse(source) else {
             reject_include(
                 source,
                 kind,
@@ -66,7 +65,8 @@ fn load_includes(
                 load_errors,
             );
             continue;
-        }
+        };
+        let path = normalize_path(&repo_path.to_os_path(root));
         let Some(text) = read(&path) else {
             reject_include(
                 source,
@@ -103,13 +103,9 @@ fn load_includes(
             );
             continue;
         };
-        let rel = path
-            .strip_prefix(root)
-            .map(|rel| rel.to_string_lossy().replace('\\', "/"))
-            .unwrap_or_default();
-        let dir_rel = rel
-            .rsplit_once('/')
-            .map(|(dir, _)| dir.to_string())
+        let dir_rel = repo_path
+            .parent()
+            .map(RepoPath::into_string)
             .unwrap_or_default();
         docs.push(Doc {
             label: source.to_string(),

@@ -380,8 +380,10 @@ fixtures, unmapped paths, and manifest read failures fail open to running every
 crate suite and a full PR archive, while `tests-gate` accepts a skipped `napi-tests` or `crate-tests` job only when `RUST_REQUIRED` or all relevant selection outputs are explicitly `false` (ignoring `ACTIONS_RULES_REQUIRED` on `merge_group`). Pushes to `ci/cold-build` and
 `ci/warm-build-*` select every Rust job so both measurements run the same
 test scope, including repeat pushes with a previous successful diff base.
-Snapshot reference auditing uses the executed packages and the existing
-cross-crate snapshot-owner mappings. Release validation audits the whole workspace.
+Snapshot reference auditing uses the executed packages and dedicated
+cross-crate insta snapshot-owner mappings; crate-owned fixture mappings select
+test scope without making every saved `.snap` a Rust snapshot. Release
+validation audits the whole workspace.
 
 ## Cache capacity and cold-build validation
 

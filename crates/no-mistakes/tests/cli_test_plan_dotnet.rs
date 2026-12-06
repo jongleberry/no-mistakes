@@ -1,5 +1,7 @@
 use crate::common;
 use crate::saved_fixture;
+#[path = "cli_test_plan_dotnet/helper_files.rs"]
+mod helper_files;
 #[path = "cli_test_plan_dotnet/semantic.rs"]
 mod semantic;
 
@@ -333,10 +335,11 @@ fn test_plan_dotnet_deleted_solution_file_triggers_native_fallback() {
         .collect();
     assert_eq!(
         selected,
-        vec![
-            "dotnet-clients/tests/App.Tests/FeedServiceTests.cs",
-            "dotnet-clients/tests/App.Tests/ParserEdgeCases.cs",
-        ]
+        vec!["dotnet-clients/tests/App.Tests/FeedServiceTests.cs"]
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["targets"][0]["config"],
+        "dotnet-clients/tests/App.Tests/App.Tests.csproj"
     );
 }
 
@@ -450,9 +453,10 @@ fn test_plan_dotnet_solution_file_triggers_native_fallback() {
         .collect();
     assert_eq!(
         selected,
-        vec![
-            "dotnet-clients/tests/App.Tests/FeedServiceTests.cs",
-            "dotnet-clients/tests/App.Tests/ParserEdgeCases.cs",
-        ]
+        vec!["dotnet-clients/tests/App.Tests/FeedServiceTests.cs"]
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["targets"][0]["config"],
+        "dotnet-clients/tests/App.Tests/App.Tests.csproj"
     );
 }

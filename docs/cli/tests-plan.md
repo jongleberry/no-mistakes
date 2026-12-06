@@ -364,8 +364,12 @@ falls back to the framework-scoped discovered tests and reports
 [unprovable-selection exception](../why.md#unprovable-selections)
 and stays inside the discovered Dotnet tests. It does not require
 `--global-config-fallback`. Command output uses `dotnet test
-<project.csproj> --no-restore`. If no project target owns the selected test,
-the fallback command is `dotnet test --no-restore`.
+<project.csproj> --no-restore`. When at least one Dotnet test project is
+configured under `tests.dotnet`, configured project ownership is authoritative
+and filename fallback does not emit bare `dotnet test --no-restore` entries for
+non-`[Fact]`/`[Theory]` helper `.cs` files inside test directories. If no
+project target owns the selected test, the fallback command is `dotnet test
+--no-restore`.
 
 `swift` plans require `tests.swift.packages` config. They select changed Swift
 tests directly and select dependent Swift tests through Swift graph edges and

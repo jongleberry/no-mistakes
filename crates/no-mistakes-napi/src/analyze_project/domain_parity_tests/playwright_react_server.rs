@@ -105,6 +105,68 @@ fn prepared_react_mixed_views_match_standalone_and_parse_once() {
     assert_each_indexable_file_parsed_once(&root, &counts);
 }
 
+#[cfg(unix)]
+fn assert_prepared_react_usages_match_standalone(
+    fixture_name: &str,
+    target: &str,
+    prop_type: &str,
+) {
+    let root = category_fixture("react-traits-usages", fixture_name);
+    let targets = ["app/**/*.tsx"];
+    let options = json!({
+        "root": root,
+        "targets": targets,
+        "target": target,
+        "include": "stories,tests,props"
+    });
+    let standalone = parse_json(
+        crate::react_usages_json_impl(
+            crate::options::test_json_arg(options.to_string()),
+        )
+        .unwrap(),
+    );
+    let output = analyze_project_json_impl(
+        crate::options::test_json_arg(
+            json!({
+                "root": root,
+                "reports": [{
+                    "type": "reactUsages",
+                    "targets": targets,
+                    "target": target,
+                    "include": "stories,tests,props"
+                }]
+            })
+            .to_string(),
+        ),
+    )
+    .unwrap();
+    let batched = report_results(&output).remove(0);
+
+    assert_eq!(batched, standalone);
+    assert_eq!(batched["callsites"][0]["file"], "app/pages/home.tsx");
+    assert_eq!(batched["propTypes"], json!([prop_type]));
+}
+
+#[cfg(unix)]
+#[test]
+fn prepared_react_usages_symlinked_parent_matches_standalone() {
+    assert_prepared_react_usages_match_standalone(
+        "symlink-target",
+        "app/link/../Button.tsx#Button",
+        "CorrectProps",
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn prepared_react_usages_indexed_symlink_matches_standalone() {
+    assert_prepared_react_usages_match_standalone(
+        "symlink-file-target",
+        "app/Button.tsx#Button",
+        "LinkedProps",
+    );
+}
+
 #[test]
 fn prepared_server_mixed_views_match_standalone() {
     let root = analysis_fixture("routes/good");

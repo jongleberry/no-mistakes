@@ -177,6 +177,25 @@ fn backslash_relative_target_resolves_identically() {
     assert_eq!(report.callsites.len(), 5);
 }
 
+#[cfg(unix)]
+#[test]
+fn symlinked_parent_target_resolves_through_filesystem() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/symlink-target/fixture");
+    let report = run_usages(
+        &root,
+        None,
+        "app/link/../Button.tsx#Button",
+        &[],
+        &UsagesInclude::all(),
+    )
+    .unwrap();
+
+    assert_eq!(report.callsites.len(), 1);
+    assert_eq!(report.callsites[0].file, "app/pages/home.tsx");
+    assert_eq!(report.prop_types.unwrap(), vec!["CorrectProps".to_string()]);
+}
+
 #[test]
 fn parent_relative_target_and_frontend_root_resolve() {
     let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

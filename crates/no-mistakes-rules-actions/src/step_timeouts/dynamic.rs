@@ -1,23 +1,23 @@
 use super::options::CompiledOptions;
 use super::yaml::{finding, is_expression, timeout_minutes};
 use super::GITHUB_MAX_MINUTES;
-use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde_yaml::Mapping;
 use std::collections::BTreeSet;
 
-pub(super) struct DynamicCtx<'a> {
-    pub(super) rel: &'a str,
-    pub(super) job_id: &'a str,
-    pub(super) opts: &'a CompiledOptions,
+pub struct DynamicCtx<'a> {
+    pub rel: &'a str,
+    pub job_id: &'a str,
+    pub opts: &'a CompiledOptions,
 }
 
-pub(super) struct StepRef<'a> {
-    pub(super) key: &'a str,
-    pub(super) label: &'a str,
-    pub(super) line: usize,
+pub struct StepRef<'a> {
+    pub key: &'a str,
+    pub label: &'a str,
+    pub line: usize,
 }
 
-pub(super) fn check_dynamic_only(
+pub fn check_dynamic_only(
     ctx: &DynamicCtx<'_>,
     info: StepRef<'_>,
     step: &Mapping,
@@ -99,11 +99,11 @@ pub(super) fn check_dynamic_only(
     emit_dynamic_uses(ctx, info, raw_uses, diag);
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[cfg(test)]
 #[path = "dynamic_tests.rs"]
 mod tests;
 
-pub(super) fn emit_dynamic_uses(
+pub fn emit_dynamic_uses(
     ctx: &DynamicCtx<'_>,
     info: StepRef<'_>,
     raw_uses: &str,

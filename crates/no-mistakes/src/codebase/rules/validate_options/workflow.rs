@@ -116,5 +116,5 @@ fn job_timeouts(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
 
 fn step_timeouts(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
     let options: rules::github_actions_step_timeouts::Options = rule.strict_rule_options()?;
-    options.validate_minutes()
+    rules::github_actions_step_timeouts::validation::validate_minutes(&options)
 }

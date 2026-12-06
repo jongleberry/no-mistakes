@@ -1,11 +1,10 @@
-use super::super::options::compile_options;
+use super::super::options::{compile_options, CompiledOptions};
 use super::{check_dynamic_only, DynamicCtx, StepRef};
-use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
-use crate::config::v2::Unanalyzable;
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::Mapping;
 use std::collections::BTreeSet;
 
-fn compiled(yaml: &str) -> super::super::options::CompiledOptions {
+fn compiled(yaml: &str) -> CompiledOptions {
     compile_options(
         serde_yaml::from_str(yaml).unwrap(),
         Unanalyzable::Report,

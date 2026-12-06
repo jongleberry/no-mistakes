@@ -1,28 +1,28 @@
-use crate::codebase::yaml_document::Document;
+use crate::yaml_document::Document;
 use granit_parser::{Scanner, StrInput, TokenType};
 
 #[derive(Clone, Copy)]
-pub(crate) struct StepLocation {
-    pub(crate) line: usize,
-    pub(crate) node: Option<usize>,
+pub struct StepLocation {
+    pub line: usize,
+    pub node: Option<usize>,
 }
 
 // Return an inline declaration for aliases and single-line next-line flow
 // collections; otherwise locate the authored sequence item for precise suppressions.
-pub(crate) struct StepLocations<'a> {
+pub struct StepLocations<'a> {
     lines: Vec<&'a str>,
     doc: Option<Document>,
 }
 
 impl<'a> StepLocations<'a> {
-    pub(crate) fn new(source: &'a str) -> Self {
+    pub fn new(source: &'a str) -> Self {
         Self {
             lines: source.lines().collect(),
             doc: Document::parse(source),
         }
     }
 
-    pub(crate) fn job_steps(&self, job_id: &str, count: usize) -> Vec<StepLocation> {
+    pub fn job_steps(&self, job_id: &str, count: usize) -> Vec<StepLocation> {
         self.job_steps_opt(job_id, count)
             .unwrap_or_else(|| fallback(1, count))
     }
@@ -45,7 +45,7 @@ impl<'a> StepLocations<'a> {
         Some(self.sequence_locations(doc, steps_decl, steps_val, count))
     }
 
-    pub(crate) fn parallel_steps(&self, parent: StepLocation, count: usize) -> Vec<StepLocation> {
+    pub fn parallel_steps(&self, parent: StepLocation, count: usize) -> Vec<StepLocation> {
         self.parallel_steps_opt(parent, count)
             .unwrap_or_else(|| fallback(parent.line, count))
     }
@@ -163,6 +163,6 @@ fn fallback(line: usize, count: usize) -> Vec<StepLocation> {
     vec![StepLocation { line, node: None }; count]
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 #[path = "location_tests.rs"]
 mod tests;

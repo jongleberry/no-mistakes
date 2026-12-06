@@ -128,13 +128,7 @@ fn aggregate_children_cached(
         if !visited.insert(key) {
             continue;
         }
-        let normalized_child_file =
-            crate::codebase::ts_source::normalize_discovery_path(Path::new(&child_ref.file));
-        let child_facts_opt = child_path_index
-            .get(&child_ref.file)
-            .or_else(|| child_path_index.get(&RepoPath::slash_os_display(&normalized_child_file)))
-            .and_then(|path| file_cache.get(path))
-            .and_then(|comps| comps.iter().find(|c| c.name == child_ref.name));
+        let child_facts_opt = lookup_child_component(child_ref, file_cache, child_path_index);
         if let Some(child_facts) = child_facts_opt {
             merge_component(&mut agg, child_facts);
             let child_agg =
@@ -143,6 +137,20 @@ fn aggregate_children_cached(
         }
     }
     agg
+}
+
+pub(super) fn lookup_child_component<'a>(
+    child_ref: &crate::react_traits::report::types::ComponentRef,
+    file_cache: &'a HashMap<PathBuf, std::sync::Arc<Vec<ComponentFacts>>>,
+    child_path_index: &HashMap<String, PathBuf>,
+) -> Option<&'a ComponentFacts> {
+    let normalized_child_file =
+        crate::codebase::ts_source::normalize_discovery_path(Path::new(&child_ref.file));
+    child_path_index
+        .get(&child_ref.file)
+        .or_else(|| child_path_index.get(&RepoPath::slash_os_display(&normalized_child_file)))
+        .and_then(|path| file_cache.get(path))
+        .and_then(|comps| comps.iter().find(|c| c.name == child_ref.name))
 }
 
 #[derive(Default)]

@@ -115,12 +115,15 @@ impl Coverage for TestCoverage {
 
     fn retain_unchecked_profiles(&self, _site: &BaselineSite, _profiles: &mut BTreeSet<String>) {}
 
-    fn retain_unchecked_entry(&self, _entry: &mut BaselineEntry) -> bool {
+    fn retain_unchecked_entry(&self, entry: &mut BaselineEntry) -> bool {
         assert!(
             self.complete,
             "incomplete coverage must not classify remaining entries"
         );
-        false
+        entry
+            .analysis_profiles
+            .retain(|profile| profile == "unchecked");
+        !entry.analysis_profiles.is_empty()
     }
 }
 
@@ -145,6 +148,14 @@ fn overlapping_allowances_match_in_either_source_order() {
         assert_eq!(report.baselined.len(), 2);
         assert!(report.new.is_empty());
     }
+}
+
+#[test]
+fn version_one_fingerprint_pins_input_framing() {
+    assert_eq!(
+        fingerprint(["postgres", "SELECT 1", "low"]),
+        "20be7c9140da235becc2f4c7acb1a4e8"
+    );
 }
 
 #[test]
@@ -212,14 +223,20 @@ fn refresh_prunes_stale_entries_without_accepting_new_sites() {
     exempt.exemption = Some("waived".into());
     let (report, unchecked) = BaselineReport::compare(
         "baseline.json".into(),
-        vec![entry("fp-stale", 2, &[])],
+        vec![
+            entry("fp-stale", 2, &[]),
+            entry("fp-mixed", 3, &["checked", "unchecked"]),
+        ],
         vec![site("fp-new", &[]), exempt],
         &coverage,
     );
 
     assert_eq!(report.counts["sql"].stale, 2);
     assert_eq!(report.stale[0].fingerprint, "fp-stale");
-    assert!(report.document(false, unchecked).entries.is_empty());
+    assert_eq!(
+        report.document(false, unchecked).entries,
+        vec![entry("fp-mixed", 3, &["unchecked"])]
+    );
 
     let report = report.mark_refresh_written();
     assert!(report.baseline_updated);

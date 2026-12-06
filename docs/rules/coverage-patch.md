@@ -18,7 +18,7 @@ rules:
     include: ['src/**/*.ts']
     options:
       base: origin/main
-      lcovFiles: [coverage/unit.lcov, coverage/integration.lcov]
+      lcovFiles: ['coverage/**/lcov.info', '.tmp-lcov/*.info']
       min: 90
 ```
 
@@ -93,8 +93,12 @@ The Git base, LCOV paths, and threshold have no defaults. The baseline and
 exceptions default to no allowances.
 
 - `base` is a Git revision available in the local checkout.
-- `lcovFiles` names one or more repository-relative trace files. Missing or
-  unreadable reports fail the check. Malformed entries report as unanalyzable.
+- `lcovFiles` names one or more repository-relative trace files or glob
+  patterns (such as `coverage/**/lcov.info` or `.tmp-lcov/*.info`; `*` stays
+  within a single path segment and `**` matches across directories, including
+  hidden and gitignored paths). Overlapping matches are deduplicated before
+  merging, and missing literal reports or patterns matching zero files fail the
+  check. Malformed entries report as unanalyzable.
 - `min` is an integer percentage between 0 and 100 inclusive. It applies to
   each scoped file. Use separate rule applications with different path filters
   to set different thresholds for different folders.

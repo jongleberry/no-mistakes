@@ -4,7 +4,7 @@ import type { ComplexityBaselineEntry } from "./complexity-types";
 export interface CoveragePatchRuleOptions {
   /** Git revision whose merge base with HEAD defines the patch. */
   base: string;
-  /** Repository-relative LCOV reports, merged before testing changed lines. */
+  /** Repository-relative LCOV report paths or globs, merged before testing changed lines. */
   lcovFiles: string[];
   /** Minimum covered percentage of instrumented changed lines per file (0–100). */
   min: number;

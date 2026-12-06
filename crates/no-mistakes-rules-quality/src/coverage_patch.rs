@@ -2,7 +2,9 @@ use anyhow::{ensure, Result};
 use no_mistakes_coverage::{
     merge_into, parse_lcov_bytes, CoverageReport, NormalizeOptions, ParseDiagnostic, ParseOptions,
 };
-use no_mistakes_rule_kernel::baseline::{relative_baseline_path, BaselineEntry, BaselineIndex};
+use no_mistakes_rule_kernel::baseline::{
+    relative_baseline_path, relative_glob_path, BaselineEntry, BaselineIndex,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -35,8 +37,8 @@ impl CoveragePatchRuleOptions {
             !self.lcov_files.is_empty(),
             "{RULE_ID}: lcovFiles must name at least one report"
         );
-        for path in &self.lcov_files {
-            relative_baseline_path(RULE_ID, "options.lcovFiles", path)?;
+        for path in &mut self.lcov_files {
+            *path = relative_glob_path(RULE_ID, "options.lcovFiles", path)?;
         }
         self.lcov_files.sort();
         self.lcov_files.dedup();

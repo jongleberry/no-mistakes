@@ -11,6 +11,15 @@ const DEFAULT_TIMEOUT_SECONDS = 90;
 const MAX_BUFFER = 64 * 1024 * 1024;
 const MAX_MD_ITEMS = 40;
 
+const CLI_FLAGS = {
+  "--base": ["baseSha", String],
+  "--head": ["headSha", String],
+  "--cli": ["cliBin", String],
+  "--out-dir": ["outDir", String],
+  "--root": ["root", String],
+  "--timeout": ["timeoutSeconds", Number],
+};
+
 function parseTimings(stderr) {
   const timings = {};
   for (const line of String(stderr || "").split(/\r?\n/)) {
@@ -20,41 +29,43 @@ function parseTimings(stderr) {
   return timings;
 }
 
+function escapeRegexChars(text) {
+  return text.replace(/[.+^$|()[\]\\]/g, "\\$&");
+}
+
+function consumeGlobStar(pattern, index) {
+  if (pattern[index + 1] !== "*") return { fragment: "[^/]*", nextIndex: index };
+  if (pattern[index + 2] === "/") return { fragment: "(?:[^/]+/)*", nextIndex: index + 2 };
+  return { fragment: ".*", nextIndex: index + 1 };
+}
+
+function consumeBraceGroup(pattern, index) {
+  const end = pattern.indexOf("}", index + 1);
+  if (end === -1) return { fragment: "\\{", nextIndex: index };
+  const parts = pattern
+    .slice(index + 1, end)
+    .split(",")
+    .map(escapeRegexChars);
+  return { fragment: `(?:${parts.join("|")})`, nextIndex: end };
+}
+
 function globToRegExp(pattern) {
   const normalized = pattern.replace(/\\/g, "/").replace(/^\.\//, "");
   let regex = "^";
   for (let i = 0; i < normalized.length; i += 1) {
     const ch = normalized[i];
     if (ch === "*") {
-      if (normalized[i + 1] === "*") {
-        if (normalized[i + 2] === "/") {
-          regex += "(?:[^/]+/)*";
-          i += 2;
-        } else {
-          regex += ".*";
-          i += 1;
-        }
-      } else {
-        regex += "[^/]*";
-      }
+      const step = consumeGlobStar(normalized, i);
+      regex += step.fragment;
+      i = step.nextIndex;
     } else if (ch === "?") {
       regex += "[^/]";
     } else if (ch === "{") {
-      const end = normalized.indexOf("}", i + 1);
-      if (end !== -1) {
-        const parts = normalized
-          .slice(i + 1, end)
-          .split(",")
-          .map((p) => p.replace(/[.+^$|()[\]\\]/g, "\\$&"));
-        regex += `(?:${parts.join("|")})`;
-        i = end;
-      } else {
-        regex += "\\{";
-      }
-    } else if (/[.+^$|()[\]\\]/.test(ch)) {
-      regex += `\\${ch}`;
+      const step = consumeBraceGroup(normalized, i);
+      regex += step.fragment;
+      i = step.nextIndex;
     } else {
-      regex += ch;
+      regex += escapeRegexChars(ch);
     }
   }
   return new RegExp(`${regex}$`);
@@ -94,15 +105,11 @@ function loadVitestConfig(root) {
 
 function walkFiles(dir, relBase, out) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name))
-        walkFiles(
-          path.join(dir, entry.name),
-          relBase ? `${relBase}/${entry.name}` : entry.name,
-          out,
-        );
+    const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
+    if (entry.isDirectory() && !SKIP_DIRS.has(entry.name)) {
+      walkFiles(path.join(dir, entry.name), rel, out);
     } else if (entry.isFile()) {
-      out.push(relBase ? `${relBase}/${entry.name}` : entry.name);
+      out.push(rel);
     }
   }
 }
@@ -110,8 +117,9 @@ function walkFiles(dir, relBase, out) {
 function discoverVitestFiles(root) {
   const resolvedRoot = path.resolve(root);
   const config = loadVitestConfig(resolvedRoot);
-  if (config.missing || config.include.length === 0)
+  if (config.missing || config.include.length === 0) {
     return { files: [], configMissing: config.missing };
+  }
   const includeMatchers = config.include.map(globToRegExp);
   const excludeMatchers = config.exclude.map(globToRegExp);
   const allFiles = [];
@@ -123,6 +131,25 @@ function discoverVitestFiles(root) {
   return { files: [...new Set(files)].sort(), configMissing: false };
 }
 
+function formatCommandError({ spawnError, status, signal, parseError }) {
+  if (spawnError) return spawnError.message;
+  if (status !== 0) {
+    const sig = signal ? ` (signal ${signal})` : "";
+    const jsonNote = parseError ? `; invalid JSON: ${parseError}` : "";
+    return `Exited with code ${status}${sig}${jsonNote}`;
+  }
+  return parseError ? `Invalid JSON stdout: ${parseError}` : "Empty stdout from planner";
+}
+
+function parseJsonStdout(stdout) {
+  if (!stdout.trim()) return { data: null, parseError: null };
+  try {
+    return { data: JSON.parse(stdout), parseError: null };
+  } catch (err) {
+    return { data: null, parseError: err.message };
+  }
+}
+
 function runPlannerCommand({ cliBin, args, cwd, spawnSyncFn = spawnSync }) {
   const started = Date.now();
   const res = spawnSyncFn(cliBin, args, { cwd, encoding: "utf8", maxBuffer: MAX_BUFFER });
@@ -130,25 +157,16 @@ function runPlannerCommand({ cliBin, args, cwd, spawnSyncFn = spawnSync }) {
   if (res.error?.code === "ENOENT") throw new Error(`no-mistakes CLI binary not found: ${cliBin}`);
   const stdout = res.stdout || "";
   const stderr = res.stderr || "";
-  const timingsMs = parseTimings(stderr);
-  let data = null;
-  let parseError = null;
-  if (stdout.trim()) {
-    try {
-      data = JSON.parse(stdout);
-    } catch (err) {
-      parseError = err.message;
-    }
-  }
+  const { data, parseError } = parseJsonStdout(stdout);
   const ok = !res.error && res.status === 0 && parseError === null && data !== null;
-  let error = null;
-  if (!ok) {
-    if (res.error) error = res.error.message;
-    else if (res.status !== 0) {
-      const sig = res.signal ? ` (signal ${res.signal})` : "";
-      error = `Exited with code ${res.status}${sig}${parseError ? `; invalid JSON: ${parseError}` : ""}`;
-    } else error = parseError ? `Invalid JSON stdout: ${parseError}` : "Empty stdout from planner";
-  }
+  const error = ok
+    ? null
+    : formatCommandError({
+        spawnError: res.error,
+        status: res.status,
+        signal: res.signal,
+        parseError,
+      });
   return {
     ok,
     exitCode: res.status ?? null,
@@ -157,22 +175,73 @@ function runPlannerCommand({ cliBin, args, cwd, spawnSyncFn = spawnSync }) {
     data,
     rawStdout: stdout,
     stderr,
-    timingsMs,
+    timingsMs: parseTimings(stderr),
     wallMs,
+  };
+}
+
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function buildImpactedChecksSummary(impacted) {
+  const checks = asArray(impacted.data?.checks);
+  const warnings = asArray(impacted.data?.warnings);
+  return {
+    ok: impacted.ok,
+    exitCode: impacted.exitCode,
+    signal: impacted.signal,
+    error: impacted.error,
+    checksCount: checks.length,
+    checks: checks.map((c) => ({
+      name: c.name,
+      kind: c.kind,
+      command: c.command,
+      filesCount: c.files?.length ?? 0,
+    })),
+    fallbackTriggered: Boolean(impacted.data?.fallback_triggered),
+    warningsCount: warnings.length,
+    warnings,
+    emptyResult: impacted.data?.empty_result ?? null,
+    timingsMs: impacted.timingsMs,
+    wallMs: impacted.wallMs,
+    stderr: impacted.stderr,
+  };
+}
+
+function buildVitestPlanSummary(vitest, totalVitestFilesCount) {
+  const selectedTests = asArray(vitest.data?.selected_tests);
+  const selectedFiles = selectedTests.map((entry) => entry.test_file);
+  const warnings = asArray(vitest.data?.warnings);
+  const incomplete = asArray(vitest.data?.incomplete);
+  const selectedFraction =
+    totalVitestFilesCount > 0
+      ? Number((selectedFiles.length / totalVitestFilesCount).toFixed(4))
+      : null;
+  return {
+    ok: vitest.ok,
+    exitCode: vitest.exitCode,
+    signal: vitest.signal,
+    error: vitest.error,
+    selectedFilesCount: selectedFiles.length,
+    totalVitestFilesCount,
+    selectedFraction,
+    selectedFiles,
+    executionTargetsCount: asArray(vitest.data?.execution_targets).length,
+    fallbackTriggered: Boolean(vitest.data?.fallback_triggered),
+    fallbackReason: vitest.data?.fallback_reason ?? null,
+    incompleteCount: incomplete.length,
+    incomplete,
+    warningsCount: warnings.length,
+    warnings,
+    timingsMs: vitest.timingsMs,
+    wallMs: vitest.wallMs,
+    stderr: vitest.stderr,
   };
 }
 
 function buildSummary({ baseSha, headSha, cliBin, impacted, vitest, vitestInventory }) {
   const changedFiles = vitest.data?.changed_files ?? impacted.data?.changed_files ?? [];
-  const checks = Array.isArray(impacted.data?.checks) ? impacted.data.checks : [];
-  const selectedTests = Array.isArray(vitest.data?.selected_tests)
-    ? vitest.data.selected_tests
-    : [];
-  const selectedFiles = selectedTests.map((entry) => entry.test_file);
-  const totalVitestFilesCount = vitestInventory.files.length;
-  const impactedWarnings = Array.isArray(impacted.data?.warnings) ? impacted.data.warnings : [];
-  const vitestWarnings = Array.isArray(vitest.data?.warnings) ? vitest.data.warnings : [];
-  const incomplete = Array.isArray(vitest.data?.incomplete) ? vitest.data.incomplete : [];
   return {
     schemaVersion: 1,
     baseSha,
@@ -180,56 +249,39 @@ function buildSummary({ baseSha, headSha, cliBin, impacted, vitest, vitestInvent
     cliBin,
     changedFilesCount: changedFiles.length,
     changedFiles,
-    impactedChecks: {
-      ok: impacted.ok,
-      exitCode: impacted.exitCode,
-      signal: impacted.signal,
-      error: impacted.error,
-      checksCount: checks.length,
-      checks: checks.map((c) => ({
-        name: c.name,
-        kind: c.kind,
-        command: c.command,
-        filesCount: c.files?.length ?? 0,
-      })),
-      fallbackTriggered: Boolean(impacted.data?.fallback_triggered),
-      warningsCount: impactedWarnings.length,
-      warnings: impactedWarnings,
-      emptyResult: impacted.data?.empty_result ?? null,
-      timingsMs: impacted.timingsMs,
-      wallMs: impacted.wallMs,
-      stderr: impacted.stderr,
-    },
-    vitestPlan: {
-      ok: vitest.ok,
-      exitCode: vitest.exitCode,
-      signal: vitest.signal,
-      error: vitest.error,
-      selectedFilesCount: selectedFiles.length,
-      totalVitestFilesCount,
-      selectedFraction:
-        totalVitestFilesCount > 0
-          ? Number((selectedFiles.length / totalVitestFilesCount).toFixed(4))
-          : null,
-      selectedFiles,
-      executionTargetsCount: Array.isArray(vitest.data?.execution_targets)
-        ? vitest.data.execution_targets.length
-        : 0,
-      fallbackTriggered: Boolean(vitest.data?.fallback_triggered),
-      fallbackReason: vitest.data?.fallback_reason ?? null,
-      incompleteCount: incomplete.length,
-      incomplete,
-      warningsCount: vitestWarnings.length,
-      warnings: vitestWarnings,
-      timingsMs: vitest.timingsMs,
-      wallMs: vitest.wallMs,
-      stderr: vitest.stderr,
-    },
+    impactedChecks: buildImpactedChecksSummary(impacted),
+    vitestPlan: buildVitestPlanSummary(vitest, vitestInventory.files.length),
   };
 }
 
 function fmtMs(value) {
   return typeof value === "number" ? `${value.toFixed(2)} ms` : "-";
+}
+
+function appendCappedList(lines, heading, emptyLine, items, formatRow) {
+  lines.push("", heading, "");
+  if (items.length === 0) lines.push(emptyLine);
+  for (const item of items.slice(0, MAX_MD_ITEMS)) lines.push(formatRow(item));
+  if (items.length > MAX_MD_ITEMS) lines.push(`- ... and ${items.length - MAX_MD_ITEMS} more`);
+}
+
+function appendPlannerErrorsSection(lines, ic, vp) {
+  const errors = [
+    ["impacted-checks", ic],
+    ["tests plan vitest", vp],
+  ].filter(([, item]) => !item.ok);
+  if (errors.length === 0) return;
+  lines.push("", "### Planner errors", "");
+  for (const [label, item] of errors) {
+    lines.push(`- \`${label}\`: ${item.error}`);
+    if (item.stderr.trim()) lines.push(`  - stderr: \`${item.stderr.trim().slice(0, 400)}\``);
+  }
+}
+
+function formatSelectedVitestRow(row) {
+  const vias =
+    [...new Set((row.reasons || []).flatMap((r) => r.via || []))].join(", ") || "unknown";
+  return `- \`${row.test_file}\` (${row.confidence}, via: \`${vias}\`)`;
 }
 
 function renderMarkdown(summary, vitestData) {
@@ -253,56 +305,39 @@ function renderMarkdown(summary, vitestData) {
     `| \`impacted-checks\` | ${ic.ok ? "ok" : `error (${ic.exitCode})`} | ${ic.wallMs} ms | ${fmtMs(ic.timingsMs.total)} | ${fmtMs(ic.timingsMs.prepare)} | ${fmtMs(ic.timingsMs.graph)} | ${fmtMs(ic.timingsMs["select.vitest"])} |`,
     `| \`tests plan vitest\` | ${vp.ok ? "ok" : `error (${vp.exitCode})`} | ${vp.wallMs} ms | ${fmtMs(vp.timingsMs.total)} | - | - | - |`,
   ];
-  const errors = [
-    ["impacted-checks", ic],
-    ["tests plan vitest", vp],
-  ].filter(([, item]) => !item.ok);
-  if (errors.length > 0) {
-    lines.push("", "### Planner errors", "");
-    for (const [label, item] of errors) {
-      lines.push(`- \`${label}\`: ${item.error}`);
-      if (item.stderr.trim()) lines.push(`  - stderr: \`${item.stderr.trim().slice(0, 400)}\``);
-    }
-  }
-  lines.push("", "### Impacted checks", "");
-  if (ic.checks.length === 0) lines.push("- (none)");
-  for (const check of ic.checks.slice(0, MAX_MD_ITEMS)) {
-    lines.push(
-      `- \`${check.name}\` (\`${check.kind}\`, ${check.filesCount} file(s)): \`${check.command.join(" ")}\``,
-    );
-  }
-  if (ic.checks.length > MAX_MD_ITEMS)
-    lines.push(`- ... and ${ic.checks.length - MAX_MD_ITEMS} more`);
-  lines.push(
-    "",
-    `### Selected Vitest files (${vp.selectedFilesCount} / ${vp.totalVitestFilesCount})`,
-    "",
+  appendPlannerErrorsSection(lines, ic, vp);
+  appendCappedList(
+    lines,
+    "### Impacted checks",
+    "- (none)",
+    ic.checks,
+    (c) => `- \`${c.name}\` (\`${c.kind}\`, ${c.filesCount} file(s)): \`${c.command.join(" ")}\``,
   );
-  if (vp.selectedFilesCount === 0) lines.push("- (none)");
-  const selectedRows = Array.isArray(vitestData?.selected_tests) ? vitestData.selected_tests : [];
-  for (const row of selectedRows.slice(0, MAX_MD_ITEMS)) {
-    const vias =
-      [...new Set((row.reasons || []).flatMap((r) => r.via || []))].join(", ") || "unknown";
-    lines.push(`- \`${row.test_file}\` (${row.confidence}, via: \`${vias}\`)`);
-  }
-  if (selectedRows.length > MAX_MD_ITEMS)
-    lines.push(`- ... and ${selectedRows.length - MAX_MD_ITEMS} more`);
+  appendCappedList(
+    lines,
+    `### Selected Vitest files (${vp.selectedFilesCount} / ${vp.totalVitestFilesCount})`,
+    "- (none)",
+    asArray(vitestData?.selected_tests),
+    formatSelectedVitestRow,
+  );
   if (vp.incompleteCount > 0) {
     lines.push("", "### Incomplete", "");
-    for (const item of vp.incomplete)
+    for (const item of vp.incomplete) {
       lines.push(`- \`${item.kind}\`: ${(item.files || []).join(", ")}`);
+    }
   }
   const allWarnings = [
     ...ic.warnings.map((w) => ["impacted-checks", w]),
     ...vp.warnings.map((w) => ["tests plan vitest", w]),
   ];
   if (allWarnings.length > 0) {
-    lines.push("", "### Warnings", "");
-    for (const [src, w] of allWarnings.slice(0, MAX_MD_ITEMS)) {
-      lines.push(`- \`${src}\` [\`${w.type}\`]: ${w.message}`);
-    }
-    if (allWarnings.length > MAX_MD_ITEMS)
-      lines.push(`- ... and ${allWarnings.length - MAX_MD_ITEMS} more`);
+    appendCappedList(
+      lines,
+      "### Warnings",
+      "- (none)",
+      allWarnings,
+      ([src, w]) => `- \`${src}\` [\`${w.type}\`]: ${w.message}`,
+    );
   }
   return `${lines.join("\n")}\n`;
 }
@@ -312,14 +347,17 @@ function artifactPayload(result) {
   return `${JSON.stringify({ ok: false, exitCode: result.exitCode, signal: result.signal, error: result.error, stderr: result.stderr, rawStdout: result.rawStdout }, null, 2)}\n`;
 }
 
+function resolveCliPath(root, cliBin) {
+  return cliBin.includes("/") || cliBin.includes("\\") ? path.resolve(root, cliBin) : cliBin;
+}
+
 function runShadowPlan(options = {}) {
   const root = path.resolve(options.root || process.cwd());
   const baseSha = options.baseSha ?? process.env.BASE_SHA ?? "";
   const headSha = options.headSha ?? process.env.HEAD_SHA ?? "";
   if (!baseSha || !headSha) throw new Error("shadow-test-plan requires BASE_SHA and HEAD_SHA");
   const cliBin = options.cliBin ?? process.env.NO_MISTAKES_CLI_BIN ?? DEFAULT_CLI_BIN;
-  const resolvedCli =
-    cliBin.includes("/") || cliBin.includes("\\") ? path.resolve(root, cliBin) : cliBin;
+  const resolvedCli = resolveCliPath(root, cliBin);
   const outDir = path.resolve(
     root,
     options.outDir ?? process.env.SHADOW_TEST_PLAN_DIR ?? DEFAULT_OUT_DIR,
@@ -376,18 +414,14 @@ function runShadowPlan(options = {}) {
 
 function parseCliArgs(argv) {
   const opts = {};
-  for (let i = 0; i < argv.length; i += 1) {
+  for (let i = 0; i < argv.length; i += 2) {
     const flag = argv[i];
     const value = argv[i + 1];
     if (!flag.startsWith("--") || value === undefined) throw new Error(`Invalid argument: ${flag}`);
-    i += 1;
-    if (flag === "--base") opts.baseSha = value;
-    else if (flag === "--head") opts.headSha = value;
-    else if (flag === "--cli") opts.cliBin = value;
-    else if (flag === "--out-dir") opts.outDir = value;
-    else if (flag === "--root") opts.root = value;
-    else if (flag === "--timeout") opts.timeoutSeconds = Number(value);
-    else throw new Error(`Unknown flag: ${flag}`);
+    const entry = CLI_FLAGS[flag];
+    if (!entry) throw new Error(`Unknown flag: ${flag}`);
+    const [key, convert] = entry;
+    opts[key] = convert(value);
   }
   return opts;
 }
@@ -402,6 +436,7 @@ module.exports = {
   discoverVitestFiles,
   globToRegExp,
   loadVitestConfig,
+  parseCliArgs,
   parseTimings,
   renderMarkdown,
   runPlannerCommand,

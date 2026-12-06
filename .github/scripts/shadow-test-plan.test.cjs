@@ -1,13 +1,22 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
-const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
 const {
   discoverVitestFiles,
   globToRegExp,
+  parseCliArgs,
   parseTimings,
+  renderMarkdown,
   runShadowPlan,
 } = require("./shadow-test-plan.cjs");
 const { readWorkflow } = require("./workflow-contract.cjs");
@@ -57,12 +66,34 @@ test("globToRegExp and discoverVitestFiles evaluate vitest.config.js without nod
   assert.equal(globToRegExp("tests/js/**/*.test.js").test("tests/js/top.test.js"), true);
   assert.equal(globToRegExp("tests/js/**/*.test.js").test("tests/js/nested/deep.test.js"), true);
   assert.equal(globToRegExp("tests/js/**/*.test.js").test("tests/js/helper.js"), false);
+  assert.equal(globToRegExp("packages/**").test("packages/pkg-a/scripts/a.test.js"), true);
+  assert.equal(globToRegExp("tests/js/???.test.js").test("tests/js/top.test.js"), true);
+  assert.equal(globToRegExp("tests/js/???.test.js").test("tests/js/helper.js"), false);
+  assert.equal(globToRegExp("tests/js/*.{js,mjs}").test("tests/js/helper.js"), true);
+  assert.equal(globToRegExp("tests/js/*.{js,mjs}").test("tests/js/helper.ts"), false);
+  assert.equal(globToRegExp("tests/js/open{file.js").test("tests/js/open{file.js"), true);
   assert.deepEqual(discoverVitestFiles(dir), {
     files: [
       "packages/pkg-a/scripts/a.test.js",
       "tests/js/nested/deep.test.js",
       "tests/js/top.test.js",
     ],
+    configMissing: false,
+  });
+
+  const missingDir = mkdtempSync(path.join(tmpdir(), "shadow-missing-cfg-"));
+  t.after(() => rmSync(missingDir, { recursive: true, force: true }));
+  assert.deepEqual(discoverVitestFiles(missingDir), { files: [], configMissing: true });
+
+  writeFileSync(path.join(missingDir, "shared.cjs"), 'module.exports = ["spec/*.test.js"];\n');
+  mkdirSync(path.join(missingDir, "spec"), { recursive: true });
+  writeFileSync(path.join(missingDir, "spec/one.test.js"), "");
+  writeFileSync(
+    path.join(missingDir, "vitest.config.js"),
+    'module.exports = { default: { test: { include: require("./shared.cjs") } } };\n',
+  );
+  assert.deepEqual(discoverVitestFiles(missingDir), {
+    files: ["spec/one.test.js"],
     configMissing: false,
   });
 });
@@ -206,6 +237,168 @@ test("runShadowPlan throws on missing CLI binary or missing SHAs", (t) => {
       }),
     /CLI binary not found/,
   );
+});
+
+test("runShadowPlan records empty stdout, spawn errors, signals, warnings, and list caps", (t) => {
+  const dir = createTempRepo(t);
+  const spawnVariants = [
+    () => ({ status: 0, signal: null, stdout: "", stderr: "" }),
+    () => ({ error: new Error("EACCES permission denied"), status: null, signal: null }),
+  ];
+  let idx = 0;
+  const edgeRes = runShadowPlan({
+    root: dir,
+    baseSha: "1111111111111111111111111111111111111111",
+    headSha: "2222222222222222222222222222222222222222",
+    cliBin: "bin/mock-cli",
+    spawnSyncFn: () => spawnVariants[idx++](),
+  });
+  assert.equal(edgeRes.summary.impactedChecks.error, "Empty stdout from planner");
+  assert.equal(edgeRes.summary.vitestPlan.error, "EACCES permission denied");
+
+  const emptyCfgDir = mkdtempSync(path.join(tmpdir(), "shadow-empty-"));
+  t.after(() => rmSync(emptyCfgDir, { recursive: true, force: true }));
+  const makeItems = (prefix, count) =>
+    Array.from({ length: count }, (_, i) => ({
+      name: `${prefix}-${i}`,
+      kind: "test",
+      command: ["vitest", `${prefix}-${i}`],
+      test_file: `tests/${prefix}-${i}.test.js`,
+      confidence: "medium",
+      reasons: [],
+      type: "warn",
+      message: `warning ${i}`,
+    }));
+  const manyChecks = makeItems("chk", 42);
+  const manyTests = makeItems("vit", 42);
+  const manyWarnings = makeItems("wrn", 22);
+  const fullRes = runShadowPlan({
+    root: emptyCfgDir,
+    baseSha: "1111111111111111111111111111111111111111",
+    headSha: "2222222222222222222222222222222222222222",
+    cliBin: "no-mistakes",
+    spawnSyncFn: (_bin, args) => {
+      if (args[0] === "impacted-checks") {
+        return {
+          status: 1,
+          signal: "SIGTERM",
+          stdout: JSON.stringify({ checks: manyChecks, warnings: manyWarnings }),
+          stderr: "",
+        };
+      }
+      return {
+        status: 0,
+        signal: null,
+        stdout: JSON.stringify({ selected_tests: manyTests, warnings: manyWarnings }),
+        stderr: "",
+      };
+    },
+  });
+  assert.match(fullRes.summary.impactedChecks.error, /Exited with code 1 \(signal SIGTERM\)/);
+  assert.equal(fullRes.summary.vitestPlan.selectedFraction, null);
+  assert.match(fullRes.markdown, /files \(n\/a\)/);
+  assert.match(fullRes.markdown, /### Warnings/);
+  assert.match(fullRes.markdown, /\.\.\. and 2 more/);
+  assert.match(fullRes.markdown, /\.\.\. and 4 more/);
+
+  const emptyMd = renderMarkdown(
+    {
+      baseSha: "aaa",
+      headSha: "bbb",
+      changedFilesCount: 0,
+      impactedChecks: {
+        ok: true,
+        exitCode: 0,
+        wallMs: 1,
+        timingsMs: {},
+        checksCount: 0,
+        checks: [],
+        fallbackTriggered: false,
+        warningsCount: 0,
+        warnings: [],
+      },
+      vitestPlan: {
+        ok: true,
+        exitCode: 0,
+        wallMs: 1,
+        timingsMs: {},
+        selectedFilesCount: 0,
+        totalVitestFilesCount: 0,
+        selectedFraction: null,
+        fallbackTriggered: false,
+        fallbackReason: null,
+        incompleteCount: 0,
+        incomplete: [],
+        warningsCount: 0,
+        warnings: [],
+      },
+    },
+    {},
+  );
+  assert.match(emptyMd, /### Impacted checks\n\n- \(none\)/);
+  assert.match(emptyMd, /### Selected Vitest files \(0 \/ 0\)\n\n- \(none\)/);
+});
+
+test("parseCliArgs and CLI entrypoint parse flags and print summary markdown", (t) => {
+  assert.deepEqual(
+    parseCliArgs([
+      "--root",
+      ".",
+      "--base",
+      "aaa",
+      "--head",
+      "bbb",
+      "--cli",
+      "nm",
+      "--out-dir",
+      "out",
+      "--timeout",
+      "30",
+    ]),
+    {
+      root: ".",
+      baseSha: "aaa",
+      headSha: "bbb",
+      cliBin: "nm",
+      outDir: "out",
+      timeoutSeconds: 30,
+    },
+  );
+  assert.throws(() => parseCliArgs(["--base"]), /Invalid argument/);
+  assert.throws(() => parseCliArgs(["--unknown", "x"]), /Unknown flag/);
+
+  const dir = createTempRepo(t);
+  const mockCli = path.join(dir, "mock-cli");
+  writeFileSync(
+    mockCli,
+    [
+      "#!/usr/bin/env node",
+      "const cmd = process.argv[2];",
+      'if (cmd === "impacted-checks") process.stdout.write(JSON.stringify({ changed_files: [], checks: [], warnings: [] }));',
+      "else process.stdout.write(JSON.stringify({ changed_files: [], selected_tests: [], warnings: [], incomplete: [], execution_targets: [] }));",
+    ].join("\n"),
+  );
+  chmodSync(mockCli, 0o755);
+  const stdout = execFileSync(
+    process.execPath,
+    [
+      path.join(__dirname, "shadow-test-plan.cjs"),
+      "--root",
+      dir,
+      "--base",
+      "1111111111111111111111111111111111111111",
+      "--head",
+      "2222222222222222222222222222222222222222",
+      "--cli",
+      mockCli,
+      "--out-dir",
+      "out",
+      "--timeout",
+      "15",
+    ],
+    { encoding: "utf8" },
+  );
+  assert.match(stdout, /## Shadow test planning/);
 });
 
 test("ci.yml wires shadow-test-plan on pull_request only without gating tests or altering shards", () => {

@@ -203,6 +203,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("finally-throw-pool-fallback.js"),
       poolCase("reassigned-local-pool.js"),
       poolCase("optional-opaque-provider.js"),
+      poolCase("for-of-captured-optional-query.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

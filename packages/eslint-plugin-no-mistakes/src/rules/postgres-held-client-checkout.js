@@ -163,9 +163,12 @@ function isNullishOptionalCall(call, held, context, env) {
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier" || def.node.init) {
     return false;
   }
+  const loopType = def.node.parent?.parent?.type;
+  if (loopType === "ForOfStatement" || loopType === "ForInStatement") return false;
   const { connectCheckout } = require("./postgres-held-client-classify");
-  return variable.references.every((ref) => {
-    if (!ref.isWrite() || ref.init) return true;
+  let hasCheckout = false;
+  for (const ref of variable.references) {
+    if (!ref.isWrite() || ref.init) continue;
     const assign = ref.identifier?.parent;
     if (
       assign?.type !== "AssignmentExpression" ||
@@ -175,8 +178,10 @@ function isNullishOptionalCall(call, held, context, env) {
       return false;
     }
     const checkout = connectCheckout(assign.right, context, env);
-    return Boolean(checkout && !checkout.unknownPool);
-  });
+    if (!checkout || checkout.unknownPool) return false;
+    hasCheckout = true;
+  }
+  return hasCheckout;
 }
 
 module.exports = {

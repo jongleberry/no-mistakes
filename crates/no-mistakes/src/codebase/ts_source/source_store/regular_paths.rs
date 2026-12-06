@@ -23,7 +23,9 @@ impl SourceStore {
     }
 
     pub(crate) fn is_workflow_path(root: &Path, path: &Path) -> bool {
-        let Ok(rel) = path.strip_prefix(root.join(".github/workflows")) else {
+        let Ok(rel) =
+            path.strip_prefix(crate::config::resolve(root, Path::new(".github/workflows")))
+        else {
             return false;
         };
         rel.components().count() == 1

@@ -154,8 +154,5 @@ fn classify_rsc_environment(program: &Program<'_>) -> RscEnvironmentFact {
 }
 
 fn route_file_name(path: &Path, context: &TsFactContext) -> String {
-    path.strip_prefix(&context.root)
-        .unwrap_or(path)
-        .to_string_lossy()
-        .into_owned()
+    no_mistakes_invocation::RepoPath::relative_os_display(&context.root, path)
 }

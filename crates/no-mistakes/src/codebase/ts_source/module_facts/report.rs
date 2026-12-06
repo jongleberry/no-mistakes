@@ -44,11 +44,7 @@ pub fn analyze_typescript_modules(
         .files
         .iter()
         .map(|path| {
-            crate::codebase::ts_resolver::normalize_path(&if path.is_absolute() {
-                path.clone()
-            } else {
-                root.join(path)
-            })
+            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(&root, path))
         })
         .collect::<Vec<_>>();
     let files = crate::codebase::ts_source::deduplicate_analysis_paths(files.iter());

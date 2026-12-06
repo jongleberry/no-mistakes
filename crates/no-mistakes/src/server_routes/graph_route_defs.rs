@@ -13,7 +13,12 @@ pub fn route_defs_from_prepared_facts_with_catalog(
         &root, tsconfig, tsconfig_catalog, route_files, prepared, session,
     )
     .into_iter()
-    .map(|route| (root.join(route.file), route.route))
+    .map(|route| {
+        (
+            crate::config::resolve(&root, Path::new(&route.file)),
+            route.route,
+        )
+    })
     .collect::<Vec<_>>();
     definitions.sort();
     definitions.dedup();

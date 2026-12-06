@@ -14,8 +14,7 @@ pub(super) fn resolve_tsconfig_from_visible(
 ) -> anyhow::Result<TsConfig> {
     let explicit_path = explicit.is_some();
     let path = match explicit {
-        Some(path) if path.is_absolute() => Some(path.to_path_buf()),
-        Some(path) => Some(root.join(path)),
+        Some(path) => Some(crate::config::resolve(root, path)),
         None => find_tsconfig_from_visible(root, visible_paths),
     };
     match path {

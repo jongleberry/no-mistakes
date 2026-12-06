@@ -1,7 +1,9 @@
 #[test]
 fn analyze_contracts_matches_same_path_routes_by_fetch_method() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/server-contracts/mismatch/fixture");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/server-contracts/mismatch/fixture",
+    );
     let route_report = ProjectReport {
         summary: Default::default(),
         routes: vec![
@@ -42,8 +44,10 @@ fn analyze_contracts_matches_same_path_routes_by_fetch_method() {
 
 #[test]
 fn analyze_contracts_applies_filters_to_client_scan() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/server-contracts/mismatch/fixture");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/server-contracts/mismatch/fixture",
+    );
     let route_report = ProjectReport {
         summary: Default::default(),
         routes: vec![ServerRoute {

@@ -79,7 +79,10 @@ fn build_report_and_relationships(
         for site in &file_facts.routes {
             for route in expand_site(root, site, facts, &mounts) {
                 let relationship = RelationshipEdge {
-                    from: RelationshipNode::File(root.join(&route.file)),
+                    from: RelationshipNode::File(crate::config::resolve(
+                        root,
+                        Path::new(&route.file),
+                    )),
                     to: RelationshipNode::Route(route.route.clone()),
                     kind: EdgeKind::ServerRoute,
                 };

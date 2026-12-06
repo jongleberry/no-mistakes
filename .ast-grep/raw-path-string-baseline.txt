@@ -357,12 +357,6 @@ crates/no-mistakes/src/queue/lang.rs 1
 crates/no-mistakes/src/registry_extension_query.rs 1
 crates/no-mistakes/src/rsc_callers_query.rs 1
 crates/no-mistakes/src/rsc_callers_query/prepare.rs 1
-crates/no-mistakes/src/server_routes/contracts_test_support.rs 1
-crates/no-mistakes/src/server_routes/contracts_tests_methods.rs 2
-crates/no-mistakes/src/server_routes/graph_prepare.rs 1
-crates/no-mistakes/src/server_routes/graph_report.rs 1
-crates/no-mistakes/src/server_routes/graph_route_defs.rs 1
-crates/no-mistakes/src/server_routes/remix/path.rs 2
 crates/no-mistakes/src/tests/changed_files.rs 4
 crates/no-mistakes/src/tests/changed_files/diff_inputs.rs 2
 crates/no-mistakes/src/tests/changed_files/paths.rs 1

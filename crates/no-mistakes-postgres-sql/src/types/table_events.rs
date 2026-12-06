@@ -43,6 +43,9 @@ impl SqlCreationNamespace {
                 .find(|candidate| exists(candidate))
                 .map(Cow::Owned);
         }
+        if matches!(scope, Self::Ambient) && declared.is_none() {
+            return Some(Cow::Borrowed(key));
+        }
         scope
             .schema(declared)
             .map(|schema| Cow::Owned(format!("{schema}.{key}")))

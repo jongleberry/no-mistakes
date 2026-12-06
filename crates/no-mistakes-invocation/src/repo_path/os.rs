@@ -49,6 +49,23 @@ impl RepoPath {
         PathBuf::from(out)
     }
 
+    /// Resolve `raw` against `root` as an OS [`PathBuf`].
+    ///
+    /// Uses [`RepoPath`] for in-root paths (normalizing `/` and `\`), returns
+    /// native absolute paths outside `root` directly, and joins relative paths
+    /// that climb above `root` (`..`) against `root`.
+    #[must_use]
+    pub fn resolve_os_path(root: &Path, raw: &str) -> PathBuf {
+        if let Ok(repo_path) = Self::from_root_or_relative(root, raw) {
+            return repo_path.to_os_path(root);
+        }
+        if Path::new(raw).is_absolute() {
+            PathBuf::from(raw)
+        } else {
+            root.join(raw)
+        }
+    }
+
     /// Format `path` relative to `root` with `/` separators when inside `root`,
     /// falling back to a normalized `/` display path when outside `root`.
     #[must_use]

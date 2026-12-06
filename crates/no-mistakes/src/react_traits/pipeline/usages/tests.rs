@@ -178,6 +178,40 @@ fn backslash_relative_target_resolves_identically() {
 }
 
 #[test]
+fn parent_relative_target_and_frontend_root_resolve() {
+    let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/parent-relative/fixture");
+    let app_root = fixture_root.join("app");
+    let direct = run_usages(
+        &app_root,
+        None,
+        "../shared/Button.tsx#Button",
+        &[],
+        &UsagesInclude::all(),
+    )
+    .unwrap();
+    assert_eq!(direct.target.symbol.as_deref(), Some("Button"));
+    assert_eq!(direct.prop_types.unwrap(), vec!["ButtonProps".to_string()]);
+
+    let parent_visible_paths = crate::codebase::ts_source::discover_visible_paths(&fixture_root);
+    let via_frontend_root = run_usages_from_visible(
+        &app_root,
+        "../shared/Button.tsx#Button",
+        &["Page.tsx".to_string()],
+        &UsagesInclude::all(),
+        &crate::react_traits::report::types::FileConfig {
+            frontend_root: Some("../web".to_string()),
+            assert_no_fetch: None,
+        },
+        &parent_visible_paths,
+        None,
+    )
+    .unwrap();
+    assert_eq!(via_frontend_root.callsites.len(), 1);
+    assert_eq!(via_frontend_root.callsites[0].component, "Button");
+}
+
+#[test]
 fn loaded_usages_rejects_an_absolute_missing_target() {
     let root = fixture();
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();

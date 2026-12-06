@@ -140,11 +140,9 @@ fn aggregate_children_inner(
             continue;
         }
         visited.insert(key.clone());
-        let Some(child_path) = super::resolve_under_root(root, &child_ref.file)
-            .map(|path| crate::codebase::ts_resolver::normalize_path(&path))
-        else {
-            continue;
-        };
+        let child_path = crate::codebase::ts_resolver::normalize_path(
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &child_ref.file),
+        );
         if visible_files.is_some_and(|visible| !visible.contains(&child_path)) {
             continue;
         }

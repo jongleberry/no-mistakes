@@ -1,6 +1,5 @@
-use crate::codebase::postgres::{
-    parse_postgres_expression, CatalogCheck, CatalogColumn, CatalogTable,
-};
+use no_mistakes_postgres_engine::{CatalogCheck, CatalogColumn, CatalogTable};
+use no_mistakes_postgres_sql::parse_postgres_expression;
 use sqlparser::ast::{BinaryOperator, Expr, Ident};
 
 pub(super) fn alias_matches(table: &CatalogTable, column: &str) -> bool {

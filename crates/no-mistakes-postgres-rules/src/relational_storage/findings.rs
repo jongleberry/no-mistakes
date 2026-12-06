@@ -4,7 +4,7 @@ use super::{
     types::Policy,
     RULE_ID,
 };
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef};
+use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 

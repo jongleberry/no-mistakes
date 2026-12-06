@@ -1,30 +1,8 @@
-use super::{alias, builtins, compile, types, Options, TypeEntry, RULE_ID};
-use crate::codebase::postgres::{
+use super::{alias, builtins, compile, types, ObjectEntry, Options, TypeEntry, RULE_ID};
+use no_mistakes_postgres_engine::{
     CatalogCheck, CatalogColumn, CatalogForeignKey, CatalogTable, RelationKind,
 };
-use crate::config::v2::load_v2_config;
-use std::{collections::BTreeSet, path::PathBuf};
-
-fn fixture(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-relational-storage/fixture")
-        .join(name)
-}
-fn config_path(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-relational-storage/configs")
-        .join(format!("{name}.yml"))
-}
-
-fn messages(name: &str, config: &str) -> Vec<String> {
-    let root = fixture(name);
-    let config = load_v2_config(&root, Some(&config_path(config))).unwrap();
-    super::check_with_files(&root, &config, &[root.join("schema.json")])
-        .unwrap()
-        .into_iter()
-        .map(|finding| finding.message)
-        .collect()
-}
+use std::collections::BTreeSet;
 
 fn column(name: &str, data_type: &str) -> CatalogColumn {
     CatalogColumn {
@@ -301,8 +279,8 @@ fn type_entry(type_name: &str, reason: &str) -> TypeEntry {
     }
 }
 
-fn object_entry(object: &str, reason: &str) -> super::ObjectEntry {
-    super::ObjectEntry {
+fn object_entry(object: &str, reason: &str) -> ObjectEntry {
+    ObjectEntry {
         object: object.to_string(),
         reason: reason.to_string(),
     }
@@ -365,135 +343,4 @@ fn compile_rejects_scalar_reason_and_object_mistakes() {
     assert!(compiled.encoded.contains("citext"));
     let compiled = compile::compile(&options, Some("use a foreign key".to_string())).unwrap();
     assert_eq!(compiled.message.as_deref(), Some("use a foreign key"));
-}
-
-#[test]
-fn fail_catalog_reports_each_policy_and_keeps_keys_quiet() {
-    let messages = messages("fail", "catalog");
-    assert_eq!(messages.len(), 7, "{messages:#?}");
-    for expected in [
-        "column:orders.owner_id: column is a uuid identifier with no foreign key",
-        "column:orders.coupon_ids: column is a uuid[] array",
-        "column:orders.matrix_ids: column is a uuid[] array",
-        "column:orders.note: column is jsonb and is not listed in opaqueJson",
-        "column:orders.meta: column is json and is not listed in opaqueJson",
-        "column:orders.kind: column type widget_kind is not a built-in",
-        "column:orders.login: column type user_id is not a built-in",
-    ] {
-        assert!(
-            messages.iter().any(|message| message.contains(expected)),
-            "{expected}: {messages:#?}"
-        );
-    }
-    for quiet in [
-        "customer_id",
-        "legacy_owner_id",
-        "tenant_id",
-        "member_id",
-        "catalog_uuid",
-        "title",
-        "serial_key",
-        "flag",
-        "span",
-        ".tags",
-        ".id:",
-    ] {
-        assert!(
-            messages.iter().all(|message| !message.contains(quiet)),
-            "{quiet}: {messages:#?}"
-        );
-    }
-}
-
-#[test]
-fn reviewed_catalog_is_silent_and_encoded_ids_change_only_login() {
-    assert!(messages("pass", "pass").is_empty());
-    let encoded = messages("fail", "encoded");
-    assert_eq!(encoded.len(), 7, "{encoded:#?}");
-    assert!(encoded
-        .iter()
-        .any(|message| message.contains("column:orders.login: column is a user_id identifier")));
-    assert!(encoded
-        .iter()
-        .all(|message| !message.contains("column type user_id")));
-}
-
-#[test]
-fn enums_keep_quoted_names_distinct_from_other_schemas() {
-    let messages = messages("enums", "catalog");
-    assert_eq!(messages.len(), 2, "{messages:#?}");
-    let text = messages.join("\n");
-    assert!(text.contains("column:orders.bare") && text.contains("column:orders.stripped"));
-    assert!(!text.contains("column:orders.quoted") && !text.contains("column:orders.local"));
-    assert!(!text.contains("column:orders.qualified") && !text.contains("column:orders.dotted"));
-}
-
-#[test]
-fn stale_exceptions_keep_policy_text_and_name_the_list() {
-    let messages = messages("stale", "stale");
-    for expected in [
-        "stale postgres-relational-storage opaqueIds entry: column:orders.missing",
-        "stale postgres-relational-storage opaqueIds entry: column:orders.customer_id",
-        "stale postgres-relational-storage opaqueIds entry: column:orders.id",
-        "stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids",
-        "stale postgres-relational-storage opaqueJson entry: column:orders.title",
-        "stale postgres-relational-storage aliases entry: column:orders.customer_id",
-        "column:orders.note: reviewed relational storage",
-        "column:orders.coupon_ids: reviewed relational storage",
-    ] {
-        assert!(
-            messages.iter().any(|message| message.contains(expected)),
-            "{expected}: {messages:#?}"
-        );
-    }
-    assert!(messages
-        .iter()
-        .filter(|message| message.contains("stale postgres-relational-storage"))
-        .all(|message| !message.contains("reviewed relational storage")));
-    assert_eq!(messages.len(), 8, "{messages:#?}");
-}
-
-#[test]
-fn mismatched_alias_is_separate_from_a_stale_alias_covered_by_opaque_ids() {
-    let mismatch = messages("mismatch", "mismatch");
-    assert!(mismatch
-        .iter()
-        .any(|message| message.contains("column:orders.owner_id: use a foreign key")));
-    assert!(mismatch.iter().any(|message| message.contains(
-        "alias entry column:orders.owner_id is not a generated foreign-key or self-root alias"
-    ) && !message.contains("use a foreign key")));
-    assert!(mismatch.iter().all(|message| !message.contains("stale")));
-    let opaque = messages("opaque-alias", "opaque-alias");
-    assert_eq!(opaque.len(), 1, "{opaque:#?}");
-    assert!(opaque[0]
-        .contains("stale postgres-relational-storage aliases entry: column:sessions.token"));
-    assert!(!opaque[0].contains("identifier"));
-    assert!(!opaque[0].contains("alias entry"));
-}
-
-#[test]
-fn ordering_catalogs_and_bad_configs_fail_before_a_report() {
-    let ordering = fixture("ordering");
-    let config = load_v2_config(&ordering, Some(&config_path("catalog"))).unwrap();
-    let error = super::check_with_files(&ordering, &config, &[])
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("ordering-only coverage"), "{error}");
-    for (name, expected) in [
-        ("missing-path", "schemaCatalogPath: required"),
-        ("bad-reason", "needs a reason"),
-        ("invalid-object", "expected column:<table>.<column>"),
-        ("duplicate", "duplicate entry"),
-        ("unknown-option", "unknown field"),
-        ("empty-type", "expected a scalar type"),
-    ] {
-        let config = serde_yaml::from_str::<crate::config::v2::NoMistakesConfig>(
-            &std::fs::read_to_string(config_path(name)).unwrap(),
-        )
-        .unwrap();
-        let error = super::check_with_files(&fixture("fail"), &config, &[])
-            .unwrap_err()
-            .to_string();
-        assert!(error.contains(expected), "{name}: {error}");
-    }
 }

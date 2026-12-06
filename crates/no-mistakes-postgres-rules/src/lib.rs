@@ -12,6 +12,7 @@ pub mod identifier_length;
 pub mod no_add_column;
 pub mod object_naming;
 pub mod redundant_index;
+pub mod relational_storage;
 pub mod require_fk_on_delete;
 pub mod require_named_constraints;
 pub mod table_shape;

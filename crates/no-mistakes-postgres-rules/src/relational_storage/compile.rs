@@ -1,10 +1,10 @@
 use super::{types::type_shape, ObjectEntry, Options, TypeEntry, RULE_ID};
-use crate::codebase::postgres::{require_catalog_path, CatalogObjectRef};
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{require_catalog_path, CatalogObjectRef};
 use std::collections::BTreeSet;
 
 #[derive(Debug)]
-pub(in crate::codebase::rules) struct Compiled {
+pub struct Compiled {
     pub(super) allowed: BTreeSet<String>,
     pub(super) encoded: BTreeSet<String>,
     pub(super) aliases: Vec<String>,
@@ -13,10 +13,7 @@ pub(in crate::codebase::rules) struct Compiled {
     pub(super) message: Option<String>,
 }
 
-pub(in crate::codebase::rules) fn compile(
-    options: &Options,
-    message: Option<String>,
-) -> Result<Compiled> {
+pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
     require_catalog_path(RULE_ID, &options.schema_catalog_path)?;
     Ok(Compiled {
         allowed: compile_types("allowedTypes", &options.allowed_types)?,

@@ -360,7 +360,7 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
     { cwd: __dirname, encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, runScopeCli(["--all"]).stdout);
+  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
   assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
   assert.match(result.stderr, /does-not-exist-workspace-dir/);
   assert.doesNotMatch(result.stderr, /import json, pathlib/);
@@ -382,11 +382,12 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
 });
 
 test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
-  const lines = (rust, enabled, packages = null) =>
+  const lines = (rust, enabled, packages = null, native = false) =>
     [
       `rust=${rust}`,
       `rust-coverage-packages=${JSON.stringify(packages)}`,
       ...CRATE_JOBS.map(({ output }) => `${output}=${enabled.includes(output)}`),
+      `native=${native}`,
       "",
     ].join("\n");
   for (const [args, input, stdout] of [
@@ -440,13 +441,15 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
         ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-queues"],
       ),
     ],
-    [[], "M\0README.md\0", lines(false, [], [])],
+    [[], "M\0README.md\0", lines(false, [], [], false)],
     [
       ["--all"],
       "",
       lines(
         true,
         CRATE_JOBS.map(({ output }) => output),
+        null,
+        true,
       ),
     ],
   ]) {

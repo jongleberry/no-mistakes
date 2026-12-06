@@ -4,7 +4,12 @@ const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const { test } = require("node:test");
 const { parse } = require("yaml");
-const { rustRequired, triggersRust } = require("./rust-pr-scope.cjs");
+const {
+  nativeRequired,
+  rustRequired,
+  triggersNative,
+  triggersRust,
+} = require("./rust-pr-scope.cjs");
 const workflow = readFileSync(path.join(__dirname, "../workflows/ci.yml"), "utf8");
 const job = (name) => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][a-z-]*:\n/)[0];
 
@@ -111,9 +116,78 @@ test("empty, mixed, deleted and renamed inputs stay conservative", () => {
       "rust-queues-rules=true",
       "rust-napi=true",
       "rust-ts-facts=true",
+      "native=false",
       "",
     ].join("\n"),
   );
+});
+
+test("nativeRequired gates platform, N-API, packaging, and CI changes while non-platform Rust skips native", () => {
+  assert.equal(nativeRequired([]), true);
+  assert.equal(triggersNative("crates/no-mistakes/src/lib.rs"), false);
+  assert.equal(triggersNative("crates/no-mistakes-invocation/src/lib.rs"), true);
+  assert.equal(
+    nativeRequired([
+      { path: "crates/no-mistakes/src/lib.rs" },
+      { path: "crates/no-mistakes-postgres-rules/src/lib.rs" },
+    ]),
+    false,
+  );
+  assert.equal(
+    nativeRequired([
+      { path: "crates/no-mistakes/src/lib.rs" },
+      { path: "crates/no-mistakes-napi/src/lib.rs" },
+    ]),
+    true,
+  );
+  assert.equal(nativeRequired([{ path: ".github/workflows/native-build-timings.yml" }]), true);
+
+  for (const file of [
+    "crates/no-mistakes-postgres-rules/src/lib.rs",
+    "crates/no-mistakes/src/lib.rs",
+  ]) {
+    const result = spawnSync(process.execPath, [path.join(__dirname, "rust-pr-scope.cjs")], {
+      input: `M\0${file}\0`,
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^rust=true$/m, file);
+    assert.match(result.stdout, /^native=false$/m, file);
+  }
+
+  for (const file of [
+    "crates/no-mistakes-invocation/src/lib.rs",
+    "crates/no-mistakes-napi/src/lib.rs",
+    "packages/no-mistakes/index.js",
+    "Cargo.lock",
+    "crates/no-mistakes/build.rs",
+    ".github/workflows/ci.yml",
+  ]) {
+    const result = spawnSync(process.execPath, [path.join(__dirname, "rust-pr-scope.cjs")], {
+      input: `M\0${file}\0`,
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^rust=true$/m, file);
+    assert.match(result.stdout, /^native=true$/m, file);
+  }
+
+  for (const [args, input] of [
+    [["--all"], ""],
+    [[], ""],
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      [path.join(__dirname, "rust-pr-scope.cjs"), ...args],
+      {
+        input,
+        encoding: "utf8",
+      },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^rust=true$/m);
+    assert.match(result.stdout, /^native=true$/m);
+  }
 });
 function gate(name, results, required, event = "pull_request") {
   const args =
@@ -148,13 +222,39 @@ for (const [name, allowed, forbidden] of [
     assert.equal(gate(name, { changes: { result: "failure" } }, "false").status, 1);
   });
 }
-test("Rust validation uses the same path scope on every event and merges skip with their producers", () => {
-  for (const scope of ["rust", "macos", "windows"]) {
+test("Rust validation scopes PR native jobs to native inputs while non-PR events keep full Rust scope", () => {
+  const outputs = parse(workflow).jobs.changes.outputs;
+  assert.equal(outputs.rust, "${{ steps.rust-paths.outputs.rust != 'false' }}");
+  for (const scope of ["macos", "windows"]) {
     assert.equal(
-      parse(workflow).jobs.changes.outputs[scope],
-      "${{ steps.rust-paths.outputs.rust != 'false' }}",
+      outputs[scope],
+      "${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}",
+      scope,
     );
   }
+  const skippedNativePr = {
+    changes: { result: "success" },
+    tests: { result: "success" },
+    "native-test-build": { result: "skipped" },
+    "native-rust-tests": { result: "skipped" },
+    "native-rust-tests-macos": { result: "skipped" },
+    "native-api-tests": { result: "skipped" },
+    "native-api-tests-macos": { result: "skipped" },
+  };
+  assert.equal(
+    spawnSync(process.execPath, [path.join(__dirname, "tests-gate.cjs")], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        RESULTS: JSON.stringify(skippedNativePr),
+        RUST_REQUIRED: "true",
+        MACOS_REQUIRED: "false",
+        WINDOWS_REQUIRED: "false",
+        MACOS_EVENT: "pull_request",
+      },
+    }).status,
+    0,
+  );
   for (const name of ["quality-rust", "docs-tests"])
     assert.match(job(name), /if: \$\{\{ needs.changes.outputs.rust == 'true' \}\}/);
   assert.match(

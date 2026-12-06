@@ -5,7 +5,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { parse } = require("yaml");
 const { linuxFiles, platformFiles } = require("./native-api-files.cjs");
-const { isRustInput, isRustSourceInput } = require("./rust-input-scope.cjs");
+const { isNativeInput, isRustInput, isRustSourceInput } = require("./rust-input-scope.cjs");
 
 const repoRoot = path.resolve(__dirname, "../..");
 const rule = parse(
@@ -144,6 +144,7 @@ test("rust-pr-scope skips Rust and every crate job for JS dependency and Vitest 
     "rust-queues-rules=false",
     "rust-napi=false",
     "rust-ts-facts=false",
+    "native=false",
     "",
   ].join("\n");
   for (const input of [
@@ -186,5 +187,71 @@ test("no-platform-cfg-outside-platform-crate keeps src/tests production files in
     "crates/no-mistakes-napi/src/tests/check.rs",
   ]) {
     assert.equal(inScope(ignored), false, ignored);
+  }
+});
+
+test("isNativeInput selects platform, N-API, packaging, and native CI inputs only", () => {
+  for (const file of [
+    "crates/no-mistakes-invocation/src/lib.rs",
+    "crates/no-mistakes-invocation/README.md",
+    "crates/no-mistakes-napi/src/lib.rs",
+    "fixtures/invocation/deadline-json/unicode.json",
+    "fixtures/napi/real-addon-dependencies/entry.ts",
+    "fixtures/napi/derived-resolve-fact-parity/README.md",
+    "crates/no-mistakes/tests/common/saved_fixture.rs",
+    "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
+    "tests/js/compiled-api-runtime.test.js",
+    "packages/no-mistakes/index.js",
+    "packages/no-mistakes-darwin-arm64/package.json",
+    "packages/no-mistakes-win32-x64-msvc/package.json",
+    "Cargo.toml",
+    "crates/no-mistakes/Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    "rust-toolchain",
+    ".cargo/config.toml",
+    "crates/no-mistakes/build.rs",
+    "crates/no-mistakes-napi/build.rs",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/native-build-timings.yml",
+    ".github/coverage-patch.yml",
+    ".github/actions/start-test-postgres/action.yml",
+    ".github/scripts/rust-pr-scope.cjs",
+    ".github/scripts/build-native.cjs",
+  ]) {
+    assert.equal(isNativeInput(file), true, file);
+  }
+  for (const file of [
+    "crates/no-mistakes/src/lib.rs",
+    "crates/no-mistakes-postgres-sql/src/lib.rs",
+    "crates/no-mistakes-postgres-engine/src/lib.rs",
+    "crates/no-mistakes-postgres-rules/src/lib.rs",
+    "crates/no-mistakes-lockfile/src/lib.rs",
+    "crates/no-mistakes-ts-facts/src/ast.rs",
+    "crates/no-mistakes-ts-analysis/src/lib.rs",
+    "crates/no-mistakes-rules-actions/src/download_integrity.rs",
+    "crates/no-mistakes-rules-quality/src/lib.rs",
+    "crates/no-mistakes-rules-queues/src/priority_mix.rs",
+    "crates/no-mistakes-metrics/src/lib.rs",
+    "crates/no-mistakes-coverage/src/lib.rs",
+    "crates/no-mistakes-rule-kernel/src/lib.rs",
+    "fixtures/postgres/erased-visit/walk.sql",
+    "fixtures/lockfile/pnpm-parser/basic.yaml",
+    "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",
+    "docs/development/ci-builds.md",
+    "README.md",
+    "CONTRIBUTING.md",
+    "packages/no-mistakes/README.md",
+    ".cargo/README.md",
+    "tests/js/README.md",
+    "packages/eslint-plugin-no-mistakes/src/index.js",
+    ".github/workflows/labeler.yml",
+    ".github/scripts/rust-pr-scope.test.cjs",
+    ".github/scripts/fixtures/rust-coverage-timings.json",
+    "package.json",
+    "pnpm-lock.yaml",
+  ]) {
+    assert.equal(isNativeInput(file), false, file);
   }
 });

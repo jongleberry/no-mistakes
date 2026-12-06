@@ -2,9 +2,7 @@ use super::from_state::{format_relation_key, snapshot_from_state};
 use super::snapshot::Snapshot;
 use super::{build, load, CatalogCoverage, SchemaCatalog};
 use anyhow::Result;
-use no_mistakes_postgres_sql::{
-    OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance, SchemaState,
-};
+use no_mistakes_postgres_sql::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaState};
 use no_mistakes_ts_analysis::source_access::SourceAccess;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -18,13 +16,14 @@ mod merge;
 mod partitions;
 mod skip;
 mod table;
+mod triggers;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct CatalogConflict {
     pub object: String,
     pub relation: String,
     pub category: Option<SchemaCoverageCategory>,
-    pub migration: SchemaProvenance,
+    pub migration: no_mistakes_postgres_sql::SchemaProvenance,
     pub field: &'static str,
     pub migration_value: serde_json::Value,
     pub catalog_value: serde_json::Value,

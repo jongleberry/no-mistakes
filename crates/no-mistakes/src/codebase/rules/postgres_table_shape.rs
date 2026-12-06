@@ -41,12 +41,19 @@ pub(crate) fn check_with_files_sources_and_facts(
             continue;
         }
         let catalog = facts.postgres_schema_catalog(compiled.schema_catalog_path())?;
+        let report_path = facts
+            .catalog_report_path(compiled.schema_catalog_path())
+            .to_owned();
         let usage = if compiled.usage_active() {
             Some(collect_usage(root, files, compiled.sql_include(), facts)?)
         } else {
             None
         };
-        findings.extend(evaluate(compiled, catalog, usage.as_ref())?);
+        findings.extend(evaluate(
+            compiled.with_report_path(report_path),
+            catalog,
+            usage.as_ref(),
+        )?);
     }
     super::sort_findings(&mut findings);
     Ok(findings)

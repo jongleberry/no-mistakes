@@ -68,21 +68,24 @@ pub(super) fn merge(
     indexes::merge(relation, baseline, candidate, &mut context);
     partitions::merge(relation, baseline, candidate, &mut context);
     if relation.coverage.triggers.is_proven() {
-        for (name, trigger) in &candidate.triggers {
-            context.record(
-                ("trigger", Some(name)),
-                Some(Category::Triggers),
-                &relation.provenance,
-                "definition",
-                &None::<&str>,
-                &Some(trigger.definition.as_str()),
-            );
-        }
+        super::triggers::merge(relation, baseline, candidate, &mut context);
     } else {
         baseline.triggers.clone_from(&candidate.triggers);
     }
-    // Phase zero records no RLS values. The catalog is the sole evidence.
-    baseline.row_security.clone_from(&candidate.row_security);
+    if relation.coverage.rls.is_proven() {
+        if candidate.row_security.is_some() {
+            context.record(
+                ("table", None),
+                Some(Category::Rls),
+                &relation.provenance,
+                "rowSecurity",
+                &baseline.row_security,
+                &candidate.row_security,
+            );
+        }
+    } else {
+        baseline.row_security.clone_from(&candidate.row_security);
+    }
 
     let mut available = BTreeSet::from(Category::ALL);
     if candidate.columns.is_none() {

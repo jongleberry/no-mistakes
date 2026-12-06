@@ -111,23 +111,18 @@ valid:
         std::hint::black_box(typed(&root));
     }
   - |
-    static CAPTURED_REPO_PATH_INNER_TYPED_ROOT: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
-        let root = RepoPath::root();
-        let shadowed = |root: &Path| {
-            let root = RepoPath::root();
-            root.join("src/index.ts")
-        };
-        std::hint::black_box((root, shadowed));
-    });
+    fn join_repo_path_parameter_inside_other_closure(root: &RepoPath) {
+        let files = Vec::new();
+        let mapped = files.map(|file| root.join("src/index.ts"));
+        std::hint::black_box(mapped);
+    }
   - |
-    static CAPTURED_REPO_PATH_INNER_TYPED_DIR: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+    fn join_repo_path_local_inside_other_closure() {
         let dir = RepoPath::root();
-        let shadowed = |dir: &Path| {
-            let dir = RepoPath::root();
-            dir.join("src/index.ts")
-        };
-        std::hint::black_box((dir, shadowed));
-    });
+        let files = Vec::new();
+        let mapped = files.map(|file| dir.join("src/index.ts"));
+        std::hint::black_box(mapped);
+    }
 invalid:
   - |
     fn bad_similar_type_name(root: &UrlPath) -> std::path::PathBuf {
@@ -194,6 +189,22 @@ invalid:
         let dir = RepoPath::root();
         let from_disk = |dir| dir.join("src/index.ts");
         std::hint::black_box(from_disk(&dir.to_os_path(Path::new("."))));
+    });
+  - |
+    static BAD_RETURNED_CLOSURE_SHADOWED_REPO_PATH_ROOT: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let root = RepoPath::root();
+        let make_reader = || {
+            |root: &Path| root.join("src/index.ts")
+        };
+        std::hint::black_box((root, make_reader));
+    });
+  - |
+    static BAD_RETURNED_CLOSURE_SHADOWED_REPO_PATH_DIR: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {
+        let dir = RepoPath::root();
+        let make_reader = || {
+            |dir: &Path| dir.join("src/index.ts")
+        };
+        std::hint::black_box((dir, make_reader));
     });
   - |
     static BAD_CLOSURE_LATER_TYPED_REPO_PATH_ROOT: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {

@@ -1,12 +1,14 @@
-use super::{run_all_with_sql_verdicts, PathBuf, SqlVerdictStatus};
+use super::{run_all_with_sql_verdicts, SqlVerdictStatus};
 
 #[test]
 fn conflict_ordering_keeps_complete_cap_and_loop_violations_and_unknown_residuals() {
-    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-conflict-ordering/variants/truncated-retained");
+    let saved = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/rules/postgres-conflict-ordering/variants/truncated-retained",
+    );
     let fixture = crate::test_support::materialize_saved_fixture(&saved);
     let root = fixture.path().to_path_buf();
-    let path = root.join("src/query.ts");
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "src/query.ts");
     let source = std::fs::read_to_string(&path).unwrap();
     let embedded = no_mistakes::codebase::postgres::extract_embedded_sql_from_source(
         &path,
@@ -21,7 +23,10 @@ fn conflict_ordering_keeps_complete_cap_and_loop_violations_and_unknown_residual
         let run = |include| {
             run_all_with_sql_verdicts(
                 root.clone(),
-                Some(root.join(format!("{policy}.yml"))),
+                Some(no_mistakes_invocation::RepoPath::resolve_os_path(
+                    &root,
+                    &format!("{policy}.yml"),
+                )),
                 None,
                 false,
                 false,

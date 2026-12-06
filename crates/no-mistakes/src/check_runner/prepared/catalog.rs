@@ -15,11 +15,7 @@ pub(super) fn prepare(
     workspace: &SharedWorkspace,
 ) -> Arc<TsConfigCatalog> {
     let catalog = if let Some(path) = tsconfig_path {
-        let path = if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            root.join(path)
-        };
+        let path = no_mistakes::config::resolve(root, path);
         TsConfigCatalog::forced(
             root,
             tsconfig.clone(),

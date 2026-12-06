@@ -21,8 +21,9 @@ pub(super) fn explicit_reopened_roots(
             else {
                 continue;
             };
-            let project_root =
-                no_mistakes::codebase::ts_resolver::normalize_path(&root.join(project_root));
+            let project_root = no_mistakes::codebase::ts_resolver::normalize_path(
+                &no_mistakes::config::resolve(root, Path::new(project_root)),
+            );
             if reopens_project && project_root.starts_with(root) && project_root != root {
                 roots.push(project_root.clone());
             }
@@ -30,8 +31,9 @@ pub(super) fn explicit_reopened_roots(
                 let Some(prefix) = super::preserved_roots::literal_include_prefix(include) else {
                     continue;
                 };
-                let include_root =
-                    no_mistakes::codebase::ts_resolver::normalize_path(&project_root.join(prefix));
+                let include_root = no_mistakes::codebase::ts_resolver::normalize_path(
+                    &no_mistakes::config::resolve(&project_root, &prefix),
+                );
                 if include_root.starts_with(root) && include_root != root {
                     roots.push(include_root);
                 }

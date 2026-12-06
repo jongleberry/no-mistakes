@@ -75,7 +75,10 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
   for (const [filePath, expected] of [
     ["crates/no-mistakes-lockfile/src/lib.rs", withNapi("rust-lockfile")],
     ["crates/no-mistakes-rules-actions/src/download_integrity.rs", withNapi("rust-actions-rules")],
-    ["crates/no-mistakes-rules-actions/src/shell_compatibility/bash.rs", withNapi("rust-actions-rules")],
+    [
+      "crates/no-mistakes-rules-actions/src/shell_compatibility/bash.rs",
+      withNapi("rust-actions-rules"),
+    ],
     [
       "crates/no-mistakes-invocation/src/invocation.rs",
       withNapi(
@@ -547,6 +550,24 @@ test("the PostgreSQL step runs all four default-feature crate suites", () => {
     testStep.run,
     "cargo test --locked --no-fail-fast -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules",
   );
+});
+
+test("CRATE_JOBS matches ci.yml step package flags and covers all non-core workspace crates", () => {
+  const coveredCrates = new Set();
+  for (const { job, stepId, crates } of CRATE_JOBS) {
+    for (const crate of crates) coveredCrates.add(crate);
+    const step =
+      job === "napi-tests"
+        ? workflow.jobs[job].steps.find(({ name }) => name === "Test the N-API crate")
+        : workflow.jobs[job].steps.find(({ id }) => id === stepId);
+    assert.ok(step, `${job}/${stepId}`);
+    const stepPackages = [
+      ...new Set([...step.run.matchAll(/-p\s+([a-zA-Z0-9_-]+)/g)].map((m) => m[1])),
+    ];
+    assert.deepEqual(stepPackages.sort(), [...crates].sort(), `${job}/${stepId}`);
+  }
+  const nonCore = [...graph.names].filter((name) => name !== "no-mistakes").sort();
+  assert.deepEqual([...coveredCrates].sort(), nonCore);
 });
 
 test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {

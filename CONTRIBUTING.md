@@ -128,9 +128,12 @@ job meets a particular runtime. For local debugging, use
 `CARGO_PROFILE_DEV_DEBUG=2` or `CARGO_PROFILE_TEST_DEBUG=2`.
 
 Release validation uses `.github/scripts/rust-validation.sh` for locked
-workspace build, test, and documentation-test commands. The pull-request
-workflow uses it for documentation tests; instrumented test targets are built
-and archived once, then distributed to coverage shards. Release resumes use
+workspace build, test, and documentation-test commands. Test CI also uses it
+for documentation tests, scoping `Run Rust doctests` to
+`rust-coverage-packages` through `COVERAGE_PACKAGES` and
+`.github/scripts/rust-package-args.cjs --doc` while main `doc-build` cache
+warming and release validation keep `--workspace`; instrumented test targets are
+built and archived once, then distributed to coverage shards. Release resumes use
 validation tooling from the running workflow while retaining the tagged Rust
 source; see the [CI build guide](docs/development/ci-builds.md).
 

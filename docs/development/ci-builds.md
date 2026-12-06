@@ -372,12 +372,21 @@ expands transitive reverse dependencies from the Cargo manifests, and gates
 both `napi-tests` and the per-crate steps inside `crate-tests` (`Rust crate tests`,
 which restores the shared `linux-runtime-v1` dependency cache and runs the
 selected non-NAPI suites—`ts-facts`, `rule-kernel`, `invocation`, `coverage`,
-`lockfile`, `complexity`, `actions-rules`, and `postgres`—bottom-up in the
+`lockfile`, `complexity`, `actions-rules`, `postgres`, and `queues-rules`—bottom-up in the
 workspace dependency graph) on their crates being selected. The PostgreSQL
-step runs the SQL, engine, and rules suites alongside TS analysis to share
-compilation of their common dependencies. Workspace-level inputs, shared
+step runs `no-mistakes-ts-analysis` alongside `no-mistakes-postgres-sql`,
+`no-mistakes-postgres-engine`, and `no-mistakes-postgres-rules` to share
+compilation of their common dependencies. The `docs-tests` execution step
+likewise passes `needs.changes.outputs.rust-coverage-packages` as
+`COVERAGE_PACKAGES` to `rust-validation.sh doc`, which delegates to
+`rust-package-args.cjs --doc` to run documentation tests only for the selected crates with
+documentation-test-enabled library targets (while `push` runs on `refs/heads/main` keep
+running `rust-validation.sh doc-build` over `--workspace` so the shared
+documentation-test cache stays warm for every crate, and `release.yml` runs
+`rust-validation.sh doc` without `COVERAGE_PACKAGES` over `--workspace`).
+Workspace-level inputs, shared
 fixtures, unmapped paths, and manifest read failures fail open to running every
-crate suite and a full PR archive, while `tests-gate` accepts a skipped `napi-tests` or `crate-tests` job only when `RUST_REQUIRED` or all relevant selection outputs are explicitly `false` (ignoring `ACTIONS_RULES_REQUIRED` on `merge_group`). Pushes to `ci/cold-build` and
+crate suite, workspace documentation tests, and a full PR archive, while `tests-gate` accepts a skipped `napi-tests` or `crate-tests` job only when `RUST_REQUIRED` or all relevant selection outputs are explicitly `false` (ignoring `ACTIONS_RULES_REQUIRED` on `merge_group`). Pushes to `ci/cold-build` and
 `ci/warm-build-*` select every Rust job so both measurements run the same
 test scope, including repeat pushes with a previous successful diff base.
 Snapshot reference auditing uses the executed packages and the existing

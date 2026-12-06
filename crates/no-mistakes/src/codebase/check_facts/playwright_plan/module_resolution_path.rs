@@ -11,10 +11,8 @@ pub(super) fn looks_like_repo_relative_module(specifier: &str) -> bool {
 
 pub(super) fn path_ends_with_module(path: &Path, module: &str) -> bool {
     let normalized = no_mistakes_invocation::RepoPath::slash_os_display(path);
-    let module = no_mistakes_invocation::RepoPath::slash_os_display(Path::new(
-        module.trim_start_matches("./"),
-    ));
-    has_component_suffix(&normalized, &module)
+    let module = module.trim_start_matches("./");
+    has_component_suffix(&normalized, module)
         || [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"]
             .iter()
             .any(|ext| has_component_suffix(&normalized, &format!("{module}{ext}")))

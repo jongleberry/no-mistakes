@@ -10,6 +10,7 @@ use anyhow::Result;
 use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::BTreeMap;
 
+mod auxiliary;
 mod objects;
 mod partitions;
 mod quote;
@@ -25,21 +26,29 @@ pub(super) fn from_schema_state(
 ) -> Result<SchemaCatalog> {
     let partitions = PartitionFacts::from_state(state);
     let mut tables = BTreeMap::new();
-    let mut all_proven = state.opaque_statements.is_empty();
+    let mut views = BTreeMap::new();
+    let (functions, routines_proven) = auxiliary::functions(state, schema);
+    let mut all_proven = state.opaque_statements.is_empty() && routines_proven;
     for ((rel_schema, rel_name), rel) in &state.relations {
         if rel.temporary
             || rel_schema == "pg_temp"
-            || !matches!(
-                rel.kind,
-                SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
-            )
             || schema.is_some_and(|target| rel_schema != target)
         {
             continue;
         }
-        all_proven &= rel.coverage.all_proven();
-        let table_key = format_relation_key(rel_schema, rel_name, schema);
-        tables.insert(table_key, convert_table(&partitions, rel, schema));
+        let key = format_relation_key(rel_schema, rel_name, schema);
+        if matches!(
+            rel.kind,
+            SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
+        ) {
+            all_proven &= rel.coverage.all_proven();
+            tables.insert(key, convert_table(&partitions, rel, schema));
+        } else if let Some(view) = auxiliary::view(rel) {
+            all_proven &= !view.materialized || rel.coverage.indexes.is_proven();
+            views.insert(key, view);
+        } else {
+            all_proven = false;
+        }
     }
     let snapshot = Snapshot {
         coverage: if all_proven {
@@ -49,6 +58,9 @@ pub(super) fn from_schema_state(
         },
         schema: schema.map(str::to_owned),
         tables,
+        views,
+        functions,
+        enums: auxiliary::enums(state, schema),
         ..Default::default()
     };
     build::from_snapshot("<static-schema>", snapshot)
@@ -68,7 +80,12 @@ fn convert_table(
         .iter()
         .enumerate()
         .filter(|_| rel.coverage.columns.is_proven())
-        .map(|(index, col)| (col.name.clone(), convert_column(col, (index + 1) as u32)))
+        .map(|(index, col)| {
+            (
+                col.name.clone(),
+                convert_column(col, (index + 1) as u32, selected_schema),
+            )
+        })
         .collect();
     let primary_key = rel
         .primary_key
@@ -132,7 +149,7 @@ fn convert_table(
         .map(|index| (pg_quote_ident(&index.name), convert_index(index)))
         .collect();
     SnapshotTable {
-        row_security: None,
+        row_security: auxiliary::row_security(rel),
         relation_kind,
         partition_of: rel
             .partition_of
@@ -154,14 +171,14 @@ fn convert_table(
         check_constraints,
         unique_constraints,
         indexes,
-        triggers: BTreeMap::new(),
+        triggers: auxiliary::triggers(rel),
         physical_partition: rel
             .partition_key
             .as_ref()
             .filter(|_| rel.coverage.partitions.is_proven())
             .map(|key| SnapshotPartition {
                 key: key.clone(),
-                default_only: None,
+                default_only: partitions.default_only(rel),
             }),
     }
 }

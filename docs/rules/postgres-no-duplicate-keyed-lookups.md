@@ -61,6 +61,17 @@ known shared columns in `NATURAL JOIN`. An unqualified read from a nested query
 can resolve to a view in an enclosing query when catalog layouts rule out its
 closer inputs. A schema-qualified column can resolve to a relation written
 without a schema or alias when it matches the default schema.
+
+An existing complete `schemaCatalogPath` can also resolve a bare column
+projected by a view over a derived table. For example, if `view_people` is
+defined as `SELECT * FROM (SELECT id, display_name FROM people) AS view_output`,
+the following lookup reports the individual `display_name` read even with
+`unanalyzable: ignore`.
+
+```sql
+SELECT display_name, to_jsonb(v)
+FROM view_people v WHERE v.id = 42;
+```
 Read the base relations to fetch individual columns
 and preserve the view's relevant expressions, joins, grouping, and required
 predicates. If the rewrite cannot preserve the view's access checks, keep the

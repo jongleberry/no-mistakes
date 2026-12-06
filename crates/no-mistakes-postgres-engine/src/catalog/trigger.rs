@@ -1,10 +1,11 @@
 mod cursor;
 mod lex;
+mod replay;
 
 use super::model::{TriggerEvent, TriggerTiming};
 use cursor::Cursor;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(super) struct ParsedTrigger {
     pub(super) timing: TriggerTiming,
     pub(super) events: Vec<TriggerEvent>,
@@ -29,7 +30,7 @@ pub(super) fn parse_trigger(definition: &str) -> Result<ParsedTrigger, String> {
     cursor.skip_constraint_clauses()?;
     let mut for_each_row = false;
     if cursor.eat_kw("for") {
-        cursor.expect_kw("each")?;
+        let _ = cursor.eat_kw("each");
         if cursor.eat_kw("row") {
             for_each_row = true;
         } else {

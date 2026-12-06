@@ -1,0 +1,26 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "views": {
+    "view_wildcard_people": {
+      "materialized": false,
+      "definition": "SELECT * FROM (SELECT id, display_name FROM people) AS view_output",
+      "indexes": {}
+    }
+  },
+  "tables": {
+    "notes": {
+      "columns": {
+        "id": { "dataType": "bigint" },
+        "owner_id": { "dataType": "bigint" }
+      }
+    },
+    "people": {
+      "columns": {
+        "id": { "dataType": "bigint" },
+        "display_name": { "dataType": "text" }
+      }
+    }
+  }
+}

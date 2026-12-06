@@ -39,10 +39,6 @@ fn trigger_parser_reports_each_malformed_clause() {
             "unterminated identifier",
         ),
         (
-            "CREATE TRIGGER t BEFORE INSERT ON t FOR ROW EXECUTE FUNCTION fn()",
-            "expected each",
-        ),
-        (
             "CREATE TRIGGER t BEFORE INSERT ON t FOR EACH STATEMENTZ EXECUTE FUNCTION fn()",
             "expected statement",
         ),

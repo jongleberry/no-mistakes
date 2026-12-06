@@ -30,6 +30,9 @@ fn uncertain_view_output_names_and_colliding_identities_stay_unknown() {
     let catalog = catalog();
     for view in [
         "wildcard_view",
+        "joined_wildcard_view",
+        "unaliased_derived_view",
+        "multiple_sources_wildcard_view",
         "qualified_wildcard_view",
         "unnamed_view",
         "values_view",
@@ -42,6 +45,32 @@ fn uncertain_view_output_names_and_colliding_identities_stay_unknown() {
         "missing_view",
     ] {
         assert!(catalog.view_column_names(view).is_none(), "{view}");
+    }
+}
+
+#[test]
+fn derived_wildcards_preserve_order_and_partial_aliases() {
+    let layout = catalog()
+        .view_column_layout("nested_wildcard_view")
+        .unwrap();
+    assert_eq!(layout.as_ref(), ["PublicId", "display_name", "enabled"]);
+}
+
+#[test]
+fn derived_alias_lists_name_computed_and_union_outputs() {
+    let catalog = catalog();
+    for (name, expected) in [
+        (
+            "computed_derived_view",
+            vec!["NextId", "FullLabel", "enabled"],
+        ),
+        ("union_derived_view", vec!["entry_id", "label"]),
+    ] {
+        assert!(catalog.try_view_query(name).is_ok(), "{name}");
+        assert_eq!(
+            catalog.view_column_layout(name).as_deref().unwrap(),
+            expected
+        );
     }
 }
 

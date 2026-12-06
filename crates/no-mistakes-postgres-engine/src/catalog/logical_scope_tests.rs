@@ -70,3 +70,46 @@ fn trigger_function_evidence_is_specific_to_the_table_and_trigger_name() {
     unrecorded_table.name.push_str("_unrecorded");
     assert!(functions.resolve(&unrecorded_table, trigger).is_none());
 }
+
+#[test]
+fn replayed_view_trigger_preserves_instead_of_timing() {
+    use super::model::{TriggerEvent, TriggerTiming};
+    use super::trigger::ParsedTrigger;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/ddl-5414-trigger-catalog/05_instead_of_view.sql"
+    )));
+    let state = SchemaState::from_named_files(&[("05_instead_of_view.sql", &facts)]);
+    let view = state.relation("public", "incoming_events_view").unwrap();
+    let trigger = ParsedTrigger::from_schema(&view.triggers["store_incoming_event"]).unwrap();
+    assert_eq!(trigger.timing, TriggerTiming::InsteadOf);
+    assert_eq!(trigger.events, [TriggerEvent::Insert]);
+    assert!(trigger.for_each_row);
+    assert_eq!(trigger.function, "store_event");
+}
+
+#[test]
+fn replayed_trigger_accepts_a_serialized_condition_without_the_outer_wrapper() {
+    use super::trigger::ParsedTrigger;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState, SchemaTrigger};
+
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/ddl-5414-trigger-catalog/01_dollar_quoted_when.sql"
+    )));
+    let state = SchemaState::from_named_files(&[("01_dollar_quoted_when.sql", &facts)]);
+    let table = state.relation("public", "observed").unwrap();
+    let trigger = &table.triggers["observes_payload"];
+    let mut serialized = serde_json::to_value(trigger).unwrap();
+    let condition = &mut serialized["ast"]["condition"];
+    *condition = condition["Nested"]["Nested"].take();
+    assert!(condition.is_object());
+    let restored: SchemaTrigger = serde_json::from_value(serialized).unwrap();
+    let projected = ParsedTrigger::from_schema(&restored).unwrap();
+    assert_eq!(
+        projected.when.as_deref(),
+        Some("NEW.payload = $condition$)$condition$")
+    );
+}

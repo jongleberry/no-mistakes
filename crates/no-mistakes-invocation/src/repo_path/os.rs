@@ -64,7 +64,7 @@ impl RepoPath {
         if Path::new(raw).is_absolute() {
             PathBuf::from(raw)
         } else {
-            root.join(raw)
+            root.join(raw.replace('\\', "/"))
         }
     }
 
@@ -88,6 +88,12 @@ impl RepoPath {
         } else {
             display.into_owned()
         }
+    }
+
+    /// Render a portable-syntax path with `/` separators on every host.
+    #[must_use]
+    pub fn slash_portable_display(path: &Path) -> String {
+        path.to_string_lossy().replace('\\', "/")
     }
 }
 

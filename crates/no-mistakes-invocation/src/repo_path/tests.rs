@@ -378,4 +378,8 @@ fn resolve_os_path_preserves_in_root_absolute_and_parent_relative_paths() {
         RepoPath::resolve_os_path(root, "../shared/Button.tsx"),
         root.join("../shared/Button.tsx")
     );
+    assert_eq!(
+        RepoPath::resolve_os_path(root, r"..\shared\Button.tsx"),
+        root.join("../shared/Button.tsx")
+    );
 }

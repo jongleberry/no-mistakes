@@ -83,6 +83,12 @@ pub fn normalize_os_path(path: &Path) -> PathBuf {
                     Some(Component::Normal(_))
                 ) {
                     normalized.pop();
+                    let mut components = normalized.components();
+                    if matches!(components.next(), Some(Component::CurDir))
+                        && components.next().is_none()
+                    {
+                        normalized.clear();
+                    }
                 } else {
                     push_without_prefix_reset(&mut normalized, component.as_os_str());
                 }

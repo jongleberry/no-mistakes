@@ -118,23 +118,30 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
         "dotnet test dotnet-clients/tests/Core.Tests/Core.Tests.csproj --no-restore"
     );
 
-    let unreferenced = run(&[
-        "tests",
-        "plan",
-        "dotnet",
-        "--root",
-        root.to_str().unwrap(),
-        "--changed-file",
+    for unreferenced_file in [
         "dotnet-clients/tests/Core.Tests/UnusedHelper.cs",
-        "--format",
-        "commands",
-    ]);
-    assert!(unreferenced.status.success());
-    assert!(stdout(&unreferenced).trim().is_empty());
+        "dotnet-clients/tests/Core.Tests/IndexerHelper.cs",
+    ] {
+        let unreferenced = run(&[
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            unreferenced_file,
+            "--format",
+            "commands",
+        ]);
+        assert!(unreferenced.status.success(), "{unreferenced_file}");
+        assert!(stdout(&unreferenced).trim().is_empty(), "{unreferenced_file}");
+    }
 
     for file in [
         "dotnet-clients/tests/Core.Tests/CombinedTraitTests.cs",
         "dotnet-clients/tests/Core.Tests/QualifiedAttributeTests.cs",
+        "dotnet-clients/tests/Core.Tests/SuffixedAttributeTests.cs",
+        "dotnet-clients/tests/Core.Tests/NestedBracketAttrTests.cs",
         "dotnet-clients/tests/Core.Tests/TestAssembly.cs",
     ] {
         let output = run(&[

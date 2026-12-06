@@ -34,3 +34,27 @@ CREATE TABLE public.mv_tbl(id int);
 CREATE MATERIALIZED VIEW IF NOT EXISTS public.mv_tbl AS SELECT 1;
 DROP TABLE public.mv_tbl;
 CREATE TABLE IF NOT EXISTS public.mv_tbl(id int);
+
+CREATE TABLE public.ctas_t AS SELECT 1 AS existing_col;
+ALTER TABLE public.ctas_t ADD COLUMN IF NOT EXISTS id int UNIQUE;
+
+CREATE TABLE public.trig_root(id int) PARTITION BY RANGE (id);
+CREATE TABLE public.trig_unc PARTITION OF public.trig_root FOR VALUES FROM (0) TO (10);
+ALTER TABLE public.trig_root DETACH PARTITION public.trig_unc;
+CREATE TRIGGER trg_fn AFTER INSERT ON public.trig_root FOR EACH ROW EXECUTE FUNCTION noop();
+
+SELECT set_config('search_path', 'public' || '', false);
+CREATE TEMP TABLE temp_ok(id int);
+RESET search_path;
+CREATE TABLE public.temp_ok(id int);
+DROP TABLE temp_ok;
+
+CREATE SCHEMA s1;
+CREATE TABLE s1.parent_fk(id int PRIMARY KEY);
+CREATE TABLE public.parent_fk(id int PRIMARY KEY);
+CREATE TABLE public.child_fk(id int);
+DO $$
+BEGIN
+  SET LOCAL search_path TO s1, public;
+  ALTER TABLE public.child_fk ADD COLUMN pid int REFERENCES parent_fk(id);
+END $$;

@@ -97,11 +97,22 @@ pub(super) fn record_unmodeled_ddl(
         Statement::AlterType(AlterType {
             operation: AlterTypeOperation::Rename(_),
             ..
-        }) => (
-            None,
-            SchemaCoverageCategory::Columns,
-            "ALTER TYPE RENAME may change dependent column types",
-        ),
+        }) => {
+            out.push(SqlSchemaEvent {
+                line,
+                source_order,
+                kind: SqlSchemaEventKind::Opaque {
+                    target: None,
+                    categories: vec![
+                        SchemaCoverageCategory::Columns,
+                        SchemaCoverageCategory::Indexes,
+                    ],
+                    reason: "ALTER TYPE RENAME may change dependent column and index types"
+                        .to_string(),
+                },
+            });
+            return;
+        }
         Statement::DropDomain(DropDomain {
             drop_behavior: Some(DropBehavior::Cascade),
             ..

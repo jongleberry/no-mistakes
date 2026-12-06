@@ -292,6 +292,25 @@ fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
     let v_idx_t = state.relation("public", "v_idx_t").unwrap();
     assert!(v_idx_t.indexes.contains_key("v_idx_t_a_idx1"));
     assert!(state.relation("public", "mv_tbl").is_some());
+    assert!(!proven(&state, "ctas_t", Cat::Constraints));
+    assert!(!proven(&state, "ctas_t", Cat::Indexes));
+    assert!(!proven(&state, "trig_unc", Cat::Triggers));
+    assert!(state.relation("public", "temp_ok").is_some());
+    let child_fk = state.relation("public", "child_fk").unwrap();
+    assert_eq!(
+        child_fk
+            .foreign_keys
+            .values()
+            .next()
+            .unwrap()
+            .referenced_schema,
+        "s1"
+    );
+
+    let alter_type = load_sql_files(&fixture_dir("edge-cases"), &["09_alter_type.sql"]);
+    let type_state = SchemaState::from_named_files(&[(alter_type[0].0.as_str(), &alter_type[0].1)]);
+    assert!(!proven(&type_state, "type_idx_t", Cat::Columns));
+    assert!(!proven(&type_state, "type_idx_t", Cat::Indexes));
 
     let drop_owned = load_sql_files(&fixture_dir("edge-cases"), &["09_drop_owned.sql"]);
     let owned_state =

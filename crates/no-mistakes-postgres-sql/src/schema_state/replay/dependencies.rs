@@ -87,10 +87,12 @@ pub(super) fn invalidate_partition_triggers(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    for key in super::resolve::descendant_closure(state, root.clone(), false)
+    let descendants = super::resolve::descendant_closure(state, root.clone(), false);
+    for key in descendants
         .dropped
         .into_iter()
         .skip(1)
+        .chain(descendants.uncertain)
     {
         if let Some(partition) = state.relations.get_mut(&key) {
             partition

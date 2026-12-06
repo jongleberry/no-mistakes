@@ -1,5 +1,5 @@
 use sqlparser::dialect::{Dialect, PostgreSqlDialect};
-use sqlparser::tokenizer::{Token, TokenWithSpan, Tokenizer};
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Tokenizer};
 
 #[derive(Debug)]
 struct RawPostgresDialect;
@@ -25,6 +25,7 @@ impl Dialect for RawPostgresDialect {
 struct RawUnicodeLiteral {
     start_line: u64,
     start_column: u64,
+    end: Location,
     content_start: usize,
     content_end: usize,
     content: String,
@@ -94,6 +95,7 @@ fn tokenize_located(sql: &str, raw_unicode: bool, unescape: bool) -> Vec<TokenWi
             } else {
                 Token::LBrace
             };
+            token.span.end = literal.end;
         }
     }
     tokens
@@ -134,16 +136,23 @@ fn mask_literals(
             super::unicode_decode::EscapeClause::Malformed => raw_unicode.then_some('\\'),
         };
         let mut content = content.clone();
+        let mut end = literal.span.end;
         if !raw_unicode && escape.is_some() {
+            let mut gap_start = index + 3;
             for (at, next) in super::unicode_decode::continuations(&tokens, index + 3) {
-                let start = tokens[at].span.start;
                 content.push_str(next);
-                continuations.insert((start.line, start.column));
+                end = tokens[at].span.end;
+                continuations.extend(tokens[gap_start..=at].iter().map(|token| {
+                    let start = token.span.start;
+                    (start.line, start.column)
+                }));
+                gap_start = at + 1;
             }
         }
         literals.push(RawUnicodeLiteral {
             start_line: prefix.span.start.line,
             start_column: prefix.span.start.column,
+            end,
             content_start,
             content_end,
             content,

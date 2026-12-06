@@ -85,7 +85,8 @@ fn number(cursor: &mut Cursor<'_>, signed: bool) -> bool {
         token(cursor, Token::Plus);
     }
     if matches!(cursor.tokens.get(cursor.at), Some(Token::Number(value, false))
-        if !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()))
+        if value.bytes().all(|byte| byte.is_ascii_digit() || byte == b'_')
+            && crate::numeric_literal::integer(value).is_ok())
     {
         cursor.at += 1;
         true

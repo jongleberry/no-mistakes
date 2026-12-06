@@ -89,3 +89,28 @@ fn malformed_uescape_continuation_is_not_folded_into_alias() {
     assert!(facts.parse_failed);
     assert!(facts.function_calls.iter().any(|c| c.name_parts == ["abs"]));
 }
+
+#[test]
+fn unicode_continuation_spans_reach_the_final_fragment() {
+    use sqlparser::tokenizer::{Location, Token};
+    let sql = include_str!(
+        "../../../../../fixtures/postgres-facts/source/regress-utilities/unicode-recovery-edges.sql"
+    );
+    let tokens = super::tokenize_with_location(sql, false);
+    let unicode = tokens
+        .iter()
+        .find(|token| matches!(token.token, Token::UnicodeStringLiteral(_)))
+        .unwrap();
+    assert_eq!(unicode.token, Token::UnicodeStringLiteral("AB".into()));
+    assert_eq!(unicode.span.end, Location { line: 2, column: 6 });
+    assert_eq!(
+        tokens
+            .iter()
+            .filter(|token| matches!(token.token, Token::UnicodeStringLiteral(_)))
+            .count(),
+        1
+    );
+    assert!(tokens
+        .iter()
+        .any(|token| token.token == Token::SingleQuotedString("a".into())));
+}

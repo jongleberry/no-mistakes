@@ -7,7 +7,6 @@ use no_mistakes::diagnostics::{InvocationGuard, InvocationObserver};
 use no_mistakes::routes::collect_routes;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 #[test]
 fn session_sources_and_hooks_bridge_ts_analysis_resolution_and_routes() {
@@ -101,42 +100,13 @@ fn queue_check_reports_debounce_abstentions_from_prepared_bindings() {
 
 #[test]
 fn check_reports_each_duplicate_selector_occurrence() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/check-runner/playwright-unique-test-ids/fixture");
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["check", "--format", "json", "--jobs", "1", "--root"])
-        .arg(root)
-        .output()
-        .expect("run check");
-    assert_eq!(output.status.code(), Some(1));
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    let findings = report["rules"].as_array().expect("rule findings");
-    let occurrences: Vec<_> = findings
-        .iter()
-        .map(|finding| {
-            (
-                finding["rule"].as_str().unwrap(),
-                finding["target"].as_str().unwrap(),
-                finding["file"].as_str().unwrap(),
-                finding["line"].as_u64().unwrap(),
-            )
-        })
-        .collect();
-    assert_eq!(
-        occurrences,
-        [
-            (
-                "playwright-unique-test-ids",
-                "data-testid=save",
-                "web/app/page.tsx",
-                4
-            ),
-            (
-                "playwright-unique-test-ids",
-                "data-testid=save",
-                "web/app/page.tsx",
-                5
-            ),
-        ]
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/check-runner/playwright-unique-test-ids/fixture"),
+    );
+    let config = normalize_path(&root.join(".no-mistakes.yml"));
+    crate::check_json_snapshot::assert_saved_fixture(
+        "ts_analysis_duplicate_selectors",
+        &[("duplicate", root, config)],
     );
 }

@@ -2,6 +2,8 @@
 
 #[path = "support/architecture_validation.rs"]
 mod architecture_validation;
+#[path = "common/check_json_snapshot.rs"]
+mod check_json_snapshot;
 #[path = "ci_complexity_gate.rs"]
 mod ci_complexity_gate;
 #[path = "ci_coverage_patch_gate.rs"]

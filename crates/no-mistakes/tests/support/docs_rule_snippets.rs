@@ -402,6 +402,9 @@ fn default_filename(lang: &str, code: &str, catalog: Option<&str>) -> String {
         "js" | "mjs" | "cjs" => "src/index.js".into(),
         "sql" => "db/schema.sql".into(),
         "json" | "jsonc" => "schema.json".into(),
+        "yml" | "yaml" if code.contains("using: composite") => {
+            ".github/actions/example/action.yml".into()
+        }
         "yml" | "yaml"
             if code.contains("jobs:")
                 || code.contains("uses: actions/")

@@ -222,22 +222,9 @@ ALTER TABLE items
 }
 
 #[test]
-fn quoted_comma_search_path_list_stays_unresolved_while_single_schema_resolves() {
-    let list_sql = "SET search_path TO 'tenant, public'; CREATE TABLE items (id int);";
-    let list_facts = super::super::extract_migration_facts(list_sql);
-    let SqlTableSchemaEvent::Create {
-        creation_namespace, ..
-    } = &list_facts.table_events[0]
-    else {
-        panic!("expected Create");
-    };
-    assert_eq!(
-        *creation_namespace,
-        crate::types::SqlCreationNamespace::Unresolved
-    );
-
-    let single_sql = "SET search_path TO 'tenant'; CREATE TABLE items (id int);";
-    let single_facts = super::super::extract_migration_facts(single_sql);
+fn quoted_comma_search_path_string_resolves_single_schema_while_argument_list_stays_ordered() {
+    let single_quoted_sql = "SET search_path TO 'tenant,archive'; CREATE TABLE items (id int);";
+    let single_facts = super::super::extract_migration_facts(single_quoted_sql);
     let SqlTableSchemaEvent::Create {
         creation_namespace, ..
     } = &single_facts.table_events[0]
@@ -246,6 +233,22 @@ fn quoted_comma_search_path_list_stays_unresolved_while_single_schema_resolves()
     };
     assert_eq!(
         *creation_namespace,
-        crate::types::SqlCreationNamespace::Single("tenant".to_string())
+        crate::types::SqlCreationNamespace::Single("tenant,archive".to_string())
+    );
+
+    let ordered_sql = "SET search_path TO 'tenant', 'archive'; CREATE TABLE items (id int);";
+    let ordered_facts = super::super::extract_migration_facts(ordered_sql);
+    let SqlTableSchemaEvent::Create {
+        creation_namespace, ..
+    } = &ordered_facts.table_events[0]
+    else {
+        panic!("expected Create");
+    };
+    assert_eq!(
+        *creation_namespace,
+        crate::types::SqlCreationNamespace::Ordered(vec![
+            "tenant".to_string(),
+            "archive".to_string()
+        ])
     );
 }

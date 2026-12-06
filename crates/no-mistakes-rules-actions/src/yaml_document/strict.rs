@@ -3,7 +3,7 @@ use granit_parser::ScalarStyle;
 use serde_yaml::Value;
 
 impl Document {
-    pub(crate) fn parse_single_with_scalars(source: &str) -> Result<Self, usize> {
+    pub fn parse_single_with_scalars(source: &str) -> Result<Self, usize> {
         let (mut document, failure) = parse::parse_internal(
             source,
             parse::ParseOptions {
@@ -29,7 +29,7 @@ impl Document {
         }
     }
 
-    pub(crate) fn primitive_value(&self, id: usize) -> Option<&serde_yaml::Value> {
+    pub fn primitive_value(&self, id: usize) -> Option<&serde_yaml::Value> {
         self.primitive_values.get(&self.resolved_id(id))
     }
 }

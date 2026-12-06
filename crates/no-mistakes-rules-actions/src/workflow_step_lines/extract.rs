@@ -1,8 +1,8 @@
 use super::{Field, Job, Step};
-use crate::codebase::yaml_document::Document;
+use crate::yaml_document::Document;
 use granit_parser::ScalarStyle;
 
-pub(super) fn walk_steps(source: &str, action: bool) -> Vec<Job> {
+pub fn walk_steps(source: &str, action: bool) -> Vec<Job> {
     let Some(doc) = Document::parse_with_scalars(source) else {
         return Vec::new();
     };

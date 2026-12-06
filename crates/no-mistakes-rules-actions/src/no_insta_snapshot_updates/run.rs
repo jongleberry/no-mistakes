@@ -1,14 +1,11 @@
-use super::scan::finding;
-use crate::codebase::rules::github_actions_workflow_files::{
-    env_policy::lines::{locate, Seg},
-    job_lines::document::Document,
-};
+use super::finding;
+use super::{locate, Document, Seg};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::{Mapping, Value};
 
-mod commands;
+pub mod commands;
 
-pub(super) fn check(
+pub fn check(
     relative: &str,
     locations: Option<&Document>,
     workflow: &Value,

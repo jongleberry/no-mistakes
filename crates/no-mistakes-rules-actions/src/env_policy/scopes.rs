@@ -2,7 +2,7 @@ use super::lines::Seg;
 use super::scalar_text;
 use serde_yaml::{Mapping, Value};
 
-pub(in crate::codebase::rules) enum ScopeEvent<'a> {
+pub enum ScopeEvent<'a> {
     Mapping {
         owner: &'a Mapping,
         path: &'a [Seg],
@@ -15,7 +15,7 @@ pub(in crate::codebase::rules) enum ScopeEvent<'a> {
     },
 }
 
-pub(in crate::codebase::rules) fn shape_detail(value: &Value, fallback: &str) -> String {
+pub fn shape_detail(value: &Value, fallback: &str) -> String {
     if value.is_null() {
         "null".into()
     } else {
@@ -23,10 +23,7 @@ pub(in crate::codebase::rules) fn shape_detail(value: &Value, fallback: &str) ->
     }
 }
 
-pub(in crate::codebase::rules) fn visit_workflow_scopes(
-    value: &Value,
-    visit: &mut impl FnMut(ScopeEvent<'_>),
-) {
+pub fn visit_workflow_scopes(value: &Value, visit: &mut impl FnMut(ScopeEvent<'_>)) {
     let Some(top) = value.as_mapping() else {
         visit(ScopeEvent::Unanalyzable {
             path: &[],
@@ -96,7 +93,7 @@ pub(in crate::codebase::rules) fn visit_workflow_scopes(
     }
 }
 
-pub(super) fn visit_step_scopes(
+pub fn visit_step_scopes(
     raw_steps: &Value,
     path: &[Seg],
     owner: &str,
@@ -132,7 +129,7 @@ pub(super) fn visit_step_scopes(
     }
 }
 
-pub(super) fn visit_action_scopes(value: &Value, visit: &mut impl FnMut(ScopeEvent<'_>)) {
+pub fn visit_action_scopes(value: &Value, visit: &mut impl FnMut(ScopeEvent<'_>)) {
     let Some(raw_runs) = value.as_mapping().and_then(|top| top.get("runs")) else {
         return;
     };
@@ -167,7 +164,7 @@ pub(super) fn visit_action_scopes(value: &Value, visit: &mut impl FnMut(ScopeEve
     }
 }
 
-fn visit_mapping(
+pub fn visit_mapping(
     owner: &Mapping,
     path: &[Seg],
     scope: &str,

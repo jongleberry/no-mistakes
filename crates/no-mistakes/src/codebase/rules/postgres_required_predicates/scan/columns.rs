@@ -4,8 +4,10 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
 mod aliases;
+mod pending;
 use aliases::{known_columns, Occurrence};
 pub(super) use aliases::{unqualified_candidate, unresolved_alias};
+use pending::{resolve_pending_comparisons, resolve_unqualified};
 
 pub(super) struct EffectiveColumns {
     pub(super) present: BTreeSet<String>,
@@ -30,7 +32,7 @@ pub(super) fn effective_columns(
     let Some(catalog) = catalog else {
         return columns;
     };
-    if relation.unqualified_columns.is_empty() {
+    if relation.unqualified_columns.is_empty() && relation.pending_comparisons.is_empty() {
         return columns;
     }
     let peers: Vec<_> = relations
@@ -40,29 +42,24 @@ pub(super) fn effective_columns(
         .map(|(_, peer)| Occurrence::new(peer, Some(catalog)))
         .collect();
     for column in &relation.unqualified_columns {
-        let Some(physical) = target.physical_name(column) else {
-            continue;
-        };
-        let mut version_dependent = false;
-        let blocked = peers
-            .iter()
-            .any(|peer| match peer.has_column(catalog, column) {
-                Some(present) => present,
-                None if peer.has_version_dependent_columns(catalog) => {
-                    version_dependent = true;
-                    false
-                }
-                None => true,
-            });
-        if blocked {
-            continue;
-        }
-        if !version_dependent {
-            columns.present.insert(physical.to_owned());
-        } else if target.has_column(catalog, column) != Some(false) {
-            columns.uncertain.insert(physical.to_owned());
-        }
+        resolve_unqualified(
+            &target,
+            &peers,
+            catalog,
+            column,
+            false,
+            &mut columns.present,
+            &mut columns.uncertain,
+        );
     }
+    resolve_pending_comparisons(
+        relation,
+        &target,
+        &peers,
+        catalog,
+        &mut columns.present,
+        &mut columns.uncertain,
+    );
     columns
 }
 

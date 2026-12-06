@@ -90,6 +90,8 @@ pub struct SqlRelationPredicateFact {
     pub column_aliases: Vec<String>,
     pub constrained_columns: Vec<String>,
     pub unqualified_columns: Vec<String>,
+    #[doc(hidden)]
+    pub pending_comparisons: Vec<(String, bool, Vec<String>)>,
     pub line: usize,
 }
 

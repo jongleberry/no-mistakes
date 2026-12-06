@@ -131,6 +131,7 @@ pub(super) fn extend_writes<'a>(
 fn unproven_target(snapshot: &Catalogs, write: &SqlWriteFact) -> Option<UnprovenWrite> {
     if snapshot.uncertain_creation(&write.table)
         && !matches!(write.columns, SqlWriteColumns::Positional(Some(0)))
+        && !write.default_values
     {
         return Some(UnprovenWrite::CreationNamespace);
     }

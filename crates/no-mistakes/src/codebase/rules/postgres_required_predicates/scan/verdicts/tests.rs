@@ -90,3 +90,74 @@ fn unknown_peer_does_not_hide_unmentioned_missing_partition_or_required_column()
         assert_eq!(judgment.status, SqlVerdictStatus::Violation);
     }
 }
+
+#[test]
+fn pending_comparisons_reject_self_columns_and_resolve_peers_against_catalog() {
+    use crate::codebase::postgres::statements::extract_sql_statement_facts_with_json_writes;
+    use crate::codebase::postgres::SchemaCatalog;
+
+    let root =
+        crate::test_support::rule_fixture_root("postgres-required-predicates").join("index-probes");
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let catalog = SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let parse = |sql: &str| {
+        extract_sql_statement_facts_with_json_writes(
+            sql,
+            false,
+            None,
+            crate::codebase::postgres::statements::SqlLocationDemand::None,
+            false,
+            true,
+            false,
+        )
+    };
+    let check = |sql: &str, table: &str, col: &str| {
+        super::judge(
+            &super::Obligation::Column(table, col),
+            &parse(sql),
+            &compiled(),
+            Some(&catalog),
+        )
+    };
+
+    for violation_sql in [
+        "SELECT topic_posts.id FROM topic_posts JOIN unknown_peer ON topic_posts.id = unknown_peer.id WHERE topic_posts.account_id = account_id",
+        "SELECT topic_posts.id FROM topic_posts JOIN unknown_peer ON topic_posts.id = unknown_peer.id WHERE topic_posts.account_id = id",
+        "SELECT topic_posts.id FROM topic_posts JOIN unknown_peer ON topic_posts.id = unknown_peer.id WHERE account_id = id",
+    ] {
+        let judgment = check(violation_sql, "topic_posts", "account_id");
+        assert_eq!(judgment.status, SqlVerdictStatus::Violation, "{violation_sql}");
+    }
+
+    let clear = check(
+        "SELECT topic_posts.id FROM topic_posts JOIN unknown_peer ON topic_posts.id = unknown_peer.id WHERE topic_posts.account_id = external_tenant_id",
+        "topic_posts",
+        "account_id",
+    );
+    assert_eq!(clear.status, SqlVerdictStatus::ProvenClear);
+
+    let known_peer_clear = check(
+        "SELECT topic_posts.id FROM topic_posts JOIN pg_class ON topic_posts.id = pg_class.oid WHERE account_id = relname",
+        "topic_posts",
+        "account_id",
+    );
+    assert_eq!(known_peer_clear.status, SqlVerdictStatus::ProvenClear);
+
+    for abstain_sql in [
+        "SELECT topic_posts.id FROM topic_posts JOIN unknown_peer ON topic_posts.id = unknown_peer.id WHERE account_id = external_tenant_id",
+        "SELECT t.a FROM topic_posts t(a, b, c, d) JOIN unknown_peer ON t.a = unknown_peer.id WHERE t.c = external_tenant_id",
+    ] {
+        let judgment = check(abstain_sql, "topic_posts", "account_id");
+        assert_eq!(judgment.status, SqlVerdictStatus::Abstain, "{abstain_sql}");
+        assert_eq!(judgment.reason, Some("unknown-relation-owner"));
+    }
+
+    for builtin_sql in [
+        "SELECT p.oid FROM pg_class p JOIN unknown_peer u ON p.relname = u.id WHERE p.oid = relallfrozen",
+        "SELECT p.oid FROM pg_class p JOIN topic_posts tp ON p.relname = tp.id WHERE oid = relallfrozen",
+    ] {
+        let judgment = check(builtin_sql, "pg_class", "oid");
+        assert_eq!(judgment.status, SqlVerdictStatus::Abstain, "{builtin_sql}");
+        assert_eq!(judgment.reason, Some("unknown-relation-owner"));
+    }
+}

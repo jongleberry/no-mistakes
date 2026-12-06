@@ -103,7 +103,9 @@ pub(in super::super) fn unresolved_alias(
     relation: &SqlRelationPredicateFact,
     catalog: &SchemaCatalog,
 ) -> bool {
-    (!relation.constrained_columns.is_empty() || !relation.unqualified_columns.is_empty())
+    (!relation.constrained_columns.is_empty()
+        || !relation.unqualified_columns.is_empty()
+        || !relation.pending_comparisons.is_empty())
         && Occurrence::new(relation, Some(catalog)).has_unresolved_aliases()
 }
 
@@ -117,4 +119,14 @@ pub(in super::super) fn unqualified_candidate(
         .unqualified_columns
         .iter()
         .any(|column| occurrence.physical_name(column) == Some(required))
+        || relation
+            .pending_comparisons
+            .iter()
+            .any(|(column, qualified, rhs_idents)| {
+                !*qualified
+                    && occurrence.physical_name(column) == Some(required)
+                    && rhs_idents
+                        .iter()
+                        .all(|ident| occurrence.has_column(catalog, ident) == Some(false))
+            })
 }

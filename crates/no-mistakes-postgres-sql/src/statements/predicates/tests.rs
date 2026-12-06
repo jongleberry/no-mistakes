@@ -250,3 +250,43 @@ fn updates_and_deletes_are_grouped_per_statement() {
     assert!(!has(&facts.updates[0][0].constrained_columns, "account_id"));
     assert!(has(&facts.deletes[0][0].constrained_columns, "account_id"));
 }
+
+#[test]
+fn unqualified_rhs_in_multi_from_defers_for_catalog_and_rejects_own_alias() {
+    let alias_self = "SELECT e.a FROM events e(a, b) JOIN accounts x ON x.id = e.c WHERE e.a = b";
+    let facts = extract_sql_statement_facts(alias_self);
+    let e = &facts.selects[0].relations[0];
+    assert!(!has(&e.constrained_columns, "a"));
+    assert!(e.pending_comparisons.is_empty());
+
+    for sql in [
+        "SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id WHERE e.account_id = account_id",
+        "SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id WHERE e.account_id = tenant_id",
+        "SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id WHERE e.account_id BETWEEN $1 AND tenant_id",
+        "SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id WHERE e.account_id IN (tenant_id, $1)",
+        "SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id WHERE e.account_id = ANY(tenant_id)",
+        "SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id WHERE (e.account_id = tenant_id AND e.id = $1) OR (e.account_id = $2)",
+    ] {
+        let facts = extract_sql_statement_facts(sql);
+        let events = facts.selects[0]
+            .relations
+            .iter()
+            .find(|rel| rel.table == "events")
+            .unwrap();
+        assert!(!has(&events.constrained_columns, "account_id"), "{sql}");
+        assert!(
+            events
+                .pending_comparisons
+                .iter()
+                .any(|(col, qual, _)| col == "account_id" && *qual),
+            "{sql}: {events:#?}"
+        );
+    }
+
+    let one_branch = extract_sql_statement_facts(
+        "SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id WHERE e.account_id = tenant_id OR e.id = 1",
+    );
+    assert!(one_branch.selects[0].relations[0]
+        .pending_comparisons
+        .is_empty());
+}

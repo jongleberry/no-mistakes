@@ -91,6 +91,7 @@ fn positional_messages(order: Option<Vec<String>>, width: Option<usize>) -> Vec<
             column: 1,
             column_keys: None,
             self_assignment_only: false,
+            default_values: false,
         });
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let uncertainty = super::positional::PositionalUncertainty::Report;
@@ -218,6 +219,7 @@ fn unresolved_target_checks_legacy_names_unknown_order_and_whole_row_writes() {
             column: 1,
             column_keys: None,
             self_assignment_only: false,
+            default_values: false,
         };
         assert_eq!(
             catalogs.uncertain_write_target(&catalogs.combined, &write),
@@ -226,4 +228,102 @@ fn unresolved_target_checks_legacy_names_unknown_order_and_whole_row_writes() {
             write.columns
         );
     }
+}
+
+#[test]
+fn scoped_target_follows_search_path_order_before_pg_temp() {
+    use no_mistakes_postgres_sql::types::SqlCreationNamespace;
+
+    let mut catalogs = votes_catalog(None);
+    catalogs.known_tables.insert("audit.ordered_temp".into(), true);
+    catalogs.known_tables.insert("pg_temp.ordered_temp".into(), true);
+    let ordered = SqlCreationNamespace::Ordered(vec!["audit".into(), "pg_temp".into()]);
+    assert_eq!(
+        catalogs.scoped_target("ordered_temp", &ordered).as_deref(),
+        Some("audit.ordered_temp")
+    );
+    let public_first = SqlCreationNamespace::Ordered(vec!["public".into(), "pg_temp".into()]);
+    assert_eq!(
+        catalogs.scoped_target("ordered_temp", &public_first).as_deref(),
+        Some("pg_temp.ordered_temp")
+    );
+}
+
+#[test]
+fn guarded_generated_column_keeps_positional_uncertainty_and_default_values_stay_clean() {
+    use crate::codebase::postgres::{
+        extract_migration_facts, extract_sql_statement_facts, SchemaCatalog,
+    };
+    use crate::codebase::rules::postgres_no_generated_column_writes::{
+        catalog, compile_options, Options,
+    };
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/catalog-replay-lifetimes",
+    );
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let snapshot = SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let mut migration = extract_migration_facts(
+        "INSERT INTO ordered_items VALUES (1, 2);\n\
+         ALTER TABLE ordered_items ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;\n\
+         INSERT INTO ordered_items DEFAULT VALUES;\n",
+    );
+    migration.path = root.join("migration.sql");
+    let schema = [&migration];
+    let baseline = catalog::before_migrations(&snapshot, &schema).unwrap();
+    let options = compile_options(&Options::default()).unwrap();
+    let tables = catalog::tables_before(&schema, &migration.path, 1, 1, &baseline);
+    let catalogs = Catalogs::build(&tables, &options);
+    let meta = catalogs.combined.get("ordered_items").expect("retained pending table");
+    assert!(meta.column_order.is_none());
+    let uncertainty = super::positional::PositionalUncertainty::Report;
+    let positional = extract_sql_statement_facts("INSERT INTO ordered_items VALUES (1, 2);");
+    let mut findings = crate::codebase::rules::PostgresFindings::default();
+    extend_writes(
+        &mut findings,
+        "migration.sql",
+        &[positional],
+        &mut crate::codebase::rules::VariantFindingDedup::default(),
+        &|_, _| &catalogs,
+        &super::positional::WriteScan {
+            source: None,
+            anchors: &[],
+            uncertainty: &uncertainty,
+        },
+    );
+    assert_eq!(findings.finish().len(), 1);
+
+    let named = extract_sql_statement_facts("INSERT INTO ordered_items (id) VALUES (1);");
+    let mut named_findings = crate::codebase::rules::PostgresFindings::default();
+    extend_writes(
+        &mut named_findings,
+        "migration.sql",
+        &[named],
+        &mut crate::codebase::rules::VariantFindingDedup::default(),
+        &|_, _| &catalogs,
+        &super::positional::WriteScan {
+            source: None,
+            anchors: &[],
+            uncertainty: &uncertainty,
+        },
+    );
+    assert!(named_findings.finish().is_empty());
+
+    let mut uncertain = Catalogs::build(&tables, &options);
+    uncertain.uncertain_tables.insert("ordered_items".into());
+    let default_values = extract_sql_statement_facts("INSERT INTO ordered_items DEFAULT VALUES;");
+    let mut default_findings = crate::codebase::rules::PostgresFindings::default();
+    extend_writes(
+        &mut default_findings,
+        "migration.sql",
+        &[default_values],
+        &mut crate::codebase::rules::VariantFindingDedup::default(),
+        &|_, _| &uncertain,
+        &super::positional::WriteScan {
+            source: None,
+            anchors: &[],
+            uncertainty: &uncertainty,
+        },
+    );
+    assert!(default_findings.finish().is_empty());
 }

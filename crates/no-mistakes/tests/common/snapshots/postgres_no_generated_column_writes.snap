@@ -827,6 +827,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migration.sql",
+          "import": "audit.ordered_temp.derived",
+          "line": 64,
+          "message": "migration.sql:64: do not write generated column `audit.ordered_temp.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE ordered_temp SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
           "import": "mutation_items.derived",
           "line": 44,
           "message": "migration.sql:44: do not write generated column `mutation_items.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -934,6 +943,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "migration.sql:62: do not write generated column `audit.ordered_temp.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE audit.ordered_temp SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "audit.ordered_temp.derived",
+          "line": 64,
+          "message": "migration.sql:64: do not write generated column `audit.ordered_temp.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE ordered_temp SET derived = 2 WHERE id = 1;",
           "target": "derived"
         },
         {

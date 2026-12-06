@@ -25,3 +25,16 @@ RESET search_path;
 CREATE SEQUENCE public.s;
 DROP SEQUENCE s;
 CREATE TABLE IF NOT EXISTS public.s(id int);
+
+SELECT set_config('search_path', 'public' || '', false);
+CREATE TEMP SEQUENCE s_tmp;
+DROP SEQUENCE s_tmp;
+RESET search_path;
+CREATE TABLE public.s_tmp(id int);
+CREATE TEMP TABLE IF NOT EXISTS s_tmp(id int);
+DROP TABLE s_tmp;
+
+CREATE TABLE public.inh_parent(id int);
+CREATE TABLE public.inh_child(label text) INHERITS (public.inh_parent);
+ALTER TABLE public.inh_child RENAME COLUMN label TO description;
+DROP TABLE public.inh_parent CASCADE;

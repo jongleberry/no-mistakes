@@ -83,13 +83,35 @@ pub(super) fn drop_unqualified_temp(
     kind: &crate::schema_state::SqlSchemaEventKind,
     provenance: &crate::schema_state::SchemaProvenance,
 ) -> bool {
-    if let crate::schema_state::SqlSchemaEventKind::DropTable { table, cascade, .. } = kind {
-        let temp_key = ("pg_temp".to_string(), table.name.clone());
-        if table.schema.is_none() && state.relations.contains_key(&temp_key) {
-            tx.clear_commit_drop(&temp_key);
-            drop_resolved_key(state, temp_key, *cascade, provenance);
-            return true;
+    match kind {
+        crate::schema_state::SqlSchemaEventKind::DropTable { table, cascade, .. }
+            if table.schema.is_none() =>
+        {
+            let temp_key = ("pg_temp".to_string(), table.name.clone());
+            if state.relations.contains_key(&temp_key) {
+                tx.clear_commit_drop(&temp_key);
+                drop_resolved_key(state, temp_key, *cascade, provenance);
+                return true;
+            }
         }
+        crate::schema_state::SqlSchemaEventKind::DropSequence {
+            name,
+            if_exists,
+            cascade,
+        } if name.schema.is_none() => {
+            let temp_key = ("pg_temp".to_string(), name.name.clone());
+            if state.sequences.contains_key(&temp_key) {
+                let target = crate::schema_state::SqlQualifiedName {
+                    schema: Some("pg_temp".to_string()),
+                    name: name.name.clone(),
+                };
+                super::indexes_sequences::ownership::drop_sequence(
+                    state, &target, *if_exists, *cascade, provenance,
+                );
+                return true;
+            }
+        }
+        _ => {}
     }
     false
 }

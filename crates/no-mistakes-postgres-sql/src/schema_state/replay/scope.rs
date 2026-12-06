@@ -38,7 +38,22 @@ pub(super) fn opaque_alter(
     if *if_exists && key.is_none() {
         return;
     }
-    apply_opaque(state, Some(table), categories, reason, provenance);
+    let filtered;
+    let applied = if key
+        .as_ref()
+        .is_some_and(|k| state.relations[k].partition_key.is_none())
+        && reason == "unmodeled ALTER TABLE column rename"
+    {
+        filtered = categories
+            .iter()
+            .copied()
+            .filter(|cat| *cat != Cat::Partitions)
+            .collect::<Vec<_>>();
+        filtered.as_slice()
+    } else {
+        categories.as_slice()
+    };
+    apply_opaque(state, Some(table), applied, reason, provenance);
     if *invalidate_incoming_foreign_keys {
         super::dependencies::invalidate_referencing_constraints(
             state,

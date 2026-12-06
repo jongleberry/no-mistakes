@@ -9,12 +9,13 @@ pub(in crate::parse) enum EscapeClause {
 }
 
 pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], at: usize) -> EscapeClause {
-    escape_after_with_end(tokens, at).0
+    escape_after_with_end(tokens, at, true).0
 }
 
 pub(in crate::parse) fn escape_after_with_end(
     tokens: &[TokenWithSpan],
     mut at: usize,
+    decode_escaped: bool,
 ) -> (EscapeClause, usize) {
     at = continuations(tokens, at)
         .last()
@@ -44,7 +45,7 @@ pub(in crate::parse) fn escape_after_with_end(
     };
     let Token::SingleQuotedString(value) = token else {
         let clause = match token {
-            Token::EscapedStringLiteral(value) => {
+            Token::EscapedStringLiteral(value) if decode_escaped => {
                 crate::source::adjacent_strings::escape::decode(value)
                     .as_deref()
                     .and_then(escape_char)

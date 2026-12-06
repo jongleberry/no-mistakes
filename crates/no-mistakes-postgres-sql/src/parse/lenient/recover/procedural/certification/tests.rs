@@ -231,4 +231,24 @@ fn relation_reads_or_locks_behind_omitted_or_unrecognized_plpgsql_keep_advisory(
         )
         .parse_failed
     );
+    let kw_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../fixtures/postgres-facts/source/regress-utilities/do-certification-keyword-names-and-views.sql",
+    );
+    let kw_lines: Vec<_> = std::fs::read_to_string(kw_path)
+        .unwrap()
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    assert!(!crate::statements::extract_sql_statement_facts(&kw_lines[0]).parse_failed);
+    assert!(crate::statements::extract_sql_statement_facts(&kw_lines[1]).parse_failed);
+    assert!(!crate::statements::extract_sql_statement_facts(&kw_lines[2]).parse_failed);
+    assert!(extract_migration_facts(&kw_lines[3])
+        .unanalyzable_statements
+        .is_empty());
+    assert!(!extract_migration_facts(&kw_lines[4])
+        .unanalyzable_statements
+        .is_empty());
+    assert!(extract_migration_facts(&kw_lines[5])
+        .unanalyzable_statements
+        .is_empty());
 }

@@ -27,13 +27,46 @@ pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (b
         .collect();
     let (omitted_safe, omitted_set_config) =
         verify::omitted_queries_status(&tokens, &produced, &recovered_sites);
-    let has_set_config = omitted_set_config || produced_calls.iter().any(is_set_config);
+    let has_set_config = omitted_set_config || has_executed_set_config(&produced);
     let all_projected = produced.iter().all(LocatedStatement::recovered_expression);
     // Keep leaf failures single-reported and retain schema-recognized wrappers.
     let recognized = lexed && ((wrapper_complete && !has_set_config) || has_leaf_failure);
     let relation_free =
         recognized && !has_set_config && expressions_safe && all_projected && omitted_safe;
     (produced, (recognized, relation_free))
+}
+
+fn has_executed_set_config(produced: &[LocatedStatement]) -> bool {
+    let mut calls = Vec::new();
+    for item in produced {
+        calls.extend(item.recovered_functions.iter().cloned());
+        if item.function_projection {
+            crate::function_calls::collect_projected(
+                &item.statement,
+                &mut calls,
+                item.synthetic_select,
+            );
+        } else if item.recovery_failure.is_none()
+            && !is_deferred_definition(&item.statement, item.chunk_tokens.as_deref().unwrap_or(&[]))
+        {
+            crate::function_calls::collect_executed(&item.statement, &mut calls);
+        }
+    }
+    calls.iter().any(is_set_config)
+}
+
+fn is_deferred_definition(statement: &sqlparser::ast::Statement, tokens: &[TokenWithSpan]) -> bool {
+    use sqlparser::ast::Statement;
+    match statement {
+        Statement::CreateView(view) => {
+            !view.materialized || crate::parse::materialized_view_without_data(view, tokens)
+        }
+        Statement::CreateFunction(_)
+        | Statement::CreateProcedure { .. }
+        | Statement::CreateTrigger(_)
+        | Statement::CreateRule(_) => true,
+        _ => false,
+    }
 }
 
 pub(super) fn is_set_config(call: &crate::SqlFunctionCallFact) -> bool {

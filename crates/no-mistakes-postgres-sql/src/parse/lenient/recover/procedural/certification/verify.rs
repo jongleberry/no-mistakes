@@ -1,15 +1,11 @@
-use super::super::super::super::source::RelationRead;
 use super::super::super::LocatedStatement;
-use super::is_set_config;
-use crate::erased_visit::VisitErased;
 use crate::fx::FxHashSet;
-use sqlparser::ast::Statement;
-use sqlparser::dialect::PostgreSqlDialect;
-use sqlparser::keywords::Keyword;
-use sqlparser::parser::Parser;
-use sqlparser::tokenizer::{Token, TokenWithSpan, Word};
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 use super::super::word;
+
+mod parse;
+use parse::{omitted_query_safety, parsed_located_statement, parsed_perform, query_end};
 
 pub(super) fn omitted_queries_status(
     tokens: &[TokenWithSpan],
@@ -18,13 +14,14 @@ pub(super) fn omitted_queries_status(
 ) -> (bool, bool) {
     let complete_chunks: Vec<_> = produced
         .iter()
-        .filter(|item| {
-            !item.function_projection && item.recovery_failure.is_none() && item.complete
-        })
+        .filter(|i| !i.function_projection && i.recovery_failure.is_none() && i.complete)
         .filter_map(|item| chunk_bounds(item.chunk_tokens.as_deref()?))
         .collect();
     let (mut safe, mut has_set_config) = (true, false);
+    let mut state = super::super::BodyState::default();
     for chunk in super::super::super::super::chunks::located_chunks(tokens) {
+        let was_declarations = state.declarations;
+        state.control_chunk(chunk);
         if chunk_bounds(chunk).is_some_and(|bounds| complete_chunks.contains(&bounds)) {
             continue;
         }
@@ -32,11 +29,32 @@ pub(super) fn omitted_queries_status(
             .iter()
             .filter(|item| !matches!(item.token, Token::Whitespace(_)))
             .collect();
-        let (chunk_safe, chunk_set_config) = scan_chunk(&code, recovered_sites);
+        let offset = declaration_name_offset(&code, was_declarations);
+        let (chunk_safe, chunk_set_config) = scan_chunk(&code[offset..], recovered_sites);
         safe &= chunk_safe;
         has_set_config |= chunk_set_config;
     }
     (safe, has_set_config)
+}
+
+fn declaration_name_offset(code: &[&TokenWithSpan], was_declarations: bool) -> usize {
+    let bare: Vec<_> = code.iter().map(|item| &item.token).collect();
+    let unlabeled = super::super::labels::unlabeled(&bare);
+    let label_len = bare.len() - unlabeled.len();
+    let Some(first) = unlabeled.first() else {
+        return bare.len();
+    };
+    if word(first, "DECLARE") {
+        let tail = &unlabeled[1..];
+        if !tail.first().is_some_and(|t| word(t, "BEGIN"))
+            && super::super::declaration::matches(tail)
+        {
+            return label_len + 2;
+        }
+    } else if was_declarations && super::super::declaration::matches(unlabeled) {
+        return label_len + 1;
+    }
+    label_len
 }
 
 fn chunk_bounds(tokens: &[TokenWithSpan]) -> Option<((u64, u64), (u64, u64))> {
@@ -99,6 +117,10 @@ fn is_field_or_assign(prev: Option<&Token>, next: Option<&Token>) -> bool {
             next,
             Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
         )
+        || matches!(prev, Some(Token::ShiftLeft)) && matches!(next, Some(Token::ShiftRight))
+        || prev.is_some_and(|token| word(token, "END"))
+        || prev.is_some_and(|token| word(token, "FOR") || word(token, "FOREACH"))
+            && next.is_some_and(|token| word(token, "IN") || matches!(token, Token::Comma))
 }
 
 fn is_opaque_sql_keyword(token: &Token, next: Option<&Token>) -> bool {
@@ -109,78 +131,4 @@ fn is_opaque_sql_keyword(token: &Token, next: Option<&Token>) -> bool {
     .iter()
     .any(|name| word(token, name))
         || (word(token, "RETURN") && next.is_some_and(|next| word(next, "QUERY")))
-}
-
-fn parsed_perform(code: &[&TokenWithSpan]) -> Option<Statement> {
-    let first = code.first()?;
-    let select = TokenWithSpan::new(
-        Token::Word(Word {
-            value: "SELECT".into(),
-            quote_style: None,
-            keyword: Keyword::SELECT,
-        }),
-        first.span,
-    );
-    let mut with_select = Vec::with_capacity(code.len() + 1);
-    with_select.push(&select);
-    with_select.extend_from_slice(code);
-    let statement = parsed_located_statement(&with_select)?;
-    matches!(
-        &statement,
-        Statement::Query(query)
-            if !matches!(
-                query.body.as_ref(),
-                sqlparser::ast::SetExpr::Select(s) if s.projection.is_empty()
-            )
-    )
-    .then_some(statement)
-}
-
-fn parsed_located_statement(code: &[&TokenWithSpan]) -> Option<Statement> {
-    if code
-        .iter()
-        .any(|item| super::super::ranges::marker(&item.token))
-    {
-        return None;
-    }
-    let mut tokens: Vec<_> = code.iter().map(|item| (*item).clone()).collect();
-    super::super::super::query_locks::rewrite_located(&mut tokens);
-    super::super::super::between::normalize_symmetric(&mut tokens).then_some(())?;
-    super::super::super::select_into::normalize(&mut tokens).then_some(())?;
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
-    let statement = parser.parse_statement().ok()?;
-    (parser.peek_token().token == Token::EOF).then_some(statement)
-}
-
-fn omitted_query_safety(
-    statement: Statement,
-    recovered_sites: &FxHashSet<(usize, usize)>,
-) -> (bool, bool) {
-    let relation_safe = statement.visit_erased(&mut RelationRead).is_continue();
-    let mut calls = Vec::new();
-    crate::function_calls::collect(&statement, &mut calls);
-    let set_config = calls.iter().any(is_set_config);
-    let unrecovered_calls = calls
-        .iter()
-        .any(|call| !recovered_sites.contains(&(call.line, call.column)));
-    (relation_safe && !unrecovered_calls, set_config)
-}
-
-fn query_end(query: &[&TokenWithSpan]) -> usize {
-    let mut depth = 0;
-    query
-        .iter()
-        .position(|item| match &item.token {
-            Token::LParen => {
-                depth += 1;
-                false
-            }
-            Token::RParen if depth > 0 => {
-                depth -= 1;
-                false
-            }
-            Token::RParen | Token::SemiColon => true,
-            token => depth == 0 && word(token, "LOOP"),
-        })
-        .unwrap_or(query.len())
 }

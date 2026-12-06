@@ -122,11 +122,18 @@ fn parse_chunk(
     let create_valid = super::create_compat::valid_original(original);
     super::create_compat::rewrite(&mut parse_tokens);
     let mut targets_valid = create_valid;
+<<<<<<< HEAD
     if chunk
         .iter()
         .find(|t| !matches!(t, Token::Whitespace(_)))
         .is_some_and(|t| matches!(t, Token::Word(w) if w.quote_style.is_none() && (w.value.eq_ignore_ascii_case("SELECT") || w.value.eq_ignore_ascii_case("WITH"))))
     {
+=======
+    if procedural_body && procedural::invalid_standalone_raise(&parse_tokens) {
+        return Vec::new();
+    }
+    if queries::starts_query(&chunk) {
+>>>>>>> 0cb0b08999 (Retain evidence for invalid RAISE and unprojected procedural guard reads)
         // Retain a complete query AST, including INTO and its original spans.
         query_locks::rewrite_located(&mut parse_tokens);
         if procedural_body {
@@ -181,10 +188,8 @@ fn parse_chunk(
             let has_schema = schema.is_some();
             *handled_procedural = (failed && has_schema).then_some((false, false));
             if schema.as_ref().is_some_and(|item| item.complete) {
-                // The complete utility also validated its IF/ELSIF guard;
-                // its synthetic condition is not partial statement recovery.
                 for item in &mut projected {
-                    item.complete = true;
+                    item.complete = item.recovered_expression();
                 }
             }
             projected.extend(schema);

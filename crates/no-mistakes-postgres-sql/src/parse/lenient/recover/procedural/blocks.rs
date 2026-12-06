@@ -99,7 +99,11 @@ impl BodyState {
                 return Some(false);
             };
             let action_valid = at + 1 == code.len() || self.control(&code[at + 1..]);
-            return Some(assignment::expression(&code[1..at]) && action_valid);
+            let guard_valid = assignment::value(&code[1..at]).is_some_and(|guard| {
+                self.unprojected_sql |= super::super::super::source::has_relation(&guard);
+                true
+            });
+            return Some(guard_valid && action_valid);
         }
         if word(first, "WHEN") {
             return Some(boundary(code, "THEN").is_some_and(|at| {

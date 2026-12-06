@@ -105,7 +105,7 @@ fn judge(
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
                     if !effective.present.contains(*required) {
-                        if columns::unresolved_alias(relation, catalog)
+                        if effective.unresolved_alias
                             || effective.uncertain.contains(*required)
                             || (columns::unqualified_candidate(relation, catalog, required)
                                 && columns::unknown_peer(relations, index, catalog))
@@ -159,7 +159,7 @@ fn judge(
                         .collect();
                     if !missing.is_empty() {
                         let unknown_peer = columns::unknown_peer(relations, index, catalog);
-                        if columns::unresolved_alias(relation, catalog)
+                        if effective.unresolved_alias
                             || missing.iter().all(|column| {
                                 effective.uncertain.contains(*column)
                                     || (unknown_peer

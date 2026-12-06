@@ -1,4 +1,5 @@
 use crate::codebase::postgres::{SchemaCatalog, SqlRelationPredicateFact};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 pub(super) struct Occurrence<'a> {
@@ -99,18 +100,35 @@ fn alias_layout(catalog: &SchemaCatalog, name: &str, count: usize) -> Option<Arc
         .filter(|layout| layout.len() >= count)
 }
 
-pub(super) fn has_predicate_evidence(relation: &SqlRelationPredicateFact) -> bool {
-    !relation.constrained_columns.is_empty()
-        || !relation.unqualified_columns.is_empty()
-        || !relation.pending_comparisons.is_empty()
-}
-
-pub(in super::super) fn unresolved_alias(
+pub(super) fn record_unresolved_aliases(
     relation: &SqlRelationPredicateFact,
-    catalog: &SchemaCatalog,
+    catalog: Option<&SchemaCatalog>,
+    target: &Occurrence<'_>,
+    uncertain: &mut BTreeSet<String>,
 ) -> bool {
-    has_predicate_evidence(relation)
-        && Occurrence::new(relation, Some(catalog)).has_unresolved_aliases()
+    if !target.has_unresolved_aliases() {
+        return false;
+    }
+    let mut alias_hit = false;
+    let mut mark = |column: &str, check_catalog: bool| {
+        if relation.column_aliases.iter().any(|alias| alias == column) {
+            alias_hit = true;
+        } else if !check_catalog
+            || catalog.is_none_or(|cat| target.has_column(cat, column) != Some(false))
+        {
+            uncertain.insert(column.to_owned());
+        }
+    };
+    for column in &relation.constrained_columns {
+        mark(column, false);
+    }
+    for column in &relation.unqualified_columns {
+        mark(column, catalog.is_some());
+    }
+    for (column, qualified, _) in &relation.pending_comparisons {
+        mark(column, !*qualified && catalog.is_some());
+    }
+    alias_hit
 }
 
 pub(in super::super) fn unqualified_candidate(

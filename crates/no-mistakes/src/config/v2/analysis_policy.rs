@@ -1,65 +1,14 @@
 use super::{schema::RuleDef, NoMistakesConfig};
-use anyhow::{Context, Result};
-use clap::ValueEnum;
-use serde::{Deserialize, Serialize};
+use anyhow::Result;
+
+mod fallback_empty {}
 mod legacy;
-pub(super) use legacy::validate_inventory_policy;
-pub(crate) use legacy::validate_low_alias;
-use legacy::{default_unanalyzable, legacy_policy};
-pub(super) use legacy::{legacy_sql_options, project_sql_policy, sql_policy_rule};
-mod fallback;
-pub use fallback::AnalysisFallback;
-#[derive(
-    Clone,
-    Copy,
-    Debug,
-    Default,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Hash,
-    Deserialize,
-    Serialize,
-    ValueEnum,
-)]
-#[serde(rename_all = "lowercase")]
-pub enum Effort {
-    Low,
-    #[default]
-    Max,
-}
-pub use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
-
-/// Resolved before fact demand. Non-adopters retain maximum analysis.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct EffectiveRuleAnalysis {
-    pub effort: Effort,
-    pub unanalyzable: Unanalyzable,
-}
-
-impl RuleDef {
-    pub(super) fn configured_effort(&self) -> Result<Option<Effort>> {
-        self.options
-            .get("effort")
-            .filter(|value| !value.is_null() && value.as_str() != Some(""))
-            .map(|value| {
-                Effort::deserialize(value).with_context(|| {
-                    let allowed = Effort::value_variants()
-                        .iter()
-                        .filter_map(Effort::to_possible_value)
-                        .map(|value| value.get_name().to_owned())
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    format!(
-                        "{}: invalid options.effort (expected one of: {allowed})",
-                        self.rule
-                    )
-                })
-            })
-            .transpose()
-    }
-}
+pub use legacy::default_unanalyzable;
+pub use no_mistakes_rule_kernel::config::analysis_policy::{
+    canonical_sql_policy, legacy::legacy_policy, legacy_sql_options, project_sql_policy,
+    rule_option as option, sql_policy_rule, validate_inventory_policy, validate_low_alias,
+    AnalysisFallback, EffectiveRuleAnalysis, Effort, Unanalyzable,
+};
 
 impl NoMistakesConfig {
     pub fn requested_rule_analysis(&self, rule: &RuleDef) -> Result<EffectiveRuleAnalysis> {
@@ -178,26 +127,6 @@ impl NoMistakesConfig {
         }
         Ok(())
     }
-}
-
-pub(super) fn canonical_sql_policy(rule: &str, policy: Unanalyzable) -> &'static str {
-    match policy {
-        Unanalyzable::Report if rule == "postgres-grouping-not-aggregation" => "advise",
-        Unanalyzable::Report if rule == "postgres-require-query-annotation" => "report",
-        Unanalyzable::Report => "fail",
-        Unanalyzable::Advise => "advise",
-        Unanalyzable::Ignore => "ignore",
-    }
-}
-
-fn option<T: serde::de::DeserializeOwned>(rule: &RuleDef, key: &str) -> Result<Option<T>> {
-    rule.options
-        .get(key)
-        .map(|value| {
-            serde_yaml::from_value(value.clone())
-                .with_context(|| format!("{}: invalid options.{key}", rule.rule))
-        })
-        .transpose()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

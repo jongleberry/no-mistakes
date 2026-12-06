@@ -4,11 +4,7 @@ use crate::config::v2::schema::{ProjectWaitScopes, QueueFactoryRoles};
 fn shared_root_roles(config_name: &str) -> QueueFactoryRoles {
     let root = fixture("wait-scopes-shared-root");
     let config = crate::config::v2::load_v2_config(&root, Some(&root.join(config_name))).unwrap();
-    config
-        .queues
-        .factories
-        .clone()
-        .with_project_wait_scopes(&config)
+    config.queue_factory_roles()
 }
 
 #[test]

@@ -1674,10 +1674,17 @@ name = "no-mistakes-rule-kernel"
 version = "0.109.130"
 dependencies = [
  "anyhow",
+ "clap",
+ "dashmap",
  "globset",
  "no-mistakes-ts-facts",
+ "rayon",
+ "regex",
+ "rustc-hash",
  "serde",
  "serde_json",
+ "serde_path_to_error",
+ "serde_yaml",
 ]
 
 [[package]]

@@ -122,8 +122,11 @@ fn import_resolver_reports_exact_cached_work_for_hits_and_misses() {
         base_url: None,
     };
     let observer = crate::diagnostics::InvocationObserver::new(true);
-    let resolver =
-        ImportResolver::new_observed(&config, Some(observer.clone())).with_visible(&visible);
+    let resolver = ImportResolver::new_observed(
+        &config,
+        Some(crate::ts_analysis_hooks::metrics_observer(observer.clone())),
+    )
+    .with_visible(&visible);
 
     assert_eq!(
         resolver.resolve("./data.json", &importer),
@@ -154,8 +157,11 @@ fn import_resolver_single_flights_concurrent_hits_and_misses() {
         base_url: None,
     };
     let observer = crate::diagnostics::InvocationObserver::new(true);
-    let resolver =
-        ImportResolver::new_observed(&config, Some(observer.clone())).with_visible(&visible);
+    let resolver = ImportResolver::new_observed(
+        &config,
+        Some(crate::ts_analysis_hooks::metrics_observer(observer.clone())),
+    )
+    .with_visible(&visible);
     let requests_per_key = 32;
     let barrier = std::sync::Barrier::new(requests_per_key * 2);
 

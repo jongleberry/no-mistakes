@@ -134,7 +134,7 @@ fn job_state_as_record_config_round_trip_and_validation() {
     #[derive(serde::Serialize)]
     struct NoneWrap {
         #[serde(
-            serialize_with = "crate::config::v2::schema::queues_job_state::serialize_job_state_as_record"
+            serialize_with = "no_mistakes_rule_kernel::config::queues::job_state::serialize_job_state_as_record"
         )]
         v: Option<JobStateAsRecordConfig>,
     }

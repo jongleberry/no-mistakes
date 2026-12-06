@@ -1,4 +1,5 @@
-use super::{fixture, trace};
+use super::fixture;
+use crate::codebase::postgres::query_annotation::progress::trace;
 use crate::diagnostics::{with_observer, InvocationObserver, TimingKind};
 use std::sync::{
     atomic::{AtomicU64, Ordering},

@@ -2,11 +2,15 @@ use no_mistakes::codebase::rules::{
     source_store_for_files, suppress_domain_findings_with_sources, FindingCause, RuleFinding,
     SuppressedFinding, SuppressionTarget,
 };
-use no_mistakes::config::v2::Unanalyzable;
+use no_mistakes::config::v2::schema::{CiConfig, QueuesTopLevelConfig, RuleDef};
+use no_mistakes::config::v2::{DisableDirectivePolicy, Effort, Unanalyzable};
+use no_mistakes::diagnostics::{InvocationObserver, TimingKind};
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BASELINE_VERSION};
 use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
 use serde_json::{json, Value};
-use std::{path::Path, process::Command};
+use std::{path::Path, process::Command, sync::Arc};
+
+fn assert_same_type<T>(_reexported: fn(T), _kernel: fn(T)) {}
 
 #[test]
 fn source_store_and_reexports_bridge_rule_kernel_sources_and_suppression() {
@@ -36,6 +40,34 @@ fn source_store_and_reexports_bridge_rule_kernel_sources_and_suppression() {
     assert_eq!(
         kernel_policy,
         no_mistakes_rule_kernel::file_diagnostics::Unanalyzable::Advise
+    );
+    assert_same_type::<Arc<InvocationObserver>>(
+        |_: Arc<InvocationObserver>| {},
+        |_: Arc<no_mistakes_rule_kernel::diagnostics::InvocationObserver>| {},
+    );
+    assert_same_type::<TimingKind>(
+        |_: TimingKind| {},
+        |_: no_mistakes_rule_kernel::diagnostics::TimingKind| {},
+    );
+    assert_same_type::<Effort>(
+        |_: Effort| {},
+        |_: no_mistakes_rule_kernel::config::analysis_policy::Effort| {},
+    );
+    assert_same_type::<RuleDef>(
+        |_: RuleDef| {},
+        |_: no_mistakes_rule_kernel::config::rules::RuleDef| {},
+    );
+    assert_same_type::<DisableDirectivePolicy>(
+        |_: DisableDirectivePolicy| {},
+        |_: no_mistakes_rule_kernel::config::rules::DisableDirectivePolicy| {},
+    );
+    assert_same_type::<CiConfig>(
+        |_: CiConfig| {},
+        |_: no_mistakes_rule_kernel::config::ci_checks::CiConfig| {},
+    );
+    assert_same_type::<QueuesTopLevelConfig>(
+        |_: QueuesTopLevelConfig| {},
+        |_: no_mistakes_rule_kernel::config::queues::QueuesTopLevelConfig| {},
     );
 
     // SourceStore implements RuleSources for baseline loading.
@@ -80,10 +112,23 @@ fn check_reports_stale_baseline_entries_from_complete_coverage() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/check-baseline/empty-discovery");
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["check", "--format", "json", "--jobs", "1", "--root"])
+        .args([
+            "check",
+            "--format",
+            "json",
+            "--verbose-timings",
+            "--jobs",
+            "1",
+            "--root",
+        ])
         .arg(root)
         .output()
         .expect("run check");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("[timing] total:"), "{stderr}");
+    assert!(stderr.contains("[work]"), "{stderr}");
+    #[cfg(unix)]
+    assert!(stderr.contains("[memory] peak_rss_kib:"), "{stderr}");
     let report: Value = serde_json::from_slice(&output.stdout)
         .unwrap_or_else(|error| panic!("{error}: {}", String::from_utf8_lossy(&output.stderr)));
 

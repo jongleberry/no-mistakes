@@ -4,41 +4,27 @@
 //! Callers must keep the disabled state as `None`, so adding instrumentation to
 //! a hot path does not even read the clock during an ordinary invocation.
 
-pub(crate) mod context;
 mod hooks;
-pub(crate) mod hot_files;
 mod memory;
-mod observer;
-mod progress;
-mod report;
-mod request;
-mod resources;
-mod timeout;
+pub(crate) mod platform_hooks;
+mod resources_usage;
+mod stderr_dup;
 pub(crate) mod ts_facts_hooks;
 
 use std::sync::Arc;
 
-pub use context::{
-    current, current_timing_kind, measure_if_enabled, with_observer, with_timing_kind,
-    InvocationGuard, LegacyDiagnosticsGuard,
+pub(crate) use no_mistakes_rule_kernel::diagnostics::hot_files;
+pub use no_mistakes_rule_kernel::diagnostics::{
+    current, current_timing_kind, measure_if_enabled, progress_for_request, with_observer,
+    with_timing_kind, ActiveSpanSnapshot, CompletedSpanSnapshot, DiagnosticFilePass,
+    DiagnosticRequestGuard, DiagnosticTiming, DiagnosticsSnapshot, HotFileDiagnostic,
+    InvocationGuard, InvocationObserver, LegacyDiagnosticsGuard, PhaseResourceDiagnostic,
+    ProgressGuard, ProgressSnapshot, TimingDiagnostic, TimingKind, VerboseDiagnostics,
 };
-pub use hot_files::FilePass as DiagnosticFilePass;
-pub use observer::{DiagnosticsSnapshot, InvocationObserver, TimingDiagnostic, TimingKind};
-pub use progress::{ActiveSpanSnapshot, CompletedSpanSnapshot, ProgressGuard, ProgressSnapshot};
-pub use report::{
-    DiagnosticTiming, HotFileDiagnostic, PhaseResourceDiagnostic, VerboseDiagnostics,
-};
-pub use request::{progress_for_request, DiagnosticRequestGuard};
-// The native invocation harness compiles watchdog source across this crate boundary.
 #[doc(hidden)]
-pub use timeout::render_timeout_stderr;
-
-/// Count one AST visitor walk when verbose timings are enabled.
-pub fn record_ast_walk() {
-    if let Some(observer) = current() {
-        observer.increment("ast.walks", 1);
-    }
-}
+pub use no_mistakes_rule_kernel::diagnostics::{
+    print_stderr, progress, record_ast_walk, render_timeout_stderr,
+};
 
 #[derive(clap::Args, Debug, Clone, Copy)]
 pub struct DiagnosticsArgs {
@@ -59,6 +45,7 @@ pub struct DiagnosticsArgs {
 
 impl DiagnosticsArgs {
     pub fn observer(self) -> Option<Arc<InvocationObserver>> {
+        platform_hooks::ensure_registered();
         (self.timings || self.verbose_timings || self.progress)
             .then(|| InvocationObserver::with_progress(self.verbose_timings, self.progress))
     }
@@ -80,13 +67,7 @@ impl Default for DiagnosticsArgs {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "diagnostics/resources_usage_tests.rs"]
+mod resources_usage_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-/// Preserve ordinary stderr messages while CLI progress uses bounded output.
-pub fn print_stderr(message: std::fmt::Arguments<'_>) {
-    if !current().is_some_and(|observer| {
-        observer.progress_enabled() && observer.emit_progress_output(format!("{message}\n"))
-    }) {
-        eprintln!("{message}");
-    }
-}

@@ -4,13 +4,15 @@ use no_mistakes_postgres_engine::hooks::{EngineHooks, MetricsObserver};
 
 use crate::diagnostics::InvocationObserver;
 
-impl MetricsObserver for InvocationObserver {
+struct PostgresMetricsObserver(Arc<InvocationObserver>);
+
+impl MetricsObserver for PostgresMetricsObserver {
     fn increment(&self, metric: &'static str, amount: u64) {
-        InvocationObserver::increment(self, metric, amount);
+        self.0.increment(metric, amount);
     }
 
     fn verbose(&self) -> bool {
-        InvocationObserver::verbose(self)
+        self.0.verbose()
     }
 }
 
@@ -18,7 +20,8 @@ struct NoMistakesPostgresEngineHooks;
 
 impl EngineHooks for NoMistakesPostgresEngineHooks {
     fn current_observer(&self) -> Option<Arc<dyn MetricsObserver>> {
-        crate::diagnostics::current().map(|observer| observer as Arc<dyn MetricsObserver>)
+        crate::diagnostics::current()
+            .map(|observer| Arc::new(PostgresMetricsObserver(observer)) as Arc<dyn MetricsObserver>)
     }
 
     fn has_matching_disable_directive(&self, source: &str, line: u32, rule_id: &str) -> bool {

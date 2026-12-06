@@ -151,6 +151,8 @@ fn rule_kernel_changes_select_only_focused_rust_commands() {
     ]);
     for file in [
         "crates/no-mistakes-rule-kernel/src/finding.rs",
+        "crates/no-mistakes-rule-kernel/src/diagnostics/observer.rs",
+        "crates/no-mistakes-rule-kernel/src/config/rules.rs",
         "crates/no-mistakes-rule-kernel/Cargo.toml",
         "crates/no-mistakes-rule-kernel/tests/baseline.rs",
     ] {

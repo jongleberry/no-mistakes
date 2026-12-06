@@ -79,7 +79,7 @@ impl no_mistakes_ts_analysis::ts_resolver::ResolverSession for AnalysisSession {
     ) -> Option<Arc<dyn no_mistakes_ts_analysis::hooks::MetricsObserver>> {
         self.observer()
             .cloned()
-            .map(|observer| observer as Arc<dyn no_mistakes_ts_analysis::hooks::MetricsObserver>)
+            .map(crate::ts_analysis_hooks::metrics_observer)
     }
 
     fn path_interner_arc(&self) -> Arc<PathInterner> {

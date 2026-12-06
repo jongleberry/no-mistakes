@@ -1,5 +1,7 @@
 use super::references::{assert_arms, assert_read, assert_rejected};
 use super::*;
+use crate::codebase::postgres::query_annotation::evaluate::{Environment, Evaluator, Value};
+use crate::codebase::postgres::query_annotation::Expr;
 
 pub(super) fn check_terminal<F: Fn(&str, &Path) -> Option<PathBuf>>(
     evaluator: &mut Evaluator<'_, F>,

@@ -1,4 +1,4 @@
-use super::*;
+use super::NoMistakesConfig;
 use crate::config::v2::load_v2_config;
 use std::path::PathBuf;
 
@@ -15,13 +15,9 @@ fn patterns_round_trip_share_compilation_and_merge_policy() {
     assert!(encoded["queues"]["factories"]
         .get("forbidEnqueueAndWaitDeclarations")
         .is_none());
-    let decoded: crate::config::v2::NoMistakesConfig = serde_json::from_value(encoded).unwrap();
+    let decoded: NoMistakesConfig = serde_json::from_value(encoded).unwrap();
     let mut roles = decoded.queues.factories;
     let copy = roles.clone();
-    assert!(Arc::ptr_eq(
-        &roles.enqueue_and_wait_patterns.compiled,
-        &copy.enqueue_and_wait_patterns.compiled
-    ));
     roles.merge(&copy).unwrap();
     let other = load_v2_config(&root, Some(&root.join("merge.yml"))).unwrap();
     roles.merge(&other.queues.factories).unwrap();

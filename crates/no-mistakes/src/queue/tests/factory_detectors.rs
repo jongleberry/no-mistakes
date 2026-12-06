@@ -150,11 +150,7 @@ fn conflicting_factory_indexes_are_rejected_and_wait_scopes_narrow() {
 
     let ok_yaml = "version: 2\nprojects:\n  jobs:\n    root: services\n    queues:\n      waitScopes: [\"workers/**\", \"services/already/**\", \"services\"]\n  web:\n    root: apps/web\nqueues:\n  factories:\n    enqueue:\n      - { callee: enqueueJob, queue: 0, job: 1, options: 3 }\n";
     let config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(ok_yaml).unwrap();
-    let roles = config
-        .queues
-        .factories
-        .clone()
-        .with_project_wait_scopes(&config);
+    let roles = config.queue_factory_roles();
     let jobs = roles
         .wait_scopes
         .iter()

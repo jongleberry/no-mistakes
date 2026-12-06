@@ -14,6 +14,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT retry a non-idempotent call without an idempotency key the provider honors, or a lookup proving the first attempt failed.
 - MUST NOT record "sent" before delivery is confirmed.
 - MUST NOT round money, weights, or quantities before the final step, or mix units.
+- SHOULD NOT convert human-entered money through `Number` or floating point. Parse the plain decimal string with integer arithmetic, and reject extra fractional digits instead of rounding them.
 - MUST NOT report a batch done when any item failed; record each item's result.
 - SHOULD NOT treat a 2xx as proof of success; check the body for an error.
 - SHOULD NOT index into a partner payload as if it were your schema; tolerate missing, null, and extra fields.

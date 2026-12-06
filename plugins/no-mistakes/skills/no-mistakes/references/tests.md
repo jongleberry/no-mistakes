@@ -182,6 +182,12 @@ otherwise the root tsconfig. Passing `tsconfig` deliberately forces a
 single config for the whole plan.
 ### Vitest setup dependency tracing
 
+Read a plan by group: `direct` holds changed tests and tests one import hop
+away; `dependencies` holds multi-hop and resource paths. Run both. List
+`setupFiles` and `globalSetup` as literal paths; a dynamic or unresolved value
+raises `test-config-fallback` and the plan falls back to that project's tests
+only, not the whole suite, so a setup change may miss other projects.
+
 `tests plan vitest` and `testsPlan()` statically trace each project's effective
 `setupFiles` and `globalSetup`, including their ordinary import/re-export
 closure. A changed setup dependency selects only tests owned by that Vitest

@@ -28,6 +28,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated, measured reason.
 - SHOULD NOT `UPDATE t SET c = c` to fire a trigger; the assignment still writes a row version.
 - MUST NOT read `COUNT(expr)` as a count of true rows; it counts non-NULL values. Use `COUNT(*) FILTER (WHERE expr)`.
 - SHOULD NOT use `COUNT(*) > 0` or `GROUP BY` to test existence or dedupe; use `EXISTS`.
+- SHOULD NOT append an optional `OR` predicate to required `AND` filters without parenthesizing the `OR` group; `AND` binds tighter, so the unparenthesized `OR` returns rows the required filters exclude.
 - SHOULD NOT cast or wrap an indexed column in a predicate (UUIDs, timestamps); compare the raw column to a bound. Enable `checkTransformedJoins` on `postgres-no-transformed-uuid-predicates` to also check comparisons with wrapped columns on both sides.
 - SHOULD NOT keep a predicate arm that cannot match when removing it leaves the result unchanged (`OR FALSE`, or `col IS NULL` on a `NOT NULL` column that no outer join or grouping set (`ROLLUP`, `CUBE`, `GROUPING SETS`) null-extends). Leave an intentional empty predicate such as `AND FALSE`; removing it returns rows.
 - SHOULD NOT let k in a nearest-neighbor `LIMIT k` grow without a hard maximum (for example, retrying with a larger k until enough filtered rows match, or taking k from the client) unless the caller's contract fixes k; an ever-growing k scans an ever-larger share of the index.

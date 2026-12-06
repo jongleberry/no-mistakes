@@ -1224,7 +1224,7 @@ jobs:
         timeout-minutes: 7
         env:
           RUSTFLAGS: ${{ github.event_name == 'pull_request' && format('{0} -C instrument-coverage --cfg coverage', env.RUSTFLAGS) || env.RUSTFLAGS }}
-          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/nm-build-%9m.profraw', runner.temp) || '' }}
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/nm-build-%p-%m.profraw', runner.temp) || '' }}
         run: node .github/scripts/native-test-archive.cjs build
 
       - name: Upload native-rust-archive
@@ -1360,8 +1360,11 @@ jobs:
         timeout-minutes: 5
         shell: bash
         env:
-          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-rust-cov/native-%9m.profraw', github.workspace) || '' }}
-        run: node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-rust-cov/native-%p-%m.profraw', github.workspace) || '' }}
+        run: |
+          set -euo pipefail
+          rm -rf target/native-rust-cov
+          node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
       - name: Retain native Rust case execution inventory
         if: ${{ always() }}
         timeout-minutes: 2
@@ -1453,7 +1456,7 @@ jobs:
         shell: bash
         env:
           RUSTFLAGS: ${{ github.event_name == 'pull_request' && format('{0} -C instrument-coverage --cfg coverage', env.RUSTFLAGS) || env.RUSTFLAGS }}
-          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/nm-build-%9m.profraw', runner.temp) || '' }}
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/nm-build-%p-%m.profraw', runner.temp) || '' }}
         run: node .github/scripts/native-test-archive.cjs build
 
       - name: Upload native-rust-archive
@@ -1499,8 +1502,11 @@ jobs:
         timeout-minutes: 5
         shell: bash
         env:
-          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-rust-cov/native-%9m.profraw', github.workspace) || '' }}
-        run: node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-rust-cov/native-%p-%m.profraw', github.workspace) || '' }}
+        run: |
+          set -euo pipefail
+          rm -rf target/native-rust-cov
+          node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
 
       - name: Retain native Rust case execution inventory
         if: ${{ !cancelled() && steps.native-rust-tests.outcome != 'skipped' }}
@@ -1786,9 +1792,10 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         shell: bash
         env:
-          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-api-cov/napi-%9m.profraw', github.workspace) || '' }}
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-api-cov/napi-%p-%m.profraw', github.workspace) || '' }}
         run: |
           set -euo pipefail
+          rm -rf target/native-api-cov
           addon_path="$(node -e 'process.stdout.write(require("node:path").resolve("target/debug/no-mistakes.node"))')"
           NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.cjs ${{ matrix.shard }} ${{ matrix.total }}
 
@@ -2052,9 +2059,10 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         shell: bash
         env:
-          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-api-cov/napi-%9m.profraw', github.workspace) || '' }}
+          LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/target/native-api-cov/napi-%p-%m.profraw', github.workspace) || '' }}
         run: |
           set -euo pipefail
+          rm -rf target/native-api-cov
           addon_path="$(node -e 'process.stdout.write(require("node:path").resolve("target/debug/no-mistakes.node"))')"
           NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.cjs ${{ matrix.shard }} ${{ matrix.total }}
 

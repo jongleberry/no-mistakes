@@ -1873,12 +1873,20 @@ after the shared CLI/addon build so `no-mistakes` matches the root build feature
 is not rebuilt. Under `LLVM_PROFILE_FILE`,
 the single-file platform API suite runs with `--pool=threads` so workers share
 normal process exit and flush LLVM `.profraw` counters on Windows and macOS
-rather than being terminated by `forks` cleanup.
+rather than being terminated by `forks` cleanup. Native Rust and API jobs isolate
+profiles per process with `%p-%m` (rather than a shared `%9m` merge pool) and
+clear their `.profraw` output directories before execution so an instrumented
+child killed by a signal or watchdog cannot corrupt another process's profile
+file.
 <!-- cspell:ignore profdata profraw -->
 
 [`native-lcov.cjs`](../../.github/scripts/native-lcov.cjs) merges each job's
 raw profile files with `llvm-profdata`, exports LCOV via `llvm-cov`, and
-normalizes `SF:` paths to repo-relative POSIX paths. When the selection includes
+normalizes `SF:` paths to repo-relative POSIX paths. If an individual `.profraw`
+file is corrupt while valid profiles remain, it warns (emitting a workflow
+warning on GitHub Actions) and merges the valid profiles; if all profiles are
+corrupt or no LCOV records remain under `sourcePrefix`, it fails closed and
+names the corrupt files. When the selection includes
 `no-mistakes`, the gate also requires the supplemental `tests-dir.lcov` export for
 `crates/no-mistakes/src/tests/` from the same profile and binary inventory. It feeds those
 reports into the rule and requires 90% coverage of changed, instrumented lines

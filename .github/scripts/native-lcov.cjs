@@ -94,6 +94,22 @@ function runLlvmCovExport(llvmCov, mergedProfile, includeRegex, objects, outputF
   }
 }
 
+function escapeWorkflowCommand(text) {
+  return String(text).replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+}
+
+function reportCorruptProfiles(corrupt, env) {
+  for (const { name, size, error } of corrupt) {
+    const safeMsg = escapeWorkflowCommand(
+      `corrupt native coverage profile ${name} (${size} bytes): ${error}`,
+    );
+    console.error(`Warning: ${safeMsg}`);
+    if (env.GITHUB_ACTIONS === "true") {
+      console.error(`::warning title=Corrupt native coverage profile::${safeMsg}`);
+    }
+  }
+}
+
 function exportNativeLcov(
   mode,
   profrawDir,
@@ -126,7 +142,10 @@ function exportNativeLcov(
     throw new Error(`raw Rust coverage profile directory is missing: ${resolvedProfrawDir}`);
   }
   const mergedProfile = join(resolvedProfrawDir, "merged.profdata");
-  mergeRawProfiles(resolvedProfrawDir, mergedProfile, env);
+  const mergeResult = mergeRawProfiles(resolvedProfrawDir, mergedProfile, env, {
+    allowPartialCorrupt: true,
+    onCorrupt: (corrupt) => reportCorruptProfiles(corrupt, env),
+  });
   const profileStat = statSync(mergedProfile, { throwIfNoEntry: false });
   if (!profileStat?.isFile() || profileStat.size === 0) {
     throw new Error(`merged Rust coverage profile is missing or empty: ${mergedProfile}`);
@@ -161,6 +180,7 @@ function exportNativeLcov(
     );
     writeFileSync(tempOutput, normalized, "utf8");
     renameSync(tempOutput, resolvedOutput);
+    return { corrupt: mergeResult.corrupt };
   } catch (error) {
     rmSync(tempOutput, { force: true });
     throw error;

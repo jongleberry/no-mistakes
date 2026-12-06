@@ -75,7 +75,11 @@ pub(in crate::schema_state::replay) fn retain_incomplete_parent_coverage(
     parent: &(String, String),
     provenance: &SchemaProvenance,
 ) {
-    if state.relations[parent].indexes.is_empty() {
+    if state
+        .relations
+        .get(parent)
+        .is_none_or(|relation| relation.indexes.is_empty())
+    {
         return;
     }
     let mut ancestors = BTreeSet::from([parent.clone()]);

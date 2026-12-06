@@ -74,7 +74,7 @@ function execTry(statement, held, state, execStatement) {
   const isolated = { ...state, throwStacks: [] };
   if (throwEntry) {
     const afterThrow = statesDiffer(finallyEntry, throwEntry)
-      ? execStatement(statement.finalizer, throwEntry, isolated)
+      ? execStatement(statement.finalizer, throwEntry, quiet)
       : afterFinally;
     if (afterThrow.mode === "normal") recordThrow(afterThrow, state);
   }

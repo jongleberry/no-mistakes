@@ -24,12 +24,13 @@ function paramId(param) {
 }
 
 function parameterIndex(fn, node, context) {
-  if (!fn || node?.type !== "Identifier") return -1;
+  if (!fn?.params?.length || node?.type !== "Identifier") return -1;
   const variable = resolveVariable(node, context);
   if (!variable) return -1;
-  for (let index = 0; index < (fn.params?.length ?? 0); index += 1) {
+  const start = fn.params[0]?.type === "Identifier" && fn.params[0].name === "this" ? 1 : 0;
+  for (let index = start; index < fn.params.length; index += 1) {
     const id = paramId(fn.params[index]);
-    if (id && resolveVariable(id, context) === variable) return index;
+    if (id && resolveVariable(id, context) === variable) return index - start;
   }
   return -1;
 }

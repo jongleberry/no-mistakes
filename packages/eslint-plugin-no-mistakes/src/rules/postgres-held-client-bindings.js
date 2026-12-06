@@ -100,9 +100,55 @@ function globalFetch(node, context) {
   return variable.defs.every((definition) => definition.type === "ImplicitGlobalVariable");
 }
 
+const DEFINED_NODES = new Set([
+  "ArrayExpression",
+  "ArrowFunctionExpression",
+  "ClassExpression",
+  "FunctionExpression",
+  "NewExpression",
+  "ObjectExpression",
+  "TemplateLiteral",
+]);
+
+function isDefinedFallback(node, context, seen = new Set()) {
+  const value = unwrapExpression(node);
+  if (!value) return false;
+  if (DEFINED_NODES.has(value.type)) return true;
+  if (value.type === "Literal") return value.value !== undefined;
+  if (value.type === "UnaryExpression") return value.operator !== "void";
+  if (value.type === "BinaryExpression" || value.type === "UpdateExpression") return true;
+  if (value.type === "Identifier" && value.name !== "undefined") {
+    const variable = resolveVariable(value, context);
+    if (!variable || seen.has(variable) || variable.defs.length !== 1) return false;
+    seen.add(variable);
+    const def = variable.defs[0];
+    if (def.type !== "Variable" || !def.node?.init || writtenBesides(variable, value)) {
+      return false;
+    }
+    return isDefinedFallback(def.node.init, context, seen);
+  }
+  return false;
+}
+
+function defaultArgState(node, context, strictFallback = false) {
+  const value = unwrapExpression(node);
+  if (!value) return true;
+  if (value.type === "UnaryExpression" && value.operator === "void") return true;
+  if (value.type === "Identifier") {
+    const variable = resolveVariable(value, context);
+    if (value.name === "undefined" && (!variable || variable.defs.length === 0)) return true;
+    if (!variable || variable.defs.length !== 1 || writtenBesides(variable, value)) return "maybe";
+    const def = variable.defs[0];
+    if (def.type === "Parameter" || (def.type === "Variable" && !def.node?.init)) return "maybe";
+  }
+  if (strictFallback && !isDefinedFallback(value, context)) return "maybe";
+  return false;
+}
+
 module.exports = {
   adoptPool,
   annotationKind,
+  defaultArgState,
   globalFetch,
   importBindingSource,
   isConcrete,

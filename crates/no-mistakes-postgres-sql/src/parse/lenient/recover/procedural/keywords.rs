@@ -36,15 +36,6 @@ pub(super) fn keyword_statement(
     let is_exit = word(first, "EXIT");
     let is_loop_control = is_exit || word(first, "CONTINUE");
     let is_return = word(first, "RETURN");
-    if (raise || assert || is_loop_control || is_return)
-        && matches!(
-            code.get(1),
-            Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
-        )
-        && assignment::matches(code)
-    {
-        return Some(true);
-    }
     if raise {
         return Some(super::raise::matches(&code[1..]));
     }

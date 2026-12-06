@@ -138,13 +138,20 @@ pub(super) fn after_declares<'a>(mut rest: &'a [&'a Token]) -> &'a [&'a Token] {
 }
 
 pub(super) fn transaction_begin(rest: &[&Token]) -> bool {
-    rest.first().is_some_and(|token| {
-        ["TRANSACTION", "WORK", "ISOLATION", "READ", "DEFERRABLE"]
-            .iter()
-            .any(|keyword| word(token, keyword))
-    }) || rest
-        .get(1)
-        .is_some_and(|token| word(rest[0], "NOT") && word(token, "DEFERRABLE"))
+    let Some(first) = rest.first() else {
+        return false;
+    };
+    let next = rest.get(1);
+    (word(first, "TRANSACTION") || word(first, "WORK"))
+        && !matches!(
+            next,
+            Some(Token::Assignment | Token::Eq | Token::Period | Token::LBracket)
+        )
+        || word(first, "DEFERRABLE") && next.is_none_or(|token| **token == Token::SemiColon)
+        || (word(first, "READ")
+            && next.is_some_and(|token| word(token, "ONLY") || word(token, "WRITE")))
+        || (word(first, "ISOLATION") && next.is_some_and(|token| word(token, "LEVEL")))
+        || (word(first, "NOT") && next.is_some_and(|token| word(token, "DEFERRABLE")))
 }
 
 fn invalid_step(

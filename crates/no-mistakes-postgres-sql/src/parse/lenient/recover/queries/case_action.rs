@@ -39,13 +39,15 @@ pub(super) fn peel(
 }
 
 pub(super) fn skip_empty_declarations(tokens: &[Token], at: usize) -> usize {
-    if tokens.get(at).is_some_and(|token| word(token, "DECLARE")) {
-        let tail = next(tokens, at + 1);
-        if tokens.get(tail).is_some_and(|token| word(token, "BEGIN")) {
-            return tail;
-        }
+    let mut tail = at;
+    while tokens.get(tail).is_some_and(|token| word(token, "DECLARE")) {
+        tail = next(tokens, tail + 1);
     }
-    at
+    if tokens.get(tail).is_some_and(|token| word(token, "BEGIN")) {
+        tail
+    } else {
+        at
+    }
 }
 
 pub(super) fn start(tokens: &[Token], at: usize) -> Option<usize> {

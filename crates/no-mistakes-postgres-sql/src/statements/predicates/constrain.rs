@@ -8,6 +8,7 @@ use crate::idents::unwrap_expr;
 use sqlparser::ast::{BinaryOperator, Expr, InTarget};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(super) const MAX_DEFERRED_CLAUSES: usize = 8;
 pub(super) type DeferredComparison = (String, bool, Vec<String>);
 pub(super) type ProjectedColumns = (Vec<String>, Vec<String>, Vec<DeferredComparison>);
 

@@ -289,4 +289,18 @@ fn unqualified_rhs_in_multi_from_defers_for_catalog_and_rejects_own_alias() {
     assert!(one_branch.selects[0].relations[0]
         .pending_comparisons
         .is_empty());
+
+    let branches = (0..24)
+        .map(|i| format!("(e.tenant_id >= lower_{i} AND e.tenant_id <= upper_{i})"))
+        .collect::<Vec<_>>()
+        .join(" OR ");
+    let many_or = extract_sql_statement_facts(&format!(
+        "SELECT e.id FROM events e JOIN filters f ON f.id = e.id WHERE {branches}"
+    ));
+    let events = many_or.selects[0]
+        .relations
+        .iter()
+        .find(|rel| rel.table == "events")
+        .unwrap();
+    assert!(events.pending_comparisons.len() <= 8);
 }

@@ -116,7 +116,9 @@ impl Catalogs {
     fn write_search_path(&self, name: &str) -> Option<&SqlCreationNamespace> {
         self.search_path
             .as_ref()
-            .filter(|_| relation_suffix_key(name) == name)
+            .filter(|path| {
+                !matches!(path, SqlCreationNamespace::Ambient) && relation_suffix_key(name) == name
+            })
     }
 
     pub(super) fn scoped_target(&self, name: &str, path: &SqlCreationNamespace) -> Option<String> {

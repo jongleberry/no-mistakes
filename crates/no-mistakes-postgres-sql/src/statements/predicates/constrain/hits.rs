@@ -45,10 +45,10 @@ fn record_hit(
             cols.pending.insert(name.column);
         }
     } else if !cols.proven.contains(&name.column) {
-        cols.deferred
-            .entry(name.column)
-            .or_default()
-            .insert((name.proven, rhs_idents));
+        let clauses = cols.deferred.entry(name.column).or_default();
+        if clauses.len() < MAX_DEFERRED_CLAUSES {
+            clauses.insert((name.proven, rhs_idents));
+        }
     }
 }
 

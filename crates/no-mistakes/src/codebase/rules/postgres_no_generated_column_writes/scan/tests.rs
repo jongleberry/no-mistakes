@@ -327,3 +327,56 @@ fn guarded_generated_column_keeps_positional_uncertainty_and_default_values_stay
     );
     assert!(default_findings.finish().is_empty());
 }
+
+#[test]
+fn reset_and_local_commit_ambient_paths_retain_generated_column_writes() {
+    use crate::codebase::postgres::{extract_migration_facts, extract_sql_statement_facts};
+    use crate::codebase::rules::postgres_no_generated_column_writes::{
+        catalog, compile_options, Options,
+    };
+
+    let sql = "\
+CREATE TABLE items (id integer);
+SET search_path TO audit;
+RESET search_path;
+ALTER TABLE items ADD COLUMN doubled integer GENERATED ALWAYS AS (id * 2) STORED;
+UPDATE items SET doubled = 4;
+BEGIN;
+SET LOCAL search_path TO audit;
+COMMIT;
+ALTER TABLE items ADD COLUMN tripled integer GENERATED ALWAYS AS (id * 3) STORED;
+UPDATE items SET tripled = 6;
+";
+    let mut migration = extract_migration_facts(sql);
+    migration.path = PathBuf::from("migration.sql");
+    let schema = [&migration];
+    let baseline = catalog::LiveTables::default();
+    let options = compile_options(&Options::default()).unwrap();
+    let statement = extract_sql_statement_facts(sql);
+    let snapshots = super::history::snapshots(
+        &schema,
+        &migration,
+        std::slice::from_ref(&statement),
+        &options,
+        &baseline,
+    );
+    let mut findings = crate::codebase::rules::PostgresFindings::default();
+    let uncertainty = super::positional::PositionalUncertainty::Report;
+    let lookup = |line: usize, column: usize| &snapshots[&super::history::snapshot_key(&migration, line, column)];
+    extend_writes(
+        &mut findings,
+        "migration.sql",
+        &[statement],
+        &mut crate::codebase::rules::VariantFindingDedup::default(),
+        &lookup,
+        &super::positional::WriteScan {
+            source: Some(sql),
+            anchors: &[],
+            uncertainty: &uncertainty,
+        },
+    );
+    let msgs: Vec<_> = findings.finish().into_iter().map(|f| f.message).collect();
+    assert_eq!(msgs.len(), 2, "{msgs:?}");
+    assert!(msgs.iter().any(|m| m.contains("doubled")));
+    assert!(msgs.iter().any(|m| m.contains("tripled")));
+}

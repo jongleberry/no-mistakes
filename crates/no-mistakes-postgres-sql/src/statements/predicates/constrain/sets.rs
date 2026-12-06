@@ -1,4 +1,4 @@
-use super::Cols;
+use super::{Cols, MAX_DEFERRED_CLAUSES};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Clause = (bool, BTreeSet<String>);
@@ -11,7 +11,13 @@ pub(super) fn union(mut left: Cols, right: Cols) -> Cols {
         if left.proven.contains(&name) {
             continue;
         }
-        left.deferred.entry(name).or_default().extend(clauses);
+        let target = left.deferred.entry(name).or_default();
+        for clause in clauses {
+            if target.len() >= MAX_DEFERRED_CLAUSES {
+                break;
+            }
+            target.insert(clause);
+        }
     }
     left.deferred.retain(|name, _| !left.proven.contains(name));
     left
@@ -47,6 +53,9 @@ pub(super) fn intersect(left: Cols, right: Cols) -> Cols {
                 if !qualified && idents.is_empty() {
                     pending.insert(name.to_owned());
                     continue;
+                }
+                if combined.len() >= MAX_DEFERRED_CLAUSES {
+                    break;
                 }
                 combined.insert((qualified, idents));
             }

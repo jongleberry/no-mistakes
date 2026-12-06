@@ -25,6 +25,7 @@ crates/no-mistakes-rule-kernel/src/diagnostics/hot_files/render.rs 1
 crates/no-mistakes-rule-kernel/src/paths.rs 8
 crates/no-mistakes-rule-kernel/src/suppression/paths.rs 1
 crates/no-mistakes-rules-quality/src/crap/options.rs 4
+crates/no-mistakes-rules-queues/src/wait_scope.rs 2
 crates/no-mistakes-ts-analysis/src/fetch/resolve.rs 2
 crates/no-mistakes-ts-analysis/src/ts_process_spawn/resolve.rs 2
 crates/no-mistakes-ts-analysis/src/ts_resolver/catalog_builder.rs 2
@@ -376,7 +377,6 @@ crates/no-mistakes/src/playwright/rules/prepared/partial.rs 2
 crates/no-mistakes/src/postgres_lock_inventory.rs 1
 crates/no-mistakes/src/queue/globs.rs 1
 crates/no-mistakes/src/queue/lang.rs 1
-crates/no-mistakes/src/queue/wait_scope.rs 2
 crates/no-mistakes/src/react_traits/pipeline/run.rs 2
 crates/no-mistakes/src/react_traits/pipeline/run_with_facts.rs 3
 crates/no-mistakes/src/react_traits/pipeline/run_with_facts/facts_only.rs 1

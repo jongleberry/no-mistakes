@@ -1,6 +1,6 @@
 //! Recognize procedural-only chunks inside an already identified PL/pgSQL body.
-use sqlparser::ast::Statement;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::ast::Statement::{self, Commit, StartTransaction};
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 use std::borrow::Cow;
 use std::sync::Arc;
 mod assignment;
@@ -71,14 +71,14 @@ pub(super) fn filter_body(
                 }
             }
             if is_begin_or_end(&located.statement) {
+                let valid_end =
+                    matches!(located.statement, Statement::Commit { end: true, .. }) && control;
                 if !located.decoded_literal
-                    && wrapper::single_token(located.chunk_tokens.as_deref())
+                    && (wrapper::single_token(located.chunk_tokens.as_deref()) || valid_end)
                 {
                     return None;
                 }
-                let at = located
-                    .policy_start
-                    .unwrap_or(sqlparser::tokenizer::Location::new(1, 1));
+                let at = located.policy_start.unwrap_or(Location::new(1, 1));
                 located = super::LocatedStatement::failed_source(
                     "DO",
                     at.line as usize,
@@ -188,10 +188,10 @@ fn word(token: &Token, expected: &str) -> bool {
     matches!(token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
 }
 
-fn is_begin_or_end(statement: &Statement) -> bool {
+fn is_begin_or_end(s: &Statement) -> bool {
     matches!(
-        statement,
-        Statement::StartTransaction { begin: true, .. } | Statement::Commit { end: true, .. }
+        s,
+        StartTransaction { begin: true, .. } | Commit { end: true, .. }
     )
 }
 

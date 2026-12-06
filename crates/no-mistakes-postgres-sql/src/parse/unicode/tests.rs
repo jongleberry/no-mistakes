@@ -74,7 +74,18 @@ fn unicode_tokenization_preserves_quotes_and_multiline_content() {
 
 #[test]
 fn malformed_uescape_continuation_is_not_folded_into_alias() {
-    let sql = "SET CONSTRAINTS ALL DEFERRED;\nSELECT U&'a'\n'b' UESCAPE;";
-    assert!(!tokenize(sql).is_empty());
-    assert!(crate::extract_sql_statement_facts(sql).parse_failed);
+    for sql in [
+        "SET CONSTRAINTS ALL DEFERRED;\nSELECT U&'a'\n'b' UESCAPE;",
+        "DO $$ BEGIN PERFORM U&'\\0000' UESCAPE; END $$;",
+    ] {
+        assert!(!tokenize(sql).is_empty(), "{sql}");
+        assert!(
+            crate::extract_sql_statement_facts(sql).parse_failed,
+            "{sql}"
+        );
+    }
+    let neighbor = "SET CONSTRAINTS ALL DEFERRED;\nSELECT U&'a' UESCAPE; SELECT abs(-1);";
+    let facts = crate::extract_sql_statement_facts(neighbor);
+    assert!(facts.parse_failed);
+    assert!(facts.function_calls.iter().any(|c| c.name_parts == ["abs"]));
 }

@@ -28,7 +28,7 @@ struct RawUnicodeLiteral {
     content_start: usize,
     content_end: usize,
     content: String,
-    escape: char,
+    escape: Option<char>,
 }
 
 pub(super) fn tokenize(sql: &str) -> Vec<Token> {
@@ -84,15 +84,16 @@ fn tokenize_located(sql: &str, raw_unicode: bool, unescape: bool) -> Vec<TokenWi
             continue;
         };
         if matches!(token.token, Token::UnicodeStringLiteral(_)) {
-            let content = if raw_unicode {
-                Some(literal.content.clone())
+            token.token = if raw_unicode {
+                Token::UnicodeStringLiteral(literal.content.clone())
+            } else if let Some(escape) = literal.escape {
+                let Some(content) = decode_unicode_string(&literal.content, escape) else {
+                    return Vec::new();
+                };
+                Token::UnicodeStringLiteral(content)
             } else {
-                decode_unicode_string(&literal.content, literal.escape)
+                Token::LBrace
             };
-            let Some(content) = content else {
-                return Vec::new();
-            };
-            token.token = Token::UnicodeStringLiteral(content);
         }
     }
     tokens
@@ -128,13 +129,12 @@ fn mask_literals(
             location_offset(sql, literal.span.start.line, literal.span.start.column)? + 1;
         let content_end = location_offset(sql, literal.span.end.line, literal.span.end.column)? - 1;
         let escape = match super::unicode_decode::escape_after(&tokens, index + 3) {
-            super::unicode_decode::EscapeClause::Valid(escape) => escape,
-            super::unicode_decode::EscapeClause::Absent => '\\',
-            super::unicode_decode::EscapeClause::Malformed if !raw_unicode => continue,
-            super::unicode_decode::EscapeClause::Malformed => '\\',
+            super::unicode_decode::EscapeClause::Valid(escape) => Some(escape),
+            super::unicode_decode::EscapeClause::Absent => Some('\\'),
+            super::unicode_decode::EscapeClause::Malformed => raw_unicode.then_some('\\'),
         };
         let mut content = content.clone();
-        if !raw_unicode {
+        if !raw_unicode && escape.is_some() {
             for (at, next) in super::unicode_decode::continuations(&tokens, index + 3) {
                 let start = tokens[at].span.start;
                 content.push_str(next);

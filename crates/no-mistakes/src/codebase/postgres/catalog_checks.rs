@@ -13,6 +13,7 @@ use std::{
     sync::Arc,
 };
 
+mod bind;
 mod cache;
 mod project;
 mod report;
@@ -116,36 +117,15 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             &mut reports,
         );
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
-        let primary_key = selected
-            .as_ref()
-            .filter(|key| projections.can_bind(key, rule));
-        let alternate_key = selected
-            .as_ref()
-            .filter(|key| projections.can_bind_alternate(key, rule));
-        if let Some(key) = primary_key {
-            bind_catalog(&mut effective.rules[index], key);
-            projections.report_partial_evidence(key, rule, &mut reports);
-        } else if rule.rule == "postgres-lock-written-rows-only" {
-            bind_catalog(&mut effective.rules[index], "");
-            if cache::missing_lock_rewrite_evidence(rule) {
-                reports.warnings.insert(cache::LOCK_EVIDENCE_WARNING.into());
-            }
-        } else if cache::retain_syntax_shapes(&mut effective.rules[index]) {
-            reports.warnings.insert("postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable".into());
-        } else if options.can_check_predicates_without_catalog(&rule.rule) {
-            effective.rules[index].options["schemaCatalogPath"] =
-                serde_yaml::Value::String(String::new());
-            reports.warnings.insert("postgres-required-predicates used explicit requirements because PostgreSQL catalog evidence is unavailable".into());
-        } else {
-            effective.rules[index].enabled = false;
-            if alternate_key.is_none() {
-                reports.skipped(&rule.rule);
-            }
-        }
-        if let Some(key) = alternate_key {
-            alternate.rules[index].enabled = true;
-            bind_catalog(&mut alternate.rules[index], key);
-        }
+        bind::apply_projection(
+            &mut effective.rules[index],
+            &mut alternate.rules[index],
+            rule,
+            &options,
+            selected.as_deref(),
+            &mut projections,
+            &mut reports,
+        );
     }
     let (warnings, errors) = reports.finish();
     if !changed && warnings.is_empty() && errors.is_empty() {

@@ -49,7 +49,7 @@ fn walk_non_ignored_files(root: &Path, extra_skip: &HashSet<String>) -> Vec<Path
 }
 
 fn walk_github_workflow_files(root: &Path, extra_skip: &HashSet<String>) -> Vec<PathBuf> {
-    let github = root.join(".github");
+    let github = crate::config::resolve(root, Path::new(".github"));
     if !std::fs::symlink_metadata(github)
         .ok()
         .is_some_and(|metadata| metadata.file_type().is_dir())

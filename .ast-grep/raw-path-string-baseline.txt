@@ -300,13 +300,6 @@ crates/no-mistakes/src/codebase/test_discovery/traversal.rs 1
 crates/no-mistakes/src/codebase/test_discovery/traversal/catalog.rs 1
 crates/no-mistakes/src/codebase/ts_resolver/declarations.rs 1
 crates/no-mistakes/src/codebase/ts_resolver/declarations/type_entries.rs 1
-crates/no-mistakes/src/codebase/ts_source/discovery.rs 1
-crates/no-mistakes/src/codebase/ts_source/discovery/path_views.rs 2
-crates/no-mistakes/src/codebase/ts_source/discovery/visible.rs 1
-crates/no-mistakes/src/codebase/ts_source/facts/domain.rs 1
-crates/no-mistakes/src/codebase/ts_source/file_inventory/classify.rs 1
-crates/no-mistakes/src/codebase/ts_source/module_facts/report.rs 1
-crates/no-mistakes/src/codebase/ts_source/source_store/regular_paths.rs 1
 crates/no-mistakes/src/codebase/unique_exports/nextjs.rs 1
 crates/no-mistakes/src/codebase/unique_exports/remix.rs 1
 crates/no-mistakes/src/codebase/unique_exports/with_facts/helpers.rs 2

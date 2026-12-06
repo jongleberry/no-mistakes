@@ -39,7 +39,7 @@ fn classify_git_path_views(root: &Path, views: DiscoveredPathViews) -> Discovere
     let tracked_membership = views
         .tracked
         .into_iter()
-        .map(|relative| root.join(relative))
+        .map(|relative| crate::config::resolve(root, &relative))
         .collect::<HashSet<_>>();
     let (visible, metadata_stats) = file_inventory::classify_git_listed_paths(
         root,
@@ -57,7 +57,11 @@ fn classify_git_path_views(root: &Path, views: DiscoveredPathViews) -> Discovere
     DiscoveredClassifiedPathViews {
         visible,
         tracked,
-        git_index_paths: views.git_index_paths.into_iter().map(|path| root.join(path)).collect(),
+        git_index_paths: views
+            .git_index_paths
+            .into_iter()
+            .map(|path| crate::config::resolve(root, &path))
+            .collect(),
         metadata_stats,
         git_index_available: true,
     }

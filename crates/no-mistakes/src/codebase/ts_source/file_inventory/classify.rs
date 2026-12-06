@@ -44,7 +44,10 @@ pub(crate) fn classify_git_listed_paths(
             .into_par_iter()
             .filter_map(|(relative, index_kind)| {
                 crate::invocation::check_timeout().ok()?;
-                Some(classify_listed_path(root.join(relative), index_kind))
+                Some(classify_listed_path(
+                    crate::config::resolve(root, &relative),
+                    index_kind,
+                ))
             })
             .collect();
         let metadata_stats = classified.iter().filter(|(_, stated)| *stated).count();

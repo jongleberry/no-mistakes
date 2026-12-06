@@ -188,6 +188,7 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
                     has_top_level_not_exists: false,
                     schema_unanalyzable: true,
                     statement_unanalyzable: true,
+                    cascade_drop: false,
                 }),
         );
 

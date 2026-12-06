@@ -115,6 +115,8 @@ pub struct SqlUnanalyzableStatement {
     pub schema_unanalyzable: bool,
     /// A failed routine wrapper leaves statement diagnostics to its exact lexical leaf.
     pub statement_unanalyzable: bool,
+    #[doc(hidden)]
+    pub cascade_drop: bool,
 }
 
 /// Schema facts for one SQL file read through `SourceStore`.

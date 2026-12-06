@@ -91,11 +91,12 @@ pub(super) fn unrecoverable_chunk(
         .iter()
         .map(|token| token.token.to_string())
         .collect::<String>();
+    let valid_unsupported =
+        unsupported::valid(tokens) || ddl_metadata::valid(tokens) || ddl_foreign::valid(tokens);
     Some(SqlUnanalyzableStatement {
         head,
-        valid_unsupported: unsupported::valid(tokens)
-            || ddl_metadata::valid(tokens)
-            || ddl_foreign::valid(tokens),
+        valid_unsupported,
+        cascade_drop: valid_unsupported && is_cascade_drop(tokens),
         ..source_failure(
             &sql,
             line,
@@ -106,6 +107,29 @@ pub(super) fn unrecoverable_chunk(
                 .join("\0"),
         )
     })
+}
+
+fn is_cascade_drop(tokens: &[TokenWithSpan]) -> bool {
+    let mut code: Vec<_> = tokens
+        .iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_) | Token::EOF))
+        .collect();
+    if code
+        .last()
+        .is_some_and(|token| token.token == Token::SemiColon)
+    {
+        code.pop();
+    }
+    let is_word = |token: &TokenWithSpan, expected: &str| {
+        matches!(
+            &token.token,
+            Token::Word(word)
+                if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected)
+        )
+    };
+    code.len() >= 3
+        && code.first().is_some_and(|token| is_word(token, "DROP"))
+        && code.last().is_some_and(|token| is_word(token, "CASCADE"))
 }
 /// Schema uncertainty belongs to the routine wrapper when its body cannot be lexed.
 /// Statement consumers retain the exact lexical child captured by fallback instead.

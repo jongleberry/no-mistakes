@@ -1,10 +1,6 @@
-use super::options::CompiledOptions;
-use super::steps::scan_steps;
-use super::yaml::{finding, StepLocations};
-use super::RULE_ID;
+use super::{CompiledOptions, RULE_ID};
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
-use serde_yaml::Value;
-use std::collections::BTreeSet;
+use no_mistakes_rules_actions::step_timeouts::{append_duplicate_allows, check_parsed, yaml::finding};
 use std::path::Path;
 
 pub(super) fn check_file(
@@ -35,54 +31,10 @@ pub(super) fn check_file(
             out
         }
     };
-    for key in opts.duplicate_by_file.get(&rel).into_iter().flatten() {
-        diag.findings.push(finding(
-            &rel,
-            1,
-            format!("{rel}: duplicate {RULE_ID} allow entry `{key}`"),
-            Some(key),
-        ));
-    }
+    append_duplicate_allows(&rel, opts, &mut diag);
     if !opts.defer_suppression {
         super::super::suppress_rule_findings_for_path(sources, path, &mut diag.findings);
         super::super::suppress_rule_findings_for_path(sources, path, &mut diag.advisories);
-    }
-    diag
-}
-
-fn check_parsed(
-    rel: &str,
-    source: &str,
-    value: &Value,
-    opts: &CompiledOptions,
-) -> AnalysisDiagnostics {
-    let jobs = value.get("jobs").and_then(Value::as_mapping);
-    let mut diag = AnalysisDiagnostics::default();
-    let mut used = BTreeSet::new();
-    let locations = StepLocations::new(source);
-    if let Some(jobs) = jobs {
-        for (job_id, job) in jobs {
-            let (Some(job_id), Some(job)) = (job_id.as_str(), job.as_mapping()) else {
-                continue;
-            };
-            if job.contains_key(Value::String("uses".into())) {
-                continue;
-            }
-            let Some(steps) = job.get("steps").and_then(Value::as_sequence) else {
-                continue;
-            };
-            scan_steps(rel, job_id, steps, opts, &locations, &mut diag, &mut used);
-        }
-    }
-    for key in opts.allow_by_file.get(rel).into_iter().flatten() {
-        if !used.contains(key) {
-            diag.findings.push(finding(
-                rel,
-                1,
-                format!("{rel}: stale {RULE_ID} allow entry `{key}`"),
-                Some(key),
-            ));
-        }
     }
     diag
 }

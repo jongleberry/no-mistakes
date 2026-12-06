@@ -4,7 +4,7 @@ use super::yaml::{
     finding, has_key, is_expression, mapping_str, timeout_minutes, StepLocation, StepLocations,
 };
 use super::GITHUB_MAX_MINUTES;
-use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
 

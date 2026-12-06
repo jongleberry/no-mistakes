@@ -24,15 +24,10 @@ pub(super) fn is_expression(value: &Value) -> bool {
     })
 }
 
-mod location;
-pub(super) use location::{StepLocation, StepLocations};
+pub mod location;
+pub use location::{StepLocation, StepLocations};
 
-pub(super) fn finding(
-    file: &str,
-    line: usize,
-    message: String,
-    target: Option<&str>,
-) -> RuleFinding {
+pub fn finding(file: &str, line: usize, message: String, target: Option<&str>) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

@@ -9,6 +9,7 @@ pub mod max_inline_script_lines;
 pub mod no_insta_snapshot_updates;
 pub mod script_expressions;
 pub mod shell_compatibility;
+pub mod step_timeouts;
 pub mod test_timeout_literals;
 pub mod workflow_step_lines;
 pub mod yaml_document;

@@ -1,56 +1,56 @@
 use super::{selector_file, GITHUB_MAX_MINUTES, RULE_ID};
-use crate::config::v2::Unanalyzable;
 use anyhow::{bail, ensure, Result};
+use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use serde::Deserialize;
 use serde_yaml::Mapping;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    pub(super) include: Vec<String>,
-    pub(super) max_minutes: Option<u64>,
-    pub(super) allow: Vec<AllowEntry>,
-    pub(super) action_caps: Vec<ActionCapEntry>,
-    pub(super) only_configured_actions: bool,
+pub struct Options {
+    pub include: Vec<String>,
+    pub max_minutes: Option<u64>,
+    pub allow: Vec<AllowEntry>,
+    pub action_caps: Vec<ActionCapEntry>,
+    pub only_configured_actions: bool,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct AllowEntry {
-    pub(super) step: String,
-    pub(super) reason: String,
-    pub(super) max_minutes: Option<u64>,
+pub struct AllowEntry {
+    pub step: String,
+    pub reason: String,
+    pub max_minutes: Option<u64>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub(super) struct ActionCapEntry {
-    pub(super) uses: String,
-    pub(super) max_minutes: u64,
+pub struct ActionCapEntry {
+    pub uses: String,
+    pub max_minutes: u64,
 }
 
-pub(super) enum UsesMatch {
+pub enum UsesMatch {
     None,
     Matched { family: String, cap: u64 },
     Dynamic { raw: String },
 }
 
-pub(super) struct CompiledOptions {
-    pub(super) max_minutes: u64,
-    pub(super) allow: BTreeMap<String, AllowEntry>,
-    pub(super) allow_by_file: BTreeMap<String, Vec<String>>,
-    pub(super) duplicate_allow: BTreeSet<String>,
-    pub(super) duplicate_by_file: BTreeMap<String, Vec<String>>,
-    pub(super) action_caps: BTreeMap<String, u64>,
-    pub(super) min_action_cap: Option<u64>,
-    pub(super) only_configured_actions: bool,
-    pub(super) unanalyzable: Unanalyzable,
-    pub(super) defer_suppression: bool,
+pub struct CompiledOptions {
+    pub max_minutes: u64,
+    pub allow: BTreeMap<String, AllowEntry>,
+    pub allow_by_file: BTreeMap<String, Vec<String>>,
+    pub duplicate_allow: BTreeSet<String>,
+    pub duplicate_by_file: BTreeMap<String, Vec<String>>,
+    pub action_caps: BTreeMap<String, u64>,
+    pub min_action_cap: Option<u64>,
+    pub only_configured_actions: bool,
+    pub unanalyzable: Unanalyzable,
+    pub defer_suppression: bool,
 }
 
 impl CompiledOptions {
-    pub(super) fn match_action_cap(&self, step: &Mapping) -> UsesMatch {
+    pub fn match_action_cap(&self, step: &Mapping) -> UsesMatch {
         if self.action_caps.is_empty() {
             return UsesMatch::None;
         }
@@ -78,7 +78,7 @@ impl CompiledOptions {
     }
 }
 
-pub(super) fn compile_options(
+pub fn compile_options(
     opts: Options,
     unanalyzable: Unanalyzable,
     defer_suppression: bool,
@@ -146,7 +146,7 @@ fn group_by_file<'a>(keys: impl Iterator<Item = &'a String>) -> BTreeMap<String,
     out
 }
 
-pub(super) fn family_of(uses: &str) -> Option<String> {
+pub fn family_of(uses: &str) -> Option<String> {
     let trimmed = uses.trim();
     if trimmed.is_empty() || trimmed.contains("${{") {
         return None;

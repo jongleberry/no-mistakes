@@ -2,15 +2,13 @@ use super::analysis_policy::AnalysisDiagnostics;
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use options::{compile_options, CompiledOptions};
-pub(in crate::codebase::rules) use options::Options;
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::step_timeouts::{
+    compile_options, selector_file, CompiledOptions, Options, DEFAULT_INCLUDE, GITHUB_MAX_MINUTES,
+};
+pub use no_mistakes_rules_actions::step_timeouts::RULE_ID;
 use rayon::prelude::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-pub const RULE_ID: &str = "github-actions-step-timeouts";
-const DEFAULT_INCLUDE: &[&str] = &[".github/workflows/**/*.yml", ".github/workflows/**/*.yaml"];
-const GITHUB_MAX_MINUTES: u64 = 360;
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -104,7 +102,7 @@ fn scan_files(
         .collect();
     for key in opts.allow.keys() {
         if selector_file(key).is_none() {
-            output.findings.push(yaml::finding(
+            output.findings.push(no_mistakes_rules_actions::step_timeouts::yaml::finding(
                 key,
                 1,
                 format!("{key}: malformed {RULE_ID} allow selector; expected file#job#step"),
@@ -117,7 +115,7 @@ fn scan_files(
             continue;
         };
         if !present.contains(path) {
-            output.findings.push(yaml::finding(
+            output.findings.push(no_mistakes_rules_actions::step_timeouts::yaml::finding(
                 path,
                 1,
                 format!("{path}: duplicate {RULE_ID} allow entry `{key}`"),
@@ -139,22 +137,7 @@ fn resolve_unanalyzable(
     }
 }
 
-fn selector_file(key: &str) -> Option<&str> {
-    key.rsplit_once('#')
-        .filter(|(_, step)| !step.is_empty())
-        .and_then(|(file_and_job, _)| file_and_job.rsplit_once('#'))
-        .filter(|(file, job)| {
-            !job.is_empty() && (file.ends_with(".yml") || file.ends_with(".yaml"))
-        })
-        .map(|(file, _)| file)
-}
-
-mod dynamic;
-mod options;
 mod scan;
-mod steps;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-mod yaml;
-
-mod validation;
+pub(in crate::codebase::rules) mod validation;

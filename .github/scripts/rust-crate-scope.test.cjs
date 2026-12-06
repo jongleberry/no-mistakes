@@ -203,6 +203,10 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     withNapi("rust-actions-rules"),
   );
   check(
+    "test-cases/rules/github-actions-step-timeouts/fixture/missing/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
     "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
     withNapi("rust-actions-rules"),
   );

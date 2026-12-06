@@ -1,10 +1,10 @@
-use super::tasks::{cleanup_lock, next_available_token, register_lock, SendCleanupHook};
+use super::tasks::{cleanup_lock, next_available_token, register_lock};
 use super::{
     acquire_planning_artifact_lock_impl, rename_no_replace_impl,
     unlock_planning_artifact_lock_impl, AcquirePlanningArtifactLockTask,
     ReleasePlanningArtifactLockTask, RenameNoReplaceTask,
 };
-use napi::{Env, Task};
+use napi::{CleanupEnvHook, Env, Task};
 use std::sync::atomic::AtomicU32;
 
 #[test]
@@ -112,7 +112,7 @@ fn planning_artifact_lock_token_lifecycle_registers_releases_and_cleans_up() {
         .compute()
         .unwrap();
     let hook_err = register_lock(held, |_| {
-        Err::<Option<SendCleanupHook>, _>(napi::Error::from_reason("hook failed"))
+        Err::<Option<CleanupEnvHook<u32>>, _>(napi::Error::from_reason("hook failed"))
     })
     .unwrap_err();
     assert!(
@@ -124,7 +124,7 @@ fn planning_artifact_lock_token_lifecycle_registers_releases_and_cleans_up() {
     let held = AcquirePlanningArtifactLockTask::new(lock_path.clone())
         .compute()
         .unwrap();
-    let token = register_lock(held, |_| Ok(None::<SendCleanupHook>)).unwrap();
+    let token = register_lock(held, |_| Ok(None::<CleanupEnvHook<u32>>)).unwrap();
     assert_ne!(token, 0);
 
     let mut release = ReleasePlanningArtifactLockTask::new(token);
@@ -136,7 +136,7 @@ fn planning_artifact_lock_token_lifecycle_registers_releases_and_cleans_up() {
     let second_held = AcquirePlanningArtifactLockTask::new(lock_path)
         .compute()
         .unwrap();
-    let cleanup_token = register_lock(second_held, |_| Ok(None::<SendCleanupHook>)).unwrap();
+    let cleanup_token = register_lock(second_held, |_| Ok(None::<CleanupEnvHook<u32>>)).unwrap();
     assert_ne!(cleanup_token, token);
     cleanup_lock(cleanup_token);
 

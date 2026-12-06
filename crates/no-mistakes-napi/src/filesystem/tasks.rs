@@ -36,7 +36,7 @@ impl Task for RenameNoReplaceTask {
     }
 }
 
-pub(super) struct SendCleanupHook(CleanupEnvHook<u32>);
+struct SendCleanupHook(CleanupEnvHook<u32>);
 
 // SAFETY: the hook pointer is only registered and removed on the Env's JS thread.
 unsafe impl Send for SendCleanupHook {}
@@ -77,12 +77,12 @@ fn insert_planning_artifact_lock(token: u32, file: File, hook: Option<SendCleanu
         .insert(token, PlanningArtifactLock { file, hook });
 }
 
-pub(super) fn register_lock<H: Into<Option<SendCleanupHook>>>(
+pub(super) fn register_lock<H: Into<Option<CleanupEnvHook<u32>>>>(
     file: File,
     add_hook: impl FnOnce(u32) -> napi::Result<H>,
 ) -> napi::Result<u32> {
     let token = allocate_planning_artifact_lock_token();
-    let hook = add_hook(token)?.into();
+    let hook = add_hook(token)?.into().map(SendCleanupHook);
     insert_planning_artifact_lock(token, file, hook);
     Ok(token)
 }
@@ -112,10 +112,7 @@ impl Task for AcquirePlanningArtifactLockTask {
     }
 
     fn resolve(&mut self, env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
-        register_lock(output, |t| {
-            env.add_env_cleanup_hook(t, cleanup_lock)
-                .map(SendCleanupHook)
-        })
+        register_lock(output, |t| env.add_env_cleanup_hook(t, cleanup_lock))
     }
 }
 

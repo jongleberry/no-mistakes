@@ -1,7 +1,7 @@
 use super::compile::Compiled;
 use super::pin::pinned_literals_expr;
 use super::scan::Seen;
-use crate::codebase::postgres::{CatalogColumn, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
 use sqlparser::ast::Expr;
 
 pub(super) fn collect(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<Seen> {

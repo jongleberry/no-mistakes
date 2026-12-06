@@ -134,6 +134,11 @@ checks:
         - "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/**"
         - "test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/**"
+        - "fixtures/postgres/finite-text/pass/**"
+        - "fixtures/postgres/finite-text/review-followups/**"
+        - "fixtures/postgres/finite-text/unit/scenarios/{allow-stale,archive-ignored,long-peers,long-values,peer-multiple,peer-pair}/**"
+        - "test-cases/rules/postgres-finite-text-columns/configs/{allow-stale,catalog,custom-message,ignore-archive,review}.yml"
+        - "test-cases/rules/postgres-finite-text-columns/fixture/{fail,fail-stale-allow,pass}/**"
         - "test-cases/rules/postgres-fk-index/fixture/**"
         - "test-cases/rules/postgres-grouping-not-aggregation/fixture/existence-boundaries/**"
         - "test-cases/rules/postgres-identifier-length/fixture/**"
@@ -153,6 +158,7 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_constraint_validate.rs
         - crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_explicit_columns/**"
+        - crates/no-mistakes/src/codebase/rules/postgres_finite_text_columns.rs
         - crates/no-mistakes/src/codebase/rules/postgres_fk_index.rs
         - crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation/**"
@@ -170,6 +176,8 @@ checks:
         - "test-cases/rules/postgres-bounded-statements/issue-3445/fixture/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/fail-missing/**"
         - "test-cases/rules/postgres-explicit-columns/fixture/embedded/**"
+        - "test-cases/rules/postgres-finite-text-columns/fixture/fail/**"
+        - "test-cases/rules/postgres-finite-text-columns/fixture/fail-stale-allow/**"
         - "test-cases/rules/postgres-fk-index/fixture/fail/**"
         - "test-cases/rules/postgres-grouping-not-aggregation/fixture/shared-walk/**"
         - "test-cases/rules/postgres-identifier-length/fixture/fail/**"

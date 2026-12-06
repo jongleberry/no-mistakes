@@ -182,3 +182,6 @@ fn safe_text_type(name: &str) -> bool {
         "text" | "varchar" | "character varying" | "char varying"
     )
 }
+
+#[cfg(test)]
+mod tests;

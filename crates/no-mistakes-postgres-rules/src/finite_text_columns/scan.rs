@@ -1,9 +1,14 @@
 use super::compile::Compiled;
 use super::text::{literal_text, name_text};
 use super::RULE_ID;
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, SchemaCatalog};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
+use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::BTreeMap;
+
+pub struct Evaluation {
+    pub findings: Vec<RuleFinding>,
+    pub used_ignore_table_patterns: Vec<bool>,
+}
 
 pub(super) struct Seen {
     pub(super) table: String,
@@ -14,29 +19,27 @@ pub(super) struct Seen {
     pub(super) values: Vec<String>,
 }
 
-pub(super) fn scan(
-    catalog: &SchemaCatalog,
-    compiled: &Compiled,
-    path: &str,
-    usage: &super::super::allow_audit::AllowUsage,
-) -> Vec<RuleFinding> {
+pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Evaluation {
     let seen = super::collect::collect(catalog, compiled);
     let peers = peer_index(&seen);
     let mut findings = Vec::new();
+    let mut used_ignore_table_patterns = vec![false; compiled.ignore.len()];
     for item in &seen {
         if !item.candidate {
             continue;
         }
         let violates = !item.values.is_empty() || compiled.matching_pattern(&item.column).is_some();
-        if violates
-            && usage.suppress(
-                compiled
-                    .ignore
-                    .iter()
-                    .map(|pattern| pattern.is_match(&item.table)),
-            )
-        {
-            continue;
+        if violates {
+            let mut suppressed = false;
+            for (used, pattern) in used_ignore_table_patterns.iter_mut().zip(&compiled.ignore) {
+                if pattern.is_match(&item.table) {
+                    *used = true;
+                    suppressed = true;
+                }
+            }
+            if suppressed {
+                continue;
+            }
         }
         let object = CatalogObjectRef::Column {
             table: item.table.clone(),
@@ -84,8 +87,11 @@ pub(super) fn scan(
         .clone()
         .bind_catalog_columns(catalog)
         .apply_objects(path, findings);
-    super::super::sort_findings(&mut findings);
-    findings
+    sort_findings(&mut findings);
+    Evaluation {
+        findings,
+        used_ignore_table_patterns,
+    }
 }
 
 fn column_finding(

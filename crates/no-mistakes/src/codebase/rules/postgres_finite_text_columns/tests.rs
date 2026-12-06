@@ -1,6 +1,3 @@
-mod config;
-mod pin;
-
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use crate::config::v2::NoMistakesConfig;
 use std::path::PathBuf;

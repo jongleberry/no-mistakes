@@ -1,9 +1,9 @@
 use super::Options;
-use crate::codebase::postgres::{require_catalog_path, AllowList};
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{require_catalog_path, AllowList, CatalogObjectRef};
 use regex::Regex;
 
-pub(in crate::codebase::rules) struct Compiled {
+pub struct Compiled {
     pub(super) types: Vec<String>,
     pub(super) names: Vec<Regex>,
     pub(super) name_raw: Vec<String>,
@@ -58,20 +58,14 @@ fn is_safe_varying_typmod(data_type: &str) -> bool {
     length.trim().parse::<u32>().is_ok_and(|length| length > 0)
 }
 
-pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
+pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
     require_catalog_path(super::RULE_ID, options.schema_catalog_path.trim())?;
     if options.column_types.is_empty() {
         bail!("{} option columnTypes: empty", super::RULE_ID);
     }
     for entry in &options.allow {
-        if let Ok(object) = entry
-            .object
-            .parse::<crate::codebase::postgres::CatalogObjectRef>()
-        {
-            if !matches!(
-                object,
-                crate::codebase::postgres::CatalogObjectRef::Column { .. }
-            ) {
+        if let Ok(object) = entry.object.parse::<CatalogObjectRef>() {
+            if !matches!(object, CatalogObjectRef::Column { .. }) {
                 bail!(
                     "{} option allow: expected a column object ref, got {}",
                     super::RULE_ID,
@@ -101,3 +95,6 @@ fn patterns(option: &str, values: &[String]) -> Result<Vec<Regex>> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

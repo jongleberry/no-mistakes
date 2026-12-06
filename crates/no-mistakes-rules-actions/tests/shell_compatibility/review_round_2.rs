@@ -1,42 +1,4 @@
-use super::analyze;
-
-fn reports(source: &str, name: &str, line: usize) {
-    let result = analyze(source);
-    assert!(
-        result
-            .findings
-            .iter()
-            .any(|(found, found_line)| *found == name && *found_line == line),
-        "findings={:?} unanalyzable={:?}",
-        result.findings,
-        result.unanalyzable
-    );
-}
-
-fn quiet(source: &str) {
-    let result = analyze(source);
-    assert!(
-        result.findings.is_empty() && result.unanalyzable.is_empty(),
-        "findings={:?} unanalyzable={:?}",
-        result.findings,
-        result.unanalyzable
-    );
-}
-
-fn advises_at(source: &str, line: usize) {
-    let result = analyze(source);
-    assert!(
-        result.findings.is_empty(),
-        "findings={:?} unanalyzable={:?}",
-        result.findings,
-        result.unanalyzable
-    );
-    assert!(
-        result.unanalyzable.iter().any(|(found, _)| *found == line),
-        "{:?}",
-        result.unanalyzable
-    );
-}
+use super::{advises_at, analyze, quiet, reports};
 
 #[test]
 fn mapfile_offset_and_empty_append_preserve_maybe_empty() {

@@ -1,27 +1,4 @@
-use super::analyze;
-
-fn reports(source: &str, name: &str, line: usize) {
-    let result = analyze(source);
-    assert!(
-        result
-            .findings
-            .iter()
-            .any(|(found, found_line)| *found == name && *found_line == line),
-        "findings={:?} unanalyzable={:?}",
-        result.findings,
-        result.unanalyzable
-    );
-}
-
-fn quiet(source: &str) {
-    let result = analyze(source);
-    assert!(
-        result.findings.is_empty() && result.unanalyzable.is_empty(),
-        "findings={:?} unanalyzable={:?}",
-        result.findings,
-        result.unanalyzable
-    );
-}
+use super::{analyze, quiet, reports};
 
 #[test]
 fn unsetting_one_element_keeps_the_length_guard_body_live() {

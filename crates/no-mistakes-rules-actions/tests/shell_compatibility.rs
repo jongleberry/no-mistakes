@@ -3,6 +3,44 @@ use no_mistakes_rules_actions::shell_compatibility::{
     format_finding, format_message, BASH_EMPTY_ARRAY_NOUNSET, ZSH_READONLY_PARAMETER,
 };
 
+pub(crate) fn reports(source: &str, name: &str, line: usize) {
+    let result = analyze(source);
+    assert!(
+        result
+            .findings
+            .iter()
+            .any(|(found, found_line)| *found == name && *found_line == line),
+        "findings={:?} unanalyzable={:?}",
+        result.findings,
+        result.unanalyzable
+    );
+}
+
+pub(crate) fn quiet(source: &str) {
+    let result = analyze(source);
+    assert!(
+        result.findings.is_empty() && result.unanalyzable.is_empty(),
+        "findings={:?} unanalyzable={:?}",
+        result.findings,
+        result.unanalyzable
+    );
+}
+
+pub(crate) fn advises_at(source: &str, line: usize) {
+    let result = analyze(source);
+    assert!(
+        result.findings.is_empty(),
+        "findings={:?} unanalyzable={:?}",
+        result.findings,
+        result.unanalyzable
+    );
+    assert!(
+        result.unanalyzable.iter().any(|(found, _)| *found == line),
+        "{:?}",
+        result.unanalyzable
+    );
+}
+
 #[test]
 fn format_helpers_build_bash_and_zsh_findings() {
     let bash_msg = format_message(true, "items");

@@ -116,27 +116,12 @@ The current validation graph is organized as follows:
 - On `merge_group`, `push`, and `workflow_dispatch`, `macos` and `windows`
   use the full [Rust path allowlist selector](../../.github/scripts/rust-pr-scope.cjs)
   (`rust`). On `pull_request`, `macos` and `windows` narrow to `native`
-  (`isNativeInput` in [rust-input-scope.cjs](../../.github/scripts/rust-input-scope.cjs))
-  so native macOS and Windows jobs run only when platform/invocation
-  (`crates/no-mistakes-invocation/`), N-API (`crates/no-mistakes-napi/`),
-  native fixtures and JS suites (`fixtures/invocation/`, `fixtures/napi/`,
-  `fixtures/check/aggregate-agents-md-max-size/`, `fixtures/check-runner/empty/`,
-  `fixtures/test-plan/test-runner-selector-grouping/`,
-  `fixtures/tsconfig/paths-precedence/`,
-  `fixtures/codebase/dependencies/bounded-import-closure/`,
-  `crates/no-mistakes/tests/common/saved_fixture.rs`,
-  `test-cases/integration-tests/declared-deadlines/fixture/`,
-  `test-cases/rules/github-actions-download-integrity/`,
-  `test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-excluded-roots/`,
-  `tests/js/`),
-  packaging (`packages/no-mistakes/`, `packages/no-mistakes-*/`), Cargo
-  manifests/lockfile/toolchain/build scripts (`Cargo.toml`, `Cargo.lock`,
-  `rust-toolchain(.toml)`, `.cargo/`, `build.rs`), or native CI/release wiring
-  (`.github/workflows/{ci,release,native-build-timings}.yml`,
-  `.github/coverage-patch.yml`, `.github/actions/`, and non-test CI scripts)
-  change (#5818). Non-platform Rust crates, non-native fixtures, and docs skip
-  macOS and Windows jobs on `pull_request` while keeping full Linux Rust
-  coverage and API tests, and the merge queue and `main` pushes still run
+  (`isNativeInput` in [rust-input-scope.cjs](../../.github/scripts/rust-input-scope.cjs)),
+  which covers the platform/invocation and N-API crates, native fixtures and JS
+  suites, platform packaging, Cargo/toolchain/build scripts, and native
+  CI/release wiring (#5818). Non-platform Rust crates, non-native fixtures, and
+  docs skip macOS and Windows jobs on `pull_request` while keeping full Linux
+  Rust coverage and API tests, and the merge queue and `main` pushes still run
   native jobs for any Rust change. Pull requests compare against their merge
   base; pushes compare against the last successful CI ancestor; and manual
   dispatch runs the full suites because it has no diff base. Missing or empty
@@ -331,11 +316,10 @@ with Rust compilation.
 The [allowlist](../../.github/scripts/rust-input-scope.cjs) names the repository
 paths that Rust, coverage and native jobs read. Clippy uses its compile-input subset
 (`isRustSourceInput`), so a documentation or script change never selects a lint run.
-Pull requests also gate native macOS and Windows jobs on `isNativeInput`, a narrower
-subset covering `crates/no-mistakes-invocation/`, `crates/no-mistakes-napi/`,
-native fixtures/JS suites, `packages/no-mistakes*`, Cargo manifests/lockfiles/toolchain/`build.rs`,
-and native CI/release files (`rust` remains the full Rust allowlist, and non-PR
-events keep running native jobs for all Rust inputs).
+Pull requests also gate native macOS and Windows jobs on `isNativeInput` in
+[rust-input-scope.cjs](../../.github/scripts/rust-input-scope.cjs) (`rust`
+remains the full Rust allowlist, and non-PR events keep running native jobs for
+all Rust inputs).
 
 | Input | Paths |
 | --- | --- |

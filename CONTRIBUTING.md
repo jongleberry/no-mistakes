@@ -382,19 +382,17 @@ changes. Documentation contract tests are part of the Rust coverage build and
 the required `Docs tests` check runs documentation tests independently. The
 docs-only path detector does not skip that non-macOS matrix. Native macOS and
 Windows build, compile, Rust test, and API test jobs run on a pull request only
-when platform (`no-mistakes-invocation`), N-API (`no-mistakes-napi`), native
-fixtures (`fixtures/invocation/`, `fixtures/napi/`,
-`crates/no-mistakes/tests/common/saved_fixture.rs`,
-`test-cases/rules/github-actions-download-integrity/`, `tests/js/`), platform
-packages (`packages/no-mistakes*`), Cargo manifests/lockfiles, the toolchain
-file, `.cargo/`, `build.rs`, or native CI/release files change. A docs-only,
-postgres-rule-only, or non-platform Rust pull request skips those native jobs on
-`pull_request` (while keeping full Linux Rust tests and coverage); merge-queue
-runs, pushes to `main`, and manual dispatches still run the native jobs for any
-Rust change. The pull request diff starts at the merge base with the base
-branch, so a workflow edit that exists only on the base does not count.
-`Tests with coverage` treats intentional skips as success. Pushes to `main` and
-the release workflow always run the native jobs. Markdown under
+when a changed path matches `isNativeInput` in
+[`.github/scripts/rust-input-scope.cjs`](.github/scripts/rust-input-scope.cjs)
+(platform/invocation, N-API, native fixtures and JS suites, platform
+packages, Cargo/toolchain/build scripts, or native CI/release wiring). A
+docs-only, postgres-rule-only, or non-platform Rust pull request skips those
+native jobs on `pull_request` (while keeping full Linux Rust tests and
+coverage); merge-queue runs, pushes to `main`, and manual dispatches still run
+the native jobs for any Rust change. The pull request diff starts at the merge
+base with the base branch, so a workflow edit that exists only on the base does
+not count. `Tests with coverage` treats intentional skips as success. Pushes to
+`main` and the release workflow always run the native jobs. Markdown under
 `crates/`, `packages/`, `plugins/`, `fixtures/`, `test-cases/`, `tests/`,
 `evals/`, `.ast-grep/`, and `docs/eslint-rules/`, plus pages read by unit and
 package tests, remains test input; update the docs-only detector tests when

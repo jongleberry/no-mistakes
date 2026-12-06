@@ -24,7 +24,7 @@ pub(super) fn file_entry_uses_symbol(
     target_symbol: &str,
     facts: &TsFactMap,
 ) -> bool {
-    let path = root.join(file);
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, file);
     let Some(file_facts) = facts.get(&path) else {
         return false;
     };

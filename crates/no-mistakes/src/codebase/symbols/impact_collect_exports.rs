@@ -12,7 +12,10 @@ fn export_paths(
     let mut frontier = vec![(target.clone(), target_symbol.to_string())];
     let mut seen = BTreeSet::from([target.clone()]);
     frontier.push((
-        NodeId::file_in(interner, root.join(&definition.file)),
+        NodeId::file_in(
+            interner,
+            no_mistakes_invocation::RepoPath::resolve_os_path(root, &definition.file),
+        ),
         target_symbol.to_string(),
     ));
     while let Some((node, current_symbol)) = frontier.pop() {

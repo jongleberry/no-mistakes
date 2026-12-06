@@ -284,12 +284,6 @@ crates/no-mistakes/src/codebase/rules/workflow_topology_policy/prepare.rs 1
 crates/no-mistakes/src/codebase/rules/workflow_topology_policy/secret_inventory/findings.rs 1
 crates/no-mistakes/src/codebase/swift.rs 1
 crates/no-mistakes/src/codebase/swift/manifest/read.rs 1
-crates/no-mistakes/src/codebase/symbols/impact_collect_exports.rs 1
-crates/no-mistakes/src/codebase/symbols/impact_collect_file_usage.rs 1
-crates/no-mistakes/src/codebase/symbols/impact_collect_targets.rs 1
-crates/no-mistakes/src/codebase/symbols/impact_collect_tests/namespace_helpers.rs 8
-crates/no-mistakes/src/codebase/symbols/pipeline.rs 1
-crates/no-mistakes/src/codebase/symbols/resolve.rs 1
 crates/no-mistakes/src/codebase/terraform.rs 1
 crates/no-mistakes/src/codebase/test_discovery/cargo_targets.rs 1
 crates/no-mistakes/src/codebase/test_discovery/cargo_targets/coverage_edges.rs 2

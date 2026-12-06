@@ -1,0 +1,79 @@
+use anyhow::{ensure, Result};
+use no_mistakes_coverage::NormalizeOptions;
+use no_mistakes_rule_kernel::baseline::{
+    relative_baseline_path, relative_glob_path, BaselineEntry, BaselineIndex,
+};
+use serde::Deserialize;
+
+use super::RULE_ID;
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CoveragePatchRuleOptions {
+    pub base: String,
+    pub lcov_files: Vec<String>,
+    pub min: u32,
+    #[serde(default)]
+    pub baseline_file: Option<String>,
+    #[serde(default)]
+    pub exceptions: Vec<BaselineEntry>,
+    #[serde(default)]
+    pub strip_prefixes: Vec<String>,
+}
+
+impl CoveragePatchRuleOptions {
+    pub fn validate(mut self) -> Result<Self> {
+        ensure!(
+            !self.base.trim().is_empty(),
+            "{RULE_ID}: base must be a Git revision"
+        );
+        ensure!(self.min <= 100, "{RULE_ID}: min must be between 0 and 100");
+        ensure!(
+            !self.lcov_files.is_empty(),
+            "{RULE_ID}: lcovFiles must name at least one report"
+        );
+        for path in &mut self.lcov_files {
+            *path = relative_glob_path(RULE_ID, "options.lcovFiles", path)?;
+        }
+        self.lcov_files.sort();
+        self.lcov_files.dedup();
+        if let Some(path) = &self.baseline_file {
+            relative_baseline_path(RULE_ID, "options.baselineFile", path)?;
+        }
+        for prefix in &self.strip_prefixes {
+            ensure!(
+                !prefix.trim().is_empty(),
+                "{RULE_ID}: options.stripPrefixes entries must not be empty"
+            );
+            no_mistakes_coverage::normalize_path(
+                prefix,
+                &NormalizeOptions::default().with_strip_ci_work_prefix(false),
+            )
+            .map_err(|err| {
+                anyhow::anyhow!("{RULE_ID}: invalid options.stripPrefixes entry {prefix:?}: {err}")
+            })?;
+        }
+        BaselineIndex::build(RULE_ID, None, &self.exceptions)?;
+        Ok(self)
+    }
+}
+
+/// Renders sorted line numbers compactly, e.g. `lines 12-14, 20`.
+pub(super) fn describe_lines(lines: &[u32]) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    let mut start = 0;
+    while start < lines.len() {
+        let mut end = start;
+        while end + 1 < lines.len() && lines[end + 1] == lines[end] + 1 {
+            end += 1;
+        }
+        parts.push(if end == start {
+            lines[start].to_string()
+        } else {
+            format!("{}-{}", lines[start], lines[end])
+        });
+        start = end + 1;
+    }
+    let noun = if lines.len() == 1 { "line" } else { "lines" };
+    format!("{noun} {}", parts.join(", "))
+}

@@ -282,3 +282,64 @@ fn patch_coverage_lcov_files_validates_globs_and_rejects_invalid_patterns() {
         assert!(err.contains("options.lcovFiles"), "{bad_glob:?}: {err}");
     }
 }
+
+#[test]
+fn patch_coverage_retains_per_shard_omissions_and_reconciles_lines() {
+    let single = BTreeSet::from([4, 5]);
+    let mut one_shard = PatchCoverage::new("/repository");
+    assert!(one_shard
+        .add_lcov(b"SF:src/page.mts\nDA:4,0\nDA:5,1\nend_of_record\n")
+        .is_empty());
+    assert!(one_shard
+        .shards_omitting_zero_lines("src/page.mts", &single)
+        .is_empty());
+
+    let mut coverage = PatchCoverage::new("/repository");
+    assert!(coverage
+        .add_lcov(b"SF:src/page.mts\nDA:5,2\nDA:6,0\nend_of_record\n")
+        .is_empty());
+    assert!(coverage
+        .add_lcov(b"SF:src/page.mts\nDA:4,0\nDA:5,0\nDA:6,0\nend_of_record\n")
+        .is_empty());
+
+    let added = BTreeSet::from([4, 5, 6]);
+    let candidates = coverage.shards_omitting_zero_lines("src/page.mts", &added);
+    let omitting_4 = candidates
+        .get(&4)
+        .expect("line 4 should have omitting shard");
+    assert_eq!(omitting_4.len(), 1);
+    assert_eq!(omitting_4[0].get(&5), Some(&2));
+    assert!(!candidates.contains_key(&5));
+    assert!(!candidates.contains_key(&6));
+
+    let mut inactive_omission = PatchCoverage::new("/repository");
+    assert!(inactive_omission
+        .add_lcov(b"SF:src/page.mts\nDA:4,0\nDA:5,0\nend_of_record\n")
+        .is_empty());
+    assert!(inactive_omission
+        .add_lcov(b"SF:src/page.mts\nDA:5,0\nend_of_record\n")
+        .is_empty());
+    assert!(inactive_omission
+        .shards_omitting_zero_lines("src/page.mts", &single)
+        .is_empty());
+
+    let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
+    let reconciled = BTreeSet::from([4]);
+    let excused_called = std::cell::Cell::new(false);
+    let pass = coverage
+        .evaluate_with_reconciled(
+            "src/page.mts",
+            &BTreeSet::from([4, 5]),
+            95,
+            &baseline,
+            None,
+            &reconciled,
+            |_| {
+                excused_called.set(true);
+                true
+            },
+        )
+        .unwrap();
+    assert!(pass.is_empty(), "{pass:#?}");
+    assert!(!excused_called.get());
+}

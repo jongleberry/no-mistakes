@@ -63,6 +63,13 @@ pub(super) fn line_starts(source: &str) -> Vec<usize> {
         .collect()
 }
 
+pub(super) fn span_lines(line_starts: &[usize], span: oxc_span::Span) -> (u32, u32) {
+    let start = line_starts.partition_point(|&offset| offset <= span.start as usize) as u32;
+    let last = span.end.saturating_sub(1).max(span.start) as usize;
+    let end = line_starts.partition_point(|&offset| offset <= last) as u32;
+    (start, end)
+}
+
 pub(super) fn line_has_code(
     source: &str,
     line_starts: &[usize],

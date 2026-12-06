@@ -166,7 +166,11 @@ fn check_files(
                         .into_iter()
                         .filter(|fact| {
                             !fact.unanalyzable
-                                || policy.unanalyzable == crate::config::v2::Unanalyzable::Report
+                                || matches!(
+                                    policy.unanalyzable,
+                                    crate::config::v2::Unanalyzable::Report
+                                        | crate::config::v2::Unanalyzable::Error
+                                )
                         })
                         .collect::<Vec<_>>();
                     findings_for_file(root, path, &source, &selected, false)

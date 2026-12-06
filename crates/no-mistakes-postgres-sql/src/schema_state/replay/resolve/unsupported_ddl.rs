@@ -29,7 +29,7 @@ fn unsupported_ddl_categories(
 ) -> Option<Vec<SchemaCoverageCategory>> {
     use SchemaCoverageCategory as Cat;
     match head {
-        ("ALTER", Some("TABLE"), _)
+        ("ALTER", Some("SCHEMA" | "TABLE"), _)
         | ("CREATE", Some("TABLE"), _)
         | ("CREATE", Some("UNLOGGED" | "TEMP" | "TEMPORARY"), Some("TABLE"))
         | ("DROP", Some("TABLE" | "OWNED"), _) => Some(Cat::ALL.to_vec()),

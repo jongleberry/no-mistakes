@@ -2,126 +2,12 @@ use crate::schema_state::events::SqlSchemaColumnDef;
 use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{SchemaColumn, SchemaSequence};
 use crate::schema_state::SchemaState;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 mod context;
 pub(super) use context::ReplayContext;
-
-pub(super) fn sync_do_scope(
-    active_do: &mut Option<usize>,
-    order: &[usize],
-    state: &mut SchemaState,
-    tx: &mut TxState,
-) -> bool {
-    let step_do = (order.len() >= 2 && order[0] != usize::MAX).then(|| order[0]);
-    if *active_do == step_do {
-        return false;
-    }
-    if active_do.take().is_some() {
-        tx.end_implicit_do(state);
-    }
-    if let Some(do_ordinal) = step_do {
-        *active_do = Some(do_ordinal);
-        tx.begin_implicit_do();
-    }
-    true
-}
-
-#[derive(Default)]
-pub(super) struct TxState {
-    active: bool,
-    implicit_do: bool,
-    saved_search_path: Option<(Vec<String>, bool)>,
-    pub(super) unknown_path: bool,
-    commit_drop_tables: BTreeMap<(String, String), SchemaProvenance>,
-}
-
-impl TxState {
-    pub(super) fn is_active(&self) -> bool {
-        self.active
-    }
-
-    pub(super) fn record_commit_drop(
-        &mut self,
-        key: (String, String),
-        provenance: SchemaProvenance,
-    ) {
-        self.commit_drop_tables.insert(key, provenance);
-    }
-
-    pub(super) fn clear_commit_drop(&mut self, key: &(String, String)) {
-        self.commit_drop_tables.remove(key);
-    }
-
-    pub(super) fn begin(&mut self) {
-        self.active = true;
-        self.implicit_do = false;
-    }
-
-    pub(super) fn begin_implicit_do(&mut self) {
-        if !self.active {
-            self.active = true;
-            self.implicit_do = true;
-        }
-    }
-
-    pub(super) fn end_implicit_do(&mut self, state: &mut SchemaState) {
-        if self.implicit_do {
-            self.commit(state, false);
-        }
-    }
-
-    pub(super) fn commit(&mut self, state: &mut SchemaState, chain: bool) {
-        if let Some((saved, unknown)) = self.saved_search_path.take() {
-            state.search_path = saved;
-            self.unknown_path = unknown;
-        }
-        for (key, provenance) in std::mem::take(&mut self.commit_drop_tables) {
-            if state.relations.contains_key(&key) {
-                super::steps::drop_resolved_key(state, key, false, &provenance);
-            }
-        }
-        self.active = chain;
-        self.implicit_do = false;
-    }
-
-    pub(super) fn set_unknown_path(&mut self, state: &SchemaState, local: Option<bool>) {
-        if self.prepare_assignment(state, local == Some(true)) {
-            self.unknown_path = true;
-        }
-    }
-
-    pub(super) fn set_search_path(
-        &mut self,
-        state: &mut SchemaState,
-        schemas: &[String],
-        default: bool,
-        local: bool,
-        default_path: fn() -> Vec<String>,
-    ) {
-        if !self.prepare_assignment(state, local) {
-            return;
-        }
-        self.unknown_path = false;
-        state.search_path = if default {
-            default_path()
-        } else {
-            schemas.to_vec()
-        };
-    }
-    fn prepare_assignment(&mut self, state: &SchemaState, local: bool) -> bool {
-        if local {
-            if !self.active {
-                return false;
-            }
-            self.saved_search_path
-                .get_or_insert_with(|| (state.search_path.clone(), self.unknown_path));
-        } else {
-            self.saved_search_path = None;
-        }
-        true
-    }
-}
+mod tx;
+pub(super) use tx::{sync_do_scope, TxState};
 
 pub(super) fn build_column(
     state: &SchemaState,

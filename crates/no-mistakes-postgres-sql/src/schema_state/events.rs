@@ -17,6 +17,9 @@ pub enum SqlSchemaEventKind {
     CommitTransaction {
         chain: bool,
     },
+    RollbackTransaction {
+        chain: bool,
+    },
     SearchPath {
         schemas: Vec<String>,
         default: bool,

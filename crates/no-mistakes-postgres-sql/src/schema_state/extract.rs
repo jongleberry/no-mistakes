@@ -39,15 +39,19 @@ pub(crate) fn record_statement(
             source_order,
             kind: SqlSchemaEventKind::BeginTransaction,
         }),
-        Statement::Commit { chain, .. }
-        | Statement::Rollback {
+        Statement::Commit { chain, .. } => out.push(SqlSchemaEvent {
+            line,
+            source_order,
+            kind: SqlSchemaEventKind::CommitTransaction { chain: *chain },
+        }),
+        Statement::Rollback {
             chain,
             savepoint: None,
             ..
         } => out.push(SqlSchemaEvent {
             line,
             source_order,
-            kind: SqlSchemaEventKind::CommitTransaction { chain: *chain },
+            kind: SqlSchemaEventKind::RollbackTransaction { chain: *chain },
         }),
         Statement::CreateTable(create) => {
             if let Some((event, has_unsupported)) = table::extract_create_table(create, line) {
@@ -170,6 +174,12 @@ pub(crate) fn record_statement(
             line,
             source_order,
             "cascading schema or type drop has schema-wide effects",
+            out,
+        ),
+        Statement::AlterSchema(_) => comment::push_opaque(
+            line,
+            source_order,
+            "ALTER SCHEMA is not statically modeled and may affect schema-wide resolution",
             out,
         ),
         Statement::Execute { .. } => comment::push_opaque(

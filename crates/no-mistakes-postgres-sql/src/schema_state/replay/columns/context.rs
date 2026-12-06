@@ -2,7 +2,7 @@ use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::SchemaState;
 use std::collections::BTreeSet;
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(in crate::schema_state::replay) struct ReplayContext {
     pub(in crate::schema_state::replay) ambiguous_names: BTreeSet<String>,
     pub(in crate::schema_state::replay) views: BTreeSet<(String, String)>,

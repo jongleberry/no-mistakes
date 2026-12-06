@@ -77,7 +77,7 @@ pub(super) fn creation_schema(state: &SchemaState, explicit: Option<&str>) -> St
     state
         .search_path
         .iter()
-        .find(|schema| !matches!(schema.as_str(), "pg_catalog" | "$user"))
+        .find(|schema| !matches!(schema.as_str(), "pg_catalog" | "$user" | "pg_temp"))
         .cloned()
         .unwrap_or_else(|| "public".to_string())
 }

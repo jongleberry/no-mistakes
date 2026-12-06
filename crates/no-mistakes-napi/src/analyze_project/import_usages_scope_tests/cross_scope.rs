@@ -62,8 +62,8 @@ fn external_import_usage_files_do_not_widen_mixed_check_findings() {
         &observer,
         &[
             config,
-            root.join("src/entry.ts"),
-            root.join("src/helper.ts"),
+            no_mistakes_invocation::RepoPath::resolve_os_path(&root, "src/entry.ts"),
+            no_mistakes_invocation::RepoPath::resolve_os_path(&root, "src/helper.ts"),
             external.join("external.ts"),
         ],
     );
@@ -135,9 +135,9 @@ fn all_effective_scope_snapshots_are_seeded_before_scope_preparation() {
     assert_single_reads(
         &observer,
         &[
-            root.join("external.ts"),
-            report_root.join("src/entry.ts"),
-            report_root.join("src/helper.ts"),
+            no_mistakes_invocation::RepoPath::resolve_os_path(&root, "external.ts"),
+            no_mistakes_invocation::RepoPath::resolve_os_path(&report_root, "src/entry.ts"),
+            no_mistakes_invocation::RepoPath::resolve_os_path(&report_root, "src/helper.ts"),
         ],
     );
 }

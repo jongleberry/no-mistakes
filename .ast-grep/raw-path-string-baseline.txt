@@ -3,16 +3,6 @@
 crates/no-mistakes-coverage/src/normalize/clean.rs 1
 crates/no-mistakes-lockfile/src/lockfile/revisions.rs 2
 crates/no-mistakes-lockfile/src/lockfile/validation_fixtures.rs 1
-crates/no-mistakes-napi/src/analyze_project/context/playwright_helpers.rs 1
-crates/no-mistakes-napi/src/analyze_project/context/scope_helpers.rs 1
-crates/no-mistakes-napi/src/analyze_project/context/target_helpers.rs 3
-crates/no-mistakes-napi/src/analyze_project/flow_server_tests/flow.rs 2
-crates/no-mistakes-napi/src/analyze_project/flow_server_tests/targets.rs 2
-crates/no-mistakes-napi/src/analyze_project/flow_server_tests/vitest_workspace_precedence.rs 1
-crates/no-mistakes-napi/src/analyze_project/import_usages_scope_tests/cross_scope.rs 5
-crates/no-mistakes-napi/src/audit_document_tests/batch_parity.rs 1
-crates/no-mistakes-napi/src/lockfile_diff/tests2.rs 4
-crates/no-mistakes-napi/src/lockfile_diff/tests3.rs 4
 crates/no-mistakes-postgres-engine/src/catalog/findings.rs 1
 crates/no-mistakes-postgres-engine/src/catalog/paths.rs 1
 crates/no-mistakes-postgres-engine/src/embedded/scoped_bindings_tests/delayed.rs 1

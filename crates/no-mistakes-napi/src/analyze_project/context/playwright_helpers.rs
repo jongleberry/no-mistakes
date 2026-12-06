@@ -61,11 +61,7 @@ fn prepare_playwright_views(
 
 fn same_config_path(root: &Path, left: Option<&Path>, right: Option<&Path>) -> bool {
     let normalize = |path: &Path| {
-        let path = if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            root.join(path)
-        };
+        let path = no_mistakes::config::resolve(root, path);
         no_mistakes::codebase::ts_resolver::normalize_path(&path)
     };
     left.map(normalize) == right.map(normalize)

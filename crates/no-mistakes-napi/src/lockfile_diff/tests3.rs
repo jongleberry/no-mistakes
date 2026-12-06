@@ -46,7 +46,7 @@ fn lockfile_diff_json_impl_rejects_malformed_cargo_lock() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     setup_git_repo(root);
-    let lock = root.join("Cargo.lock");
+    let lock = no_mistakes_invocation::RepoPath::resolve_os_path(root, "Cargo.lock");
     let malformed = ecosystem_lock("cargo/malformed.lock");
     let valid = ecosystem_lock("cargo/base.lock");
     std::fs::copy(&malformed, &lock).unwrap();
@@ -74,7 +74,7 @@ fn lockfile_diff_json_impl_distinguishes_unreadable_from_missing_worktree_files(
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     setup_git_repo(root);
-    let lock = root.join("Cargo.lock");
+    let lock = no_mistakes_invocation::RepoPath::resolve_os_path(root, "Cargo.lock");
     std::fs::copy(ecosystem_lock("cargo/base.lock"), &lock).unwrap();
     git_commit(root, "valid");
 
@@ -104,7 +104,7 @@ fn lockfile_diff_discovers_revisions_and_rejects_invalid_utf8() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     setup_git_repo(root);
-    let lock = root.join("Cargo.lock");
+    let lock = no_mistakes_invocation::RepoPath::resolve_os_path(root, "Cargo.lock");
     std::fs::copy(ecosystem_lock("cargo/base.lock"), &lock).unwrap();
     git_commit(root, "valid");
     std::fs::copy(ecosystem_lock("cargo/unreadable.lock"), &lock).unwrap();
@@ -129,9 +129,11 @@ fn lockfile_diff_discovers_revisions_and_rejects_invalid_utf8() {
 }
 
 fn ecosystem_lock(name: &str) -> std::path::PathBuf {
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/lockfile")
-        .join(name)
+    let base = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/lockfile",
+    );
+    no_mistakes_invocation::RepoPath::resolve_os_path(&base, name)
 }
 
 fn git_commit(root: &std::path::Path, message: &str) {

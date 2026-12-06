@@ -19,9 +19,11 @@ fn setup_git_repo(root: &std::path::Path) {
 }
 
 fn saved(name: &str) -> std::path::PathBuf {
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/lockfile/napi-lockfile-diff")
-        .join(name)
+    let base = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/lockfile/napi-lockfile-diff",
+    );
+    no_mistakes_invocation::RepoPath::resolve_os_path(&base, name)
 }
 
 #[test]
@@ -29,8 +31,10 @@ fn binary_lockfile_warning_is_additive_and_matches_the_saved_cli_fixture() {
     use no_mistakes::test_support::{git_commit_all, git_init, materialize_saved_fixture};
     use serde_json::{json, Value};
 
-    let saved = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/lockfile-diff-bun-binary");
+    let saved = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/codebase-analysis/lockfile-diff-bun-binary",
+    );
     let fixture = materialize_saved_fixture(&saved.join("fixture"));
     let root = fixture.path();
     git_init(root);
@@ -81,7 +85,11 @@ fn lockfile_diff_json_impl_newly_added_no_head_reports_all_added() {
         .output()
         .unwrap();
     // Copy the lockfile onto disk but do NOT commit it — so HEAD doesn't have it.
-    std::fs::copy(saved("lodash-4.17.21-x.yaml"), root.join("pnpm-lock.yaml")).unwrap();
+    std::fs::copy(
+        saved("lodash-4.17.21-x.yaml"),
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, "pnpm-lock.yaml"),
+    )
+    .unwrap();
     let options = format!(
         r#"{{"root": "{}", "base": "HEAD"}}"#,
         root.to_str().unwrap().replace('\\', "/")
@@ -175,8 +183,13 @@ fn detect_lockfiles_from_head_uses_subdirectory_paths() {
         .current_dir(root)
         .output()
         .unwrap();
-    let found =
-        lockfile::detect_lockfiles_at_refs(root, &root.join("app"), "HEAD", "HEAD").unwrap();
+    let found = lockfile::detect_lockfiles_at_refs(
+        root,
+        &no_mistakes_invocation::RepoPath::resolve_os_path(root, "app"),
+        "HEAD",
+        "HEAD",
+    )
+    .unwrap();
     assert_eq!(found.len(), 1);
     assert!(found[0].ends_with("pnpm-lock.yaml"));
 }

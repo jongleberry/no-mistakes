@@ -5,14 +5,16 @@ pub(in crate::schema_state::replay::alter) fn rename(
     targets: &[RelationKey],
     old: &str,
     new: &str,
-    _at: &crate::schema_state::SchemaProvenance,
+    at: &crate::schema_state::SchemaProvenance,
 ) {
+    crate::schema_state::replay::auxiliary::rename_column_dependency(state, targets, old, new, at);
     let new = new.to_string();
     for key in targets {
         let relation = state
             .relations
             .get_mut(key)
             .expect("existing mutation target");
+        crate::schema_state::replay::auxiliary::rename_local_column(relation, old, &new, at);
         if let Some(expression) = &mut relation.partition_key_ast {
             expressions::rename(expression, old, &new);
             relation.partition_key = Some(expression.to_string());

@@ -15,7 +15,6 @@ type RelationKey = (String, String);
 
 pub(super) fn apply(
     state: &mut SchemaState,
-    views: &std::collections::BTreeSet<(String, String)>,
     table: &SqlQualifiedName,
     if_exists: bool,
     only: bool,
@@ -72,7 +71,7 @@ pub(super) fn apply(
             deferrable,
         } => {
             let primary_columns = index_constraints::promote(
-                (state, views),
+                state,
                 &key,
                 index,
                 name.as_deref(),
@@ -84,11 +83,9 @@ pub(super) fn apply(
                 inherited_additions::propagate_not_null(state, &key, &columns);
             }
         }
-        Mutation::RenameConstraint { old, new } => {
-            constraints::rename(state, views, key, old, new, only)
-        }
+        Mutation::RenameConstraint { old, new } => constraints::rename(state, key, old, new, only),
         Mutation::AttachPartition { partition, default } => {
-            partition::attach(state, views, key, partition, *default, provenance);
+            partition::attach(state, key, partition, *default, provenance);
         }
         Mutation::DetachPartition { partition } => {
             partition::detach(state, key, partition, provenance);
@@ -135,7 +132,7 @@ pub(super) fn rename_relation(
         expressions::render_index(index, &new);
     }
     state.relations.insert(new.clone(), relation);
-    super::auxiliary::rename_relation_dependency(state, &old, &new);
+    super::auxiliary::rename_relation_dependency(state, &old, &new, provenance);
     super::dependencies::invalidate_renamed_relation_expressions(state, old.clone(), provenance);
 
     for relation in state.relations.values_mut() {

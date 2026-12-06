@@ -1,0 +1,28 @@
+use super::{bound_function, function_keys};
+use crate::schema_state::{SchemaFunctionKey, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef};
+use std::collections::BTreeSet;
+
+#[derive(Default)]
+pub(in crate::schema_state::replay::auxiliary) struct ViewFunctionDependencies {
+    pub(in crate::schema_state::replay::auxiliary) exact: BTreeSet<SchemaFunctionKey>,
+    pub(in crate::schema_state::replay::auxiliary) candidates: BTreeSet<SchemaFunctionKey>,
+    pub(in crate::schema_state::replay::auxiliary) names: BTreeSet<SqlQualifiedName>,
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn view_function_dependencies(
+    state: &SchemaState,
+    calls: &[SqlSchemaFunctionRef],
+) -> ViewFunctionDependencies {
+    let mut dependencies = ViewFunctionDependencies::default();
+    for call in calls {
+        if let Some(key) = bound_function(state, call) {
+            dependencies.exact.insert(key);
+        } else {
+            dependencies
+                .candidates
+                .extend(function_keys(state, &call.name, None));
+            dependencies.names.insert(call.name.clone());
+        }
+    }
+    dependencies
+}

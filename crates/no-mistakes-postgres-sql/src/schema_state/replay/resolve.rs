@@ -153,16 +153,10 @@ pub(super) fn descendant_closure(
     result
 }
 
-pub(super) fn schema_name_taken(
-    state: &SchemaState,
-    views: Option<&std::collections::BTreeSet<(String, String)>>,
-    schema: &str,
-    name: &str,
-) -> bool {
+pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -> bool {
     let key = (schema.to_string(), name.to_string());
     state.relations.contains_key(&key)
         || state.sequences.contains_key(&key)
-        || views.is_some_and(|views| views.contains(&key))
         || state
             .relations
             .iter()

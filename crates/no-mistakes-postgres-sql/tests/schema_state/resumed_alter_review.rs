@@ -30,6 +30,25 @@ fn replay(files: &[&str]) -> SchemaState {
 }
 
 #[test]
+fn plain_drop_removes_only_constraint_triggers_owned_by_the_reference() {
+    const SETUP: &str = "01_drop_constraint_trigger.sql";
+    let initial = replay(&[SETUP]);
+    let table = initial.relation("public", "trigger_owner").unwrap();
+    assert!(table.triggers.contains_key("automatic"));
+    let final_state = replay(&[SETUP, "02_plain_drop.sql"]);
+    let table = final_state.relation("public", "trigger_owner").unwrap();
+    assert!(table.coverage.all_proven());
+    assert_eq!(
+        table
+            .triggers
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["independent"]
+    );
+}
+
+#[test]
 fn attachment_distinguishes_match_full_from_simple_and_normalizes_the_default() {
     const SETUP: &str = "03_fk_match.sql";
     let attached = replay(&[SETUP]);

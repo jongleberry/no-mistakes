@@ -1,14 +1,12 @@
-use super::super::names::allocate_schema_name as alloc_name;
 use super::super::{
     alter::partition::{copy_indexes, CopyMode, OccupiedIndexNames},
     columns::build_column,
-    resolve,
+    names, resolve,
 };
 use crate::schema_state::events::{SqlSchemaCreateTable, SqlSchemaTableLike};
 use crate::schema_state::model::{SchemaCoverageCategory as Cat, SchemaProvenance};
 use crate::schema_state::objects::{SchemaRelation, SchemaSequence};
 use crate::schema_state::SchemaState;
-use std::collections::BTreeSet;
 
 mod inherit;
 type RelationKey = (String, String);
@@ -16,11 +14,11 @@ type RelationKey = (String, String);
 pub(super) struct LikeIndexCopy {
     source: RelationKey,
     provenance: SchemaProvenance,
+    comments: bool,
 }
 
 pub(super) fn populate(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     create: &SqlSchemaCreateTable,
     relation: &mut SchemaRelation,
 ) -> Vec<LikeIndexCopy> {
@@ -29,7 +27,7 @@ pub(super) fn populate(
     let mut likes = create.likes.iter().peekable();
     for index in 0..=create.columns.len() {
         while let Some(like) = likes.next_if(|like| like.before_column == index) {
-            if let Some(parent) = copy_like(state, views, relation, &mut inherited, like) {
+            if let Some(parent) = copy_like(state, relation, &mut inherited, like) {
                 indexes.push(parent);
             }
         }
@@ -38,7 +36,6 @@ pub(super) fn populate(
         };
         let (built, sequence) = build_column(
             state,
-            views,
             &relation.schema,
             &relation.name,
             column,
@@ -57,13 +54,12 @@ pub(super) fn populate(
 
 pub(super) fn indexes(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     key: &RelationKey,
     partition_of: Option<RelationKey>,
     likes: Vec<LikeIndexCopy>,
     provenance: &SchemaProvenance,
 ) {
-    let mut occupied = OccupiedIndexNames::new(views);
+    let mut occupied = OccupiedIndexNames::default();
     if let Some(parent) = partition_of {
         copy_indexes(
             state,
@@ -79,7 +75,9 @@ pub(super) fn indexes(
             state,
             &copy.source,
             key,
-            CopyMode::Like,
+            CopyMode::Like {
+                comments: copy.comments,
+            },
             &mut occupied,
             &copy.provenance,
         );
@@ -88,7 +86,6 @@ pub(super) fn indexes(
 
 fn copy_like(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     destination: &mut SchemaRelation,
     inherited: &mut inherit::Inherited,
     like: &SqlSchemaTableLike,
@@ -142,28 +139,34 @@ fn copy_like(
     if like.constraints && source.coverage.constraints.is_proven() {
         copy_like_checks(destination, source, &provenance);
     }
-    copy_identity_sequences(state, views, destination, identities, &provenance);
+    copy_identity_sequences(state, destination, identities, &provenance);
     source_key
         .filter(|_| like.indexes)
-        .map(|source| LikeIndexCopy { source, provenance })
+        .map(|source| LikeIndexCopy {
+            source,
+            provenance,
+            comments: like.comments,
+        })
 }
 
 fn copy_identity_sequences(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
-    dst: &SchemaRelation,
+    destination: &SchemaRelation,
     identities: Vec<String>,
     provenance: &SchemaProvenance,
 ) {
     for column in identities {
-        let schema = dst.schema.clone();
-        let name = alloc_name(state, Some(views), &schema, &dst.name, Some(&column), "seq");
+        let schema = destination.schema.clone();
+        let name =
+            names::allocate_schema_name(state, &schema, &destination.name, Some(&column), "seq");
         state.sequences.insert(
             (schema.clone(), name.clone()),
             SchemaSequence {
+                comment: None,
+                comment_provenance: None,
                 schema: schema.clone(),
                 name,
-                owned_by: Some((schema, dst.name.clone(), column)),
+                owned_by: Some((schema, destination.name.clone(), column)),
                 provenance: provenance.clone(),
             },
         );

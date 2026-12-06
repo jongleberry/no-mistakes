@@ -8,7 +8,6 @@ use crate::schema_state::model::{
 use crate::schema_state::objects::SchemaRelation;
 use crate::schema_state::SchemaState;
 use std::collections::BTreeMap;
-
 mod additions;
 mod copies;
 mod drop;
@@ -29,7 +28,7 @@ pub(super) fn create_table(
     };
     let key = (schema.clone(), create.table.name.clone());
     if create.if_not_exists
-        && (resolve::schema_name_taken(state, Some(&ctx.views), &schema, &create.table.name)
+        && (resolve::schema_name_taken(state, &schema, &create.table.name)
             || ctx.blocks_conditional_create(state, &schema, create, provenance))
     {
         return;
@@ -75,17 +74,23 @@ pub(super) fn create_table(
         foreign_keys: BTreeMap::new(),
         check_constraints: BTreeMap::new(),
         indexes: BTreeMap::new(),
+        view: None,
+        triggers: BTreeMap::new(),
+        policies: BTreeMap::new(),
+        row_security_enabled: false,
+        row_security_forced: false,
         coverage,
         provenance: provenance.clone(),
     };
-    let like_indexes = copies::populate(state, &ctx.views, create, &mut relation);
+    let like_indexes = copies::populate(state, create, &mut relation);
     state.relations.insert(key.clone(), relation);
     for constraint in &create.constraints {
         if !matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-            apply_constraints::apply_to_key(state, &ctx.views, &key, constraint, provenance);
+            apply_constraints::apply_to_key(state, &key, constraint, provenance);
         }
     }
     if let Some(parent) = &partition_of {
+        super::auxiliary::clone_partition_triggers(state, parent, &key);
         super::alter::partition::copy_foreign_keys(state, parent, &key, provenance);
     } else if create.partition_of.is_some() {
         state
@@ -99,17 +104,10 @@ pub(super) fn create_table(
                 provenance,
             );
     }
-    copies::indexes(
-        state,
-        &ctx.views,
-        &key,
-        partition_of,
-        like_indexes,
-        provenance,
-    );
+    copies::indexes(state, &key, partition_of, like_indexes, provenance);
     for constraint in &create.constraints {
         if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-            apply_constraints::apply_to_key(state, &ctx.views, &key, constraint, provenance);
+            apply_constraints::apply_to_key(state, &key, constraint, provenance);
         }
     }
     if create.on_commit_drop {
@@ -121,4 +119,15 @@ pub(super) fn create_table(
     } else {
         tx.clear_commit_drop(&key);
     }
+}
+
+pub(super) fn owned_index_keys(
+    relation: &SchemaRelation,
+) -> impl Iterator<Item = (String, String)> + '_ {
+    relation
+        .indexes
+        .keys()
+        .chain(relation.unique_constraints.keys())
+        .chain(relation.primary_key.iter().map(|primary| &primary.name))
+        .map(|name| (relation.schema.clone(), name.clone()))
 }

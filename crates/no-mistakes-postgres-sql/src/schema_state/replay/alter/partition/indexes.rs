@@ -12,7 +12,7 @@ pub(in crate::schema_state::replay) use propagate::propagate_index;
 
 #[derive(Clone, Copy)]
 pub(in crate::schema_state::replay) enum CopyMode<'a> {
-    Like,
+    Like { comments: bool },
     Partition,
     Attach(&'a BTreeSet<String>),
 }
@@ -28,7 +28,7 @@ pub(in crate::schema_state::replay) fn copy_indexes(
     parent: &RelationKey,
     child: &RelationKey,
     mode: CopyMode<'_>,
-    occupied: &mut OccupiedIndexNames<'_>,
+    occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) {
     for index in indexes_in_creation_order(state, parent) {
@@ -48,7 +48,7 @@ fn copy_index(
     child: &RelationKey,
     mut index: SchemaIndex,
     mode: CopyMode<'_>,
-    occupied: &mut OccupiedIndexNames<'_>,
+    occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) -> CopyIndex {
     let name = &index.name;
@@ -120,6 +120,10 @@ fn copy_index(
     }
     index.name.clone_from(&new_name);
     index.provenance = provenance.clone();
+    if !matches!(mode, CopyMode::Like { comments: true }) {
+        index.comment = None;
+    }
+    index.comment_provenance = index.comment.as_ref().map(|_| provenance.clone());
     index.partition_of = attach_partition.then_some(link);
     super::super::expressions::render_index(&mut index, child);
     target.indexes.insert(new_name.clone(), index);

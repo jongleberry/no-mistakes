@@ -1,0 +1,10 @@
+CREATE VIEW public.removed_by_unknown_path AS SELECT 1 AS id;
+CREATE VIEW public.cascade_root AS SELECT 1 AS id;
+CREATE VIEW public.cascade_child AS SELECT id FROM public.cascade_root;
+CREATE VIEW public.cascade_leaf AS SELECT id FROM public.cascade_child;
+CREATE VIEW public.possibly_replaced AS SELECT 1 AS id;
+CREATE VIEW public.surviving_control AS SELECT 1 AS id;
+SELECT pg_catalog.set_config('search_path', 'pub' || 'lic', false);
+DROP VIEW removed_by_unknown_path;
+DROP VIEW cascade_root CASCADE;
+CREATE OR REPLACE VIEW public.possibly_replaced AS SELECT id FROM records;

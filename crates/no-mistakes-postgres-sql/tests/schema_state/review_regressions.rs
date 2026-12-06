@@ -168,14 +168,19 @@ fn unresolved_session_path_survives_commit_but_unresolved_local_path_does_not() 
 }
 
 #[test]
-fn cascading_sequence_removals_and_partition_triggers_propagate_uncertainty() {
+fn cascading_sequence_removals_and_partition_triggers_follow_dependencies() {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &["cascading_dependencies.sql"]);
     let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
     use SchemaCoverageCategory as Cat;
     assert!(!proven(&state, "uses_sequence", Cat::Columns));
-    assert!(!proven(&state, "trigger_middle", Cat::Triggers));
-    assert!(!proven(&state, "trigger_leaf", Cat::Triggers));
-    assert!(proven(&state, "trigger_inheritance", Cat::Triggers));
+    for name in ["trigger_middle", "trigger_leaf"] {
+        let partition = state.relation("public", name).unwrap();
+        assert!(partition.coverage.triggers.is_proven());
+        assert!(partition.triggers.contains_key("after_insert"));
+    }
+    let inherited = state.relation("public", "trigger_inheritance").unwrap();
+    assert!(inherited.coverage.triggers.is_proven());
+    assert!(inherited.triggers.is_empty());
 }
 
 #[test]
@@ -323,6 +328,11 @@ fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
     assert!(!proven(&state, "ctas_t", Cat::Constraints));
     assert!(!proven(&state, "ctas_t", Cat::Indexes));
     assert!(proven(&state, "trig_unc", Cat::Triggers));
+    assert!(state
+        .relation("public", "trig_unc")
+        .unwrap()
+        .triggers
+        .is_empty());
     assert!(!proven(&state, "trig_root", Cat::Triggers));
     assert!(state.relation("public", "temp_ok").is_some());
     let child_fk = state.relation("public", "child_fk").unwrap();
@@ -365,12 +375,12 @@ fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
     assert!(!proven(&r5_state, "ctas_unique", Cat::Constraints));
     assert!(!proven(&r5_state, "ctas_unique", Cat::Indexes));
     assert!(r5_state.relation("public", "stale_t").is_none());
-    assert!(!proven(&r5_state, "casc_idx", Cat::Indexes));
+    assert!(proven(&r5_state, "casc_idx", Cat::Indexes));
     assert!(r5_state
         .relation("public", "casc_idx")
         .unwrap()
         .indexes
-        .is_empty());
+        .contains_key("casc_idx_a_idx1"));
     let arm_cols: Vec<_> = r5_state
         .relation("public", "arm_ret")
         .unwrap()
@@ -428,6 +438,26 @@ fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
     assert!(proven(&r7, "keep_rout_t", Cat::Columns));
     assert!(!proven(&r7, "rout_t", Cat::Columns));
     assert!(r7.relation("public", "after_nested_sc").is_none());
-    assert!(r7.relation("public", "survive_v").is_none());
+    assert!(r7
+        .relation("public", "survive_v")
+        .is_some_and(|rel| rel.kind == no_mistakes_postgres_sql::SchemaRelationKind::View));
     assert!(r7.relation("public", "ambig_v").is_none());
+}
+
+#[test]
+fn conditional_policy_marks_only_the_target_row_security_unknown() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["conditional_policy.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let target = state.relation("public", "restricted_rows").unwrap();
+    assert!(matches!(
+        &target.coverage.rls,
+        CategoryCoverage::Unknown { file, line: 7, .. } if file == "conditional_policy.sql"
+    ));
+    assert!(target.coverage.triggers.is_proven());
+    assert!(target.coverage.columns.is_proven());
+    assert!(state
+        .relation("public", "unrelated_rows")
+        .unwrap()
+        .coverage
+        .all_proven());
 }

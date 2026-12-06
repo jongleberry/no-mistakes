@@ -7,11 +7,9 @@ use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
 pub(super) use index_names::{index_owner, opaque_index};
 use ownership::resolve_owner;
-use std::collections::BTreeSet;
 
 pub(super) fn create_index(
     state: &mut SchemaState,
-    ctx: &super::columns::ReplayContext,
     index: &SqlSchemaCreateIndex,
     provenance: &SchemaProvenance,
 ) {
@@ -35,8 +33,7 @@ pub(super) fn create_index(
     }
     let name = if let Some(explicit) = &index.name {
         explicit.name.clone()
-    } else if let Some(allocated) =
-        super::names::allocate_index_name(state, ctx, &key.0, &key.1, index)
+    } else if let Some(allocated) = super::names::allocate_index_name(state, &key.0, &key.1, index)
     {
         allocated
     } else {
@@ -49,7 +46,7 @@ pub(super) fn create_index(
         );
         return;
     };
-    if index.if_not_exists && resolve::schema_name_taken(state, Some(&ctx.views), &key.0, &name) {
+    if index.if_not_exists && resolve::schema_name_taken(state, &key.0, &name) {
         return;
     }
     let creation_order = state.allocate_index_order();
@@ -73,6 +70,8 @@ pub(super) fn create_index(
         name.clone(),
         SchemaIndex {
             creation_order,
+            comment: None,
+            comment_provenance: None,
             name: name.clone(),
             access_method: index.access_method.clone(),
             unique: index.unique,
@@ -89,7 +88,7 @@ pub(super) fn create_index(
         },
     );
     if propagate {
-        super::alter::partition::propagate_index(state, &ctx.views, &key, &name, provenance);
+        super::alter::partition::propagate_index(state, &key, &name, provenance);
     }
 }
 
@@ -140,7 +139,6 @@ pub(super) fn drop_index(
 
 pub(super) fn create_sequence(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     name: &SqlQualifiedName,
     if_not_exists: bool,
     temporary: bool,
@@ -156,12 +154,14 @@ pub(super) fn create_sequence(
     let resolved_change = owned_by
         .flatten()
         .and_then(|parts| resolve_owner(state, parts));
-    if if_not_exists && resolve::schema_name_taken(state, Some(views), &schema, &name.name) {
+    if if_not_exists && resolve::schema_name_taken(state, &schema, &name.name) {
         return;
     }
     state.sequences.insert(
         key,
         SchemaSequence {
+            comment: None,
+            comment_provenance: None,
             schema,
             name: name.name.clone(),
             owned_by: resolved_change,

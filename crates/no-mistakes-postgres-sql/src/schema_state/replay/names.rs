@@ -20,39 +20,45 @@ pub(super) fn default_index_columns(index: &SqlSchemaCreateIndex) -> String {
 
 pub(super) fn allocate_index_name(
     state: &SchemaState,
-    ctx: &super::columns::ReplayContext,
     schema: &str,
     table: &str,
     index: &SqlSchemaCreateIndex,
 ) -> Option<String> {
     let columns = default_index_columns(index);
-    let with_views = allocate_schema_name(
-        state,
-        Some(&ctx.views),
-        schema,
-        table,
-        Some(&columns),
-        "idx",
-    );
-    if ctx.views_may_have_cascaded {
-        let without_views = allocate_schema_name(state, None, schema, table, Some(&columns), "idx");
-        if with_views != without_views {
+    let with_removed = allocate_schema_name(state, schema, table, Some(&columns), "idx");
+    let has_possibly_removed_view = state.relations.iter().any(|((rel_schema, _), rel)| {
+        rel_schema == schema && rel.view.as_ref().is_some_and(|view| view.possibly_removed)
+    });
+    if has_possibly_removed_view {
+        let without_removed = allocate_generated_name(table, Some(&columns), "idx", |candidate| {
+            let key = (schema.to_string(), candidate.to_string());
+            let taken_by_active_relation = state
+                .relations
+                .get(&key)
+                .is_some_and(|rel| !rel.view.as_ref().is_some_and(|view| view.possibly_removed));
+            taken_by_active_relation
+                || state.sequences.contains_key(&key)
+                || state
+                    .relations
+                    .iter()
+                    .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(candidate))
+        });
+        if with_removed != without_removed {
             return None;
         }
     }
-    Some(with_views)
+    Some(with_removed)
 }
 
 pub(super) fn allocate_schema_name(
     state: &SchemaState,
-    views: Option<&BTreeSet<(String, String)>>,
     schema: &str,
     first: &str,
     second: Option<&str>,
     label: &str,
 ) -> String {
     allocate_generated_name(first, second, label, |candidate| {
-        schema_name_taken(state, views, schema, candidate)
+        schema_name_taken(state, schema, candidate)
     })
 }
 

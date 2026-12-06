@@ -14,6 +14,8 @@ mod uncertain_relations;
 pub(in crate::schema_state::replay::auxiliary) use uncertain_relations::{
     invalidate_relation_cascade, invalidate_untracked_type_routines,
 };
+mod view_calls;
+pub(in crate::schema_state::replay::auxiliary) use view_calls::view_function_dependencies;
 
 type RelationKey = (String, String);
 
@@ -150,6 +152,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_function(
     at: &SchemaProvenance,
 ) {
     super::expression_dependents::invalidate_untracked_function(state, name, at);
+    effects::invalidate_view_calls(state, name, at);
     let candidates = candidate_callers(state, name);
     invalidate_functions(state, candidates, at);
 }

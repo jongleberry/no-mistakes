@@ -8,6 +8,7 @@ fn unknown_search_path_only_blocks_ddl_with_unqualified_dependencies() {
     );
     let state = SchemaState::from_named_files(&[(&migrations[0].0, &migrations[0].1)]);
     for name in [
+        "known_view",
         "known_copy",
         "known_inherited",
         "known_partition",
@@ -17,6 +18,9 @@ fn unknown_search_path_only_blocks_ddl_with_unqualified_dependencies() {
         assert!(state.relation("path_case", name).is_some(), "{name}");
     }
     for name in [
+        "dropped_view",
+        "unknown_view",
+        "unknown_expression_view",
         "unknown_copy",
         "unknown_inherited",
         "unknown_partition",
@@ -35,6 +39,14 @@ fn unknown_search_path_only_blocks_ddl_with_unqualified_dependencies() {
     );
     assert_eq!(subject.foreign_keys.len(), 2);
     assert!(subject.foreign_keys.contains_key("known_other_fk"));
+    assert_eq!(
+        subject
+            .triggers
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["known_trigger"]
+    );
     let enum_type = &state.enums[&("path_case".into(), "state".into())];
     assert_eq!(enum_type.values, ["pending", "done"]);
     assert_eq!(enum_type.comment.as_deref(), Some("Fully qualified"));
@@ -51,6 +63,31 @@ fn unknown_search_path_only_blocks_ddl_with_unqualified_dependencies() {
 fn comments_follow_object_lookup_and_row_trigger_drops_reach_partitions() {
     let migrations = load_sql_files(&fixture_dir("ddl-search-path"), &["auxiliary_replay.sql"]);
     let state = SchemaState::from_named_files(&[(&migrations[0].0, &migrations[0].1)]);
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:?}",
+        state.opaque_statements
+    );
+    let first = state.relation("first_state", "items").unwrap();
+    let second = state.relation("second_state", "items").unwrap();
+    assert_eq!(
+        first.indexes["lookup_idx"].comment.as_deref(),
+        Some("First index")
+    );
+    assert_eq!(
+        second.indexes["lookup_idx"].comment.as_deref(),
+        Some("Visible index")
+    );
+    assert_eq!(
+        state.sequences[&("first_state".into(), "numbering".into())].comment,
+        None
+    );
+    assert_eq!(
+        state.sequences[&("second_state".into(), "numbering".into())]
+            .comment
+            .as_deref(),
+        Some("Visible sequence")
+    );
     assert_eq!(
         state.enums[&("first_state".into(), "category".into())]
             .comment
@@ -67,6 +104,18 @@ fn comments_follow_object_lookup_and_row_trigger_drops_reach_partitions() {
         comments,
         [("integer", Some("Scores an integer")), ("text", None)]
     );
+    let partition = state.relation("first_state", "items_child").unwrap();
+    for relation in [first, partition] {
+        assert_eq!(
+            relation
+                .triggers
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            ["keep_row"]
+        );
+        assert!(relation.coverage.all_proven());
+    }
 }
 
 #[test]

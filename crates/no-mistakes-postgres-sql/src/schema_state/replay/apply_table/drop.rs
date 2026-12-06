@@ -1,4 +1,5 @@
 use super::super::{alter, auxiliary, dependencies, resolve};
+use super::owned_index_keys;
 use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
@@ -19,6 +20,7 @@ pub(in crate::schema_state::replay) fn drop_table(
                 "DROP TABLE CASCADE on unknown target",
                 provenance,
             );
+            auxiliary::invalidate_view_candidates(state, table, provenance);
         }
         return;
     };
@@ -66,7 +68,7 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
             .chain(sequences)
             .chain(indexes)
             .collect();
-        auxiliary::drop_relation_dependents(state, &roots, provenance);
+        auxiliary::cascade_relation_dependents(state, &roots, provenance);
         for rel in state.relations.values_mut() {
             rel.foreign_keys.retain(|_, fk| {
                 !descendants
@@ -75,18 +77,17 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
                     .any(|(ds, dt)| ds == &fk.referenced_schema && dt == &fk.referenced_table)
             });
         }
+    } else {
+        let dropped: std::collections::BTreeSet<_> = descendants.dropped.iter().collect();
+        for rel in state.relations.values_mut() {
+            rel.triggers.retain(|_, trigger| {
+                trigger
+                    .referenced_table
+                    .as_ref()
+                    .is_none_or(|key| !dropped.contains(key))
+            });
+        }
     }
-}
-
-fn owned_index_keys(
-    relation: &crate::schema_state::SchemaRelation,
-) -> impl Iterator<Item = (String, String)> + '_ {
-    relation
-        .indexes
-        .keys()
-        .chain(relation.unique_constraints.keys())
-        .chain(relation.primary_key.iter().map(|primary| &primary.name))
-        .map(|name| (relation.schema.clone(), name.clone()))
 }
 
 fn remove_dropped_tables(

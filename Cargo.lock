@@ -1701,8 +1701,10 @@ dependencies = [
  "no-mistakes-coverage",
  "no-mistakes-metrics",
  "no-mistakes-rule-kernel",
+ "proc-macro2",
  "serde",
  "serde_json",
+ "syn 3.0.10",
 ]
 
 [[package]]

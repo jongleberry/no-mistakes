@@ -448,5 +448,47 @@ fn timing_tracker_emits_progress_without_diagnostics_observer() {
     assert!(failed.into_timings().is_none());
 }
 
+#[test]
+fn repository_rust_source_fixtures_select_the_suite_that_reads_them() {
+    for (file, in_crate_suite, in_snapshots) in [
+        (
+            "test-cases/rules/rust-no-inline-tests/fixture/unit/extra_attrs.rs",
+            true,
+            true,
+        ),
+        (
+            "test-cases/rules/rust-no-inline-tests/fixture/unit/simple_inline.rs",
+            false,
+            true,
+        ),
+        (
+            "test-cases/rules/rust-max-lines-per-file/fixture/line-counts/simple.rs",
+            true,
+            true,
+        ),
+        (
+            "test-cases/rules/rust-max-lines-per-file/fixture/over-src-limit/big.rs",
+            false,
+            true,
+        ),
+    ] {
+        let report = repository_checks::repository_report(&[file]);
+        assert!(!report.fallback_triggered, "{file}");
+        let cmds: Vec<Vec<String>> = report
+            .checks
+            .into_iter()
+            .map(|c| c.command)
+            .filter(|c| c.first().is_some_and(|p| p == "cargo"))
+            .collect();
+        let has = |needle: &str| cmds.iter().any(|c| c.iter().any(|a| a == needle));
+        assert_eq!(has("no-mistakes-rules-quality"), in_crate_suite, "{file}");
+        assert_eq!(
+            has("cli_mrf_snapshot_rust_") && has("suite_cli_postgres"),
+            in_snapshots,
+            "{file}"
+        );
+    }
+}
+
 #[path = "architecture_tests.rs"]
 mod architecture;

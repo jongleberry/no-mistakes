@@ -260,6 +260,19 @@ checks:
         - "fixtures/metrics/complexity/**"
         - "fixtures/metrics/crap/**"
         - "fixtures/metrics/duplication/**"
+        - "test-cases/rules/rust-max-lines-per-file/fixture/line-counts/**"
+        - "test-cases/rules/rust-max-lines-per-file/fixture/unit/*raw_string_comment_markers.rs"
+        - test-cases/rules/rust-max-lines-per-file/fixture/unit/physical_vs_code.rs
+        - "test-cases/rules/rust-no-inline-allows/fixture/unit/expect.rs"
+        - "test-cases/rules/rust-no-inline-allows/fixture/unit/namespaced_allow.rs"
+        - "test-cases/rules/rust-no-inline-allows/fixture/unit/path_allow.rs"
+        - "test-cases/rules/rust-no-inline-tests/fixture/unit/cfg_fn.rs"
+        - "test-cases/rules/rust-no-inline-tests/fixture/unit/cfg_use.rs"
+        - "test-cases/rules/rust-no-inline-tests/fixture/unit/extra_attrs.rs"
+        - "test-cases/rules/rust-no-inline-tests/fixture/unit/out_of_line.rs"
+        - "test-cases/rules/rust-no-inline-tests/fixture/unit/path_cfg.rs"
+        - "test-cases/rules/rust-no-inline-tests/fixture/unit/whitespace_cfg.rs"
+        - "test-cases/rules/file-input-analysis/fixture/rust-allows/**"
       command: [cargo, test, --locked, -p, no-mistakes-metrics, -p, no-mistakes-rules-quality]
       fileArgs: none
     - name: rust-complexity-contract
@@ -273,7 +286,27 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/crap/**"
         - crates/no-mistakes/src/codebase/rules/duplication.rs
         - "crates/no-mistakes/src/codebase/rules/duplication/**"
+        - crates/no-mistakes/src/codebase/rules/rust_max_lines_per_file.rs
+        - crates/no-mistakes/src/codebase/rules/rust_no_inline_allows.rs
+        - crates/no-mistakes/src/codebase/rules/rust_inline_test_items.rs
+        - crates/no-mistakes/src/codebase/rules/rust_rules_combined.rs
+        - "crates/no-mistakes/src/codebase/rules/rust_rules_combined/**"
+        - "test-cases/rules/filesystem-dispatch/rust-combined/fixture/**"
+        - "test-cases/rules/rust-max-lines-per-file/fixture/sort-by-file/**"
+        - test-cases/rules/rust-max-lines-per-file/configs/sort-by-file.yml
+        - "test-cases/rules/rust-no-inline-tests/fixture/sort-by-file/**"
+        - test-cases/rules/rust-no-inline-tests/configs/repository.yml
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "quality_rules_contract::"]
+      fileArgs: none
+    - name: rust-source-rule-snapshots
+      include:
+        - "test-cases/rules/rust-max-lines-per-file/**"
+        - "test-cases/rules/rust-no-inline-allows/**"
+        - "test-cases/rules/rust-no-inline-tests/**"
+        - "crates/no-mistakes/tests/cli_mrf_snapshot_rust_*.rs"
+        - "crates/no-mistakes/tests/common/snapshots/rust_*.snap"
+        - "test-cases/rules/filesystem-dispatch/rust-combined/fixture/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_cli_postgres, cli_mrf_snapshot_rust_]
       fileArgs: none
     - name: rust-rule-kernel-validation
       include:

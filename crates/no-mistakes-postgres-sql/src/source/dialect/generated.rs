@@ -47,10 +47,6 @@ impl Dialect for PostgresGeneratedDialect {
         PostgreSqlDialect {}.is_interval_qualifier(keyword)
     }
 
-    fn is_custom_type_typed_string(&self, keyword: Keyword, qualified: bool) -> bool {
-        PostgreSqlDialect {}.is_custom_type_typed_string(keyword, qualified)
-    }
-
     pg_bool!(
         supports_add_column_if_not_exists,
         supports_attach_partition_of,

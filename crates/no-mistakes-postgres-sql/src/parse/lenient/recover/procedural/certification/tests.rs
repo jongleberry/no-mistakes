@@ -317,4 +317,20 @@ fn repeated_declare_set_config_and_cte_named_dml_targets_are_not_certified_clean
     );
     let dml_cte = "DO $$ DECLARE item record; BEGIN FOR item IN WITH topics AS (VALUES (1)) DELETE FROM topics RETURNING * LOOP PERFORM abs(1); END LOOP; END $$;";
     assert!(crate::statements::extract_sql_statement_facts(dml_cte).parse_failed);
+
+    let typed_perform = "DO $$ BEGIN PERFORM pg_advisory_lock(pg_catalog.int8 '1'); END $$;";
+    let typed_facts = crate::statements::extract_sql_statement_facts(typed_perform);
+    assert!(!typed_facts.parse_failed, "{typed_facts:#?}");
+    assert!(
+        typed_facts
+            .function_calls
+            .iter()
+            .any(|call| call.name_parts == ["pg_advisory_lock"]),
+        "{typed_facts:#?}"
+    );
+    let typed_assign = "DO $$ DECLARE x public.mytype := public.mytype 'abc'; BEGIN NULL; END $$;";
+    assert!(
+        !crate::statements::extract_sql_statement_facts(typed_assign).parse_failed,
+        "{typed_assign}"
+    );
 }

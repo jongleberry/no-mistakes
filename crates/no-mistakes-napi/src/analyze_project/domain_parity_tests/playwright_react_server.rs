@@ -105,6 +105,49 @@ fn prepared_react_mixed_views_match_standalone_and_parse_once() {
     assert_each_indexable_file_parsed_once(&root, &counts);
 }
 
+#[cfg(unix)]
+#[test]
+fn prepared_react_usages_symlinked_parent_matches_standalone() {
+    let root = category_fixture("react-traits-usages", "symlink-target");
+    let target = "app/link/../Button.tsx#Button";
+    let targets = ["app/**/*.tsx"];
+    let standalone = parse_json(
+        crate::react_usages_json_impl(
+            crate::options::test_json_arg(
+                json!({
+                    "root": root,
+                    "targets": targets,
+                    "target": target,
+                    "include": "stories,tests,props"
+                })
+                .to_string(),
+            ),
+        )
+        .unwrap(),
+    );
+
+    let output = analyze_project_json_impl(
+        crate::options::test_json_arg(
+            json!({
+                "root": root,
+                "reports": [{
+                    "type": "reactUsages",
+                    "targets": targets,
+                    "target": target,
+                    "include": "stories,tests,props"
+                }]
+            })
+            .to_string(),
+        ),
+    )
+    .unwrap();
+    let batched = report_results(&output).remove(0);
+
+    assert_eq!(batched, standalone);
+    assert_eq!(batched["callsites"][0]["file"], "app/pages/home.tsx");
+    assert_eq!(batched["propTypes"], json!(["CorrectProps"]));
+}
+
 #[test]
 fn prepared_server_mixed_views_match_standalone() {
     let root = analysis_fixture("routes/good");

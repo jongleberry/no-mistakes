@@ -27,6 +27,23 @@ struct FileHit {
     importer: Option<String>,
 }
 
+fn prepared_target_path(root: &Path, target_abs: &Path) -> PathBuf {
+    let path = root
+        .canonicalize()
+        .ok()
+        .and_then(|canonical_root| {
+            target_abs
+                .strip_prefix(&canonical_root)
+                .ok()
+                .and_then(|relative| {
+                    no_mistakes_invocation::RepoPath::from_relative_os_path(relative).ok()
+                })
+                .map(|repo_path| repo_path.to_os_path(root))
+        })
+        .unwrap_or_else(|| target_abs.to_path_buf());
+    crate::codebase::ts_resolver::normalize_path(&path)
+}
+
 pub fn collect_usage_file_facts(
     file: &Path,
     source: &str,
@@ -96,7 +113,7 @@ pub fn run_usages_with_loaded_config_and_facts(
     let prop_types = include.prop_types.then(|| {
         shared
             .ts
-            .get(&crate::codebase::ts_resolver::normalize_path(&candidate))
+            .get(&prepared_target_path(&root, &target_abs))
             .and_then(|facts| facts.symbols.as_ref())
             .map(|symbols| helpers::prop_type_names_from_symbols(symbols.as_ref()))
             .unwrap_or_default()

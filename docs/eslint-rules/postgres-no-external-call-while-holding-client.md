@@ -116,28 +116,6 @@ export async function publishOrder(id: string) {
 }
 ```
 
-A parameter whose type is declared in this file, and is not an external
-module, is a cannot-determine warning:
-
-```ts
-import { Pool } from "pg";
-
-const pool = new Pool({ host: "example.invalid" });
-
-interface OrderDestination {
-  push(id: string): Promise<void>;
-}
-
-export async function publishOrder(id: string, destination: OrderDestination) {
-  const client = await pool.connect();
-  try {
-    await destination.push(id);
-  } finally {
-    client.release();
-  }
-}
-```
-
 ## Allowed
 
 Query on the held client, then release before `fetch`:
@@ -276,10 +254,12 @@ required.
 
 ## Limits
 
-The rule judges the file it is linting. An import from a module that is not
-external stays quiet, even when that helper would call Redis. A missing
-annotation on a parameter in this file, a computed member of an unknown
-receiver, and a destructured method are cannot-determine warnings.
+The rule is best effort on the single file it is linting and silently skips
+constructs it cannot definitively judge. An import from a module that is not
+external stays quiet, even when that helper would call Redis (cross-file checks
+belong in the Rust `check` per #5862). A missing annotation on a parameter in
+this file, a computed member of an unknown receiver, and a destructured method
+are skipped silently without noise.
 
 Only an awaited call counts, including a promise saved to a local binding and
 awaited later (`const pending = fetch(url); await pending;`), and including

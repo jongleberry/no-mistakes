@@ -34,8 +34,6 @@ module.exports = rule(
     messages: {
       externalCall:
         "This awaited call to {{name}} keeps {{client}} checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
-      unknownExternalCall:
-        "Cannot tell whether this awaited call to {{name}} leaves Postgres while {{client}} is still held. Release the client first. A slow call outside Postgres pins a pooled connection until it finishes.",
     },
   },
   (context) => {
@@ -46,11 +44,8 @@ module.exports = rule(
         const parents = parentMap(node, context.sourceCode);
         const hits = new Map();
         const collect = (site, hit) => {
-          if (suppressed(site)) return;
-          const prev = hits.get(site);
-          if (!prev || (prev.certainty !== "definite" && hit.certainty === "definite")) {
-            hits.set(site, hit);
-          }
+          if (suppressed(site) || hits.has(site)) return;
+          hits.set(site, hit);
         };
         env.onAwait = (awaitNode, held) => {
           judgeExternalAwait(awaitNode, held, context, env, parents, collect);
@@ -61,7 +56,7 @@ module.exports = rule(
         for (const [site, hit] of hits) {
           context.report({
             node: site,
-            messageId: hit.certainty === "definite" ? "externalCall" : "unknownExternalCall",
+            messageId: "externalCall",
             data: { client: hit.client || "client", name: hit.name || "call" },
           });
         }

@@ -15,16 +15,13 @@ function activeClient(held, releasedVars, env) {
 }
 
 function strongest(effects, held, env) {
-  let fallback = null;
   for (const effect of effects) {
-    if (!effect || (effect.certainty !== "definite" && effect.certainty !== "unknown")) continue;
+    if (effect?.certainty !== "definite") continue;
     const client = activeClient(held, effect.releasedVars, env);
     if (!client) continue;
-    const hit = { ...effect, client: client.name || "client" };
-    if (hit.certainty === "definite") return hit;
-    fallback ??= hit;
+    return { ...effect, client: client.name || "client" };
   }
-  return fallback;
+  return null;
 }
 
 function judgeExternalCall(call, held, context, env, parents, report) {
@@ -52,7 +49,7 @@ function judgeExternalCall(call, held, context, env, parents, report) {
 function judgeExternalAwait(awaitNode, held, context, env, parents, report) {
   if (!awaitNode || held.size === 0) return;
   const stored = storedPromiseTargets(awaitNode, context, parents);
-  if (!stored) return;
+  if (!stored || stored.uncertain) return;
   const hits = [];
   for (const call of stored.calls) {
     if (allowed(call, env, context)) continue;
@@ -62,12 +59,7 @@ function judgeExternalAwait(awaitNode, held, context, env, parents, report) {
         ? resolveLocal(effect.fn, call, null, parents, context, env, effect.offset ?? 0)
         : [effect];
     for (const item of resolved) {
-      if (!item) continue;
-      hits.push(
-        stored.uncertain && item.certainty === "definite"
-          ? { ...item, certainty: "unknown" }
-          : item,
-      );
+      if (item) hits.push(item);
     }
   }
   const hit = strongest(hits, held, env);

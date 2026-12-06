@@ -71,12 +71,14 @@ pub(super) fn prepare(tokens: &mut Vec<TokenWithSpan>) {
                 end = tokens[at].span.end;
                 next = at + 1;
             }
-            let (clause, clause_end) = super::unicode_decode::escape_after_with_end(tokens, next);
+            let (clause, clause_end) =
+                super::unicode_decode::escape_after_with_end(tokens, next, false);
             let decoded = match clause {
                 super::unicode_decode::EscapeClause::Absent => {
                     super::unicode::decode_unicode_string(&content, '\\')
                 }
                 super::unicode_decode::EscapeClause::Valid(escape) => {
+                    end = tokens[clause_end - 1].span.end;
                     next = clause_end;
                     super::unicode::decode_unicode_string(&content, escape)
                 }

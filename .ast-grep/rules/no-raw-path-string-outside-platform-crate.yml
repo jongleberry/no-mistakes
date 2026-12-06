@@ -97,23 +97,33 @@ utils:
               matches: repo-or-url-constructor-value
               stopBy: neighbor
   untyped-root-closure-binding:
-    kind: closure_expression
-    has:
-      kind: closure_parameters
-      has:
-        kind: parameter
-        all:
-          - has:
-              field: pattern
-              pattern: $ROOT
-              stopBy: neighbor
-          - not:
-              has:
-                field: type
-                matches: repo-or-url-type
+    all:
+      - kind: closure_expression
+      - has:
+          kind: closure_parameters
+          any:
+            - has:
+                kind: parameter
+                all:
+                  - has:
+                      field: pattern
+                      pattern: $ROOT
+                      stopBy: neighbor
+                  - not:
+                      has:
+                        field: type
+                        matches: repo-or-url-type
+                        stopBy: neighbor
                 stopBy: neighbor
-        stopBy: neighbor
-      stopBy: neighbor
+            - has:
+                kind: identifier
+                pattern: $ROOT
+                stopBy: neighbor
+          stopBy: neighbor
+      - not:
+          has:
+            matches: typed-repo-or-url-root-let
+            stopBy: end
   typed-repo-or-url-root:
     all:
       - any:
@@ -204,23 +214,33 @@ utils:
               matches: repo-or-url-constructor-value
               stopBy: neighbor
   untyped-dir-closure-binding:
-    kind: closure_expression
-    has:
-      kind: closure_parameters
-      has:
-        kind: parameter
-        all:
-          - has:
-              field: pattern
-              pattern: $DIR
-              stopBy: neighbor
-          - not:
-              has:
-                field: type
-                matches: repo-or-url-type
+    all:
+      - kind: closure_expression
+      - has:
+          kind: closure_parameters
+          any:
+            - has:
+                kind: parameter
+                all:
+                  - has:
+                      field: pattern
+                      pattern: $DIR
+                      stopBy: neighbor
+                  - not:
+                      has:
+                        field: type
+                        matches: repo-or-url-type
+                        stopBy: neighbor
                 stopBy: neighbor
-        stopBy: neighbor
-      stopBy: neighbor
+            - has:
+                kind: identifier
+                pattern: $DIR
+                stopBy: neighbor
+          stopBy: neighbor
+      - not:
+          has:
+            matches: typed-repo-or-url-dir-let
+            stopBy: end
   typed-repo-or-url-dir:
     all:
       - any:

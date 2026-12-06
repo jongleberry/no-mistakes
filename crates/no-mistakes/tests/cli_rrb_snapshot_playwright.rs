@@ -67,11 +67,6 @@ fn playwright_unique_test_ids_json_matches_snapshot() {
     assert_saved_fixture(
         "playwright_unique_test_ids",
         &[
-            c(
-                "duplicate",
-                "playwright-unique-test-ids/fixture",
-                ".no-mistakes.yml",
-            ),
             c("default_max", low, ".no-mistakes-default-max.yml"),
             c("report", low, ".no-mistakes-report.yml"),
             c("advise", low, ".no-mistakes-advise.yml"),

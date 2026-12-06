@@ -3,7 +3,8 @@ use super::yaml::{
     finding, is_direct_third_party, literal_u64, mapping_get, mapping_string, step_label,
     timeout_message, uses_matches, yaml_got,
 };
-use super::{AnalysisDiagnostics, CompiledOptions};
+use super::CompiledOptions;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde_yaml::{Mapping, Value};
 
 pub(super) fn check_workflow_step(

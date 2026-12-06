@@ -37,6 +37,7 @@ checks:
       include:
         - "crates/no-mistakes-rules-actions/**"
         - "test-cases/rules/github-actions-composite-step-schema/**"
+        - "test-cases/rules/github-actions-action-timeout-pair/**"
         - "test-cases/rules/github-actions-download-integrity/**"
         - "test-cases/rules/github-actions-env-policy/**"
         - "test-cases/rules/github-actions-max-inline-script-lines/**"
@@ -53,6 +54,7 @@ checks:
       include:
         - "crates/no-mistakes-rules-actions/**"
         - "test-cases/rules/github-actions-composite-step-schema/**"
+        - "test-cases/rules/github-actions-action-timeout-pair/**"
         - "test-cases/rules/github-actions-download-integrity/**"
         - "test-cases/rules/github-actions-env-policy/**"
         - "test-cases/rules/github-actions-max-inline-script-lines/**"
@@ -64,6 +66,7 @@ checks:
         - crates/no-mistakes/tests/actions-rules-contract.cjs
         - crates/no-mistakes/tests/common/native-artifacts.cjs
         - "crates/no-mistakes/src/codebase/rules/github_actions_composite_step_schema{.rs,/**}"
+        - "crates/no-mistakes/src/codebase/rules/github_actions_action_timeout_pair{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_download_integrity{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_workflow_files/env_policy{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_max_inline_script_lines{.rs,/**}"

@@ -1,0 +1,1 @@
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":".github/workflows/ci.yml","line":8,"message":".github/workflows/ci.yml: job \"deploy\" step \"Configure credentials\" uses a configured action and must set timeout-minutes: 2; got null","rule":"github-actions-action-timeout-pair","target":"deploy"}],"warnings":[]}

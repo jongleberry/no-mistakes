@@ -180,3 +180,6 @@ fn query_end(query: &[&TokenWithSpan]) -> usize {
         })
         .unwrap_or(query.len())
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

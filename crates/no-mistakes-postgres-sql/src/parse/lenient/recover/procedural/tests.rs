@@ -257,8 +257,6 @@ fn plain_locked_queries_keep_complete_asts_and_function_occurrences() {
 
 #[path = "body_recovery_tests.rs"]
 mod body_recovery_tests;
-#[path = "do_certification_tests.rs"]
-mod do_certification_tests;
 
 #[test]
 fn literal_execute_loop_headers_require_complete_commands() {

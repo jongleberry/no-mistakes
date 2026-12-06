@@ -43,8 +43,18 @@ function poolFromReturns(found, fn) {
 }
 
 function returnsPool(fn, context, env) {
-  if (!isFunction(fn) || env.functionStack.has(fn)) return null;
+  if (!isFunction(fn)) return null;
+  const cacheable = !env.paramExprs?.size;
+  const cache = (env.returnsPoolCache ??= new WeakMap());
+  if (cacheable && cache.has(fn)) return cache.get(fn);
+  if (env.functionStack.has(fn)) {
+    env.returnsPoolIncomplete ??= new Set();
+    for (const frame of env.functionStack) env.returnsPoolIncomplete.add(frame);
+    return null;
+  }
   env.functionStack.add(fn);
+  const prevUsed = env.usedHeldBindings;
+  env.usedHeldBindings = false;
   try {
     const found = [];
     const consider = (expression) => {
@@ -83,8 +93,12 @@ function returnsPool(fn, context, env) {
       };
       walk(fn.body);
     }
-    return poolFromReturns(found, fn);
+    const result = poolFromReturns(found, fn);
+    const incomplete = env.returnsPoolIncomplete?.delete(fn);
+    if (!incomplete && cacheable && !env.usedHeldBindings) cache.set(fn, result);
+    return result;
   } finally {
+    env.usedHeldBindings = prevUsed || env.usedHeldBindings;
     env.functionStack.delete(fn);
   }
 }

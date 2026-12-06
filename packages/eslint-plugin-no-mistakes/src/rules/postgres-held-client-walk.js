@@ -57,7 +57,7 @@ function execCall(node, held, state, awaited = false) {
   }
   if (current.mode === "normal" && calleeNode?.type === "Identifier") {
     const fn = asFunction(calleeNode, state.context, state.env);
-    if (fn) current = dropReleased(current, fn, state.context);
+    if (fn) current = dropReleased(current, fn, state.context, awaited);
   }
   if (special) {
     execFunction(special.fn, addHold(current, special, state.context), state, special.arity);

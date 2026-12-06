@@ -154,6 +154,7 @@ function effectsOf(fn, context, env, stack = new Set()) {
         if (prefix && straightRelease(stmt, releasedVars, context)) continue;
         prefix = false;
         walk(stmt, releasedVars, undefined);
+        if (stmt?.type === "ReturnStatement" || stmt?.type === "ThrowStatement") break;
       }
     } else {
       walk(fn.body, releasedVars, undefined);

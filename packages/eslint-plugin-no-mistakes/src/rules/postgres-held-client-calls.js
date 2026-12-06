@@ -89,12 +89,41 @@ function propertyKey(property) {
   return null;
 }
 
+function isAssignmentTarget(node) {
+  let child = node;
+  let parent = child?.parent;
+  while (parent) {
+    if (
+      (parent.type === "AssignmentPattern" && parent.left === child) ||
+      (parent.type === "RestElement" && parent.argument === child) ||
+      parent.type === "ObjectPattern" ||
+      parent.type === "ArrayPattern"
+    ) {
+      child = parent;
+    } else if (
+      parent.type === "Property" &&
+      parent.value === child &&
+      parent.parent?.type === "ObjectPattern"
+    ) {
+      child = parent.parent;
+    } else {
+      return (
+        (parent.type === "AssignmentExpression" && parent.left === child) ||
+        ((parent.type === "ForInStatement" || parent.type === "ForOfStatement") &&
+          parent.left === child)
+      );
+    }
+    parent = child.parent;
+  }
+  return false;
+}
+
 function hasMemberWrite(variable, name) {
   return variable.references.some((reference) => {
     const member = reference.identifier?.parent;
     if (member?.type !== "MemberExpression" || member.object !== reference.identifier) return false;
     const written =
-      (member.parent?.type === "AssignmentExpression" && member.parent.left === member) ||
+      isAssignmentTarget(member) ||
       (member.parent?.type === "UpdateExpression" && member.parent.argument === member) ||
       (member.parent?.type === "UnaryExpression" && member.parent.operator === "delete");
     if (!written) return false;

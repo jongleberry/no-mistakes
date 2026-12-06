@@ -117,6 +117,11 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("optional-opaque-provider.js"),
       poolCase("for-of-captured-optional-query.js"),
       poolCase("namespace-checkout-quiet.js", configured),
+      poolCase("destructure-holder-write.js"),
+      poolCase("awaited-stored-connect-release.js"),
+      poolCase("helper-after-return.js"),
+      poolCase("unknown-service-call.js"),
+      poolCase("diamond-pool-returns.js"),
     ],
     invalid: [
       poolCase("held-query.js"),
@@ -206,6 +211,10 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("logical-nullish-reassign-rhs.js"),
       poolCase("ts-this-param-default-omitted.ts"),
       poolCase("namespace-checkout-held.js", configured),
+      poolCase("configured-checkout-helper-first-hold.js", configured),
+      poolCase("wrapper-param-checkout.js"),
+      poolCase("local-transaction-helper-wrapper.js", configured),
+      poolCase("unawaited-release-arg-await.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

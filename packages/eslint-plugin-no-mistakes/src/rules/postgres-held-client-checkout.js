@@ -125,10 +125,11 @@ function returnsCheckout(fn, origin, context, env, connectCheckout) {
   const stack = (env.checkoutStack ??= new Set());
   if (!isFunction(fn) || stack.has(fn)) return null;
   stack.add(fn);
+  const prev = env.paramExprs;
+  const { bindParamExprs } = require("./postgres-held-client-callbacks");
+  env.paramExprs = bindParamExprs(fn, origin?.arguments, prev, context);
   try {
-    if (fn.body && fn.body.type !== "BlockStatement") {
-      return connectCheckout(fn.body, context, env);
-    }
+    if (fn.body && fn.body.type !== "BlockStatement") return connectCheckout(fn.body, context, env);
     const body = fn.body?.body ?? [];
     if (body.length === 1 && body[0]?.type === "ReturnStatement") {
       return connectCheckout(body[0].argument, context, env);
@@ -147,6 +148,7 @@ function returnsCheckout(fn, origin, context, env, connectCheckout) {
     scan(fn.body);
     return hasConnect ? { origin, poolKey: null, unknownPool: true } : null;
   } finally {
+    env.paramExprs = prev;
     stack.delete(fn);
   }
 }

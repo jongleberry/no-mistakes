@@ -157,12 +157,24 @@ function connectCheckout(expression, context, env) {
         connectCheckout,
       );
     }
-    return null;
+    return require("./postgres-held-client-callbacks").configuredCheckout(
+      node,
+      callee,
+      context,
+      env,
+    );
   }
   if (callee?.type !== "MemberExpression") return null;
   const method = memberPropertyName(callee);
   if (method === "connect") return poolHold(callee.object, node, context, env);
-  if (method !== "call") return null;
+  if (method !== "call") {
+    return require("./postgres-held-client-callbacks").configuredCheckout(
+      node,
+      callee,
+      context,
+      env,
+    );
+  }
   const invoked = require("./postgres-held-client-pool").invokedCall(node, context, env);
   if (invoked?.method !== "connect") return null;
   if (invoked.type === "pool" && invoked.key != null) {

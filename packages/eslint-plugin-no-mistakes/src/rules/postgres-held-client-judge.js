@@ -125,7 +125,12 @@ function invokedCall(call, context, env) {
     target?.type === "MemberExpression"
       ? memberCheckout(target, context, env)
       : identifierCheckout(target, context, env);
-  if (extracted?.method !== "query" && extracted?.method !== "connect") return null;
+  if (
+    extracted?.type !== "pool" ||
+    (extracted.method !== "query" && extracted.method !== "connect")
+  ) {
+    return null;
+  }
   const receiver = call.arguments?.[0];
   if (!receiver || receiver.type === "SpreadElement") {
     return { type: "unknown", method: extracted.method };

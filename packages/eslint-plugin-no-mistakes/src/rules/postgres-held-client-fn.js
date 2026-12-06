@@ -52,7 +52,26 @@ function execFunction(fn, held, state, arity, iifeArgs) {
   }
 }
 
-function dropReleased(held, fn, context) {
+function containsAwait(node, context) {
+  if (!node || typeof node !== "object") return false;
+  if (node.type === "AwaitExpression") return true;
+  if (isFunction(node)) return false;
+  const keys = context.sourceCode?.visitorKeys?.[node.type] ?? [];
+  for (const key of keys) {
+    const value = node[key];
+    if (
+      Array.isArray(value)
+        ? value.some((item) => containsAwait(item, context))
+        : containsAwait(value, context)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function dropReleased(held, fn, context, awaited = false) {
+  if (fn?.generator) return held;
   const statements =
     fn.body?.type === "BlockStatement" ? (fn.body.body ?? []) : fn.body ? [fn.body] : [];
   let current = held;
@@ -64,6 +83,7 @@ function dropReleased(held, fn, context) {
           ? statement
           : null;
     if (expression?.type !== "CallExpression") return current;
+    if (fn.async && !awaited && containsAwait(expression, context)) return current;
     const key = releaseKey(expression, current, context);
     if (!key) return current;
     current = without(current, key);

@@ -2,6 +2,7 @@
 
 const { isFunction, unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
+const { resolveVariable } = require("./async-target-bindings");
 const { calleeName, classify } = require("./postgres-held-client-classify");
 
 function paramId(param) {
@@ -88,8 +89,40 @@ function connectCallback(call, context, env) {
   };
 }
 
+function configuredCheckout(node, callee, context, env) {
+  const name = calleeName(callee);
+  if (!name || !env.checkoutHelpers.has(name)) return null;
+  if (callee.type === "MemberExpression") {
+    const prop = require("./postgres-held-client-calls").localObjectProperty(
+      callee.object,
+      name,
+      context,
+      new Set(),
+    );
+    if (prop?.value && isFunction(unwrapExpression(prop.value))) return null;
+  }
+  const hasSpread = (node.arguments ?? []).some((arg) => !arg || arg.type === "SpreadElement");
+  if (hasSpread) return { origin: node, poolKey: null, unknownPool: true };
+  const poolKey = issuingPool(node.arguments, null, context, env);
+  return { origin: node, poolKey, unknownPool: poolKey == null };
+}
+
+function bindParamExprs(fn, args, prevParams, context) {
+  if (!args?.length || !fn?.params?.length) return prevParams;
+  const bound = new Map(prevParams ?? []);
+  for (let i = 0; i < fn.params.length; i += 1) {
+    if (args[i]?.type === "SpreadElement" || !args[i]) break;
+    const id = paramId(fn.params[i]);
+    const variable = id ? resolveVariable(id, context) : null;
+    if (variable) bound.set(variable, args[i]);
+  }
+  return bound;
+}
+
 module.exports = {
   asFunction,
+  bindParamExprs,
+  configuredCheckout,
   connectCallback,
   issuingPool,
   paramId,

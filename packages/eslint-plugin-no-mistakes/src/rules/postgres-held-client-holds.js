@@ -98,7 +98,8 @@ function bindClient(id, init, held, context, env) {
   const variable = resolveVariable(id, context);
   if (!variable) return held;
   const rhs = unwrapExpression(init);
-  const rhsVar = rhs?.type === "Identifier" ? resolveVariable(rhs, context) : null;
+  const rhsBase = rhs?.type === "AwaitExpression" ? unwrapExpression(rhs.argument) : rhs;
+  const rhsVar = rhsBase?.type === "Identifier" ? resolveVariable(rhsBase, context) : null;
   const rhsTarget = rhsVar ? held.bindings?.get(rhsVar) : null;
   if (rhsTarget && rhsTarget !== NON_CLIENT && held.map.has(rhsTarget)) {
     const map = new Map(held.map);

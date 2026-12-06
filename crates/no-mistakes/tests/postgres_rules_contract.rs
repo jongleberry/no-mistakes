@@ -223,6 +223,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         names
     };
     for file in [
+        "crates/no-mistakes-postgres-rules/src/array_columns/scan.rs",
         "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
         "crates/no-mistakes-postgres-rules/src/column_naming/scan.rs",
         "crates/no-mistakes-postgres-rules/src/duplicate_function_body/scan.rs",
@@ -235,6 +236,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
         "crates/no-mistakes-postgres-rules/src/relational_storage/scan.rs",
         "crates/no-mistakes-postgres-rules/src/table_shape/check.rs",
+        "test-cases/rules/postgres-array-columns/fixture/fail/schema.json",
         "test-cases/rules/postgres-column-naming/fixture/fail/schema.json",
         "test-cases/rules/postgres-column-naming/fixture/fail-stale-allow/schema.json",
         "test-cases/rules/postgres-duplicate-function-body/fixture/fail/schema.json",
@@ -258,31 +260,29 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
             "{file}"
         );
     }
-    assert_eq!(
-        cargo_checks("test-cases/rules/postgres-duplicate-function-body/fixture/pass/schema.json"),
-        vec!["rust-postgres-rules-validation"]
-    );
+    for file in [
+        "test-cases/rules/postgres-duplicate-function-body/fixture/pass/schema.json",
+        "test-cases/rules/postgres-fk-index/fixture/pass/migrations/001.sql",
+        "test-cases/rules/postgres-table-shape/fixture/pass/schema.json",
+        "test-cases/rules/postgres-column-naming/fixture/pass/schema.json",
+        "test-cases/rules/postgres-key-column-types/fixture/pass/schema.json",
+        "test-cases/rules/postgres-array-columns/fixture/pass/schema.json",
+        "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/schema.json",
+        "test-cases/rules/postgres-finite-text-columns/fixture/pass/schema.json",
+        "test-cases/rules/postgres-relational-storage/fixture/enums/schema.json",
+        "test-cases/rules/postgres-relational-storage/configs/bad-reason.yml",
+    ] {
+        assert_eq!(
+            cargo_checks(file),
+            vec!["rust-postgres-rules-validation"],
+            "{file}"
+        );
+    }
     assert_eq!(
         cargo_checks(
             "test-cases/rules/postgres-duplicate-function-body/fixture/fail-stale-allow/schema.json"
         ),
         vec!["rust-postgres-rules-contract"]
-    );
-    assert_eq!(
-        cargo_checks("test-cases/rules/postgres-fk-index/fixture/pass/migrations/001.sql"),
-        vec!["rust-postgres-rules-validation"]
-    );
-    assert_eq!(
-        cargo_checks("test-cases/rules/postgres-table-shape/fixture/pass/schema.json"),
-        vec!["rust-postgres-rules-validation"]
-    );
-    assert_eq!(
-        cargo_checks("test-cases/rules/postgres-column-naming/fixture/pass/schema.json"),
-        vec!["rust-postgres-rules-validation"]
-    );
-    assert_eq!(
-        cargo_checks("test-cases/rules/postgres-key-column-types/fixture/pass/schema.json"),
-        vec!["rust-postgres-rules-validation"]
     );
     assert_eq!(
         cargo_checks("crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs"),
@@ -291,69 +291,37 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
             "rust-postgres-rules-contract",
         ]
     );
-    assert_eq!(
-        cargo_checks("fixtures/postgres/object-naming/external-enum-scope/baseline.json"),
-        vec![
-            "rust-postgres-rules-validation",
-            "rust-postgres-sql-contract",
-            "rust-postgres-sql-validation",
-        ]
-    );
-    assert_eq!(
-        cargo_checks(
-            "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/schema.json"
-        ),
-        vec!["rust-postgres-rules-validation"]
-    );
-    assert!(cargo_checks(
-        "test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/dotted-alias.sql"
-    )
-    .iter()
-    .any(|name| name == "rust-postgres-rules-validation"));
-    for bounds_fixture in [
+    for file in [
+        "fixtures/postgres/object-naming/external-enum-scope/baseline.json",
+        "fixtures/postgres/finite-text/review-followups/schema.json",
+    ] {
+        assert_eq!(
+            cargo_checks(file),
+            vec![
+                "rust-postgres-rules-validation",
+                "rust-postgres-sql-contract",
+                "rust-postgres-sql-validation",
+            ],
+            "{file}"
+        );
+    }
+    for file in [
+        "test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/dotted-alias.sql",
         "test-cases/rules/postgres-bounded-statements/issue-3114-exact/fixture/r3-domain-basic.sql",
         "test-cases/rules/postgres-bounded-statements/issue-3151/fixture/schema.json",
         "test-cases/rules/postgres-bounded-statements/domain-rows-precedence/sql/lookups.sql",
         "test-cases/rules/postgres-bounded-statements/fixture/column-policy/sql/column-bounds.sql",
         "test-cases/rules/postgres-bounded-statements/fixture/view-key-evidence/open.sql",
+        "fixtures/postgres/identifier-length/max-bytes.sql",
+        "fixtures/postgres/key-column-types/catalogs/missing-primary-index.json",
     ] {
         assert!(
-            cargo_checks(bounds_fixture)
+            cargo_checks(file)
                 .iter()
                 .any(|name| name == "rust-postgres-rules-validation"),
-            "{bounds_fixture}"
+            "{file}"
         );
     }
-    assert!(
-        cargo_checks("fixtures/postgres/identifier-length/max-bytes.sql")
-            .iter()
-            .any(|name| name == "rust-postgres-rules-validation")
-    );
-    assert_eq!(
-        cargo_checks("fixtures/postgres/finite-text/review-followups/schema.json"),
-        vec![
-            "rust-postgres-rules-validation",
-            "rust-postgres-sql-contract",
-            "rust-postgres-sql-validation",
-        ]
-    );
-    assert_eq!(
-        cargo_checks("test-cases/rules/postgres-finite-text-columns/fixture/pass/schema.json"),
-        vec!["rust-postgres-rules-validation"]
-    );
-    assert_eq!(
-        cargo_checks("test-cases/rules/postgres-relational-storage/fixture/enums/schema.json"),
-        vec!["rust-postgres-rules-validation"]
-    );
-    assert_eq!(
-        cargo_checks("test-cases/rules/postgres-relational-storage/configs/bad-reason.yml"),
-        vec!["rust-postgres-rules-validation"]
-    );
-    assert!(
-        cargo_checks("fixtures/postgres/key-column-types/catalogs/missing-primary-index.json")
-            .iter()
-            .any(|name| name == "rust-postgres-rules-validation")
-    );
 }
 
 #[test]
@@ -491,5 +459,30 @@ fn prepared_table_shape_dispatch_preserves_findings_and_usage() {
                 && finding.target.as_deref() == Some("column:jobs.legacy_name")
         }),
         "{usage:?}"
+    );
+}
+
+#[test]
+fn prepared_array_columns_dispatch_preserves_findings_and_stale_allow() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-array-columns/fixture");
+    let fail = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
+    assert!(
+        fail.iter().any(|finding| {
+            finding.rule == "postgres-array-columns"
+                && finding.target.as_deref() == Some("column:orders.tag_names")
+        }),
+        "{fail:?}"
+    );
+    let stale = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
+    assert!(
+        stale.iter().any(|finding| {
+            finding.rule == "postgres-array-columns"
+                && finding.target.as_deref() == Some("column:accounts.missing")
+                && finding
+                    .message
+                    .contains("stale postgres-array-columns allow entry")
+        }),
+        "{stale:?}"
     );
 }

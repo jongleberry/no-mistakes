@@ -3,7 +3,7 @@ use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::postgres_array_columns::RULE_ID, |rule, _| {
-        rules::postgres_array_columns::compile::compile(
+        no_mistakes_postgres_rules::array_columns::compile(
             &rule.strict_rule_options()?,
             rule.message.clone(),
         )

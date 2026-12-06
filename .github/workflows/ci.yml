@@ -1725,7 +1725,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo rustc --locked -p no-mistakes-napi --lib -- -C instrument-coverage
+          cargo rustc --locked -p no-mistakes-napi --lib --features no-mistakes/default -- -C instrument-coverage
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node
 
       - name: Save verified workspace artifacts
@@ -1991,7 +1991,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo rustc --locked --config profile.dev.package.no-mistakes.codegen-units=64 --config profile.test.package.no-mistakes.codegen-units=64 -p no-mistakes-napi --lib -- -C instrument-coverage
+          cargo rustc --locked --config profile.dev.package.no-mistakes.codegen-units=64 --config profile.test.package.no-mistakes.codegen-units=64 -p no-mistakes-napi --lib --features no-mistakes/default -- -C instrument-coverage
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node
 
       - name: Save verified workspace artifacts

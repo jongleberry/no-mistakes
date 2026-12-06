@@ -1854,8 +1854,9 @@ selected Cargo packages plus the Windows and macOS LCOV exports from
 `native-api-tests-macos`. On pull requests, the native Rust jobs instrument
 `no-mistakes-invocation` during test precompilation while keeping main-branch
 caches uninstrumented, and the native API jobs instrument only
-`no-mistakes-napi` via `cargo rustc -- -C instrument-coverage` after the
-shared CLI/addon build so `no-mistakes` is not rebuilt. Under `LLVM_PROFILE_FILE`,
+`no-mistakes-napi` via `cargo rustc --features no-mistakes/default -- -C instrument-coverage`
+after the shared CLI/addon build so `no-mistakes` matches the root build features and
+is not rebuilt. Under `LLVM_PROFILE_FILE`,
 the single-file platform API suite runs with `--pool=threads` so workers share
 normal process exit and flush LLVM `.profraw` counters on Windows and macOS
 rather than being terminated by `forks` cleanup.

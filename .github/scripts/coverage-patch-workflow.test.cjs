@@ -529,6 +529,13 @@ test("every non-pull-request event except a main push runs uninstrumented Rust t
   );
   const run = job.steps.find(({ name }) => name === "Run Rust tests").run;
   assert.doesNotMatch(run, /llvm-cov|instrument/);
+  for (const nativeJob of ["native-api-tests", "native-api-tests-macos"]) {
+    const step = jobs[nativeJob].steps.find(
+      ({ name }) => name === "Instrument N-API addon for coverage",
+    );
+    assert.ok(step, nativeJob);
+    assert.match(step.run, /--features no-mistakes\/default/, nativeJob);
+  }
 });
 
 test("release runs JavaScript tests without coverage", () => {

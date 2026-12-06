@@ -106,6 +106,7 @@ pub(super) fn record_unmodeled_ddl(
                     target: None,
                     categories: vec![
                         SchemaCoverageCategory::Columns,
+                        SchemaCoverageCategory::Constraints,
                         SchemaCoverageCategory::Indexes,
                     ],
                     reason: "ALTER TYPE RENAME may change dependent column and index types"

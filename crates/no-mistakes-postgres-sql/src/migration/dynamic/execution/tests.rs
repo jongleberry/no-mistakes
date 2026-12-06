@@ -103,3 +103,30 @@ fn conditional_return_makes_remaining_arm_unreachable_only_until_sibling_or_end(
     // BEGIN+IF..RETURN(1), dead ALTER(2), ELSE..live ALTER(1), END IF(1), after_if ALTER(1), END(1)
     assert_eq!(states, [1, 2, 1, 1, 1, 1]);
 }
+
+#[test]
+fn entering_exception_handler_clears_return_at_same_block_depth() {
+    let sql = "DO $$ BEGIN IF true THEN BEGIN PERFORM 1/0; RETURN; ALTER TABLE public.t ADD COLUMN dead int; EXCEPTION WHEN division_by_zero THEN ALTER TABLE public.t ADD COLUMN h int; END; END IF; END $$;";
+    let outer = super::super::tokenize(sql);
+    let body = outer
+        .iter()
+        .find_map(|token| match &token.token {
+            Token::DollarQuotedString(body) => Some(body.value.as_str()),
+            _ => None,
+        })
+        .unwrap();
+    let tokens = super::super::tokenize(body);
+    let mut scope = Scope::default();
+    let states: Vec<u8> = super::super::statements(&tokens)
+        .into_iter()
+        .map(super::super::significant)
+        .filter(|statement| !statement.is_empty())
+        .map(|statement| match scope.advance_state(&statement) {
+            super::ExecutionState::Definite => 0,
+            super::ExecutionState::Conditional => 1,
+            super::ExecutionState::Unreachable => 2,
+        })
+        .collect();
+    // BEGIN+IF+BEGIN+PERFORM(1), RETURN(1), dead ALTER(2), EXCEPTION..ALTER h(1), END(1), END IF(1), END(1)
+    assert_eq!(states, [1, 1, 2, 1, 1, 1, 1]);
+}

@@ -62,9 +62,16 @@ Changed files may also be passed as positional arguments.
 - Changed files, repository files, parsed facts, and the dependency graph are
   prepared once per invocation and reused across the
   configured frameworks (`dotnet`, `vitest`, `jest`, `playwright`, `swift`, `python`,
-  `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, and `dart`). Each
-  selected `TestExecutionTarget` becomes a `test` check; emitted commands match
-  `tests plan` exactly. Runner ownership is preserved, so a Vitest-owned
+  `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, and `dart`). Test
+  checks are grouped per execution target `(runner, config, project, arguments)`:
+  file-accepting runners (such as Vitest and Playwright) append every matched
+  test file or selector argument once to that target's command, while
+  target-scoped runners (`dotnet`, `swift`, `cargo`, `mvn`, `gradle`) emit one
+  target command listing all matched test files in `files`. Single-file and
+  isolated-interpreter runners such as PHP (`phpunit`) and Python (`pytest` /
+  `unittest`) stay one invocation per file, and large file lists split into
+  deterministic command-length batches (within OS limits such as Windows'
+  command-line cap). Runner ownership is preserved, so a Vitest-owned
   `.test.*` path is never rewritten into a Playwright command merely because
   Playwright generic discovery could match its filename.
 - Each `checks.commands` entry whose `include` globs match a changed file

@@ -1,15 +1,14 @@
 //! Report generation for `impacted-checks`: reuse one prepared test-plan
 //! request across frameworks and apply the configured generic checks.
 
-use super::{
-    CheckCommand, CheckKind, ImpactedChecksArgs, ImpactedChecksEmptyResult, ImpactedChecksReport,
-};
+use super::{CheckCommand, ImpactedChecksArgs, ImpactedChecksEmptyResult, ImpactedChecksReport};
 use crate::tests::Warning;
 use anyhow::Result;
 
 mod args;
 pub(super) mod generic;
 mod prepare;
+mod test_checks;
 pub(super) use args::plan_args_for;
 use args::{discover_phase, select_phase};
 pub(super) use generic::{dedupe_warnings, generic_checks, merge_generic_checks};
@@ -73,7 +72,7 @@ fn generate_impacted_checks_with_timing_and_cache(
             let plan = timing.finish_phase_result(phase, started, plan_result)?;
             fallback_triggered |= plan.fallback_triggered;
             warnings.extend(plan.warnings.iter().cloned());
-            append_test_checks(&mut checks, &plan);
+            test_checks::append_test_checks(&mut checks, &plan);
         }
         graph_builds = usize::from(request.graph_is_initialized());
     } else {
@@ -118,17 +117,6 @@ fn empty_result(report: &ImpactedChecksReport) -> Option<ImpactedChecksEmptyResu
     })
 }
 
-fn append_test_checks(checks: &mut Vec<CheckCommand>, plan: &crate::tests::TestPlan) {
-    for test in &plan.selected_tests {
-        for target in &test.targets {
-            let mut command = target.base_command.clone();
-            command.extend(target.runner_args.iter().cloned());
-            checks.push(CheckCommand {
-                name: target.runner.clone(),
-                kind: CheckKind::Test,
-                command,
-                files: vec![test.test_file.clone()],
-            });
-        }
-    }
-}
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "generate/tests.rs"]
+mod tests;

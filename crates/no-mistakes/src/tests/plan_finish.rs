@@ -76,7 +76,7 @@ fn grouped_execution_targets(
             } else {
                 None
             };
-            let runner_args = runner_args_without_file(target, &test.test_file);
+            let (runner_args, _) = split_runner_file_arg(target, &test.test_file);
             let key = (
                 target.runner.clone(),
                 target.config.clone(),
@@ -112,24 +112,35 @@ fn prefix_name(file: &str, prefixes: &[String]) -> Option<String> {
         .map(str::to_string)
 }
 
-fn runner_args_without_file(target: &TestExecutionTarget, test_file: &str) -> Vec<String> {
+pub(crate) fn split_runner_file_arg(
+    target: &TestExecutionTarget,
+    test_file: &str,
+) -> (Vec<String>, Option<String>) {
     let mut args = target.runner_args.clone();
-    if args.len() >= 2 && args[args.len() - 2] == "--test" {
-        return args;
+    if matches!(
+        target.runner.as_str(),
+        "dotnet" | "swift" | "cargo" | "java" | "kotlin"
+    ) {
+        return (args, None);
     }
-    if args
+    let file_arg = if args
         .last()
         .is_some_and(|last| last_arg_selects_test_file(last, test_file))
     {
-        args.pop();
-    }
-    args
+        args.pop()
+    } else {
+        None
+    };
+    (args, file_arg)
 }
 
 fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {
     let file = test_file.replace('\\', "/");
-    let last = last.replace('\\', "/");
     if last == file || last == regex_escape(&file) {
+        return true;
+    }
+    let last = last.replace('\\', "/");
+    if last == file {
         return true;
     }
     let as_module = file.strip_suffix(".py").unwrap_or(&file).replace('/', ".");

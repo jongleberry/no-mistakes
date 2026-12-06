@@ -1,0 +1,27 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts
+
+test_plan:
+  vitest:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies
+
+checks:
+  commands:
+    - name: grouped-vitest-alias
+      include: ['src/shared.ts']
+      fileArgs: none
+      command:
+        - vitest
+        - --project
+        - unit
+        - src/a.test.ts
+        - src/b.test.ts
+        - src/c.test.ts

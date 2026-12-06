@@ -24,7 +24,12 @@ COMMIT;
 CREATE TABLE after_local_sc (id int);
 
 CREATE TABLE rout_t (id int);
-DROP ROUTINE public.f(integer) CASCADE;
+DROP ROUTINE IF EXISTS public.f(integer) CASCADE;
+
+BEGIN;
+SELECT set_config('search_path', 'public', true), set_config('search_path', set_config('search_path', 'other', false), true);
+COMMIT;
+CREATE TABLE after_nested_sc (id int);
 
 CREATE VIEW public.survive_v AS SELECT 1 AS id;
 SELECT set_config('search_path', 'public' || '', false);
@@ -34,3 +39,6 @@ RESET search_path;
 DROP VIEW survive_v;
 CREATE TABLE IF NOT EXISTS public.survive_v (id integer);
 CREATE TABLE IF NOT EXISTS public.ambig_v (id integer);
+
+CREATE TABLE keep_rout_t (id int);
+DROP ROUTINE public.cascade(integer) RESTRICT;

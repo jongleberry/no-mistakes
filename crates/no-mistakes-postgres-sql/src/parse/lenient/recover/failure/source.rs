@@ -47,5 +47,6 @@ pub(super) fn source_failure(
         has_top_level_not_exists: crate::statements::has_top_level_not_exists_in(sql),
         schema_unanalyzable: true,
         statement_unanalyzable: true,
+        cascade_drop: false,
     }
 }

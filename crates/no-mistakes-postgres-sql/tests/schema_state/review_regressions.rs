@@ -392,7 +392,9 @@ fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
     assert!(r7.relation("other", "v2").is_some());
     assert!(!proven(&r7, "mood_t", Cat::Constraints));
     assert!(r7.relation("public", "after_local_sc").is_some());
+    assert!(proven(&r7, "keep_rout_t", Cat::Columns));
     assert!(!proven(&r7, "rout_t", Cat::Columns));
+    assert!(r7.relation("public", "after_nested_sc").is_none());
     assert!(r7.relation("public", "survive_v").is_none());
     assert!(r7.relation("public", "ambig_v").is_none());
 }

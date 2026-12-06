@@ -14,13 +14,7 @@ pub(super) fn unanalyzable_categories(
     };
     let first_upper = first.to_ascii_uppercase();
     let second_upper = second.map(str::to_ascii_uppercase);
-    if first_upper == "DROP"
-        && second_upper.as_deref() == Some("ROUTINE")
-        && stmt
-            .head
-            .split_whitespace()
-            .any(|word| word.eq_ignore_ascii_case("CASCADE"))
-    {
+    if first_upper == "DROP" && second_upper.as_deref() == Some("ROUTINE") && stmt.cascade_drop {
         return Some(Cat::ALL.to_vec());
     }
     unsupported_ddl_categories((

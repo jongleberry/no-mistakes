@@ -57,6 +57,11 @@ fn postgres_unanalyzable_schema_check_json_snapshot() {
     // same fixture and policy the unit loop used. sqlInclude lists only the
     // files that loop passed (not a broad migrations glob).
     let mut owned = Vec::new();
+    owned.push((
+        "procedural_raise_redaction".to_string(),
+        ddl_fixture("raise-redaction"),
+        ddl_fixture("raise-redaction").join("report.yml"),
+    ));
 
     // migrations/001.sql lines 3 and 6 stay findings; advisories stay empty.
     // Both the max report.yml policy and effort: low keep that placement.

@@ -1,0 +1,88 @@
+use crate::erased_visit::VisitErased;
+use crate::fx::FxHashSet;
+use sqlparser::tokenizer::TokenWithSpan;
+
+use super::super::super::source::RelationRead;
+use super::super::LocatedStatement;
+
+mod settings;
+mod verify;
+pub(super) use settings::is_set_config;
+
+pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (bool, bool)) {
+    let tokens = crate::parse::unicode::tokenize_escape_continuations(sql, false);
+    let lexed = !sql.trim().is_empty() && !tokens.is_empty();
+    let mut produced = super::filter_body(
+        super::super::super::parse_with_sources(sql, true, false, true),
+        !lexed,
+    );
+    let wrapper_complete = lexed && super::complete_wrapper(&tokens);
+    let has_leaf_failure = produced.iter().any(|item| item.recovery_failure.is_some());
+    let (projection, expressions_safe) = expression_projection(&tokens);
+    if let Some(projection) = projection {
+        produced.push(projection);
+    }
+    let produced_calls = collected_calls(&produced);
+    let recovered_sites: FxHashSet<(usize, usize)> = produced_calls
+        .iter()
+        .map(|call| (call.line, call.column))
+        .collect();
+    let (omitted_safe, omitted_set_config) =
+        verify::omitted_queries_status(&tokens, &produced, &recovered_sites);
+    let has_set_config = omitted_set_config || settings::has_executed_set_config(&produced);
+    let all_projected = produced.iter().all(LocatedStatement::recovered_expression);
+    // Keep leaf failures single-reported and retain schema-recognized wrappers.
+    let recognized = lexed && ((wrapper_complete && !has_set_config) || has_leaf_failure);
+    let relation_free =
+        recognized && !has_set_config && expressions_safe && all_projected && omitted_safe;
+    (produced, (recognized, relation_free))
+}
+
+fn collected_calls(produced: &[LocatedStatement]) -> Vec<crate::SqlFunctionCallFact> {
+    let mut calls = Vec::new();
+    for item in produced {
+        calls.extend(item.recovered_functions.iter().cloned());
+        if item.function_projection {
+            crate::function_calls::collect_projected(
+                &item.statement,
+                &mut calls,
+                item.synthetic_select,
+            );
+        } else if item.recovery_failure.is_none() {
+            crate::function_calls::collect(&item.statement, &mut calls);
+        }
+    }
+    calls
+}
+
+fn expression_projection(tokens: &[TokenWithSpan]) -> (Option<LocatedStatement>, bool) {
+    let mut state = super::BodyState::default();
+    let mut functions = Vec::new();
+    let mut safe = true;
+    for chunk in super::super::super::chunks::located_chunks(tokens) {
+        let (exprs, parsed) = super::lock_values::projected_values_checked(chunk, &mut state);
+        safe &= parsed;
+        for expression in exprs {
+            if expression.visit_erased(&mut RelationRead).is_break() {
+                safe = false;
+            }
+            crate::function_calls::collect_expression(&expression, &mut functions, None, false);
+        }
+    }
+    safe &= !state.declarations;
+    let projected = (!functions.is_empty()).then(|| {
+        use sqlparser::ast::{DiscardObject, Statement};
+        let mut projected = LocatedStatement::functions(
+            Statement::Discard {
+                object_type: DiscardObject::ALL,
+            },
+            false,
+        );
+        projected.recovered_functions = functions;
+        projected
+    });
+    (projected, safe)
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

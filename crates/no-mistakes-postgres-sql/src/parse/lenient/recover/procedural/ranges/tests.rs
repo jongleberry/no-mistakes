@@ -64,3 +64,48 @@ fn malformed_utilities_and_range_bounds_remain_reported_with_original_heads() {
             + 1
     );
 }
+
+#[test]
+fn escaped_fragments_are_validated_after_the_bytes_are_joined() {
+    let valid = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/escaped-chunk-valid.sql"
+    ));
+    let invalid = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/escaped-chunk-invalid.sql"
+    ));
+    for (sql, expected) in [(valid, true), (invalid, false)] {
+        for chunk in sql.split("\n\n") {
+            let tokens = Tokenizer::new(&PostgreSqlDialect {}, chunk)
+                .with_unescape(false)
+                .tokenize_with_location()
+                .unwrap();
+            assert_eq!(
+                super::super::BodyState::default().control_chunk(&tokens),
+                expected,
+                "{chunk}"
+            );
+        }
+    }
+}
+
+#[test]
+fn statement_separator_keeps_prepared_literals_separate() {
+    use sqlparser::tokenizer::Token;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/separate-escaped-literals.sql"
+    ));
+    let tokens = crate::parse::unicode::tokenize_escape_continuations(sql, false);
+    let code = super::code_tokens(&tokens).unwrap();
+    assert_eq!(
+        code.into_iter()
+            .map(std::borrow::Cow::into_owned)
+            .collect::<Vec<_>>(),
+        [
+            Token::EscapedStringLiteral(r"\n".into()),
+            Token::SingleQuotedString("separate".into()),
+        ]
+    );
+}

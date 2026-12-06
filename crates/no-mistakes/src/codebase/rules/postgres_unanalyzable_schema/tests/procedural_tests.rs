@@ -54,7 +54,7 @@ fn procedural_bodies_filter_commands_but_retain_unknown_sql_markers() {
             ][..],
         ),
         ("quoted-do-bodies.sql", &[][..]),
-        ("malformed-do-suffix.sql", &[(2, "DO")][..]),
+        ("malformed-do-suffix.sql", &[(2, "DO"), (3, "DO")][..]),
         (
             "lexical-command-error.sql",
             &[

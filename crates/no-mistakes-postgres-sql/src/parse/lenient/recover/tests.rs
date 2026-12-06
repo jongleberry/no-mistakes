@@ -269,3 +269,211 @@ fn parse_chunks_with_sources(
     .filter(|located| !located.function_projection)
     .collect()
 }
+
+#[test]
+fn decoded_literal_sql_does_not_certify_utility_recovery() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/decoded-literal-with-vacuum.sql"
+    ));
+    let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
+    assert!(
+        !crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed),
+        "{parsed:#?}"
+    );
+    assert!(
+        parsed.iter().any(
+            |item| matches!(item.statement, sqlparser::ast::Statement::Query(_))
+                && item.decoded_literal
+        ),
+        "decoded literal query facts should survive with decoded_literal = true: {parsed:#?}"
+    );
+    assert!(
+        crate::extract_sql_statement_facts(sql).parse_failed,
+        "decoded literal must fail whole-file utility certification"
+    );
+
+    let quoted_vacuum = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/quoted-vacuum.sql"
+    ));
+    let parsed = crate::parse::parse_postgres_sql_with_function_sources(quoted_vacuum);
+    assert!(parsed
+        .iter()
+        .any(|item| item.function_projection && item.decoded_literal));
+    assert!(!crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed));
+    assert!(crate::extract_sql_statement_facts(quoted_vacuum).parse_failed);
+
+    let vacuum_only =
+        crate::parse::parse_postgres_sql_with_function_sources("VACUUM (VERBOSE) events;");
+    assert!(
+        crate::parse::LocatedStatement::is_complete_utility_recovery(&vacuum_only),
+        "{vacuum_only:#?}"
+    );
+    assert!(!crate::extract_sql_statement_facts("VACUUM (VERBOSE) events;").parse_failed);
+}
+
+#[test]
+fn top_level_perform_does_not_certify_utility_recovery() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/top-level-perform.sql"
+    ));
+    let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
+    assert!(parsed.iter().any(|item| item
+        .recovery_failure
+        .as_ref()
+        .is_some_and(|failure| failure.line == 2)));
+    assert!(parsed.iter().any(|item| matches!(
+        item.statement,
+        sqlparser::ast::Statement::Query(_)
+    ) && item.utility_recovery
+        == Some(crate::parse::lenient::source::UtilityRecovery::DoBody)));
+    assert!(!crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed));
+    assert!(crate::extract_sql_statement_facts(sql).parse_failed);
+}
+
+#[test]
+fn malformed_utility_chunks_keep_their_parse_failures() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/malformed-neighbors.sql"
+    ));
+    let facts = crate::extract_sql_statement_facts(sql);
+    assert!(facts.parse_failed);
+    let failures: Vec<_> = facts
+        .parse_failures
+        .iter()
+        .map(|failure| failure.line)
+        .collect();
+    assert_eq!(failures, [2, 3]);
+}
+
+#[test]
+fn prepared_and_recovered_vacuum_reject_unsupported_grammar() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/repeated-vacuum-option.sql"
+    ));
+    assert!(!sql.trim().is_empty());
+    for statement in sql.lines().filter(|line| !line.trim().is_empty()) {
+        assert!(
+            crate::parse::PreparedSql::new(statement)
+                .parse_policy()
+                .is_err(),
+            "{statement}"
+        );
+        assert!(
+            crate::extract_sql_statement_facts(statement).parse_failed,
+            "{statement}"
+        );
+    }
+}
+
+#[test]
+fn deep_procedural_header_keeps_failure_and_following_function() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/deep-procedural-header.sql"
+    ));
+    let facts = crate::extract_migration_facts(sql);
+    assert!(!facts.unanalyzable_statements.is_empty());
+    assert!(facts
+        .function_calls
+        .iter()
+        .any(|call| call.name_parts == ["pg_sleep"]));
+}
+
+#[test]
+fn prepared_vacuum_validates_original_command_words() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/vacuum-prepared-valid.sql"
+    ));
+    assert!(!sql.trim().is_empty());
+    for statement in sql.lines().filter(|line| !line.trim().is_empty()) {
+        assert!(
+            crate::parse::PreparedSql::new(statement)
+                .parse_policy()
+                .is_ok(),
+            "{statement}"
+        );
+    }
+}
+
+#[test]
+fn relation_reads_in_function_projections_do_not_certify_do_bodies() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/procedural-relation-read.sql"
+    ));
+    assert!(crate::extract_sql_statement_facts(sql).parse_failed);
+    assert!(crate::extract_migration_facts(sql)
+        .function_calls
+        .iter()
+        .any(|call| call.name_parts == ["pg_sleep"]));
+}
+
+#[test]
+fn discarded_procedural_queries_block_do_certification() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/procedural-discarded-queries.sql"
+    ));
+    for (input, expected_complete) in sql.lines().map(|line| line.split_once(" -- ").unwrap()) {
+        let facts = crate::extract_sql_statement_facts(input);
+        assert_eq!(
+            !facts.parse_failed,
+            expected_complete == "complete",
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn empty_relation_reading_do_keeps_vacuum_script_incomplete() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/procedural-relations-after-utility.sql"
+    ));
+    let facts = crate::extract_sql_statement_facts(sql);
+    assert!(facts.parse_failed);
+    assert!(facts
+        .parse_failures
+        .iter()
+        .any(|failure| failure.head == "DO" && failure.line == 2));
+    assert!(crate::extract_migration_facts(sql)
+        .unanalyzable_statements
+        .is_empty());
+}
+
+#[test]
+fn decoded_block_delimiters_leave_a_procedural_failure() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/decoded-block-delimiter.sql"
+    ));
+    for input in sql.lines() {
+        assert!(
+            crate::extract_sql_statement_facts(input).parse_failed,
+            "{input}"
+        );
+        let failures = crate::extract_migration_facts(input).unanalyzable_statements;
+        assert_eq!(failures.len(), 1, "{failures:#?}");
+        assert!(failures[0].procedural_body, "{failures:#?}");
+        assert_eq!(failures[0].head, "DO");
+    }
+}
+
+#[test]
+fn omitted_reads_and_invalid_controls_keep_procedural_recovery_incomplete() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/procedural-incomplete-read-or-lock.sql"
+    ));
+    assert_eq!(sql.lines().count(), 6);
+    for statement in sql.lines() {
+        let facts = crate::extract_sql_statement_facts(statement);
+        assert!(facts.parse_failed, "{statement}");
+    }
+}

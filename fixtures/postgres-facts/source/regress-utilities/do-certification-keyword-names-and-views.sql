@@ -1,0 +1,15 @@
+DO $$ DECLARE lock boolean := false; BEGIN NULL; END $$;
+DO $$ BEGIN LOCK TABLE jobs IN SHARE MODE; END $$;
+DO $$ DECLARE v int; BEGIN FOR lock IN 1..2 LOOP NULL; END LOOP; END $$;
+DO $$ BEGIN NULL; CREATE VIEW v AS SELECT set_config('work_mem', '8MB', false) AS setting; END $$;
+DO $$ BEGIN NULL; PERFORM set_config('work_mem', '8MB', false); END $$;
+DO $$ BEGIN NULL; EXPLAIN SELECT set_config('work_mem', '8MB', false); END $$;
+DO $$ BEGIN NULL; EXPLAIN (ANALYSE TRUE) SELECT set_config('work_mem', '8MB', false); END $$;
+DO $$ BEGIN NULL; EXPLAIN EXECUTE p(set_config('work_mem', '8MB', false)); END $$;
+DO $$ DECLARE execute integer; BEGIN NULL; END $$;
+DO $$ DECLARE "execute" integer; BEGIN NULL; END $$;
+DO $$ BEGIN NULL; PREPARE p AS SELECT set_config('work_mem', '8MB', false); END $$;
+DO $$ BEGIN NULL; PREPARE p AS SELECT set_config('work_mem', '8MB', false); EXPLAIN EXECUTE p; END $$;
+DO $$ BEGIN NULL; PREPARE p AS SELECT set_config('work_mem', '8MB', false); EXPLAIN ANALYZE EXECUTE p; END $$;
+DO $$ BEGIN NULL; PREPARE p AS SELECT 1; EXPLAIN ANALYZE EXECUTE p; END $$;
+DO $$ BEGIN NULL; EXPLAIN ANALYZE EXECUTE external_p; END $$;

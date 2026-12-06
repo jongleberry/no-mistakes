@@ -1,0 +1,4 @@
+VACUUM (ANALYZE,);
+SET CONSTRAINTS ALL;
+DO $block$ BEGIN PERFORM 1; END $block$ unexpected;
+CREATE TABLE bad_generated (n integer GENERATED ALWAYS AS (1) VIRTUAL STORED);

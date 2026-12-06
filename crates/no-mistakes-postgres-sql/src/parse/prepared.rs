@@ -84,12 +84,21 @@ impl<'a> PreparedSql<'a> {
             super::super::source::parse_conflict_program(tokens, locations)
         } else {
             super::super::source::conceal_body_keyword(&mut tokens);
-            Parser::new(&PostgreSqlDialect {})
+            Parser::new(super::super::source::dialect_for(&tokens))
                 .with_tokens_with_locations(tokens)
                 .parse_statements()
                 .map(|statements| (statements, Vec::new(), Vec::new()))
         }
         .map_err(PostgresParseError::from)?;
+        if statements
+            .iter()
+            .any(|statement| matches!(statement, Statement::Vacuum(_)))
+            && !super::lenient::vacuum_chunks_are_valid(located)
+        {
+            return Err(PostgresParseError {
+                message: "invalid PostgreSQL VACUUM statement".to_owned(),
+            });
+        }
         super::fetch_expression::restore(&mut statements, &fetch);
         for statement in &mut statements {
             recursive_views.validate(statement)?;

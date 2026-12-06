@@ -46,5 +46,5 @@ DO $$ BEGIN
     DROP TABLE orders;
   END LOOP;
 END; $$;
--- Malformed PL/pgSQL remains tolerant and cannot invent a live table change.
+-- Malformed PL/pgSQL reports an advisory at its own line.
 DO $$ END; $$;

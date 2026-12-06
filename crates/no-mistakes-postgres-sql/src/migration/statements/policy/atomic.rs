@@ -61,15 +61,13 @@ fn classify(tokens: &[TokenWithSpan]) -> Option<(&'static str, usize)> {
         return None;
     }
     let tokens = if word(first, "ALTER") {
-        let mut code = code.into_iter().cloned().collect::<Vec<_>>();
-        crate::parse::rewrite_virtual_generated_columns_located(&mut code);
+        let code = code.into_iter().cloned().collect::<Vec<_>>();
         normalize_inherited_alter_table(&code).unwrap_or(code)
     } else {
-        let mut tokens = tokens.to_vec();
-        crate::parse::rewrite_virtual_generated_columns_located(&mut tokens);
-        tokens
+        tokens.to_vec()
     };
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
+    let mut parser =
+        Parser::new(crate::source::dialect_for(&tokens)).with_tokens_with_locations(tokens);
     let statement = parser.parse_statement().ok()?;
     if parser.peek_token().token != Token::EOF {
         return None;

@@ -33,6 +33,24 @@ impl SqlFunctionCallFact {
         }
     }
 
+    #[doc(hidden)]
+    pub fn is_builtin_advisory_acquisition(&self) -> bool {
+        self.name_parts.split_last().is_some_and(|(name, schema)| {
+            (schema.is_empty() || schema == ["pg_catalog"])
+                && matches!(
+                    name.as_str(),
+                    "pg_advisory_lock"
+                        | "pg_advisory_lock_shared"
+                        | "pg_advisory_xact_lock"
+                        | "pg_advisory_xact_lock_shared"
+                        | "pg_try_advisory_lock"
+                        | "pg_try_advisory_lock_shared"
+                        | "pg_try_advisory_xact_lock"
+                        | "pg_try_advisory_xact_lock_shared"
+                )
+        })
+    }
+
     pub fn isolation_at(
         &self,
         isolation: &SqlIsolationChanges,

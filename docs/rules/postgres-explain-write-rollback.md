@@ -73,6 +73,11 @@ If tokenization succeeds and finds no keyword, the rule skips the script. Tokeni
 candidate scripts follow `options.unanalyzable`. Other configured SQL rules
 can still parse the same file.
 
+The rule can continue past recognized standalone utility statements such as
+`VACUUM (ANALYZE)` and `SET LOCAL XML OPTION DOCUMENT`. A `DO` block that
+requires parser recovery leaves transaction state unknown and follows
+`options.unanalyzable`.
+
 The rule reuses the check request's parsed SQL and tracks transaction state,
 nested savepoints (`SAVEPOINT`, `RELEASE SAVEPOINT`, and
 `ROLLBACK TO SAVEPOINT`), `SET` / `SET TRANSACTION` /

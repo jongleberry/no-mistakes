@@ -1,6 +1,28 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
+fn postgres_sql_shape_policy_utility_and_generated_check_json_snapshot() {
+    let rule = "postgres-sql-shape-policy";
+    super::check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "postgres_sql_shape_policy_utility_and_generated",
+        &[
+            ("utility_and_generated", "utility-and-generated"),
+            ("vacuum_buffer_limit", "vacuum-buffer-limit"),
+            ("utility_recovery_boundaries", "utility-recovery-boundaries"),
+        ]
+        .map(|(name, fixture)| {
+            (
+                name,
+                rules_path(rule, "fixture", fixture),
+                rules_path(rule, "configs", "utility-and-generated.yml"),
+            )
+        }),
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}
+
+#[test]
 fn postgres_sql_shape_policy_query_expressions_check_json_snapshot() {
     let rule = "postgres-sql-shape-policy";
     assert_saved_fixture(

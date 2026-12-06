@@ -1,4 +1,23 @@
 use super::*;
+
+#[test]
+fn recovered_labels_use_postgres_identifier_length() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/source");
+    for (name, complete) in [
+        ("procedural-label-truncated-mixed.sql", true),
+        ("procedural-label-truncated-utf8-boundary.sql", true),
+        ("procedural-label-truncated-difference.sql", false),
+    ] {
+        let sql = std::fs::read_to_string(root.join(name)).expect("fixture");
+        let parsed = crate::parse::parse_postgres_sql_with_function_sources(&sql);
+        assert_eq!(
+            crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed),
+            complete,
+            "{name}: {parsed:#?}"
+        );
+    }
+}
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::Tokenizer;
 
@@ -249,4 +268,174 @@ fn literal_execute_loop_headers_require_complete_commands() {
             .unwrap();
         assert!(!BodyState::default().control_chunk(&tokens), "{line}");
     }
+}
+
+#[test]
+fn wrapper_validates_keyword_labels_declare_placement_and_case_expressions() {
+    let valid = [
+        "<<work>> BEGIN NULL; END work;",
+        "<<\"begin\">> BEGIN NULL; END \"begin\";",
+        "<<\"Work\">> BEGIN NULL; END \"Work\";",
+        "<<block_a>> DECLARE n int; BEGIN NULL; END block_a;",
+        "BEGIN CASE x WHEN 1, 2 THEN NULL; WHEN 3 THEN NULL; ELSE NULL; END CASE; END;",
+        "BEGIN CASE WHEN x > 0 THEN NULL; WHEN y > 0 THEN NULL; END CASE; END;",
+        "BEGIN NULL; EXCEPTION WHEN sqlstate '23505' THEN NULL; END;",
+    ];
+    for body in valid {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(complete_wrapper(&tokens), "should accept: {body}");
+    }
+    let invalid = [
+        "<<work>> BEGIN NULL; END other;",
+        "<<begin>> BEGIN NULL; END;",
+        "<<\"Work\">> BEGIN NULL; END work;",
+        "DECLARE n int; <<block_a>> BEGIN NULL; END block_a;",
+        "BEGIN CASE WHEN 1 + THEN NULL; END CASE; END;",
+        "BEGIN CASE WHEN x > 0 THEN NULL; WHEN 1 + THEN NULL; END CASE; END;",
+        "BEGIN CASE 1 + WHEN 1 THEN NULL; END CASE; END;",
+        "BEGIN CASE WHEN a, b THEN NULL; END CASE; END;",
+    ];
+    for body in invalid {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
+            .tokenize_with_location()
+            .unwrap();
+        assert!(!complete_wrapper(&tokens), "should reject: {body}");
+    }
+    let bad_case = Tokenizer::new(&PostgreSqlDialect {}, "CASE WHEN 1 + THEN NULL")
+        .tokenize_with_location()
+        .unwrap();
+    assert!(!BodyState::default().control_chunk(&bad_case));
+}
+
+#[test]
+fn exception_conditions_and_raise_statements_validate_grammar() {
+    let valid = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/exception-and-raise-valid.sql"
+    ));
+    for sql in valid.lines().filter(|line| !line.trim().is_empty()) {
+        let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
+        assert!(
+            crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed),
+            "expected complete recovery for valid DO: {sql}\n{parsed:#?}"
+        );
+        let facts = crate::extract_migration_facts(sql);
+        assert!(
+            facts.unanalyzable_statements.is_empty(),
+            "unexpected failure for valid DO: {sql}\n{:#?}",
+            facts.unanalyzable_statements
+        );
+    }
+
+    let invalid = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/exception-and-raise-malformed.sql"
+    ));
+    for sql in invalid.lines().filter(|line| !line.trim().is_empty()) {
+        let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
+        assert!(
+            !crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed),
+            "malformed DO should not be complete utility recovery: {sql}\n{parsed:#?}"
+        );
+        let facts = crate::extract_migration_facts(sql);
+        assert!(
+            !facts.unanalyzable_statements.is_empty(),
+            "expected failure for malformed DO: {sql}"
+        );
+        if let Some(do_start) = sql
+            .strip_prefix("VACUUM events; ")
+            .map(|body| sql.len() - body.len())
+        {
+            assert!(facts
+                .unanalyzable_statements
+                .iter()
+                .all(|failure| failure.column > do_start));
+        }
+    }
+
+    for (body, expected) in [
+        (
+            "BEGIN NULL; EXCEPTION WHEN unique_violation OR SQLSTATE '22012' THEN NULL; END;",
+            true,
+        ),
+        ("BEGIN NULL; EXCEPTION WHEN 1 + THEN NULL; END;", false),
+    ] {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
+            .tokenize_with_location()
+            .unwrap();
+        assert_eq!(complete_wrapper(&tokens), expected, "{body}");
+    }
+}
+
+#[test]
+fn body_state_rejects_mismatched_end_and_recovers_after_failed_headers() {
+    for (chunks, expected) in [
+        (["BEGIN NULL", "END IF"], vec![true, false]),
+        (
+            ["<<outer>> DECLARE value integer", "<<inner>> DECLARE"],
+            vec![true, false],
+        ),
+        (
+            ["<<outer>> DECLARE value integer", "<<inner>> BEGIN NULL"],
+            vec![true, false],
+        ),
+        (["CASE WHEN 1 + THEN NULL", "END CASE"], vec![false, true]),
+        (["IF 1 + THEN NULL", "END IF"], vec![false, true]),
+        (["WHILE 1 + LOOP NULL", "END LOOP"], vec![false, true]),
+    ] {
+        let mut state = BodyState::default();
+        let outcomes: Vec<bool> = chunks
+            .into_iter()
+            .map(|chunk| {
+                let tokens = Tokenizer::new(&PostgreSqlDialect {}, chunk)
+                    .tokenize_with_location()
+                    .unwrap();
+                state.control_chunk(&tokens)
+            })
+            .collect();
+        assert_eq!(outcomes, expected, "{chunks:?}");
+    }
+}
+
+#[test]
+fn detached_procedural_chunks_validate_their_own_headers() {
+    for (fixture, expected) in [
+        (include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/chunk-recovery-valid.sql")), true),
+        (include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/chunk-recovery-invalid.sql")), false),
+    ] {
+        for chunk in fixture.lines() {
+            let tokens = Tokenizer::new(&PostgreSqlDialect {}, chunk)
+                .tokenize_with_location()
+                .unwrap();
+            assert_eq!(BodyState::default().control_chunk(&tokens), expected, "{chunk}");
+        }
+    }
+}
+
+#[test]
+fn valid_headers_on_each_side_of_the_recovery_depth_limit() {
+    for (chunk, expected) in [
+        (include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/postgres-facts/source/regress-utilities/procedural-header-depth-63.sql")), true),
+        (include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/postgres-facts/source/regress-utilities/procedural-header-depth-64.sql")), false),
+    ] {
+        let tokens = Tokenizer::new(&PostgreSqlDialect {}, chunk)
+            .tokenize_with_location()
+            .unwrap();
+        assert_eq!(
+            BodyState::default().control_chunk(&tokens),
+            expected,
+            "{chunk}"
+        );
+    }
+}
+
+#[test]
+fn wrapper_retains_the_terminator_through_multiple_headers_then_advances() {
+    let body = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/shared-header-terminator.sql"));
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, body)
+        .tokenize_with_location()
+        .unwrap();
+    assert!(complete_wrapper(&tokens));
 }

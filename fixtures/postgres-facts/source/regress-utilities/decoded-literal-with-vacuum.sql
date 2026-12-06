@@ -1,0 +1,2 @@
+VACUUM (VERBOSE) events;
+'SELECT 1';

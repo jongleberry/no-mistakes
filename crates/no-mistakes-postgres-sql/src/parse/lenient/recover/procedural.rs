@@ -1,34 +1,53 @@
 //! Recognize procedural-only chunks inside an already identified PL/pgSQL body.
-use sqlparser::ast::Statement;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::ast::Statement::{self, Commit, StartTransaction};
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
+use std::borrow::Cow;
 use std::sync::Arc;
 mod assignment;
 pub(super) use assignment::{comma_parts as assignment_parts, target as assignment_target};
+mod blocks;
+mod certification;
+pub(super) use certification::recover_do_body;
 mod commands;
 mod declaration;
 mod labels;
 mod lock_values;
 pub(crate) fn procedural_values(sql: &str, declarations: bool) -> Vec<sqlparser::ast::Expr> {
     let tokens = super::super::super::unicode::tokenize_escape_continuations(sql, false);
-    let mut state = BodyState { declarations };
+    let mut state = BodyState {
+        declarations,
+        ..Default::default()
+    };
     super::super::chunks::located_chunks(&tokens)
         .flat_map(|chunk| lock_values::lock_values(chunk, &mut state))
         .collect()
 }
+mod raise;
 mod ranges;
 mod sql;
+mod wrapper;
+pub(super) use wrapper::complete as complete_wrapper;
+
+const MAX_CONTROL_DEPTH: u8 = 64;
 
 /// Declaration sections last across semicolon chunks, including in nested blocks.
 #[derive(Default)]
 pub(crate) struct BodyState {
     pub(crate) declarations: bool,
+    do_body: bool,
+    pending_label: Option<String>,
+    blocks: Vec<wrapper::Block>,
+    control_depth: u8,
 }
 
 pub(super) fn filter_body(
     statements: Vec<super::LocatedStatement>,
     schema_wrapper: bool,
 ) -> Vec<super::LocatedStatement> {
-    let mut procedural = BodyState::default();
+    let mut procedural = BodyState {
+        do_body: true,
+        ..Default::default()
+    };
     let mut previous: Option<Arc<[TokenWithSpan]>> = None;
     let mut control = false;
     statements
@@ -51,16 +70,29 @@ pub(super) fn filter_body(
                     }
                 }
             }
-            if is_begin_or_end(&located.statement)
-                || control
-                    && located
-                        .recovery_failure
-                        .as_ref()
-                        .is_some_and(|failure| failure.schema_unanalyzable)
-            {
-                return None;
-            }
-            if control {
+            if is_begin_or_end(&located.statement) {
+                let valid_end =
+                    matches!(located.statement, Statement::Commit { end: true, .. }) && control;
+                if !located.decoded_literal
+                    && (wrapper::single_token(located.chunk_tokens.as_deref()) || valid_end)
+                {
+                    return None;
+                }
+                let at = located.policy_start.unwrap_or(Location::new(1, 1));
+                located = super::LocatedStatement::failed_source(
+                    "DO",
+                    at.line as usize,
+                    at.column as usize,
+                    0,
+                );
+            } else if control {
+                if located
+                    .recovery_failure
+                    .as_ref()
+                    .is_some_and(|failure| failure.schema_unanalyzable)
+                {
+                    return None;
+                }
                 located.recovery_failure = None;
             }
             if let Some(failure) = &mut located.recovery_failure {
@@ -74,17 +106,26 @@ pub(super) fn filter_body(
 impl BodyState {
     pub(crate) fn control_chunk(&mut self, tokens: &[TokenWithSpan]) -> bool {
         let normalized = ranges::normalize(tokens);
-        let code: Vec<_> = normalized
-            .iter()
-            .map(|token| &token.token)
-            .filter(|token| !matches!(token, Token::Whitespace(_) | Token::SemiColon))
-            .collect();
-        self.control(&code)
+        let Some(code) = ranges::code_tokens(&normalized) else {
+            return false;
+        };
+        let refs: Vec<_> = code.iter().map(Cow::as_ref).collect();
+        self.control(&refs)
     }
 
-    fn control(&mut self, code: &[&Token]) -> bool {
-        let code = labels::unlabeled(code);
-        if code.first().is_some_and(|token| word(token, "DECLARE")) {
+    fn control_inner(&mut self, code: &[&Token]) -> bool {
+        let (opening, code) = labels::split(code);
+        let Some(first) = code.first() else {
+            return false;
+        };
+        if word(first, "DECLARE") {
+            if self.declarations && opening.is_some() {
+                return false;
+            }
+            let Some(label) = wrapper::merge_label(self.pending_label.take(), opening) else {
+                return false;
+            };
+            self.pending_label = label;
             self.declarations = true;
             let tail = &code[1..];
             return if tail.first().is_some_and(|token| word(token, "BEGIN")) {
@@ -93,51 +134,31 @@ impl BodyState {
                 tail.is_empty() || declaration::matches(tail)
             };
         }
-        if code.first().is_some_and(|token| word(token, "BEGIN")) {
+        if word(first, "BEGIN") {
+            let invalid_declare_label = self.declarations && opening.is_some();
             self.declarations = false;
+            if invalid_declare_label {
+                return false;
+            }
+            let Some(block_label) = wrapper::merge_label(self.pending_label.take(), opening) else {
+                return false;
+            };
+            self.blocks.push(wrapper::Block::Begin(block_label, false));
             return code.len() == 1 || self.control(&code[1..]);
         }
-        if code.first().is_some_and(|token| word(token, "END")) {
-            self.declarations = false;
-            return labels::ending(&code[1..]);
+        if word(first, "END") {
+            return !self.declarations && self.close_block(&code[1..]);
         }
         if self.declarations {
-            return declaration::matches(code);
+            return opening.is_none() && declaration::matches(code);
         }
-        let Some(first) = code.first() else {
+        if matches!(code, [Token::ShiftLeft, Token::Word(_), Token::ShiftRight, next, ..] if word(next, "IF"))
+        {
+            self.control(&code[3..]);
             return false;
-        };
-        if word(first, "ELSE") {
-            return code.len() == 1 || self.control(&code[1..]);
         }
-        if ["IF", "ELSIF", "ELSEIF", "WHEN", "CASE"]
-            .iter()
-            .any(|kind| word(first, kind))
-        {
-            return boundary(code, "THEN").is_some_and(|at| {
-                (!word(first, "IF") && !(word(first, "ELSIF") || word(first, "ELSEIF"))
-                    || assignment::expression(&code[1..at]))
-                    && (at + 1 == code.len() || self.control(&code[at + 1..]))
-            });
-        }
-        if ["FOR", "WHILE", "FOREACH"]
-            .iter()
-            .any(|kind| word(first, kind))
-        {
-            return boundary(code, "LOOP").is_some_and(|at| {
-                (if word(first, "FOR") {
-                    commands::for_header(&code[..at])
-                } else if word(first, "WHILE") {
-                    assignment::expression(&code[1..at])
-                } else {
-                    commands::foreach_header(&code[..at])
-                }) && (at + 1 == code.len()
-                    || self.control(&code[at + 1..])
-                    || commands::dml(&code[at + 1..]))
-            });
-        }
-        if word(first, "LOOP") || word(first, "EXCEPTION") {
-            return code.len() == 1 || self.control(&code[1..]);
+        if let Some(matched) = self.control_branch(first, code, opening) {
+            return matched;
         }
         if word(first, "NULL") {
             return code.len() == 1;
@@ -149,16 +170,16 @@ impl BodyState {
         if word(first, "PERFORM") {
             return sql::perform(&code[1..]);
         }
-        if ["EXIT", "CONTINUE", "RETURN", "RAISE", "ASSERT"]
-            .iter()
-            .any(|kind| word(first, kind))
-        {
-            return true;
+        if let Some(valid) = blocks::keyword_statement(first, code, self.do_body) {
+            return valid;
         }
         assignment::matches(code) || commands::matches(code) || sql::matches(code)
     }
 }
 
+fn label(token: &Token) -> bool {
+    matches!(token, Token::Word(word) if crate::source::plpgsql_label_word(word))
+}
 fn boundary(code: &[&Token], expected: &str) -> Option<usize> {
     crate::parse::procedural_boundary::find(code.iter().copied().enumerate().skip(1), expected)
 }
@@ -167,10 +188,10 @@ fn word(token: &Token, expected: &str) -> bool {
     matches!(token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
 }
 
-fn is_begin_or_end(statement: &Statement) -> bool {
+fn is_begin_or_end(s: &Statement) -> bool {
     matches!(
-        statement,
-        Statement::StartTransaction { begin: true, .. } | Statement::Commit { end: true, .. }
+        s,
+        StartTransaction { begin: true, .. } | Commit { end: true, .. }
     )
 }
 

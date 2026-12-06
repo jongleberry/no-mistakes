@@ -28,7 +28,6 @@ pub(super) fn extract(
     let prepared = PreparedSql::new(sql);
     let mut statement_locations = Vec::new();
     let parsed = prepared.parse_policy_with_locations(Some(&mut statement_locations));
-    let parse_failed = parsed.is_err();
     match parsed {
         Ok(statements) => super::super::projection::extract(
             sql,
@@ -49,6 +48,8 @@ pub(super) fn extract(
         ),
         Err(_) => {
             let parsed = parse_postgres_sql_lenient_with_sources(sql, prepared.normalized());
+            let parse_failed =
+                !crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed);
             let partition_complete = parsed.iter().any(|statement| statement.partition_complete)
                 && parsed
                     .iter()

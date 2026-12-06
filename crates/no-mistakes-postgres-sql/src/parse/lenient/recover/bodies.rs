@@ -47,12 +47,17 @@ pub(super) fn recover_chr_encoded(
     super::super::rewrite_chr_tokens(&mut rewritten);
     concatenated_strings(&rewritten)
         .map(|sql| {
-            super::super::parse_with_sources(
+            let mut statements = super::super::parse_with_sources(
                 &locations::align_chr_sql(&sql, original),
                 true,
                 allow_concurrent_detach,
                 false,
-            )
+            );
+            // Decoded literal SQL supplies recovered facts, never whole-chunk completeness.
+            for statement in &mut statements {
+                statement.decoded_literal = true;
+            }
+            statements
         })
         .unwrap_or_default()
 }

@@ -1,0 +1,17 @@
+DO $$ BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; END; $$;
+DO $$ BEGIN NULL; EXCEPTION WHEN SQLSTATE '23505' THEN NULL; END; $$;
+DO $$ BEGIN NULL; EXCEPTION WHEN division_by_zero OR SQLSTATE '22012' THEN NULL; WHEN OTHERS THEN NULL; END; $$;
+DO $$ BEGIN RAISE; END; $$;
+DO $$ BEGIN RAISE NOTICE 'msg %', 1 USING ERRCODE = '23505', HINT = 'check value'; END; $$;
+DO $$ BEGIN RAISE EXCEPTION USING MESSAGE = 'bad', DETAIL = 'd', ERRCODE := '23505', COLUMN = 'c', CONSTRAINT = 'cs', DATATYPE = 'dt', TABLE = 't', SCHEMA = 's'; END; $$;
+DO $$ BEGIN RAISE unique_violation USING MESSAGE = 'dup'; END; $$;
+DO $$ BEGIN RAISE EXCEPTION SQLSTATE '23505' USING HINT = 'check'; END; $$;
+DO $$ DECLARE assert boolean; BEGIN assert = true; END; $$;
+DO $$ BEGIN LOOP EXIT WHEN true; END LOOP; END; $$;
+DO $$ BEGIN <<retry_loop>> LOOP CONTINUE retry_loop WHEN false; EXIT retry_loop; END LOOP; END; $$;
+DO $$ DECLARE exit boolean; continue boolean; BEGIN exit := true; continue := false; END; $$;
+DO $$ DECLARE BEGIN NULL; END; $$;
+DO $$ <<outer_block>> DECLARE BEGIN NULL; END outer_block; $$;
+DO $$ BEGIN RAISE NOTICE '%', 2 BETWEEN SYMMETRIC 3 AND 1; END; $$;
+DO $$ BEGIN RAISE NOTICE '%', 2 BETWEEN 1 AND 3; END; $$;
+DO $$ DECLARE return integer; BEGIN return := 1; END; $$;

@@ -283,3 +283,86 @@ fn scalar_table_normalization_keeps_invalid_select_clauses_invalid() {
 }
 
 mod recursive_views;
+
+const GENERATED_COLUMNS: &str = include_str!(
+    "../../../../test-cases/rules/postgres-sql-shape-policy/fixture/utility-and-generated/generated.sql"
+);
+const UTILITY_STATEMENTS: &str = include_str!(
+    "../../../../test-cases/rules/postgres-sql-shape-policy/fixture/utility-and-generated/utility.sql"
+);
+const MALFORMED_STATEMENTS: &str = include_str!(
+    "../../../../test-cases/rules/postgres-sql-shape-policy/fixture/utility-and-generated/malformed.sql"
+);
+
+#[test]
+fn strict_policy_and_lenient_parsers_keep_generated_column_storage_modes() {
+    use sqlparser::ast::{ColumnOption, GeneratedExpressionMode, Statement};
+
+    for statements in [
+        parse_postgres_sql(GENERATED_COLUMNS).expect("strict parse"),
+        PreparedSql::new(GENERATED_COLUMNS)
+            .parse_policy()
+            .expect("policy parse"),
+        parse_postgres_sql_lenient(&format!("{}{}", UTILITY_STATEMENTS, GENERATED_COLUMNS))
+            .into_iter()
+            .filter(|statement| matches!(statement, Statement::CreateTable(_)))
+            .collect(),
+    ] {
+        let [Statement::CreateTable(table)] = statements.as_slice() else {
+            panic!("expected one CREATE TABLE statement");
+        };
+        let modes = table.columns[1..4]
+            .iter()
+            .map(|column| {
+                let ColumnOption::Generated {
+                    generation_expr: Some(_),
+                    generation_expr_mode,
+                    ..
+                } = &column.options[0].option
+                else {
+                    panic!("{} lacks a generated expression", column.name);
+                };
+                *generation_expr_mode
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            modes,
+            [
+                Some(GeneratedExpressionMode::Virtual),
+                Some(GeneratedExpressionMode::Stored),
+                None,
+            ]
+        );
+        assert!(matches!(
+            table.columns[4].options[0].option,
+            ColumnOption::Generated {
+                generation_expr: None,
+                ..
+            }
+        ));
+    }
+}
+
+#[test]
+fn recognized_utility_statements_clear_parse_failure_without_hiding_malformed_neighbors() {
+    let opaque_do = &UTILITY_STATEMENTS[UTILITY_STATEMENTS.find("DO $block$").unwrap()
+        ..UTILITY_STATEMENTS.find("SET LOCAL").unwrap()];
+    let facts = crate::extract_sql_statement_facts(opaque_do);
+    assert!(!facts.parse_failed);
+    assert!(facts.parse_failures.is_empty());
+
+    let facts = crate::extract_sql_statement_facts(UTILITY_STATEMENTS);
+    assert!(!facts.parse_failed);
+    assert!(facts.parse_failures.is_empty());
+
+    let facts =
+        crate::extract_sql_statement_facts(&format!("{UTILITY_STATEMENTS}{MALFORMED_STATEMENTS}"));
+    assert!(facts.parse_failed);
+    let lines = facts
+        .parse_failures
+        .iter()
+        .map(|failure| failure.line)
+        .collect::<Vec<_>>();
+    let offset = UTILITY_STATEMENTS.lines().count();
+    assert_eq!(lines, [offset + 1, offset + 2, offset + 3, offset + 4]);
+}

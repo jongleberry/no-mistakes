@@ -3,14 +3,17 @@ mod helper;
 mod origins;
 #[cfg(test)]
 mod tests;
-use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::{EmbeddedSqlCall, SqlByteOrigins, SqlStatementFileFacts};
 use no_mistakes_postgres_engine::lock_inventory::Positions;
-use crate::codebase::rules::postgres_lock_reason::comment::ReasonStatus;
-use crate::codebase::rules::postgres_lock_reason::comments_index::CommentIndex;
-use crate::codebase::rules::postgres_lock_reason::findings::{
-    is_lock_category, statement_has_lock_work, unanalyzable_finding, FileOutcome, SiteIdentity,
-    PARSE_GAP, ROUTINE_GAP,
+use crate::codebase::rules::postgres_lock_reason::{
+    comment::ReasonStatus,
+    comments_index::CommentIndex,
+    findings::{
+        is_lock_category, statement_has_lock_work, unanalyzable_finding, FileOutcome, SiteIdentity,
+        ADVISORY_GAP, PARSE_GAP, ROUTINE_GAP,
+    },
+    gaps::unmatched_advisories,
+    options::CompiledOptions,
 };
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use origins::merge_local_ts_reason;
@@ -35,7 +38,11 @@ pub(super) fn check_variant(
     statement: &SqlStatementFileFacts,
     inherited: Option<SqlIsolation>,
 ) {
-    if is_truncated_variant(call, variant_index) {
+    if call
+        .variants
+        .get(variant_index)
+        .is_some_and(|v| v.variants_truncated)
+    {
         ctx.out.unanalyzable.push(unanalyzable_finding(
             ctx.rel,
             call.line as usize,
@@ -45,6 +52,7 @@ pub(super) fn check_variant(
     }
     let mut positions = None;
     record_variant_gaps(
+        ctx.options,
         ctx.rel,
         call,
         variant_index,
@@ -85,13 +93,8 @@ pub(super) fn check_variant(
     helper::check_embedded_helpers(ctx.options, &check, statement, positions, ctx.out);
 }
 
-fn is_truncated_variant(call: &EmbeddedSqlCall, variant_index: usize) -> bool {
-    call.variants
-        .get(variant_index)
-        .is_some_and(|variant| variant.variants_truncated)
-}
-
 fn record_variant_gaps<'c>(
+    options: &CompiledOptions,
     rel: &str,
     call: &'c EmbeddedSqlCall,
     variant_index: usize,
@@ -100,18 +103,26 @@ fn record_variant_gaps<'c>(
     out: &mut FileOutcome,
 ) {
     for (site, line) in statement.parse_failure_sites() {
-        let report_line = if site_is_imported(statement, site) {
-            call.line as usize
-        } else {
-            line
-        };
+        let imported = statement
+            .variant_locations
+            .as_ref()
+            .and_then(|locations| locations.position(site))
+            .is_some_and(|pos| pos.source_path.is_some());
+        let report_line = if imported { call.line as usize } else { line };
         out.unanalyzable.push(unanalyzable_finding(rel, report_line, PARSE_GAP));
     }
-    for &line in &statement.lock_inventory_unanalyzed {
+    let unmatched = unmatched_advisories(options, statement).map(|pos| (pos, ADVISORY_GAP));
+    for (pos, message) in statement
+        .lock_inventory_unanalyzed
+        .iter()
+        .map(|&line| ((line, 1), ROUTINE_GAP))
+        .chain(unmatched)
+    {
         let (_, report_line, _) = positions
             .get_or_insert_with(|| Positions::new(call, variant_index))
-            .source(line, 1);
-        out.rule_local_gaps.push(unanalyzable_finding(rel, report_line, ROUTINE_GAP));
+            .source(pos.0, pos.1);
+        out.rule_local_gaps
+            .push(unanalyzable_finding(rel, report_line, message));
     }
 }
 
@@ -176,14 +187,6 @@ fn check_embedded_locks(
             isolation,
         );
     }
-}
-
-fn site_is_imported(statement: &SqlStatementFileFacts, site: SqlFactSite) -> bool {
-    statement
-        .variant_locations
-        .as_ref()
-        .and_then(|locations| locations.position(site))
-        .is_some_and(|position| position.source_path.is_some())
 }
 
 fn variant_sql_text(call: &EmbeddedSqlCall, variant_index: usize) -> &str {

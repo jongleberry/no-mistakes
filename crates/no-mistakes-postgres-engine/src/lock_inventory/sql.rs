@@ -2,6 +2,8 @@ use super::{FileInventory, Gap, LockHelperNames, Occurrence, PARSE_GAP, ROUTINE_
 use crate::statements::SqlStatementFileFacts;
 use no_mistakes_postgres_sql::SqlFunctionCallFact;
 
+pub(super) const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
+
 pub fn record_sql_statement(
     row: &mut FileInventory,
     statement: &SqlStatementFileFacts,
@@ -19,6 +21,12 @@ pub fn record_sql_statement(
     record_parse_failures(statement, &mut row.gaps);
     if !statement.parse_failed {
         row.sites.extend(sql_sites(helpers, statement));
+        row.gaps.extend(
+            statement
+                .lock_inventory_unmatched_advisories
+                .iter()
+                .map(|&(line, _)| (line, ADVISORY_GAP)),
+        );
     }
 }
 

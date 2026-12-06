@@ -88,7 +88,11 @@ fn table_arm(body: &SetExpr, ctes: &[String]) -> ControlFlow<()> {
         {
             ControlFlow::Continue(())
         }
-        SetExpr::Table(_) => ControlFlow::Break(()),
+        SetExpr::Table(_)
+        | SetExpr::Insert(_)
+        | SetExpr::Update(_)
+        | SetExpr::Delete(_)
+        | SetExpr::Merge(_) => ControlFlow::Break(()),
         SetExpr::SetOperation { left, right, .. } => {
             table_arm(left, ctes)?;
             table_arm(right, ctes)

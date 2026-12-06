@@ -116,7 +116,6 @@ fn loop_if_guards_and_cursor_for_queries_retain_calls_or_parse_failure() {
 }
 
 #[test]
-<<<<<<< HEAD
 fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_ops() {
     assert!(
         !crate::extract_sql_statement_facts(
@@ -305,4 +304,17 @@ fn runtime_execute_after_preceding_statement_keeps_uncertainty_marker() {
         })
         .collect();
     assert_eq!(lines, [2, 8, 13], "{facts:#?}");
+}
+
+#[test]
+fn repeated_declare_set_config_and_cte_named_dml_targets_are_not_certified_clean() {
+    assert_eq!(
+        recover_do_body(
+            "DECLARE DECLARE x text := set_config('work_mem', '8MB', false); BEGIN NULL; END"
+        )
+        .1,
+        (false, false)
+    );
+    let dml_cte = "DO $$ DECLARE item record; BEGIN FOR item IN WITH topics AS (VALUES (1)) DELETE FROM topics RETURNING * LOOP PERFORM abs(1); END LOOP; END $$;";
+    assert!(crate::statements::extract_sql_statement_facts(dml_cte).parse_failed);
 }

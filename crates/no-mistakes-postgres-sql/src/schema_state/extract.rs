@@ -179,22 +179,18 @@ pub(crate) fn record_statement(
             object_type: ObjectType::Schema | ObjectType::Type,
             cascade: true,
             ..
-        } => comment::push_opaque(
+        }
+        | Statement::AlterSchema(_)
+        | Statement::Execute { .. } => comment::push_opaque(
             line,
             source_order,
-            "cascading schema or type drop has schema-wide effects",
-            out,
-        ),
-        Statement::AlterSchema(_) => comment::push_opaque(
-            line,
-            source_order,
-            "ALTER SCHEMA is not statically modeled and may affect schema-wide resolution",
-            out,
-        ),
-        Statement::Execute { .. } => comment::push_opaque(
-            line,
-            source_order,
-            "dynamic EXECUTE cannot be replayed statically",
+            match statement {
+                Statement::AlterSchema(_) => {
+                    "ALTER SCHEMA is not statically modeled and may affect schema-wide resolution"
+                }
+                Statement::Execute { .. } => "dynamic EXECUTE cannot be replayed statically",
+                _ => "cascading schema or type drop has schema-wide effects",
+            },
             out,
         ),
         other => comment::record_unmodeled_ddl(other, line, source_order, procedural_body, out),

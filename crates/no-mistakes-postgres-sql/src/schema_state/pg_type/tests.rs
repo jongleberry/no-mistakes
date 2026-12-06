@@ -1,4 +1,4 @@
-use super::{format_function_type, lookup_name};
+use super::{array_element, format_function_type, format_pg_type, is_serial_type, lookup_name};
 use crate::parse::parse_postgres_sql;
 use crate::schema_state::{SchemaColumn, SqlQualifiedName};
 use sqlparser::ast::{
@@ -141,4 +141,17 @@ fn schema_column_defaults_local_when_omitted_in_json() {
     )
     .unwrap();
     assert!(column.local);
+}
+
+#[test]
+fn format_pg_type_and_is_serial_type_cover_core_pg_type_helpers() {
+    let serial = custom_name(&[Ident::new("serial")]);
+    assert!(is_serial_type(&serial));
+    assert_eq!(format_pg_type(&serial), "integer");
+    let array = DataType::Array(ArrayElemTypeDef::SquareBracket(
+        Box::new(DataType::Text),
+        None,
+    ));
+    assert_eq!(array_element(&array), Some(&DataType::Text));
+    assert_eq!(format_pg_type(&array), "text[]");
 }

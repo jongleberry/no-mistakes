@@ -38,3 +38,6 @@ pub(in crate::schema_state::replay) fn opaque_index(
         provenance,
     );
 }
+
+#[cfg(test)]
+mod tests;

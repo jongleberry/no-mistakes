@@ -2,8 +2,10 @@ use super::*;
 
 #[test]
 fn mixed_audit_batch_preserves_reverse_query_diagnostics_and_prepared_work() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/queries-incomplete/fixture");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/codebase-analysis/queries-incomplete/fixture",
+    );
     let reports = vec![
         json!({"type":"callSites", "file":"target.ts", "exportName":"unknown"}),
         json!({"type":"callSites", "file":"target.ts", "exportName":"used"}),

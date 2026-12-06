@@ -126,12 +126,7 @@ fn string_list_option(request: &AnalyzeReportRequest, name: &str) -> Result<Vec<
 
 fn effective_path(root: &Path, value: Option<&str>) -> Option<PathBuf> {
     value.map(|value| {
-        let path = PathBuf::from(value);
-        let path = if path.is_absolute() {
-            path
-        } else {
-            root.join(path)
-        };
+        let path = no_mistakes::config::resolve(root, Path::new(value));
         no_mistakes::codebase::ts_resolver::normalize_path(&path)
     })
 }

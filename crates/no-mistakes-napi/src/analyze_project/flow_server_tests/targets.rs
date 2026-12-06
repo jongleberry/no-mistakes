@@ -18,8 +18,10 @@ fn tests_targets_napi_reports_project_commands() {
 
 #[test]
 fn tests_targets_napi_preserves_vitest_workspace_source() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-config/vitest-projects-target");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-config/vitest-projects-target",
+    );
     let output = crate::cli_parity::tests_targets_json_impl(
         crate::options::test_json_arg(json!({ "root": root, "framework": "vitest", "files": ["tests/unit.test.ts"] })
             .to_string(),)
@@ -42,8 +44,10 @@ fn tests_targets_napi_preserves_vitest_workspace_source() {
 
 #[test]
 fn tests_targets_napi_preserves_json_workspace_sources() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-config/vitest-workspace-json");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-config/vitest-workspace-json",
+    );
     let output = crate::cli_parity::tests_targets_json_impl(
         crate::options::test_json_arg(json!({
             "root": root,

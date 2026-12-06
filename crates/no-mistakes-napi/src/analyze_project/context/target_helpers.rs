@@ -7,12 +7,7 @@ fn symbol_target_files(options: &AnalyzeProjectOptions, root: &Path) -> Result<V
         let raw = super::symbols_options(request, options)?;
         let parsed: crate::options::SymbolOptions = serde_json::from_str(&raw)?;
         files.extend(parsed.files.into_iter().map(|file| {
-            let file = PathBuf::from(file);
-            let path = if file.is_absolute() {
-                file
-            } else {
-                root.join(file)
-            };
+            let path = no_mistakes::config::resolve(root, Path::new(&file));
             no_mistakes::codebase::ts_resolver::normalize_path(&path)
         }));
     }
@@ -98,7 +93,7 @@ fn authoritative_report_files(
                 let raw = if structured {
                     path
                 } else {
-                    no_mistakes::codebase::dependencies::parse_entrypoint(&path.to_string_lossy()).0
+                    no_mistakes::codebase::dependencies::parse_entrypoint(&path.display().to_string()).0
                 };
                 authoritative_path(root, raw)
             }));
@@ -128,7 +123,7 @@ pub(crate) fn authoritative_path(root: &Path, path: PathBuf) -> PathBuf {
     let path = if path.is_absolute() {
         path
     } else {
-        let from_root = root.join(&path);
+        let from_root = no_mistakes::config::resolve(root, &path);
         if from_root.exists() {
             from_root
         } else if let Ok(cwd) = std::env::current_dir() {

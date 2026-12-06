@@ -84,8 +84,10 @@ fn flow_napi_direct_impl_returns_report_and_validates_options() {
 
 #[test]
 fn flow_napi_direct_impl_includes_vitest_setup_relationships() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/vitest-setup-dependencies");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/vitest-setup-dependencies",
+    );
     let output = crate::flow_json_impl(
         crate::options::test_json_arg(json!({
             "root": root,
@@ -107,8 +109,10 @@ fn flow_napi_direct_impl_includes_vitest_setup_relationships() {
 
 #[test]
 fn flow_napi_import_only_target_keeps_vitest_config_imports() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/vitest-setup-dependencies");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/vitest-setup-dependencies",
+    );
     let output = crate::flow_json_impl(
         crate::options::test_json_arg(json!({
             "root": root,

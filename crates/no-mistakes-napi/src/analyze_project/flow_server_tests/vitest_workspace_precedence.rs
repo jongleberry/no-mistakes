@@ -1,7 +1,9 @@
 #[test]
 fn tests_targets_napi_prefers_default_vitest_workspace_ownership() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-config/vitest-workspace-precedence");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-config/vitest-workspace-precedence",
+    );
     let output = crate::cli_parity::tests_targets_json_impl(
         crate::options::test_json_arg(json!({
             "root": root,

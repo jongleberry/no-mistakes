@@ -31,3 +31,8 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - SHOULD NOT add identity-only memoization when the React Compiler is on.
 - SHOULD NOT import server-only modules into stories or client components.
 - SHOULD NOT use implicit locales in `toLocaleString` or `Intl` formatting when server rendering and hydration must produce identical text. Use an explicit locale to avoid hydration mismatches. Browser-only formatting after hydration can use the browser locale.
+- SHOULD NOT render a dialog or alert dialog without an accessible description (`aria-describedby` or the library's description part); screen readers announce only its name.
+- SHOULD NOT make a tooltip trigger a non-interactive element with `tabIndex`; use a real button, with `aria-disabled` when the action is unavailable, so it stays focusable and announced.
+- SHOULD NOT size touch targets below the 24 CSS px minimum of WCAG 2.5.8 (AA) unless spacing or an equivalent control satisfies the exception; WCAG 2.5.5 (AAA) asks for 44 px.
+- SHOULD NOT give a control an accessible name (`aria-label`) that omits its visible text or reorders it (WCAG 2.5.3); voice-control users say the visible text.
+- SHOULD NOT branch rendering on viewport size in JavaScript (`matchMedia`, resize listeners) when responsive CSS can express it; the server cannot know the viewport, so the first render can mismatch hydration and resizing remounts the subtree.

@@ -425,3 +425,18 @@ fn domain_suppression_records_accounting_provenance_and_component_identity() {
         }
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn unix_suppression_treats_root_level_colon_paths_as_relative() {
+    let root = Path::new("/repo");
+    let sources = MockSources::<false>::new([(
+        PathBuf::from("/repo/v:/legacy.js"),
+        false,
+        MockIndex::single("my-rule", Some(1), true, DisableDirective::File { line: 1 }),
+    )]);
+    let mut findings = vec![finding("my-rule", "v:/legacy.js", 1)];
+    suppress_rule_findings_with_sources(root, &mut findings, &sources);
+    assert!(findings.is_empty());
+    assert_eq!(sources.load_count(), 1);
+}

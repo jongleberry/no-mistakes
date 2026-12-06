@@ -55,7 +55,7 @@ rule:
 constraints:
   DIR:
     not:
-      regex: '(?:RepoPath|Url)::'
+      regex: '(?:RepoPath|Url)::[A-Za-z_]+\([^)]*\)(?:\.unwrap\(\))?(?:\?)?$'
 utils:
   typed-repo-or-url-root:
     inside:
@@ -86,7 +86,7 @@ utils:
                       stopBy: neighbor
                   - has:
                       field: value
-                      regex: '(?:RepoPath|Url)::'
+                      regex: '(?:RepoPath|Url)::[A-Za-z_]+\([^)]*\)(?:\.unwrap\(\))?(?:\?)?$'
                       stopBy: neighbor
         stopBy: end
   typed-repo-or-url-dir:
@@ -118,7 +118,7 @@ utils:
                       stopBy: neighbor
                   - has:
                       field: value
-                      regex: '(?:RepoPath|Url)::'
+                      regex: '(?:RepoPath|Url)::[A-Za-z_]+\([^)]*\)(?:\.unwrap\(\))?(?:\?)?$'
                       stopBy: neighbor
         stopBy: end
 files:

@@ -69,9 +69,11 @@ jobs:
       timeout-policy-browser: ${{ steps.timeout-policy-browser-paths.outputs.changed }}
       # Path metadata only; Rust and macOS use their own conservative scopes.
       docs-only: ${{ github.event_name == 'pull_request' && steps.docs-only-paths.outputs.docs-only == 'true' }}
-      # The full platform API suites share Rust inputs, fixtures, and native bindings.
-      macos: ${{ steps.rust-paths.outputs.rust != 'false' }}
-      windows: ${{ steps.rust-paths.outputs.rust != 'false' }}
+      # On pull requests, native macOS and Windows jobs run only when platform,
+      # N-API, packaging, or release inputs change (#5818). Merge groups, main
+      # pushes, and manual dispatches keep running native jobs for any Rust change.
+      macos: ${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}
+      windows: ${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}
       rust: ${{ steps.rust-paths.outputs.rust != 'false' }}
       rust-coverage-packages: ${{ steps.rust-paths.outputs.rust-coverage-packages || 'null' }}
       rust-coverage-core: ${{ !steps.rust-paths.outputs.rust-coverage-packages || steps.rust-paths.outputs.rust-coverage-packages == 'null' || contains(steps.rust-paths.outputs.rust-coverage-packages, '"no-mistakes"') }}

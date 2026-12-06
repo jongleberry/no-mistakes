@@ -113,15 +113,27 @@ The current validation graph is organized as follows:
   library jobs (see [Retired standalone library jobs](#retired-standalone-library-jobs))
   no longer run; an ast-grep rule and the default-feature Clippy entry keep
   that invariant.
-- Pull requests and main use the same path gate for the full macOS and Windows
-  Rust and API suites. All three outputs (`rust`, `macos`, and `windows`) use
-  the [Rust path allowlist selector](../../.github/scripts/rust-pr-scope.cjs).
-  The full native API suites exercise shared Rust rule logic, fixtures, and
-  Node bindings, including the Windows download-integrity parity case. A
-  platform marker in a changed file is unnecessary. Pull requests compare
-  against their merge base. Pushes compare against the last successful CI
-  ancestor, and manual dispatch runs the full suites because it has no diff
-  base. Missing or empty diffs select all three outputs. Renames contribute
+- On `merge_group`, `push`, and `workflow_dispatch`, `macos` and `windows`
+  use the full [Rust path allowlist selector](../../.github/scripts/rust-pr-scope.cjs)
+  (`rust`). On `pull_request`, `macos` and `windows` narrow to `native`
+  (`isNativeInput` in [rust-input-scope.cjs](../../.github/scripts/rust-input-scope.cjs))
+  so native macOS and Windows jobs run only when platform/invocation
+  (`crates/no-mistakes-invocation/`), N-API (`crates/no-mistakes-napi/`),
+  native fixtures and JS suites (`fixtures/invocation/`, `fixtures/napi/`,
+  `crates/no-mistakes/tests/common/saved_fixture.rs`,
+  `test-cases/rules/github-actions-download-integrity/`, `tests/js/`),
+  packaging (`packages/no-mistakes/`, `packages/no-mistakes-*/`), Cargo
+  manifests/lockfile/toolchain/build scripts (`Cargo.toml`, `Cargo.lock`,
+  `rust-toolchain(.toml)`, `.cargo/`, `build.rs`), or native CI/release wiring
+  (`.github/workflows/{ci,release,native-build-timings}.yml`,
+  `.github/coverage-patch.yml`, `.github/actions/`, and non-test CI scripts)
+  change (#5818). Non-platform Rust crates, non-native fixtures, and docs skip
+  macOS and Windows jobs on `pull_request` while keeping full Linux Rust
+  coverage and API tests, and the merge queue and `main` pushes still run
+  native jobs for any Rust change. Pull requests compare against their merge
+  base; pushes compare against the last successful CI ancestor; and manual
+  dispatch runs the full suites because it has no diff base. Missing or empty
+  diffs select all outputs (`rust=true`, `native=true`). Renames contribute
   both old and new paths.
 - Each native Rust lane builds only `no-mistakes-invocation`. Windows publishes
   an archive for one test runner. macOS builds and runs the harness on the
@@ -312,6 +324,11 @@ with Rust compilation.
 The [allowlist](../../.github/scripts/rust-input-scope.cjs) names the repository
 paths that Rust, coverage and native jobs read. Clippy uses its compile-input subset
 (`isRustSourceInput`), so a documentation or script change never selects a lint run.
+Pull requests also gate native macOS and Windows jobs on `isNativeInput`, a narrower
+subset covering `crates/no-mistakes-invocation/`, `crates/no-mistakes-napi/`,
+native fixtures/JS suites, `packages/no-mistakes*`, Cargo manifests/lockfiles/toolchain/`build.rs`,
+and native CI/release files (`rust` remains the full Rust allowlist, and non-PR
+events keep running native jobs for all Rust inputs).
 
 | Input | Paths |
 | --- | --- |
@@ -358,13 +375,14 @@ checks literal repository Markdown paths in Rust. Use Source policy and tooling
 tests for assertions about other repository Markdown, including the root README.
 
 On pull requests and pushes, the [Rust path selector](../../.github/scripts/rust-pr-scope.cjs)
-runs Rust test and quality jobs, including the native suites, only when a changed
-path is on the [Rust input allowlist](#rust-input-allowlist). Any other path
-skips them, including a path the selector has never seen. Unavailable or empty
-diffs run Rust validation. The `Tests with coverage`
-gate accepts intentional skips, and `AST analysis` still runs the repository
-checks using the Linux runtime. The Linux runtime and JavaScript jobs also
-run for documentation-only changes.
+runs Linux Rust test and quality jobs only when a changed path is on the
+[Rust input allowlist](#rust-input-allowlist), and on pull requests runs the
+native macOS and Windows suites only when `isNativeInput` matches (empty or
+unavailable diffs fail open to both). Any other path skips them, including a path
+the selector has never seen. Unavailable or empty diffs run full validation.
+The `Tests with coverage` gate accepts intentional skips, and `AST analysis`
+still runs the repository checks using the Linux runtime. The Linux runtime and
+JavaScript jobs also run for documentation-only changes.
 
 When Rust validation runs, the [crate selector](../../.github/scripts/rust-crate-scope.cjs)
 maps changed paths and crate-owned fixtures onto Cargo workspace members,

@@ -28,21 +28,27 @@ defines the older tree. The current worktree supplies added and modified lines,
 including untracked source files. When Git detects a rename, only edits in the
 renamed file count as changes. Deleted lines and changed lines without LCOV
 line entries are outside the denominator. When a scoped changed file has no
-LCOV record, the rule parses Rust (`.rs`) and TypeScript/JavaScript
+LCOV record, the rule parses Rust (`.rs`), TypeScript/JavaScript
 (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`, including
-`.d.ts`) sources and reports the file as unanalyzable only when at least one
-added or modified line falls inside an executable construct (such as a function
-body, runtime statement, or runtime TypeScript `namespace` header) and contains
-non-comment, non-whitespace code. Declaration-only changes outside executable
-bodies — such as Rust `mod`, `use`, `type`, `struct`, `enum`, `union`,
-`extern`, trait signatures without default bodies, attributes, and comments, or
-TypeScript type/interface/ambient declarations, type-only namespaces, and
-`.d.ts` files — as well as comment-only and blank lines inside multiline
-executable constructs (such as a multiline Rust function signature or body, or a
-multiline TypeScript runtime import) pass without an LCOV record. Unreadable
-files, unparseable sources, and unsupported extensions still report as
-unanalyzable. Configure `options.unanalyzable` using the
-[analysis policy](../configuration/rules.md); it defaults to `report`.
+`.d.ts`), C# (`.cs`), and Swift (`.swift`) sources and reports the file as
+unanalyzable only when at least one added or modified line falls inside an
+executable construct (such as a function or method body, runtime statement,
+initialized mutable field or stored property, computed/observer property body, or
+runtime TypeScript `namespace` header) and contains non-comment, non-whitespace
+code. Declaration-only changes outside executable bodies — such as Rust `mod`,
+`use`, `type`, `struct`, `enum`, `union`, `extern`, trait signatures without
+default bodies, attributes, and comments; TypeScript type/interface/ambient
+declarations, type-only namespaces, and `.d.ts` files; C# `using`, namespaces,
+`enum`, `delegate`, interface and abstract/extern method signatures,
+auto-properties (`{ get; set; }`, `{ get; init; }`), uninitialized/`const`
+fields, preprocessor directives, attributes, and comments; or Swift `import`,
+type alias, `protocol`, `enum` cases, stored properties without initializers or
+observers, `#if`/`#endif` directives, and comments — as well as comment-only and
+blank lines inside multiline executable constructs (such as a multiline Rust,
+C#, or Swift signature or body, or a multiline TypeScript runtime import) pass
+without an LCOV record. Unreadable files, unparseable sources, and unsupported
+extensions still report as unanalyzable. Configure `options.unanalyzable` using
+the [analysis policy](../configuration/rules.md); it defaults to `report`.
 
 ### Branch records
 

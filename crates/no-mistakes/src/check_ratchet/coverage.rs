@@ -75,6 +75,12 @@ impl BaselineCoverage {
         })
     }
 
+    pub fn set_runner_directory_covered(&mut self, covered: bool) {
+        if let Self::Complete { scopes, .. } = self {
+            scopes.runner_policy.set_directory_covered(covered);
+        }
+    }
+
     pub(super) fn checked(&self, entry: &BaselineEntry) -> bool {
         let Self::Complete { native_sql, scopes } = self else {
             return false;

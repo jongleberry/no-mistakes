@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct RunnerPolicyScope {
     skip: Vec<String>,
     applications: Vec<(RulePathFilter, globset::GlobSet, Vec<PathBuf>)>,
+    directory_covered: bool,
 }
 
 impl RunnerPolicyScope {
@@ -30,16 +31,22 @@ impl RunnerPolicyScope {
                 .map(str::to_owned)
                 .collect(),
             applications,
+            directory_covered: false,
         })
+    }
+
+    pub(super) fn set_directory_covered(&mut self, covered: bool) {
+        self.directory_covered = covered;
     }
 
     pub(super) fn includes(&self, root: &Path, path: &Path) -> bool {
         let skip: HashSet<&str> = self.skip.iter().map(String::as_str).collect();
         if relative_slash_path(root, path) == ".github/workflows" {
-            return self
-                .applications
-                .iter()
-                .any(|(_, _, roots)| file_allowed_by_roots_and_skip(root, &skip, path, roots));
+            return self.directory_covered
+                && self
+                    .applications
+                    .iter()
+                    .any(|(_, _, roots)| file_allowed_by_roots_and_skip(root, &skip, path, roots));
         }
         self.applications.iter().any(|(filter, exclude, roots)| {
             file_allowed_by_roots_and_skip(root, &skip, path, roots)

@@ -18,6 +18,7 @@ mod summary;
 mod suppression_accounting;
 mod workflow_yaml;
 
+pub(crate) use options::compile_exclude_paths;
 pub(in crate::codebase::rules) use options::validate_rule;
 use options::{label_identity, Options, RequiredJobKey, WorkflowJob};
 use scan::{scan_workflow_with_message, WorkflowScan};
@@ -39,26 +40,25 @@ pub fn diagnostics_with_files_and_sources(
     sources: &SourceStore,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
+    Ok(diagnostics_with_coverage(root, config, files, sources, defer_suppression)?.0)
+}
+
+pub fn diagnostics_with_coverage(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> Result<(AnalysisDiagnostics, bool)> {
     let mut output = AnalysisDiagnostics::default();
-    for rule in config.rule_applications(RULE_ID) {
+    let apps = config.rule_applications(RULE_ID);
+    let mut bare_covered = !apps.is_empty();
+    for rule in apps {
         let raw: Options = rule.strict_rule_options()?;
         let opts = options::compile(raw)?;
         let selected = selected_workflow_paths(root, config, rule, files, &opts)?;
         sources.guard_workflows(selected.iter().cloned());
-        let excluded_workflows: BTreeSet<String> = files
-            .iter()
-            .filter_map(|path| {
-                let rel = relative_slash_path(root, path);
-                (SourceStore::is_workflow_path(root, path)
-                    && gha_kind(&rel) == Some(false)
-                    && !selected.contains(path))
-                .then(|| {
-                    rel.strip_prefix(".github/workflows/")
-                        .unwrap_or(&rel)
-                        .to_owned()
-                })
-            })
-            .collect();
+        let excluded_workflows = summary::excluded_workflow_names(root, files, &selected);
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
         let scans: Vec<WorkflowScan> = selected
             .par_iter()
@@ -110,6 +110,12 @@ pub fn diagnostics_with_files_and_sources(
         }
         let unresolved =
             UnresolvedContext::new(&unresolved_workflows, &excluded_workflows, &unresolved_jobs);
+        if !excluded_workflows.is_empty()
+            || !unresolved_workflows.is_empty()
+            || !unresolved_jobs.is_empty()
+        {
+            bare_covered = false;
+        }
         check_missing_required(&opts, &matched_required, &jobs_lines, &unresolved, &mut app);
         check_exact_label_jobs(
             &opts,
@@ -140,11 +146,7 @@ pub fn diagnostics_with_files_and_sources(
     }
     sort_findings(&mut output.findings);
     sort_findings(&mut output.advisories);
-    Ok(output)
-}
-
-pub(crate) fn compile_exclude_paths(rule: &RuleDef) -> Result<globset::GlobSet> {
-    Ok(options::compile(rule.strict_rule_options()?)?.exclude_paths)
+    Ok((output, bare_covered))
 }
 
 pub(crate) fn workflow_selected(

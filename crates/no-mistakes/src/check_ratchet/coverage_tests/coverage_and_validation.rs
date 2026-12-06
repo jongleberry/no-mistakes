@@ -81,7 +81,7 @@ fn runner_policy_exclude_paths_omits_excluded_workflows_from_ratchet_coverage() 
         "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      excludePaths:\n        - .github/workflows/ignored.yml\n",
     )
     .unwrap();
-    let coverage = BaselineCoverage::planned(root, &config, &CheckFactPlan::default()).unwrap();
+    let mut coverage = BaselineCoverage::planned(root, &config, &CheckFactPlan::default()).unwrap();
     let entry = |file: &str| BaselineEntry {
         kind: "advisory:github-actions-runner-policy".into(),
         file: file.into(),
@@ -90,14 +90,17 @@ fn runner_policy_exclude_paths_omits_excluded_workflows_from_ratchet_coverage() 
         analysis_profiles: BTreeSet::new(),
     };
     assert!(coverage.checked(&entry(".github/workflows/ci.yml")));
+    assert!(!coverage.checked(&entry(".github/workflows")));
+    coverage.set_runner_directory_covered(true);
     assert!(coverage.checked(&entry(".github/workflows")));
     assert!(!coverage.checked(&entry(".github/workflows/ignored.yml")));
     assert!(!coverage.checked(&entry(".github/actions/local/action.yml")));
 
     let mut skipped = config;
     skipped.filesystem.skip_directories = vec![".github".into()];
-    let skipped_coverage =
+    let mut skipped_coverage =
         BaselineCoverage::planned(root, &skipped, &CheckFactPlan::default()).unwrap();
+    skipped_coverage.set_runner_directory_covered(true);
     assert!(!skipped_coverage.checked(&entry(".github/workflows/ci.yml")));
     assert!(!skipped_coverage.checked(&entry(".github/workflows")));
 }

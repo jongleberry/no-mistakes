@@ -171,5 +171,9 @@ fn parse_required_job_key(raw: &str) -> Option<RequiredJobKey> {
     }
 }
 
+pub(crate) fn compile_exclude_paths(rule: &RuleDef) -> Result<GlobSet> {
+    Ok(compile(rule.strict_rule_options()?)?.exclude_paths)
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

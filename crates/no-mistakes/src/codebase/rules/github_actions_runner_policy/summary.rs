@@ -140,5 +140,22 @@ pub(super) fn check_exact_label_jobs(
     }
 }
 
+pub(super) fn excluded_workflow_names(
+    root: &std::path::Path,
+    files: &[std::path::PathBuf],
+    selected: &BTreeSet<std::path::PathBuf>,
+) -> BTreeSet<String> {
+    files
+        .iter()
+        .filter_map(|path| {
+            let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+            (crate::codebase::ts_source::SourceStore::is_workflow_path(root, path)
+                && super::super::github_actions_workflow_files::gha_kind(&rel) == Some(false)
+                && !selected.contains(path))
+            .then(|| rel.strip_prefix(".github/workflows/").unwrap_or(&rel).to_owned())
+        })
+        .collect()
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

@@ -103,16 +103,5 @@ pub fn check_parsed(
     scan::check_parsed(rel, source, value, policy)
 }
 
-pub fn check_source(rel: &str, source: &str, policy: &Policy) -> Vec<RuleFinding> {
-    match serde_yaml::from_str::<Value>(source) {
-        Ok(value) => {
-            let (mut findings, undecidable) = check_parsed(rel, source, &value, policy);
-            findings.extend(undecidable);
-            findings
-        }
-        Err(_) => Vec::new(),
-    }
-}
-
 #[cfg(test)]
 mod tests;

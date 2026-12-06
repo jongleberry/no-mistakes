@@ -1,17 +1,17 @@
-use super::super::job_lines::document::Document;
+use crate::yaml_document::Document;
 
 #[derive(Clone)]
-pub(in crate::codebase::rules) enum Seg {
+pub enum Seg {
     Key(String),
     Idx(usize),
 }
 
-pub(in crate::codebase::rules) fn parse(source: &str) -> Option<Document> {
+pub fn parse(source: &str) -> Option<Document> {
     Document::parse(source)
 }
 
 // Returns the deepest line that matches; a missing child falls back to its parent.
-pub(in crate::codebase::rules) fn locate(doc: Option<&Document>, path: &[Seg]) -> usize {
+pub fn locate(doc: Option<&Document>, path: &[Seg]) -> usize {
     let Some(doc) = doc else {
         return 1;
     };

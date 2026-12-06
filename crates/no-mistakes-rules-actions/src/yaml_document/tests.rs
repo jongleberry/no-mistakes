@@ -174,7 +174,7 @@ fn shared_merge_paths_cache_misses_and_keep_precedence() {
     let root = doc.roots()[0];
     let choice = doc.field(root, "choice").expect("choice mapping");
     let direct = doc.field(root, "direct").expect("direct mapping");
-    let mut misses = crate::fx::FxHashSet::default();
+    let mut misses = rustc_hash::FxHashSet::default();
 
     let (_, value) = doc
         .field_pair_merged_in(choice, "name", false, 0, &mut misses)

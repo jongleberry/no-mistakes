@@ -1,16 +1,16 @@
 use super::Document;
-use crate::fx::FxHashSet;
+use rustc_hash::FxHashSet;
 
 impl Document {
-    pub(crate) fn field_pair_merged(&self, id: usize, name: &str) -> Option<(usize, usize)> {
+    pub fn field_pair_merged(&self, id: usize, name: &str) -> Option<(usize, usize)> {
         self.field_pair_merged_in(id, name, false, 0, &mut FxHashSet::default())
     }
 
-    pub(crate) fn last_field_pair_merged(&self, id: usize, name: &str) -> Option<(usize, usize)> {
+    pub fn last_field_pair_merged(&self, id: usize, name: &str) -> Option<(usize, usize)> {
         self.field_pair_merged_in(id, name, true, 0, &mut FxHashSet::default())
     }
 
-    pub(super) fn field_pair_merged_in(
+    pub fn field_pair_merged_in(
         &self,
         id: usize,
         name: &str,

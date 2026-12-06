@@ -1,9 +1,9 @@
-use crate::codebase::yaml_document::Document;
+use crate::yaml_document::Document;
 
 mod extract;
 
 #[derive(Debug, Clone)]
-pub(crate) struct Field {
+pub struct Field {
     pub name: String,
     pub line: usize,
     pub value_line: usize,
@@ -12,27 +12,27 @@ pub(crate) struct Field {
 }
 
 #[derive(Debug)]
-pub(crate) struct Step {
+pub struct Step {
     pub line: usize,
     pub fields: Vec<Field>,
     pub inputs: Vec<Field>,
 }
 
 #[derive(Debug)]
-pub(crate) struct Job {
+pub struct Job {
     pub name: String,
     pub steps: Vec<Step>,
 }
 
-pub(crate) fn walk_steps(source: &str, action: bool) -> Vec<Job> {
+pub fn walk_steps(source: &str, action: bool) -> Vec<Job> {
     extract::walk_steps(source, action)
 }
 
-pub(crate) fn first_key_line(source: &str, job_id: &str, index: usize, keys: &[&str]) -> usize {
+pub fn first_key_line(source: &str, job_id: &str, index: usize, keys: &[&str]) -> usize {
     lookup_line(source, job_id, index, None, keys)
 }
 
-pub(crate) fn first_input_key_line(
+pub fn first_input_key_line(
     source: &str,
     job_id: &str,
     index: usize,
@@ -75,7 +75,7 @@ fn field_line(fields: &[Field], key: &str) -> Option<usize> {
         .map(|field| field.line)
 }
 
-pub(crate) fn job_key_line(source: &str, job_id: &str, keys: &[&str]) -> usize {
+pub fn job_key_line(source: &str, job_id: &str, keys: &[&str]) -> usize {
     let Some(doc) = Document::parse(source) else {
         return 1;
     };
@@ -97,7 +97,7 @@ pub(crate) fn job_key_line(source: &str, job_id: &str, keys: &[&str]) -> usize {
         .unwrap_or(job_line)
 }
 
-pub(crate) fn yaml_plain(value: &str) -> String {
+pub fn yaml_plain(value: &str) -> String {
     let text = value.trim();
     if text.contains('\n') {
         return text.to_string();
@@ -131,5 +131,5 @@ fn quoted(value: &str, quote: char) -> Option<String> {
     None
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
 mod tests;

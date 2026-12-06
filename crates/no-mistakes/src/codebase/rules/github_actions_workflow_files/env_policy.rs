@@ -2,19 +2,12 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::file_diagnostics::{self, InputUncertainty};
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Context, Result};
+use anyhow::Result;
 use rayon::prelude::*;
-use serde::Deserialize;
-use serde_yaml::Value;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(in crate::codebase::rules) mod lines;
-mod scan;
-mod scopes;
-pub(in crate::codebase::rules) use scopes::{shape_detail, visit_workflow_scopes, ScopeEvent};
-
-pub const RULE_ID: &str = "github-actions-env-policy";
+pub use no_mistakes_rules_actions::env_policy::RULE_ID;
+pub(crate) use no_mistakes_rules_actions::env_policy::{compile, Options, Policy};
 
 const DEFAULT_INCLUDE: &[&str] = &[
     ".github/workflows/**/*.yml",
@@ -22,53 +15,6 @@ const DEFAULT_INCLUDE: &[&str] = &[
     ".github/actions/**/action.yml",
     ".github/actions/**/action.yaml",
 ];
-
-#[derive(Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-pub(crate) struct Options {
-    pub(crate) include: Vec<String>,
-    pub(crate) required: BTreeMap<String, Value>,
-    pub(crate) forbidden: Vec<String>,
-}
-
-pub(crate) struct Policy {
-    pub(crate) required: BTreeMap<String, String>,
-    pub(crate) forbidden: Vec<String>,
-}
-
-pub(crate) fn scalar_text(value: &Value) -> Option<String> {
-    match value {
-        Value::String(text) => Some(text.clone()),
-        Value::Number(number) => Some(number.to_string()),
-        Value::Bool(flag) => Some(flag.to_string()),
-        Value::Null => Some(String::new()),
-        _ => None,
-    }
-}
-
-pub(in crate::codebase::rules) fn compile(opts: &Options) -> Result<Policy> {
-    use crate::codebase::rules::validate_options::checks::{nonblank, option};
-    crate::codebase::rules::file_matching::compile_globs(opts.include.iter().map(String::as_str))
-        .context("options.include")?;
-    for (index, name) in opts.forbidden.iter().enumerate() {
-        nonblank(RULE_ID, option("forbidden").index(index), name)?;
-    }
-    let mut required = BTreeMap::new();
-    for (name, value) in &opts.required {
-        nonblank(RULE_ID, option("required").key(name), name)?;
-        let Some(text) = scalar_text(value) else {
-            bail!("{RULE_ID}: required.{name} must be a string, number, or boolean");
-        };
-        if opts.forbidden.contains(name) {
-            bail!("{RULE_ID}: {name} cannot be both required and forbidden");
-        }
-        required.insert(name.clone(), text);
-    }
-    Ok(Policy {
-        required,
-        forbidden: opts.forbidden.clone(),
-    })
-}
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -151,6 +97,8 @@ pub fn diagnostics_with_files_and_sources(
     }
     Ok(file_diagnostics::sorted(output))
 }
+
+mod scan;
 
 #[cfg(test)]
 mod tests;

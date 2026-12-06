@@ -1,4 +1,4 @@
-use crate::codebase::rules::github_actions_download_integrity::words::{self, Word};
+use crate::download_integrity::words::{self, Word};
 
 mod cargo;
 use cargo::{cargo, insta};
@@ -77,7 +77,9 @@ fn inspect_script(script: &str, depth: usize, checks: &mut Vec<Check>) {
                         inspect_script(&script.text, depth + 1, checks);
                         None
                     }
-                    _ if mentions_insta || args.iter().any(|word| dynamic(word, command.dynamic)) => {
+                    _ if mentions_insta
+                        || args.iter().any(|word| dynamic(word, command.dynamic)) =>
+                    {
                         Some(Check::Unknown("invokes a shell with an opaque script"))
                     }
                     _ => None,
@@ -99,8 +101,10 @@ fn dynamic_invocation(command: &words::Command) -> bool {
         return false;
     };
     dynamic(&command.words[index], command.dynamic)
-        || ((matches!(name.as_str(), "cargo" | "cargo-insta" | "eval" | "source" | ".")
-            || is_shell(&name))
+        || ((matches!(
+            name.as_str(),
+            "cargo" | "cargo-insta" | "eval" | "source" | "."
+        ) || is_shell(&name))
             && command.words[index + 1..]
                 .iter()
                 .any(|word| dynamic(word, command.dynamic)))

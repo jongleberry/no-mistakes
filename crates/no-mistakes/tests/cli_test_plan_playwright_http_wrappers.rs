@@ -323,3 +323,38 @@ fn indexes_optional_and_repeating_route_parameters_for_playwright() {
         ]
     );
 }
+
+#[test]
+fn skips_playwright_backend_unreachable_for_non_runtime_and_deleted_files() {
+    let plan = report_in(
+        "playwright-backend-unreachable-filter",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/AGENTS.md",
+            "--changed-file",
+            "backend/migrations/001.sql",
+            "--changed-file",
+            "backend/test-helpers/seed.ts",
+            "--changed-file",
+            "backend/src/foo.test.ts",
+            "--changed-file",
+            "backend/src/types.d.ts",
+            "--changed-file",
+            "backend/src/vitest.setup.ts",
+            "--changed-file",
+            "backend/src/deleted.ts",
+            "--changed-file",
+            "backend/src/unreached.ts",
+        ],
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    let unreachable: Vec<_> = warnings
+        .iter()
+        .filter(|warning| warning["type"] == "playwright-backend-unreachable")
+        .collect();
+    assert_eq!(unreachable.len(), 1);
+    assert_eq!(unreachable[0]["file"], "backend/src/unreached.ts");
+}

@@ -1,8 +1,11 @@
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::codebase::test_discovery::DiscoveredTests;
+use crate::codebase::testing_analysis::test_filter::TestFileFilter;
 use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::is_test_file;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
 use crate::fetch::types::SkippedHttpHelperReason;
+use crate::playwright::selectors;
 use crate::tests::plan::relative_path;
 use crate::tests::Warning;
 use std::collections::HashSet;
@@ -14,6 +17,7 @@ pub(crate) fn for_plan(
     graph: &DepGraph,
     changed_files: &[PathBuf],
     discovered: &DiscoveredTests,
+    test_filter: &TestFileFilter,
 ) -> Vec<Warning> {
     let mut warnings = Vec::new();
     let server_roots: Vec<_> = config
@@ -22,9 +26,13 @@ pub(crate) fn for_plan(
         .filter(|project| project.type_ == Some(ProjectType::Server))
         .map(|project| normalize_path(&root.join(project.root.as_deref().unwrap_or("."))))
         .collect();
+    let discovered_specs: HashSet<&Path> = discovered.tests.iter().map(PathBuf::as_path).collect();
     let backend_changes: Vec<_> = changed_files
         .iter()
-        .filter(|path| server_roots.iter().any(|scope| path.starts_with(scope)))
+        .filter(|path| {
+            server_roots.iter().any(|scope| path.starts_with(scope))
+                && is_runtime_backend_source(root, path, test_filter, &discovered_specs)
+        })
         .collect();
     let skipped_helpers = graph.skipped_http_helpers();
     if !backend_changes.is_empty() || !skipped_helpers.is_empty() {
@@ -106,3 +114,49 @@ fn has_unbound_apps(config: &NoMistakesConfig, discovered: &DiscoveredTests) -> 
                 .is_none_or(|binding| binding.project.is_none() && binding.frontend_root.is_none())
         })
 }
+
+pub(super) fn is_runtime_backend_source(
+    root: &Path,
+    path: &Path,
+    test_filter: &TestFileFilter,
+    discovered_specs: &HashSet<&Path>,
+) -> bool {
+    if !path.is_file() || !selectors::is_source_file(path) || discovered_specs.contains(path) {
+        return false;
+    }
+    let rel = relative_path(root, path);
+    let mut parts = rel.split('/');
+    let basename = parts.next_back().unwrap_or("");
+    let lower_name = basename.to_ascii_lowercase();
+    if lower_name.ends_with(".d.ts")
+        || lower_name.ends_with(".d.mts")
+        || lower_name.ends_with(".d.cts")
+    {
+        return false;
+    }
+    if test_filter.is_match_rel(&rel) || is_test_file(&rel) {
+        return false;
+    }
+    if parts.any(is_test_helper_dir) {
+        return false;
+    }
+    !(lower_name.starts_with("vitest.setup.")
+        || lower_name.starts_with("jest.setup.")
+        || lower_name.starts_with("vitest.config.")
+        || lower_name.starts_with("jest.config.")
+        || lower_name.starts_with("playwright.config."))
+}
+
+fn is_test_helper_dir(segment: &str) -> bool {
+    segment.eq_ignore_ascii_case("test-helpers")
+        || segment.eq_ignore_ascii_case("test_helpers")
+        || segment.eq_ignore_ascii_case("test-utils")
+        || segment.eq_ignore_ascii_case("test_utils")
+        || segment.eq_ignore_ascii_case("__tests__")
+        || segment.eq_ignore_ascii_case("__mocks__")
+        || segment.eq_ignore_ascii_case("__fixtures__")
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "coverage_warnings_tests.rs"]
+mod tests;

@@ -1,6 +1,14 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { readFileSync, existsSync, cpSync, mkdtempSync, renameSync, rmSync } = require("node:fs");
+const {
+  readFileSync,
+  existsSync,
+  cpSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
@@ -81,6 +89,37 @@ test("orphan snapshot audit failures propagate after successful tests", () => {
     },
   });
   assert.equal(result.status, 19, result.stderr);
+});
+
+const auditWorkspace = (packages) => {
+  const directory = mkdtempSync(path.join(tmpdir(), "rust-snapshot-audit-"));
+  try {
+    const references = path.join(directory, "references.txt");
+    writeFileSync(references, "");
+    return spawnSync(
+      process.execPath,
+      [path.join(__dirname, "rust-snapshot-references.cjs"), references],
+      {
+        cwd: root,
+        encoding: "utf8",
+        env: { ...process.env, COVERAGE_PACKAGES: JSON.stringify(packages) },
+      },
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+};
+
+test("actions contract outputs are not audited as cross-crate Rust snapshots", () => {
+  const result = auditWorkspace(["no-mistakes-rules-actions"]);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("dedicated cross-crate snapshot owners remain audited", () => {
+  const result = auditWorkspace(["no-mistakes-postgres-engine"]);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /postgres_positional_suffixes_direct\.snap/);
+  assert.match(result.stderr, /postgres_positional_suffixes_parameterized\.snap/);
 });
 
 const snapshotFixture = path.join(root, "test-cases/rust-snapshot-references/fixture");

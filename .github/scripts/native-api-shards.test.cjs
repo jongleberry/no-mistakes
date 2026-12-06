@@ -85,8 +85,18 @@ test("native API runner collects dynamic cases and executes case filters without
     for (const args of commands) {
       assert.deepEqual(args.slice(1, 1 + platformFiles.length), platformFiles);
       assert.ok(args.includes("--coverage=false"));
+      assert.ok(!args.includes("--pool=threads"));
       assert.ok(!args.some((arg) => arg.includes("cargo")));
     }
+    fs.writeFileSync(path.join(directory, "commands.jsonl"), "");
+    const profiled = invoke(1, { LLVM_PROFILE_FILE: "/tmp/napi-%9m.profraw" });
+    assert.equal(profiled.status, 0, profiled.stderr);
+    const profiledCommands = fs
+      .readFileSync(path.join(directory, "commands.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map(JSON.parse);
+    assert.ok(profiledCommands[1].includes("--pool=threads"));
     const failed = invoke(1, { NATIVE_API_FIXTURE_EXIT: "17" });
     assert.equal(failed.status, 17, failed.stderr);
   } finally {
@@ -107,7 +117,11 @@ test("Linux runner shards execute the complete expanded inventory once and rejec
     spawnSync(process.execPath, ["driver.cjs", script, String(index), "4", suite], {
       cwd: directory,
       encoding: "utf8",
-      env: { ...process.env, NATIVE_API_FIXTURE_SUITE: "linux" },
+      env: {
+        ...process.env,
+        LLVM_PROFILE_FILE: "/tmp/ignored-%9m.profraw",
+        NATIVE_API_FIXTURE_SUITE: "linux",
+      },
     });
   try {
     assert.equal(new Set(linuxFiles).size, linuxFiles.length);
@@ -142,6 +156,7 @@ test("Linux runner shards execute the complete expanded inventory once and rejec
         partition(expected, offset / 2 + 1, 4).files.includes(file),
       );
       assert.deepEqual(shardRunFiles, expectedFiles);
+      assert.ok(!runArgs.includes("--pool=threads"));
       assert.ok(shardRunFiles.length < linuxFiles.length);
       for (const file of shardRunFiles) runFileUnion.add(file);
     }

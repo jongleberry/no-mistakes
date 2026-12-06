@@ -12,11 +12,23 @@ reports=(.coverage-patch/javascript/lcov.info)
 if [[ "${SCRIPTS_COVERAGE_REQUIRED:-true}" == true ]]; then
   reports+=(.coverage-patch/scripts/lcov.info)
 fi
-if [[ "$RUST_REQUIRED" == true ]]; then
+if [[ "${RUST_REQUIRED:-false}" == true ]]; then
   reports+=(.coverage-patch/rust/lcov.info)
-  if [[ "$RUST_TESTS_DIR_REQUIRED" == true ]]; then
+  if [[ "${RUST_TESTS_DIR_REQUIRED:-false}" == true ]]; then
     reports+=(.coverage-patch/rust/tests-dir.lcov)
   fi
+fi
+if [[ "${WINDOWS_REQUIRED:-false}" == true ]]; then
+  reports+=(
+    .coverage-patch/native-windows/rust/lcov.info
+    .coverage-patch/native-windows/api/lcov.info
+  )
+fi
+if [[ "${MACOS_REQUIRED:-false}" == true ]]; then
+  reports+=(
+    .coverage-patch/native-macos/rust/lcov.info
+    .coverage-patch/native-macos/api/lcov.info
+  )
 fi
 for report in "${reports[@]}"; do
   test -s "$report" || { echo "Missing or empty LCOV report: $report" >&2; exit 1; }
@@ -30,7 +42,9 @@ done > .coverage-patch/merged.lcov
 # and no record still fail as unanalyzable.
 git diff --name-only --diff-filter=AMR "$base" HEAD | { grep -E '^crates/.*/src/.*\.rs$' || true; } |
   while IFS= read -r file; do
-    grep -qxF "SF:$PWD/$file" .coverage-patch/merged.lcov && continue
+    if grep -qxF "SF:$PWD/$file" .coverage-patch/merged.lcov || grep -qxF "SF:$file" .coverage-patch/merged.lcov; then
+      continue
+    fi
     perl -0777 -ne 'exit(/\bfn\s+(?:r#)?\w+\s*(?:<[^{};]*>)?\s*(\((?:[^()]|(?1))*\))(?:[^;{}\[\]]|(\[(?:[^\[\]]|(?2))*\]))*\{|macro_rules!/ ? 0 : 1)' "$file" && continue
     printf 'SF:%s\nend_of_record\n' "$PWD/$file"
   done >> .coverage-patch/merged.lcov

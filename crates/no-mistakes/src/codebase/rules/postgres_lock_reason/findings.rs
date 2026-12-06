@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 pub(super) const PARSE_GAP: &str = "SQL could not be parsed completely";
 pub(super) const ROUTINE_GAP: &str = "stored routine body could not be resolved";
+pub(super) const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
 
 #[derive(Default)]
 pub(super) struct FileOutcome {

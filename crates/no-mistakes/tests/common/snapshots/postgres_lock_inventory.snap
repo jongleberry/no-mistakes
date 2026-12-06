@@ -504,6 +504,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "DO $$ BEGIN FOR i IN 1..pg_advisory_xact_lock(47) LOOP NULL; END LOOP; END $$;",
           "target": "unanalyzable"
+        },
+        {
+          "file": "locks.sql",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (advisory lock call could not be matched to its SQL source). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "DO $$ DECLARE c CURSOR (acquired boolean) FOR SELECT acquired; BEGIN OPEN c(pg_try_advisory_xact_lock(49)); END $$;",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

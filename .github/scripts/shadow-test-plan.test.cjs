@@ -73,17 +73,26 @@ test("globToRegExp and discoverVitestFiles evaluate vitest.config.js without nod
   assert.equal(globToRegExp("tests/js/*.{js,mjs}").test("tests/js/helper.ts"), false);
   assert.equal(globToRegExp("tests/js/open{file.js").test("tests/js/open{file.js"), true);
   assert.deepEqual(discoverVitestFiles(dir), {
+    status: "ok",
     files: [
       "packages/pkg-a/scripts/a.test.js",
       "tests/js/nested/deep.test.js",
       "tests/js/top.test.js",
     ],
     configMissing: false,
+    unrecognizedInclude: false,
+    reason: null,
   });
 
   const missingDir = mkdtempSync(path.join(tmpdir(), "shadow-missing-cfg-"));
   t.after(() => rmSync(missingDir, { recursive: true, force: true }));
-  assert.deepEqual(discoverVitestFiles(missingDir), { files: [], configMissing: true });
+  assert.deepEqual(discoverVitestFiles(missingDir), {
+    status: "could-not-analyse",
+    files: [],
+    configMissing: true,
+    unrecognizedInclude: false,
+    reason: "vitest.config.js not found",
+  });
 
   writeFileSync(path.join(missingDir, "shared.cjs"), 'module.exports = ["spec/*.test.js"];\n');
   mkdirSync(path.join(missingDir, "spec"), { recursive: true });
@@ -93,9 +102,89 @@ test("globToRegExp and discoverVitestFiles evaluate vitest.config.js without nod
     'module.exports = { default: { test: { include: require("./shared.cjs") } } };\n',
   );
   assert.deepEqual(discoverVitestFiles(missingDir), {
+    status: "ok",
     files: ["spec/one.test.js"],
     configMissing: false,
+    unrecognizedInclude: false,
+    reason: null,
   });
+});
+
+test("discoverVitestFiles and runShadowPlan report could-not-analyse for unreadable or empty Vitest inventory", (t) => {
+  const brokenDir = mkdtempSync(path.join(tmpdir(), "shadow-broken-cfg-"));
+  t.after(() => rmSync(brokenDir, { recursive: true, force: true }));
+  writeFileSync(path.join(brokenDir, "vitest.config.js"), 'throw new Error("boom");\n');
+  const loadErr = discoverVitestFiles(brokenDir);
+  assert.equal(loadErr.status, "could-not-analyse");
+  assert.equal(loadErr.configMissing, false);
+  assert.equal(loadErr.unrecognizedInclude, true);
+  assert.match(loadErr.reason, /^failed to load vitest\.config\.js: boom/);
+
+  for (const [label, cfg] of [
+    ["non-array include", 'module.exports = { test: { include: "*.test.js" } };\n'],
+    ["empty include", "module.exports = { test: { include: [] } };\n"],
+    ["non-string include item", "module.exports = { test: { include: [123] } };\n"],
+  ]) {
+    writeFileSync(path.join(brokenDir, "vitest.config.js"), cfg);
+    const badInclude = discoverVitestFiles(brokenDir);
+    assert.equal(badInclude.status, "could-not-analyse", label);
+    assert.equal(badInclude.configMissing, false, label);
+    assert.equal(badInclude.unrecognizedInclude, true, label);
+    assert.equal(
+      badInclude.reason,
+      "vitest.config.js test.include is missing or not a non-empty string array",
+      label,
+    );
+  }
+
+  writeFileSync(
+    path.join(brokenDir, "vitest.config.js"),
+    'module.exports = { test: { include: ["tests/*.test.js"], exclude: "ignored" } };\n',
+  );
+  const badExclude = discoverVitestFiles(brokenDir);
+  assert.equal(badExclude.status, "could-not-analyse");
+  assert.equal(badExclude.configMissing, false);
+  assert.equal(badExclude.unrecognizedInclude, true);
+  assert.equal(badExclude.reason, "vitest.config.js test.exclude is not a string array");
+
+  writeFileSync(
+    path.join(brokenDir, "vitest.config.js"),
+    'module.exports = { test: { include: ["tests/*.test.js"] } };\n',
+  );
+  const zeroMatches = discoverVitestFiles(brokenDir);
+  assert.deepEqual(zeroMatches, {
+    status: "could-not-analyse",
+    files: [],
+    configMissing: false,
+    unrecognizedInclude: false,
+    reason: "vitest.config.js test.include matched 0 files",
+  });
+
+  const planRes = runShadowPlan({
+    root: brokenDir,
+    baseSha: "1111111111111111111111111111111111111111",
+    headSha: "2222222222222222222222222222222222222222",
+    cliBin: "no-mistakes",
+    spawnSyncFn: () => ({
+      status: 0,
+      signal: null,
+      stdout: JSON.stringify({ changed_files: [], selected_tests: [], warnings: [] }),
+      stderr: "",
+    }),
+  });
+  assert.equal(planRes.summary.vitestPlan.totalVitestFilesCount, null);
+  assert.equal(planRes.summary.vitestPlan.vitestInventoryStatus, "could-not-analyse");
+  assert.equal(planRes.summary.vitestPlan.vitestConfigMissing, false);
+  assert.equal(planRes.summary.vitestPlan.vitestUnrecognizedInclude, false);
+  assert.equal(
+    planRes.summary.vitestPlan.vitestInventoryUnavailableReason,
+    "vitest.config.js test.include matched 0 files",
+  );
+  assert.match(
+    planRes.markdown,
+    /could-not-analyse — Vitest inventory unavailable: vitest\.config\.js test\.include matched 0 files/,
+  );
+  assert.doesNotMatch(planRes.markdown, /0 \/ 0/);
 });
 
 test("runShadowPlan writes JSON artifacts, summary markdown, and step summary on success", (t) => {
@@ -295,48 +384,91 @@ test("runShadowPlan records empty stdout, spawn errors, signals, warnings, and l
     },
   });
   assert.match(fullRes.summary.impactedChecks.error, /Exited with code 1 \(signal SIGTERM\)/);
+  assert.equal(fullRes.summary.vitestPlan.totalVitestFilesCount, null);
+  assert.equal(fullRes.summary.vitestPlan.vitestInventoryStatus, "could-not-analyse");
+  assert.equal(fullRes.summary.vitestPlan.vitestConfigMissing, true);
+  assert.equal(fullRes.summary.vitestPlan.vitestUnrecognizedInclude, false);
+  assert.equal(
+    fullRes.summary.vitestPlan.vitestInventoryUnavailableReason,
+    "vitest.config.js not found",
+  );
   assert.equal(fullRes.summary.vitestPlan.selectedFraction, null);
-  assert.match(fullRes.markdown, /files \(n\/a\)/);
+  assert.match(
+    fullRes.markdown,
+    /could-not-analyse — Vitest inventory unavailable: vitest\.config\.js not found/,
+  );
+  assert.doesNotMatch(fullRes.markdown, /\/ 0`/);
   assert.match(fullRes.markdown, /### Warnings/);
   assert.match(fullRes.markdown, /\.\.\. and 2 more/);
   assert.match(fullRes.markdown, /\.\.\. and 4 more/);
 
-  const emptyMd = renderMarkdown(
+  const baseRenderSummary = {
+    baseSha: "aaa",
+    headSha: "bbb",
+    changedFilesCount: 0,
+    impactedChecks: {
+      ok: true,
+      exitCode: 0,
+      wallMs: 1,
+      timingsMs: {},
+      checksCount: 0,
+      checks: [],
+      fallbackTriggered: false,
+      warningsCount: 0,
+      warnings: [],
+    },
+    vitestPlan: {
+      ok: true,
+      exitCode: 0,
+      wallMs: 1,
+      timingsMs: {},
+      selectedFilesCount: 0,
+      totalVitestFilesCount: 3,
+      selectedFraction: 0,
+      vitestInventoryStatus: "ok",
+      vitestInventoryUnavailableReason: null,
+      fallbackTriggered: false,
+      fallbackReason: null,
+      incompleteCount: 0,
+      incomplete: [],
+      warningsCount: 0,
+      warnings: [],
+    },
+  };
+  const emptyMd = renderMarkdown(baseRenderSummary, {});
+  assert.match(emptyMd, /### Impacted checks\n\n- \(none\)/);
+  assert.match(emptyMd, /### Selected Vitest files \(0 \/ 3\)\n\n- \(none\)/);
+
+  const unavailableMd = renderMarkdown(
     {
-      baseSha: "aaa",
-      headSha: "bbb",
-      changedFilesCount: 0,
-      impactedChecks: {
-        ok: true,
-        exitCode: 0,
-        wallMs: 1,
-        timingsMs: {},
-        checksCount: 0,
-        checks: [],
-        fallbackTriggered: false,
-        warningsCount: 0,
-        warnings: [],
-      },
+      ...baseRenderSummary,
       vitestPlan: {
-        ok: true,
-        exitCode: 0,
-        wallMs: 1,
-        timingsMs: {},
-        selectedFilesCount: 0,
-        totalVitestFilesCount: 0,
+        ...baseRenderSummary.vitestPlan,
+        totalVitestFilesCount: null,
         selectedFraction: null,
-        fallbackTriggered: false,
-        fallbackReason: null,
-        incompleteCount: 0,
-        incomplete: [],
-        warningsCount: 0,
-        warnings: [],
+        vitestInventoryStatus: "could-not-analyse",
+        vitestInventoryUnavailableReason: "vitest.config.js not found",
       },
     },
     {},
   );
-  assert.match(emptyMd, /### Impacted checks\n\n- \(none\)/);
-  assert.match(emptyMd, /### Selected Vitest files \(0 \/ 0\)\n\n- \(none\)/);
+  assert.match(
+    unavailableMd,
+    /could-not-analyse — Vitest inventory unavailable: vitest\.config\.js not found/,
+  );
+  assert.doesNotMatch(unavailableMd, /0 \/ 0/);
+
+  const naFractionMd = renderMarkdown(
+    {
+      ...baseRenderSummary,
+      vitestPlan: {
+        ...baseRenderSummary.vitestPlan,
+        selectedFraction: null,
+      },
+    },
+    {},
+  );
+  assert.match(naFractionMd, /0 \/ 3` files \(n\/a\)/);
 });
 
 test("parseCliArgs and CLI entrypoint parse flags and print summary markdown", (t) => {

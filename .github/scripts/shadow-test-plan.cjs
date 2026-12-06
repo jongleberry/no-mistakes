@@ -71,35 +71,77 @@ function globToRegExp(pattern) {
   return new RegExp(`${regex}$`);
 }
 
+function isStringArray(value) {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
 function loadVitestConfig(root) {
   const resolvedRoot = path.resolve(root);
   const configPath = path.join(resolvedRoot, "vitest.config.js");
-  if (!fs.existsSync(configPath)) return { include: [], exclude: [], missing: true };
-  const source = fs.readFileSync(configPath, "utf8");
-  const localRequire = createRequire(configPath);
-  const sandboxRequire = (id) =>
-    id === "vitest/config" ? { defineConfig: (cfg) => cfg } : localRequire(id);
+  if (!fs.existsSync(configPath)) {
+    return {
+      include: [],
+      exclude: [],
+      missing: true,
+      unrecognizedInclude: false,
+      reason: "vitest.config.js not found",
+    };
+  }
   const mod = { exports: {} };
-  vm.runInNewContext(
-    source,
-    {
-      require: sandboxRequire,
-      module: mod,
-      exports: mod.exports,
-      process,
-      __dirname: resolvedRoot,
-      __filename: configPath,
-      Buffer,
-      URL,
-      console,
-    },
-    { filename: configPath },
-  );
+  try {
+    const source = fs.readFileSync(configPath, "utf8");
+    const localRequire = createRequire(configPath);
+    const sandboxRequire = (id) =>
+      id === "vitest/config" ? { defineConfig: (cfg) => cfg } : localRequire(id);
+    vm.runInNewContext(
+      source,
+      {
+        require: sandboxRequire,
+        module: mod,
+        exports: mod.exports,
+        process,
+        __dirname: resolvedRoot,
+        __filename: configPath,
+        Buffer,
+        URL,
+        console,
+      },
+      { filename: configPath },
+    );
+  } catch (err) {
+    return {
+      include: [],
+      exclude: [],
+      missing: false,
+      unrecognizedInclude: true,
+      reason: `failed to load vitest.config.js: ${err.message}`,
+    };
+  }
   const testCfg = mod.exports?.test ?? mod.exports?.default?.test ?? {};
+  if (!isStringArray(testCfg.include) || testCfg.include.length === 0) {
+    return {
+      include: [],
+      exclude: [],
+      missing: false,
+      unrecognizedInclude: true,
+      reason: "vitest.config.js test.include is missing or not a non-empty string array",
+    };
+  }
+  if (testCfg.exclude !== undefined && !isStringArray(testCfg.exclude)) {
+    return {
+      include: [],
+      exclude: [],
+      missing: false,
+      unrecognizedInclude: true,
+      reason: "vitest.config.js test.exclude is not a string array",
+    };
+  }
   return {
-    include: Array.isArray(testCfg.include) ? testCfg.include : [],
-    exclude: Array.isArray(testCfg.exclude) ? testCfg.exclude : [],
+    include: testCfg.include,
+    exclude: testCfg.exclude ?? [],
     missing: false,
+    unrecognizedInclude: false,
+    reason: null,
   };
 }
 
@@ -117,8 +159,14 @@ function walkFiles(dir, relBase, out) {
 function discoverVitestFiles(root) {
   const resolvedRoot = path.resolve(root);
   const config = loadVitestConfig(resolvedRoot);
-  if (config.missing || config.include.length === 0) {
-    return { files: [], configMissing: config.missing };
+  if (config.reason) {
+    return {
+      status: "could-not-analyse",
+      files: [],
+      configMissing: config.missing,
+      unrecognizedInclude: config.unrecognizedInclude,
+      reason: config.reason,
+    };
   }
   const includeMatchers = config.include.map(globToRegExp);
   const excludeMatchers = config.exclude.map(globToRegExp);
@@ -128,7 +176,23 @@ function discoverVitestFiles(root) {
     (rel) =>
       includeMatchers.some((re) => re.test(rel)) && !excludeMatchers.some((re) => re.test(rel)),
   );
-  return { files: [...new Set(files)].sort(), configMissing: false };
+  const sortedFiles = [...new Set(files)].sort();
+  if (sortedFiles.length === 0) {
+    return {
+      status: "could-not-analyse",
+      files: [],
+      configMissing: false,
+      unrecognizedInclude: false,
+      reason: "vitest.config.js test.include matched 0 files",
+    };
+  }
+  return {
+    status: "ok",
+    files: sortedFiles,
+    configMissing: false,
+    unrecognizedInclude: false,
+    reason: null,
+  };
 }
 
 function formatCommandError({ spawnError, status, signal, parseError }) {
@@ -209,15 +273,16 @@ function buildImpactedChecksSummary(impacted) {
   };
 }
 
-function buildVitestPlanSummary(vitest, totalVitestFilesCount) {
+function buildVitestPlanSummary(vitest, vitestInventory) {
   const selectedTests = asArray(vitest.data?.selected_tests);
   const selectedFiles = selectedTests.map((entry) => entry.test_file);
   const warnings = asArray(vitest.data?.warnings);
   const incomplete = asArray(vitest.data?.incomplete);
-  const selectedFraction =
-    totalVitestFilesCount > 0
-      ? Number((selectedFiles.length / totalVitestFilesCount).toFixed(4))
-      : null;
+  const inventoryAvailable = vitestInventory.status === "ok" && vitestInventory.files.length > 0;
+  const totalVitestFilesCount = inventoryAvailable ? vitestInventory.files.length : null;
+  const selectedFraction = inventoryAvailable
+    ? Number((selectedFiles.length / totalVitestFilesCount).toFixed(4))
+    : null;
   return {
     ok: vitest.ok,
     exitCode: vitest.exitCode,
@@ -226,6 +291,12 @@ function buildVitestPlanSummary(vitest, totalVitestFilesCount) {
     selectedFilesCount: selectedFiles.length,
     totalVitestFilesCount,
     selectedFraction,
+    vitestInventoryStatus: inventoryAvailable ? "ok" : "could-not-analyse",
+    vitestInventoryUnavailableReason: inventoryAvailable
+      ? null
+      : vitestInventory.reason || "vitest inventory unavailable",
+    vitestConfigMissing: Boolean(vitestInventory.configMissing),
+    vitestUnrecognizedInclude: Boolean(vitestInventory.unrecognizedInclude),
     selectedFiles,
     executionTargetsCount: asArray(vitest.data?.execution_targets).length,
     fallbackTriggered: Boolean(vitest.data?.fallback_triggered),
@@ -250,7 +321,7 @@ function buildSummary({ baseSha, headSha, cliBin, impacted, vitest, vitestInvent
     changedFilesCount: changedFiles.length,
     changedFiles,
     impactedChecks: buildImpactedChecksSummary(impacted),
-    vitestPlan: buildVitestPlanSummary(vitest, vitestInventory.files.length),
+    vitestPlan: buildVitestPlanSummary(vitest, vitestInventory),
   };
 }
 
@@ -284,15 +355,30 @@ function formatSelectedVitestRow(row) {
   return `- \`${row.test_file}\` (${row.confidence}, via: \`${vias}\`)`;
 }
 
+function formatVitestSelectionBullet(vp) {
+  if (vp.vitestInventoryStatus === "could-not-analyse" || vp.totalVitestFilesCount === null) {
+    const reason = vp.vitestInventoryUnavailableReason || "unknown reason";
+    return `- **Vitest selection:** \`${vp.selectedFilesCount}\` selected (could-not-analyse — Vitest inventory unavailable: ${reason})`;
+  }
+  const pct = vp.selectedFraction === null ? "n/a" : `${(vp.selectedFraction * 100).toFixed(1)}%`;
+  return `- **Vitest selection:** \`${vp.selectedFilesCount} / ${vp.totalVitestFilesCount}\` files (${pct})`;
+}
+
+function formatVitestSectionHeading(vp) {
+  if (vp.vitestInventoryStatus === "could-not-analyse" || vp.totalVitestFilesCount === null) {
+    return `### Selected Vitest files (${vp.selectedFilesCount}; could-not-analyse — Vitest inventory unavailable)`;
+  }
+  return `### Selected Vitest files (${vp.selectedFilesCount} / ${vp.totalVitestFilesCount})`;
+}
+
 function renderMarkdown(summary, vitestData) {
   const { impactedChecks: ic, vitestPlan: vp } = summary;
-  const pct = vp.selectedFraction === null ? "n/a" : `${(vp.selectedFraction * 100).toFixed(1)}%`;
   const lines = [
     "## Shadow test planning",
     "",
     `- **Range:** \`${summary.baseSha}...${summary.headSha}\``,
     `- **Changed files:** \`${summary.changedFilesCount}\``,
-    `- **Vitest selection:** \`${vp.selectedFilesCount} / ${vp.totalVitestFilesCount}\` files (${pct})`,
+    formatVitestSelectionBullet(vp),
     `- **Impacted checks selected:** \`${ic.checksCount}\``,
     `- **Fallback triggered:** \`impacted-checks=${ic.fallbackTriggered}\`, \`tests plan vitest=${vp.fallbackTriggered}\`${vp.fallbackReason ? ` (${vp.fallbackReason})` : ""}`,
     `- **Incomplete markers:** \`${vp.incompleteCount}\``,
@@ -315,7 +401,7 @@ function renderMarkdown(summary, vitestData) {
   );
   appendCappedList(
     lines,
-    `### Selected Vitest files (${vp.selectedFilesCount} / ${vp.totalVitestFilesCount})`,
+    formatVitestSectionHeading(vp),
     "- (none)",
     asArray(vitestData?.selected_tests),
     formatSelectedVitestRow,

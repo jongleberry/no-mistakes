@@ -42,7 +42,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (
         rules::postgres_duplicate_function_body::RULE_ID,
         |rule, _| {
-            rules::postgres_duplicate_function_body::compile_options(
+            no_mistakes_postgres_rules::duplicate_function_body::compile(
                 &rule.strict_rule_options()?,
                 rule.message.clone(),
             )

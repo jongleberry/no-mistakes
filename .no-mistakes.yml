@@ -134,6 +134,7 @@ checks:
         - "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/**"
         - "test-cases/rules/postgres-column-naming/fixture/{pass,fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/**"
+        - "test-cases/rules/postgres-duplicate-function-body/fixture/{fail,pass}/**"
         - "test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/**"
         - "fixtures/postgres/finite-text/pass/**"
         - "fixtures/postgres/finite-text/review-followups/**"
@@ -161,6 +162,7 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_column_naming.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_column_naming/**"
         - crates/no-mistakes/src/codebase/rules/postgres_constraint_validate.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_duplicate_function_body.rs
         - crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_explicit_columns/**"
         - crates/no-mistakes/src/codebase/rules/postgres_finite_text_columns.rs
@@ -182,6 +184,7 @@ checks:
         - "test-cases/rules/postgres-bounded-statements/issue-3445/fixture/**"
         - "test-cases/rules/postgres-column-naming/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/fail-missing/**"
+        - "test-cases/rules/postgres-duplicate-function-body/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-explicit-columns/fixture/embedded/**"
         - "test-cases/rules/postgres-finite-text-columns/fixture/fail/**"
         - "test-cases/rules/postgres-finite-text-columns/fixture/fail-stale-allow/**"

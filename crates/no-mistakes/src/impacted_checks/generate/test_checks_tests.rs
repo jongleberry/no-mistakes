@@ -106,15 +106,19 @@ fn oversized_grouped_commands_split_into_bounded_batches() {
 }
 
 #[test]
-fn colliding_pytest_basenames_split_across_batches() {
+fn python_targets_keep_one_invocation_per_file() {
     let plan = plan_with_targets(vec![
+        (
+            "pkgA/tests/test_a.py",
+            target("python", &["pytest"], &["pkgA/tests/test_a.py"]),
+        ),
+        (
+            "pkgB/tests/test_b.py",
+            target("python", &["pytest"], &["pkgB/tests/test_b.py"]),
+        ),
         (
             "tests/integration/test_users.py",
             target("python", &["pytest"], &["tests/integration/test_users.py"]),
-        ),
-        (
-            "tests/unit/test_orders.py",
-            target("python", &["pytest"], &["tests/unit/test_orders.py"]),
         ),
         (
             "tests/unit/test_users.py",
@@ -124,16 +128,14 @@ fn colliding_pytest_basenames_split_across_batches() {
 
     let mut checks = Vec::new();
     append_test_checks(&mut checks, &plan);
-    assert_eq!(checks.len(), 2, "{checks:#?}");
+    assert_eq!(checks.len(), 4, "{checks:#?}");
+    assert_eq!(checks[0].command, ["pytest", "pkgA/tests/test_a.py"]);
+    assert_eq!(checks[1].command, ["pytest", "pkgB/tests/test_b.py"]);
     assert_eq!(
-        checks[0].command,
-        [
-            "pytest",
-            "tests/integration/test_users.py",
-            "tests/unit/test_orders.py"
-        ]
+        checks[2].command,
+        ["pytest", "tests/integration/test_users.py"]
     );
-    assert_eq!(checks[1].command, ["pytest", "tests/unit/test_users.py"]);
+    assert_eq!(checks[3].command, ["pytest", "tests/unit/test_users.py"]);
 }
 
 #[test]

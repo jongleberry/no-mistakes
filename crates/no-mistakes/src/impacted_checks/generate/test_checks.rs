@@ -71,7 +71,7 @@ pub(super) fn append_test_checks_with_budget(
 }
 
 fn supports_multi_file_args(runner: &str) -> bool {
-    runner != "php"
+    !matches!(runner, "php" | "python")
 }
 
 fn emit_grouped_checks(
@@ -98,29 +98,19 @@ fn emit_grouped_checks(
         .chain(&key.runner_args)
         .map(|arg| arg.len() + 3)
         .sum();
-    let avoid_same_basename = key.base_command.first().map(String::as_str) == Some("pytest");
     let mut batch_args = Vec::new();
     let mut batch_files = BTreeSet::new();
-    let mut batch_basenames = BTreeSet::new();
     let mut batch_len = fixed_len;
 
     for (selector, matched_files) in entries.selector_files {
         let selector_len = selector.len() + 3;
-        let basename = selector.rsplit('/').next().unwrap_or(selector.as_str());
-        if !batch_args.is_empty()
-            && (batch_len + selector_len > max_command_chars
-                || (avoid_same_basename && batch_basenames.contains(basename)))
-        {
+        if !batch_args.is_empty() && batch_len + selector_len > max_command_chars {
             flush_batch(checks, &key, &mut batch_args, &mut batch_files);
-            batch_basenames.clear();
             batch_len = fixed_len;
         }
-        batch_args.push(selector.clone());
+        batch_args.push(selector);
         batch_files.extend(matched_files);
         batch_len += selector_len;
-        if avoid_same_basename {
-            batch_basenames.insert(selector.rsplit('/').next().unwrap_or(&selector).to_string());
-        }
     }
     if !batch_args.is_empty() {
         flush_batch(checks, &key, &mut batch_args, &mut batch_files);

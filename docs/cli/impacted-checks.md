@@ -67,11 +67,11 @@ Changed files may also be passed as positional arguments.
   file-accepting runners (such as Vitest and Playwright) append every matched
   test file or selector argument once to that target's command, while
   target-scoped runners (`dotnet`, `swift`, `cargo`, `mvn`, `gradle`) emit one
-  target command listing all matched test files in `files`. Single-file runners
-  such as PHP (`phpunit`) stay one invocation per file, large file lists split
-  into deterministic command-length batches (within OS limits such as Windows'
-  command-line cap), and `pytest` paths with colliding basenames split across
-  batches. Runner ownership is preserved, so a Vitest-owned
+  target command listing all matched test files in `files`. Single-file and
+  isolated-interpreter runners such as PHP (`phpunit`) and Python (`pytest` /
+  `unittest`) stay one invocation per file, and large file lists split into
+  deterministic command-length batches (within OS limits such as Windows'
+  command-line cap). Runner ownership is preserved, so a Vitest-owned
   `.test.*` path is never rewritten into a Playwright command merely because
   Playwright generic discovery could match its filename.
 - Each `checks.commands` entry whose `include` globs match a changed file

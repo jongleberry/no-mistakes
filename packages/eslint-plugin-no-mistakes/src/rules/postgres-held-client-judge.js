@@ -3,7 +3,7 @@
 const { unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
-const { calleeName, classify } = require("./postgres-held-client-classify");
+const { calleeName, classify, writtenBesides } = require("./postgres-held-client-classify");
 const { identifierCheckout, memberCheckout } = require("./postgres-held-client-checkout");
 const { argumentEffect, effectsOf } = require("./postgres-held-client-extract");
 
@@ -11,23 +11,42 @@ function poolApi() {
   return require("./postgres-held-client-pool");
 }
 
-function isUndefinedArg(arg, context) {
-  const value = unwrapExpression(arg);
-  if (!value) return true;
-  if (value.type === "UnaryExpression" && value.operator === "void") return true;
-  if (value.type === "Identifier" && value.name === "undefined") {
-    const variable = resolveVariable(value, context);
-    return !variable || variable.defs.length === 0;
-  }
-  return false;
-}
-
 function defaultExecuted(index, args, context) {
   const items = args ?? [];
   for (let i = 0; i <= index && i < items.length; i += 1) {
     if (items[i]?.type === "SpreadElement") return "spread";
   }
-  return index >= items.length || isUndefinedArg(items[index], context);
+  if (index >= items.length) return true;
+  const value = unwrapExpression(items[index]);
+  if (!value) return true;
+  if (value.type === "UnaryExpression" && value.operator === "void") return true;
+  if (value.type === "Identifier") {
+    const variable = resolveVariable(value, context);
+    if (value.name === "undefined" && (!variable || variable.defs.length === 0)) return true;
+    if (!variable || variable.defs.length !== 1 || writtenBesides(variable, value)) return "maybe";
+    const def = variable.defs[0];
+    if (def.type === "Parameter" || (def.type === "Variable" && !def.node?.init)) return "maybe";
+  }
+  return false;
+}
+
+function resolveDefault(effect, node, fn, context) {
+  if (effect.defaultFor === undefined) return effect;
+  const idx = effect.defaultFor;
+  const items = node.arguments ?? [];
+  const hasSpread = items.slice(0, idx + 1).some((item) => item?.type === "SpreadElement");
+  const rawArg = !hasSpread ? unwrapExpression(items[idx]) : null;
+  const forwarded =
+    rawArg?.type === "Identifier" ? poolApi().parameterIndex(fn, rawArg, context) : -1;
+  if (forwarded >= 0 && !writtenBesides(resolveVariable(rawArg, context), rawArg)) {
+    return { ...effect, defaultFor: forwarded };
+  }
+  const defState = defaultExecuted(idx, items, context);
+  if (defState === false) return null;
+  if (defState === "spread") return mergeReleased({ type: "unknown" }, effect.releasedVars);
+  const clean = defState === "maybe" ? { ...effect, uncertain: true } : { ...effect };
+  delete clean.defaultFor;
+  return clean;
 }
 
 function mergeReleased(effect, releasedVars) {
@@ -44,8 +63,10 @@ function localFunction(callee, context, env) {
 }
 
 function helperEffects(fn, call, held, context, env) {
+  if (fn?.generator) return null;
   const mapped = [];
   for (const effect of effectsOf(fn, context, env)) {
+    let uncertain = effect.uncertain;
     if (effect.defaultFor !== undefined) {
       const state = defaultExecuted(effect.defaultFor, call.arguments, context);
       if (state === false) continue;
@@ -53,14 +74,16 @@ function helperEffects(fn, call, held, context, env) {
         mapped.push(mergeReleased({ type: "unknown" }, effect.releasedVars));
         continue;
       }
+      if (state === "maybe") uncertain = true;
     }
+    const base = uncertain ? { ...effect, uncertain: true } : effect;
     const resolved =
-      effect.type === "param"
+      base.type === "param"
         ? mergeReleased(
-            argumentEffect(call.arguments, effect.index, null, context, env),
-            effect.releasedVars,
+            { ...argumentEffect(call.arguments, base.index, null, context, env), uncertain },
+            base.releasedVars,
           )
-        : effect;
+        : base;
     if (resolved) mapped.push(resolved);
   }
   return poolApi().strongest(mapped, held, env);
@@ -132,4 +155,5 @@ module.exports = {
   judgeForeignPoolArg,
   localFunction,
   mergeReleased,
+  resolveDefault,
 };

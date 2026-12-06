@@ -71,7 +71,7 @@ function matchHeld(held, effect, env) {
   if (effect.type === "pool" && effect.key != null) {
     for (const info of active) {
       if (!info.unknownPool && info.poolKey === effect.key) {
-        return { certainty: "definite", client: info.name };
+        return { certainty: effect.uncertain ? "unknown" : "definite", client: info.name };
       }
     }
     for (const info of active) {

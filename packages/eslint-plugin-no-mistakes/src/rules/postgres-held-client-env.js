@@ -39,4 +39,17 @@ function heldClientEnv(options = {}, { external = false } = {}) {
   };
 }
 
-module.exports = { DEFAULT_EXTERNAL_MODULES, heldClientEnv };
+const NO_CONTEXT = {};
+
+function heldEffectCache(env) {
+  const bindings = env.heldBindings ?? NO_CONTEXT;
+  const params = env.paramExprs ?? NO_CONTEXT;
+  const byBindings = (env.heldEffectCaches ??= new WeakMap());
+  let byParams = byBindings.get(bindings);
+  if (!byParams) byBindings.set(bindings, (byParams = new WeakMap()));
+  let cache = byParams.get(params);
+  if (!cache) byParams.set(params, (cache = new WeakMap()));
+  return cache;
+}
+
+module.exports = { DEFAULT_EXTERNAL_MODULES, heldClientEnv, heldEffectCache };

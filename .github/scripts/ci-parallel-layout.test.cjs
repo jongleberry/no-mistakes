@@ -164,15 +164,8 @@ test("required names and every full test family remain in the aggregate", () => 
     "native-api-tests",
     "native-api-tests-macos",
     "tests",
-    "lockfile-tests",
-    "actions-rules-tests",
-    "invocation-tests",
-    "complexity-tests",
-    "coverage-tests",
-    "postgres-tests",
-    "rule-kernel-tests",
+    "crate-tests",
     "napi-tests",
-    "ts-facts-tests",
     "timeout-policy-browser-tests",
   ])
     assert.ok(needs.includes(name), name);

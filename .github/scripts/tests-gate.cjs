@@ -2,28 +2,23 @@ const rustJobs = new Set([
   "docs-tests",
   "tests",
   "rust-tests-merge-group",
-  "lockfile-tests",
-  "actions-rules-tests",
-  "invocation-tests",
-  "complexity-tests",
-  "coverage-tests",
-  "postgres-tests",
-  "rule-kernel-tests",
+  "crate-tests",
   "napi-tests",
-  "ts-facts-tests",
 ]);
 const crateJobEnv = {
-  "lockfile-tests": "LOCKFILE_REQUIRED",
-  "actions-rules-tests": "ACTIONS_RULES_REQUIRED",
-  "invocation-tests": "INVOCATION_REQUIRED",
-  "complexity-tests": "COMPLEXITY_REQUIRED",
-  "coverage-tests": "COVERAGE_REQUIRED",
-  "postgres-tests": "POSTGRES_REQUIRED",
-  "rule-kernel-tests": "RULE_KERNEL_REQUIRED",
   "napi-tests": "NAPI_REQUIRED",
-  "ts-facts-tests": "TS_FACTS_REQUIRED",
 };
-const mergeGroupSkipped = new Set(["packages", "actions-rules-tests"]);
+const crateTestsEnvs = [
+  "LOCKFILE_REQUIRED",
+  "ACTIONS_RULES_REQUIRED",
+  "INVOCATION_REQUIRED",
+  "COMPLEXITY_REQUIRED",
+  "COVERAGE_REQUIRED",
+  "POSTGRES_REQUIRED",
+  "RULE_KERNEL_REQUIRED",
+  "TS_FACTS_REQUIRED",
+];
+const mergeGroupSkipped = new Set(["packages"]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);
 const windowsJobs = new Set(["native-test-build", "native-rust-tests", "native-api-tests"]);
 const jobs = JSON.parse(process.env.RESULTS);
@@ -41,6 +36,15 @@ for (const [name, { result }] of Object.entries(jobs)) {
       continue;
     if (rustJobs.has(name) && process.env.RUST_REQUIRED === "false") continue;
     if (crateJobEnv[name] && process.env[crateJobEnv[name]] === "false") continue;
+    if (
+      name === "crate-tests" &&
+      crateTestsEnvs.every(
+        (envName) =>
+          (envName === "ACTIONS_RULES_REQUIRED" && event === "merge_group") ||
+          process.env[envName] === "false",
+      )
+    )
+      continue;
     if (name === "rust-tests-merge-group" && event === "pull_request") continue;
     if (name === "tests" && event !== "pull_request") continue;
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;

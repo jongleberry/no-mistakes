@@ -232,10 +232,7 @@ test("Clippy skips independent lint fixtures and includes external Rust inputs",
   assert.deepEqual(clippyArgs([{ path: independent }], { graph }), []);
   const expected = ["--package=no-mistakes", "--package=no-mistakes-napi"];
   assert.deepEqual(clippyArgs([{ path: rustFixture }], { graph }), expected);
-  for (const filePath of [
-    ".github/scripts/rust-markdown-inputs.txt",
-    "docs/cli/diagnostics.md",
-  ]) {
+  for (const filePath of [".github/scripts/rust-markdown-inputs.txt", "docs/cli/diagnostics.md"]) {
     assert.deepEqual(
       clippyArgs(
         [{ path: "crates/no-mistakes-napi/src/lib.rs" }, { status: "D", path: filePath }],
@@ -380,32 +377,75 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
 
 test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skips", () => {
   const gateEnv = workflow.jobs["tests-gate"].steps.at(-1).env;
-  for (const { job, output, env } of CRATE_JOBS) {
+  const crateEnvs = CRATE_JOBS.filter(({ job }) => job === "crate-tests").map(({ env }) => env);
+  const allCrateFalse = Object.fromEntries(crateEnvs.map((name) => [name, "false"]));
+  const crateJob = workflow.jobs["crate-tests"];
+  const cacheStep = crateJob.steps.find(({ name }) => name === "Cache Linux runtime artifacts");
+  assert.equal(cacheStep?.with?.["shared-key"], "linux-runtime-v1");
+  assert.equal(cacheStep?.with?.["cache-workspace-crates"], false);
+  assert.equal(
+    crateJob.steps
+      .map(({ id }) => id)
+      .filter(Boolean)
+      .join(","),
+    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres",
+  );
+  for (const { job, stepId, output, env } of CRATE_JOBS) {
     assert.equal(
       workflow.jobs.changes.outputs[output],
       `\${{ steps.rust-paths.outputs.${output} != 'false' }}`,
     );
     // The merge-queue workspace --lib partitions already run this crate's unit suite.
     const mergeGroupGuard =
-      job === "actions-rules-tests" ? "github.event_name != 'merge_group' && " : "";
-    assert.equal(
-      workflow.jobs[job].if,
-      `\${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && ${mergeGroupGuard}needs.changes.outputs.rust == 'true' && needs.changes.outputs.${output} == 'true' }}`,
-    );
+      stepId === "actions-rules" ? "github.event_name != 'merge_group' && " : "";
+    if (job === "napi-tests") {
+      assert.equal(
+        workflow.jobs[job].if,
+        `\${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.${output} == 'true' }}`,
+      );
+      const skipped = { changes: { result: "success" }, [job]: { result: "skipped" } };
+      assert.equal(runTestsGate(skipped, { [env]: "false" }).status, 0, job);
+      for (const v of ["true", "", undefined]) {
+        assert.equal(runTestsGate(skipped, v === undefined ? {} : { [env]: v }).status, 1, job);
+      }
+      for (const r of ["failure", "cancelled"]) {
+        assert.equal(
+          runTestsGate({ changes: { result: "success" }, [job]: { result: r } }, { [env]: "false" })
+            .status,
+          1,
+        );
+      }
+    } else {
+      assert.ok(
+        crateJob.if.includes(`${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`),
+        output,
+      );
+      const step = crateJob.steps.find(({ id }) => id === stepId);
+      assert.ok(step, stepId);
+      assert.equal(
+        step.if,
+        `\${{ !cancelled() && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
+      );
+      const skipped = { changes: { result: "success" }, "crate-tests": { result: "skipped" } };
+      assert.equal(runTestsGate(skipped, allCrateFalse).status, 0, stepId);
+      for (const v of ["true", "", undefined]) {
+        const extra = { ...allCrateFalse };
+        if (v === undefined) delete extra[env];
+        else extra[env] = v;
+        assert.equal(runTestsGate(skipped, extra).status, 1, `${stepId}=${v}`);
+      }
+      for (const r of ["failure", "cancelled"]) {
+        assert.equal(
+          runTestsGate(
+            { changes: { result: "success" }, "crate-tests": { result: r } },
+            allCrateFalse,
+          ).status,
+          1,
+        );
+      }
+    }
     assert.ok(workflow.jobs["tests-gate"].needs.includes(job), job);
     assert.equal(gateEnv[env], `\${{ needs.changes.outputs.${output} }}`, env);
-    const skipped = { changes: { result: "success" }, [job]: { result: "skipped" } };
-    assert.equal(runTestsGate(skipped, { [env]: "false" }).status, 0, job);
-    for (const v of ["true", "", undefined]) {
-      assert.equal(runTestsGate(skipped, v === undefined ? {} : { [env]: v }).status, 1, job);
-    }
-    for (const r of ["failure", "cancelled"]) {
-      assert.equal(
-        runTestsGate({ changes: { result: "success" }, [job]: { result: r } }, { [env]: "false" })
-          .status,
-        1,
-      );
-    }
   }
   assert.equal(workflow.jobs["tests-gate"].name, "Tests with coverage");
   assert.equal(workflow.jobs["ast-analysis"].name, "AST analysis");
@@ -423,8 +463,8 @@ test("the coverage gate has no standalone library job to wait for or skip", () =
   assert.equal(runTestsGate(stale, { RUST_REQUIRED: "true" }).status, 1);
 });
 
-test("the PostgreSQL job runs all four default-feature crate suites", () => {
-  const testStep = workflow.jobs["postgres-tests"].steps.at(-1);
+test("the PostgreSQL step runs all four default-feature crate suites", () => {
+  const testStep = workflow.jobs["crate-tests"].steps.find(({ id }) => id === "postgres");
   assert.equal(
     testStep.run,
     "cargo test --locked --no-fail-fast -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules",
@@ -643,7 +683,10 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
       "${{ github.workspace }}/.github/scripts/standalone-shard-rustc.sh",
     );
     assert.match(test.run, /NM_TEST_SHARD=\$\(\(SHARD - 1\)\)/);
-    assert.match(test.run, /cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0/);
+    assert.match(
+      test.run,
+      /cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0/,
+    );
     assert.doesNotMatch(test.run, /--all-features|--features|--workspace|--bins|--tests/);
     // The exit status must come from nextest, not from a pipe or process substitution that can race.
     assert.match(test.run, /\|\| status=\$\?/);

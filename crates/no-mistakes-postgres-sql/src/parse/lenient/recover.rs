@@ -130,7 +130,7 @@ fn parse_chunk(
         // Retain a complete query AST, including INTO and its original spans.
         query_locks::rewrite_located(&mut parse_tokens);
         if procedural_body {
-            targets_valid &= between::normalize_symmetric(&mut parse_tokens)
+            targets_valid &= between::normalize_asymmetric(&mut parse_tokens)
                 & select_into::normalize(&mut parse_tokens);
         }
     }

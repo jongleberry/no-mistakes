@@ -75,7 +75,7 @@ pub(super) fn parsed_statement(code: &[&Token]) -> Option<Statement> {
         .into_iter()
         .map(sqlparser::tokenizer::TokenWithSpan::wrap)
         .collect();
-    if !super::super::between::normalize_symmetric(&mut tokens)
+    if !super::super::between::normalize_asymmetric(&mut tokens)
         || !super::super::select_into::normalize(&mut tokens)
     {
         return None;

@@ -1,0 +1,63 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "allowed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.accounts.\"dbName\" (presence), 01_accounts.sql:1: migration value false, catalog value true (allowed: The database team manages this column.)",
+        "PostgreSQL catalog conflict column:public.accounts.\"sqlName\" (presence), 01_accounts.sql:3: migration value true, catalog value false (allowed: A separately managed column is intentionally absent.)",
+        "Stale postgresCatalog.allow entry for column:public.accounts.retired"
+      ]
+    }
+  },
+  "old_format": {
+    "exitCode": 2,
+    "stderr": "error: schemaCatalogPath old.json must be a no-mistakes schema catalog with formatVersion 2; generate the catalog with `no-mistakes postgres catalog`\n"
+  },
+  "saved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "catalog.json",
+          "line": 17,
+          "message": "catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:account_archive.archiveName"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.accounts.\"dbName\" (presence), 01_accounts.sql:1: migration value false, catalog value true",
+        "PostgreSQL catalog conflict column:public.accounts.\"sqlName\" (presence), 01_accounts.sql:3: migration value true, catalog value false"
+      ]
+    }
+  },
+  "without_catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-column-requires-trigger: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  }
+}

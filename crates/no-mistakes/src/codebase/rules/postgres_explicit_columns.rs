@@ -68,9 +68,7 @@ pub(crate) fn check_with_files_sources_and_facts(
 }
 
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    if opts.schema_catalog_path.trim().is_empty() {
-        bail!("{RULE_ID} option schemaCatalogPath: required");
-    }
+    crate::codebase::postgres::require_catalog_path(RULE_ID, opts.schema_catalog_path.trim())?;
     let max_columns = match opts.max_columns {
         Some(value) if value < 0 => {
             bail!("{RULE_ID} option maxColumns: must be zero or greater")

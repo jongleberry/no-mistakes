@@ -6,6 +6,7 @@ use super::schema::{NoMistakesConfig, ProjectPostgresTrustedSqlTag};
 mod effects;
 mod inherit;
 mod narrow;
+pub(crate) use narrow::prefix_pattern as postgres_project_pattern;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

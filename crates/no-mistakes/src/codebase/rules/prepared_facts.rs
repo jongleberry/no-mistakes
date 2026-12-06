@@ -121,7 +121,7 @@ pub(crate) fn selected_schema_catalog<'a>(
     path: &str,
 ) -> Result<Option<&'a crate::codebase::postgres::SchemaCatalog>> {
     let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-    if !filter.is_match(Path::new(path)) {
+    if !facts.catalog_matches_path(path, |path| filter.is_match(path)) {
         return Ok(None);
     }
     facts.postgres_schema_catalog(path).map(Some)

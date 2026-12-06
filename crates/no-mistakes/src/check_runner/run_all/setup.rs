@@ -117,6 +117,7 @@ pub(super) fn build(
     (no_mistakes::codebase::postgres_analysis::hooks().configure_profiles)(
         root, config, &mut plan,
     )?;
+    no_mistakes::codebase::postgres::configure_catalog_supplement_plan(config, &mut plan)?;
     if integration_enabled || dynamic_import_rules || deadlines {
         plan.integration_runner_configs = Some(std::sync::Arc::new((if deadlines {
             no_mistakes::integration_tests::prepare_runner_configs_with_deadline_evidence

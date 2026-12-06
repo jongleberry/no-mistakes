@@ -21,6 +21,8 @@ pub use sql_verdicts::{SqlApplicationFacts, SqlFactContext};
 #[derive(Clone, Default)]
 pub(crate) struct PostgresMapFacts {
     pub(crate) prepared: PreparedPostgresFacts,
+    pub(crate) catalog_projection_paths: BTreeMap<String, Option<String>>,
+    pub(crate) partial_catalogs: std::collections::BTreeSet<String>,
     pub(crate) catalogs: BTreeMap<String, Result<Arc<SchemaCatalog>, Arc<str>>>,
 }
 
@@ -54,5 +56,10 @@ pub(crate) fn prepare(
     let catalogs =
         super::super::load_schema_catalogs(root, sources, &plan.postgres_schema_catalog_paths);
     let prepared = super::super::prepared::prepare(root, &map.files, sources, plan, map);
-    PostgresMapFacts { prepared, catalogs }.into_payload()
+    PostgresMapFacts {
+        prepared,
+        catalogs,
+        ..Default::default()
+    }
+    .into_payload()
 }

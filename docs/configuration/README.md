@@ -126,6 +126,39 @@ legacy compatibility settings for the standalone `react` command. Prefer
 project-scoped roots and `tests.playwright` settings for new configurations;
 the legacy fields do not change shared frontend-app resolution.
 
+## PostgreSQL catalog supplements
+
+The root `postgresCatalog` block controls optional database and saved-catalog
+supplements for schema checks.
+
+```yaml
+postgresCatalog:
+  sqlInclude: [db/migrations/**/*.sql]
+  schema: public
+  conflicts: warn
+  conflictTreatment: skip
+  allow:
+    - object: column:public.accounts.id
+      reason: The deployed column type is intentionally different during rollout.
+```
+
+`sqlInclude` declares the shared migration scope when no project PostgreSQL scope
+is selected. `schema` selects
+the live database schema, defaulting to `public`. To supply a connection, pass
+`check --connection-env <NAME>`. Set `schemaCatalogPath` on the project
+PostgreSQL scope or the rule to supply a saved catalog. [Project PostgreSQL scope](projects.md#postgresql-scope)
+
+`conflicts` accepts `warn` (default) or `error`. `conflictTreatment` accepts
+`skip` (default), `both`, `sql`, or `database`. Explicit CLI or Node
+invocation options override these configured values. [Treatment behavior](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+
+Each `allow` entry identifies one conflicting object using the existing
+[PostgreSQL object-ref syntax](../postgres-facts/schema-catalog-model.md) and
+requires a nonempty `reason`. An allowed conflict remains in the report with
+its reason. An allowance that no longer matches a conflict is reported as stale.
+The treatment option controls evaluation of allowed conflicts and conflicts
+permitted by `warn`. The report retains each conflict diagnostic.
+
 ## Configuration diagnostics
 
 Invalid-glob configuration errors and `no-mistakes-config` findings include

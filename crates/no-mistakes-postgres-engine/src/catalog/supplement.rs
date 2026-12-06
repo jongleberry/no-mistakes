@@ -1,161 +1,150 @@
 use super::from_state::{format_relation_key, snapshot_from_state};
-use super::snapshot::{Snapshot, SnapshotColumn};
+use super::snapshot::Snapshot;
 use super::{build, load, CatalogCoverage, SchemaCatalog};
-use anyhow::{ensure, Result};
+use anyhow::Result;
 use no_mistakes_postgres_sql::{
-    idents::pg_quote_ident, SchemaProvenance, SchemaRelation, SchemaState,
+    OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance, SchemaState,
 };
 use no_mistakes_ts_analysis::source_access::SourceAccess;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+mod columns;
+mod constraints;
+mod indexes;
+mod merge;
+mod partitions;
+mod table;
+
 #[derive(Debug, PartialEq, Eq)]
-pub struct ColumnConflict {
+pub struct CatalogConflict {
     pub object: String,
+    pub relation: String,
+    pub category: Option<SchemaCoverageCategory>,
     pub migration: SchemaProvenance,
     pub field: &'static str,
     pub migration_value: serde_json::Value,
     pub catalog_value: serde_json::Value,
 }
 
-pub struct ColumnSupplement {
-    pub catalog: SchemaCatalog,
-    pub conflicts: Vec<ColumnConflict>,
-    pub warning: Option<String>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CatalogTreatment {
+    Sql,
+    Database,
+    Skip,
 }
 
-/// Supplement column facts using a saved catalog within the same schema scope.
-/// Conflicts remain available to the caller independently of the resulting catalog.
-pub fn supplement_columns_from_file(
+pub struct CatalogSupplement {
+    pub conflicts: Vec<CatalogConflict>,
+    reference: String,
+    sql: Snapshot,
+    database_conflicts: Snapshot,
+    conflicted_tables: BTreeSet<String>,
+    resolved: BTreeMap<(String, String), BTreeSet<SchemaCoverageCategory>>,
+    locations: super::locations::CatalogLocations,
+    complete_categories: BTreeSet<SchemaCoverageCategory>,
+    database_index_tables: BTreeSet<String>,
+}
+
+impl CatalogSupplement {
+    pub fn project(&self, treatment: CatalogTreatment) -> Result<SchemaCatalog> {
+        let mut snapshot = match treatment {
+            CatalogTreatment::Sql | CatalogTreatment::Skip => self.sql.clone(),
+            CatalogTreatment::Database => self.database_conflicts.clone(),
+        };
+        if treatment == CatalogTreatment::Skip {
+            for key in &self.conflicted_tables {
+                snapshot.tables.remove(key);
+                snapshot.views.remove(key);
+            }
+            if !self.conflicted_tables.is_empty() {
+                snapshot.coverage = CatalogCoverage::Partial;
+            }
+        }
+        let mut catalog = build::from_snapshot(&self.reference, snapshot)?;
+        catalog.locations = self.locations.clone();
+        Ok(catalog)
+    }
+
+    pub fn has_complete_category(&self, category: SchemaCoverageCategory) -> bool {
+        self.complete_categories.contains(&category)
+    }
+
+    pub fn has_complete_database_index_state(&self) -> bool {
+        self.sql
+            .tables
+            .keys()
+            .all(|key| self.database_index_tables.contains(key))
+    }
+
+    pub fn has_database_index_state(&self, relation: &str) -> bool {
+        let (schema, name) = super::names::split_name(relation);
+        if let (Some(requested), Some(scope)) = (&schema, &self.sql.schema) {
+            if requested != scope {
+                return false;
+            }
+        }
+        let key = schema.as_deref().map_or_else(
+            || relation.to_owned(),
+            |schema| format_relation_key(schema, &name, self.sql.schema.as_deref()),
+        );
+        self.database_index_tables.contains(&key)
+    }
+
+    /// Whether the catalog observes all affected categories on an identified target.
+    pub fn resolves_statement(&self, statement: &OpaqueSchemaStatement) -> bool {
+        statement.target.as_ref().is_some_and(|target| {
+            self.resolved.get(target).is_some_and(|categories| {
+                statement
+                    .categories
+                    .iter()
+                    .all(|category| categories.contains(category))
+            })
+        })
+    }
+}
+
+/// Migration facts can describe index structure, but only a database can observe index state.
+pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
+    build::from_snapshot("<static-schema>", static_snapshot(state, schema))
+}
+
+fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snapshot {
+    let mut snapshot = snapshot_from_state(state, schema);
+    for table in snapshot.tables.values_mut() {
+        for index in table.indexes.values_mut() {
+            withhold_index_state(index);
+        }
+    }
+    snapshot
+}
+
+fn withhold_index_state(index: &mut super::snapshot::SnapshotIndex) {
+    index.valid = false;
+    index.ready = false;
+    index.live = Some(false);
+}
+
+/// A saved catalog with an optional expected schema. If omitted, use the saved scope.
+pub fn supplement_from_file(
     state: &SchemaState,
     schema: Option<&str>,
     root: &Path,
     raw_path: &str,
     sources: &dyn SourceAccess,
-) -> Result<ColumnSupplement> {
-    let baseline = snapshot_from_state(state, schema);
-    let result = load::read_snapshot(root, raw_path, sources).and_then(|(path, source, _)| {
-        ensure!(
-            source.schema.as_deref() == schema && source.coverage == CatalogCoverage::Complete,
-            "expected a complete catalog with the same schema scope"
-        );
-        let mut combined = baseline.clone();
-        let conflicts = merge_columns(state, &mut combined, source);
-        let catalog = build::from_snapshot(&path.display().to_string(), combined)?;
-        Ok(ColumnSupplement {
-            catalog,
-            conflicts,
-            warning: None,
-        })
-    });
-    match result {
-        Ok(supplement) => Ok(supplement),
-        Err(error) => Ok(ColumnSupplement {
-            catalog: build::from_snapshot("<static-schema>", baseline)?,
-            conflicts: Vec::new(),
-            warning: Some(format!("Ignoring schema catalog {raw_path}: {error}")),
-        }),
-    }
+) -> Result<CatalogSupplement> {
+    let (path, source, locations) = load::read_snapshot(root, raw_path, sources)?;
+    merge::merge(state, schema, path.display().to_string(), source, locations)
 }
 
-fn merge_columns(
+pub fn supplement_from_value(
     state: &SchemaState,
-    baseline: &mut Snapshot,
-    mut source: Snapshot,
-) -> Vec<ColumnConflict> {
-    let mut conflicts = Vec::new();
-    for ((schema, name), relation) in &state.relations {
-        if relation.temporary
-            || baseline
-                .schema
-                .as_ref()
-                .is_some_and(|scope| scope != schema)
-        {
-            continue;
-        }
-        let key = format_relation_key(schema, name, baseline.schema.as_deref());
-        let Some(table) = baseline.tables.get_mut(&key) else {
-            continue;
-        };
-        let Some(candidate) = source.tables.remove(&key) else {
-            continue;
-        };
-        if relation.coverage.columns.is_proven() {
-            compare_columns(relation, &table.columns, &candidate.columns, &mut conflicts);
-        } else if table.relation_kind == candidate.relation_kind {
-            table.columns = candidate.columns;
-        }
-    }
-    conflicts
-}
-
-fn compare_columns(
-    relation: &SchemaRelation,
-    baseline: &BTreeMap<String, SnapshotColumn>,
-    candidate: &BTreeMap<String, SnapshotColumn>,
-    conflicts: &mut Vec<ColumnConflict>,
-) {
-    for column in &relation.columns {
-        let proven = &baseline[&column.name];
-        let supplied = candidate.get(&column.name);
-        record_conflict(
-            relation,
-            &column.name,
-            &column.provenance,
-            "dataType",
-            serde_json::json!(proven.data_type),
-            serde_json::json!(supplied.map(|c| &c.data_type)),
-            conflicts,
-        );
-        if let Some(supplied) = supplied {
-            record_conflict(
-                relation,
-                &column.name,
-                &column.provenance,
-                "nullable",
-                serde_json::json!(proven.nullable),
-                serde_json::json!(supplied.nullable),
-                conflicts,
-            );
-        }
-    }
-    for name in candidate
-        .keys()
-        .filter(|name| !baseline.contains_key(*name))
-    {
-        record_conflict(
-            relation,
-            name,
-            &relation.provenance,
-            "presence",
-            serde_json::json!(false),
-            serde_json::json!(true),
-            conflicts,
-        );
-    }
-}
-
-fn record_conflict(
-    relation: &SchemaRelation,
-    column: &str,
-    migration: &SchemaProvenance,
-    field: &'static str,
-    migration_value: serde_json::Value,
-    catalog_value: serde_json::Value,
-    conflicts: &mut Vec<ColumnConflict>,
-) {
-    if migration_value != catalog_value {
-        let object = [relation.schema.as_str(), relation.name.as_str(), column]
-            .map(pg_quote_ident)
-            .join(".");
-        conflicts.push(ColumnConflict {
-            object,
-            migration: migration.clone(),
-            field,
-            migration_value,
-            catalog_value,
-        });
-    }
+    schema: Option<&str>,
+    value: serde_json::Value,
+) -> Result<CatalogSupplement> {
+    let reference = "<database>";
+    let source = load::parse_snapshot(reference, value)?;
+    merge::merge(state, schema, reference.into(), source, Default::default())
 }
 
 #[cfg(test)]

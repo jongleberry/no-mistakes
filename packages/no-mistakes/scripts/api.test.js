@@ -1106,7 +1106,7 @@ test("check rule selectors and skippedRules report types are publicly exported",
   );
   assert.match(report, /skippedRules\?: SkippedRule\[\];/);
   const analyzeProject = readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8");
-  assert.match(analyzeProject, /export type BatchedCheckOptions =[\s\S]*?"only" \| "skip"/);
+  assert.match(analyzeProject, /export type BatchedCheckOptions =[\s\S]*?"only"[\s\S]*?"skip"/);
   assert.match(
     readFileSync(join(packageRoot, "report-types.d.ts"), "utf8"),
     /export \* from "\.\/check-report-types";/,
@@ -1151,4 +1151,19 @@ test("coverage-patch options publicly export stripPrefixes", () => {
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/coverage-patch-types";/,
   );
+});
+
+test("catalog check options have named public declarations", () => {
+  const types = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
+  assert.match(types, /export type CatalogConflicts = "warn" \| "error";/);
+  assert.match(
+    types,
+    /export type CatalogConflictTreatment = "skip" \| "both" \| "sql" \| "database";/,
+  );
+  assert.match(types, /connectionEnv\?: string;/);
+  assert.match(types, /catalogConflicts\?: CatalogConflicts;/);
+  assert.match(types, /catalogConflictTreatment\?: CatalogConflictTreatment;/);
+  const batch = readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8");
+  for (const option of ["connectionEnv", "catalogConflicts", "catalogConflictTreatment"])
+    assert.ok(batch.includes(`"${option}"`));
 });

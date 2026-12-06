@@ -435,8 +435,8 @@ same plan ([#5489](https://github.com/jongleberry/no-mistakes/issues/5489)),
 then evicts main workspace snapshots until the inventory fits an 8 GiB budget.
 macOS and Windows native jobs run on pull requests and in the merge queue, so
 no platform goes first. Eviction follows queue minutes saved per GiB held,
-lowest first: Linux runtime workspaces (cold Linux producers still finish before
-the coverage and native chains), then Windows native caches, the coverage
+lowest first: Linux runtime and consumer-check workspaces (`linux-runtime-workspace-v2-*` and `consumer-check-workspace-v1-*`; cold Linux producers still finish before
+the coverage and native chains, and `consumer-check` is post-merge advisory), then Windows native caches, the coverage
 workspace and executable, and macOS native caches last;
 least recently accessed first within each rank. A cold macOS or Windows producer
 costs 15m versus 3m and 9m versus 2.5m (runs `43389713210` and `43393167734`).

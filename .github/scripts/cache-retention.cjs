@@ -25,6 +25,9 @@ function workspace(key, version) {
 function retiredStandaloneWorkspace(key) {
   return /^standalone-lib-workspace-v\d+-/.test(key);
 }
+function consumerCheckWorkspace(key) {
+  return key.startsWith("consumer-check-workspace-v1-");
+}
 function coverageWorkspaceV3(key) {
   return /^coverage-workspace-v3-Linux-X64-/.test(key);
 }
@@ -38,7 +41,7 @@ function coverageExecutableWorkspace(key) {
 }
 // Eviction order is ascending queue-path minutes saved per GiB held (docs/development/ci-builds.md#cache-capacity-and-cold-build-validation).
 function evictionRank(key) {
-  if (key.startsWith("linux-runtime-workspace-v2-")) return 0;
+  if (key.startsWith("linux-runtime-workspace-v2-") || consumerCheckWorkspace(key)) return 0;
   if (/-(x86_64-pc-windows-msvc|Windows_NT)-/.test(key)) return 1;
   if (coverageWorkspaceV3(key) || coverageLibraryExecutable(key)) return 2;
   if (/-(aarch64-apple-darwin|Darwin-arm64)-/.test(key)) return 3;
@@ -88,6 +91,7 @@ function family(key, common = new Set()) {
     return { name: "coverage-lib-executable-Linux-X64", preferred: 1 };
   if (coverageWorkspaceV3(key) || key.startsWith("coverage-workspace-v2-Linux-X64-"))
     return { name: "coverage-workspace-Linux-X64", preferred: coverageWorkspaceV3(key) ? 2 : 1 };
+  if (consumerCheckWorkspace(key)) return { name: "consumer-check-workspace-v1", preferred: 1 };
   let match = workspace(key, 2);
   if (match) return { name: match[1], preferred: 1 };
   match = sharedIdentity(key);
@@ -98,7 +102,7 @@ function family(key, common = new Set()) {
     return { name: `dependencies:${scope}:${identity}`, preferred: Number(canonical) };
   }
   match = key.match(
-    /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|rust-doctests-v1|rust-quality-release-check-v1)-([\w]+-[\w]+)-([a-f0-9]{8,64})-[a-f0-9]{8,64}$/,
+    /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|rust-doctests-v1|rust-quality-release-check-v1|consumer-check-v1)-([\w]+-[\w]+)-([a-f0-9]{8,64})-[a-f0-9]{8,64}$/,
   );
   if (match) return { name: `dependencies:${match[1]}:${match[2]}:${match[3]}`, preferred: 1 };
   return undefined;
@@ -150,7 +154,11 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
       continue;
     }
     if (cache.ref !== "refs/heads/main") continue;
-    if (obsoleteDependency(cache.key) || workspace(cache.key, 1) || retiredStandaloneWorkspace(cache.key)) {
+    if (
+      obsoleteDependency(cache.key) ||
+      workspace(cache.key, 1) ||
+      retiredStandaloneWorkspace(cache.key)
+    ) {
       remove.push({ ...cache, reason: "retired producer cache generation" });
       continue;
     }
@@ -213,6 +221,7 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
     (cache) =>
       cache.ref === "refs/heads/main" &&
       (workspace(cache.key, 2) ||
+        consumerCheckWorkspace(cache.key) ||
         coverageWorkspaceV3(cache.key) ||
         coverageLibraryExecutable(cache.key) ||
         nativeRustDependencies(cache.key)) &&

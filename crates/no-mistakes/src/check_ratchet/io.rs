@@ -92,7 +92,11 @@ impl BaselineRun {
             let doc = report.document(!existing, unchecked);
             validate(&doc)?;
             crate::baseline_file_io::publish(&self.root, &self.file, &doc, existing)?;
-            report = report.mark_written((!existing).then_some(doc.entries), &coverage);
+            report = if existing {
+                report.mark_refresh_written()
+            } else {
+                report.mark_initial_write(doc.entries, &coverage)
+            };
         }
         Ok(report)
     }

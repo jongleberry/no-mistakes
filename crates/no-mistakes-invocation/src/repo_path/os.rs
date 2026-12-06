@@ -64,7 +64,12 @@ impl RepoPath {
         if Path::new(raw).is_absolute() {
             PathBuf::from(raw)
         } else {
-            root.join(raw.replace('\\', "/"))
+            let normalized = raw.replace('\\', "/");
+            if Path::new(&normalized).is_absolute() {
+                root.join(raw)
+            } else {
+                root.join(normalized)
+            }
         }
     }
 

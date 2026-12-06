@@ -7,8 +7,11 @@ use no_mistakes::config::v2::{DisableDirectivePolicy, Effort, Unanalyzable};
 use no_mistakes::diagnostics::{InvocationObserver, TimingKind};
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BASELINE_VERSION};
 use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
-use serde_json::{json, Value};
-use std::{path::Path, process::Command, sync::Arc};
+use serde_json::json;
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 fn assert_same_type<T>(_reexported: fn(T), _kernel: fn(T)) {}
 
@@ -111,30 +114,16 @@ fn source_store_and_reexports_bridge_rule_kernel_sources_and_suppression() {
 fn check_reports_stale_baseline_entries_from_complete_coverage() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/check-baseline/empty-discovery");
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args([
-            "check",
-            "--format",
-            "json",
-            "--verbose-timings",
-            "--jobs",
-            "1",
-            "--root",
-        ])
-        .arg(root)
-        .output()
-        .expect("run check");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("[timing] total:"), "{stderr}");
-    assert!(stderr.contains("[work]"), "{stderr}");
-    #[cfg(unix)]
-    assert!(stderr.contains("[memory] peak_rss_kib:"), "{stderr}");
-    let report: Value = serde_json::from_slice(&output.stdout)
-        .unwrap_or_else(|error| panic!("{error}: {}", String::from_utf8_lossy(&output.stderr)));
-
-    assert_eq!(output.status.code(), Some(1));
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "rule_kernel_empty_discovery",
+        &[("empty_discovery", root, PathBuf::new())],
+        &[],
+        &[],
+    );
+    let output = &reports["empty_discovery"];
+    assert_eq!(output["exitCode"], 1);
     assert_eq!(
-        report["baselineRatchet"],
+        output["report"]["baselineRatchet"],
         json!({
             "baselineFile": ".no-mistakes-baseline.json",
             "baselineUpdated": false,

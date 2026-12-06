@@ -54,7 +54,14 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "crates/no-mistakes-napi/",
   "fixtures/invocation/",
   "fixtures/napi/",
+  "fixtures/check/aggregate-agents-md-max-size/",
+  "fixtures/check-runner/empty/",
+  "fixtures/test-plan/test-runner-selector-grouping/",
+  "fixtures/tsconfig/paths-precedence/",
+  "fixtures/codebase/dependencies/bounded-import-closure/",
+  "test-cases/integration-tests/declared-deadlines/fixture/",
   "test-cases/rules/github-actions-download-integrity/",
+  "test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-excluded-roots/",
 ];
 const NATIVE_PREFIXES = [...NATIVE_MARKDOWN_PREFIXES, "tests/js/", ".github/actions/"];
 const NATIVE_PATTERNS = [

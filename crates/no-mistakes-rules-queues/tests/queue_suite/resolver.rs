@@ -1,4 +1,11 @@
-use super::common::{discover_source_files, extract_file_with_factories, fixture, load_tsconfig};
+use super::common::{
+    discover_source_files, extract_file_with_factories, fixture, load_tsconfig,
+    prepare_test_project,
+};
+use no_mistakes_rules_queues::graph_build::build_report;
+use no_mistakes_rules_queues::{
+    resolve_queue_relationships_with_resolver, EmptyTestScope, PathRemapper,
+};
 use no_mistakes_ts_analysis::ts_resolver::{normalize_path, ImportResolver, TsConfig};
 use std::path::{Path, PathBuf};
 
@@ -142,4 +149,38 @@ fn queue_compatibility_appends_extensions_to_dotted_import_stems() {
         resolve_import("./worker.js", &importer, &root, &config),
         Some(normalize_path(&root.join("src/worker.ts"))),
     );
+}
+
+struct IdentityRemapper;
+
+impl PathRemapper for IdentityRemapper {
+    fn remap(&self, path: &Path) -> Option<PathBuf> {
+        Some(normalize_path(path))
+    }
+}
+
+#[test]
+fn custom_remapper_out_of_facts_targets_do_not_panic() {
+    for (fixture_name, dropped) in [("basic", "queues.ts"), ("factory-reexports", "hidden.mts")] {
+        let mut prepared = prepare_test_project(&fixture(fixture_name), None, &[]).unwrap();
+        let excluded = normalize_path(&prepared.root.join(dropped));
+        assert!(prepared.facts.remove(&excluded).is_some(), "{fixture_name}");
+        let resolver = prepared.resolver();
+        let report = resolve_queue_relationships_with_resolver(
+            &prepared.root,
+            &prepared.facts,
+            &resolver,
+            &IdentityRemapper,
+            &EmptyTestScope,
+            |root, producers, workers, facts| {
+                build_report(root, producers, workers, facts, &EmptyTestScope)
+            },
+        );
+        assert!(
+            !prepared.facts.contains_key(&excluded),
+            "{fixture_name}: excluded path stayed removed ({} files left, {} producers)",
+            prepared.facts.len(),
+            report.producers.len(),
+        );
+    }
 }

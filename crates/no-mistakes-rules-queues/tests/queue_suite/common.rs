@@ -224,11 +224,26 @@ pub fn extract_file_with_factories(path: &Path, factory_names: &[String]) -> Res
     })
 }
 
-pub fn analyze_project(
+pub struct PreparedTestProject {
+    pub root: PathBuf,
+    pub facts: HashMap<PathBuf, FileFacts>,
+    tsconfig: TsConfig,
+    visible_set: PathSet,
+}
+
+impl PreparedTestProject {
+    pub fn resolver(&self) -> ImportResolver<'_> {
+        ImportResolver::new(&self.tsconfig)
+            .with_queue_compatibility(&self.root)
+            .with_visible(&self.visible_set)
+    }
+}
+
+pub fn prepare_test_project(
     root: &Path,
     tsconfig_path: Option<&Path>,
     filters: &[String],
-) -> Result<ProjectReport> {
+) -> Result<PreparedTestProject> {
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let config_path = root.join(".no-mistakes.yml");
     let config: TestConfig = if config_path.is_file() {
@@ -268,13 +283,25 @@ pub fn analyze_project(
         facts.insert(normalize_path(path), file_facts);
     }
     no_mistakes_rules_queues::job_options::stamp(&mut facts, &config.queues);
-    let remapper = FactsPathRemapper::from_facts(&facts);
-    let resolver = ImportResolver::new(&tsconfig)
-        .with_queue_compatibility(&root)
-        .with_visible(&visible_set);
+    Ok(PreparedTestProject {
+        root,
+        facts,
+        tsconfig,
+        visible_set,
+    })
+}
+
+pub fn analyze_project(
+    root: &Path,
+    tsconfig_path: Option<&Path>,
+    filters: &[String],
+) -> Result<ProjectReport> {
+    let prepared = prepare_test_project(root, tsconfig_path, filters)?;
+    let resolver = prepared.resolver();
+    let remapper = FactsPathRemapper::from_facts(&prepared.facts);
     Ok(resolve_queue_relationships_with_resolver(
-        &root,
-        &facts,
+        &prepared.root,
+        &prepared.facts,
         &resolver,
         &remapper,
         &EmptyTestScope,

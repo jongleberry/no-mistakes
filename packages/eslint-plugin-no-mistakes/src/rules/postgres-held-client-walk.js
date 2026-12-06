@@ -1,6 +1,7 @@
 "use strict";
 
 const { isFunction, unwrapExpression } = require("./async-ast");
+const { resolveVariable } = require("./async-target-bindings");
 const { execClass } = require("./postgres-held-client-class");
 const { dropReleased, execFunction } = require("./postgres-held-client-fn");
 const {
@@ -14,7 +15,7 @@ const {
   transactionCallback,
   without,
 } = require("./postgres-held-client-holds");
-const { unionNormal, unionState } = require("./postgres-held-client-join");
+const { NON_CLIENT, unionNormal, unionState } = require("./postgres-held-client-join");
 
 function recordThrow(held, state) {
   const top = state.throwStacks?.at(-1);
@@ -86,10 +87,18 @@ function execExpression(node, held, state, awaited = false) {
       const beforeRight = next;
       next = execExpression(current.right, next, state);
       if (current.operator === "||=" || current.operator === "&&=" || current.operator === "??=") {
+        let assignBase = next;
+        if (current.operator !== "&&=" && left?.type === "Identifier" && next.mode === "normal") {
+          const lhsVar = resolveVariable(left, state.context);
+          const lhsHold = lhsVar ? beforeRight.bindings?.get(lhsVar) : null;
+          if (lhsHold && lhsHold !== NON_CLIENT && next.map?.has(lhsHold)) {
+            assignBase = without(next, lhsHold);
+          }
+        }
         const assigned =
-          next.mode === "normal"
-            ? bindClient(left, current.right, next, state.context, state.env)
-            : next;
+          assignBase.mode === "normal"
+            ? bindClient(left, current.right, assignBase, state.context, state.env)
+            : assignBase;
         return unionNormal([beforeRight, assigned], beforeRight);
       }
       if (current.operator !== "=" || next.mode !== "normal") return next;

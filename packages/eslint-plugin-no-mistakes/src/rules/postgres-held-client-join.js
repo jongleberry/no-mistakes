@@ -63,7 +63,7 @@ function finishFinally(pending, after, finalizer, state, exec, continuation) {
   if (pending.mode === "normal") {
     return carryExits(normal(settled.map, settled.bindings), breaks, continues, returns);
   }
-  const result = stopped(after.map, pending.mode, after.bindings);
+  const result = stopped(settled.map, pending.mode, settled.bindings);
   if (pending.label) result.label = pending.label;
   return carryExits(result, breaks, continues, returns);
 }

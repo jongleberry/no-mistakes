@@ -5,6 +5,7 @@ const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
 const { classify, writtenBesides } = require("./postgres-held-client-classify");
 const { identifierCheckout } = require("./postgres-held-client-checkout");
+const { heldEffectCache } = require("./postgres-held-client-env");
 
 function poolApi() {
   return require("./postgres-held-client-pool");
@@ -50,19 +51,10 @@ function dedupeEffects(effects, env) {
 }
 
 function collectLocalEffects(kind, node, fn, context, env, stack, addEffect) {
-  const { defaultExecuted, mergeReleased } = judgeApi();
+  const { mergeReleased, resolveDefault } = judgeApi();
   for (const effect of effectsOf(kind.fn, context, env, stack)) {
-    let clean = effect;
-    if (effect.defaultFor !== undefined) {
-      const defState = defaultExecuted(effect.defaultFor, node.arguments, context);
-      if (defState === false) continue;
-      if (defState === "spread") {
-        addEffect(mergeReleased({ type: "unknown" }, effect.releasedVars));
-        continue;
-      }
-      clean = { ...effect };
-      delete clean.defaultFor;
-    }
+    const clean = resolveDefault(effect, node, fn, context);
+    if (!clean) continue;
     const mapped =
       clean.type === "param"
         ? mergeReleased(
@@ -140,8 +132,10 @@ function straightRelease(statement, releasedVars, context) {
 }
 
 function effectsOf(fn, context, env, stack = new Set()) {
-  if (!isFunction(fn)) return [];
+  if (!isFunction(fn) || fn.generator) return [];
   if (env.effects.has(fn)) return env.effects.get(fn);
+  const contextCache = heldEffectCache(env);
+  if (contextCache.has(fn)) return contextCache.get(fn);
   if (stack.has(fn)) {
     env.incomplete ??= new Set();
     for (const frame of stack) env.incomplete.add(frame);
@@ -187,8 +181,8 @@ function effectsOf(fn, context, env, stack = new Set()) {
   const usedHeld = env.usedHeldBindings;
   env.usedHeldBindings = prevUsed || usedHeld;
   const unique = dedupeEffects(effects, env);
-  if (env.incomplete?.delete(fn) || usedHeld) return unique;
-  env.effects.set(fn, unique);
+  if (env.incomplete?.delete(fn)) return unique;
+  (usedHeld ? contextCache : env.effects).set(fn, unique);
   return unique;
 }
 

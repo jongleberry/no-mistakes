@@ -10,9 +10,19 @@ const {
 } = require("./postgres-held-client-join");
 const { splitBreaks } = require("./postgres-held-client-loops");
 
-function mapsDiffer(a, b) {
-  if (a.size !== b.size) return true;
-  for (const key of a.keys()) if (!b.has(key)) return true;
+function statesDiffer(a, b) {
+  if (a.map.size !== b.map.size || (a.bindings?.size ?? 0) !== (b.bindings?.size ?? 0)) return true;
+  for (const [key, info] of a.map) {
+    const other = b.map.get(key);
+    if (!other || other.poolKey !== info.poolKey || other.unknownPool !== info.unknownPool) {
+      return true;
+    }
+  }
+  if (a.bindings) {
+    for (const [variable, target] of a.bindings) {
+      if (b.bindings?.get(variable) !== target) return true;
+    }
+  }
   return false;
 }
 
@@ -44,30 +54,39 @@ function execTry(statement, held, state, execStatement) {
     if (afterCatch.mode === "normal") paths.push(afterCatch);
     else abrupt.push(afterCatch);
     if (afterCatch.returns?.length) abrupt.push(...afterCatch.returns);
-  } else if (throwState?.map.size) {
-    abrupt.push(normal(throwState.map, throwState.bindings));
   }
+  const throwEntry =
+    !statement.handler?.body && throwState?.map.size
+      ? normal(throwState.map, throwState.bindings)
+      : null;
   const pending = paths.length > 0 ? unionNormal(paths, held) : unionNormal(abrupt, held);
   if (!statement.finalizer) {
-    if (throwState?.map.size && !statement.handler?.body) recordThrow(throwState, state);
+    if (throwEntry) recordThrow(throwState, state);
     return pending;
   }
   const allBranches = [...paths, ...abrupt];
+  if (throwEntry) allBranches.push(throwEntry);
   const finallyJoined = unionState(allBranches.length > 0 ? allBranches : [held]);
   const finallyEntry = normal(finallyJoined.map, finallyJoined.bindings);
   const afterFinally = execStatement(statement.finalizer, finallyEntry, state);
   if (afterFinally.mode !== "normal") return afterFinally;
-  if (!statement.handler?.body && throwState?.map.size) recordThrow(afterFinally, state);
+  const quiet = { ...state, onCall: () => {}, throwStacks: [] };
+  if (throwEntry) {
+    const afterThrow = statesDiffer(finallyEntry, throwEntry)
+      ? execStatement(statement.finalizer, throwEntry, quiet)
+      : afterFinally;
+    if (afterThrow.mode === "normal") recordThrow(afterThrow, state);
+  }
   let continuation = null;
-  if (paths.length > 0 && abrupt.length > 0 && mapsDiffer(finallyEntry.map, pending.map)) {
-    continuation = execStatement(statement.finalizer, normal(pending.map, pending.bindings), state);
+  if ((paths.length > 0 || abrupt.length > 0) && statesDiffer(finallyEntry, pending)) {
+    continuation = execStatement(statement.finalizer, normal(pending.map, pending.bindings), quiet);
     if (continuation.mode !== "normal") return continuation;
   }
   return finishFinally(
     pending,
     afterFinally,
     statement.finalizer,
-    state,
+    quiet,
     execStatement,
     continuation,
   );

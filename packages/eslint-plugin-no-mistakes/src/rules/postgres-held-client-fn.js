@@ -45,8 +45,7 @@ function execFunction(fn, held, state, arity, iifeArgs) {
   const entry = withDefaults(fn, held, state, arity, execExpression);
   try {
     if (fn.body?.type === "BlockStatement") return execList(fn.body.body, entry, state);
-    if (fn.body) return execExpression(fn.body, entry, state);
-    return entry;
+    return execExpression(fn.body, entry, state);
   } finally {
     state.env.paramExprs = prevParams;
     state.stack.delete(fn);

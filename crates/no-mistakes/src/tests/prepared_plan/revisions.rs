@@ -4,8 +4,20 @@ use no_mistakes::codebase::ts_source::SourceStore;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-type HistoricalSourceSlots = DashMap<(String, String), Arc<OnceLock<Option<Arc<str>>>>>;
+use git::{find_git_root, git_ref_exists, git_show_file, HistoricalShowOutcome};
+
+mod git;
+
+type HistoricalSourceSlots = DashMap<(String, String), Arc<OnceLock<HistoricalShowOutcome>>>;
 type RevisionExistenceSlots = DashMap<String, Arc<OnceLock<bool>>>;
+
+#[derive(Clone)]
+pub(crate) enum RevisionRead {
+    Present(Arc<str>),
+    Absent,
+    MissingRef,
+    Failed,
+}
 
 /// Request-scoped projection of the working tree and requested Git revisions.
 ///
@@ -46,19 +58,42 @@ impl RevisionSources {
     }
 
     pub(crate) fn read_base(&self, path: &Path) -> Option<Arc<str>> {
+        match self.read_base_state(path) {
+            RevisionRead::Present(source) => Some(source),
+            RevisionRead::Absent | RevisionRead::MissingRef | RevisionRead::Failed => None,
+        }
+    }
+
+    pub(crate) fn read_base_state(&self, path: &Path) -> RevisionRead {
         self.base
             .as_deref()
-            .and_then(|revision| self.read_revision(revision, path))
+            .map_or(RevisionRead::MissingRef, |revision| {
+                self.read_revision_state(revision, path)
+            })
     }
 
     pub(crate) fn read_after(&self, path: &Path) -> Option<Arc<str>> {
+        match self.read_after_state(path) {
+            RevisionRead::Present(source) => Some(source),
+            RevisionRead::Absent | RevisionRead::MissingRef | RevisionRead::Failed => None,
+        }
+    }
+
+    pub(crate) fn read_after_state(&self, path: &Path) -> RevisionRead {
         self.head.as_deref().map_or_else(
             || {
-                (!self.diff_only)
-                    .then(|| self.sources.read_path(path).ok())
-                    .flatten()
+                if self.diff_only {
+                    return RevisionRead::MissingRef;
+                }
+                match self.sources.read_path(path) {
+                    Ok(source) => RevisionRead::Present(source),
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                        RevisionRead::Absent
+                    }
+                    Err(_) => RevisionRead::Failed,
+                }
             },
-            |revision| self.read_revision(revision, path),
+            |revision| self.read_revision_state(revision, path),
         )
     }
 
@@ -84,7 +119,7 @@ impl RevisionSources {
         self.diff_only
     }
 
-    fn read_revision(&self, revision: &str, path: &Path) -> Option<Arc<str>> {
+    fn read_revision_state(&self, revision: &str, path: &Path) -> RevisionRead {
         let relative = path
             .strip_prefix(&self.git_root)
             .unwrap_or(path)
@@ -101,8 +136,17 @@ impl RevisionSources {
                     .value(),
             )
         };
-        slot.get_or_init(|| git_show_file(&self.git_root, revision, &relative).map(Arc::from))
-            .clone()
+        match slot.get_or_init(|| git_show_file(&self.git_root, revision, &relative)) {
+            HistoricalShowOutcome::Present(source) => RevisionRead::Present(Arc::clone(source)),
+            HistoricalShowOutcome::NotFoundOrMissingRef => {
+                if self.ref_exists(revision) {
+                    RevisionRead::Absent
+                } else {
+                    RevisionRead::MissingRef
+                }
+            }
+            HistoricalShowOutcome::Failed => RevisionRead::Failed,
+        }
     }
 
     fn ref_exists(&self, revision: &str) -> bool {
@@ -125,39 +169,6 @@ impl RevisionSources {
         self.ref_probe_count
             .load(std::sync::atomic::Ordering::Relaxed)
     }
-}
-
-fn find_git_root(dir: &Path) -> Option<PathBuf> {
-    let mut command = std::process::Command::new("git");
-    command
-        .args(["rev-parse", "--show-toplevel"])
-        .current_dir(dir);
-    let output = crate::invocation::command_output(&mut command).ok()?;
-    output.status.success().then(|| {
-        String::from_utf8(output.stdout)
-            .ok()
-            .map(|value| PathBuf::from(value.trim()))
-    })?
-}
-
-fn git_ref_exists(root: &Path, revision: &str) -> bool {
-    let mut command = std::process::Command::new("git");
-    command
-        .args(["rev-parse", "--verify", revision])
-        .current_dir(root);
-    crate::invocation::command_output(&mut command).is_ok_and(|output| output.status.success())
-}
-
-fn git_show_file(root: &Path, revision: &str, relative: &str) -> Option<String> {
-    let mut command = std::process::Command::new("git");
-    command
-        .args(["show", &format!("{revision}:{relative}")])
-        .current_dir(root);
-    let output = crate::invocation::command_output(&mut command).ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8(output.stdout).ok())?
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

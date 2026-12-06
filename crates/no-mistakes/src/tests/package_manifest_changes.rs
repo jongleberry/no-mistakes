@@ -4,10 +4,11 @@ use super::Warning;
 use no_mistakes::codebase::ts_source::SourceStore;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 mod classify;
 use classify::{classify_change, PackageManifestChange};
+mod revisions;
+use revisions::{read_manifest_after, read_manifest_before};
 mod scope;
 
 #[derive(Clone, Default)]
@@ -17,12 +18,16 @@ pub(crate) struct PackageManifestAnalysis {
     /// can both depend on it while only one declaration changed.
     pub(crate) changed_packages: Vec<(String, String, PathBuf)>,
     pub(crate) warnings: Vec<Warning>,
-    pub(crate) fallback_triggered: bool,
+    fallback_trigger: Option<(String, PathBuf)>,
     broad_trigger_exclusions: HashSet<PathBuf>,
     handled_files: HashSet<PathBuf>,
 }
 
 impl PackageManifestAnalysis {
+    pub(crate) fn fallback_trigger(&self) -> Option<&(String, PathBuf)> {
+        self.fallback_trigger.as_ref()
+    }
+
     pub(crate) fn excludes_broad_trigger(&self, path: &Path) -> bool {
         self.broad_trigger_exclusions.contains(path)
     }
@@ -47,7 +52,7 @@ pub(crate) fn analyze_package_manifest_changes(
         .filter(|path| workspace_scope.contains(path))
     {
         let file = relative_path(root, manifest);
-        let before = match read_manifest_before(revisions, manifest, &file) {
+        let (before, before_absent) = match read_manifest_before(revisions, manifest, &file) {
             Ok(before) => before,
             Err(message) => {
                 diagnose(
@@ -60,7 +65,7 @@ pub(crate) fn analyze_package_manifest_changes(
                 continue;
             }
         };
-        let after = match read_manifest_after(revisions, manifest, &file) {
+        let (after, after_absent) = match read_manifest_after(revisions, manifest, &file) {
             Ok(after) => after,
             Err(message) => {
                 diagnose(
@@ -87,7 +92,16 @@ pub(crate) fn analyze_package_manifest_changes(
                 analysis.broad_trigger_exclusions.insert(manifest.clone());
                 analysis.handled_files.insert(manifest.clone());
             }
-            Ok(PackageManifestChange::Broad) => {}
+            Ok(PackageManifestChange::Broad) => {
+                if (before_absent || after_absent) && analysis.fallback_trigger.is_none() {
+                    analysis.fallback_trigger = Some((
+                        format!(
+                            "Workspace manifest `{file}` was added or deleted; falling back to all tests"
+                        ),
+                        manifest.clone(),
+                    ));
+                }
+            }
             Err(()) => diagnose(
                 &mut analysis,
                 manifest,
@@ -111,57 +125,15 @@ fn diagnose(
         .broad_trigger_exclusions
         .insert(manifest.to_path_buf());
     analysis.handled_files.insert(manifest.to_path_buf());
+    if analysis.fallback_trigger.is_none() {
+        analysis.fallback_trigger = Some((message.clone(), manifest.to_path_buf()));
+    }
     analysis.warnings.push(Warning {
         r#type: r#type.to_string(),
         message,
         file: file.to_string(),
         line: None,
     });
-    analysis.fallback_triggered = true;
-}
-
-fn read_manifest_before(
-    revisions: &RevisionSources,
-    manifest: &Path,
-    file: &str,
-) -> Result<Arc<str>, String> {
-    let Some(base) = revisions.base_name() else {
-        return Err(format!(
-            "Could not determine old content of `{file}`. Provide `--base` to enable targeted package dependency analysis; full-suite selection requires global fallback opt-in."
-        ));
-    };
-    if let Some(before) = revisions.read_base(manifest) {
-        return Ok(before);
-    }
-    if revisions.base_ref_exists() {
-        return Ok(Arc::from("{}"));
-    }
-    Err(format!(
-        "Could not read `{file}` at base ref `{base}`; full-suite selection requires global fallback opt-in"
-    ))
-}
-
-fn read_manifest_after(
-    revisions: &RevisionSources,
-    manifest: &Path,
-    file: &str,
-) -> Result<Arc<str>, String> {
-    if let Some(after) = revisions.read_after(manifest) {
-        return Ok(after);
-    }
-    if revisions.is_diff_only() {
-        return Err(format!(
-            "Could not determine new content in diff-only mode. Provide `--head` to enable targeted package dependency analysis for `{file}`; full-suite selection requires global fallback opt-in"
-        ));
-    }
-    if let Some(head) = revisions.head_name() {
-        if !revisions.head_ref_exists() {
-            return Err(format!(
-                "Could not read `{file}` at head ref `{head}`; full-suite selection requires global fallback opt-in"
-            ));
-        }
-    }
-    Ok(Arc::from("{}"))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

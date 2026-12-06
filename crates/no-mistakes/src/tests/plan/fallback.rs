@@ -11,26 +11,40 @@ pub(super) fn global_fallback_plan(
     //
     // Every full-suite fallback is explicit opt-in, including diff-only and
     // binary lockfiles whose contents cannot be analyzed.
-    let fallback_reason = if global_config_fallback(args)
-        && (lockfile_analysis.fallback_triggered
-            || prepared.package_manifest_analysis.fallback_triggered
-            || prepared.swift_resolved_analysis.fallback_triggered
-            || prepared.swift_manifest_analysis.fallback_triggered
-            || prepared.dotnet_dependency_analysis.fallback_triggered)
-    {
-        lockfile_analysis
-            .warnings
-            .first()
-            .or_else(|| prepared.package_manifest_analysis.warnings.first())
-            .or_else(|| prepared.swift_resolved_analysis.warnings.first())
-            .or_else(|| prepared.swift_manifest_analysis.warnings.first())
-            .or_else(|| prepared.dotnet_dependency_analysis.warnings.first())
-            .map(|warning| (warning.message.clone(), root.join(&warning.file)))
-    } else if global_config_fallback(args) {
-        global_config_trigger(root, changed_files, None, prepared)
-    } else {
-        None
-    };
+    let fallback_reason = global_config_fallback(args)
+        .then(|| {
+            warning_trigger(
+                root,
+                lockfile_analysis.fallback_triggered,
+                &lockfile_analysis.warnings,
+            )
+            .or_else(|| {
+                prepared
+                    .package_manifest_analysis
+                    .fallback_trigger()
+                    .cloned()
+            })
+            .or_else(|| {
+                [
+                    (
+                        prepared.swift_resolved_analysis.fallback_triggered,
+                        &prepared.swift_resolved_analysis.warnings,
+                    ),
+                    (
+                        prepared.swift_manifest_analysis.fallback_triggered,
+                        &prepared.swift_manifest_analysis.warnings,
+                    ),
+                    (
+                        prepared.dotnet_dependency_analysis.fallback_triggered,
+                        &prepared.dotnet_dependency_analysis.warnings,
+                    ),
+                ]
+                .into_iter()
+                .find_map(|(triggered, warnings)| warning_trigger(root, triggered, warnings))
+            })
+            .or_else(|| global_config_trigger(root, changed_files, None, prepared))
+        })
+        .flatten();
 
     if let Some((reason, trigger_file)) = fallback_reason {
         let relative_changed = relative_path(root, &trigger_file);
@@ -71,4 +85,18 @@ pub(super) fn global_fallback_plan(
     }
 
     None
+}
+
+fn warning_trigger(
+    root: &Path,
+    triggered: bool,
+    warnings: &[Warning],
+) -> Option<(String, PathBuf)> {
+    triggered
+        .then(|| {
+            warnings
+                .first()
+                .map(|warning| (warning.message.clone(), root.join(&warning.file)))
+        })
+        .flatten()
 }

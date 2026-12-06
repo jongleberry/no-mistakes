@@ -302,7 +302,7 @@ crates/no-mistakes/src/tests/impact/generate.rs 1
 crates/no-mistakes/src/tests/impact_graph/catalog.rs 1
 crates/no-mistakes/src/tests/plan.rs 1
 crates/no-mistakes/src/tests/plan/fallback.rs 1
-crates/no-mistakes/src/tests/plan/framework.rs 5
+crates/no-mistakes/src/tests/plan/framework.rs 4
 crates/no-mistakes/src/tests/plan_extra_inputs.rs 3
 crates/no-mistakes/src/tests/plan_finish.rs 2
 crates/no-mistakes/src/tests/plan_vitest_setup.rs 1

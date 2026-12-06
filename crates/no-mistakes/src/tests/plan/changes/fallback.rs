@@ -70,32 +70,40 @@ fn dependency_fallback_reason(
     let js = crate::tests::prepared_plan::javascript_dependency_framework(framework);
     let swift = matches!(framework, None | Some(TestFramework::Swift));
     let dotnet = matches!(framework, None | Some(TestFramework::Dotnet));
-    [
-        (
-            js && prepared.lockfile_analysis.fallback_triggered,
-            &prepared.lockfile_analysis.warnings,
-        ),
-        (
-            js && prepared.package_manifest_analysis.fallback_triggered,
-            &prepared.package_manifest_analysis.warnings,
-        ),
-        (
-            swift && prepared.swift_resolved_analysis.fallback_triggered,
-            &prepared.swift_resolved_analysis.warnings,
-        ),
-        (
-            swift && prepared.swift_manifest_analysis.fallback_triggered,
-            &prepared.swift_manifest_analysis.warnings,
-        ),
-        (
-            dotnet && prepared.dotnet_dependency_analysis.fallback_triggered,
-            &prepared.dotnet_dependency_analysis.warnings,
-        ),
-    ]
-    .into_iter()
-    .find_map(|(triggered, warnings)| {
+    let first_warning = |triggered: bool, warnings: &[crate::tests::Warning]| {
         triggered
             .then(|| warnings.first().map(|warning| warning.message.clone()))
             .flatten()
+    };
+    first_warning(
+        js && prepared.lockfile_analysis.fallback_triggered,
+        &prepared.lockfile_analysis.warnings,
+    )
+    .or_else(|| {
+        js.then(|| {
+            prepared
+                .package_manifest_analysis
+                .fallback_trigger()
+                .map(|(reason, _)| reason.clone())
+        })
+        .flatten()
+    })
+    .or_else(|| {
+        first_warning(
+            swift && prepared.swift_resolved_analysis.fallback_triggered,
+            &prepared.swift_resolved_analysis.warnings,
+        )
+    })
+    .or_else(|| {
+        first_warning(
+            swift && prepared.swift_manifest_analysis.fallback_triggered,
+            &prepared.swift_manifest_analysis.warnings,
+        )
+    })
+    .or_else(|| {
+        first_warning(
+            dotnet && prepared.dotnet_dependency_analysis.fallback_triggered,
+            &prepared.dotnet_dependency_analysis.warnings,
+        )
     })
 }

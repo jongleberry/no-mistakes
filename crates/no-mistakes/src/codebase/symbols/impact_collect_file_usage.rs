@@ -24,7 +24,7 @@ pub(super) fn file_entry_uses_symbol(
     target_symbol: &str,
     facts: &TsFactMap,
 ) -> bool {
-    let path = root.join(file);
+    let path = crate::config::resolve(root, Path::new(file));
     let Some(file_facts) = facts.get(&path) else {
         return false;
     };

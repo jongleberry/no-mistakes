@@ -122,7 +122,7 @@ fn suggested_test_entries(
         }
     }
     for caller in production_extra_callers {
-        production_files.insert(root.join(&caller.file));
+        production_files.insert(crate::config::resolve(root, Path::new(&caller.file)));
     }
     for file in production_files {
         let node = NodeId::file_in(interner, file);

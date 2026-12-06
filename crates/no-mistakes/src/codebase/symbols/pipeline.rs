@@ -129,11 +129,7 @@ fn collect_entries_with_timings(
             &visible_paths,
         ),
         Some(path) => {
-            let path = if path.is_absolute() {
-                path.to_path_buf()
-            } else {
-                root.join(path)
-            };
+            let path = crate::config::resolve(&root, path);
             crate::codebase::ts_resolver::TsConfigCatalog::forced(
                 &root,
                 (*tsconfig).clone(),

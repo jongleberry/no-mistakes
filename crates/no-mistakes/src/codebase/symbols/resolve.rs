@@ -15,7 +15,7 @@ fn resolve_input_files(files: &[PathBuf], root: &Path, cwd: &Path) -> Vec<PathBu
             if f.is_absolute() {
                 f.clone()
             } else {
-                let from_root = root.join(f);
+                let from_root = crate::config::resolve(root, f);
                 if from_root.exists() {
                     from_root
                 } else {

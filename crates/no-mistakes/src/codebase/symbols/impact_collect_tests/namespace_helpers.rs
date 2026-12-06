@@ -1,15 +1,17 @@
 use super::*;
+use no_mistakes_invocation::RepoPath;
 
 #[test]
 fn signature_target_symbols_preserves_chained_namespace_reexport_names() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis/tests-impact-symbol/fixture"),
-    );
-    let target = root.join("utils.mts");
-    let namespace_barrel = root.join("namespace-date-barrel.mts");
-    let outer_barrel = root.join("namespace-outer-date-barrel.mts");
-    let extensionless_barrel = root.join("namespace-extensionless-date-barrel.mts");
+    let root = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/codebase-analysis/tests-impact-symbol/fixture",
+    ));
+    let target = RepoPath::resolve_os_path(&root, "utils.mts");
+    let namespace_barrel = RepoPath::resolve_os_path(&root, "namespace-date-barrel.mts");
+    let outer_barrel = RepoPath::resolve_os_path(&root, "namespace-outer-date-barrel.mts");
+    let extensionless_barrel =
+        RepoPath::resolve_os_path(&root, "namespace-extensionless-date-barrel.mts");
     let export_nodes = BTreeSet::from([
         NodeId::symbol(namespace_barrel.clone(), "dates"),
         NodeId::symbol(outer_barrel.clone(), "outer"),
@@ -42,15 +44,15 @@ fn signature_target_symbols_preserves_chained_namespace_reexport_names() {
 
 #[test]
 fn namespace_target_helpers_handle_defensive_paths() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis/tests-impact-symbol/fixture"),
-    );
-    let invalid = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis/symbols-output/fixture/src/invalid.mts"),
-    );
-    let namespace_barrel = root.join("namespace-date-barrel.mts");
+    let root = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/codebase-analysis/tests-impact-symbol/fixture",
+    ));
+    let invalid = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/codebase-analysis/symbols-output/fixture/src/invalid.mts",
+    ));
+    let namespace_barrel = RepoPath::resolve_os_path(&root, "namespace-date-barrel.mts");
     let mut symbols = crate::codebase::ts_symbols::FileSymbols::default();
     let visible_files: std::collections::HashSet<PathBuf> =
         crate::codebase::ts_source::discover_visible_paths(&root)
@@ -60,7 +62,7 @@ fn namespace_target_helpers_handle_defensive_paths() {
     let facts = impact_test_support::signature_test_facts(&root);
     assert!(!is_namespace_reexport_symbol(
         &facts,
-        &root.join("missing.mts"),
+        &RepoPath::resolve_os_path(&root, "missing.mts"),
         "dates"
     ));
     assert!(!is_namespace_reexport_symbol(&facts, &invalid, "dates"));

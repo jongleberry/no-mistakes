@@ -64,10 +64,27 @@ if command -v jq >/dev/null 2>&1 && jq -e . "$report" >/dev/null 2>&1; then
   jq -r '
     def data: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
     def prop: data | gsub(":"; "%3A") | gsub(","; "%2C");
-    ((.rules // [])[] |
-      "::error file=\(.file | prop),line=\(.line),title=\(.rule | prop)::\(.message | data)"),
-    ((.incomplete // [])[] |
-      "::error title=\(.consumer | prop)::\(.message | data)")
+    def ranges:
+      reduce .[] as $n ([]; if length > 0 and .[-1][1] + 1 == $n
+        then .[-1][1] = $n else . + [[$n, $n]] end)
+      | map(if .[0] == .[1] then "\(.[0])" else "\(.[0])-\(.[1])" end)
+      | join(", ");
+    (.rules // []) as $rules
+    | (.incomplete // []) as $incomplete
+    | (if ($rules | length) > 0 or ($incomplete | length) > 0 then
+        "Changed-line coverage failures:",
+        ($rules[] |
+          if ((.uncoveredLines // []) | length) > 0 then
+            "- [\(.rule)] \(.file): line(s) \(.uncoveredLines | ranges) (\(.message))"
+          else
+            "- [\(.rule)] \(.file):\(.line): \(.message)"
+          end),
+        ($incomplete[] | "- [incomplete:\(.consumer)] \(.message)")
+      else empty end),
+    ($rules[] |
+      "::error file=\(.file | prop),line=\(.line),title=\(.rule | prop)::\((.file + ":" + (.line | tostring) + ": " + .message) | data)"),
+    ($incomplete[] |
+      "::error title=\(.consumer | prop)::\((.consumer + ": " + .message) | data)")
   ' "$report" >&2 || true
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     jq -r '
@@ -81,7 +98,7 @@ if command -v jq >/dev/null 2>&1 && jq -e . "$report" >/dev/null 2>&1; then
           "### Changed-line coverage\n",
           "| File | Uncovered changed lines |",
           "| --- | --- |",
-          ($rules[] | "| `\(.file)` | \(if .uncoveredLines then (.uncoveredLines | ranges) else "line \(.line): \(.message)" end | gsub("\\|"; "\\|")) |"),
+          ($rules[] | "| `\(.file)` | \(if ((.uncoveredLines // []) | length) > 0 then (.uncoveredLines | ranges) else "[\(.rule)] line \(.line): \(.message)" end | gsub("\\|"; "\\|")) |"),
           ((.incomplete // [])[] | "| (\(.consumer)) | \(.message | gsub("\\|"; "\\|")) |")
         end
     ' "$report" >>"$GITHUB_STEP_SUMMARY" || true

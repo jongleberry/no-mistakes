@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 
 pub(super) fn create_index(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
+    ctx: &super::columns::ReplayContext,
     index: &SqlSchemaCreateIndex,
     provenance: &SchemaProvenance,
 ) {
@@ -33,21 +33,23 @@ pub(super) fn create_index(
         );
         return;
     }
-    let name = index
-        .name
-        .as_ref()
-        .map(|n| n.name.clone())
-        .unwrap_or_else(|| {
-            super::names::allocate_schema_name(
-                state,
-                Some(views),
-                &key.0,
-                &key.1,
-                Some(&super::names::default_index_columns(index)),
-                "idx",
-            )
-        });
-    if index.if_not_exists && resolve::schema_name_taken(state, Some(views), &key.0, &name) {
+    let name = if let Some(explicit) = &index.name {
+        explicit.name.clone()
+    } else if let Some(allocated) =
+        super::names::allocate_index_name(state, ctx, &key.0, &key.1, index)
+    {
+        allocated
+    } else {
+        resolve::apply_opaque(
+            state,
+            Some(&index.table),
+            &[SchemaCoverageCategory::Indexes],
+            "unnamed index name may collide with a view dropped by CASCADE",
+            provenance,
+        );
+        return;
+    };
+    if index.if_not_exists && resolve::schema_name_taken(state, Some(&ctx.views), &key.0, &name) {
         return;
     }
     let Some(rel) = state.relations.get_mut(&key) else {

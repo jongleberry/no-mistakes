@@ -18,6 +18,31 @@ pub(super) fn default_index_columns(index: &SqlSchemaCreateIndex) -> String {
     parts.join("_")
 }
 
+pub(super) fn allocate_index_name(
+    state: &SchemaState,
+    ctx: &super::columns::ReplayContext,
+    schema: &str,
+    table: &str,
+    index: &SqlSchemaCreateIndex,
+) -> Option<String> {
+    let columns = default_index_columns(index);
+    let with_views = allocate_schema_name(
+        state,
+        Some(&ctx.views),
+        schema,
+        table,
+        Some(&columns),
+        "idx",
+    );
+    if ctx.views_may_have_cascaded {
+        let without_views = allocate_schema_name(state, None, schema, table, Some(&columns), "idx");
+        if with_views != without_views {
+            return None;
+        }
+    }
+    Some(with_views)
+}
+
 pub(super) fn allocate_schema_name(
     state: &SchemaState,
     views: Option<&BTreeSet<(String, String)>>,

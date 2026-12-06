@@ -80,6 +80,9 @@ fn apply_event<'a>(
     use super::events::SqlSchemaEventKind as Kind;
     let provenance = SchemaProvenance::new(file, event.line);
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
+        if steps::drop_unqualified_temp(state, tx, &event.kind, &provenance) {
+            return;
+        }
         ctx.record_ambiguous_create(&event.kind);
         resolve::apply_opaque(
             state,
@@ -150,11 +153,16 @@ fn apply_event<'a>(
             table,
             if_exists,
             cascade,
-        } => apply_table::drop_table(state, table, *if_exists, *cascade, &provenance),
+        } => {
+            if *cascade && !ctx.views.is_empty() {
+                ctx.views_may_have_cascaded = true;
+            }
+            apply_table::drop_table(state, table, *if_exists, *cascade, &provenance);
+        }
         Kind::CreateView { .. } | Kind::DropView { .. } | Kind::AlterView { .. } => {
             ctx.apply_view_event(state, &event.kind)
         }
-        Kind::CreateIndex(i) => indexes_sequences::create_index(state, &ctx.views, i, &provenance),
+        Kind::CreateIndex(i) => indexes_sequences::create_index(state, ctx, i, &provenance),
         Kind::DropIndex {
             name,
             if_exists,

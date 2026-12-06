@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 pub(in crate::schema_state::replay) struct ReplayContext {
     pub(in crate::schema_state::replay) ambiguous_names: BTreeSet<String>,
     pub(in crate::schema_state::replay) views: BTreeSet<(String, String)>,
+    pub(in crate::schema_state::replay) views_may_have_cascaded: bool,
 }
 
 impl ReplayContext {

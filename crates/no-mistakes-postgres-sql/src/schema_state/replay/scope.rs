@@ -91,6 +91,7 @@ impl<'a> PendingForeignKeys<'a> {
                     *table_if_exists,
                     *if_not_exists,
                     column,
+                    constraints,
                     provenance,
                 ) {
                     return;

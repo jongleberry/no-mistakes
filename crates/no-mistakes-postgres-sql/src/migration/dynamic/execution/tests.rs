@@ -76,3 +76,30 @@ fn only_definite_plain_return_stops_later_statements() {
         [true, true, true, true, true, true, true, false, false, false, false, false, false,]
     );
 }
+
+#[test]
+fn conditional_return_makes_remaining_arm_unreachable_only_until_sibling_or_end() {
+    let source = fixture("return-arm.sql");
+    let outer = super::super::tokenize(&source);
+    let body = outer
+        .iter()
+        .find_map(|token| match &token.token {
+            Token::DollarQuotedString(body) => Some(body.value.as_str()),
+            _ => None,
+        })
+        .unwrap();
+    let tokens = super::super::tokenize(body);
+    let mut scope = Scope::default();
+    let states: Vec<u8> = super::super::statements(&tokens)
+        .into_iter()
+        .map(super::super::significant)
+        .filter(|statement| !statement.is_empty())
+        .map(|statement| match scope.advance_state(&statement) {
+            super::ExecutionState::Definite => 0,
+            super::ExecutionState::Conditional => 1,
+            super::ExecutionState::Unreachable => 2,
+        })
+        .collect();
+    // BEGIN+IF..RETURN(1), dead ALTER(2), ELSE..live ALTER(1), END IF(1), after_if ALTER(1), END(1)
+    assert_eq!(states, [1, 2, 1, 1, 1, 1]);
+}

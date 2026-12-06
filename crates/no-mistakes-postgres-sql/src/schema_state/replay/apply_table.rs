@@ -128,6 +128,7 @@ pub(super) fn add_column(
     _table_if_exists: bool,
     if_not_exists: bool,
     column: &SqlSchemaColumnDef,
+    constraints: &[SqlSchemaConstraintDef],
     provenance: &SchemaProvenance,
 ) -> bool {
     let Some(key) = resolve::relation_key(state, table) else {
@@ -145,10 +146,20 @@ pub(super) fn add_column(
             }
         } else if if_not_exists && !rel.coverage.columns.is_proven() {
             let reason = "ADD COLUMN IF NOT EXISTS cannot prove column absence on incomplete table";
-            rel.coverage
-                .mark_unknown(SchemaCoverageCategory::Constraints, reason, provenance);
-            rel.coverage
-                .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
+            if !constraints.is_empty() {
+                rel.coverage
+                    .mark_unknown(SchemaCoverageCategory::Constraints, reason, provenance);
+            }
+            if constraints.iter().any(|constraint| {
+                matches!(
+                    constraint,
+                    SqlSchemaConstraintDef::PrimaryKey { .. }
+                        | SqlSchemaConstraintDef::Unique { .. }
+                )
+            }) {
+                rel.coverage
+                    .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
+            }
             return false;
         } else {
             rel.columns.push(built);

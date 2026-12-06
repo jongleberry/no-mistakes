@@ -18,6 +18,8 @@ crates/no-mistakes-postgres-engine/src/catalog/paths.rs 1
 crates/no-mistakes-postgres-engine/src/embedded/scoped_bindings_tests/delayed.rs 1
 crates/no-mistakes-postgres-engine/src/embedded/walk/closed_values/fixture.rs 1
 crates/no-mistakes-rule-kernel/src/baseline/io.rs 1
+crates/no-mistakes-rule-kernel/src/diagnostics/hot_files.rs 1
+crates/no-mistakes-rule-kernel/src/diagnostics/hot_files/render.rs 1
 crates/no-mistakes-rule-kernel/src/paths.rs 8
 crates/no-mistakes-rule-kernel/src/suppression/paths.rs 1
 crates/no-mistakes-rules-quality/src/crap/options.rs 4
@@ -329,8 +331,6 @@ crates/no-mistakes/src/config.rs 3
 crates/no-mistakes/src/config/v2/discover.rs 2
 crates/no-mistakes/src/config/v2/discover/fragments.rs 5
 crates/no-mistakes/src/config/v2/frontend_apps/build.rs 1
-crates/no-mistakes/src/diagnostics/hot_files.rs 1
-crates/no-mistakes/src/diagnostics/hot_files/render.rs 1
 crates/no-mistakes/src/effects_query.rs 1
 crates/no-mistakes/src/effects_query/prepared.rs 1
 crates/no-mistakes/src/fetches/pipeline/run.rs 2

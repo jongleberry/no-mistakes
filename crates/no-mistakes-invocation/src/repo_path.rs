@@ -133,11 +133,11 @@ impl RepoPath {
                 && matches!(bytes[2], b'/' | b'\\'))
     }
 
-    /// Collapse `.` and internal `..` while preserving leading `..` and `/` separators.
+    /// Collapse `.` and internal `..` while preserving leading `..`, `/` separators, and escapes.
     #[must_use]
     pub fn normalize_posix_relative(raw: &str) -> String {
         let mut segments: Vec<&str> = Vec::new();
-        for segment in raw.split(['/', '\\']) {
+        for segment in raw.split('/') {
             match segment {
                 "" | "." => {}
                 ".." => match segments.last() {
@@ -156,12 +156,12 @@ impl RepoPath {
         }
     }
 
-    /// Parent directory of `path`, or `"."` when `path` has no separator.
+    /// Parent directory of `path`, or `"."` when `path` has no `/`.
     #[must_use]
     pub fn dirname_posix(raw: &str) -> String {
-        match raw.rfind(['/', '\\']) {
+        match raw.rfind('/') {
             Some(0) => "/".to_string(),
-            Some(index) => raw[..index].replace('\\', "/"),
+            Some(index) => raw[..index].to_string(),
             None => ".".to_string(),
         }
     }
@@ -181,6 +181,9 @@ fn fold_relative_segments<'a>(
                 if segments.pop().is_none() {
                     return Err(RepoPathError::EscapesRoot);
                 }
+            }
+            other if matches!(other.as_bytes(), [a, b':', ..] if a.is_ascii_alphabetic()) => {
+                return Err(RepoPathError::Absolute);
             }
             other => segments.push(other),
         }

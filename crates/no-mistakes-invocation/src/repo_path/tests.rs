@@ -38,6 +38,11 @@ fn rejects_absolute_and_escaping_paths() {
         RepoPath::parse("D:/repo/a.ts"),
         Err(RepoPathError::Absolute)
     );
+    assert_eq!(RepoPath::parse("C:other"), Err(RepoPathError::Absolute));
+    assert_eq!(
+        RepoPath::parse("src/C:other/file.ts"),
+        Err(RepoPathError::Absolute)
+    );
     assert_eq!(
         RepoPath::parse("../outside.ts"),
         Err(RepoPathError::EscapesRoot)
@@ -138,14 +143,18 @@ fn posix_helpers_match_expected_relative_and_dirname_semantics() {
         RepoPath::normalize_posix_relative("../outside.yml"),
         "../outside.yml"
     );
-    assert_eq!(RepoPath::normalize_posix_relative(r"src\..\.."), "..");
+    assert_eq!(RepoPath::normalize_posix_relative("src/../.."), "..");
+    assert_eq!(
+        RepoPath::normalize_posix_relative(r"src/\[locale\]/./*.tsx"),
+        r"src/\[locale\]/*.tsx"
+    );
     assert_eq!(RepoPath::normalize_posix_relative(""), ".");
 
     assert_eq!(
         RepoPath::dirname_posix(".github/workflows/ci.yml"),
         ".github/workflows"
     );
-    assert_eq!(RepoPath::dirname_posix(r"a\b\c"), "a/b");
+    assert_eq!(RepoPath::dirname_posix("a/b/c"), "a/b");
     assert_eq!(RepoPath::dirname_posix("/root"), "/");
     assert_eq!(RepoPath::dirname_posix("ci.yml"), ".");
 }

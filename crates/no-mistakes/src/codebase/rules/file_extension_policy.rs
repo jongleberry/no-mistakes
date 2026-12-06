@@ -181,7 +181,7 @@ pub(crate) fn check_file(
 }
 
 fn parsed_scope_path(path: &str) -> Option<RepoPath> {
-    RepoPath::parse(path).ok()
+    RepoPath::parse(path.trim_start_matches('/')).ok()
 }
 
 fn is_typescript_declaration_file(rel: &str) -> bool {

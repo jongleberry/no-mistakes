@@ -42,4 +42,14 @@ fn allow_entries_cannot_hide_scope_configuration_errors() {
         }],
     )
     .is_empty());
+
+    assert_eq!(
+        super::parsed_scope_path("/src").map(no_mistakes_invocation::RepoPath::into_string),
+        Some("src".to_string())
+    );
+    assert_eq!(
+        super::parsed_scope_path("/").map(no_mistakes_invocation::RepoPath::into_string),
+        Some(String::new())
+    );
+    assert!(super::parsed_scope_path("/../outside").is_none());
 }

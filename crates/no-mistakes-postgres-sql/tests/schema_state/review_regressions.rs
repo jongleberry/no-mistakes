@@ -356,4 +356,29 @@ fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
         .schema_events
         .iter()
         .all(|ev| !format!("{:?}", ev.kind).contains("dead")));
+
+    let round6 = load_sql_files(&fixture_dir("edge-cases"), &["09_review_round6.sql"]);
+    let r6 = SchemaState::from_named_files(&[(round6[0].0.as_str(), &round6[0].1)]);
+    assert!(!proven(&r6, "part_ren", Cat::Partitions));
+    let nnd_t = r6.relation("public", "nnd_t").unwrap();
+    assert_eq!(nnd_t.indexes.len(), 2);
+    assert!(nnd_t
+        .indexes
+        .values()
+        .all(|idx| idx.definition.contains("NULLS NOT DISTINCT")));
+    let def_t = r6.relation("public", "def_t").unwrap();
+    assert!(!def_t.indexes.values().next().unwrap().immediate);
+    assert!(def_t.foreign_keys.values().next().unwrap().deferrable);
+    assert!(r6
+        .sequences
+        .contains_key(&("public".to_string(), "def_t_seq_col_seq1".to_string())));
+    let vt = r6.relation("public", "vt").unwrap();
+    assert_eq!(vt.primary_key.as_ref().unwrap().name, "vt_pkey1");
+    assert!(r6
+        .sequences
+        .contains_key(&("public".to_string(), "vt_id_seq1".to_string())));
+    assert!(r6.relation("public", "s").is_none());
+    assert!(r6
+        .sequences
+        .contains_key(&("public".to_string(), "s".to_string())));
 }

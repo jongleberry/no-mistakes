@@ -2,7 +2,7 @@ use crate::schema_state::events::SqlSchemaColumnDef;
 use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{SchemaColumn, SchemaSequence};
 use crate::schema_state::SchemaState;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod context;
 pub(super) use context::ReplayContext;
@@ -125,6 +125,7 @@ impl TxState {
 
 pub(super) fn build_column(
     state: &SchemaState,
+    views: &BTreeSet<(String, String)>,
     schema: &str,
     table: &str,
     col: &SqlSchemaColumnDef,
@@ -132,13 +133,19 @@ pub(super) fn build_column(
 ) -> (SchemaColumn, Option<SchemaSequence>) {
     let col_prov = SchemaProvenance::new(fallback.file.clone(), col.line);
     let (default_expression, seq) = if col.is_serial && col.default_expression.is_none() {
-        let seq_name =
-            super::names::allocate_schema_name(state, None, schema, table, Some(&col.name), "seq");
+        let seq_name = super::names::allocate_schema_name(
+            state,
+            Some(views),
+            schema,
+            table,
+            Some(&col.name),
+            "seq",
+        );
         let visible = super::resolve::effective_search_path(state)
             .into_iter()
             .find(|candidate| {
                 candidate == schema
-                    || super::resolve::schema_name_taken(state, None, candidate, &seq_name)
+                    || super::resolve::schema_name_taken(state, Some(views), candidate, &seq_name)
             });
         let name = crate::idents::pg_quote_ident(&seq_name);
         let target = if visible.as_deref() == Some(schema) {

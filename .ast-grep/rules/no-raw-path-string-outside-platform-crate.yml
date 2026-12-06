@@ -39,6 +39,7 @@ rule:
             stopBy: neighbor
         - not:
             matches: typed-repo-or-url-root
+    - pattern: $ROOT().join($ARG)
     - all:
         - pattern: $DIR.join($LIT)
         - has:
@@ -54,6 +55,12 @@ rule:
             matches: typed-repo-or-url-dir
         - not:
             matches: repo-or-url-constructor-join
+constraints:
+  ROOT:
+    all:
+      - regex: '(?:^|\.)(root|repo_root|project_root|workspace_root|target_root|base_root|check_root)$'
+      - not:
+          regex: '(?:RepoPath|Url)::'
 utils:
   repo-or-url-type:
     regex: '(?:^|[^A-Za-z0-9_])(?:RepoPath|Url)$'
@@ -239,6 +246,7 @@ ignores:
   - "crates/no-mistakes-napi/src/tests/**"
   - "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs"
   - "crates/*/src/**/*_tests.rs"
+  - "crates/no-mistakes/src/codebase/rules/declared_payload_compatibility/effort_tests/**"
   - "crates/*/src/**/tests_*.rs"
   - "crates/*/src/**/tests.rs"
   - "crates/*/src/**/test_support/**"

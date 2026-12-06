@@ -83,3 +83,34 @@ test("AST analysis gates raw path strings with BASE_SHA shrink check when availa
     assert.equal(child.stdout.trim(), expected, `BASE_SHA=${envBase}`);
   }
 });
+
+test("raw path checker rejects a broken scan with no rows and stderr", () => {
+  const script = path.join(__dirname, "../../.ast-grep/check-raw-path-strings.py");
+  const harness = `
+import contextlib
+import importlib.util
+import io
+import subprocess
+import sys
+
+spec = importlib.util.spec_from_file_location("check_raw_path_strings", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+def fake_run(args):
+    return subprocess.CompletedProcess(args, 1, "", "error: broken rule\\n")
+
+module.run = fake_run
+stderr = io.StringIO()
+with contextlib.redirect_stderr(stderr):
+    try:
+        module.scan_counts()
+    except SystemExit as error:
+        assert error.code == 1
+    else:
+        raise AssertionError("scan_counts accepted a broken scan")
+assert "error: broken rule" in stderr.getvalue()
+`;
+  const child = spawnSync("python3", ["-c", harness, script], { encoding: "utf8" });
+  assert.equal(child.status, 0, child.stderr);
+});

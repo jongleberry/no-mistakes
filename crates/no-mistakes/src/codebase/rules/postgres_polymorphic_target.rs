@@ -38,7 +38,11 @@ pub(crate) fn check_with_files_sources_and_facts(
         else {
             return Ok(Vec::new());
         };
-        Ok(evaluate(&compiled, catalog, &options.schema_catalog_path))
+        Ok(evaluate(
+            &compiled,
+            catalog,
+            facts.catalog_report_path(&options.schema_catalog_path),
+        ))
     })
 }
 

@@ -48,11 +48,18 @@ fn postgres_supplement_old_catalog_reports_the_regeneration_command() {
     let root = fixture();
     super::check_json_snapshot::assert_saved_fixture(
         "postgres_supplement_old_catalog",
-        &[(
-            "old_catalog",
-            root.clone(),
-            root.join("old-catalog-path.yml"),
-        )],
+        &[
+            (
+                "old_catalog",
+                root.clone(),
+                root.join("old-catalog-path.yml"),
+            ),
+            (
+                "catalog_only",
+                root.clone(),
+                root.join("old-catalog-only.yml"),
+            ),
+        ],
     );
 }
 
@@ -109,10 +116,12 @@ fn postgres_supplement_check_conflict_treatments_snapshot() {
     assert!(findings
         .iter()
         .any(|finding| finding["message"].as_str().unwrap().starts_with("[sql]")));
-    assert!(findings.iter().any(|finding| finding["message"]
-        .as_str()
-        .unwrap()
-        .starts_with("[database]")));
+    assert!(findings.iter().any(|finding| {
+        finding["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("[database]")
+    }));
 }
 
 #[test]
@@ -166,6 +175,11 @@ fn postgres_supplement_static_rules_respect_category_specific_evidence() {
                 root.join("lifecycle-with-rls.yml"),
             ),
             (
+                "saved_lifecycle",
+                root.clone(),
+                root.join("lifecycle-saved.yml"),
+            ),
+            (
                 "unknown_table",
                 root.clone(),
                 root.join("unknown-table.yml"),
@@ -179,9 +193,94 @@ fn postgres_supplement_static_rules_respect_category_specific_evidence() {
         reports["lifecycle"]["report"]["rules"][0]["target"],
         "table:deliveries"
     );
+    assert_eq!(
+        reports["lifecycle"]["report"]["rules"][0]["file"],
+        "<postgres-schema>"
+    );
+    assert_eq!(
+        reports["saved_lifecycle"]["report"]["rules"][0]["file"],
+        "lifecycle-catalog.json"
+    );
     assert_eq!(reports["unknown_table"]["exitCode"], 0);
     assert!(reports["unknown_table"]["report"]["warnings"][0]
         .as_str()
         .unwrap()
         .contains("Skipped postgres-column-naming"));
+}
+
+#[test]
+fn postgres_supplement_database_view_conflict_check_json_snapshot() {
+    let root = fixture();
+    let cases = [("view", root.clone(), root.join("materialized-conflict.yml"))];
+    for (treatment, name) in [
+        ("database", "postgres_supplement_materialized_database"),
+        ("both", "postgres_supplement_materialized_both"),
+    ] {
+        let reports = super::check_json_snapshot::assert_saved_fixture_report(
+            name,
+            &cases,
+            &[],
+            &["--catalog-conflict-treatment", treatment],
+        );
+        let result = &reports["view"];
+        assert_eq!(result["exitCode"], 1);
+        assert!(
+            result["report"]["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|finding| {
+                    finding["rule"] == "postgres-materialized-view-shape"
+                        && finding["message"]
+                            .as_str()
+                            .unwrap()
+                            .contains("missing a usable, nonpartial unique index")
+                }),
+            "{result}"
+        );
+    }
+}
+
+#[test]
+fn postgres_supplement_keeps_findings_when_other_facts_are_unavailable() {
+    let root = fixture();
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_partial_evidence",
+        &[
+            (
+                "mixed_shapes",
+                root.clone(),
+                root.join("incomplete-columns.yml"),
+            ),
+            (
+                "ordering",
+                root.clone(),
+                root.join("ordering-with-migrations.yml"),
+            ),
+            ("index_drift", root.clone(), root.join("index-drift.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let mixed = reports["mixed_shapes"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(mixed
+        .iter()
+        .any(|finding| finding["target"] == "column:accounts.sqlName"));
+    assert!(mixed
+        .iter()
+        .any(|finding| finding["rule"] == "postgres-sql-shape-policy"));
+    let indexes = reports["index_drift"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(indexes
+        .iter()
+        .any(|finding| finding["target"] == "inventory.inventory_present_idx"));
+    let ordering = reports["ordering"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert!(ordering
+        .iter()
+        .any(|finding| finding["rule"] == "postgres-lock-written-rows-only"));
 }

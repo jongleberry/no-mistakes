@@ -28,16 +28,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "offline_allowances": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "target": "column:accounts.sqlName"
+        }
+      ],
       "warnings": [
-        "Skipped postgres-column-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
       ]
     }
   },

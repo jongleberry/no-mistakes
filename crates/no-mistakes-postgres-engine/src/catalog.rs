@@ -23,6 +23,7 @@ mod function_escape;
 mod function_outputs;
 mod function_quote;
 mod load;
+pub use load::UnsupportedSavedCatalog;
 mod locations;
 #[cfg(test)]
 mod logical_scope_tests;

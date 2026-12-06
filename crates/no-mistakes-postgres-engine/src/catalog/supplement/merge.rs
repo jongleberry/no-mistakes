@@ -67,6 +67,8 @@ pub(super) fn merge(
     let mut resolved = BTreeMap::new();
     let mut database_index_tables = BTreeSet::new();
     let mut complete_categories = BTreeSet::from(SchemaCoverageCategory::ALL);
+    let database_complete_categories =
+        super::coverage::database(state, &sql, &source, scope.as_deref());
     for ((schema, name), relation) in &state.relations {
         if scope.as_deref().is_some_and(|selected| schema != selected) {
             continue;
@@ -108,6 +110,12 @@ pub(super) fn merge(
             }
         }
     }
+    database_conflicts.extend(super::drops::reconcile(
+        state,
+        &sql,
+        &mut source,
+        &mut conflicts,
+    ));
     for (key, table) in &source.tables {
         database_index_tables.insert(output_key(key, scope.as_deref(), schema));
         if table.columns.is_none() {
@@ -141,6 +149,7 @@ pub(super) fn merge(
         resolved,
         locations,
         complete_categories,
+        database_complete_categories,
         database_index_tables,
         complete_database_projection_index_state: false,
     };
@@ -164,13 +173,9 @@ pub(super) fn merge(
             }
         }
     }
-    let coverage = if result.complete_categories.len() == SchemaCoverageCategory::ALL.len() {
-        CatalogCoverage::Complete
-    } else {
-        CatalogCoverage::Partial
-    };
-    result.sql.coverage = coverage;
-    result.database_conflicts.coverage = coverage;
+    result.sql.coverage = super::coverage::level(&result.complete_categories);
+    result.database_conflicts.coverage =
+        super::coverage::level(&result.database_complete_categories);
     Ok(result)
 }
 

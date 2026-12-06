@@ -1,3 +1,5 @@
+mod membership;
+
 use super::table::Comparison;
 use crate::catalog::normalize_expression;
 use crate::catalog::snapshot::{SnapshotForeignKey, SnapshotTable};
@@ -67,7 +69,7 @@ pub(super) fn merge(
         &relation.provenance,
         |left, right| {
             left.validated == right.validated
-                && check_shape(&left.definition) == check_shape(&right.definition)
+                && check_matches(&left.definition, &right.definition, relation, candidate)
         },
         context,
     );
@@ -112,9 +114,32 @@ fn compare_map<T: Serialize + PartialEq, U>(
     }
 }
 
-fn check_shape(definition: &str) -> String {
+fn check_matches(
+    left: &str,
+    right: &str,
+    relation: &SchemaRelation,
+    candidate: &SnapshotTable,
+) -> bool {
+    let left = check_expression(left);
+    let right = check_expression(right);
+    normalize_expression(left) == normalize_expression(right)
+        || (relation.coverage.columns.is_proven()
+            && membership::matches(left, right, |name| {
+                relation
+                    .columns
+                    .iter()
+                    .any(|column| column.name == name && column.data_type == "text")
+                    && candidate
+                        .columns
+                        .as_ref()
+                        .and_then(|columns| columns.get(name))
+                        .is_some_and(|column| column.data_type == "text")
+            }))
+}
+
+fn check_expression(definition: &str) -> &str {
     let definition = definition.strip_suffix(" NOT VALID").unwrap_or(definition);
-    normalize_expression(definition.strip_prefix("CHECK ").unwrap_or(definition))
+    definition.strip_prefix("CHECK ").unwrap_or(definition)
 }
 
 fn foreign_key_matches(left: &SnapshotForeignKey, right: &SnapshotForeignKey) -> bool {

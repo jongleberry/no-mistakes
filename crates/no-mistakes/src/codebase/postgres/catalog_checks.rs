@@ -92,7 +92,8 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         if !options.uses_catalog(&rule.rule, live.is_some()) {
             continue;
         }
-        let Some(scope) = projection_scope(root, config, rule, &options, live.is_some())? else {
+        let Some(scope) = projection_scope(root, config, rule, &options, live.is_some(), facts)?
+        else {
             continue;
         };
         changed = true;
@@ -115,9 +116,9 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             .filter(|key| projections.can_bind_alternate(key, rule));
         if let Some(key) = primary_key {
             bind_catalog(&mut effective.rules[index], key);
-            if rule.rule == "postgres-redundant-index" && !projections.index_state_complete(key) {
-                reports.partial_indexes();
-            }
+            projections.report_partial_evidence(key, rule, &mut reports);
+        } else if cache::retain_syntax_shapes(&mut effective.rules[index]) {
+            reports.warnings.insert("postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable".into());
         } else if options.can_check_predicates_without_catalog(&rule.rule) {
             effective.rules[index].options["schemaCatalogPath"] =
                 serde_yaml::Value::String(String::new());
@@ -166,14 +167,18 @@ fn projection_scope(
     rule: &RuleDef,
     options: &RuleInput,
     live: bool,
+    facts: &CheckFactMap,
 ) -> Result<Option<Scope>> {
     let migrations = migration_scope(config, rule, options);
     let path = options.schema_catalog_path.trim().to_owned();
-    if !live
-        && !path.is_empty()
-        && (migrations.is_empty() || !scope::selects_saved_catalog(root, config, rule, &path)?)
-    {
-        return Ok(None);
+    if !live && !path.is_empty() {
+        if !scope::selects_saved_catalog(root, config, rule, &path)? {
+            return Ok(None);
+        }
+        if migrations.is_empty() {
+            facts.validate_saved_catalog_version(&path)?;
+            return Ok(None);
+        }
     }
     Ok(Some(Scope { migrations, path }))
 }

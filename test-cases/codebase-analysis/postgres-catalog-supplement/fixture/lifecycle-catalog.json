@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "deliveries": {
+      "columns": {
+        "status": { "dataType": "text", "nullable": true, "ordinalPosition": 1 },
+        "sent_at": { "dataType": "timestamp with time zone", "nullable": true, "ordinalPosition": 2 },
+        "failed_at": { "dataType": "timestamp with time zone", "nullable": true, "ordinalPosition": 3 }
+      }
+    }
+  }
+}

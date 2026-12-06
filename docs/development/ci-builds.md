@@ -120,8 +120,10 @@ The current validation graph is organized as follows:
   which covers the platform/invocation and N-API crates, native fixtures and JS
   suites, platform packaging, Cargo/toolchain/build scripts, and native
   CI/release wiring (#5818). Non-platform Rust crates, non-native fixtures, and
-  docs skip macOS and Windows jobs on `pull_request` while keeping full Linux
-  Rust coverage and API tests, and the merge queue and `main` pushes still run
+  docs skip macOS and Windows jobs on `pull_request` (non-platform Rust inputs
+  keep full Linux Rust coverage and API tests, while Markdown outside the Rust
+  input allowlist also skips Linux Rust jobs and keeps Linux runtime and
+  JavaScript checks), and the merge queue and `main` pushes still select
   native jobs for any Rust change. Pull requests compare against their merge
   base; pushes compare against the last successful CI ancestor; and manual
   dispatch runs the full suites because it has no diff base. Missing or empty

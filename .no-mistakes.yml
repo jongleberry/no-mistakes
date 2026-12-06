@@ -41,6 +41,8 @@ checks:
         - "test-cases/rules/github-actions-max-inline-script-lines/**"
         - "test-cases/rules/github-actions-script-expressions/**"
         - "test-cases/rules/github-actions-test-timeout-literals/**"
+        - "test-cases/rules/shell-compatibility/**"
+        - "fixtures/shell-compatibility/**"
         - crates/no-mistakes/tests/actions-rules-contract.cjs
         - crates/no-mistakes/tests/common/native-artifacts.cjs
       command: [cargo, test, --locked, -p, no-mistakes-rules-actions]
@@ -53,6 +55,8 @@ checks:
         - "test-cases/rules/github-actions-max-inline-script-lines/**"
         - "test-cases/rules/github-actions-script-expressions/**"
         - "test-cases/rules/github-actions-test-timeout-literals/**"
+        - "test-cases/rules/shell-compatibility/**"
+        - "fixtures/shell-compatibility/**"
         - crates/no-mistakes/tests/actions-rules-contract.cjs
         - crates/no-mistakes/tests/common/native-artifacts.cjs
         - "crates/no-mistakes/src/codebase/rules/github_actions_composite_step_schema{.rs,/**}"
@@ -60,6 +64,7 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/github_actions_max_inline_script_lines{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_script_expressions{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_test_timeout_literals{.rs,/**}"
+        - "crates/no-mistakes/src/codebase/rules/shell_compatibility{.rs,/**}"
       command: [node, --test, crates/no-mistakes/tests/actions-rules-contract.cjs]
       fileArgs: none
     - name: rust-invocation-validation
@@ -97,7 +102,7 @@ checks:
         - crates/no-mistakes/src/codebase/ts_source/discovery.rs
         - crates/no-mistakes/src/codebase/ts_source/discovery/git_ls.rs
         - crates/no-mistakes/src/codebase/rules/changed_lines/candidates.rs
-        - crates/no-mistakes/src/codebase/rules/shell_compatibility/zsh.rs
+        - crates/no-mistakes/src/codebase/rules/shell_compatibility.rs
         - crates/no-mistakes/src/codebase/rules/forbidden_dependencies/selectors/path_selector.rs
         - crates/no-mistakes-napi/src/filesystem.rs
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "invocation_contract::"]

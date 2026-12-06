@@ -13,15 +13,16 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
   const nativeModule = { exports: {} };
   process.dlopen(nativeModule, addon);
 
-  for (const [rule, scenario, configRel] of [
-    ["github-actions-composite-step-schema", "fail", null],
-    ["github-actions-download-integrity", "helpers", null],
-    ["github-actions-max-inline-script-lines", "boundary", "configs/three.yml"],
-    ["github-actions-script-expressions", "suppression", null],
-    ["github-actions-test-timeout-literals", "fail", null],
+  for (const [rule, relativeRoot, configRel] of [
+    ["github-actions-composite-step-schema", "fixture/fail", null],
+    ["github-actions-download-integrity", "fixture/helpers", null],
+    ["github-actions-max-inline-script-lines", "fixture/boundary", "configs/three.yml"],
+    ["github-actions-script-expressions", "fixture/suppression", null],
+    ["github-actions-test-timeout-literals", "fixture/fail", null],
+    ["shell-compatibility", "fixture", "fixture/check.yml"],
   ]) {
     const directory = join(fixtures, rule);
-    const root = join(directory, "fixture", scenario);
+    const root = join(directory, relativeRoot);
     const expected = readFileSync(join(directory, "contract-output.snap"), "utf8");
     const args = ["check", "--root", root, "--format", "json", "--jobs", "1"];
     const napiRequest = { root };

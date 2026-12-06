@@ -6,7 +6,8 @@ fn prepared_config_programs_share_the_union_fact_pass_with_uncached_sources() {
         crate::test_support::rule_fixture_root("vitest-project-policy").join("shared-prepared");
     let fixture = crate::test_support::materialize_saved_fixture(&saved);
     let root = normalize_path(fixture.path());
-    let files = ["vitest.config.ts", "helper.ts", "unit.test.ts"].map(|name| root.join(name));
+    let files = ["vitest.config.ts", "helper.ts", "unit.test.ts"]
+        .map(|name| no_mistakes_invocation::RepoPath::resolve_os_path(&root, name));
     let collect = |prewarm: bool| {
         let session = crate::codebase::analysis_session::AnalysisSession::disabled();
         let sources = Arc::new(crate::codebase::ts_source::SourceStore::new(Arc::new(

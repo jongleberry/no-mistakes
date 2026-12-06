@@ -1,4 +1,4 @@
-use super::{applies, fixture, FamilyPathScope};
+use super::{applies, fixture, resolve_under, FamilyPathScope};
 use crate::codebase::check_facts::{
     collect_check_facts, configure_nextjs_caching_scope, CheckFactPlan,
 };
@@ -17,7 +17,8 @@ fn nextjs_effort_scopes_preserve_findings_and_suppression() {
         ("mixed.yml", 3, true, true),
         ("low-empty.yml", 0, false, true),
     ] {
-        let mut config = crate::config::v2::load_v2_config(&root, Some(&root.join(name))).unwrap();
+        let mut config =
+            crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, name))).unwrap();
         // Unprepared low requests intentionally retain max compatibility.
         crate::codebase::rules::analysis_policy::prepare_rule_analysis(
             &root,

@@ -5,7 +5,9 @@ use sqlparser::tokenizer::TokenWithSpan;
 use super::super::super::source::RelationRead;
 use super::super::LocatedStatement;
 
+mod settings;
 mod verify;
+pub(super) use settings::is_set_config;
 
 pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (bool, bool)) {
     let tokens = crate::parse::unicode::tokenize_escape_continuations(sql, false);
@@ -27,101 +29,13 @@ pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (b
         .collect();
     let (omitted_safe, omitted_set_config) =
         verify::omitted_queries_status(&tokens, &produced, &recovered_sites);
-    let has_set_config = omitted_set_config || has_executed_set_config(&produced);
+    let has_set_config = omitted_set_config || settings::has_executed_set_config(&produced);
     let all_projected = produced.iter().all(LocatedStatement::recovered_expression);
     // Keep leaf failures single-reported and retain schema-recognized wrappers.
     let recognized = lexed && ((wrapper_complete && !has_set_config) || has_leaf_failure);
     let relation_free =
         recognized && !has_set_config && expressions_safe && all_projected && omitted_safe;
     (produced, (recognized, relation_free))
-}
-
-fn has_executed_set_config(produced: &[LocatedStatement]) -> bool {
-    let mut calls = Vec::new();
-    for item in produced {
-        calls.extend(item.recovered_functions.iter().cloned());
-        if item.function_projection {
-            crate::function_calls::collect_projected(
-                &item.statement,
-                &mut calls,
-                item.synthetic_select,
-            );
-        } else if item.recovery_failure.is_none() {
-            collect_setting_calls(
-                &item.statement,
-                item.chunk_tokens.as_deref().unwrap_or(&[]),
-                &mut calls,
-            );
-        }
-    }
-    calls.iter().any(is_set_config)
-}
-
-fn collect_setting_calls(
-    statement: &sqlparser::ast::Statement,
-    tokens: &[TokenWithSpan],
-    calls: &mut Vec<crate::SqlFunctionCallFact>,
-) {
-    use crate::source::{explain_execution, PostgresSqlExecution};
-    use sqlparser::ast::Statement;
-    match statement {
-        Statement::Explain {
-            analyze,
-            query_plan,
-            estimate,
-            format,
-            options,
-            statement: inner,
-            ..
-        } => match explain_execution(
-            *analyze,
-            *query_plan,
-            *estimate,
-            *format,
-            options.as_deref(),
-        ) {
-            PostgresSqlExecution::ExecutesForAnalysis | PostgresSqlExecution::Unknown => {
-                collect_setting_calls(inner, tokens, calls);
-            }
-            PostgresSqlExecution::NonExecuting => {
-                if let Statement::Execute { parameters, .. } = inner.as_ref() {
-                    for param in parameters {
-                        crate::function_calls::collect_expression(param, calls, None, false);
-                    }
-                }
-            }
-        },
-        Statement::Prepare { .. } => {}
-        other if !is_deferred_definition(other, tokens) => {
-            crate::function_calls::collect(other, calls);
-        }
-        _ => {}
-    }
-}
-
-fn is_deferred_definition(statement: &sqlparser::ast::Statement, tokens: &[TokenWithSpan]) -> bool {
-    use sqlparser::ast::Statement;
-    match statement {
-        Statement::CreateView(view) => {
-            !view.materialized || crate::parse::materialized_view_without_data(view, tokens)
-        }
-        Statement::CreateFunction(_)
-        | Statement::CreateProcedure { .. }
-        | Statement::CreateTrigger(_)
-        | Statement::CreateRule(_) => true,
-        _ => false,
-    }
-}
-
-pub(super) fn is_set_config(call: &crate::SqlFunctionCallFact) -> bool {
-    let parts = &call.name_parts;
-    let is_name = |s: &String| s.eq_ignore_ascii_case("set_config");
-    let is_catalog = |s: &String| s.eq_ignore_ascii_case("pg_catalog");
-    match parts.as_slice() {
-        [name] => is_name(name),
-        [schema, name] | [_, schema, name] => is_catalog(schema) && is_name(name),
-        _ => false,
-    }
 }
 
 fn collected_calls(produced: &[LocatedStatement]) -> Vec<crate::SqlFunctionCallFact> {

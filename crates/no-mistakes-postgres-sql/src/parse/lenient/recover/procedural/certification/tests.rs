@@ -259,4 +259,19 @@ fn relation_reads_or_locks_behind_omitted_or_unrecognized_plpgsql_keep_advisory(
         .is_empty());
     assert!(crate::statements::extract_sql_statement_facts(&kw_lines[8]).parse_failed);
     assert!(!crate::statements::extract_sql_statement_facts(&kw_lines[9]).parse_failed);
+    assert!(extract_migration_facts(&kw_lines[10])
+        .unanalyzable_statements
+        .is_empty());
+    assert!(extract_migration_facts(&kw_lines[11])
+        .unanalyzable_statements
+        .is_empty());
+    assert!(!extract_migration_facts(&kw_lines[12])
+        .unanalyzable_statements
+        .is_empty());
+    assert!(extract_migration_facts(&kw_lines[13])
+        .unanalyzable_statements
+        .is_empty());
+    assert!(!extract_migration_facts(&kw_lines[14])
+        .unanalyzable_statements
+        .is_empty());
 }

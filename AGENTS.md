@@ -10,7 +10,7 @@ Goal: AI-powered AST-based codebase intelligence for AI Agents.
 - One pass per invocation — discover files once, parse TS/JS once for the requested facts, then reuse those facts across graph construction and checks.
 - Cache only in memory — parsed facts, resolver lookups, traversal results, and forward/reverse dependency maps may be cached during a run, but never persisted.
 - Build one canonical graph — relationship features should produce typed edges in the shared dependency graph instead of maintaining separate graph shapes.
-- Keep platform-specific code (OS `cfg`, `cfg!`, `std::os::*`) in `no-mistakes-invocation`, so native macOS/Windows CI runs only for platform changes; enforced by [`no-platform-cfg-outside-platform-crate`](docs/ast-grep-rules.md#no-platform-cfg-outside-platform-crate).
+- Keep platform-specific code (OS `cfg`, `cfg!`, `std::os::*`) in `no-mistakes-invocation`, so native macOS/Windows CI runs only for platform changes. Rule: [`no-platform-cfg-outside-platform-crate`](docs/ast-grep-rules.md#no-platform-cfg-outside-platform-crate).
 - Programmatic API parity — every stable `no-mistakes` CLI capability must expose
   an equivalent N-API interface. Downstream tools should call structured
   in-process APIs instead of shelling out, avoiding repeated graph builds,
@@ -86,13 +86,12 @@ graph. Details:
 - Rule output tests commit file snapshots and review those diffs like code.
   Rust `check --format json` goes through
   `crates/no-mistakes/tests/common/check_json_snapshot.rs`, which runs a saved
-  fixture at `--jobs 1` and `--jobs 2` and stores one normalized report with a
-  `sourceLine` per finding. CI sets `INSTA_UPDATE=no`; a missing or changed
-  `.snap` fails. Regenerate only on purpose with
+  fixture at `--jobs 1` and `--jobs 2` and stores one normalized report. CI sets
+  `INSTA_UPDATE=no`; a missing or changed `.snap` fails. Regenerate only on purpose with
   `INSTA_UPDATE=1 cargo test -p no-mistakes --test suite_cli_rules check_json_snapshot`
-  or `cargo insta review`, then commit the `.snap`. ESLint plugin fixtures use
-  Vitest `toMatchFileSnapshot`; CI does not pass `-u`, so run
-  `pnpm exec vitest run <test> -u` only when the new output is intended.
+  or `cargo insta review`. ESLint plugin fixtures use
+  Vitest `toMatchFileSnapshot`; run `pnpm exec vitest run <test> -u` only when
+  the new output is intended.
   Details: [Contributing](CONTRIBUTING.md).
 - After broad mechanical renames, run `rg` for the old names before the first
   compile to catch stragglers.

@@ -16,7 +16,8 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 - MUST NOT substitute an admin credential for a missing client credential.
 - SHOULD NOT trust forwarded authentication claims unless the backend authenticates the verifying gateway and rejects requests that can bypass it.
 - MUST NOT rotate a signing secret without migrating what it signs.
-- SHOULD NOT let a failed credential, OTP, OAuth, MFA, or passkey verification reveal which identifier or factor was valid; return one generic response. A sign-in-only endpoint must not create an account.
+- SHOULD NOT let a failed credential, OTP, OAuth, MFA, or passkey verification reveal which identifier or factor was valid; return one generic response.
+- SHOULD NOT let a sign-in-only endpoint (password, passkey, OAuth, or OTP sign-in) create an account when the identifier is unknown; return the same failure as any other unknown identifier.
 
 ## Injection and outbound requests
 

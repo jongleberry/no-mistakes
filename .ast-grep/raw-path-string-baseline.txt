@@ -217,15 +217,6 @@ crates/no-mistakes/src/codebase/rules/production_dependency_declarations/reachab
 crates/no-mistakes/src/codebase/rules/production_exports_test_only/config.rs 2
 crates/no-mistakes/src/codebase/rules/query_reached_per_item/languages/selection.rs 1
 crates/no-mistakes/src/codebase/rules/require_files_in_subdirs.rs 1
-crates/no-mistakes/src/codebase/rules/require_storybook_stories.rs 2
-crates/no-mistakes/src/codebase/rules/require_storybook_stories/config.rs 3
-crates/no-mistakes/src/codebase/rules/require_storybook_stories/coverage_graph.rs 3
-crates/no-mistakes/src/codebase/rules/require_storybook_stories/diagnostics.rs 3
-crates/no-mistakes/src/codebase/rules/require_storybook_stories/findings.rs 4
-crates/no-mistakes/src/codebase/rules/require_storybook_stories/runner.rs 1
-crates/no-mistakes/src/codebase/rules/require_storybook_stories/runner/allow.rs 1
-crates/no-mistakes/src/codebase/rules/require_storybook_stories/runner/execution.rs 1
-crates/no-mistakes/src/codebase/rules/require_storybook_stories/suppression.rs 3
 crates/no-mistakes/src/codebase/rules/require_test_per_subdir.rs 1
 crates/no-mistakes/src/codebase/rules/required_entrypoint_reachability/paths.rs 1
 crates/no-mistakes/src/codebase/rules/rule_selectors_tests/selection.rs 1

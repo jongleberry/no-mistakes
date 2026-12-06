@@ -52,7 +52,7 @@ pub fn configured_project_roots(root: &Path, config: &NoMistakesConfig) -> Vec<s
             project
                 .root
                 .as_deref()
-                .map(|path| root.join(path))
+                .map(|path| crate::config::resolve(root, Path::new(path)))
                 .unwrap_or_else(|| root.to_path_buf())
         })
         .collect::<Vec<_>>();
@@ -154,11 +154,7 @@ fn tsconfig_catalog(
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<crate::codebase::ts_resolver::TsConfigCatalog> {
     if let Some(path) = tsconfig_path {
-        let path = if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            root.join(path)
-        };
+        let path = crate::config::resolve(root, path);
         let tsconfig = crate::codebase::ts_resolver::resolve_tsconfig_from_visible(
             Some(&path),
             root,

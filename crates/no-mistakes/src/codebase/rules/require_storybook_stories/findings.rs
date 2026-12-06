@@ -70,8 +70,9 @@ pub(super) fn stale_or_blank_allow_findings(
     for (key, reason) in &opts.allow_components {
         let file = key.split_once('#').map_or(key.as_str(), |(file, _)| file);
         let eligible = audit.is_none_or(|(scope, selected, catalog)| {
-            scope.exact(&relative_slash_path(root, &project_root.join(file)))
-                && !selected.failed_file(&project_root.join(file))
+            let resolved = crate::config::resolve(project_root, Path::new(file));
+            scope.exact(&relative_slash_path(root, &resolved))
+                && !selected.failed_file(&resolved)
                 && !catalog.failed()
         });
         if reason.trim().is_empty() || (eligible && !component_keys.contains(key)) {
@@ -92,7 +93,10 @@ pub(super) fn stale_or_blank_allow_findings(
         if !matched
             && audit.is_none_or(|(scope, _, catalog)| {
                 !catalog.failed()
-                    && scope.glob(&relative_slash_path(root, &project_root.join(pattern)))
+                    && scope.glob(&relative_slash_path(
+                        root,
+                        &crate::config::resolve(project_root, Path::new(pattern)),
+                    ))
             })
         {
             findings.push(file_allow_finding(
@@ -115,7 +119,7 @@ fn component_allow_finding(
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
-        file: relative_slash_path(root, &project_root.join(file)),
+        file: relative_slash_path(root, &crate::config::resolve(project_root, Path::new(file))),
         line: 1,
         message: if reason.trim().is_empty() {
             format!("Storybook component opt-out `{key}` must include a reason.")

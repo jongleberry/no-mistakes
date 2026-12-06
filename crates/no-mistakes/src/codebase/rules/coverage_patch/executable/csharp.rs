@@ -11,7 +11,7 @@ pub(super) fn first_executable_line(source: &str, added: &BTreeSet<u32>) -> Opti
         tree.root_node(),
         &spans,
         added,
-        is_comment,
+        is_non_code,
     ))
 }
 
@@ -22,8 +22,11 @@ pub(super) fn executable_spans(source: &str) -> Option<(tree_sitter::Tree, Vec<(
     Some((tree, spans))
 }
 
-fn is_comment(kind: &str) -> bool {
-    kind == "comment"
+fn is_non_code(kind: &str) -> bool {
+    matches!(
+        kind,
+        "comment" | "attribute_list" | "preproc_if_in_attribute_list"
+    )
 }
 
 fn collect_nodes(nodes: &[Node<'_>], source: &str, spans: &mut Vec<(u32, u32)>) {
@@ -54,12 +57,19 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
         | "preproc_error"
         | "preproc_warning"
         | "ignored_directive" => {}
+        "extension_declaration" => {
+            for child in named_children(node) {
+                if child.kind() == "extension_body" {
+                    collect_node(child, source, spans);
+                }
+            }
+        }
         "namespace_declaration"
         | "class_declaration"
         | "struct_declaration"
         | "interface_declaration"
-        | "record_declaration"
-        | "extension_declaration" => {
+        | "record_declaration" => {
+            collect_base_calls(node, spans);
             if let Some(body) = node.child_by_field_name("body") {
                 collect_node(body, source, spans);
             }
@@ -82,6 +92,8 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
         | "conversion_operator_declaration" => {
             if node.child_by_field_name("body").is_some() {
                 push_csharp_span(spans, node);
+            } else {
+                collect_conditional_bodies(node, spans);
             }
         }
         "property_declaration" | "indexer_declaration" | "event_declaration" => {
@@ -89,10 +101,12 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
                 push_csharp_span(spans, node);
             } else if let Some(accessors) = node.child_by_field_name("accessors") {
                 for accessor in named_children(accessors) {
-                    if accessor.kind() == "accessor_declaration"
-                        && accessor.child_by_field_name("body").is_some()
-                    {
-                        push_csharp_span(spans, accessor);
+                    if accessor.kind() == "accessor_declaration" {
+                        if accessor.child_by_field_name("body").is_some() {
+                            push_csharp_span(spans, accessor);
+                        } else {
+                            collect_conditional_bodies(accessor, spans);
+                        }
                     }
                 }
             }
@@ -103,6 +117,36 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
             }
         }
         _ => push_csharp_span(spans, node),
+    }
+}
+
+fn collect_base_calls(node: Node<'_>, spans: &mut Vec<(u32, u32)>) {
+    for base_list in named_children(node)
+        .into_iter()
+        .filter(|child| child.kind() == "base_list")
+    {
+        for child in named_children(base_list) {
+            if matches!(child.kind(), "primary_constructor_base_type" | "argument_list") {
+                push_csharp_span(spans, child);
+            }
+        }
+    }
+}
+
+fn collect_conditional_bodies(node: Node<'_>, spans: &mut Vec<(u32, u32)>) {
+    for child in named_children(node) {
+        if child.kind() == "preproc_if" {
+            collect_preproc_branch_bodies(child, spans);
+        }
+    }
+}
+
+fn collect_preproc_branch_bodies(branch: Node<'_>, spans: &mut Vec<(u32, u32)>) {
+    if let Some(body) = branch.child_by_field_name("body") {
+        push_csharp_span(spans, body);
+    }
+    if let Some(alt) = branch.child_by_field_name("alternative") {
+        collect_preproc_branch_bodies(alt, spans);
     }
 }
 
@@ -127,5 +171,5 @@ fn has_initialized_declarator(node: Node<'_>) -> bool {
 }
 
 fn push_csharp_span(spans: &mut Vec<(u32, u32)>, node: Node<'_>) {
-    push_node_span_skipping(spans, node, "attribute_list", is_comment);
+    push_node_span_skipping(spans, node, is_non_code);
 }

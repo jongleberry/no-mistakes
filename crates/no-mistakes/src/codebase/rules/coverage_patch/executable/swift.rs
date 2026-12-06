@@ -12,7 +12,7 @@ pub(super) fn first_executable_line(source: &str, added: &BTreeSet<u32>) -> Opti
         tree.root_node(),
         &spans,
         added,
-        is_comment,
+        is_non_code,
     ))
 }
 
@@ -23,8 +23,8 @@ pub(super) fn executable_spans(source: &str) -> Option<(tree_sitter::Tree, Vec<(
     Some((tree, spans))
 }
 
-fn is_comment(kind: &str) -> bool {
-    matches!(kind, "comment" | "multiline_comment")
+fn is_non_code(kind: &str) -> bool {
+    matches!(kind, "comment" | "multiline_comment" | "attribute")
 }
 
 fn collect_nodes(nodes: &[Node<'_>], spans: &mut Vec<(u32, u32)>) {
@@ -43,8 +43,8 @@ fn collect_node(node: Node<'_>, spans: &mut Vec<(u32, u32)>) {
         | "operator_declaration"
         | "precedence_group_declaration"
         | "protocol_declaration"
-        | "enum_entry"
         | "directive" => {}
+        "enum_entry" => collect_enum_defaults(node, spans),
         "class_declaration" => {
             if let Some(body) = node.child_by_field_name("body") {
                 collect_node(body, spans);
@@ -75,6 +75,25 @@ fn collect_node(node: Node<'_>, spans: &mut Vec<(u32, u32)>) {
     }
 }
 
+fn collect_enum_defaults(entry: Node<'_>, spans: &mut Vec<(u32, u32)>) {
+    for child in named_children(entry) {
+        if child.kind() != "enum_type_parameters" {
+            continue;
+        }
+        let mut cursor = child.walk();
+        let mut in_default = false;
+        for token in child.children(&mut cursor) {
+            if token.kind() == "=" {
+                in_default = true;
+            } else if matches!(token.kind(), "," | ")") {
+                in_default = false;
+            } else if in_default && token.is_named() {
+                push_swift_span(spans, token);
+            }
+        }
+    }
+}
+
 fn push_swift_span(spans: &mut Vec<(u32, u32)>, node: Node<'_>) {
-    push_node_span_skipping(spans, node, "attribute", is_comment);
+    push_node_span_skipping(spans, node, is_non_code);
 }

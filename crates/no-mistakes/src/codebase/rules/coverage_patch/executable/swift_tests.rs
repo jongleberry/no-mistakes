@@ -125,3 +125,25 @@ fn swift_executable_constructs_and_multiline_comments() {
         Some(3)
     );
 }
+
+#[test]
+fn swift_enum_associated_value_defaults_are_executable() {
+    let source = concat!(
+        "public enum Event {\n",                      // 1
+        "    case plain\n",                           // 2
+        "    case named(id: String)\n",               // 3
+        "    case withDefault(\n",                    // 4
+        "        id: Int = makeId()\n",               // 5
+        "    )\n",                                    // 6
+        "}\n",                                        // 7
+    );
+    assert_eq!(spans(source), Some(vec![(5, 5)]));
+    assert_eq!(
+        swift::first_executable_line(source, &BTreeSet::from([2, 3, 4])),
+        Some(None)
+    );
+    assert_eq!(
+        swift::first_executable_line(source, &BTreeSet::from([5])),
+        Some(Some(5))
+    );
+}

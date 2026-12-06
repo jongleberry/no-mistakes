@@ -87,6 +87,8 @@ pub(super) fn line_has_code(
 }
 
 #[cfg(test)]
+mod csharp_edge_tests;
+#[cfg(test)]
 mod csharp_tests;
 #[cfg(test)]
 mod swift_tests;

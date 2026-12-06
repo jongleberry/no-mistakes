@@ -1,11 +1,12 @@
 use super::super::resolve;
 use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SchemaEnum, SchemaFunction, SchemaFunctionKey, SchemaProvenance,
-    SchemaState, SqlQualifiedName, SqlSchemaAuxiliaryEvent as Event,
+    SchemaEnum, SchemaFunction, SchemaFunctionKey, SchemaProvenance, SchemaState, SqlQualifiedName,
+    SqlSchemaAuxiliaryEvent as Event,
 };
 use sqlparser::ast::{AlterTypeAddValue, AlterTypeAddValuePosition, AlterTypeRenameValue};
 
 mod comment;
+mod drop_function;
 mod expression_dependents;
 mod resolve_names;
 pub(super) use resolve_names::builtin_argument_display;
@@ -108,35 +109,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             target,
             if_exists,
             cascade,
-        } => {
-            let keys = function_keys(state, &target.name, target.argument_types.as_deref());
-            if keys.is_empty() && *cascade {
-                routine_dependencies::invalidate_untracked_function(state, &target.name, at);
-            }
-            match keys.as_slice() {
-                [key] if state.functions[key].has_proven_identity() => {
-                    if *cascade {
-                        cascade_function(state, key, at);
-                    } else {
-                        state.functions.remove(key);
-                    }
-                }
-                _ if keys
-                    .iter()
-                    .any(|key| !state.functions[key].has_proven_identity()) =>
-                {
-                    super::uncertain::invalidate_named_mutation(state, event, true, at);
-                }
-                [] if *if_exists && state.opaque_statements.is_empty() => (),
-                _ if *cascade => resolve::poison_all_defined(
-                    state,
-                    &Cat::ALL,
-                    "DROP FUNCTION CASCADE on an unresolved routine",
-                    at,
-                ),
-                _ => (),
-            }
-        }
+        } => drop_function::apply(state, target, *if_exists, *cascade, event, at),
         Event::Comment {
             object_type,
             name,

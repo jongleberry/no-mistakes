@@ -38,7 +38,15 @@ fn bound_function(state: &SchemaState, call: &SqlSchemaFunctionRef) -> Option<Sc
     let signature = call.argument_types.as_deref()?;
     function_keys(state, &call.name, Some(signature))
         .into_iter()
-        .find(|key| !state.functions[key].identity_uncertain)
+        .find(|key| {
+            let function = &state.functions[key];
+            !function.identity_uncertain
+                && !function.arguments.iter().any(|arg| {
+                    arg.mode
+                        .as_deref()
+                        .is_some_and(|mode| mode.eq_ignore_ascii_case("VARIADIC"))
+                })
+        })
 }
 
 pub(super) fn bind_relations(

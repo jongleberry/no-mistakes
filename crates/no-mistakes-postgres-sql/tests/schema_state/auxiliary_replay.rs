@@ -99,3 +99,34 @@ fn unresolved_relation_ddl_only_invalidates_affected_categories() {
         [(2, None, &[Cat::Rls][..]), (3, None, &[Cat::Triggers][..])]
     );
 }
+
+#[test]
+fn variadic_calls_keep_candidate_dependents_and_exact_drop_if_exists_removes_uncertain_routine() {
+    let migrations = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["routine_variadic_and_drop_if_exists.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&migrations[0].0, &migrations[0].1)]);
+    let g = state
+        .functions
+        .iter()
+        .find(|(key, _)| key.schema == "public" && key.name == "g")
+        .map(|(_, function)| function)
+        .expect("public.g() must stay present as uncertain instead of being dropped");
+    assert!(!g.has_proven_identity());
+    let kept = state
+        .relation("public", "kept")
+        .expect("public.kept survives");
+    assert!(!kept.coverage.columns.is_proven());
+    assert_eq!(
+        kept.columns[0].default_expression.as_deref(),
+        Some("public.g()")
+    );
+    assert!(
+        !state
+            .functions
+            .keys()
+            .any(|key| key.schema == "public" && key.name == "h"),
+        "unconditional DROP FUNCTION IF EXISTS must remove uncertain public.h()"
+    );
+}

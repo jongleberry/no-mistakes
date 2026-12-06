@@ -161,7 +161,11 @@ pub(super) fn normalize_path(path: &Path) -> PathBuf {
 }
 
 pub(super) fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
-    let slash = no_mistakes_invocation::RepoPath::slash_os_display(Path::new(raw));
+    let raw_path = Path::new(raw);
+    if raw_path.is_absolute() {
+        return normalize_path(raw_path);
+    }
+    let slash = no_mistakes_invocation::RepoPath::slash_os_display(raw_path);
     normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
         base, &slash,
     ))

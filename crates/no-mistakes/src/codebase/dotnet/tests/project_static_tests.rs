@@ -161,4 +161,13 @@ fn resolve_msbuild_path_handles_backslashes_parent_relative_and_absolute_paths()
         super::super::resolve_msbuild_path(base, abs),
         normalize_path(Path::new(abs))
     );
+    if cfg!(windows) {
+        assert_eq!(
+            super::super::resolve_msbuild_path(
+                Path::new(r"\\?\C:\repo"),
+                r"C:\repo\tests\App.Tests.csproj"
+            ),
+            PathBuf::from(r"C:\repo\tests\App.Tests.csproj")
+        );
+    }
 }

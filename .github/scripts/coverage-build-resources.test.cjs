@@ -75,7 +75,7 @@ test("coverage builds retain memory-pressure and exact cache restoration diagnos
     assert.ok(sampler.includes(metric), metric);
 });
 
-test("PR coverage falls back only across source changes in trimmed caches", () => {
+test("PR coverage falls back across source and manifest changes in trimmed caches", () => {
   const { jobs } = readWorkflow(join(root, ".github/workflows/ci.yml"));
   for (const name of ["rust-coverage-build", "rust-coverage-build-integration"]) {
     const { with: cache } = jobs[name].steps.find((step) => step.id === "coverage-workspace-cache");
@@ -84,16 +84,13 @@ test("PR coverage falls back only across source changes in trimmed caches", () =
       "'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml'",
       "'crates/**/*.rs'",
     ]);
-    const prefixes = cache["restore-keys"].split(/\n(?=\$\{\{)/);
+    const prefixes = cache["restore-keys"].trim().split("\n");
     assert.equal(prefixes.length, 2);
     const [sourceFallback, manifestFallback] = prefixes;
     const sourceHash = `\${{ hashFiles(${hashes[1]}) }}`;
     assert.match(sourceFallback, /^coverage-workspace-v3-/);
     assert.equal(cache.key, `${sourceFallback}${sourceHash}`);
-    assert.match(
-      manifestFallback,
-      /^\$\{\{ github\.event_name != 'pull_request' &&\s*format\('coverage-workspace-v3-.*\|\| '' \}\}$/s,
-    );
+    assert.equal(manifestFallback, sourceFallback.split("${{ hashFiles('Cargo.toml'")[0]);
     assert.doesNotMatch(manifestFallback, /hashFiles/);
     assert.ok(!cache["restore-keys"].includes(hashes[1]));
   }

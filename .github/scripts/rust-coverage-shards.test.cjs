@@ -71,6 +71,10 @@ test("archive preserves every existing workspace test target and feature", () =>
       "--lib",
       "--bins",
       "--tests",
+      "--config",
+      "profile.dev.package.no-mistakes.codegen-units=64",
+      "--config",
+      "profile.test.package.no-mistakes.codegen-units=64",
       "--archive-file",
       join(bundle, "rust-tests.tar.zst"),
     ]);
@@ -91,6 +95,10 @@ test("archive passes only the selected packages to Nextest", () =>
       "--lib",
       "--bins",
       "--tests",
+      "--config",
+      "profile.dev.package.no-mistakes.codegen-units=64",
+      "--config",
+      "profile.test.package.no-mistakes.codegen-units=64",
       "--archive-file",
       join(bundle, "rust-tests.tar.zst"),
     ]);
@@ -420,7 +428,16 @@ test("split PR archives validate both groups and retain distinct profile identit
         },
       );
     }
-    assert.deepEqual(buildCalls, [["--lib"], ["--bins", "--test", "*"]]);
+    const codegenArgs = [
+      "--config",
+      "profile.dev.package.no-mistakes.codegen-units=64",
+      "--config",
+      "profile.test.package.no-mistakes.codegen-units=64",
+    ];
+    assert.deepEqual(buildCalls, [
+      ["--lib", ...codegenArgs],
+      ["--bins", "--test", "*", ...codegenArgs],
+    ]);
     collect(bundle, input, 1, splitEnv);
     assert.deepEqual(readdirSync(env.CARGO_LLVM_COV_TARGET_DIR).sort(), [
       "shard-integration-1-no-mistakes-%9m.profraw",

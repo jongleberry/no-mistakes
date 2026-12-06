@@ -156,7 +156,7 @@ pub(crate) fn check(
                         residual_reasons: vec![message.clone()],
                     });
                 }
-                if matches!(policy, Unanalyzable::Report | Unanalyzable::Error) {
+                if policy == Unanalyzable::Report {
                     findings.push(RuleFinding {
                         causes: Vec::new(),
                         uncovered_lines: Vec::new(),

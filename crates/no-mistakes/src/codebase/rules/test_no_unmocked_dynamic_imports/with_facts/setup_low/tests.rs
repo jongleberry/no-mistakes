@@ -369,26 +369,3 @@ fn aliased_computed_and_import_equals_shapes_name_the_rewrite() {
             .collect::<Vec<_>>()
     );
 }
-
-#[test]
-fn low_setup_policy_preserves_error_in_both_application_orders() {
-    use crate::codebase::rules::analysis_policy::prepare_rule_analysis;
-    use crate::codebase::ts_source::{FileInventory, SourceStore};
-
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/check/low-unanalyzable-policy/config.yml"
-    ));
-    let mut config: NoMistakesConfig = serde_yaml::from_str(source).unwrap();
-    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
-    prepare_rule_analysis(Path::new("."), &mut config, &[], &sources).unwrap();
-
-    let resolved = policy(&config).unwrap();
-    assert!(resolved.low);
-    assert_eq!(resolved.unanalyzable, Unanalyzable::Error);
-
-    config.rules.reverse();
-    let resolved = policy(&config).unwrap();
-    assert!(resolved.low);
-    assert_eq!(resolved.unanalyzable, Unanalyzable::Error);
-}

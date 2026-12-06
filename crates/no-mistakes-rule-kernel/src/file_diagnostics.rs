@@ -8,19 +8,8 @@ use serde::{Deserialize, Serialize};
 pub enum Unanalyzable {
     #[default]
     Report,
-    Error,
     Advise,
     Ignore,
-}
-
-impl Unanalyzable {
-    /// Normalize legacy `advise` to `report` for callers using the `report` / `error` / `ignore` policy.
-    pub fn schema_policy(self) -> Self {
-        match self {
-            Self::Advise => Self::Report,
-            other => other,
-        }
-    }
 }
 
 /// Low-tier adopters route unsupported shapes through the same resolved policy.
@@ -34,7 +23,7 @@ pub struct AnalysisDiagnostics {
 impl AnalysisDiagnostics {
     pub fn unanalyzable(&mut self, policy: Unanalyzable, finding: RuleFinding) {
         match policy {
-            Unanalyzable::Report | Unanalyzable::Error => self.findings.push(finding),
+            Unanalyzable::Report => self.findings.push(finding),
             Unanalyzable::Advise => self.advisories.push(finding),
             Unanalyzable::Ignore => {}
         }

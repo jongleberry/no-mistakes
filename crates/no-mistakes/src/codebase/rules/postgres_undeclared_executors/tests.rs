@@ -25,7 +25,6 @@ fn inputs(policy: &str) -> (PathBuf, NoMistakesConfig, Vec<PathBuf>) {
 fn missing_types_follow_policy_without_becoming_executed_sql() {
     for (policy, expected_findings, advisory) in [
         ("report", 9, false),
-        ("error", 9, false),
         ("advise", 0, true),
         ("ignore", 0, false),
     ] {

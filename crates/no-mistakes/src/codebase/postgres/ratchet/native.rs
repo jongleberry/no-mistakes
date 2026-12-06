@@ -18,6 +18,7 @@ pub(crate) struct RatchetNativeFile {
     pub(crate) statement_gap_keys: Vec<(Span, String)>,
     reasons: BTreeMap<usize, String>,
     pub(crate) ddl_only: bool,
+    pub(crate) check_copied_columns: bool,
 }
 
 pub(crate) fn input_failures(facts: &CheckFactMap) -> Vec<CheckFailure> {
@@ -45,11 +46,11 @@ pub(crate) fn input_failures(facts: &CheckFactMap) -> Vec<CheckFailure> {
         .collect()
 }
 
-pub(crate) fn ddl_only_scope(
+pub(crate) fn ratchet_scope(
     plan: &crate::codebase::check_facts::CheckFactPlan,
     root: &Path,
     path: &Path,
-) -> Option<bool> {
+) -> Option<(bool, bool)> {
     let relative = relative_slash_path(root, path);
     let mut matching = plan
         .postgres_native_ratchet_scopes
@@ -57,9 +58,14 @@ pub(crate) fn ddl_only_scope(
         .filter(|scope| scope.includes(path, &relative))
         .peekable();
     matching.peek()?;
-    Some(matching.all(|scope| {
-        crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection(&scope.rule_id)
-    }))
+    let (mut ddl_only, mut check_copied_columns) = (true, false);
+    for scope in matching {
+        ddl_only &= crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection(
+            &scope.rule_id,
+        );
+        check_copied_columns |= scope.rule_id == "postgres-generated-column-predicates";
+    }
+    Some((ddl_only, check_copied_columns))
 }
 
 pub(crate) fn prepare(
@@ -85,6 +91,7 @@ pub(crate) fn prepare(
     let raw_statements: Vec<_> = fingerprint_text::statements(tokens).collect();
     RatchetNativeFile {
         ddl_only: false,
+        check_copied_columns: false,
         statements: raw_statements
             .iter()
             .map(|(lines, parts)| (*lines, crate::check_ratchet::fingerprint(parts)))
@@ -127,7 +134,7 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
                     }
                 }
             }
-            if !prepared.ddl_only {
+            if !prepared.ddl_only && prepared.check_copied_columns {
                 copied_columns::collect_gaps(file, prepared, gaps);
             }
         }

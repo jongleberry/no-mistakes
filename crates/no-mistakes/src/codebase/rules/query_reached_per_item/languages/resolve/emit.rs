@@ -37,7 +37,7 @@ pub(super) fn unproven(
     if ctx.unanalyzable == Unanalyzable::Ignore {
         return None;
     }
-    let report = matches!(ctx.unanalyzable, Unanalyzable::Report | Unanalyzable::Error);
+    let report = ctx.unanalyzable == Unanalyzable::Report;
     Some(RuleFinding {
         causes: if report {
             Vec::new()

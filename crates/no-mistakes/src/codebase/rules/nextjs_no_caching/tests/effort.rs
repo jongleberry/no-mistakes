@@ -218,22 +218,3 @@ fn effort_planning_rejects_invalid_policy_before_requesting_facts() {
     assert!(error.to_string().contains("invalid options.effort"));
     assert!(!plan.nextjs_caching && !plan.nextjs_caching_low);
 }
-
-#[test]
-fn error_policy_preserves_unanalyzable_findings_for_prepared_and_standalone_checks() {
-    let report = run(Some(Effort::Low), Unanalyzable::Report);
-    let error = run(Some(Effort::Low), Unanalyzable::Error);
-    assert!(error.advisories.is_empty());
-    assert_eq!(error.findings, report.findings);
-    assert_eq!(
-        error
-            .findings
-            .iter()
-            .filter(|finding| finding.message.contains("literal fetch options"))
-            .count(),
-        4
-    );
-
-    let (root, config, _) = prepared(Some(Effort::Low), Unanalyzable::Error);
-    assert_eq!(check(&root, &config).unwrap(), report.findings);
-}

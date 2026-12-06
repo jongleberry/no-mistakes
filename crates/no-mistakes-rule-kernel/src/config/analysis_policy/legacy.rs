@@ -34,9 +34,7 @@ pub fn legacy_policy(rule: &RuleDef) -> Result<Option<Unanalyzable>> {
     else {
         return Ok(None);
     };
-    let mode = if value.trim().eq_ignore_ascii_case("error") {
-        Some(Unanalyzable::Error)
-    } else if rule.rule == "postgres-require-query-annotation" {
+    let mode = if rule.rule == "postgres-require-query-annotation" {
         match value {
             "report" => Some(Unanalyzable::Report),
             "advise" => Some(Unanalyzable::Advise),
@@ -66,7 +64,6 @@ pub fn project_sql_policy(value: &str) -> Option<Unanalyzable> {
 fn normalized_sql_policy(value: &str, report_mode: Option<Unanalyzable>) -> Option<Unanalyzable> {
     match value.trim().to_ascii_lowercase().as_str() {
         "fail" | "" => Some(Unanalyzable::Report),
-        "error" => Some(Unanalyzable::Error),
         "report" => report_mode,
         "advise" => Some(Unanalyzable::Advise),
         "ignore" => Some(Unanalyzable::Ignore),
@@ -113,17 +110,9 @@ pub fn sql_policy_rule(rule: &str) -> bool {
 
 pub fn canonical_sql_policy(rule: &str, policy: Unanalyzable) -> &'static str {
     match policy {
-        Unanalyzable::Report | Unanalyzable::Error
-            if rule == "postgres-grouping-not-aggregation" =>
-        {
-            "advise"
-        }
-        Unanalyzable::Report | Unanalyzable::Error
-            if rule == "postgres-require-query-annotation" =>
-        {
-            "report"
-        }
-        Unanalyzable::Report | Unanalyzable::Error => "fail",
+        Unanalyzable::Report if rule == "postgres-grouping-not-aggregation" => "advise",
+        Unanalyzable::Report if rule == "postgres-require-query-annotation" => "report",
+        Unanalyzable::Report => "fail",
         Unanalyzable::Advise => "advise",
         Unanalyzable::Ignore => "ignore",
     }

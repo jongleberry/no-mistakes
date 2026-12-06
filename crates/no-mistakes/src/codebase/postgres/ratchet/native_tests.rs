@@ -158,3 +158,43 @@ fn collect_reports_copied_column_like_gaps_with_and_without_allowance() {
     assert_eq!(line2.len(), 2);
     assert_ne!(line2[0].fingerprint, line2[1].fingerprint);
 }
+
+#[test]
+fn collect_skips_copied_column_like_gaps_without_generated_column_rule() {
+    let copied = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-generated-column-predicates/fixture/copied-generated/sql/schema.sql");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let files = vec![copied.clone()];
+    let sources = source_store_for_files(&files);
+    let rule = serde_yaml::from_str("rule: postgres-lock-reason\nscope: repository\n").unwrap();
+    let includes = vec!["**/*.sql".to_string()];
+    let scope = crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope::new(
+        "postgres-lock-reason",
+        &includes,
+        &root,
+        &Default::default(),
+        &rule,
+    )
+    .unwrap();
+    let plan = CheckFactPlan {
+        baseline_ratchet: true,
+        postgres_schema: true,
+        postgres_dml: true,
+        postgres_sql_include: includes,
+        postgres_native_ratchet_scopes: std::sync::Arc::new(vec![scope]),
+        ..Default::default()
+    };
+    let mut facts = CheckFactMap {
+        files,
+        ..Default::default()
+    };
+    facts.postgres_payload = check_analysis::prepare(&root, &sources, &plan, &facts);
+    let prepared = facts
+        .postgres()
+        .ratchet_native_files
+        .get(&copied)
+        .expect("non-ddl-only rule should prepare native ratchet entry");
+    assert!(!prepared.ddl_only);
+    assert!(!prepared.check_copied_columns);
+    assert!(collect(&root, &facts).is_empty());
+}

@@ -156,27 +156,3 @@ fn html_id_low_preserves_recovery_for_max_consumers_and_graphs() {
         );
     }
 }
-
-#[test]
-fn low_coverage_policy_preserves_error_in_both_application_orders() {
-    use crate::codebase::rules::analysis_policy::prepare_rule_analysis;
-    use crate::codebase::ts_source::{FileInventory, SourceStore};
-    use std::{path::Path, sync::Arc};
-
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/check/low-unanalyzable-policy/config.yml"
-    ));
-    let mut config: NoMistakesConfig = serde_yaml::from_str(source).unwrap();
-    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
-    prepare_rule_analysis(Path::new("."), &mut config, &[], &sources).unwrap();
-
-    let resolved = coverage_policy(&config).unwrap();
-    assert!(resolved.low);
-    assert_eq!(resolved.unanalyzable, Unanalyzable::Error);
-
-    config.rules.reverse();
-    let resolved = coverage_policy(&config).unwrap();
-    assert!(resolved.low);
-    assert_eq!(resolved.unanalyzable, Unanalyzable::Error);
-}

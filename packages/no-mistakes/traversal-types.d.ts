@@ -193,7 +193,7 @@ export interface ProjectOptions {
 export type Effort = "low" | "max";
 
 /** Policy for rule inputs that the selected effort cannot analyze. */
-export type Unanalyzable = "report" | "error" | "advise" | "ignore";
+export type Unanalyzable = "report" | "advise" | "ignore";
 
 /** YAML options for the opt-in playwright-consistent-component-attribute rule. */
 export interface PlaywrightConsistentComponentAttributeOptions {

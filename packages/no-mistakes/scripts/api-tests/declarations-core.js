@@ -178,8 +178,7 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
 });
 
 test("query annotation configuration exposes the unknown SQL policy", () => {
-  const readDts = (name) => readFileSync(join(packageRoot, name), "utf8");
-  const types = readDts("postgres-query-annotation-types.d.ts");
+  const types = readFileSync(join(packageRoot, "postgres-query-annotation-types.d.ts"), "utf8");
   assert.match(types, /export type PostgresUnanalyzableSql = Unanalyzable;/);
   assert.match(types, /import type \{ Effort, Unanalyzable \} from "\.\/traversal-types";/);
   assert.match(types, /export interface PostgresRequireQueryAnnotationOptions/);
@@ -190,12 +189,15 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
   );
   assert.match(types, /unanalyzable\?: Unanalyzable;/);
   assert.match(types, /unanalyzableSql\?: PostgresUnanalyzableSql/);
-  const traversal = readDts("traversal-types.d.ts");
+  const traversal = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
   assert.match(traversal, /export type Effort = "low" \| "max";/);
+  assert.match(traversal, /export type Unanalyzable = "report" \| "advise" \| "ignore";/);
   assert.match(
-    traversal,
-    /export type Unanalyzable = "report" \| "error" \| "advise" \| "ignore";/,
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export \* from "\.\/postgres-query-annotation-types";/,
   );
-  assert.match(readDts("types.d.ts"), /export \* from "\.\/postgres-query-annotation-types";/);
-  assert.match(readDts("index.d.ts"), /export \* from "\.\/types";/);
+  assert.match(
+    readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
+    /export \* from "\.\/types";/,
+  );
 });

@@ -37,12 +37,17 @@ variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
 It builds the CLI once with the `consumer-check` Cargo profile, which the
-build step defines through `CARGO_PROFILE_CONSUMER_CHECK_*` environment
+build job defines through `CARGO_PROFILE_CONSUMER_CHECK_*` environment
 variables: release settings with thin LTO and 16 code generation units. The unoptimized `dev`
 profile made the largest consumer's check exceed its step timeout, and the
 release profile's fat LTO did not finish in the build job's bound on a cold
-cache. The dependency cache (`consumer-check-v1`) is saved only by `main`
-pushes. Because the profile lives in the workflow, not `Cargo.toml`, any
+cache. Setting the profile on the build job ensures the dependency cache action
+(`consumer-check-v1`) hashes the same environment as the build, while
+`consumer-check-workspace-v1` caches `target/consumer-check` with
+`cargo-cache-inputs.cjs` input-timestamp verification so unchanged workspace
+crates reuse thin-LTO artifacts across `main` pushes. Both caches are saved
+only by `main` pushes so manual dispatches never overwrite or evict `main`.
+Because the profile lives in the workflow, not `Cargo.toml`, any
 `source_ref` builds with it. It checks every consumer in parallel, and reports
 one summary status. Each run logs the consumer commit it checked. Pushes to
 `main` share one concurrency group with `cancel-in-progress: false`: a started

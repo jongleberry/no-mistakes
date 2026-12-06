@@ -680,3 +680,61 @@ test("unused linux-runtime-v1 variants age out while active shared and release-c
   const olderRelease = { ...caches[3], last_accessed_at: "2026-12-02T09:00:00Z" };
   assert.deepEqual(plan([caches[2], olderRelease], {}).remove, []);
 });
+
+test("consumer-check dependency and workspace caches deduplicate and evict at Linux workspace rank", () => {
+  const caches = require("../../test-cases/cache-retention/critical-path-budget.json");
+  const consumerDepOld = {
+    id: 41,
+    key: "v0-rust-consumer-check-v1-Linux-x64-12345678-00000000",
+    ref: "refs/heads/main",
+    size_in_bytes: 300 * 1024 ** 2,
+    created_at: "2026-12-04T07:00:00Z",
+    last_accessed_at: "2026-12-04T07:00:00Z",
+  };
+  const consumerDepCurrent = {
+    ...consumerDepOld,
+    id: 42,
+    key: "v0-rust-consumer-check-v1-Linux-x64-12345678-4b0261ab",
+    created_at: "2026-12-04T08:00:00Z",
+    last_accessed_at: "2026-12-04T08:00:00Z",
+  };
+  const linuxShared = {
+    ...consumerDepCurrent,
+    id: 43,
+    key: "v0-rust-linux-runtime-v1-Linux-x64-12345678-4b0261ab",
+  };
+  const consumerWsOld = {
+    id: 44,
+    key: "consumer-check-workspace-v1-2026112520dd--D warnings-release-thin-16-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-1111111111111111111111111111111111111111111111111111111111111111",
+    ref: "refs/heads/main",
+    size_in_bytes: 400 * 1024 ** 2,
+    created_at: "2026-12-04T07:00:00Z",
+    last_accessed_at: "2026-12-04T07:00:00Z",
+  };
+  const consumerWsCurrent = {
+    ...consumerWsOld,
+    id: 45,
+    key: "consumer-check-workspace-v1-2026112520dd--D warnings-release-thin-16-cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-2222222222222222222222222222222222222222222222222222222222222222",
+    created_at: "2026-12-04T08:00:00Z",
+    last_accessed_at: "2026-12-01T01:30:00Z",
+  };
+  const dedup = plan(
+    [consumerDepOld, consumerDepCurrent, linuxShared, consumerWsOld, consumerWsCurrent],
+    {},
+  );
+  assert.deepEqual(
+    dedup.remove.map(({ id, reason }) => [id, reason]),
+    [
+      [41, "superseded dependencies:consumer-check-v1:Linux-x64:12345678"],
+      [44, "superseded consumer-check-workspace-v1"],
+    ],
+  );
+  assert.deepEqual(
+    dedup.kept.map(({ id }) => id).sort((a, b) => a - b),
+    [42, 43, 45],
+  );
+  const gib = 1024 ** 3;
+  // Rank 0 evicts consumer-check-workspace-v1 (last_accessed 01:30) and linux-runtime-workspace-v2 (02:00) before Windows/coverage/macOS.
+  const evicted = plan([...caches, consumerWsCurrent], {}, 3.2 * gib).remove.map(({ id }) => id);
+  assert.deepEqual(evicted, [13, 45]);
+});

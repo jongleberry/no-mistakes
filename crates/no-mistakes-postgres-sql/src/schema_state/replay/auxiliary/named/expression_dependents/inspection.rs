@@ -26,6 +26,37 @@ impl Inspection<'_> {
             deps.tables.push(key.clone());
             return;
         }
+        relation.triggers.retain(|_, trigger| {
+            if let DroppedObject::Function {
+                key, introduced_at, ..
+            } = self.object
+            {
+                if key == &trigger.function {
+                    if introduced_at.is_some() {
+                        return false;
+                    }
+                    self.unknown.insert(Cat::Triggers);
+                }
+            }
+            !self.depends_on(
+                trigger.ast.condition.iter(),
+                &[Cat::Triggers],
+                Some(&trigger.provenance),
+            )
+        });
+        relation.policies.retain(|_, policy| {
+            let using = self.depends_on(
+                policy.using_ast.iter().map(Box::as_ref),
+                &[Cat::Rls],
+                policy.using_provenance.as_ref(),
+            );
+            !using
+                && !self.depends_on(
+                    policy.check_ast.iter().map(Box::as_ref),
+                    &[Cat::Rls],
+                    policy.check_provenance.as_ref(),
+                )
+        });
         relation.check_constraints.retain(|_, check| {
             !self.depends_on(
                 check.expression.iter().map(Box::as_ref),
@@ -75,10 +106,18 @@ impl Inspection<'_> {
         categories: &[Cat],
         established: Option<&SchemaProvenance>,
     ) -> bool {
+        use super::super::super::relations::has_query;
+
         let mut unresolved = false;
+        let no_columns = BTreeMap::new();
         let bound = exprs.into_iter().any(|expr| {
+            let columns = if categories.contains(&Cat::Rls) && has_query(expr) {
+                &no_columns
+            } else {
+                &self.columns
+            };
             visit_expressions(expr, |node| {
-                match self.object.reference(node, &self.columns, established) {
+                match self.object.reference(node, columns, established) {
                     Some(Reference::Bound) => return ControlFlow::Break(()),
                     Some(Reference::Unresolved) => {
                         unresolved = true;

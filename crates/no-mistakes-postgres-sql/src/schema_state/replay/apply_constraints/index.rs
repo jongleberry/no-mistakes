@@ -58,6 +58,8 @@ pub(super) fn insert_constraint_index(
         name.to_string(),
         SchemaIndex {
             creation_order: constraint.creation_order,
+            comment: None,
+            comment_provenance: None,
             name: name.to_string(),
             access_method: "btree".to_string(),
             unique: true,

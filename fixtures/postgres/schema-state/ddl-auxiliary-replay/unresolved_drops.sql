@@ -1,0 +1,11 @@
+CREATE TABLE public.before_external_drops (id integer);
+CREATE VIEW public.unresolved_source AS SELECT item FROM auxiliary_external.status_items;
+COMMENT ON FUNCTION auxiliary_external.disposable() IS 'External routine';
+COMMENT ON TYPE auxiliary_external.status IS 'External enum';
+ALTER TYPE auxiliary_external.status ADD VALUE 'inactive';
+DROP VIEW auxiliary_external.disposable RESTRICT;
+DROP FUNCTION auxiliary_external.disposable() RESTRICT;
+DROP FUNCTION auxiliary_external.audit() CASCADE;
+DROP VIEW IF EXISTS auxiliary_external.status_items CASCADE;
+DROP TYPE IF EXISTS auxiliary_external.status CASCADE;
+CREATE TABLE public.after_external_drops (id integer);

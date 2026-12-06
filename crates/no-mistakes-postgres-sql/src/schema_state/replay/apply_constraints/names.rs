@@ -2,13 +2,12 @@ use super::{resolve, SchemaRelation, SchemaState};
 
 pub(super) fn index_backed_name(
     state: &SchemaState,
-    views: &std::collections::BTreeSet<(String, String)>,
     key: &(String, String),
     columns: Option<&str>,
     label: &str,
 ) -> String {
     super::super::names::allocate_generated_name(&key.1, columns, label, |candidate| {
-        resolve::schema_name_taken(state, Some(views), &key.0, candidate)
+        resolve::schema_name_taken(state, &key.0, candidate)
             || state
                 .relations
                 .get(key)

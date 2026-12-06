@@ -1,4 +1,4 @@
-use super::{named, resolve, Event};
+use super::{named, resolve, views, Event};
 use crate::schema_state::{
     SchemaFunctionKey, SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef,
 };
@@ -36,6 +36,7 @@ pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
         }
     }
     invalidate_named_mutation(state, event, false, at);
+    views::invalidate_view_mutation(state, event, false, at);
 }
 
 pub(super) fn invalidate_named_mutation(
@@ -91,6 +92,7 @@ fn invalidate_enum(
         }
     }
     if cascade {
+        super::type_references::invalidate_view_candidates(state, name, at);
         let routines = state
             .functions
             .iter()
@@ -98,6 +100,18 @@ fn invalidate_enum(
             .map(|(key, _)| key.clone())
             .collect();
         named::invalidate_functions(state, routines, at);
+        let views = state
+            .relations
+            .iter()
+            .filter(|(_, relation)| {
+                relation
+                    .view
+                    .as_ref()
+                    .is_some_and(|view| view.type_dependencies.iter().any(matches))
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
+        views::invalidate_targets(state, views, at);
     }
 }
 

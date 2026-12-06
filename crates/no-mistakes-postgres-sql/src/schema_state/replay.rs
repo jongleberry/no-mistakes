@@ -26,7 +26,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     for (file, facts) in ordered {
         state.search_path = steps::default_search_path();
         replay_file(&mut state, &mut ctx, file, facts.ddl_facts());
-        steps::discard_temporary(&mut state, &mut ctx);
+        steps::discard_temporary(&mut state);
     }
     alter::partition::finish_index_coverage(&mut state);
     state
@@ -56,18 +56,18 @@ fn replay_file(
     for step in steps {
         let order = step.sort_key().0;
         if previous != Some(order) {
-            pending.flush(state, &ctx.views, file);
+            pending.flush(state, file);
             previous = Some(order);
         }
         if columns::sync_do_scope(&mut active_do, order, state, ctx, &mut tx) {
-            pending.flush(state, &ctx.views, file);
+            pending.flush(state, file);
         }
         match step {
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
             Step::Unanalyzable(stmt) => resolve::apply_unanalyzable(state, file, stmt),
         }
     }
-    pending.flush(state, &ctx.views, file);
+    pending.flush(state, file);
     if active_do.is_some() {
         tx.end_implicit_do(state, ctx);
     }
@@ -91,13 +91,13 @@ fn apply_event<'a>(
         if let Kind::Auxiliary(event) = &event.kind {
             auxiliary::invalidate_skipped_mutation(state, event, &provenance);
         }
-        resolve::apply_opaque(
-            state,
-            scope::qualified_alter_target(&event.kind),
-            &steps::affected_categories(&event.kind),
-            "statement target depends on an unknown search_path",
-            &provenance,
-        );
+        let reason = "statement target depends on an unknown search_path";
+        let categories = steps::affected_categories(&event.kind);
+        if let Some(target) = scope::qualified_alter_target(&event.kind) {
+            resolve::apply_opaque(state, Some(target), &categories, reason, &provenance);
+        } else {
+            resolve::poison_all_defined(state, &categories, reason, &provenance);
+        }
         return;
     }
     match &event.kind {
@@ -107,7 +107,7 @@ fn apply_event<'a>(
         Kind::BeginTransaction => tx.begin(state, ctx),
         Kind::DiscardSession => {
             tx.set_search_path(state, &[], true, false, steps::default_search_path);
-            steps::discard_temporary(state, ctx);
+            steps::discard_temporary(state);
         }
         Kind::CommitTransaction { chain } => tx.commit(state, ctx, *chain),
         Kind::RollbackTransaction { chain } => tx.rollback(state, ctx, *chain),
@@ -118,11 +118,11 @@ fn apply_event<'a>(
         } => tx.set_search_path(state, schemas, *default, *local, steps::default_search_path),
         Kind::CreateTable(create) => apply_table::create_table(state, ctx, tx, create, &provenance),
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
-            pending.apply_or_defer(state, &ctx.views, &event.kind, &provenance)
+            pending.apply_or_defer(state, &event.kind, &provenance)
         }
         Kind::ValidateConstraint { table, name, only } => {
             pending.defer_validation(table, name, *only)
         }
-        _ => dispatch::apply_object_event(state, ctx, &event.kind, &provenance),
+        _ => dispatch::apply_object_event(state, &event.kind, &provenance),
     }
 }

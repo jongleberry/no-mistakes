@@ -51,3 +51,49 @@ fn attaches_hash_partitions_with_both_option_orders() {
         );
     }
 }
+
+#[test]
+fn like_gates_index_comments_and_reattachment_preserves_existing_comments() {
+    const FILE: &str = "03_index_comments.sql";
+    let state = replay(FILE);
+    for (name, include_comments) in [
+        ("without_comments", false),
+        ("with_comments", true),
+        ("excluding_comments", false),
+    ] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(relation.coverage.all_proven(), "{name}");
+        for (suffix, comment) in [
+            ("_payload_idx", "ordinary index comment"),
+            ("_pkey", "primary index comment"),
+        ] {
+            let index = &relation.indexes[&format!("{name}{suffix}")];
+            assert_eq!(
+                index.comment.as_deref(),
+                include_comments.then_some(comment)
+            );
+            assert_eq!(
+                index
+                    .comment_provenance
+                    .as_ref()
+                    .map(|at| (at.file.as_str(), at.line)),
+                include_comments.then_some((FILE, 7))
+            );
+        }
+    }
+    for (table, name, comment) in [
+        ("fresh_partition", "fresh_partition_id_idx", None),
+        ("attached_partition", "attached_partition_id_idx", None),
+        (
+            "existing_partition",
+            "existing_index",
+            Some("existing index comment"),
+        ),
+    ] {
+        let relation = state.relation("public", table).unwrap();
+        assert!(relation.coverage.all_proven(), "{table}");
+        let index = &relation.indexes[name];
+        assert_eq!(index.comment.as_deref(), comment);
+        assert_eq!(index.comment_provenance.is_some(), comment.is_some());
+    }
+}

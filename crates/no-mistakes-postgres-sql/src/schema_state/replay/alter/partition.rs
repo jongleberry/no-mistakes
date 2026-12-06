@@ -49,7 +49,6 @@ pub(super) fn mark_unresolved_attachment(
 
 pub(super) fn attach(
     state: &mut SchemaState,
-    views: &std::collections::BTreeSet<(String, String)>,
     parent: RelationKey,
     name: &SqlQualifiedName,
     default: bool,
@@ -81,7 +80,7 @@ pub(super) fn attach(
         return;
     };
     attach_columns::inherit(state, &parent, &child, default);
-    indexes::attach_indexes(state, views, &parent, &child, provenance);
+    indexes::attach_indexes(state, &parent, &child, provenance);
     inherit_partition_facts(state, &parent, &child, provenance);
     for descendant in resolve::descendant_closure(state, child, false)
         .into_iter()
@@ -102,6 +101,7 @@ fn inherit_partition_facts(
     provenance: &SchemaProvenance,
 ) {
     copy_foreign_keys(state, parent, child, provenance);
+    super::super::auxiliary::clone_partition_triggers(state, parent, child);
     let parent_coverage = state.relations[parent].coverage.clone();
     let parent_checks: Vec<_> = state.relations[parent]
         .check_constraints
@@ -109,9 +109,6 @@ fn inherit_partition_facts(
         .cloned()
         .collect();
     let relation = state.relations.get_mut(child).expect("existing partition");
-    if relation.coverage.triggers.is_proven() && !parent_coverage.triggers.is_proven() {
-        relation.coverage.triggers = parent_coverage.triggers.clone();
-    }
     for check in relation.check_constraints.values_mut() {
         if parent_checks.contains(&check.name) {
             check.local = false;
@@ -184,6 +181,7 @@ pub(super) fn detach(
             column.identity = None;
         }
     }
+    super::super::auxiliary::detach_partition_triggers(state, &parent, &key);
 }
 
 mod inheritance;

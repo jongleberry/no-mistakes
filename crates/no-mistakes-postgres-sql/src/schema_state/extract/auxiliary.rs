@@ -2,7 +2,7 @@ use super::qualified_name;
 use crate::idents::ident_key;
 use crate::schema_state::{
     SqlQualifiedName, SqlSchemaAuxiliaryEvent as Event, SqlSchemaCreateFunction,
-    SqlSchemaFunctionRef,
+    SqlSchemaCreateView, SqlSchemaFunctionRef,
 };
 use sqlparser::ast::{
     AlterTypeOperation, CommentObject, DropBehavior, FunctionReturnType, ObjectType, Statement,
@@ -10,11 +10,43 @@ use sqlparser::ast::{
 };
 use sqlparser::tokenizer::TokenWithSpan;
 
+pub(super) mod relation;
 mod routine;
 use routine::{argument_types, function_refs, function_types, project_arguments};
 
 pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Event> {
+    if let Some(event) = relation::extract(statement, tokens) {
+        return vec![event];
+    }
     let event = match statement {
+        Statement::CreateView(view) => qualified_name(&view.name).map(|name| {
+            let tables = crate::statements::TableTokenIndex::from_iter(tokens);
+            let dependencies = crate::source::ddl::schema_dependencies(
+                view.query.as_ref(),
+                &tables,
+                &Default::default(),
+            );
+            Event::CreateView(SqlSchemaCreateView {
+                name,
+                query: view.query.clone(),
+                column_aliases: view
+                    .columns
+                    .iter()
+                    .map(|column| column.name.clone())
+                    .collect(),
+                relations: dependencies
+                    .relations
+                    .into_iter()
+                    .filter_map(qualified_fact)
+                    .collect(),
+                functions: function_refs(dependencies.functions),
+                dependencies_complete: dependencies.complete,
+                materialized: view.materialized,
+                temporary: view.temporary,
+                replace: view.or_replace,
+                conditional: false,
+            })
+        }),
         Statement::CreateType {
             name,
             representation: Some(UserDefinedTypeRepresentation::Enum { labels }),
@@ -95,7 +127,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                 .collect();
         }
         Statement::Drop {
-            object_type: ObjectType::Type,
+            object_type,
             names,
             if_exists,
             cascade,
@@ -104,10 +136,20 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
             return names
                 .iter()
                 .filter_map(qualified_name)
-                .map(|name| Event::DropType {
-                    name,
-                    if_exists: *if_exists,
-                    cascade: *cascade,
+                .filter_map(|name| match object_type {
+                    ObjectType::View | ObjectType::MaterializedView => Some(Event::DropView {
+                        name,
+                        materialized: *object_type == ObjectType::MaterializedView,
+                        if_exists: *if_exists,
+                        cascade: *cascade,
+                        conditional: false,
+                    }),
+                    ObjectType::Type => Some(Event::DropType {
+                        name,
+                        if_exists: *if_exists,
+                        cascade: *cascade,
+                    }),
+                    _ => None,
                 })
                 .collect();
         }
@@ -116,7 +158,16 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
             object_name,
             comment,
             ..
-        } if matches!(object_type, CommentObject::Type | CommentObject::Function) => {
+        } if matches!(
+            object_type,
+            CommentObject::View
+                | CommentObject::MaterializedView
+                | CommentObject::Type
+                | CommentObject::Function
+                | CommentObject::Index
+                | CommentObject::Sequence
+        ) =>
+        {
             qualified_name(object_name).map(|name| Event::Comment {
                 object_type: *object_type,
                 name,

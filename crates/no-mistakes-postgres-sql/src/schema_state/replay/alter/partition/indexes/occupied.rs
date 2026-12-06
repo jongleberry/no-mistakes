@@ -1,19 +1,12 @@
 use super::{RelationKey, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(in crate::schema_state::replay) struct OccupiedIndexNames<'a> {
-    views: &'a BTreeSet<(String, String)>,
+#[derive(Default)]
+pub(in crate::schema_state::replay) struct OccupiedIndexNames {
     by_schema: BTreeMap<String, BTreeSet<String>>,
 }
 
-impl<'a> OccupiedIndexNames<'a> {
-    pub(in crate::schema_state::replay) fn new(views: &'a BTreeSet<(String, String)>) -> Self {
-        Self {
-            views,
-            by_schema: BTreeMap::new(),
-        }
-    }
-
+impl OccupiedIndexNames {
     pub(super) fn allocate(
         &mut self,
         state: &SchemaState,
@@ -22,11 +15,10 @@ impl<'a> OccupiedIndexNames<'a> {
         label: &str,
         constraint_backed: bool,
     ) -> String {
-        let views = self.views;
         let occupied = self
             .by_schema
             .entry(owner.0.clone())
-            .or_insert_with(|| schema_namespace(state, views, &owner.0));
+            .or_insert_with(|| schema_namespace(state, &owner.0));
         let relation = &state.relations[owner];
         let name = super::super::super::super::names::allocate_generated_name(
             &owner.1,
@@ -45,11 +37,7 @@ impl<'a> OccupiedIndexNames<'a> {
     }
 }
 
-fn schema_namespace(
-    state: &SchemaState,
-    views: &BTreeSet<(String, String)>,
-    schema: &str,
-) -> BTreeSet<String> {
+fn schema_namespace(state: &SchemaState, schema: &str) -> BTreeSet<String> {
     let first = (schema.to_owned(), String::new());
     let mut occupied = BTreeSet::new();
     for ((_, name), relation) in state
@@ -60,12 +48,6 @@ fn schema_namespace(
         occupied.insert(name.clone());
         occupied.extend(relation.indexes.keys().cloned());
     }
-    occupied.extend(
-        views
-            .range(first.clone()..)
-            .take_while(|(candidate, _)| candidate == schema)
-            .map(|(_, name)| name.clone()),
-    );
     occupied.extend(
         state
             .sequences

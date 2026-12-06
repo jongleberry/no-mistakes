@@ -19,6 +19,16 @@ pub(super) fn extract_alter_table(
     };
     let noninheritable = crate::parse::noninheritable_inline_not_null_columns(tokens);
     for operation in mutations::in_execution_order(&alter.operations) {
+        if let Some(event) =
+            super::auxiliary::relation::alter(&table, alter.if_exists, alter.only, operation)
+        {
+            out.push(SqlSchemaEvent {
+                line,
+                source_order: source_order.to_vec(),
+                kind: SqlSchemaEventKind::Auxiliary(Box::new(event)),
+            });
+            continue;
+        }
         if let Some(mutation) = mutations::extract(operation) {
             out.push(SqlSchemaEvent {
                 line,
@@ -92,7 +102,7 @@ pub(super) fn extract_alter_table(
                 only: alter.only,
                 categories,
                 reason,
-                partition: mutations::partition_target(operation),
+                partition: None,
                 invalidate_incoming_foreign_keys: false,
             };
         }
@@ -175,17 +185,6 @@ fn unmodeled_alter_operation(
             "unmodeled ALTER TABLE partition mutation",
         ),
         Op::Inherit { .. } => (part_cats(), "unmodeled ALTER TABLE INHERIT"),
-        Op::EnableRowLevelSecurity
-        | Op::DisableRowLevelSecurity
-        | Op::ForceRowLevelSecurity
-        | Op::NoForceRowLevelSecurity => (vec![Cat::Rls], "unmodeled ALTER TABLE RLS mutation"),
-        Op::EnableTrigger { .. }
-        | Op::DisableTrigger { .. }
-        | Op::EnableAlwaysTrigger { .. }
-        | Op::EnableReplicaTrigger { .. } => (
-            vec![Cat::Triggers],
-            "unmodeled ALTER TABLE trigger mutation",
-        ),
         _ => (
             vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
             "unmodeled ALTER TABLE operation",

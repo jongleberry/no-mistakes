@@ -16,11 +16,10 @@ mod replay;
 
 pub use auxiliary::*;
 pub use events::auxiliary::*;
-
 pub use events::{
-    SqlQualifiedName, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateIndex,
-    SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaIndexKeyDef,
-    SqlSchemaRenameIndex, SqlSchemaTableMutation,
+    SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaColumnDef, SqlSchemaConstraintDef,
+    SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind,
+    SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
@@ -59,6 +58,7 @@ impl SchemaState {
         self.next_index_order += 1;
         order
     }
+
     /// Replay migration files ordered by `cmp_sql_rel` on their slash-normalized `path`.
     pub fn from_migration_files(files: &[&SqlSchemaFileFacts]) -> Self {
         let owned: Vec<(String, &SqlSchemaFileFacts)> = files

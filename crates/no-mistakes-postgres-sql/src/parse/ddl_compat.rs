@@ -9,7 +9,7 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod analyze;
 mod comment;
-pub(crate) use comment::comment_function_signature;
+pub(crate) use comment::{comment_function_signature, relation_object_comment};
 mod materialized_view;
 mod metadata;
 mod sequence;
@@ -21,13 +21,14 @@ pub(crate) use index_attach::parse as parse_index_attach;
 mod index_only;
 mod index_rename;
 pub(crate) use index_rename::if_exists as index_rename_if_exists;
-mod inline_not_null;
-pub(crate) use inline_not_null::columns as noninheritable_inline_not_null_columns;
 mod table_like;
 pub(crate) use table_like::copies as table_like_copies;
+mod inline_not_null;
+pub(crate) use inline_not_null::columns as noninheritable_inline_not_null_columns;
 mod table_star;
 mod trigger;
 pub(crate) use materialized_view::without_data as materialized_view_without_data;
+pub(crate) use trigger::arguments as trigger_arguments;
 
 pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
     let mut output = Vec::with_capacity(tokens.len());

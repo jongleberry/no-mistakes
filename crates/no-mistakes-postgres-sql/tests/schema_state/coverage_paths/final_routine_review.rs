@@ -1,6 +1,53 @@
 use super::{fixture_dir, load_sql_files, SchemaState};
 
 #[test]
+fn views_bind_regclass_literals_without_rewriting_query_relations() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["01_review_view_regclass.sql", "02_review_view_regclass.sql"],
+    );
+    let created = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    for (name, proven) in [
+        ("cast_regclass_view", true),
+        ("typed_regclass_view", true),
+        ("bare_regclass_view", false),
+        ("untracked_regclass_view", false),
+        ("null_regclass_view", true),
+        ("numeric_regclass_view", false),
+        ("no_object_regclass_view", true),
+        ("quoted_dash_regclass_view", true),
+    ] {
+        assert_eq!(
+            created
+                .relation("public", name)
+                .unwrap()
+                .view
+                .as_ref()
+                .unwrap()
+                .has_proven_definition(),
+            proven,
+            "{name}",
+        );
+    }
+    let dropped = SchemaState::from_named_files(&[
+        (&loaded[0].0, &loaded[0].1),
+        (&loaded[1].0, &loaded[1].1),
+    ]);
+    for view in [
+        "cast_regclass_view",
+        "typed_regclass_view",
+        "bare_regclass_view",
+        "indirect_regclass_view",
+        "quoted_dash_regclass_view",
+    ] {
+        assert!(dropped.relation("public", view).is_none(), "{view}");
+    }
+    for view in ["null_regclass_view", "no_object_regclass_view"] {
+        assert!(dropped.relation("public", view).is_some(), "{view}");
+    }
+}
+
+#[test]
 fn function_renames_preserve_overloads_and_withhold_stale_definitions() {
     let state = replay("review_function_renames.sql");
     let integer = ["integer"];
@@ -25,6 +72,17 @@ fn function_renames_preserve_overloads_and_withhold_stale_definitions() {
                 .functions
                 .iter()
                 .any(|(key, function)| { key.name == name && !function.has_proven_identity() }),
+            "{name}"
+        );
+    }
+    for name in [
+        "before_routine_rename",
+        "after_routine_rename",
+        "external_before_rename",
+    ] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(
+            !relation.view.as_ref().unwrap().has_proven_definition(),
             "{name}"
         );
     }

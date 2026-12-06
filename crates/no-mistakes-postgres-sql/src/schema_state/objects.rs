@@ -1,3 +1,4 @@
+use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};
 use super::model::{
     RelationCoverage, SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
 };
@@ -25,6 +26,16 @@ pub struct SchemaRelation {
     pub foreign_keys: BTreeMap<String, SchemaForeignKey>,
     pub check_constraints: BTreeMap<String, SchemaCheckConstraint>,
     pub indexes: BTreeMap<String, SchemaIndex>,
+    #[serde(default)]
+    pub view: Option<SchemaView>,
+    #[serde(default)]
+    pub triggers: BTreeMap<String, SchemaTrigger>,
+    #[serde(default)]
+    pub policies: BTreeMap<String, SchemaPolicy>,
+    #[serde(default)]
+    pub row_security_enabled: bool,
+    #[serde(default)]
+    pub row_security_forced: bool,
     pub coverage: RelationCoverage,
     pub provenance: SchemaProvenance,
 }
@@ -145,6 +156,10 @@ pub struct SchemaIndex {
     pub include_columns: Vec<String>,
     pub predicate: Option<String>,
     pub definition: String,
+    #[serde(default)]
+    pub comment: Option<String>,
+    #[serde(default)]
+    pub comment_provenance: Option<SchemaProvenance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ast: Option<Box<sqlparser::ast::CreateIndex>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -167,6 +182,10 @@ pub struct SchemaSequence {
     pub schema: String,
     pub name: String,
     pub owned_by: Option<(String, String, String)>,
+    #[serde(default)]
+    pub comment: Option<String>,
+    #[serde(default)]
+    pub comment_provenance: Option<SchemaProvenance>,
     pub provenance: SchemaProvenance,
 }
 

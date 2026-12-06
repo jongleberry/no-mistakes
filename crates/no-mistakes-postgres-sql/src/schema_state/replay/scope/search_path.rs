@@ -40,9 +40,6 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
         Kind::OpaqueAlter {
             table, partition, ..
         } => unqualified(table) || partition.iter().any(unqualified),
-        Kind::CreateView {
-            temporary: true, ..
-        } => false,
         _ => event_target(kind).is_some_and(unqualified),
     }
 }
@@ -118,10 +115,7 @@ fn event_target(kind: &Kind) -> Option<&SqlQualifiedName> {
         Kind::CreateIndex(index) => Some(&index.table),
         Kind::DropIndex { name, .. }
         | Kind::DropSequence { name, .. }
-        | Kind::OpaqueIndex { name, .. }
-        | Kind::CreateView { name, .. }
-        | Kind::DropView { name }
-        | Kind::AlterView { name, .. } => Some(name),
+        | Kind::OpaqueIndex { name, .. } => Some(name),
         Kind::Opaque { target, .. } => target.as_ref(),
         _ => None,
     }

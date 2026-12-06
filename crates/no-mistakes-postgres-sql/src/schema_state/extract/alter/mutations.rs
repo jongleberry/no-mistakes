@@ -111,16 +111,3 @@ pub(super) fn extract(operation: &AlterTableOperation) -> Option<Mutation> {
         _ => return None,
     })
 }
-
-pub(super) fn partition_target(
-    operation: &AlterTableOperation,
-) -> Option<crate::schema_state::SqlQualifiedName> {
-    match operation {
-        AlterTableOperation::AttachPartitionOf { partition, .. }
-        | AlterTableOperation::DetachPartitionOf { partition, .. } => qualified_name(partition),
-        AlterTableOperation::Inherit { parent } | AlterTableOperation::NoInherit { parent } => {
-            qualified_name(parent)
-        }
-        _ => None,
-    }
-}

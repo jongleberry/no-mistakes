@@ -347,7 +347,7 @@ checks:
         - "fixtures/queue-wrapper-review-3904/**"
         - "fixtures/queue-wrapper-unit-3904/**"
         - "fixtures/queue/dotted-worker/**"
-        - "test-cases/queue-ast-hop/{basic,bulk,custom-factory,debounce-ttl-review,dynamic,factory-detectors,factory-reexports,factory-roles,factory-roles-false-positives,flow,invalid-job-id,invalid-tsconfig,job-options,job-options-followups,job-options-unresolved-flow,job-options-unset,job-scheduler-template,job-state-as-record,priority-mix,processor-dispatch,processor-identifiers,resolver,shared-rate-limit,syntax,tsconfig-paths,unbounded-retention,unmatched,wait-scopes-nested-root,wait-scopes-shared-root,worker-rate-limit,worker-rate-limit-edges}/**"
+        - "test-cases/queue-ast-hop/{basic,bulk,custom-factory,debounce-ttl-review,dynamic,factory-detectors,factory-reexports,factory-roles,factory-roles-false-positives,flow,invalid-job-id,invalid-tsconfig,job-option-memo,job-options,job-options-followups,job-options-unresolved-flow,job-options-unset,job-scheduler-template,job-state-as-record,priority-mix,processor-dispatch,processor-identifiers,resolver,scheduler-binding-pass,shared-rate-limit,syntax,tsconfig-paths,unbounded-retention,unmatched,wait-scopes-nested-root,wait-scopes-shared-root,worker-rate-limit,worker-rate-limit-edges}/**"
       command: [cargo, test, --locked, -p, no-mistakes-rules-queues]
       fileArgs: none
     - name: rust-queues-rules-contract
@@ -527,6 +527,7 @@ checks:
         - crates/no-mistakes/tests/postgres_rules_contract.rs
         - crates/no-mistakes/tests/postgres_sql_contract.rs
         - crates/no-mistakes/tests/quality_rules_contract.rs
+        - crates/no-mistakes/tests/queue_rules_contract.rs
         - crates/no-mistakes/tests/rule_kernel_contract.rs
         - crates/no-mistakes/tests/ts_analysis_contract.rs
         - crates/no-mistakes/tests/ts_facts_contract.rs

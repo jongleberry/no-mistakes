@@ -110,8 +110,19 @@ fn queue_rules_edits_route_to_crate_and_contract_without_workspace_fallback() {
             "{file}"
         );
     }
+    for file in [
+        "test-cases/queue-ast-hop/job-options/fixture/queues.ts",
+        "test-cases/queue-ast-hop/job-option-memo/fixture/objects.ts",
+        "test-cases/queue-ast-hop/scheduler-binding-pass/fixture/forward.ts",
+    ] {
+        assert_eq!(
+            cargo_checks(file),
+            vec!["rust-queues-rules-validation"],
+            "{file}"
+        );
+    }
     assert_eq!(
-        cargo_checks("test-cases/queue-ast-hop/job-options/fixture/queues.ts"),
-        vec!["rust-queues-rules-validation"]
+        cargo_checks("crates/no-mistakes/tests/queue_rules_contract.rs"),
+        vec!["rust-queues-rules-contract"]
     );
 }

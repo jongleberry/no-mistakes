@@ -161,3 +161,20 @@ fn pending_comparisons_reject_self_columns_and_resolve_peers_against_catalog() {
         assert_eq!(judgment.reason, Some("unknown-relation-owner"));
     }
 }
+
+#[test]
+fn qualified_pending_comparisons_stay_uncertain_without_a_catalog() {
+    let sql = "SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id WHERE e.account_id = tenant_id";
+    let facts = crate::codebase::postgres::extract_sql_statement_facts(sql);
+    let opts = super::super::super::compile_options(&super::super::super::Options {
+        relations: vec![super::super::super::RelationOption {
+            table: "events".into(),
+            require: Vec::new(),
+            require_columns: vec!["account_id".into()],
+        }],
+        ..Default::default()
+    })
+    .unwrap();
+    let judgment = super::judge(&super::Obligation::Column("events", "account_id"), &facts, &opts, None);
+    assert_eq!(judgment.status, SqlVerdictStatus::Abstain);
+}

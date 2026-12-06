@@ -162,8 +162,10 @@ pub(super) fn drop_columns(
     };
     let mut removed: BTreeSet<_> = columns.iter().map(String::as_str).collect();
     if cascade {
-        entry.complete = false;
-        entry.ordered = false;
+        if !entry.complete || entry.columns.iter().any(|column| removed.contains(column.name)) {
+            entry.complete = false;
+            entry.ordered = false;
+        }
         let dependent = entry.columns.iter().filter(|column| {
             column
                 .generated_sources

@@ -20,6 +20,7 @@ struct LiveEntry {
 pub(in super::super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColumns {
     let mut tables: BTreeMap<String, LiveEntry> = BTreeMap::new();
     for file in schema {
+        tables.retain(|key, _| !key.starts_with("pg_temp."));
         if !file.table_events_collected {
             for table in &file.tables {
                 let key = parse_relation_identity(&table.table_name)

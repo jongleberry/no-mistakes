@@ -64,6 +64,11 @@ fn resolve<'a>(
     active: Option<&'a ColumnIndex>,
     search_path: Option<&SqlCreationNamespace>,
 ) -> Option<(Cow<'a, str>, &'a ColumnIndex)> {
+    if matches!(search_path, Some(SqlCreationNamespace::Unresolved))
+        && crate::codebase::postgres::idents::relation_suffix_key(table) == table
+    {
+        return None;
+    }
     let explicit = search_path.filter(|path| {
         matches!(
             path,

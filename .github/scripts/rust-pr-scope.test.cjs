@@ -134,7 +134,7 @@ function gate(name, results, required, event = "pull_request") {
 for (const [name, allowed, forbidden] of [
   ["quality", "quality-rust", "quality-js"],
   ["tests-gate", "tests", "javascript-coverage"],
-  ["tests-gate", "lockfile-tests", "linux-api-tests"],
+  ["tests-gate", "crate-tests", "linux-api-tests"],
   ["tests-gate", "native-test-build", "changes"],
 ]) {
   test(`${name} allows only an intentional Rust skip (${allowed})`, () => {

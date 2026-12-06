@@ -21,7 +21,9 @@ const CRATE_JOBS = [
   ["napi", ["no-mistakes-napi"]],
   ["ts-facts", ["no-mistakes-ts-facts"]],
 ].map(([scope, crates]) => ({
-  job: `${scope}-tests`,
+  scope,
+  job: scope === "napi" ? "napi-tests" : "crate-tests",
+  stepId: scope === "napi" ? null : scope,
   output: `rust-${scope}`,
   env: `${scope.toUpperCase().replaceAll("-", "_")}_REQUIRED`,
   crates,

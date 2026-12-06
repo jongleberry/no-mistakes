@@ -2117,12 +2117,22 @@ jobs:
         run: node .github/scripts/smoke.cjs macos cli-rust
 
 
-  lockfile-tests:
-    name: Lockfile crate tests
+  crate-tests:
+    name: Rust crate tests
     needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-lockfile == 'true' }}
+    if: >-
+      ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') &&
+          needs.changes.outputs.rust == 'true' &&
+          (needs.changes.outputs.rust-lockfile == 'true' ||
+           (github.event_name != 'merge_group' && needs.changes.outputs.rust-actions-rules == 'true') ||
+           needs.changes.outputs.rust-invocation == 'true' ||
+           needs.changes.outputs.rust-complexity == 'true' ||
+           needs.changes.outputs.rust-coverage == 'true' ||
+           needs.changes.outputs.rust-rule-kernel == 'true' ||
+           needs.changes.outputs.rust-postgres == 'true' ||
+           needs.changes.outputs.rust-ts-facts == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -2134,114 +2144,63 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with:
           toolchain: stable
-      - name: Test the lockfile crate
+      - name: Cache Linux runtime artifacts
+        if: ${{ env.COLD_BUILD != 'true' }}
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          cache-on-failure: false
+          workspaces: . -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Test the TS facts crate
+        id: ts-facts
+        if: ${{ !cancelled() && needs.changes.outputs.rust-ts-facts == 'true' }}
         timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-lockfile
-
-  actions-rules-tests:
-    name: GitHub Actions rules crate tests
-    needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && github.event_name != 'merge_group' && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-actions-rules == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust
-        timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
-        with:
-          toolchain: stable
-      - name: Test the GitHub Actions rules crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-actions
-
-  invocation-tests:
-    name: Invocation crate tests
-    needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-invocation == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust
-        timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
-        with:
-          toolchain: stable
-      - name: Test the invocation crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object
-
-  complexity-tests:
-    name: Complexity crate tests
-    needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-complexity == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust
-        timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
-        with:
-          toolchain: stable
-      - name: Test the metrics and quality crates
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
-
-  coverage-tests:
-    name: Coverage crate tests
-    needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-coverage == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust
-        timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
-        with:
-          toolchain: stable
-      - name: Test the coverage crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-coverage
-
-  rule-kernel-tests:
-    name: Rule kernel crate tests
-    needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-rule-kernel == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust
-        timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
-        with:
-          toolchain: stable
+        run: |
+          cargo test --locked -p no-mistakes-ts-facts
+          cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation
       - name: Test the rule kernel crate
+        id: rule-kernel
+        if: ${{ !cancelled() && needs.changes.outputs.rust-rule-kernel == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rule-kernel
+      - name: Test the invocation crate
+        id: invocation
+        if: ${{ !cancelled() && needs.changes.outputs.rust-invocation == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object
+      - name: Test the coverage crate
+        id: coverage
+        if: ${{ !cancelled() && needs.changes.outputs.rust-coverage == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-coverage
+      - name: Test the lockfile crate
+        id: lockfile
+        if: ${{ !cancelled() && needs.changes.outputs.rust-lockfile == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-lockfile
+      - name: Test the metrics and quality crates
+        id: complexity
+        if: ${{ !cancelled() && needs.changes.outputs.rust-complexity == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
+      - name: Test the GitHub Actions rules crate
+        id: actions-rules
+        if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.changes.outputs.rust-actions-rules == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-rules-actions
+      - name: Test the PostgreSQL and TS analysis crates
+        id: postgres
+        if: ${{ !cancelled() && needs.changes.outputs.rust-postgres == 'true' }}
+        timeout-minutes: 10
+        run: >-
+          cargo test --locked --no-fail-fast
+          -p no-mistakes-ts-analysis
+          -p no-mistakes-postgres-sql
+          -p no-mistakes-postgres-engine
+          -p no-mistakes-postgres-rules
 
   napi-tests:
     name: N-API crate tests
@@ -2276,56 +2235,6 @@ jobs:
       - name: Test the N-API crate
         timeout-minutes: 12
         run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation
-
-  postgres-tests:
-    name: PostgreSQL and TS analysis crate tests
-    needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-postgres == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
-    steps:
-      - name: Checkout
-        timeout-minutes: 4
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust
-        timeout-minutes: 4
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
-        with:
-          toolchain: stable
-      - name: Test the PostgreSQL and TS analysis crates
-        timeout-minutes: 12
-        run: >-
-          cargo test --locked --no-fail-fast
-          -p no-mistakes-ts-analysis
-          -p no-mistakes-postgres-sql
-          -p no-mistakes-postgres-engine
-          -p no-mistakes-postgres-rules
-
-  ts-facts-tests:
-    name: TS facts crate tests
-    needs: changes
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.rust-ts-facts == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - name: Checkout
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust
-        timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
-        with:
-          toolchain: stable
-      - name: Test the TS facts crate (default features)
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-ts-facts
-      - name: Test the TS facts crate (test-instrumentation)
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation
 
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
   rust-coverage-build:
@@ -3185,15 +3094,8 @@ jobs:
         native-api-tests-macos,
         tests,
         rust-tests-merge-group,
-        lockfile-tests,
-        actions-rules-tests,
-        invocation-tests,
-        complexity-tests,
-        coverage-tests,
-        rule-kernel-tests,
+        crate-tests,
         napi-tests,
-        postgres-tests,
-        ts-facts-tests,
       ]
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
     runs-on: ubuntu-slim

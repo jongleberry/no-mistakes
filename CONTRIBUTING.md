@@ -251,9 +251,9 @@ one CLI and N-API contract test. Run the parser and diff suite with
 `cargo test --locked -p no-mistakes-lockfile`. Run
 `node --test crates/no-mistakes/tests/lockfile-contract.cjs` to check both public
 entry points. The contract builds debug artifacts locally and uses the existing
-Linux runtime artifacts in CI. The dedicated lockfile CI job feeds
-`Tests with coverage`, and the scoped instrumented run supplies
-lockfile coverage.
+Linux runtime artifacts in CI. The lockfile step of `Rust crate tests`
+(`crate-tests`) feeds `Tests with coverage`, and the scoped instrumented run
+supplies lockfile coverage.
 
 Changes under `crates/no-mistakes-postgres-sql/` select
 `cargo test --locked -p no-mistakes-postgres-sql` plus
@@ -271,9 +271,9 @@ Changes under `crates/no-mistakes-coverage/` or `fixtures/coverage/` select
 `cargo test --locked -p no-mistakes-coverage` plus
 `cargo test --locked -p no-mistakes-rules-quality --test coverage_contract`,
 which checks saved LCOV shard merging and diagnostics across the direct
-`no-mistakes-rules-quality` consumer boundary. The dedicated `coverage-tests`
-CI job feeds `Tests with coverage`, and the scoped instrumented run keeps
-collecting `no-mistakes-coverage`.
+`no-mistakes-rules-quality` consumer boundary. The coverage step of
+`Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and the scoped
+instrumented run keeps collecting `no-mistakes-coverage`.
 
 Changes under `crates/no-mistakes-metrics/` or `crates/no-mistakes-rules-quality/`
 select `cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality`
@@ -282,22 +282,22 @@ which runs saved complexity, CRAP, and duplication fixtures plus the combined Ru
 source fixture through the rule runner.
 Fixtures under `test-cases/rules/rust-*` that only the CLI reads select
 `cargo test --locked -p no-mistakes --test suite_cli_postgres cli_mrf_snapshot_rust_`.
-The dedicated `complexity-tests` CI job feeds `Tests with coverage`, and scoped PR coverage collects both crates.
+The complexity step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects both crates.
 
 Changes under `crates/no-mistakes-invocation/` or `fixtures/invocation/` select
 `cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object`
 plus `cargo test --locked -p no-mistakes --test suite_contracts invocation_contract::`,
 which verifies the `lock status` CLI and diagnostics hook seam without requiring
 a prebuilt `no-mistakes` binary for the macOS/Windows `cli_smoke` target. The
-dedicated `invocation-tests` CI job feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-invocation`.
+invocation step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-invocation`.
 
 Changes under `crates/no-mistakes-rule-kernel/` (or the saved baseline fixtures
 under `fixtures/metrics/complexity/baseline-*.json`) select
 `cargo test --locked -p no-mistakes-rule-kernel` plus
 `cargo test --locked -p no-mistakes --test suite_contracts rule_kernel_contract::`,
-which verifies the `no-mistakes` `SourceStore` and re-export seam. The dedicated
-`rule-kernel-tests` CI job feeds `Tests with coverage`, and scoped PR
-coverage collects `no-mistakes-rule-kernel`.
+which verifies the `no-mistakes` `SourceStore` and re-export seam. The rule
+kernel step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`,
+and scoped PR coverage collects `no-mistakes-rule-kernel`.
 
 Changes under `crates/no-mistakes-napi/` select
 `cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation`
@@ -332,7 +332,7 @@ duplicate adapter and its CLI fixture select only the contract suite. The other
 Other checks can apply. For example, `fixtures/tsconfig/provenance-cache/`
 also selects `rust-napi-validation`.
 
-The scoped `postgres-tests` CI job runs the default-feature TS analysis,
+The scoped PostgreSQL step of `Rust crate tests` (`crate-tests`) runs the default-feature TS analysis,
 PostgreSQL SQL, engine, and rules suites and feeds `Tests with coverage`.
 Changed crates and their reverse dependencies enter the scoped instrumented run.
 
@@ -342,7 +342,7 @@ plus `cargo test --locked -p no-mistakes --test suite_contracts ts_facts_contrac
 which verifies the `DiagnosticsHooks`, request parse cache, `AnalysisSession::with_program`,
 `module_facts`, and `extract` seams; edits to the crate's other saved fixtures select
 only the crate test suite, and edits to `no-mistakes` adapters select the contract.
-The dedicated `ts-facts-tests` CI job feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-ts-facts`.
+The TS facts step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-ts-facts`.
 
 Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes --lib architecture` to validate prepared

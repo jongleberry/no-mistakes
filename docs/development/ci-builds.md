@@ -369,14 +369,15 @@ run for documentation-only changes.
 When Rust validation runs, the [crate selector](../../.github/scripts/rust-crate-scope.cjs)
 maps changed paths and crate-owned fixtures onto Cargo workspace members,
 expands transitive reverse dependencies from the Cargo manifests, and gates
-each per-crate job (`lockfile-tests`, `invocation-tests`, `complexity-tests`,
-`coverage-tests`, `postgres-tests`, `rule-kernel-tests`, `napi-tests`, and
-`ts-facts-tests`) on its crates being selected. The PostgreSQL
-job runs the SQL, engine, and rules suites alongside TS analysis to share
+both `napi-tests` and the per-crate steps inside `crate-tests` (`Rust crate tests`,
+which restores the shared `linux-runtime-v1` dependency cache and runs the
+selected non-NAPI suites—`ts-facts`, `rule-kernel`, `invocation`, `coverage`,
+`lockfile`, `complexity`, `actions-rules`, and `postgres`—bottom-up in the
+workspace dependency graph) on their crates being selected. The PostgreSQL
+step runs the SQL, engine, and rules suites alongside TS analysis to share
 compilation of their common dependencies. Workspace-level inputs, shared
 fixtures, unmapped paths, and manifest read failures fail open to running every
-crate job and a full PR archive, while `tests-gate` only accepts a skipped per-crate job when its
-selection output is explicitly `false`. Pushes to `ci/cold-build` and
+crate suite and a full PR archive, while `tests-gate` accepts a skipped `napi-tests` or `crate-tests` job only when `RUST_REQUIRED` or all relevant selection outputs are explicitly `false` (ignoring `ACTIONS_RULES_REQUIRED` on `merge_group`). Pushes to `ci/cold-build` and
 `ci/warm-build-*` select every Rust job so both measurements run the same
 test scope, including repeat pushes with a previous successful diff base.
 Snapshot reference auditing uses the executed packages and the existing
@@ -1549,11 +1550,11 @@ groups each run on their own temporary ref, so each gets its own concurrency
 group, and the macOS jobs use per-run slots on every event. Push branches group
 by ref. Manual `workflow_dispatch` runs use a per-run group
 (`dispatch-<run_id>`) so pushes never replace a pending dispatch.
-Merge queue runs use full scope. The focused GitHub Actions rules crate job
-(`actions-rules-tests`) is skipped on `merge_group` and main pushes: the
+Merge queue runs use full scope. The focused GitHub Actions rules step inside `crate-tests`
+(`Rust crate tests`) is skipped on `merge_group` (and the job itself skips main pushes): the
 merge-queue workspace `--lib` partitions of `rust-tests-merge-group` already
 run the `no-mistakes-rules-actions` unit suite (the crate has no feature
-variants), so `tests-gate` accepts that skip on `merge_group`. A skip on any
+variants), so `tests-gate` ignores `ACTIONS_RULES_REQUIRED` on `merge_group` when checking whether `crate-tests` may skip. A skip on any
 other event that selected the crate still fails the gate.
 On push branches,
 because middle push commits can be skipped, path-scoping steps resolve

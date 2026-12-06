@@ -1,7 +1,7 @@
 use super::super::normalize_path;
 use super::super::project_static::parse_project_static;
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -135,4 +135,30 @@ fn ignores_default_item_opt_outs_in_conditional_property_groups() {
     let facts = parse_project_static(&project, &source, std::slice::from_ref(&local));
 
     assert_eq!(facts.compile_files, BTreeSet::from([local]));
+}
+
+#[test]
+fn resolve_msbuild_path_handles_backslashes_parent_relative_and_absolute_paths() {
+    let base = if cfg!(windows) {
+        Path::new(r"C:\repo\src\App")
+    } else {
+        Path::new("/repo/src/App")
+    };
+    let abs = if cfg!(windows) {
+        r"C:\outside\Shared.csproj"
+    } else {
+        "/outside/Shared.csproj"
+    };
+    assert_eq!(
+        super::super::resolve_msbuild_path(base, r"Nested\Item.cs"),
+        base.join("Nested").join("Item.cs")
+    );
+    assert_eq!(
+        super::super::resolve_msbuild_path(base, r"..\Shared\Shared.csproj"),
+        normalize_path(&base.join("../Shared/Shared.csproj"))
+    );
+    assert_eq!(
+        super::super::resolve_msbuild_path(base, abs),
+        normalize_path(Path::new(abs))
+    );
 }

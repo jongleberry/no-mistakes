@@ -119,10 +119,6 @@ crates/no-mistakes/src/codebase/dependencies/shared_traversal_collect_diagnostic
 crates/no-mistakes/src/codebase/dependencies/shared_traversal_collect_roots.rs 2
 crates/no-mistakes/src/codebase/dependencies/traversal_entrypoints.rs 3
 crates/no-mistakes/src/codebase/dependencies/traversal_validation.rs 1
-crates/no-mistakes/src/codebase/dotnet/central_packages.rs 1
-crates/no-mistakes/src/codebase/dotnet/config.rs 3
-crates/no-mistakes/src/codebase/dotnet/mod.rs 1
-crates/no-mistakes/src/codebase/dotnet/project.rs 1
 crates/no-mistakes/src/codebase/import_usages/paths.rs 2
 crates/no-mistakes/src/codebase/lang_frontends/dart.rs 2
 crates/no-mistakes/src/codebase/lang_frontends/elixir_tests/brace_rejection.rs 1

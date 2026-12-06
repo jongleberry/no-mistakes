@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::LazyLock;
 
-use super::{msbuild_path, normalize_path, DotnetConfigProject};
+use super::{normalize_path, resolve_msbuild_path, DotnetConfigProject};
 
 pub(crate) fn config_projects(
     config: &crate::config::v2::schema::DotnetConfig,
@@ -30,10 +30,10 @@ pub(crate) fn configured_projects(
     let mut projects = config_projects(config);
     let mut seen = projects
         .iter()
-        .map(|project| normalize_path(&root.join(&project.project)))
+        .map(|project| resolve_msbuild_path(&root, &project.project))
         .collect::<HashSet<_>>();
     for project in solution_projects(&root, config) {
-        let project_path = normalize_path(&root.join(&project.project));
+        let project_path = resolve_msbuild_path(&root, &project.project);
         if seen.insert(project_path) {
             projects.push(project);
         }
@@ -47,7 +47,7 @@ fn solution_projects(
 ) -> Vec<DotnetConfigProject> {
     let mut projects = Vec::new();
     for solution in &config.solutions {
-        let solution_path = normalize_path(&root.join(msbuild_path(solution)));
+        let solution_path = resolve_msbuild_path(root, solution);
         let solution_dir = solution_path.parent().unwrap_or(root);
         let Ok(source) = std::fs::read_to_string(&solution_path) else {
             continue;
@@ -70,8 +70,7 @@ fn parse_solution_projects(
         .captures_iter(source)
         .filter_map(|cap| {
             let name = cap.get(1)?.as_str().to_string();
-            let project_path =
-                normalize_path(&solution_dir.join(msbuild_path(cap.get(2)?.as_str())));
+            let project_path = resolve_msbuild_path(solution_dir, cap.get(2)?.as_str());
             Some(DotnetConfigProject {
                 name,
                 project: crate::codebase::ts_source::relative_slash_path(root, &project_path),

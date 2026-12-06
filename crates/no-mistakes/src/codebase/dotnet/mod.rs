@@ -160,8 +160,11 @@ pub(super) fn normalize_path(path: &Path) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(path)
 }
 
-pub(super) fn msbuild_path(raw: &str) -> PathBuf {
-    PathBuf::from(raw.replace('\\', "/"))
+pub(super) fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
+    let slash = no_mistakes_invocation::RepoPath::slash_os_display(Path::new(raw));
+    normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+        base, &slash,
+    ))
 }
 
 #[cfg(any(test, feature = "test-instrumentation"))]

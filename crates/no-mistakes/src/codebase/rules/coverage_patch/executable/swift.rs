@@ -87,7 +87,7 @@ fn collect_enum_defaults(entry: Node<'_>, spans: &mut Vec<(u32, u32)>) {
                 in_default = true;
             } else if matches!(token.kind(), "," | ")") {
                 in_default = false;
-            } else if in_default && token.is_named() {
+            } else if in_default && token.is_named() && !token.is_extra() {
                 push_swift_span(spans, token);
             }
         }

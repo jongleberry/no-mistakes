@@ -85,11 +85,7 @@ where
         }
         Some(path) => {
             let config = (*dataset.tsconfig(Some(path))?).clone();
-            let path = if path.is_absolute() {
-                path.to_path_buf()
-            } else {
-                root.join(path)
-            };
+            let path = crate::config::resolve(root, path);
             let catalog = crate::codebase::ts_resolver::TsConfigCatalog::forced(
                 root,
                 config.clone(),

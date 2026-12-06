@@ -38,6 +38,6 @@ pub fn traversal_needs_symbol_facts(args: &TraverseArgs) -> bool {
                 .get(index)
                 .copied()
                 .unwrap_or(false)
-                && parse_entrypoint(&file.to_string_lossy()).1.is_some()
+                && parse_entrypoint(&file.display().to_string()).1.is_some()
         })
 }

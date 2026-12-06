@@ -119,7 +119,7 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                     NodeId::File(path) => {
                         let rel = path.strip_prefix(root_dir).unwrap_or(path);
                         OutputNode::File(OutputFile {
-                            path: rel.to_string_lossy().into_owned(),
+                            path: rel.display().to_string(),
                             depth: entry.depth,
                             via,
                         })
@@ -127,7 +127,7 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                     NodeId::Symbol { file, symbol, .. } => {
                         let rel = file.strip_prefix(root_dir).unwrap_or(file);
                         OutputNode::Symbol(OutputSymbol {
-                            file: rel.to_string_lossy().into_owned(),
+                            file: rel.display().to_string(),
                             symbol: symbol.to_string(),
                             depth: entry.depth,
                             via,
@@ -138,7 +138,7 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                             .strip_prefix(root_dir)
                             .unwrap_or(queue_file.as_ref());
                         OutputNode::QueueJob(OutputQueueJob {
-                            queue_file: rel.to_string_lossy().into_owned(),
+                            queue_file: rel.display().to_string(),
                             job: job.to_string(),
                             depth: entry.depth,
                             via,
@@ -149,7 +149,7 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                             .strip_prefix(root_dir)
                             .unwrap_or(workflow_file.as_ref());
                         OutputNode::WorkflowJob(OutputWorkflowJob {
-                            workflow_file: rel.to_string_lossy().into_owned(),
+                            workflow_file: rel.display().to_string(),
                             job: job.to_string(),
                             depth: entry.depth,
                             via,
@@ -164,7 +164,7 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                             .strip_prefix(root_dir)
                             .unwrap_or(workflow_file.as_ref());
                         OutputNode::WorkflowStep(OutputWorkflowStep {
-                            workflow_file: rel.to_string_lossy().into_owned(),
+                            workflow_file: rel.display().to_string(),
                             job: job.to_string(),
                             step: *step,
                             depth: entry.depth,
@@ -184,7 +184,7 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                             .strip_prefix(root_dir)
                             .unwrap_or(router_file.as_ref());
                         OutputNode::TrpcProcedure(OutputTrpcProcedure {
-                            router_file: rel.to_string_lossy().into_owned(),
+                            router_file: rel.display().to_string(),
                             procedure: procedure.to_string(),
                             depth: entry.depth,
                             via,

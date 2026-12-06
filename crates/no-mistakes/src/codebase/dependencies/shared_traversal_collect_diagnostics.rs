@@ -51,13 +51,13 @@ fn ordinary_diagnostic_visible(
         let absolute = if crate::codebase::ts_source::is_portably_absolute_path(file) {
             file.to_path_buf()
         } else {
-            root.join(file)
+            crate::config::resolve(root, file)
         };
         let normalized = crate::codebase::ts_resolver::normalize_path(&absolute);
         if excluded.contains(&normalized) {
             return false;
         }
-        let root_text = root.to_string_lossy();
+        let root_text = root.display().to_string();
         let bytes = root_text.as_bytes();
         let windows_root = root_text.starts_with(r"\\")
             || root_text.starts_with("//")
@@ -89,7 +89,7 @@ fn ordinary_report_diagnostics(
             ordinary_diagnostic_visible(&shared.root, diagnostic, ordinary_excluded)
         })
         .map(|mut diagnostic| {
-            let root_text = shared.root.to_string_lossy();
+            let root_text = shared.root.display().to_string();
             diagnostic.detail = diagnostic.detail.replace(&format!("{root_text}/"), "");
             diagnostic.config = diagnostic.config.map(|config| {
                 config

@@ -39,8 +39,12 @@ export type ImpactedChecksOptions = GitDiffRevisions & {
   diffStdin?: boolean;
   /** Shell command whose stdout is a unified diff. */
   diffCommand?: string;
+  /** Test plan environment name from config (defaults to "pre-push"). */
+  environment?: string;
   /** Return configured generic commands only; skip test-framework discovery and selection. */
   genericOnly?: boolean;
+  /** Skip `always: true` entries from `checks.commands`. */
+  skipAlways?: boolean;
   /** Include ordered analysis phase timings in the returned report. */
   timings?: boolean;
 };

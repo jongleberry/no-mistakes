@@ -51,6 +51,8 @@ pub(crate) struct ImpactedChecksOptions {
     pub(crate) diff_file: Option<String>,
     pub(crate) diff_stdin: bool,
     pub(crate) diff_command: Option<String>,
+    pub(crate) environment: Option<String>,
     pub(crate) generic_only: bool,
+    pub(crate) skip_always: bool,
     pub(crate) timings: bool,
 }

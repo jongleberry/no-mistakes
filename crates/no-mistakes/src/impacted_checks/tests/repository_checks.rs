@@ -28,7 +28,7 @@ pub(super) fn repository_report(files: &[&str]) -> ImpactedChecksReport {
         .cloned()
         .collect();
     let config = repository_config();
-    let generic = generic_checks(config, &changed_files, &missing).unwrap();
+    let generic = generic_checks(config, &changed_files, &missing, false).unwrap();
     let checks = merge_generic_checks(config, Vec::new(), generic);
     ImpactedChecksReport {
         changed_files,

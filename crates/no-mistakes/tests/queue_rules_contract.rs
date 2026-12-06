@@ -84,7 +84,9 @@ fn queue_rules_edits_route_to_crate_and_contract_without_workspace_fallback() {
             diff_content: None,
             format: None,
             json: false,
+            environment: "pre-push".to_string(),
             generic_only: true,
+            skip_always: false,
             timings: false,
             diagnose_empty: false,
         };

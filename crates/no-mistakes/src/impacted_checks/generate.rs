@@ -84,6 +84,7 @@ fn generate_impacted_checks_with_timing_and_cache(
             prepared.config(),
             &prepared.changed_files,
             &prepared.missing,
+            args.skip_always,
         )
     })?;
     let checks = merge_generic_checks(prepared.config(), checks, generic);

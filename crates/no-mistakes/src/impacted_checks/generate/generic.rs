@@ -9,9 +9,13 @@ pub(in crate::tests::impacted_checks) fn generic_checks(
     config: &NoMistakesConfig,
     changed_files: &[String],
     missing: &BTreeSet<String>,
+    skip_always: bool,
 ) -> Result<Vec<CheckCommand>> {
     let mut out = Vec::new();
     for def in &config.checks.commands {
+        if skip_always && def.always {
+            continue;
+        }
         let include = build_globset(&def.include)?;
         let exclude = build_globset(&def.exclude)?;
         let matched: Vec<String> = if def.always {

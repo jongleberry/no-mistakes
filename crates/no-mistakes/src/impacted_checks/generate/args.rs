@@ -63,7 +63,7 @@ pub(crate) fn plan_args_for(
         entrypoint_symbols: Vec::new(),
         include_symbols: false,
         diff_content: args.diff_content.clone(),
-        environment: "pre-push".to_string(),
+        environment: args.environment.clone(),
         limit_percent: None,
         limit_files: None,
         global_config_fallback: None,

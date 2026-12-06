@@ -6,7 +6,7 @@ use super::generate::{
 };
 use super::*;
 use crate::config::v2::schema::NoMistakesConfig;
-use crate::tests::TestFramework;
+use crate::tests::{TestFramework, Warning};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -61,7 +61,9 @@ fn args(files: &[&str]) -> ImpactedChecksArgs {
         diff_content: None,
         format: None,
         json: false,
+        environment: "pre-push".to_string(),
         generic_only: false,
+        skip_always: false,
         timings: false,
         diagnose_empty: false,
     }
@@ -87,7 +89,9 @@ fn fanout_args(root: &Path) -> ImpactedChecksArgs {
         diff_content: None,
         format: None,
         json: false,
+        environment: "pre-push".to_string(),
         generic_only: false,
+        skip_always: false,
         timings: false,
         diagnose_empty: false,
     }

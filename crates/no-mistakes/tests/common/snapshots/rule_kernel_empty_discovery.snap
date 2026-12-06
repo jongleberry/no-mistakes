@@ -1,0 +1,40 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "empty_discovery": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unanalyzable": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 0,
+            "stale": 1
+          }
+        },
+        "exempted": [],
+        "new": [],
+        "stale": [
+          {
+            "count": 1,
+            "file": "src/deleted.ts",
+            "fingerprint": "9a5833918cbaa487395202063f447fed",
+            "kind": "unanalyzable"
+          }
+        ]
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

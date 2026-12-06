@@ -10,7 +10,9 @@ mod binding;
 mod columns;
 mod dependents;
 pub(in crate::schema_state::replay) use dependents::cascade_relation_dependents;
-pub(in crate::schema_state::replay::auxiliary) use dependents::invalidate_possible_removals;
+pub(in crate::schema_state::replay::auxiliary) use dependents::{
+    cascade_relation_dependents_in, invalidate_possible_removals, invalidate_possible_removals_in,
+};
 mod definition;
 pub(super) mod regclass;
 mod skipped;

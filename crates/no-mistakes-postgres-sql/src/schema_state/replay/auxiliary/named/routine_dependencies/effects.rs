@@ -1,11 +1,20 @@
 use super::super::super::views;
+use super::callers::dependent_functions;
 use crate::schema_state::{SchemaFunctionKey, SchemaProvenance, SchemaState};
+use std::collections::BTreeSet;
 
-pub(super) fn drop_function(
+#[derive(Default)]
+pub(in crate::schema_state::replay::auxiliary) struct CascadeVisited {
+    pub(in crate::schema_state::replay::auxiliary) views: BTreeSet<(String, String)>,
+    pub(in crate::schema_state::replay::auxiliary) functions: BTreeSet<SchemaFunctionKey>,
+}
+
+pub(super) fn drop_function_in(
     state: &mut SchemaState,
     key: &SchemaFunctionKey,
     introduced_at: Option<&SchemaProvenance>,
     at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
 ) {
     super::super::expression_dependents::drop_function(state, key, introduced_at, at);
     let target = crate::schema_state::SqlQualifiedName {
@@ -32,14 +41,33 @@ pub(super) fn drop_function(
             uncertain.push(relation.clone());
         }
     }
-    views::invalidate_possible_removals(
+    views::cascade_relation_dependents_in(state, &dropped, at, visited);
+    views::invalidate_possible_removals_in(
         state,
         &uncertain,
         true,
         "DROP FUNCTION CASCADE may remove the view",
         at,
+        visited,
     );
-    views::cascade_relation_dependents(state, &dropped, at);
+}
+
+pub(super) fn invalidate_functions_in(
+    state: &mut SchemaState,
+    roots: Vec<SchemaFunctionKey>,
+    at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
+) {
+    for dependent in dependent_functions(state, roots, true) {
+        if !visited.functions.insert(dependent.clone()) {
+            continue;
+        }
+        let Some(function) = state.functions.get_mut(&dependent) else {
+            continue;
+        };
+        function.identity_uncertain = true;
+        drop_function_in(state, &dependent, None, at, visited);
+    }
 }
 
 pub(super) fn invalidate_view_calls(

@@ -109,6 +109,20 @@ pub(super) fn relation_key(
         .find(|key| state.relations.contains_key(key))
 }
 
+pub(in crate::schema_state::replay) fn regclass_relation_key(
+    state: &SchemaState,
+    name: &SqlQualifiedName,
+) -> Option<(String, String)> {
+    if name.schema.is_some() {
+        return relation_key(state, name);
+    }
+    let schema = effective_search_path(state)
+        .into_iter()
+        .find(|schema| schema_name_taken(state, schema, &name.name))?;
+    let key = (schema, name.name.clone());
+    state.relations.contains_key(&key).then_some(key)
+}
+
 pub(super) fn existing_mut<'a>(
     state: &'a mut SchemaState,
     name: &SqlQualifiedName,

@@ -30,7 +30,7 @@ pub(super) fn bind(state: &SchemaState, query: &Query) -> Bindings {
     let mut record = |found: Option<Reference>| {
         match found {
             Some(Reference::Name(name)) => {
-                if let Some(key) = resolve::relation_key(state, &name) {
+                if let Some(key) = resolve::regclass_relation_key(state, &name) {
                     bindings.bound.insert(key);
                     bindings.unqualified |= name.schema.is_none();
                 } else {

@@ -1,4 +1,4 @@
-use super::{invalidate_functions, matches_relation, RelationKey};
+use super::{effects, invalidate_functions, matches_relation, CascadeVisited, RelationKey};
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName};
 use std::collections::BTreeSet;
 
@@ -6,6 +6,15 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_relation_cascade(
     state: &mut SchemaState,
     possible: &BTreeSet<RelationKey>,
     at: &SchemaProvenance,
+) {
+    invalidate_relation_cascade_in(state, possible, at, &mut CascadeVisited::default());
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_relation_cascade_in(
+    state: &mut SchemaState,
+    possible: &BTreeSet<RelationKey>,
+    at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
 ) {
     let roots = state
         .functions
@@ -21,7 +30,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_relation_cascade(
         })
         .map(|(key, _)| key.clone())
         .collect();
-    invalidate_functions(state, roots, at);
+    effects::invalidate_functions_in(state, roots, at, visited);
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_type_routines(

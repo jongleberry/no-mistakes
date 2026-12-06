@@ -7,12 +7,13 @@ use crate::schema_state::{
 use std::collections::BTreeSet;
 
 mod callers;
-use callers::{candidate_callers, dependent_functions};
+use callers::candidate_callers;
 
 mod effects;
+pub(in crate::schema_state::replay::auxiliary) use effects::CascadeVisited;
 mod uncertain_relations;
 pub(in crate::schema_state::replay::auxiliary) use uncertain_relations::{
-    invalidate_relation_cascade, invalidate_untracked_type_routines,
+    invalidate_relation_cascade, invalidate_relation_cascade_in, invalidate_untracked_type_routines,
 };
 mod view_calls;
 pub(in crate::schema_state::replay::auxiliary) use view_calls::view_function_dependencies;
@@ -108,10 +109,11 @@ pub(in crate::schema_state::replay::auxiliary) fn rename_relation(
     }
 }
 
-pub(in crate::schema_state::replay::auxiliary) fn cascade_relations(
+pub(in crate::schema_state::replay::auxiliary) fn cascade_relations_in(
     state: &mut SchemaState,
     deleted: &BTreeSet<RelationKey>,
     at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
 ) {
     let mut exact = Vec::new();
     let mut uncertain = Vec::new();
@@ -130,8 +132,8 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relations(
             uncertain.push(key.clone());
         }
     }
-    finish_drops(state, exact, at);
-    invalidate_functions(state, uncertain, at);
+    finish_drops(state, exact, at, visited);
+    effects::invalidate_functions_in(state, uncertain, at, visited);
 }
 
 fn matches_relation(name: &SqlQualifiedName, key: &RelationKey) -> bool {
@@ -143,7 +145,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_function(
     key: &SchemaFunctionKey,
     at: &SchemaProvenance,
 ) {
-    finish_drops(state, vec![key.clone()], at);
+    finish_drops(state, vec![key.clone()], at, &mut CascadeVisited::default());
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_function(
@@ -157,9 +159,14 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_function(
     invalidate_functions(state, candidates, at);
 }
 
-fn finish_drops(state: &mut SchemaState, roots: Vec<SchemaFunctionKey>, at: &SchemaProvenance) {
-    let affected = dependent_functions(state, roots.clone(), true);
-    let exact = dependent_functions(state, roots, false);
+fn finish_drops(
+    state: &mut SchemaState,
+    roots: Vec<SchemaFunctionKey>,
+    at: &SchemaProvenance,
+    visited: &mut CascadeVisited,
+) {
+    let affected = callers::dependent_functions(state, roots.clone(), true);
+    let exact = callers::dependent_functions(state, roots, false);
     let removed: Vec<_> = exact
         .iter()
         .filter_map(|key| {
@@ -170,9 +177,14 @@ fn finish_drops(state: &mut SchemaState, roots: Vec<SchemaFunctionKey>, at: &Sch
         })
         .collect();
     for (key, introduced) in removed {
-        effects::drop_function(state, key, Some(&introduced), at);
+        effects::drop_function_in(state, key, Some(&introduced), at, visited);
     }
-    invalidate_functions(state, affected.difference(&exact).cloned().collect(), at);
+    effects::invalidate_functions_in(
+        state,
+        affected.difference(&exact).cloned().collect(),
+        at,
+        visited,
+    );
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_functions(
@@ -180,11 +192,5 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_functions(
     roots: Vec<SchemaFunctionKey>,
     at: &SchemaProvenance,
 ) {
-    for dependent in dependent_functions(state, roots, true) {
-        let Some(function) = state.functions.get_mut(&dependent) else {
-            continue;
-        };
-        function.identity_uncertain = true;
-        effects::drop_function(state, &dependent, None, at);
-    }
+    effects::invalidate_functions_in(state, roots, at, &mut CascadeVisited::default());
 }

@@ -98,3 +98,28 @@ fn candidate_view_drop_from_regclass_and_conditional_view_rename_regressions() {
         .expect("public.holder survives");
     assert!(!holder.coverage.columns.is_proven());
 }
+
+#[test]
+fn devin_cascade_cycle_definite_drop_and_regclass_sequence_shadow_regressions() {
+    let state = replay("view_devin_cascade_and_regclass_regressions.sql");
+    let cycle_v = state
+        .relation("public", "cycle_v")
+        .expect("cycle_v uncertain not deleted");
+    assert!(!cycle_v.view.as_ref().unwrap().has_proven_definition());
+    let overload = state
+        .functions
+        .iter()
+        .find(|(key, _)| key.name == "cycle_f" && !key.argument_types.is_empty())
+        .map(|(_, function)| function)
+        .expect("cycle_f(cycle_v) overload survives");
+    assert!(!overload.has_proven_identity());
+
+    assert!(
+        state.functions.keys().all(|key| key.name != "consumer"),
+        "definite exact_v drop should delete consumer even with candidate cand_v"
+    );
+    assert!(
+        state.relation("public", "seq_sizes").is_some(),
+        "sequence first.target shadows second.target for FROM regclass('target')"
+    );
+}

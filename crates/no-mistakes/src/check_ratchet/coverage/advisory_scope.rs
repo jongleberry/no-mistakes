@@ -120,6 +120,9 @@ impl BaselineCoverage {
         directives: &crate::codebase::rules::disable_directive_audit::PreparedDisableDirectives,
     ) -> Result<Self> {
         if let Self::Complete { scopes, .. } = &mut self {
+            scopes
+                .runner_policy
+                .set_directory_covered(session.runner_bare_required_covered());
             scopes.observed_advisories = ObservedAdvisories {
                 queues: crate::queue::job_state_baseline_paths(
                     &scopes.root,

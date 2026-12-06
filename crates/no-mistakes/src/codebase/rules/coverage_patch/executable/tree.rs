@@ -13,7 +13,7 @@ pub(super) fn first_executable_line_from_spans(
     root: Node<'_>,
     spans: &[(u32, u32)],
     added: &BTreeSet<u32>,
-    is_non_code: fn(Node<'_>) -> bool,
+    is_non_code: fn(Node<'_>, &str) -> bool,
 ) -> Option<u32> {
     if !added.iter().any(|&line| super::overlaps(spans, line)) {
         return None;
@@ -21,7 +21,7 @@ pub(super) fn first_executable_line_from_spans(
     let starts = super::line_starts(source);
     let mut ignored = Vec::new();
     let mut multiline_tokens = Vec::new();
-    collect_lexical_spans(root, is_non_code, &mut ignored, &mut multiline_tokens);
+    collect_lexical_spans(root, source, is_non_code, &mut ignored, &mut multiline_tokens);
     ignored.sort_unstable_by_key(|&(start, _)| start);
     added.iter().copied().find(|&line| {
         super::overlaps(spans, line)
@@ -32,11 +32,12 @@ pub(super) fn first_executable_line_from_spans(
 
 fn collect_lexical_spans(
     node: Node<'_>,
-    is_non_code: fn(Node<'_>) -> bool,
+    source: &str,
+    is_non_code: fn(Node<'_>, &str) -> bool,
     ignored: &mut Vec<(usize, usize)>,
     multiline_tokens: &mut Vec<(u32, u32)>,
 ) {
-    if is_non_code(node) {
+    if is_non_code(node, source) {
         ignored.push((node.start_byte(), node.end_byte()));
         return;
     }
@@ -50,22 +51,27 @@ fn collect_lexical_spans(
     }
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
-        collect_lexical_spans(child, is_non_code, ignored, multiline_tokens);
+        collect_lexical_spans(child, source, is_non_code, ignored, multiline_tokens);
     }
 }
 
 pub(super) fn push_node_span_skipping(
     spans: &mut Vec<(u32, u32)>,
     node: Node<'_>,
-    is_non_code: fn(Node<'_>) -> bool,
+    source: &str,
+    is_non_code: fn(Node<'_>, &str) -> bool,
 ) {
-    let start_row = first_non_skipped_row(node, is_non_code)
+    let start_row = first_non_skipped_row(node, source, is_non_code)
         .unwrap_or_else(|| node.start_position().row as u32 + 1);
     spans.push((start_row, node.end_position().row as u32 + 1));
 }
 
-fn first_non_skipped_row(node: Node<'_>, is_non_code: fn(Node<'_>) -> bool) -> Option<u32> {
-    if is_non_code(node) {
+fn first_non_skipped_row(
+    node: Node<'_>,
+    source: &str,
+    is_non_code: fn(Node<'_>, &str) -> bool,
+) -> Option<u32> {
+    if is_non_code(node, source) {
         return None;
     }
     if node.child_count() == 0 {
@@ -73,7 +79,7 @@ fn first_non_skipped_row(node: Node<'_>, is_non_code: fn(Node<'_>) -> bool) -> O
     }
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
-        if let Some(row) = first_non_skipped_row(child, is_non_code) {
+        if let Some(row) = first_non_skipped_row(child, source, is_non_code) {
             return Some(row);
         }
     }

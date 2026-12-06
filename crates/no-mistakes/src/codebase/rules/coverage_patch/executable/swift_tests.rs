@@ -156,14 +156,20 @@ fn swift_enum_associated_value_defaults_are_executable() {
     );
 
     let wrapper = concat!(
-        "public func compute() -> Int {\n",           // 1
-        "    @Clamped(max: loadLimit())\n",           // 2
-        "    var count = 0\n",                        // 3
-        "    return count\n",                         // 4
-        "}\n",                                        // 5
+        "@inline(__always)\n",                         // 1 (metadata on func)
+        "public func compute() -> Int {\n",            // 2
+        "    @available(iOS 17, *)\n",                 // 3 (metadata on property)
+        "    @Clamped(max: loadLimit())\n",            // 4 (property wrapper runtime call)
+        "    var count = 0\n",                         // 5
+        "    return count\n",                          // 6
+        "}\n",                                         // 7
     );
     assert_eq!(
-        swift::first_executable_line(wrapper, &BTreeSet::from([2])),
-        Some(Some(2))
+        swift::first_executable_line(wrapper, &BTreeSet::from([1, 3])),
+        Some(None)
+    );
+    assert_eq!(
+        swift::first_executable_line(wrapper, &BTreeSet::from([4])),
+        Some(Some(4))
     );
 }

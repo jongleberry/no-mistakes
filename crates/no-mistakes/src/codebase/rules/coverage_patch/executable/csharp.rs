@@ -22,7 +22,7 @@ pub(super) fn executable_spans(source: &str) -> Option<(tree_sitter::Tree, Vec<(
     Some((tree, spans))
 }
 
-fn is_non_code(node: Node<'_>) -> bool {
+fn is_non_code(node: Node<'_>, _source: &str) -> bool {
     matches!(
         node.kind(),
         "comment" | "attribute_list" | "preproc_if_in_attribute_list"
@@ -171,5 +171,5 @@ fn has_initialized_declarator(node: Node<'_>) -> bool {
 }
 
 fn push_csharp_span(spans: &mut Vec<(u32, u32)>, node: Node<'_>) {
-    push_node_span_skipping(spans, node, is_non_code);
+    push_node_span_skipping(spans, node, "", is_non_code);
 }

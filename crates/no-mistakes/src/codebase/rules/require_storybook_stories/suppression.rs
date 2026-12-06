@@ -11,7 +11,7 @@ pub(super) fn component_is_suppressed(
     component: &Component,
 ) -> bool {
     let component_path = normalize_path(&component.file);
-    let rooted_component_path = normalize_path(&root.join(&component.file));
+    let rooted_component_path = normalize_path(&crate::config::resolve(root, &component.file));
     sources
         .get(&component_path)
         .or(sources.get(&rooted_component_path))
@@ -35,14 +35,10 @@ pub(super) fn component_suppression_sources(
         .iter()
         .map(|component| &component.file)
         .filter_map(|path| {
-            let candidate = normalize_path(&if path.is_absolute() {
-                path.clone()
-            } else {
-                root.join(path)
-            });
+            let candidate = normalize_path(&crate::config::resolve(root, path));
             let source = shared.ts.get(&candidate)?.source.as_ref().map(Arc::clone)?;
             let normalized = normalize_path(path);
-            let rooted = normalize_path(&root.join(path));
+            let rooted = normalize_path(&crate::config::resolve(root, path));
             Some((normalized, source, rooted))
         })
         .fold(HashMap::new(), |mut by_path, (path, source, rooted)| {

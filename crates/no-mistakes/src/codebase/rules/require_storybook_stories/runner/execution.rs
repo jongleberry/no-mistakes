@@ -177,7 +177,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     }
     findings.retain(|finding| {
         finding.rule == crate::codebase::rules::allow_audit::RULE_ID
-            || rule_filter.is_match(&root.join(&finding.file))
+            || rule_filter.is_match(&crate::config::resolve(root, finding.file.as_ref()))
     });
     let mut diagnostics = AnalysisDiagnostics {
         findings,

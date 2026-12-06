@@ -47,7 +47,10 @@ pub(super) fn missing_findings(
                 } else {
                     key.as_str()
                 };
-                let path = crate::codebase::ts_resolver::normalize_path(&project_root.join(file));
+                let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                    project_root,
+                    Path::new(file),
+                ));
                 let relative = relative_slash_path(project_root, &path);
                 (
                     if is_literal_file(file)

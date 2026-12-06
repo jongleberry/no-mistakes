@@ -43,7 +43,7 @@ pub(super) fn check_diagnostics_with_resolver(
         let project_root = project
             .root
             .as_deref()
-            .map(|path| root.join(path))
+            .map(|path| crate::config::resolve(&root, Path::new(path)))
             .unwrap_or_else(|| root.to_path_buf());
         let project_root = normalize_path(&project_root);
         diagnostics.append(check_rule(RuleCheck {

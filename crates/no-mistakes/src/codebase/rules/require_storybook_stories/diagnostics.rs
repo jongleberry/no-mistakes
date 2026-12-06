@@ -40,7 +40,7 @@ pub(super) fn append_unanalyzable(
     policy: Unanalyzable,
 ) {
     for finding in findings {
-        let file = root.join(&finding.file);
+        let file = crate::config::resolve(root, Path::new(&finding.file));
         let project_file = crate::codebase::ts_source::relative_slash_path(project_root, &file);
         if rule_filter.is_match(&file) && !allow_files.is_match(&project_file) {
             diagnostics.unanalyzable(policy, finding);
@@ -52,7 +52,7 @@ pub(super) fn append_unanalyzable(
 pub(super) fn malformed_finding(root: &Path, path: &Path, error: &str, kind: &str) -> RuleFinding {
     let file = crate::codebase::ts_source::relative_slash_path(root, path);
     let cause = error.lines().next().unwrap_or("").trim();
-    let cause = cause.replace(path.to_string_lossy().as_ref(), &file);
+    let cause = cause.replace(&path.display().to_string(), &file);
     let detail = if cause.is_empty() {
         String::new()
     } else {
@@ -108,7 +108,7 @@ pub(super) fn visible_story_error(
     allow: &GlobMatcher,
 ) -> bool {
     findings.iter().any(|finding| {
-        let path = root.join(&finding.file);
+        let path = crate::config::resolve(root, Path::new(&finding.file));
         filter.is_match(&path)
             && !allow.is_match(&crate::codebase::ts_source::relative_slash_path(
                 project_root,

@@ -22,7 +22,7 @@ pub(super) fn transitive_covered_components(
     while let Some(key) = queue.pop_front() {
         if let Some((file, _)) = key.rsplit_once('#') {
             if let Some(demand) = demand {
-                demand.require(&project_root.join(file));
+                demand.require(&crate::config::resolve(project_root, Path::new(file)));
             }
         }
         let Some(children) = component_children.get(&key) else {
@@ -51,15 +51,19 @@ fn component_children(
             continue;
         };
         for component in react.components.iter() {
-            let file =
-                relative_slash_path(project_root, &normalize_path(&root.join(&component.file)));
+            let file = relative_slash_path(
+                project_root,
+                &normalize_path(&crate::config::resolve(root, Path::new(&component.file))),
+            );
             let key = component_key(&file, &component.name);
             let children = component
                 .children
                 .iter()
                 .map(|child| {
-                    let file =
-                        relative_slash_path(project_root, &normalize_path(&root.join(&child.file)));
+                    let file = relative_slash_path(
+                        project_root,
+                        &normalize_path(&crate::config::resolve(root, Path::new(&child.file))),
+                    );
                     component_key(&file, &child.name)
                 })
                 .collect();

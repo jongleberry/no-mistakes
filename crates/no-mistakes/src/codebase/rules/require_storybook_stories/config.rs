@@ -47,7 +47,7 @@ pub(crate) fn configured_story_files(
             let project_root = project
                 .root
                 .as_deref()
-                .map(|path| root.join(path))
+                .map(|path| crate::config::resolve(root, Path::new(path)))
                 .unwrap_or_else(|| root.to_path_buf());
             let project_root = normalize_path(&project_root);
             let patterns = effective_story_patterns(root, &project_root, config, &opts, sources);
@@ -101,10 +101,10 @@ fn resolve_storybook_config_path(root: &Path, project_root: &Path, config_path: 
     if path.is_absolute() {
         return path.to_path_buf();
     }
-    let from_project = project_root.join(path);
+    let from_project = crate::config::resolve(project_root, path);
     if from_project.exists() {
         from_project
     } else {
-        root.join(path)
+        crate::config::resolve(root, path)
     }
 }

@@ -108,6 +108,22 @@ fn git_visible_files_include_tracked_and_untracked_non_ignored_files() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn git_visible_files_preserves_backslashes_in_unix_filenames() {
+    let dir = saved_discovery_fixture("git-visible-backslash");
+    // Windows cannot check out a literal backslash filename, so the fixture stores a portable source name.
+    let encoded = dir.path().join("src/backslash-filename.mts.fixture");
+    let backslash = dir.path().join("src/back\\slash.mts");
+    std::fs::rename(encoded, &backslash).unwrap();
+    git_init(dir.path());
+    crate::test_support::git_add_force(dir.path(), &["src/back\\slash.mts"]);
+
+    let files = git_visible_files(dir.path()).unwrap();
+
+    assert_eq!(files, vec!["src/back\\slash.mts"]);
+}
+
 #[test]
 fn tagged_git_paths_separate_index_entries_from_untracked_entries() {
     let views = parse_git_tagged_paths(

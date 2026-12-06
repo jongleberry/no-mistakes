@@ -1,54 +1,82 @@
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, FormalParameters, Statement, VariableDeclaration,
+    BindingIdentifier, BindingPattern, Declaration, Expression, FormalParameters,
+    ImportDeclarationSpecifier, Program, Statement, VariableDeclaration,
 };
-use oxc_span::GetSpan;
+use oxc_ast_visit::Visit;
 use std::collections::HashSet;
+use std::path::Path;
 
-use super::super::executable::span_lines;
+struct BindingCollector<'a, 'o>(&'o mut HashSet<&'a str>);
 
-pub(super) enum ProofStep {
-    /// Simple straight-line statement whose `[start..=end]` hits prove execution.
-    Continue((u32, u32)),
-    /// Non-executing / type-only / hoisted item that proves nothing.
-    Skip,
-    /// Terminator or control-flow header: optional `[start..=end]` header expression
-    /// executes on entry before branching, after which later statements are not dominated.
-    BranchHeader(Option<(u32, u32)>),
+impl<'a> Visit<'a> for BindingCollector<'a, '_> {
+    fn visit_binding_identifier(&mut self, ident: &BindingIdentifier<'a>) {
+        self.0.insert(ident.name.as_str());
+    }
+}
+
+pub(super) fn is_ts_or_js_source(path: &Path) -> bool {
+    let ext = path.extension().and_then(|ext| ext.to_str());
+    let supported = matches!(
+        ext,
+        Some("ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs")
+    );
+    if !supported {
+        return false;
+    }
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default();
+    !(name.ends_with(".d.ts") || name.ends_with(".d.mts") || name.ends_with(".d.cts"))
+}
+
+pub(super) fn collect_value_imports<'a>(program: &'a Program<'a>) -> HashSet<&'a str> {
+    let mut imports = HashSet::new();
+    for stmt in &program.body {
+        let Statement::ImportDeclaration(decl) = stmt else {
+            continue;
+        };
+        if decl.import_kind.is_type() {
+            continue;
+        }
+        let Some(specifiers) = &decl.specifiers else {
+            continue;
+        };
+        for spec in specifiers {
+            match spec {
+                ImportDeclarationSpecifier::ImportSpecifier(named)
+                    if !named.import_kind.is_type() =>
+                {
+                    imports.insert(named.local.name.as_str());
+                }
+                ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => {
+                    imports.insert(default.local.name.as_str());
+                }
+                ImportDeclarationSpecifier::ImportNamespaceSpecifier(ns) => {
+                    imports.insert(ns.local.name.as_str());
+                }
+                _ => {}
+            }
+        }
+    }
+    imports
 }
 
 pub(super) fn collect_param_names<'a>(params: &FormalParameters<'a>, out: &mut HashSet<&'a str>) {
-    for param in &params.items {
-        collect_pattern_names(&param.pattern, out);
-    }
-    if let Some(rest) = &params.rest {
-        collect_pattern_names(&rest.rest.argument, out);
-    }
+    BindingCollector(out).visit_formal_parameters(params);
 }
 
 pub(super) fn collect_pattern_names<'a>(pattern: &BindingPattern<'a>, out: &mut HashSet<&'a str>) {
-    match pattern {
-        BindingPattern::BindingIdentifier(ident) => {
-            out.insert(ident.name.as_str());
-        }
-        BindingPattern::ObjectPattern(obj) => {
-            for prop in &obj.properties {
-                collect_pattern_names(&prop.value, out);
-            }
-            if let Some(rest) = &obj.rest {
-                collect_pattern_names(&rest.argument, out);
-            }
-        }
-        BindingPattern::ArrayPattern(arr) => {
-            for elem in arr.elements.iter().flatten() {
-                collect_pattern_names(elem, out);
-            }
-            if let Some(rest) = &arr.rest {
-                collect_pattern_names(&rest.argument, out);
-            }
-        }
-        BindingPattern::AssignmentPattern(assign) => {
-            collect_pattern_names(&assign.left, out);
-        }
+    BindingCollector(out).visit_binding_pattern(pattern);
+}
+
+pub(super) fn collect_var_decl_names<'a>(
+    var_decl: &VariableDeclaration<'a>,
+    out: &mut HashSet<&'a str>,
+) {
+    let mut collector = BindingCollector(out);
+    for decl in &var_decl.declarations {
+        collector.visit_binding_pattern(&decl.id);
     }
 }
 
@@ -60,9 +88,7 @@ pub(super) fn collect_block_decls<'a>(stmts: &[Statement<'a>], out: &mut HashSet
         };
         match decl {
             Some(Declaration::VariableDeclaration(var_decl)) => {
-                for d in &var_decl.declarations {
-                    collect_pattern_names(&d.id, out);
-                }
+                collect_var_decl_names(var_decl, out);
             }
             Some(Declaration::FunctionDeclaration(func)) => {
                 if let Some(id) = &func.id {
@@ -103,6 +129,18 @@ pub(super) fn imported_property_var_decl<'a>(
     all_imported_props.then_some(var_decl.as_ref())
 }
 
+fn unwrap_transparent_expr<'a, 'b>(mut expr: &'b Expression<'a>) -> &'b Expression<'a> {
+    loop {
+        match expr {
+            Expression::ParenthesizedExpression(inner) => expr = &inner.expression,
+            Expression::TSAsExpression(inner) => expr = &inner.expression,
+            Expression::TSSatisfiesExpression(inner) => expr = &inner.expression,
+            Expression::TSNonNullExpression(inner) => expr = &inner.expression,
+            _ => return expr,
+        }
+    }
+}
+
 fn is_static_imported_member_chain<'a>(
     mut expr: &Expression<'a>,
     imports: &HashSet<&'a str>,
@@ -110,11 +148,8 @@ fn is_static_imported_member_chain<'a>(
 ) -> bool {
     let mut member_depth = 0usize;
     loop {
+        expr = unwrap_transparent_expr(expr);
         match expr {
-            Expression::ParenthesizedExpression(inner) => expr = &inner.expression,
-            Expression::TSAsExpression(inner) => expr = &inner.expression,
-            Expression::TSSatisfiesExpression(inner) => expr = &inner.expression,
-            Expression::TSNonNullExpression(inner) => expr = &inner.expression,
             Expression::StaticMemberExpression(member) if !member.optional => {
                 member_depth += 1;
                 expr = &member.object;
@@ -137,62 +172,5 @@ fn is_static_imported_member_chain<'a>(
             }
             _ => return false,
         }
-    }
-}
-
-pub(super) fn classify_proof_step(stmt: &Statement<'_>, line_starts: &[usize]) -> ProofStep {
-    match stmt {
-        Statement::EmptyStatement(_) => ProofStep::Skip,
-        Statement::FunctionDeclaration(_)
-        | Statement::ClassDeclaration(_)
-        | Statement::TSTypeAliasDeclaration(_)
-        | Statement::TSInterfaceDeclaration(_)
-        | Statement::TSGlobalDeclaration(_) => ProofStep::Skip,
-        Statement::TSNamespaceDeclaration(ns) if ns.declare => ProofStep::Skip,
-        Statement::TSEnumDeclaration(enm) if enm.declare => ProofStep::Skip,
-        Statement::VariableDeclaration(var_decl) if var_decl.declare => ProofStep::Skip,
-        Statement::ExportDeclaration(export) => match &export.declaration {
-            Declaration::FunctionDeclaration(_)
-            | Declaration::ClassDeclaration(_)
-            | Declaration::TSTypeAliasDeclaration(_)
-            | Declaration::TSInterfaceDeclaration(_)
-            | Declaration::TSGlobalDeclaration(_) => ProofStep::Skip,
-            Declaration::VariableDeclaration(v) if v.declare => ProofStep::Skip,
-            _ => ProofStep::Continue(span_lines(line_starts, stmt.span())),
-        },
-        Statement::ReturnStatement(_)
-        | Statement::ThrowStatement(_)
-        | Statement::BreakStatement(_)
-        | Statement::ContinueStatement(_) => {
-            ProofStep::BranchHeader(Some(span_lines(line_starts, stmt.span())))
-        }
-        Statement::IfStatement(if_stmt) => {
-            ProofStep::BranchHeader(Some(span_lines(line_starts, if_stmt.test.span())))
-        }
-        Statement::SwitchStatement(switch_stmt) => {
-            ProofStep::BranchHeader(Some(span_lines(line_starts, switch_stmt.discriminant.span())))
-        }
-        Statement::WhileStatement(while_stmt) => {
-            ProofStep::BranchHeader(Some(span_lines(line_starts, while_stmt.test.span())))
-        }
-        Statement::ForInStatement(for_in) => {
-            ProofStep::BranchHeader(Some(span_lines(line_starts, for_in.right.span())))
-        }
-        Statement::ForOfStatement(for_of) => {
-            ProofStep::BranchHeader(Some(span_lines(line_starts, for_of.right.span())))
-        }
-        Statement::ForStatement(for_stmt) => {
-            let span = for_stmt
-                .init
-                .as_ref()
-                .map(|init| init.span())
-                .or_else(|| for_stmt.test.as_ref().map(|test| test.span()));
-            ProofStep::BranchHeader(span.map(|s| span_lines(line_starts, s)))
-        }
-        Statement::TryStatement(_)
-        | Statement::DoWhileStatement(_)
-        | Statement::WithStatement(_)
-        | Statement::LabeledStatement(_) => ProofStep::BranchHeader(None),
-        _ => ProofStep::Continue(span_lines(line_starts, stmt.span())),
     }
 }

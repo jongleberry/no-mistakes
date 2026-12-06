@@ -3,10 +3,11 @@ use crate::idents::ident_key;
 use crate::schema::index_column_identifier;
 use crate::schema_state::events::{SqlSchemaColumnDef, SqlSchemaConstraintDef};
 use crate::schema_state::model::{SchemaGeneratedKind, SchemaIdentityKind};
-use crate::schema_state::pg_type::{format_pg_type, is_serial_type};
+use crate::schema_state::pg_type::{format_pg_type, is_serial_type, lookup_name};
+mod foreign_keys;
+use foreign_keys::extract_fk;
 use sqlparser::ast::{
-    ColumnDef, ColumnOption, ForeignKeyConstraint, GeneratedAs, GeneratedExpressionMode, Spanned,
-    TableConstraint,
+    ColumnDef, ColumnOption, GeneratedAs, GeneratedExpressionMode, TableConstraint,
 };
 
 pub(super) fn extract_column(
@@ -19,7 +20,9 @@ pub(super) fn extract_column(
     let mut def = SqlSchemaColumnDef {
         name: name.clone(),
         data_type: format_pg_type(&column.data_type),
+        type_name: lookup_name(&column.data_type),
         nullable: !is_serial,
+        not_null_no_inherit: false,
         default_expression: None,
         generated: None,
         generated_expression: None,
@@ -33,7 +36,7 @@ pub(super) fn extract_column(
         match &option.option {
             ColumnOption::NotNull => def.nullable = false,
             ColumnOption::Null => def.nullable = true,
-            ColumnOption::Default(expr) => def.default_expression = Some(expr.to_string()),
+            ColumnOption::Default(expr) => def.default_expression = Some(Box::new(expr.clone())),
             ColumnOption::PrimaryKey(pk) => {
                 def.nullable = false;
                 constraints.push(SqlSchemaConstraintDef::PrimaryKey {
@@ -64,7 +67,8 @@ pub(super) fn extract_column(
                 constraints.push(SqlSchemaConstraintDef::Check {
                     name: opt_name.or_else(|| check.name.as_ref().map(ident_key)),
                     column: super::check_naming_column(&check.expr),
-                    definition: format!("CHECK ({})", check.expr),
+                    expression: check.expr.clone(),
+                    no_inherit: check.no_inherit,
                     validated: check.enforced != Some(false),
                     line: col_line,
                 });
@@ -80,7 +84,7 @@ pub(super) fn extract_column(
                         Some(GeneratedExpressionMode::Virtual) => SchemaGeneratedKind::Virtual,
                         _ => SchemaGeneratedKind::Stored,
                     });
-                    def.generated_expression = Some(expr.to_string());
+                    def.generated_expression = Some(Box::new(expr.clone()));
                 } else {
                     def.nullable = false;
                     def.identity = Some(identity_kind(Some(*generated_as)));
@@ -132,45 +136,13 @@ pub(super) fn extract_table_constraint(
         TableConstraint::Check(check) => Some(SqlSchemaConstraintDef::Check {
             name: check.name.as_ref().map(ident_key),
             column: super::check_naming_column(&check.expr),
-            definition: format!("CHECK ({})", check.expr),
+            expression: check.expr.clone(),
+            no_inherit: check.no_inherit,
             validated: validated && check.enforced != Some(false),
             line,
         }),
         _ => None,
     }
-}
-
-fn extract_fk(
-    opt_name: Option<String>,
-    inline_col: Option<&str>,
-    fk: &ForeignKeyConstraint,
-    validated: bool,
-    line: usize,
-) -> Option<SqlSchemaConstraintDef> {
-    let referenced_table = qualified_name(&fk.foreign_table)?;
-    let columns = if fk.columns.is_empty() {
-        inline_col.map(|c| vec![c.to_string()]).unwrap_or_default()
-    } else {
-        fk.columns.iter().map(ident_key).collect()
-    };
-    let fk_line = nonzero_line(fk.span().start.line, line);
-    Some(SqlSchemaConstraintDef::ForeignKey {
-        name: opt_name.or_else(|| fk.name.as_ref().map(ident_key)),
-        columns,
-        referenced_table,
-        referenced_columns: fk.referred_columns.iter().map(ident_key).collect(),
-        on_delete: fk.on_delete.as_ref().map_or_else(
-            || "no action".to_string(),
-            |a| a.to_string().to_ascii_lowercase(),
-        ),
-        on_update: fk.on_update.as_ref().map_or_else(
-            || "no action".to_string(),
-            |a| a.to_string().to_ascii_lowercase(),
-        ),
-        validated: validated && fk.characteristics.as_ref().and_then(|c| c.enforced) != Some(false),
-        deferrable: is_deferrable(fk.characteristics.as_ref()),
-        line: fk_line,
-    })
 }
 
 pub(super) fn identity_kind(generated_as: Option<GeneratedAs>) -> SchemaIdentityKind {
@@ -187,11 +159,12 @@ fn nonzero_line(line: u64, fallback: usize) -> usize {
         .unwrap_or(fallback)
 }
 
-fn is_deferrable(characteristics: Option<&sqlparser::ast::ConstraintCharacteristics>) -> bool {
-    characteristics.is_some_and(|c| {
-        c.deferrable.unwrap_or(matches!(
-            c.initially,
-            Some(sqlparser::ast::DeferrableInitial::Deferred)
-        ))
+pub(in crate::schema_state::extract) fn is_deferrable(
+    characteristics: Option<&sqlparser::ast::ConstraintCharacteristics>,
+) -> bool {
+    characteristics.is_some_and(|options| {
+        options
+            .deferrable
+            .unwrap_or(options.initially == Some(sqlparser::ast::DeferrableInitial::Deferred))
     })
 }

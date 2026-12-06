@@ -4,43 +4,114 @@ use crate::schema_state::{
 
 pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
     for event in events {
-        let (target, categories) = match &event.kind {
+        match &mut event.kind {
             Kind::Opaque { .. }
             | Kind::OpaqueAlter { .. }
             | Kind::OpaqueIndex { .. }
-            | Kind::UnknownSearchPath { .. } => continue,
+            | Kind::UnknownSearchPath { .. } => {}
             Kind::SearchPath { local, .. } => {
                 event.kind = Kind::UnknownSearchPath {
                     local: Some(*local),
                 };
-                continue;
             }
-            Kind::AddColumn { table, .. }
-            | Kind::SetColumnNotNull { table, .. }
-            | Kind::AddColumnIdentity { table, .. } => (
-                Some(table),
-                vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
-            ),
-            Kind::AddConstraint { table, .. } | Kind::ValidateConstraint { table, .. } => (
-                Some(table),
-                vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
-            ),
-            Kind::SetColumnDefault { table, .. } => (Some(table), vec![Cat::Columns]),
-            Kind::DropTable {
+            Kind::AlterTable {
                 table,
-                cascade: false,
-                ..
-            } => (Some(table), Cat::ALL.to_vec()),
-            Kind::CreateIndex(index) => (Some(&index.table), vec![Cat::Indexes]),
-            Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } => {
-                (Some(table), vec![Cat::Columns])
+                if_exists,
+                only,
+                mutation,
+            } => {
+                event.kind = Kind::OpaqueAlter {
+                    table: table.clone(),
+                    if_exists: *if_exists,
+                    only: *only,
+                    categories: mutation.affected_categories(),
+                    reason: "conditional ALTER TABLE statement may execute".to_string(),
+                    partition: mutation.other_relation().cloned(),
+                    invalidate_incoming_foreign_keys: mutation.may_change_incoming_foreign_keys(),
+                };
             }
-            _ => (None, Cat::ALL.to_vec()),
-        };
-        event.kind = Kind::Opaque {
-            target: target.cloned(),
-            categories,
-            reason: "conditional schema statement may execute".to_string(),
-        };
+            Kind::AddColumn {
+                table,
+                table_if_exists,
+                only,
+                ..
+            }
+            | Kind::AddConstraint {
+                table,
+                table_if_exists,
+                only,
+                ..
+            } => {
+                event.kind = conditional_table_change(table, *table_if_exists, *only);
+            }
+            Kind::SetColumnDefault { table, only, .. } => {
+                event.kind = Kind::OpaqueAlter {
+                    table: table.clone(),
+                    if_exists: false,
+                    only: *only,
+                    categories: vec![Cat::Columns],
+                    reason: "conditional ALTER TABLE statement may execute".to_string(),
+                    partition: None,
+                    invalidate_incoming_foreign_keys: false,
+                };
+            }
+            Kind::SetColumnNotNull { table, only, .. }
+            | Kind::ValidateConstraint { table, only, .. } => {
+                event.kind = conditional_table_change(table, false, *only);
+            }
+            Kind::RenameIndex(index) => {
+                let mut index = index.clone();
+                index.conditional = true;
+                event.kind = Kind::RenameIndex(index);
+            }
+            Kind::AttachIndex(index) => {
+                let mut index = index.clone();
+                index.conditional = true;
+                event.kind = Kind::AttachIndex(index);
+            }
+            kind => {
+                let (target, categories) = conditional_scope(kind);
+                event.kind = Kind::Opaque {
+                    target: target.cloned(),
+                    categories,
+                    reason: "conditional schema statement may execute".to_string(),
+                };
+            }
+        }
+    }
+}
+
+fn conditional_scope(kind: &Kind) -> (Option<&crate::schema_state::SqlQualifiedName>, Vec<Cat>) {
+    match kind {
+        Kind::AddColumnIdentity { table, .. } => (
+            Some(table),
+            vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
+        ),
+        Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } => {
+            (Some(table), vec![Cat::Columns])
+        }
+        Kind::DropTable {
+            table,
+            cascade: false,
+            ..
+        } => (Some(table), Cat::ALL.to_vec()),
+        Kind::CreateIndex(index) => (Some(&index.table), vec![Cat::Indexes]),
+        _ => (None, Cat::ALL.to_vec()),
+    }
+}
+
+fn conditional_table_change(
+    table: &crate::schema_state::SqlQualifiedName,
+    if_exists: bool,
+    only: bool,
+) -> Kind {
+    Kind::OpaqueAlter {
+        table: table.clone(),
+        if_exists,
+        only,
+        categories: vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
+        reason: "conditional schema statement may execute".to_string(),
+        partition: None,
+        invalidate_incoming_foreign_keys: false,
     }
 }

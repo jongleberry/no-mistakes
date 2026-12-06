@@ -1,7 +1,7 @@
 use super::super::events::SqlSchemaEventKind as Kind;
 use super::super::model::SchemaProvenance;
 use super::super::SchemaState;
-use super::{apply_table, columns, indexes_sequences, resolve, scope};
+use super::{alter, apply_table, columns, indexes_sequences, resolve, scope};
 
 pub(super) fn apply_object_event(
     state: &mut SchemaState,
@@ -10,43 +10,43 @@ pub(super) fn apply_object_event(
     provenance: &SchemaProvenance,
 ) {
     match kind {
-        Kind::ValidateConstraint { table, name } => {
-            if let Some(rel) = resolve::existing_mut(state, table) {
-                if let Some(fk) = rel.foreign_keys.get_mut(name) {
-                    fk.validated = true;
-                }
-                if let Some(check) = rel.check_constraints.get_mut(name) {
-                    check.validated = true;
-                }
-            }
+        Kind::AlterTable {
+            table,
+            if_exists,
+            only,
+            mutation,
+        } => {
+            alter::apply(
+                state, &ctx.views, table, *if_exists, *only, mutation, provenance,
+            );
         }
         Kind::SetColumnDefault {
             table,
             column,
+            only,
             default_expression,
         } => {
-            if let Some(col) = resolve::column_mut(state, table, column) {
-                col.default_expression = default_expression.clone();
-            }
+            columns::mutate_columns(state, table, column, *only, |column| {
+                column.default_expression = default_expression.as_ref().map(ToString::to_string);
+                column.default_ast.clone_from(default_expression);
+                column.default_provenance = default_expression.as_ref().map(|_| provenance.clone());
+                column.default_sequence = None;
+            });
         }
         Kind::SetColumnNotNull {
             table,
             column,
+            only,
             not_null,
         } => {
-            if let Some(col) = resolve::column_mut(state, table, column) {
-                col.nullable = !*not_null;
-            }
+            columns::set_not_null(state, table, column, *only, *not_null);
         }
         Kind::AddColumnIdentity {
             table,
             column,
             identity,
         } => {
-            if let Some(col) = resolve::column_mut(state, table, column) {
-                col.identity = Some(*identity);
-                col.nullable = false;
-            }
+            columns::add_identity(state, table, column, *identity);
         }
         Kind::DropTable {
             table,
@@ -70,6 +70,8 @@ pub(super) fn apply_object_event(
             rename_only,
         } => ctx.alter_view(state, name, new_name, *rename_only),
         Kind::CreateIndex(i) => indexes_sequences::create_index(state, ctx, i, provenance),
+        Kind::RenameIndex(index) => alter::rename_index(state, &ctx.views, index, provenance),
+        Kind::AttachIndex(index) => alter::partition::attach_index(state, index, provenance),
         Kind::DropIndex {
             name,
             if_exists,

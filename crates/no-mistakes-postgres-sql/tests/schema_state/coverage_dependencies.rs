@@ -157,21 +157,20 @@ fn conditional_search_path_change_leaves_qualified_ddl_proven() {
 }
 
 #[test]
-fn opaque_index_mutation_selects_the_qualified_owner() {
+fn index_rename_selects_the_qualified_owner() {
     let state = replay("coverage_qualified_index.sql");
-    assert!(state
-        .coverage("public", "events", Category::Indexes)
-        .unwrap()
-        .is_proven());
-    assert!(!state
-        .coverage("audit", "events", Category::Indexes)
-        .unwrap()
-        .is_proven());
-    assert_eq!(state.opaque_statements.len(), 1);
-    assert_eq!(
-        state.opaque_statements[0].target,
-        Some(("audit".into(), "events".into()))
-    );
+    for (schema, index) in [
+        ("public", "events_id_idx"),
+        ("audit", "renamed_events_id_idx"),
+    ] {
+        let owner = state.relation(schema, "events").unwrap();
+        assert!(owner.coverage.indexes.is_proven());
+        assert_eq!(
+            owner.indexes.keys().map(String::as_str).collect::<Vec<_>>(),
+            [index]
+        );
+    }
+    assert!(state.opaque_statements.is_empty());
 }
 
 #[test]
@@ -211,5 +210,6 @@ fn dropping_parent_keeps_detached_partition_and_drops_attached_child() {
     assert!(state.relation("public", "partition_parent").is_none());
     assert!(state.relation("public", "attached_child").is_none());
     let detached = state.relation("public", "detached_child").unwrap();
-    assert!(!detached.coverage.all_proven());
+    assert!(detached.partition_of.is_none());
+    assert!(detached.coverage.all_proven());
 }

@@ -74,7 +74,7 @@ pub use schema_state::{
     SchemaCoverageCategory, SchemaForeignKey, SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex,
     SchemaIndexKey, SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind,
     SchemaSequence, SchemaState, SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaEvent,
-    SqlSchemaEventKind,
+    SqlSchemaEventKind, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use source::*;
 pub use sql_names::decoded_parts;

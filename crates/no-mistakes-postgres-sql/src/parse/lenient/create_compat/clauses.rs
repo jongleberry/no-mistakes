@@ -31,56 +31,6 @@ fn at_column_depth(tokens: &[TokenWithSpan], code: &[usize], body: usize, at: us
     depth == 1
 }
 
-pub(super) fn partition_columns(tokens: &mut [TokenWithSpan], code: &[usize]) -> bool {
-    for at in 0..code.len().saturating_sub(6) {
-        if !word(&tokens[code[at]].token, "PARTITION")
-            || !word(&tokens[code[at + 1]].token, "OF")
-            || !pg_ident::col_id(&tokens[code[at + 2]].token)
-            || tokens[code[at + 3]].token != Token::LParen
-        {
-            continue;
-        }
-        let mut end = at + 4;
-        if !identifiers(tokens, code, &mut end)
-            || code
-                .get(end)
-                .is_none_or(|pos| tokens[*pos].token != Token::RParen)
-            || !code
-                .get(end + 1)
-                .is_some_and(|pos| word(&tokens[*pos].token, "FOR"))
-        {
-            continue;
-        }
-        mask(tokens, code, at + 3, end + 1);
-        return true;
-    }
-    false
-}
-
-fn identifiers(tokens: &[TokenWithSpan], code: &[usize], at: &mut usize) -> bool {
-    if !code
-        .get(*at)
-        .is_some_and(|pos| pg_ident::col_id(&tokens[*pos].token))
-    {
-        return false;
-    }
-    *at += 1;
-    while code
-        .get(*at)
-        .is_some_and(|pos| tokens[*pos].token == Token::Comma)
-    {
-        *at += 1;
-        if !code
-            .get(*at)
-            .is_some_and(|pos| pg_ident::col_id(&tokens[*pos].token))
-        {
-            return false;
-        }
-        *at += 1;
-    }
-    true
-}
-
 pub(super) fn generated_default(tokens: &mut [TokenWithSpan], code: &[usize]) -> bool {
     for at in 0..code.len().saturating_sub(5) {
         if ["GENERATED", "BY", "DEFAULT", "AS"]

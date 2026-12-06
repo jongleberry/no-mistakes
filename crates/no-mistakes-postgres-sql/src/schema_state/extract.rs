@@ -8,11 +8,14 @@ mod columns;
 mod comment;
 mod expression_details;
 use expression_details::check_naming_column;
+mod index_attach;
+mod index_rename;
+mod names;
+pub(super) use names::{ident_parts, qualified_name};
 
 mod search_path;
 mod table;
 mod views;
-pub(super) use views::{ident_parts, qualified_name};
 
 pub(crate) fn record_statement(
     statement: &Statement,
@@ -30,7 +33,9 @@ pub(crate) fn record_statement(
         });
         return;
     }
-    if views::record_sequence_owner(tokens, line, &source_order, out) {
+    if views::record_sequence_owner(tokens, line, &source_order, out)
+        || index_attach::record_utility(statement, tokens, line, &source_order, out)
+    {
         return;
     }
     match statement {
@@ -54,7 +59,9 @@ pub(crate) fn record_statement(
             kind: SqlSchemaEventKind::RollbackTransaction { chain: *chain },
         }),
         Statement::CreateTable(create) => {
-            if let Some((event, has_unsupported)) = table::extract_create_table(create, line) {
+            if let Some((event, has_unsupported)) =
+                table::extract_create_table(create, tokens, line)
+            {
                 let target = event.table.clone();
                 out.push(SqlSchemaEvent {
                     line,
@@ -78,7 +85,9 @@ pub(crate) fn record_statement(
                 }
             }
         }
-        Statement::AlterTable(alter) => alter::extract_alter_table(alter, line, &source_order, out),
+        Statement::AlterTable(alter) => {
+            alter::extract_alter_table(alter, tokens, line, &source_order, out)
+        }
         Statement::Drop {
             object_type: ObjectType::Table,
             names,

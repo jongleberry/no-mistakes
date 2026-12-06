@@ -1,4 +1,6 @@
-use crate::schema_state::SqlSchemaEvent;
+use crate::schema_state::{
+    SchemaCoverageCategory as Cat, SqlSchemaEvent, SqlSchemaEventKind as Kind,
+};
 use crate::types::SqlUnanalyzableStatement;
 
 pub(super) enum Step<'a> {
@@ -15,35 +17,37 @@ impl<'a> Step<'a> {
     }
 }
 
-pub(super) fn affected_categories(
-    kind: &crate::schema_state::SqlSchemaEventKind,
-) -> Vec<crate::schema_state::SchemaCoverageCategory> {
-    use crate::schema_state::{SchemaCoverageCategory as Cat, SqlSchemaEventKind as Kind};
+pub(super) fn affected_categories(kind: &Kind) -> Vec<Cat> {
     match kind {
-        Kind::CreateIndex(_) | Kind::OpaqueIndex { .. } => vec![Cat::Indexes],
-        Kind::DropIndex { cascade, .. } => {
-            if *cascade {
-                vec![Cat::Indexes, Cat::Constraints]
-            } else {
-                vec![Cat::Indexes]
-            }
-        }
-        Kind::SetColumnDefault { .. } | Kind::CommentColumn { .. } | Kind::CommentTable { .. } => {
-            vec![Cat::Columns]
-        }
-        Kind::AddColumn { .. }
-        | Kind::AddConstraint { .. }
-        | Kind::AddColumnIdentity { .. }
-        | Kind::SetColumnNotNull { .. } => vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
-        Kind::ValidateConstraint { .. } => vec![Cat::Constraints],
-        Kind::Opaque { categories, .. } => categories.clone(),
-        Kind::OpaqueAlter {
+        Kind::AlterTable { mutation, .. } => mutation.affected_categories(),
+        Kind::Opaque { categories, .. }
+        | Kind::OpaqueAlter {
             categories,
             partition: None,
             invalidate_incoming_foreign_keys: false,
             ..
         } => categories.clone(),
-        _ => Cat::ALL.to_vec(),
+        _ => direct_categories(kind).to_vec(),
+    }
+}
+
+fn direct_categories(kind: &Kind) -> &'static [Cat] {
+    match kind {
+        Kind::RenameIndex(_) => &[Cat::Constraints, Cat::Indexes],
+        Kind::DropIndex { cascade: true, .. } => &[Cat::Indexes, Cat::Constraints],
+        Kind::CreateIndex(_)
+        | Kind::AttachIndex(_)
+        | Kind::OpaqueIndex { .. }
+        | Kind::DropIndex { .. } => &[Cat::Indexes],
+        Kind::SetColumnDefault { .. } | Kind::CommentColumn { .. } | Kind::CommentTable { .. } => {
+            &[Cat::Columns]
+        }
+        Kind::AddColumn { .. }
+        | Kind::AddConstraint { .. }
+        | Kind::AddColumnIdentity { .. }
+        | Kind::SetColumnNotNull { .. } => &[Cat::Columns, Cat::Constraints, Cat::Indexes],
+        Kind::ValidateConstraint { .. } => &[Cat::Constraints],
+        _ => &Cat::ALL,
     }
 }
 
@@ -60,9 +64,7 @@ pub(super) fn init_state(
             .map(|(path, _)| (*path).to_string())
             .collect(),
         search_path: default_search_path(),
-        relations: std::collections::BTreeMap::new(),
-        sequences: std::collections::BTreeMap::new(),
-        opaque_statements: Vec::new(),
+        ..crate::schema_state::SchemaState::default()
     }
 }
 
@@ -90,7 +92,7 @@ pub(super) fn drop_unqualified_temp(
             let temp_key = ("pg_temp".to_string(), table.name.clone());
             if state.relations.contains_key(&temp_key) {
                 tx.clear_commit_drop(&temp_key);
-                drop_resolved_key(state, temp_key, *cascade, provenance);
+                super::apply_table::drop_resolved_key(state, temp_key, *cascade, provenance);
                 return true;
             }
         }
@@ -114,74 +116,4 @@ pub(super) fn drop_unqualified_temp(
         _ => {}
     }
     false
-}
-
-pub(super) fn drop_table(
-    state: &mut crate::schema_state::SchemaState,
-    table: &crate::schema_state::SqlQualifiedName,
-    if_exists: bool,
-    cascade: bool,
-    provenance: &crate::schema_state::SchemaProvenance,
-) {
-    let Some(key) = super::resolve::relation_key(state, table) else {
-        if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
-            super::resolve::apply_opaque(
-                state,
-                None,
-                &crate::schema_state::SchemaCoverageCategory::ALL,
-                "DROP TABLE CASCADE on unknown target",
-                provenance,
-            );
-        }
-        return;
-    };
-    drop_resolved_key(state, key, cascade, provenance);
-}
-
-pub(super) fn drop_resolved_key(
-    state: &mut crate::schema_state::SchemaState,
-    key: (String, String),
-    cascade: bool,
-    provenance: &crate::schema_state::SchemaProvenance,
-) {
-    let descendants = super::resolve::descendant_closure(state, key, cascade);
-    remove_dropped_tables(state, descendants.dropped.clone());
-    for (us, ut) in descendants.uncertain {
-        let target = crate::schema_state::SqlQualifiedName {
-            schema: Some(us),
-            name: ut,
-        };
-        super::resolve::apply_opaque(
-            state,
-            Some(&target),
-            &crate::schema_state::SchemaCoverageCategory::ALL,
-            "DROP TABLE parent cannot prove survival of child with unknown partition status",
-            provenance,
-        );
-    }
-    if cascade {
-        super::dependencies::invalidate_expression_dependencies(
-            state,
-            "DROP TABLE CASCADE may remove dependent expressions",
-            provenance,
-        );
-        for rel in state.relations.values_mut() {
-            rel.foreign_keys.retain(|_, fk| {
-                !descendants
-                    .dropped
-                    .iter()
-                    .any(|(ds, dt)| ds == &fk.referenced_schema && dt == &fk.referenced_table)
-            });
-        }
-    }
-}
-
-pub(super) fn remove_dropped_tables(
-    state: &mut crate::schema_state::SchemaState,
-    dropped: Vec<(String, String)>,
-) {
-    for rel_key in &dropped {
-        state.relations.remove(rel_key);
-    }
-    super::dependencies::remove_owned_sequences(state, &dropped);
 }

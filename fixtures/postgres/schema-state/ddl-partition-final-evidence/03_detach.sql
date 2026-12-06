@@ -1,0 +1,1 @@
+ALTER TABLE external_membership_root DETACH PARTITION external_membership_child;

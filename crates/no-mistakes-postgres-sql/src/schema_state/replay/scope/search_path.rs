@@ -1,10 +1,38 @@
 use super::{Kind, SqlQualifiedName, SqlSchemaConstraintDef};
+use crate::schema_state::{SqlSchemaCreateTable, SqlSchemaTableMutation};
 
 pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bool {
     match kind {
-        Kind::CreateTable(_) | Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
-            definition_depends_on_search_path(kind)
+        Kind::AlterTable {
+            table, mutation, ..
+        } => {
+            unqualified(table)
+                || mutation.other_relation().is_some_and(unqualified)
+                || matches!(
+                    mutation,
+                    SqlSchemaTableMutation::SetColumnType {
+                        type_name: Some(name), ..
+                    } if unqualified(name)
+                )
         }
+        Kind::AttachIndex(index) => unqualified(&index.parent) || unqualified(&index.partition),
+        Kind::CreateTable(table) => create_table_depends_on_search_path(table),
+        Kind::AddColumn {
+            table,
+            column,
+            constraints,
+            ..
+        } => {
+            unqualified(table)
+                || column.type_name.as_ref().is_some_and(unqualified)
+                || constraints
+                    .iter()
+                    .filter_map(foreign_key_target)
+                    .any(unqualified)
+        }
+        Kind::AddConstraint {
+            table, constraint, ..
+        } => unqualified(table) || foreign_key_target(constraint).is_some_and(unqualified),
         Kind::CreateSequence { .. } | Kind::AlterSequenceOwner { .. } => {
             ownership_depends_on_search_path(kind)
         }
@@ -18,31 +46,44 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
     }
 }
 
-fn unqualified(name: &SqlQualifiedName) -> bool {
+pub(in crate::schema_state::replay) fn unqualified(name: &SqlQualifiedName) -> bool {
     name.schema.is_none()
 }
 
-fn definition_depends_on_search_path(kind: &Kind) -> bool {
-    fn dependent_fk(constraint: &SqlSchemaConstraintDef) -> bool {
-        matches!(constraint, SqlSchemaConstraintDef::ForeignKey { referenced_table, .. } if unqualified(referenced_table))
-    }
-    match kind {
-        Kind::CreateTable(table) => {
-            !table.temporary && unqualified(&table.table)
-                || table
-                    .partition_of
-                    .iter()
-                    .chain(&table.inherits)
-                    .any(unqualified)
-                || table.constraints.iter().any(dependent_fk)
-        }
-        Kind::AddColumn {
-            table, constraints, ..
-        } => unqualified(table) || constraints.iter().any(dependent_fk),
-        Kind::AddConstraint {
-            table, constraint, ..
-        } => unqualified(table) || dependent_fk(constraint),
-        _ => unreachable!("only relation definition events"),
+fn create_table_depends_on_search_path(table: &SqlSchemaCreateTable) -> bool {
+    std::iter::once(&table.table)
+        .filter(|target| !table.temporary && unqualified(target))
+        .chain(table.partition_of.iter().filter(|t| unqualified(t)))
+        .chain(table.inherits.iter().filter(|t| unqualified(t)))
+        .chain(
+            table
+                .likes
+                .iter()
+                .map(|like| &like.source)
+                .filter(|t| unqualified(t)),
+        )
+        .chain(
+            table
+                .constraints
+                .iter()
+                .filter_map(foreign_key_target)
+                .filter(|t| unqualified(t)),
+        )
+        .next()
+        .is_some()
+        || table
+            .columns
+            .iter()
+            .filter_map(|column| column.type_name.as_ref())
+            .any(unqualified)
+}
+
+fn foreign_key_target(constraint: &SqlSchemaConstraintDef) -> Option<&SqlQualifiedName> {
+    match constraint {
+        SqlSchemaConstraintDef::ForeignKey {
+            referenced_table, ..
+        } => Some(referenced_table),
+        _ => None,
     }
 }
 
@@ -72,6 +113,7 @@ fn event_target(kind: &Kind) -> Option<&SqlQualifiedName> {
         | Kind::DropTable { table, .. }
         | Kind::CommentTable { table, .. }
         | Kind::CommentColumn { table, .. } => Some(table),
+        Kind::RenameIndex(index) => Some(&index.name),
         Kind::CreateIndex(index) => Some(&index.table),
         Kind::DropIndex { name, .. }
         | Kind::DropSequence { name, .. }

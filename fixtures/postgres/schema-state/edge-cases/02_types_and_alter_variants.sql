@@ -43,6 +43,7 @@ CREATE TABLE child_part PARTITION OF parent_part FOR VALUES IN ('us');
 CREATE TABLE child_inherit (extra text) INHERITS (type_showcase);
 CREATE TABLE ctas_table AS SELECT id FROM type_showcase;
 
+CREATE TABLE alter_parent (v bigint);
 CREATE TABLE alter_targets (
   id bigint PRIMARY KEY,
   v integer
@@ -51,7 +52,7 @@ ALTER TABLE alter_targets ALTER COLUMN v TYPE bigint;
 ALTER TABLE alter_targets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE alter_targets ENABLE TRIGGER ALL;
 ALTER TABLE alter_targets DROP CONSTRAINT alter_targets_pkey;
-ALTER TABLE alter_targets INHERIT type_showcase;
+ALTER TABLE alter_targets INHERIT alter_parent;
 ALTER TABLE alter_targets RENAME TO alter_targets_renamed;
 
 CREATE TABLE fk_parent (id bigint PRIMARY KEY);

@@ -1,0 +1,8 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['page.mts']
+    options:
+      base: HEAD
+      lcovFiles: ['.lcov/native.info']
+      min: 95

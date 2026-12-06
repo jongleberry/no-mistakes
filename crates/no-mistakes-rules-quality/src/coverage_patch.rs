@@ -1,71 +1,21 @@
-use anyhow::{ensure, Result};
 use no_mistakes_coverage::{
     merge_into, parse_lcov_bytes, CoverageReport, NormalizeOptions, ParseDiagnostic, ParseOptions,
 };
-use no_mistakes_rule_kernel::baseline::{
-    relative_baseline_path, relative_glob_path, BaselineEntry, BaselineIndex,
-};
+use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+mod options;
+use options::describe_lines;
+pub use options::CoveragePatchRuleOptions;
 
 pub const RULE_ID: &str = "coverage-patch";
 pub const TARGET: &str = "uncovered-lines";
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct CoveragePatchRuleOptions {
-    pub base: String,
-    pub lcov_files: Vec<String>,
-    pub min: u32,
-    #[serde(default)]
-    pub baseline_file: Option<String>,
-    #[serde(default)]
-    pub exceptions: Vec<BaselineEntry>,
-    #[serde(default)]
-    pub strip_prefixes: Vec<String>,
-}
-
-impl CoveragePatchRuleOptions {
-    pub fn validate(mut self) -> Result<Self> {
-        ensure!(
-            !self.base.trim().is_empty(),
-            "{RULE_ID}: base must be a Git revision"
-        );
-        ensure!(self.min <= 100, "{RULE_ID}: min must be between 0 and 100");
-        ensure!(
-            !self.lcov_files.is_empty(),
-            "{RULE_ID}: lcovFiles must name at least one report"
-        );
-        for path in &mut self.lcov_files {
-            *path = relative_glob_path(RULE_ID, "options.lcovFiles", path)?;
-        }
-        self.lcov_files.sort();
-        self.lcov_files.dedup();
-        if let Some(path) = &self.baseline_file {
-            relative_baseline_path(RULE_ID, "options.baselineFile", path)?;
-        }
-        for prefix in &self.strip_prefixes {
-            ensure!(
-                !prefix.trim().is_empty(),
-                "{RULE_ID}: options.stripPrefixes entries must not be empty"
-            );
-            no_mistakes_coverage::normalize_path(
-                prefix,
-                &NormalizeOptions::default().with_strip_ci_work_prefix(false),
-            )
-            .map_err(|err| {
-                anyhow::anyhow!("{RULE_ID}: invalid options.stripPrefixes entry {prefix:?}: {err}")
-            })?;
-        }
-        BaselineIndex::build(RULE_ID, None, &self.exceptions)?;
-        Ok(self)
-    }
-}
-
-/// Merged line evidence and path normalization shared across all input shards.
+/// Merged line evidence, per-shard line maps, and path normalization shared across all input shards.
 pub struct PatchCoverage {
     report: CoverageReport,
+    shards: Vec<BTreeMap<String, BTreeMap<u32, u64>>>,
     parse: ParseOptions,
 }
 
@@ -81,6 +31,7 @@ impl PatchCoverage {
         }
         Self {
             report: CoverageReport::new(),
+            shards: Vec::new(),
             parse: ParseOptions::with_normalize(normalize),
         }
     }
@@ -88,7 +39,50 @@ impl PatchCoverage {
     pub fn add_lcov(&mut self, source: &[u8]) -> Vec<ParseDiagnostic> {
         let parsed = parse_lcov_bytes(source, &self.parse);
         merge_into(&mut self.report, &parsed.report);
+        if !parsed.report.files.is_empty() {
+            let shard_lines = parsed
+                .report
+                .files
+                .into_iter()
+                .map(|(file, coverage)| (file, coverage.lines))
+                .collect();
+            self.shards.push(shard_lines);
+        }
         parsed.diagnostics
+    }
+
+    /// Returns candidate lines whose merged count is zero and that were omitted
+    /// by at least one shard with positive execution hits elsewhere in `file`.
+    pub fn shards_omitting_zero_lines(
+        &self,
+        file: &str,
+        added: &BTreeSet<u32>,
+    ) -> BTreeMap<u32, Vec<&BTreeMap<u32, u64>>> {
+        let mut out = BTreeMap::new();
+        if self.shards.len() < 2 {
+            return out;
+        }
+        let Some(record) = self.report.files.get(file) else {
+            return out;
+        };
+        for &line in added {
+            if record.lines.get(&line).copied() != Some(0) {
+                continue;
+            }
+            let omitting: Vec<&BTreeMap<u32, u64>> = self
+                .shards
+                .iter()
+                .filter_map(|shard| {
+                    let lines = shard.get(file)?;
+                    (!lines.contains_key(&line) && lines.values().any(|&hits| hits > 0))
+                        .then_some(lines)
+                })
+                .collect();
+            if !omitting.is_empty() {
+                out.insert(line, omitting);
+            }
+        }
+        out
     }
 
     pub fn evaluate(
@@ -100,18 +94,47 @@ impl PatchCoverage {
         message: Option<&str>,
         excused: impl Fn(u32) -> bool,
     ) -> Option<Vec<RuleFinding>> {
+        self.evaluate_with_reconciled(
+            file,
+            added,
+            min,
+            baseline,
+            message,
+            &BTreeSet::new(),
+            excused,
+        )
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "preserve evaluate signature alongside reconciled lines"
+    )]
+    pub fn evaluate_with_reconciled(
+        &self,
+        file: &str,
+        added: &BTreeSet<u32>,
+        min: u32,
+        baseline: &BaselineIndex,
+        message: Option<&str>,
+        reconciled: &BTreeSet<u32>,
+        excused: impl Fn(u32) -> bool,
+    ) -> Option<Vec<RuleFinding>> {
         let record = self.report.files.get(file)?;
         let tally = |skip: &dyn Fn(u32) -> bool| {
             let (mut total, mut missed) = (0usize, Vec::new());
             for &line in added {
-                // Only an uncovered line can be excused; a covered one still counts.
-                let Some(&hits) = record
-                    .lines
-                    .get(&line)
-                    .filter(|&&hits| hits != 0 || !skip(line))
-                else {
+                let Some(&raw_hits) = record.lines.get(&line) else {
                     continue;
                 };
+                let hits = if raw_hits == 0 && reconciled.contains(&line) {
+                    1
+                } else {
+                    raw_hits
+                };
+                // Only an uncovered line can be excused; a covered one still counts.
+                if hits == 0 && skip(line) {
+                    continue;
+                }
                 total += 1;
                 if hits == 0 {
                     missed.push(line);
@@ -169,24 +192,4 @@ impl PatchCoverage {
         }
         Some(findings)
     }
-}
-
-/// Renders sorted line numbers compactly, e.g. `lines 12-14, 20`.
-fn describe_lines(lines: &[u32]) -> String {
-    let mut parts: Vec<String> = Vec::new();
-    let mut start = 0;
-    while start < lines.len() {
-        let mut end = start;
-        while end + 1 < lines.len() && lines[end + 1] == lines[end] + 1 {
-            end += 1;
-        }
-        parts.push(if end == start {
-            lines[start].to_string()
-        } else {
-            format!("{}-{}", lines[start], lines[end])
-        });
-        start = end + 1;
-    }
-    let noun = if lines.len() == 1 { "line" } else { "lines" };
-    format!("{noun} {}", parts.join(", "))
 }

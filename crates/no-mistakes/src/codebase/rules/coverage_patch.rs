@@ -18,6 +18,7 @@ pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
 mod executable;
 mod lcov_files;
+mod v8_reconcile;
 
 pub fn check_with_files(
     root: &Path,
@@ -127,12 +128,15 @@ fn run_application(
                 .as_ref()
                 .is_some_and(|index| index.matching(RULE_ID, Some(line), true).is_some())
         };
-        match coverage.evaluate(
+        let reconciled =
+            v8_reconcile::reconciled_lines(root, file, &lines.added, &coverage, sources);
+        match coverage.evaluate_with_reconciled(
             file,
             &lines.added,
             options.min,
             &baseline,
             rule.message.as_deref(),
+            &reconciled,
             excused,
         ) {
             Some(findings) => output.findings.extend(findings),

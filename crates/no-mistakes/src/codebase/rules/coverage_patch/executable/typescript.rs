@@ -46,7 +46,7 @@ struct TemplateElementSpans<'a> {
 
 impl<'a> Visit<'a> for TemplateElementSpans<'_> {
     fn visit_template_element(&mut self, elem: &TemplateElement<'a>) {
-        self.spans.push(span_lines(self.line_starts, elem.span));
+        self.spans.push(super::span_lines(self.line_starts, elem.span));
     }
 }
 
@@ -77,7 +77,7 @@ fn collect_statement(stmt: &Statement<'_>, line_starts: &[usize], spans: &mut Ve
         Statement::ExportDeclaration(decl) => {
             collect_declaration(&decl.declaration, decl.span, line_starts, spans);
         }
-        _ => spans.push(span_lines(line_starts, stmt.span())),
+        _ => spans.push(super::span_lines(line_starts, stmt.span())),
     }
 }
 
@@ -99,7 +99,7 @@ fn collect_declaration(
                 if spans.len() > before {
                     spans.insert(
                         before,
-                        span_lines(line_starts, Span::new(outer_span.start, header_end)),
+                        super::span_lines(line_starts, Span::new(outer_span.start, header_end)),
                     );
                 }
             }
@@ -109,7 +109,7 @@ fn collect_declaration(
         Declaration::VariableDeclaration(var) if var.declare => {}
         Declaration::TSEnumDeclaration(enm) if enm.declare => {}
         Declaration::TSImportEqualsDeclaration(import) if import.import_kind.is_type() => {}
-        _ => spans.push(span_lines(line_starts, outer_span)),
+        _ => spans.push(super::span_lines(line_starts, outer_span)),
     }
 }
 
@@ -144,11 +144,4 @@ fn is_type_only_local_export(
     export_kind.is_type()
         || specifiers.is_empty()
         || specifiers.iter().all(|spec| spec.export_kind.is_type())
-}
-
-fn span_lines(line_starts: &[usize], span: Span) -> (u32, u32) {
-    let start = line_starts.partition_point(|&offset| offset <= span.start as usize) as u32;
-    let last = span.end.saturating_sub(1).max(span.start) as usize;
-    let end = line_starts.partition_point(|&offset| offset <= last) as u32;
-    (start, end)
 }

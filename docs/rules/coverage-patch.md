@@ -60,6 +60,26 @@ records zero hits for that branch. It is not an error and does not make the
 report unanalyzable. A `BRDA:` count that is not an integer or `-` still reports
 a scoped malformed-line diagnostic.
 
+### Vitest V8 shard reconciliation
+
+When merging multiple LCOV shards for TypeScript or JavaScript files, Vitest's
+`@vitest/coverage-v8` SSR transform can omit the `DA:` counter for a local
+variable declaration initialized from a static imported-property chain (such as
+`const maximum = LIMITS.pageSize`), while an import-only shard records `DA:L,0`.
+If merged coverage records zero hits on that line and at least one other shard
+for that file omitted `DA:L`, `coverage-patch` parses the file with `oxc` and
+treats `L` as covered only when both conditions hold:
+
+- Every declarator in the statement binds an identifier (without local
+  shadowing) initialized with a non-optional static member chain rooted at a
+  value `import` binding.
+- An omitting shard recorded positive hits (`> 0`) on a strictly dominated
+  following statement (or control-flow header) in the same statement list
+  without crossing a prior branch or terminator.
+
+Skipped branches, shadowed local bindings, optional chaining, and call
+initializers stay uncovered.
+
 Compliant example: both changed executable lines have a positive hit count, even
 if another unchanged line is uncovered.
 

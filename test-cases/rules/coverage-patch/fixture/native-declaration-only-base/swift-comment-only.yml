@@ -1,0 +1,9 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [src/CommentOnly.swift]
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 100
+      unanalyzable: report

@@ -1,6 +1,6 @@
 use oxc_ast::ast::{
-    Comment, Declaration, ExportDefaultDeclarationKind, ExportSpecifier, ImportOrExportKind,
-    Statement, TSNamespaceDeclarationBody, TemplateElement,
+    Declaration, ExportDefaultDeclarationKind, ExportSpecifier, ImportOrExportKind, Statement,
+    TSNamespaceDeclarationBody, TemplateElement,
 };
 use oxc_ast_visit::Visit;
 use oxc_span::{GetSpan, Span};
@@ -17,9 +17,14 @@ pub(super) fn first_executable_line(
         if program.source_type.is_typescript_definition() {
             return None;
         }
-        let starts = line_starts(source);
+        let starts = super::line_starts(source);
         let mut spans = Vec::new();
         collect_statements(&program.body, &starts, &mut spans);
+        let comment_ranges: Vec<(usize, usize)> = program
+            .comments
+            .iter()
+            .map(|comment| (comment.span.start as usize, comment.span.end as usize))
+            .collect();
         let mut templates = TemplateElementSpans {
             line_starts: &starts,
             spans: Vec::new(),
@@ -28,7 +33,7 @@ pub(super) fn first_executable_line(
         added.iter().copied().find(|&line| {
             super::overlaps(&spans, line)
                 && (super::overlaps(&templates.spans, line)
-                    || line_has_code(source, &starts, &program.comments, line))
+                    || super::line_has_code(source, &starts, &comment_ranges, line))
         })
     })
     .ok()
@@ -43,32 +48,6 @@ impl<'a> Visit<'a> for TemplateElementSpans<'_> {
     fn visit_template_element(&mut self, elem: &TemplateElement<'a>) {
         self.spans.push(span_lines(self.line_starts, elem.span));
     }
-}
-
-fn line_starts(source: &str) -> Vec<usize> {
-    std::iter::once(0)
-        .chain(memchr::memchr_iter(b'\n', source.as_bytes()).map(|idx| idx + 1))
-        .collect()
-}
-
-fn line_has_code(source: &str, line_starts: &[usize], comments: &[Comment], line: u32) -> bool {
-    let idx = (line - 1) as usize;
-    let line_start = line_starts[idx];
-    let line_end = line_starts.get(idx + 1).copied().unwrap_or(source.len());
-    let first_comment =
-        comments.partition_point(|comment| (comment.span.end as usize) <= line_start);
-    let mut cursor = line_start;
-    for comment in &comments[first_comment..] {
-        let comment_start = comment.span.start as usize;
-        if comment_start >= line_end {
-            break;
-        }
-        if comment_start > cursor && !source[cursor..comment_start].trim().is_empty() {
-            return true;
-        }
-        cursor = (comment.span.end as usize).min(line_end);
-    }
-    !source[cursor..line_end].trim().is_empty()
 }
 
 fn collect_statements(

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 mod merge;
 mod number;
 mod parse;
+mod strict;
 
 pub(crate) enum Kind {
     Mapping(Vec<usize>),
@@ -20,6 +21,7 @@ pub(crate) struct Node {
     pub(crate) flow: bool,
     pub(crate) scalar_style: Option<ScalarStyle>,
     merge_key: bool,
+    explicit_tag: bool,
     pub(crate) primitive: Option<String>,
 }
 
@@ -27,6 +29,7 @@ pub(crate) struct Document {
     pub(crate) nodes: Vec<Node>,
     pub(crate) comments: BTreeMap<usize, String>,
     roots: Vec<usize>,
+    primitive_values: BTreeMap<usize, serde_yaml::Value>,
     anchors: BTreeMap<usize, usize>,
 }
 
@@ -71,6 +74,7 @@ impl Document {
             nodes: Vec::new(),
             comments: BTreeMap::new(),
             roots: Vec::new(),
+            primitive_values: BTreeMap::new(),
             anchors: BTreeMap::new(),
         }
     }

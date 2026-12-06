@@ -1,0 +1,6 @@
+name: Root Merge
+"on": push
+<<:
+  jobs:
+    build:
+      runs-on: fleet-small

@@ -1,0 +1,33 @@
+known: {target: {runner: fleet-large}}
+missing-property: {target: {unrelated: fleet-large}}
+dynamic-label: {target: {runner: '${{ inputs.runner }}'}}
+dynamic-parent: {target: '${{ inputs.runner }}'}
+non-scalar-label: {target: {runner: {label: fleet-large}}}
+metadata-later:
+  - {target: {runner: fleet-large}}
+  - {note: metadata}
+unknown-later:
+  - {target: {runner: fleet-large}}
+  - {'${{ inputs.unknown }}': value}
+no-target:
+  - {note: metadata}
+merged-later:
+  - {target: {runner: fleet-large}}
+  - {<<: {note: metadata}}
+
+after-exclusion-cap:
+  original:
+    axis: { platform: linux, arch: arm64 }
+  compatible:
+    - axis: { platform: linux }
+      runner: fleet-denied
+  incompatible:
+    - note: extra
+      axis: { platform: windows }
+      runner: fleet-denied
+  unknown:
+    - axis: { platform: "${{ inputs.platform }}" }
+      runner: fleet-denied
+  invalid:
+    - runner: fleet-denied
+      "${{ insert }}": { axis: linux }

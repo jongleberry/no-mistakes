@@ -173,9 +173,10 @@ impl SharedCheckContext {
         })?;
         results.incomplete.extend(session.check_failures());
         if let Some(baseline) = baseline {
-            let coverage = baseline.coverage(
+            let mut coverage = baseline.coverage(
                 config, &self.plan, &self.fs_files, &session, &self.disable_directives,
             )?;
+            coverage.set_runner_directory_covered(session.runner_bare_required_covered());
             results.finish_baseline(Some(baseline), coverage)?;
         }
         Ok(results)

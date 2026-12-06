@@ -417,3 +417,38 @@ fn cross_module_checks_are_in_the_public_rule_inventory() {
         assert!(read(&eslint_page).contains(&page), "{eslint_rule}");
     }
 }
+
+#[test]
+fn github_actions_runner_policy_is_documented() {
+    let rule = no_mistakes::codebase::rules::GITHUB_ACTIONS_RUNNER_POLICY;
+    assert_eq!(rule, "github-actions-runner-policy");
+    let root = repo_root();
+    assert!(rule_ids_from_source(&root).contains(rule));
+    let page = read(&root.join(format!("docs/rules/{rule}.md")));
+    for phrase in [
+        "allowedLabels",
+        "requiredJobs",
+        "exactLabelJobs",
+        "restrictedLabels",
+        "disallowServices",
+        "disallowedActionPrefixes",
+    ] {
+        assert!(page.contains(phrase), "missing {phrase}");
+    }
+    for (path, target) in [
+        ("docs/rules/README.md", format!("{rule}.md")),
+        ("docs/cli/check.md", format!("../rules/{rule}.md")),
+        ("docs/node-api.md", format!("rules/{rule}.md")),
+        ("docs/feature-parity.md", format!("rules/{rule}.md")),
+        ("docs/configuration/rules.md", format!("../rules/{rule}.md")),
+    ] {
+        let doc = read(&root.join(path));
+        assert!(
+            doc.contains(&format!("]({target})")),
+            "{path} must link to {target}"
+        );
+    }
+    let skill =
+        root.join("plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md");
+    assert!(read(&skill).contains(rule));
+}

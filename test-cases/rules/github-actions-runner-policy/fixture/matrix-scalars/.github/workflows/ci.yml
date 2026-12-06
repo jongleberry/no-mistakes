@@ -1,0 +1,13 @@
+name: Numeric runner labels
+on: workflow_dispatch
+jobs:
+  plain:
+    strategy:
+      matrix:
+        id: [007, -007, +007]
+    runs-on: fleet-${{ matrix.id }}
+  quoted:
+    strategy:
+      matrix:
+        id: ["007", '007', !!str 007]
+    runs-on: fleet-${{ matrix.id }}

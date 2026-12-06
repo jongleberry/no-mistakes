@@ -1,0 +1,6 @@
+# no-mistakes-disable-file github-actions-job-permissions
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok

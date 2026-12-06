@@ -65,6 +65,7 @@ pub(super) fn parse_internal(
             flow: built.flow,
             scalar_style: built.scalar_style,
             merge_key: built.merge_key,
+            explicit_tag: built.explicit_tag,
             primitive: built.primitive,
         });
         if built.anchor != 0 {
@@ -93,6 +94,7 @@ struct BuiltNode {
     flow: bool,
     scalar_style: Option<ScalarStyle>,
     merge_key: bool,
+    explicit_tag: bool,
     primitive: Option<String>,
 }
 
@@ -105,6 +107,7 @@ fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Opt
             flow: style == StructureStyle::Flow,
             scalar_style: None,
             merge_key: false,
+            explicit_tag: false,
             primitive: None,
         }),
         Event::SequenceStart(style, anchor, _) => Some(BuiltNode {
@@ -114,6 +117,7 @@ fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Opt
             flow: style == StructureStyle::Flow,
             scalar_style: None,
             merge_key: false,
+            explicit_tag: false,
             primitive: None,
         }),
         Event::Scalar(text, style, anchor, tag) => {
@@ -129,6 +133,7 @@ fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Opt
                 flow: false,
                 scalar_style: Some(style),
                 merge_key: text == "<<" && style == ScalarStyle::Plain && tag.is_none(),
+                explicit_tag: tag.is_some(),
                 primitive,
             })
         }
@@ -139,6 +144,7 @@ fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Opt
             flow: false,
             scalar_style: None,
             merge_key: false,
+            explicit_tag: false,
             primitive: None,
         }),
         _ => None,

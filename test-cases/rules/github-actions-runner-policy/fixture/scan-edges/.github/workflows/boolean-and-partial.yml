@@ -1,0 +1,12 @@
+name: Runner cases
+on: workflow_dispatch
+jobs:
+  true:
+    runs-on: fleet-denied
+  partial:
+    strategy:
+      matrix:
+        include:
+          - config: {label: denied}
+          - config: {label: {not: scalar}}
+    runs-on: fleet-${{ matrix.config.label }}

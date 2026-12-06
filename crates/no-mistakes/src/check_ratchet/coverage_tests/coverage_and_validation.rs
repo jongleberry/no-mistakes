@@ -73,3 +73,58 @@ fn coverage_checks_incomplete_low_profiles_and_generic_kinds() {
     };
     assert!(coverage.checked(&custom_kind));
 }
+
+#[test]
+fn runner_policy_exclude_paths_omits_excluded_workflows_from_ratchet_coverage() {
+    let root = Path::new("/repo");
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      excludePaths:\n        - .github/workflows/ignored.yml\n",
+    )
+    .unwrap();
+    let mut coverage = BaselineCoverage::planned(root, &config, &CheckFactPlan::default()).unwrap();
+    let entry = |file: &str| BaselineEntry {
+        kind: "advisory:github-actions-runner-policy".into(),
+        file: file.into(),
+        fingerprint: "0".repeat(32),
+        count: 1,
+        analysis_profiles: BTreeSet::new(),
+    };
+    assert!(coverage.checked(&entry(".github/workflows/ci.yml")));
+    assert!(!coverage.checked(&entry(".github/workflows")));
+    coverage.set_runner_directory_covered(true);
+    assert!(coverage.checked(&entry(".github/workflows")));
+    assert!(!coverage.checked(&entry(".github/workflows/ignored.yml")));
+    assert!(!coverage.checked(&entry(".github/actions/local/action.yml")));
+
+    let mut skipped = config.clone();
+    skipped.filesystem.skip_directories = vec![".github".into()];
+    let mut skipped_coverage =
+        BaselineCoverage::planned(root, &skipped, &CheckFactPlan::default()).unwrap();
+    skipped_coverage.set_runner_directory_covered(true);
+    assert!(!skipped_coverage.checked(&entry(".github/workflows/ci.yml")));
+    assert!(!skipped_coverage.checked(&entry(".github/workflows")));
+
+    let session = crate::codebase::analysis_session::AnalysisSession::new(None);
+    let directives =
+        crate::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare(
+            root,
+            &config,
+            &[],
+            &crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+                crate::codebase::ts_source::FileInventory::from_paths(&[]),
+            )),
+        )
+        .unwrap();
+    let observed_false = BaselineCoverage::planned(root, &config, &CheckFactPlan::default())
+        .unwrap()
+        .with_observed_advisories(&config, &[], &[], &session, &directives)
+        .unwrap();
+    assert!(!observed_false.checked(&entry(".github/workflows")));
+
+    session.record_runner_bare_required_covered(true);
+    let observed_true = BaselineCoverage::planned(root, &config, &CheckFactPlan::default())
+        .unwrap()
+        .with_observed_advisories(&config, &[], &[], &session, &directives)
+        .unwrap();
+    assert!(observed_true.checked(&entry(".github/workflows")));
+}

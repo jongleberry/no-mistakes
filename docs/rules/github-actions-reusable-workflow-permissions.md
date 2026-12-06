@@ -20,7 +20,9 @@ The rule is opt-in and has no rule-specific options. The shared
 The rule resolves same-repository `./.github/workflows/` and
 `$/.github/workflows/` references to YAML files in the repository inventory,
 including targets outside the caller's include filter. Remote calls are
-outside its scope.
+outside its scope. For each caller or local callee selected by runner policy in
+the same request, permission checks require that workflow to resolve inside the
+checkout. Rejected paths follow `options.unanalyzable`.
 
 ## What it catches
 

@@ -1,0 +1,15 @@
+jobs:
+  dynamic-include:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [fleet-denied]
+        include:
+          - '${{ insert }}': { runner: fleet-allowed }
+  dynamic-exclude:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [fleet-denied]
+        exclude:
+          - '${{ insert }}': { runner: fleet-denied }

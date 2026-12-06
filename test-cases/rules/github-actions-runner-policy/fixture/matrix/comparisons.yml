@@ -1,0 +1,408 @@
+exclude-base-merge:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: [{ "<<": { mode: skip } }]
+      exclude: [{ runner: fleet-large, gate: { mode: skip } }]
+
+include-nested-base-merge:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      gate: [{ nested: [{ "<<": { mode: skip } }] }]
+      include: [{ gate: { nested: [{ mode: skip }] }, runner: fleet-small }]
+
+exclude-compared-merge:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small]
+      gate: [{ nested: [{ mode: skip }] }]
+      exclude: [{ gate: { nested: [{ "<<": { mode: skip } }] } }]
+
+include-tagged-merge:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      gate: [!config { "<<": { mode: skip } }]
+      include: [{ gate: { mode: skip }, runner: fleet-small }]
+
+merge-mismatch:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small]
+      gate: [{ "<<": { mode: skip } }]
+      exclude: [{ gate: { mode: skip }, runner: fleet-large }]
+
+dynamic-mismatch:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small]
+      gate: [{ nested: ["${{ inputs.gate }}"] }]
+      exclude: [{ gate: { nested: [skip] }, runner: fleet-large }]
+
+missing-exclude-key:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small]
+      exclude: [{ gate: skip }]
+
+unrelated-include-array:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [[self-hosted, linux]]
+      gate: [{ "<<": { mode: skip } }]
+      include: [{ gate: { mode: skip }, note: stable }]
+
+composite-array-operand:
+  runs-on: 'fleet-${{ matrix.runner }}'
+  strategy:
+    matrix:
+      runner: [fleet-small, [self-hosted, linux]]
+
+exclude-static-nested-match:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: [{ flags: [1, false, null] }]
+      exclude: [{ runner: fleet-large, gate: { flags: [1.0, false, null] } }]
+
+exclude-static-nested-subset:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: [{ platform: [{ os: linux, architecture: arm64 }], note: extra }]
+      exclude: [{ runner: fleet-large, gate: { platform: [{ os: linux }] } }]
+
+exclude-static-nested-mismatch:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: [{ flags: [1, false] }]
+      exclude:
+        - { runner: fleet-large, gate: { flags: [1] } }
+        - { runner: fleet-large, gate: { other: [1, false] } }
+
+include-nested-subset-preserves-original-axis:
+  runs-on: fleet-${{ matrix.target.arch }}${{ matrix.suffix }}
+  strategy:
+    matrix:
+      target: [{ os: linux, arch: x64 }]
+      include:
+        - target: { os: linux }
+          suffix: -ok
+
+include-follows-original:
+  runs-on: ${{ matrix.runner }}-${{ matrix.note }}
+  strategy:
+    matrix:
+      runner: [fleet-small]
+      gate: [{ flags: [1, false] }]
+      include:
+        - { gate: { flags: [1.0, false] }, note: first }
+        - { gate: { flags: [1, false] }, note: later }
+
+include-excluded-combination:
+  runs-on: ${{ matrix.runner }}${{ matrix.suffix }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      exclude: [{ runner: fleet-large }]
+      include: [{ runner: fleet-large, suffix: -extra }]
+
+strategy-merge:
+  strategy: {"<<": {matrix: {runner: [fleet-small]}}}
+  runs-on: ${{ matrix.runner }}
+matrix-merge:
+  strategy: {matrix: {"<<": {runner: [fleet-small]}}}
+  runs-on: ${{ matrix.runner }}
+non-string-axis:
+  strategy: {matrix: {0: [fleet-small]}}
+  runs-on: ${{ matrix.runner }}
+scalar-axis:
+  strategy: {matrix: {runner: fleet-small}}
+  runs-on: ${{ matrix.runner }}
+scalar-include:
+  strategy: {matrix: {runner: [[self-hosted, linux]], include: unknown}}
+  runs-on: ${{ matrix.runner }}
+non-string-include-key:
+  strategy: {matrix: {runner: [[self-hosted, linux]], include: [{0: fleet-small}]}}
+  runs-on: ${{ matrix.runner }}
+scalar-exclude-item:
+  strategy: {matrix: {runner: [fleet-small], exclude: [unknown]}}
+  runs-on: ${{ matrix.runner }}
+scalar-exclude:
+  strategy: {matrix: {runner: [fleet-small], exclude: unknown}}
+  runs-on: ${{ matrix.runner }}
+empty-axis:
+  strategy: {matrix: {runner: []}}
+  runs-on: ${{ matrix.runner }}
+
+unclosed-template:
+  strategy: {matrix: {runner: [fleet-small]}}
+  runs-on: 'fleet-${{ matrix.runner'
+missing-template-path:
+  strategy: {matrix: {runner: [fleet-small]}}
+  runs-on: '${{ matrix }}'
+empty-template-property:
+  strategy: {matrix: {runner: [fleet-small]}}
+  runs-on: '${{ matrix.runner. }}'
+unsupported-template-property:
+  strategy: {matrix: {runner: [fleet-small]}}
+  runs-on: '${{ matrix.runner[0] }}'
+uncertain-large-number:
+  strategy: {matrix: {suffix: [18446744073709551615]}}
+  runs-on: 'fleet-${{ matrix.suffix }}'
+uncertain-small-fraction:
+  strategy: {matrix: {suffix: [0.0000001]}}
+  runs-on: 'fleet-${{ matrix.suffix }}'
+
+partial-unresolved-after-label:
+  strategy: {matrix: {runner: [fleet-small, "${{ inputs.runner }}", fleet-large]}}
+  runs-on: ${{ matrix.runner }}
+partial-all-unresolved:
+  strategy: {matrix: {runner: ["${{ inputs.runner }}"]}}
+  runs-on: ${{ matrix.runner }}
+
+missing-strategy:
+  runs-on: ${{ matrix.runner }}
+
+scalar-strategy:
+  strategy: disabled
+  runs-on: ${{ matrix.runner }}
+
+scalar-matrix:
+  strategy: { matrix: disabled }
+  runs-on: ${{ matrix.runner }}
+
+nested-missing-properties:
+  strategy: { matrix: { config: [static-scalar, { extra: unused }] } }
+  runs-on: fleet-${{ matrix.config.runner }}-fixed
+
+scalar-rendering-with-suffix:
+  strategy: { matrix: { suffix: [999999999999999, 999999999999998.0, false] } }
+  runs-on: fleet-${{ matrix.suffix }}
+
+unsigned-overflow:
+  strategy: { matrix: { suffix: [18446744073709551615] } }
+  runs-on: fleet-${{ matrix.suffix }}
+
+nonfinite-number:
+  strategy: { matrix: { suffix: [.inf] } }
+  runs-on: fleet-${{ matrix.suffix }}
+
+definitely-standalone-include:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: [x]
+      exclude: [{ runner: fleet-large, gate: "${{ inputs.gate }}" }]
+      include: [{ runner: fleet-extra }]
+
+possibly-matching-include:
+  runs-on: ${{ matrix.runner }}${{ matrix.suffix }}
+  strategy:
+    matrix:
+      runner: [fleet-small, fleet-large]
+      gate: [x]
+      exclude: [{ runner: fleet-large, gate: "${{ inputs.gate }}" }]
+      include: [{ runner: fleet-large, suffix: -maybe }]
+
+certain-include-overwrites-uncertainty:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      gate: ["${{ inputs.gate }}"]
+      include:
+        - { gate: x, runner: fleet-maybe }
+        - { runner: fleet-final }
+
+nested-include-unchanged-label:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target: [{ runner: fleet-large, mode: "${{ inputs.mode }}" }]
+      include: [{ target: { runner: fleet-large, mode: stable } }]
+
+nested-include-unchanged-array:
+  runs-on:
+    labels: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target: [{ runner: [self-hosted, linux], mode: "${{ inputs.mode }}" }]
+      include: [{ target: { runner: [self-hosted, windows], mode: stable } }]
+
+nested-include-changed-label:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target: [{ runner: fleet-large, mode: "${{ inputs.mode }}" }]
+      include: [{ target: { runner: fleet-small, mode: stable } }]
+
+fully-excluded:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [[self-hosted, linux]]
+      exclude: [{ runner: [self-hosted, linux] }]
+
+fully-excluded-restored:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-large]
+      exclude: [{ runner: fleet-large }]
+      include: [{ runner: fleet-small }]
+
+possible-original-final-include:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ target: { runner: fleet-large } }]
+
+possible-original-earlier-include:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ runner: fleet-large }, { runner: fleet-final }]
+
+possible-original-final-array:
+  runs-on:
+    labels: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ runner: [self-hosted, linux] }]
+
+possible-original-incomplete-projection:
+  runs-on: ${{ matrix.target.runner }}-${{ matrix.size }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ target: { runner: fleet-large } }]
+
+fully-excluded-label-mapping:
+  runs-on:
+    labels: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [[self-hosted, linux]]
+      exclude: [{ runner: [self-hosted, linux] }]
+
+nested-include-equivalent-scalars:
+  runs-on: fleet-${{ matrix.target.runner }}${{ matrix.target.suffix }}
+  strategy:
+    matrix:
+      mode: ["${{ inputs.mode }}"]
+      include:
+        - { target: { runner: 7 } }
+        - { mode: stable, target: { runner: "7", suffix: null } }
+
+comparison-budget-fallback:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [[self-hosted, linux]]
+      shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+      version: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+      gate: [placeholder]
+      exclude: []
+      include: [{gate: placeholder}]
+
+nested-exclude-dynamic-original:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-large]
+      gate: [[{ mode: "${{ inputs.mode }}" }, { family: base }]]
+      exclude: [{ gate: [{ mode: stable }, { family: other }] }]
+
+nested-exclude-dynamic-candidate:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      runner: [fleet-large]
+      gate: [[{ family: base }, { mode: stable }]]
+      exclude: [{ gate: [{ family: other }, { mode: "${{ inputs.mode }}" }] }]
+
+uncertain-final-include-without-exclusion:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      os: ["${{ inputs.os }}"]
+      include: [{ os: linux, target: { runner: fleet-large } }]
+
+possible-original-later-unrelated-include:
+  runs-on: ${{ matrix.runner }}${{ matrix.suffix }}
+  strategy:
+    matrix:
+      size: ["${{ inputs.size }}"]
+      exclude: [{ size: small }]
+      include: [{ runner: fleet-large, suffix: "" }, { note: metadata }]
+
+appended-array-before-later-include:
+  runs-on: ${{ matrix.runner }}
+  strategy:
+    matrix:
+      gate: [base]
+      runner: [fleet-small]
+      include:
+        - { gate: other, runner: [self-hosted, linux] }
+        - { note: later }
+
+nested-dynamic-runner-key:
+  runs-on: fleet${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target:
+        - { '${{ vars.RUNNER_FIELD }}': -denied }
+
+nested-dynamic-key-before-literal:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target:
+        - { '${{ vars.RUNNER_FIELD }}': fleet-denied, runner: fleet-allowed }
+
+nested-dynamic-key-after-literal:
+  runs-on: ${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target:
+        - { runner: fleet-allowed, '${{ vars.RUNNER_FIELD }}': fleet-denied }
+
+nested-mixed-runner-keys:
+  runs-on: fleet${{ matrix.target.runner }}
+  strategy:
+    matrix:
+      target:
+        - { '${{ vars.RUNNER_FIELD }}': -denied, runner: -shadowed }
+        - { RuNnEr: -literal, '${{ vars.RUNNER_FIELD }}': -later }
+        - { unrelated: -unused }
+
+dynamic-axis-name:
+  runs-on: fleet${{ matrix.runner }}
+  strategy:
+    matrix:
+      "${{ vars.AXIS }}": [-denied]
+
+nested-scalar-property-keys:
+  runs-on: fleet-${{ matrix.target.true }}-${{ matrix.target.7 }}
+  strategy:
+    matrix:
+      target: [{true: bool, 7: number}]

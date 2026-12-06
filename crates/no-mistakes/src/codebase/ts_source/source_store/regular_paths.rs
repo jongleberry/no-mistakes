@@ -2,20 +2,69 @@ use super::SourceStore;
 use std::path::{Path, PathBuf};
 
 impl SourceStore {
+    pub(crate) fn guard_workflows(&self, paths: impl IntoIterator<Item = PathBuf>) {
+        for path in paths {
+            self.guarded_workflows
+                .insert(super::super::normalize_discovery_path(&path));
+        }
+    }
+
+    pub(crate) fn workflow_is_guarded(&self, path: &Path) -> bool {
+        self.guarded_workflows
+            .contains(&super::super::normalize_discovery_path(path))
+    }
+
+    pub(crate) fn workflow_in_root(
+        &self,
+        root: &Path,
+        path: &Path,
+    ) -> Result<bool, std::sync::Arc<std::io::Error>> {
+        super::validation::workflow_in_root(&self.workflow_paths, root, path)
+    }
+
+    pub(crate) fn is_workflow_path(root: &Path, path: &Path) -> bool {
+        let Ok(rel) = path.strip_prefix(root.join(".github/workflows")) else {
+            return false;
+        };
+        rel.components().count() == 1
+            && matches!(
+                rel.extension().and_then(|ext| ext.to_str()),
+                Some("yml" | "yaml")
+            )
+    }
+
     /// Validate a lexical candidate once for suppression consumers. Regular
     /// inventory entries and registered snapshot paths need no containment
     /// fallback; symlinks and other supplemental paths do.
+    pub(crate) fn guarded_regular_path(&self, root: &Path, candidate: &Path) -> Option<PathBuf> {
+        if self.workflow_is_guarded(candidate)
+            && !self.workflow_in_root(root, candidate).unwrap_or(false)
+        {
+            return None;
+        }
+        self.validated_regular_path(root, candidate)
+    }
+
     pub(crate) fn validated_regular_path(&self, root: &Path, candidate: &Path) -> Option<PathBuf> {
         let normalized = super::super::normalize_discovery_path(candidate);
         if self.trusted_regular_paths.contains(&normalized) {
             return Some(candidate.to_path_buf());
         }
-        super::validation::validated_regular_path(
+        let validated = super::validation::validated_regular_path(
             &self.inventory,
             &self.validated_regular_paths,
             root,
             candidate,
-        )
+        )?;
+        if self
+            .inventory
+            .id_for_normalized_path(&normalized)
+            .and_then(|id| self.reads[id.index()].get())
+            .is_some()
+        {
+            return Some(candidate.to_path_buf());
+        }
+        Some(validated)
     }
 
     /// Trust exact regular files that came from an immutable discovery

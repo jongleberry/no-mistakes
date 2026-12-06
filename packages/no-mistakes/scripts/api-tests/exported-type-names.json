@@ -183,6 +183,8 @@
   "GithubActionsRunCommandForbiddenPattern",
   "GithubActionsRunCommandPolicy",
   "GithubActionsRunCommandPolicyOptions",
+  "GithubActionsRunnerLabelRestriction",
+  "GithubActionsRunnerPolicyOptions",
   "GithubActionsStepTimeoutsActionCap",
   "GithubActionsStepTimeoutsAllowEntry",
   "GithubActionsStepTimeoutsOptions",

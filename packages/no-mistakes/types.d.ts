@@ -69,6 +69,7 @@ export type * from "./github-actions-action-timeout-pair-types";
 export type * from "./github-actions-cache-setup-policy-types";
 export type * from "./github-actions-download-integrity-types";
 export type * from "./github-actions-env-policy-types";
+export type * from "./github-actions-runner-policy-types";
 export type * from "./github-actions-no-poll-wait-job-types";
 export type * from "./github-actions-no-required-pr-path-filters-types";
 export type * from "./github-actions-pr-diff-range-types";

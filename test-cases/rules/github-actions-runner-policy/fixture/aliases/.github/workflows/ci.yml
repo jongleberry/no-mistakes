@@ -1,0 +1,28 @@
+name: alias suppression
+jobs:
+  anchor_step:
+    runs-on: fleet
+    steps:
+      - &step1
+        uses: docker://alpine # no-mistakes-disable-line github-actions-runner-policy -- fixture
+      - *step1
+  alias_step:
+    runs-on: fleet
+    steps:
+      - &step2
+        uses: docker://alpine
+      - *step2 # no-mistakes-disable-line github-actions-runner-policy -- fixture
+  anchor_list:
+    runs-on: fleet
+    steps: &list1
+      - uses: docker://alpine # no-mistakes-disable-line github-actions-runner-policy -- fixture
+  reuse_list:
+    runs-on: fleet
+    steps: *list1
+  anchor_list2:
+    runs-on: fleet
+    steps: &list2
+      - uses: docker://alpine
+  reuse_list2:
+    runs-on: fleet
+    steps: *list2 # no-mistakes-disable-line github-actions-runner-policy -- fixture

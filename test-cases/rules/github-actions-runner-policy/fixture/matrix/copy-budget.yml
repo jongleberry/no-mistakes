@@ -1,0 +1,4 @@
+small-template: &small tiny
+large-template: &large abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh
+short: *small
+long: *large

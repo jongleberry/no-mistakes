@@ -1,0 +1,20 @@
+on: push
+jobs:
+  dynamic:
+    runs-on: fleet-dynamic
+    strategy:
+      matrix: ${{ fromJSON(inputs.matrix) }}
+  expected:
+    runs-on: fleet-dynamic
+    strategy:
+      matrix: ${{ fromJSON(inputs.matrix) }}
+  mismatch:
+    runs-on: fleet-allowed
+    strategy:
+      matrix: ${{ fromJSON(inputs.matrix) }}
+  excluded:
+    runs-on: fleet-dynamic
+    strategy:
+      matrix:
+        gate: [stable]
+        exclude: [{ gate: stable }]

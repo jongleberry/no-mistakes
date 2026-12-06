@@ -1,0 +1,7 @@
+name: unicode prefix boundaries
+jobs:
+  build:
+    runs-on: fleet
+    steps:
+      - uses: ./.github/actions/Équipe/run
+      - uses: ./.github/actions/İnfo/run

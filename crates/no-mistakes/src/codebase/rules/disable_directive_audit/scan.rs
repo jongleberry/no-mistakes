@@ -38,6 +38,20 @@ pub(super) fn scan_scopes(
     let per_file: Vec<_> = scopes
         .par_iter()
         .map(|(path, scope)| {
+            if sources.workflow_is_guarded(path) {
+                match sources.workflow_in_root(root, path) {
+                    Ok(true) => {}
+                    Ok(false) => return (Vec::new(), None),
+                    Err(error) => {
+                        return (
+                            Vec::new(),
+                            audit_hygiene.then(|| {
+                                read_failure(root, path, UNUSED_DISABLE_DIRECTIVE, &error)
+                            }),
+                        )
+                    }
+                }
+            }
             let source = match sources.read_source_path(path) {
                 Ok(source) => source,
                 Err(error) => {

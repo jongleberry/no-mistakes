@@ -16,6 +16,10 @@ const CHECKS: &[(&str, WorkflowCheck)] = &[
         rules::github_actions_reusable_workflow_permissions::diagnostics_with_files_and_sources,
     ),
     (
+        rules::github_actions_runner_policy::RULE_ID,
+        rules::github_actions_runner_policy::diagnostics_with_files_and_sources,
+    ),
+    (
         rules::github_actions_cache_setup_policy::RULE_ID,
         rules::github_actions_cache_setup_policy::diagnostics_with_files_and_sources,
     ),
@@ -117,7 +121,22 @@ pub(super) fn run<'a>(
         if config.rule_configured(id) {
             // Consume findings and advisories together, without a second file scan.
             let result = no_mistakes::perf_trace::filesystem_rule(id, || {
-                check(root, config, files, &prepared.sources, defer_suppression)
+                if id == rules::github_actions_runner_policy::RULE_ID {
+                    let (diag, bare_covered) =
+                        rules::github_actions_runner_policy::diagnostics_with_coverage(
+                            root,
+                            config,
+                            files,
+                            &prepared.sources,
+                            defer_suppression,
+                        )?;
+                    if let Some(session) = prepared.session {
+                        session.record_runner_bare_required_covered(bare_covered);
+                    }
+                    Ok(diag)
+                } else {
+                    check(root, config, files, &prepared.sources, defer_suppression)
+                }
             });
             let file_rule_session = prepared.session.filter(|_| {
                 matches!(

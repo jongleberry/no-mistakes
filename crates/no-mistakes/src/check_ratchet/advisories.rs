@@ -111,7 +111,7 @@ pub fn sites(
         let track_quotes =
             !no_mistakes_rule_kernel::suppression::markdown_prose(&finding.source_file);
         let reason = sources
-            .validated_regular_path(root, &source_path)
+            .guarded_regular_path(root, &source_path)
             .and_then(|path| sources.suppressions_for_path(&path))
             .and_then(|index| {
                 index.directive_reason(&finding.rule, &finding.directive, track_quotes)

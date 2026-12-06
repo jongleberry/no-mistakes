@@ -61,6 +61,11 @@ impl PreparedDisableDirectives {
         sources: &SourceStore,
         session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {
+        sources.guard_workflows(
+            super::github_actions_runner_policy::workflows_needing_runner_document(
+                root, config, files,
+            )?,
+        );
         let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();
         let exclusions = selector_exclusions::SelectorExclusions::from_config(config);
         if let Some(session) = session {
@@ -86,7 +91,11 @@ impl PreparedDisableDirectives {
                 .collect();
             scopes
                 .into_keys()
-                .filter(|path| !failed.contains(path))
+                .filter(|path| {
+                    !failed.contains(path)
+                        && (!sources.workflow_is_guarded(path)
+                            || sources.workflow_in_root(root, path).unwrap_or(false))
+                })
                 .collect()
         } else {
             BTreeSet::new()
@@ -168,6 +177,9 @@ impl PreparedDisableDirectives {
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod scan_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod catalog_inventory_tests;

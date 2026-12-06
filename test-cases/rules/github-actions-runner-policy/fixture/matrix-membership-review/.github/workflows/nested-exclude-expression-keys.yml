@@ -1,0 +1,28 @@
+jobs:
+  maybe-excluded:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [fleet-allowed, fleet-denied]
+        gate: [{ "${{ vars.FIELD }}": skip }]
+        exclude:
+          - runner: fleet-denied
+            gate: { mode: skip }
+  independent-mismatch:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [fleet-denied]
+        gate: [{ fixed: keep, "${{ vars.FIELD }}": skip }]
+        exclude:
+          - runner: fleet-denied
+            gate: { mode: skip, fixed: different }
+  dynamic-exclusion-key:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [fleet-allowed, fleet-denied]
+        gate: [{ mode: skip }]
+        exclude:
+          - runner: fleet-denied
+            gate: { "${{ vars.FIELD }}": skip }

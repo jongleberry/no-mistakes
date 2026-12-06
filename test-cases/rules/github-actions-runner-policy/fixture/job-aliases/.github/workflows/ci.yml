@@ -1,0 +1,16 @@
+name: whole job alias suppression
+jobs:
+  first: &first
+    runs-on: fleet-old # no-mistakes-disable-line github-actions-runner-policy -- fixture
+    services: # no-mistakes-disable-line github-actions-runner-policy -- fixture
+      db: {image: registry.invalid/demo@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    steps:
+      - uses: fixture-owner/fixture-action@0123456789abcdef0123456789abcdef01234567 # no-mistakes-disable-line github-actions-runner-policy -- fixture
+  first_reuse: *first
+  second: &second
+    runs-on: fleet-old
+    services:
+      db: {image: registry.invalid/demo@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    steps:
+      - uses: fixture-owner/fixture-action@0123456789abcdef0123456789abcdef01234567
+  second_reuse: *second # no-mistakes-disable-line github-actions-runner-policy -- fixture

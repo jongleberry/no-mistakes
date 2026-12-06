@@ -19,6 +19,7 @@ pub(super) struct CheckOutcomes {
     failures: DashMap<CheckFailure, ()>,
     source_failures: DashMap<PathBuf, String>,
     prerequisites: DashMap<String, crate::codebase::check_outcome::Prerequisite<()>>,
+    runner_bare_required_covered: AtomicBool,
 }
 
 impl AnalysisSession {
@@ -144,6 +145,18 @@ impl AnalysisSession {
             }
             Err(error) => Err(error),
         }
+    }
+
+    pub fn record_runner_bare_required_covered(&self, covered: bool) {
+        self.check_outcomes
+            .runner_bare_required_covered
+            .store(covered, Ordering::Relaxed);
+    }
+
+    pub fn runner_bare_required_covered(&self) -> bool {
+        self.check_outcomes
+            .runner_bare_required_covered
+            .load(Ordering::Relaxed)
     }
 }
 

@@ -94,7 +94,7 @@ fn run(
         &mut check_plan.plan,
     )?;
     let needs_shared_facts = check_plan.fact_demand.needs_shared_facts();
-    let coverage = baseline
+    let mut coverage = baseline
         .as_ref()
         .map(|baseline| {
             baseline.coverage(
@@ -193,6 +193,7 @@ fn run(
         include_sql_verdicts: options.include_sql_verdicts,
     })?;
     results.incomplete.extend(session.check_failures());
+    coverage.set_runner_directory_covered(session.runner_bare_required_covered());
     results.finish_baseline(baseline, coverage)?;
     Ok(results)
 }

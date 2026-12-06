@@ -137,3 +137,69 @@ fn queue_suppression_retains_native_advisory_status_for_the_ratchet() {
         Some("Legacy queue records are reviewed.")
     );
 }
+
+#[test]
+fn suppressed_runner_advisory_keeps_ratchet_provenance_under_severity_error() {
+    use super::suppression::{apply_if_requested, Inputs};
+    use no_mistakes::check_ratchet::advisories::{self, SqlFingerprints};
+    use no_mistakes::codebase::rules::github_actions_runner_policy;
+    use no_mistakes::config::v2::NoMistakesConfig;
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/github-actions-runner-policy/fixture/advisory-ratchet");
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        "baselineRatchet: .no-mistakes-baseline.json\nrules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    severity: error\n    options:\n      unanalyzable: advise\n      allowedLabels:\n        - ubuntu-latest\n",
+    )
+    .unwrap();
+    let workflow = root.join(".github/workflows/ci.yml");
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    let report = github_actions_runner_policy::diagnostics_with_files_and_sources(
+        &root,
+        &config,
+        std::slice::from_ref(&workflow),
+        &sources,
+        true,
+    )
+    .unwrap();
+    assert!(report.findings.is_empty());
+    assert!(report.advisories.is_empty());
+    assert_eq!(report.suppressed.len(), 2);
+
+    let mut advisories = report.advisories;
+    let accounting = apply_if_requested(
+        true,
+        Inputs {
+            pre_suppressed: report.suppressed,
+            root: &root,
+            sources: &sources,
+            react: &mut Vec::new(),
+            react_suppression_targets: None,
+            queues: &mut Vec::new(),
+            rules: &mut Vec::new(),
+            rule_suppression_sources: &[],
+            filesystem: &mut Vec::new(),
+            integration: &mut Vec::new(),
+            codebase: &mut Vec::new(),
+            advisories: &mut advisories,
+        },
+    );
+    let sites = advisories::sites(
+        &root,
+        &sources,
+        &Default::default(),
+        &config,
+        &[],
+        &accounting.suppressed,
+        &mut SqlFingerprints::default(),
+    );
+    assert_eq!(sites.len(), 2);
+    assert!(sites
+        .iter()
+        .all(|site| site.kind == "advisory:github-actions-runner-policy"));
+    assert_eq!(sites[0].exemption, None);
+    assert_eq!(
+        sites[1].exemption.as_deref(),
+        Some("-- Reviewed missing runs-on")
+    );
+}

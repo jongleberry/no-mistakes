@@ -1,0 +1,148 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+const RULE: &str = "github-actions-runner-policy";
+
+#[test]
+fn runner_policy_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "main");
+    assert_saved_fixture(
+        "github_actions_runner_policy",
+        &[
+            (
+                "report",
+                root.clone(),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            ("advise", root, rules_path(RULE, "configs", "advise.yml")),
+            (
+                "matrix_merge_advisory",
+                rules_path(RULE, "fixture", "matrix-merge"),
+                rules_path(RULE, "configs", "matrix-merge.yml"),
+            ),
+            (
+                "partial_matrix_exclusion",
+                rules_path(RULE, "fixture", "matrix"),
+                rules_path(RULE, "configs", "matrix-merge.yml"),
+            ),
+            (
+                "workflow_shape_advisories",
+                rules_path(RULE, "fixture", "scan-edges"),
+                rules_path(RULE, "configs", "workflow-shapes.yml"),
+            ),
+            (
+                "workflow_matrix_scalars",
+                rules_path(RULE, "fixture", "matrix-scalars"),
+                rules_path(RULE, "configs", "matrix-scalars.yml"),
+            ),
+            (
+                "fully_excluded_required_job",
+                rules_path(RULE, "fixture", "matrix-required"),
+                rules_path(RULE, "configs", "matrix-required.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn merge_uncertainty_preserves_confirmed_action_quota() {
+    let root = rules_path(RULE, "fixture", "merge-action-budget");
+    assert_saved_fixture(
+        "github_actions_runner_policy_merge_action_budget",
+        &[("ignore", root.clone(), root.join("config.yml"))],
+    );
+}
+
+#[test]
+fn directive_audit_retains_uses_after_suppression_detail_cap() {
+    let root = rules_path(RULE, "fixture", "audit-end");
+    for config in ["config.yml", "config-byte.yml"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "check",
+                "--format",
+                "json",
+                "--include-suppressed",
+                "--root",
+            ])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join(config))
+            .output()
+            .unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert!(output.status.success(), "{config} {report}");
+        assert!(
+            report["rules"].as_array().unwrap().is_empty(),
+            "{config} {report}"
+        );
+        let suppressed = report["suppressed"].as_array().unwrap();
+        assert_eq!(suppressed.len(), 130, "{config}");
+        let compact = suppressed
+            .iter()
+            .filter(|item| {
+                item["reason"]
+                    .as_str()
+                    .unwrap()
+                    .contains("detail budget was exhausted")
+            })
+            .count();
+        if config == "config.yml" {
+            assert_eq!(compact, 2);
+        } else {
+            assert!(compact > 2, "{compact}");
+        }
+    }
+}
+
+#[test]
+fn directive_audit_continues_after_the_active_action_finding_cap() {
+    let root = rules_path(RULE, "fixture", "audit-after-action-cap");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "check",
+            "--format",
+            "json",
+            "--include-suppressed",
+            "--root",
+        ])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("config.yml"))
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 129, "{report}");
+    assert!(
+        findings.iter().all(|finding| finding["rule"] == RULE),
+        "{report}"
+    );
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|finding| finding["line"] == 0)
+            .count(),
+        1
+    );
+    let suppressed = report["suppressed"].as_array().unwrap();
+    assert_eq!(suppressed.len(), 1, "{report}");
+    assert_eq!(suppressed[0]["line"], 135);
+}
+
+#[cfg(unix)]
+#[test]
+fn permissions_suppression_remains_active_without_runner_policy() {
+    let root = rules_path(RULE, "fixture", "legacy-suppression/root");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join(".no-mistakes.yml"))
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(0), "{report}");
+    assert!(report["rules"].as_array().unwrap().is_empty(), "{report}");
+}

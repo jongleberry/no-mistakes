@@ -1,0 +1,8 @@
+unanalyzable: ignore
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      restrictedLabels:
+        fleet:
+          disallowedActionPrefixes: ["docker://"]

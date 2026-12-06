@@ -120,8 +120,15 @@ The current validation graph is organized as follows:
   so native macOS and Windows jobs run only when platform/invocation
   (`crates/no-mistakes-invocation/`), N-API (`crates/no-mistakes-napi/`),
   native fixtures and JS suites (`fixtures/invocation/`, `fixtures/napi/`,
+  `fixtures/check/aggregate-agents-md-max-size/`, `fixtures/check-runner/empty/`,
+  `fixtures/test-plan/test-runner-selector-grouping/`,
+  `fixtures/tsconfig/paths-precedence/`,
+  `fixtures/codebase/dependencies/bounded-import-closure/`,
   `crates/no-mistakes/tests/common/saved_fixture.rs`,
-  `test-cases/rules/github-actions-download-integrity/`, `tests/js/`),
+  `test-cases/integration-tests/declared-deadlines/fixture/`,
+  `test-cases/rules/github-actions-download-integrity/`,
+  `test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-excluded-roots/`,
+  `tests/js/`),
   packaging (`packages/no-mistakes/`, `packages/no-mistakes-*/`), Cargo
   manifests/lockfile/toolchain/build scripts (`Cargo.toml`, `Cargo.lock`,
   `rust-toolchain(.toml)`, `.cargo/`, `build.rs`), or native CI/release wiring

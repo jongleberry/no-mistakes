@@ -396,7 +396,7 @@ jobs:
       - name: Test parallel CI contracts
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run parallel-ci-contracts -- .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-package-args.test.cjs .github/scripts/rust-input-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs .github/scripts/consumer-plugin-check.test.cjs .github/scripts/node-test-lcov.test.cjs
+        run: node .github/scripts/node-test-lcov.cjs run parallel-ci-contracts -- .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-package-args.test.cjs .github/scripts/rust-input-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs .github/scripts/consumer-plugin-check.test.cjs .github/scripts/node-test-lcov.test.cjs .github/scripts/shadow-test-plan.test.cjs
       - name: Install Rust for coverage tooling tests
         if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 5
@@ -3259,6 +3259,53 @@ jobs:
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
           fi
           node .github/scripts/test-correspondence-baseline.cjs "$BASE_SHA"
+  shadow-test-plan:
+    name: Shadow test planning
+    needs: [changes, linux-runtime]
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.result == 'success' && needs.linux-runtime.result == 'success' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 14
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Resolve diff range
+        id: diff-range
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          printf 'base-sha=%s\n' "$(git rev-parse --verify HEAD^1)" >> "$GITHUB_OUTPUT"
+          printf 'head-sha=%s\n' "$(git rev-parse --verify HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Download Linux runtime
+        timeout-minutes: 6
+        env:
+          NATIVE_RUNTIME_RUN_ID: ${{ needs.linux-runtime.outputs.artifact-run-id }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/download-native-runtime.py linux-runtime-cli
+      - name: Restore CLI executable mode
+        timeout-minutes: 1
+        run: chmod +x target/debug/no-mistakes
+      - name: Run shadow test planner
+        timeout-minutes: 4
+        env:
+          BASE_SHA: ${{ steps.diff-range.outputs.base-sha }}
+          HEAD_SHA: ${{ steps.diff-range.outputs.head-sha }}
+        run: node .github/scripts/shadow-test-plan.cjs
+      - name: Upload shadow test plan
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: shadow-test-plan
+          path: target/shadow-test-plan
+          if-no-files-found: warn
+          retention-days: 14
   retain-caches-linux:
     name: Retain Linux CI caches
     needs: [linux-runtime, rust-coverage-build]

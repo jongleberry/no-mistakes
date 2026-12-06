@@ -134,6 +134,8 @@ pub(super) struct SnapshotIndexKey {
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotTrigger {
     pub(super) definition: String,
+    #[serde(skip)]
+    pub(super) parsed: Option<super::trigger::ParsedTrigger>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

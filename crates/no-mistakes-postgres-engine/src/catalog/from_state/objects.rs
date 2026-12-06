@@ -2,9 +2,13 @@ use super::super::snapshot::{SnapshotColumn, SnapshotIndex, SnapshotIndexKey};
 use super::pg_quote_ident;
 use no_mistakes_postgres_sql::{SchemaColumn, SchemaGeneratedKind, SchemaIndex};
 
-pub(super) fn convert_column(col: &SchemaColumn, ordinal_position: u32) -> SnapshotColumn {
+pub(super) fn convert_column(
+    col: &SchemaColumn,
+    ordinal_position: u32,
+    schema: Option<&str>,
+) -> SnapshotColumn {
     SnapshotColumn {
-        data_type: col.data_type.clone(),
+        data_type: format_data_type(&col.data_type, col.enum_type.as_ref(), schema),
         nullable: col.nullable,
         default_expression: col.default_expression.clone(),
         generated: col.generated.map(|kind| match kind {
@@ -26,7 +30,7 @@ pub(super) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
         unique: index.unique,
         primary: index.primary,
         constraint_backed: index.constraint_backed,
-        attached_partition: None,
+        attached_partition: Some(index.partition_of.is_some()),
         valid: true,
         ready: true,
         keys: index
@@ -45,5 +49,22 @@ pub(super) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
             .collect(),
         predicate: index.predicate.clone(),
         definition: index.definition.clone(),
+    }
+}
+
+pub(super) fn format_data_type(
+    rendered: &str,
+    enum_type: Option<&(String, String)>,
+    schema: Option<&str>,
+) -> String {
+    match enum_type {
+        Some((owner, name)) => {
+            let array = if rendered.ends_with("[]") { "[]" } else { "" };
+            format!(
+                "{}{array}",
+                super::quote::format_reference(owner, name, schema)
+            )
+        }
+        None => rendered.to_string(),
     }
 }

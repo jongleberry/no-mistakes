@@ -384,4 +384,10 @@ fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
     assert!(r6.relation("public", "s_tmp").is_some());
     assert!(r6.relation("pg_temp", "s_tmp").is_none());
     assert!(r6.relation("public", "inh_child").is_none());
+
+    let round7 = load_sql_files(&fixture_dir("edge-cases"), &["09_review_round7.sql"]);
+    let r7 = SchemaState::from_named_files(&[(round7[0].0.as_str(), &round7[0].1)]);
+    assert!(r7.relation("public", "v1").is_some());
+    assert!(r7.relation("public", "v2").is_some());
+    assert!(r7.relation("other", "v2").is_some());
 }

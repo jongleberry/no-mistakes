@@ -10,6 +10,15 @@ pub(crate) struct ProceduralDialect;
 impl Dialect for ProceduralDialect {
     postgres_common!();
 
+    fn is_interval_qualifier(&self, kw: Keyword) -> bool {
+        PostgreSqlDialect {}.is_interval_qualifier(kw)
+    }
+
+    pg_bool!(
+        supports_empty_projections,
+        supports_table_inheritance_markers,
+    );
+
     fn parse_prefix(&self, parser: &mut Parser) -> Option<Result<Expr, ParserError>> {
         parser
             .parse_keywords(&[Keyword::COLLATION, Keyword::FOR])

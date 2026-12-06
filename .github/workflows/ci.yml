@@ -478,26 +478,15 @@ jobs:
         with:
           toolchain: stable
           components: ${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy, rustfmt' || '' }}
-      - name: Cache Cargo registry sources for check jobs
-        if: ${{ env.COLD_BUILD != 'true' && matrix.name != 'no-default test check' && matrix.name != 'PostgreSQL source identities' }}
-        timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
-        with:
-          shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
-          add-rust-environment-hash-key: false
-          cache-targets: false
-          cache-bin: false
-          cache-workspace-crates: false
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Cache Rust quality artifacts
-        if: ${{ env.COLD_BUILD != 'true' && (matrix.name == 'no-default test check' || matrix.name == 'PostgreSQL source identities') }}
+        if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
-          shared-key: linux-runtime-v1
+          shared-key: ${{ matrix.name == 'release warnings' && 'rust-quality-release-check-v1' || 'linux-runtime-v1' }}
           cache-workspace-crates: false
           env-vars: NM_CI_RUST_CACHE_PROFILE
-          save-if: ${{ github.ref == 'refs/heads/main' && (!(github.event_name == 'push' && github.ref == 'refs/heads/main') || matrix.name != 'PostgreSQL source identities') }}
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' && (!(github.event_name == 'push' && github.ref == 'refs/heads/main') || matrix.name != 'PostgreSQL source identities') }}
         env:
           NM_CI_RUST_CACHE_PROFILE: ${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy-check' || '' }}
       - name: Install nextest

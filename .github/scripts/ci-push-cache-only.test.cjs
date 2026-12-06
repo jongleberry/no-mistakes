@@ -68,7 +68,6 @@ const ALLOWED_STEPS = {
   "quality-rust": [
     "Checkout",
     "Install Rust",
-    "Cache Cargo registry sources for check jobs",
     "Cache Rust quality artifacts",
     "Run isolated Rust quality check",
     "Diagnose Rust disk usage after failure",
@@ -243,9 +242,9 @@ test("quality-rust skips the test and lint-only entries on a push to main", () =
   const cache = ci.jobs["quality-rust"].steps.find(
     ({ name }) => name === "Cache Rust quality artifacts",
   );
+  assert.equal(cache.if, "${{ env.COLD_BUILD != 'true' }}");
+  assert.ok(cache.with["save-if"].includes("matrix.name != 'default-feature Clippy'"));
   assert.ok(cache.with["save-if"].includes("matrix.name != 'PostgreSQL source identities'"));
-  assert.match(cache.if, /matrix\.name == 'no-default test check'/);
-  assert.match(cache.if, /matrix\.name == 'PostgreSQL source identities'/);
 });
 
 test("the release warnings lane lints release-only Rust code", () => {

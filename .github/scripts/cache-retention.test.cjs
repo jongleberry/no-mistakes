@@ -92,9 +92,13 @@ test("real 35-entry audit can reach the 8 GiB snapshot budget while preserving a
     cache.key.startsWith("v0-rust-rust-quality-release-check-v1-"),
   );
   assert.ok(release);
-  assert.deepEqual(
-    result.remove.filter((cache) => cache.id === release.id).map(({ reason }) => reason),
-    ["retired producer cache generation"],
+  assert.equal(
+    result.remove.some((cache) => cache.id === release.id),
+    false,
+  );
+  assert.equal(
+    result.kept.find((cache) => cache.id === release.id)?.family,
+    "dependencies:rust-quality-release-check-v1:Linux-x64:60dbc5ca",
   );
   const pnpm = audit.actions_caches.filter((cache) => cache.key.startsWith("pnpm-"));
   assert.equal(
@@ -651,19 +655,28 @@ test("a newer executable for a superseded workspace does not displace the retain
   );
 });
 
-test("unused linux-runtime-v1 variants age out while the variant in use stays", () => {
+test("unused linux-runtime-v1 variants age out while active shared and release-check families stay", () => {
   const caches = require("../../test-cases/cache-retention/unused-linux-runtime-variants.json");
-  const result = plan(caches, {});
+  const supersededRelease = {
+    ...caches[3],
+    id: 35,
+    key: "v0-rust-rust-quality-release-check-v1-Linux-x64-f61c7015-00000000",
+    created_at: "2026-12-03T05:50:00Z",
+    last_accessed_at: "2026-12-03T05:50:00Z",
+  };
+  const result = plan([...caches, supersededRelease], {});
   assert.deepEqual(
     result.remove.map(({ id, reason }) => [id, reason]),
     [
       [31, "unused linux-runtime-v1 dependency variant"],
       [32, "unused linux-runtime-v1 dependency variant"],
-      [34, "retired producer cache generation"],
+      [35, "superseded dependencies:rust-quality-release-check-v1:Linux-x64:f61c7015"],
     ],
   );
   assert.deepEqual(
-    result.kept.map(({ id }) => id),
-    [33],
+    result.kept.map(({ id }) => id).sort((a, b) => a - b),
+    [33, 34],
   );
+  const olderRelease = { ...caches[3], last_accessed_at: "2026-12-02T09:00:00Z" };
+  assert.deepEqual(plan([caches[2], olderRelease], {}).remove, []);
 });

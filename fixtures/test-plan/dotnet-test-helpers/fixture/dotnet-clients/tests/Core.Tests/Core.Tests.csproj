@@ -9,6 +9,7 @@
     <Compile Include="GreeterTests.cs" />
     <Compile Include="GreeterTests.Helper.cs" />
     <Compile Include="CombinedTraitTests.cs" />
+    <Compile Include="QualifiedAttributeTests.cs" />
     <Compile Include="TestAssembly.cs" />
     <Compile Include="ContractPaths.cs" />
     <Compile Include="UnusedHelper.cs" />

@@ -151,14 +151,14 @@ pub(super) fn csharp_reference_regex() -> &'static Regex {
 
 fn csharp_xunit_regex() -> &'static Regex {
     CSHARP_XUNIT_REGEX.get_or_init(|| {
-        Regex::new(r"\[\s*(?:[^\]]*,\s*)?(?:Xunit\.)?(?:Fact|Theory)\s*(?:\(|\s*,|\s*\])")
+        Regex::new(r"\[\s*(?:[^\]]*,\s*)?(?:(?:global::)?Xunit\.)?(?:Fact|Theory)(?:Attribute)?\s*(?:\(|,|\])")
             .expect("valid regex")
     })
 }
 
 fn csharp_assembly_attribute_regex() -> &'static Regex {
     CSHARP_ASSEMBLY_ATTRIBUTE_REGEX
-        .get_or_init(|| Regex::new(r"(?m)^\s*\[\s*assembly\s*:").expect("valid regex"))
+        .get_or_init(|| Regex::new(r"\[\s*assembly\s*:").expect("valid regex"))
 }
 
 fn sorted_unique<I>(values: I) -> Vec<String>

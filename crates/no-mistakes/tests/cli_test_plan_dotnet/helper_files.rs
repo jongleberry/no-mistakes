@@ -134,6 +134,7 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
 
     for file in [
         "dotnet-clients/tests/Core.Tests/CombinedTraitTests.cs",
+        "dotnet-clients/tests/Core.Tests/QualifiedAttributeTests.cs",
         "dotnet-clients/tests/Core.Tests/TestAssembly.cs",
     ] {
         let output = run(&[

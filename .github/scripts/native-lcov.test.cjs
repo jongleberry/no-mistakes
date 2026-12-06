@@ -40,19 +40,11 @@ function buildScenario() {
   mkdirSync(binDir, { recursive: true });
   mkdirSync(profrawDir, { recursive: true });
 
-  const libBin = join(binDir, `lib_runner${suffix}`);
-  const cliBin = join(binDir, `cli_runner${suffix}`);
-  const unrelatedBin = join(binDir, `unrelated_runner${suffix}`);
-  for (const [src, out] of [
-    ["lib_runner.rs", libBin],
-    ["cli_runner.rs", cliBin],
-    ["unrelated_runner.rs", unrelatedBin],
-  ]) {
-    runTool("rustc", ["-C", "instrument-coverage", src, "-o", out], { cwd: workspace });
-  }
-
-  [libBin, cliBin, unrelatedBin].forEach((bin, index) => {
-    runTool(bin, [], {
+  const names = ["unrelated_runner", "lib_runner", "cli_runner"];
+  names.forEach((name, index) => {
+    const out = join(binDir, `${name}${suffix}`);
+    runTool("rustc", ["-C", "instrument-coverage", `${name}.rs`, "-o", out], { cwd: workspace });
+    runTool(out, [], {
       env: { ...process.env, LLVM_PROFILE_FILE: join(profrawDir, `run-${index}.profraw`) },
     });
   });
@@ -61,13 +53,7 @@ function buildScenario() {
   mkdirSync(join(workspace, "target/native-test-artifacts"), { recursive: true });
   writeFileSync(
     manifestPath,
-    JSON.stringify({
-      files: [
-        { path: `target/debug/unrelated_runner${suffix}` },
-        { path: `target/debug/lib_runner${suffix}` },
-        { path: `target/debug/cli_runner${suffix}` },
-      ],
-    }),
+    JSON.stringify({ files: names.map((name) => ({ path: `target/debug/${name}${suffix}` })) }),
   );
 
   return {
@@ -103,10 +89,8 @@ test("rust-archive mode exports merged repo-relative LCOV from manifest objects"
       "crates/no-mistakes/src/other/util.rs",
       "crates/no-mistakes/src/tests/plan.rs",
     ]);
-    assert.match(lcov, /^DA:1,1$/m);
-    assert.match(lcov, /^DA:2,1$/m);
-    assert.match(lcov, /^DA:5,1$/m);
-    assert.match(lcov, /^DA:6,1$/m);
+    for (const pattern of [/^DA:1,1$/m, /^DA:2,1$/m, /^DA:5,1$/m, /^DA:6,1$/m])
+      assert.match(lcov, pattern);
     assert.doesNotMatch(lcov, /runner\.rs/);
   } finally {
     rmSync(scenario.temp, { recursive: true, force: true });
@@ -117,13 +101,18 @@ test("object mode exports normalized repo-relative LCOV for a single object", ()
   const scenario = buildScenario();
   try {
     const output = join(scenario.workspace, "target/native-api-lcov/lcov.info");
-    exportNativeLcov(
-      "object",
-      "target/native-cov",
-      scenario.cliRel,
-      "target/native-api-lcov/lcov.info",
-      "crates/no-mistakes",
-      scenario.workspace,
+    const cli = join(__dirname, "native-lcov.cjs");
+    runTool(
+      process.execPath,
+      [
+        cli,
+        "object",
+        "target/native-cov",
+        scenario.cliRel,
+        "target/native-api-lcov/lcov.info",
+        "crates/no-mistakes",
+      ],
+      { cwd: scenario.workspace },
     );
     const lcov = readFileSync(output, "utf8");
     assert.equal(lcov.includes("SF:crates/no-mistakes/src/tests/plan.rs"), true);
@@ -137,24 +126,46 @@ test("fails closed on missing profraw, outside objects, or empty scoped LCOV", (
   const scenario = buildScenario();
   try {
     const output = join(scenario.workspace, "target/native-lcov/lcov.info");
-    assert.throws(
-      () =>
-        exportNativeLcov(
+    writeFileSync(join(scenario.temp, "outside-obj"), "");
+    const badManifest = join(scenario.workspace, "target/native-test-artifacts/bad.json");
+    writeFileSync(badManifest, JSON.stringify({ files: [{ path: "../outside-obj" }] }));
+    const emptyProfraw = join(scenario.workspace, "target/empty-profraw");
+    mkdirSync(emptyProfraw, { recursive: true });
+
+    const cases = [
+      [
+        [
           "object",
           "target/native-cov",
           scenario.unrelatedRel,
           output,
           "crates/no-mistakes/src/tests",
-          scenario.workspace,
-        ),
-      /no LCOV records under crates\/no-mistakes\/src\/tests/,
-    );
+        ],
+        /no LCOV records under crates\/no-mistakes\/src\/tests/,
+      ],
+      [
+        ["rust-archive", "target/native-cov", badManifest, output, "crates/no-mistakes"],
+        /outside the workspace/,
+      ],
+      [
+        ["object", emptyProfraw, scenario.cliRel, output, "crates/no-mistakes"],
+        /no raw Rust coverage profiles/,
+      ],
+      [
+        ["object", "target/native-cov", scenario.cliRel, output, "crates/missing"],
+        /source directory is missing/,
+      ],
+      [
+        ["object", "target/no-profraw", scenario.cliRel, output, "crates/no-mistakes"],
+        /profile directory is missing/,
+      ],
+    ];
+    for (const [args, pattern] of cases) {
+      assert.throws(() => exportNativeLcov(...args, scenario.workspace), pattern);
+    }
     assert.equal(existsSync(output), false);
 
-    const outside = join(scenario.temp, "outside-obj");
-    writeFileSync(outside, "");
-    const badManifest = join(scenario.workspace, "target/native-test-artifacts/bad.json");
-    writeFileSync(badManifest, JSON.stringify({ files: [{ path: "../outside-obj" }] }));
+    writeFileSync(badManifest, JSON.stringify({ files: [] }));
     assert.throws(
       () =>
         exportNativeLcov(
@@ -165,23 +176,13 @@ test("fails closed on missing profraw, outside objects, or empty scoped LCOV", (
           "crates/no-mistakes",
           scenario.workspace,
         ),
-      /outside the workspace/,
+      /no coverage objects/,
     );
-
-    const emptyProfraw = join(scenario.workspace, "target/empty-profraw");
-    mkdirSync(emptyProfraw, { recursive: true });
-    assert.throws(
-      () =>
-        exportNativeLcov(
-          "object",
-          emptyProfraw,
-          scenario.cliRel,
-          output,
-          "crates/no-mistakes",
-          scenario.workspace,
-        ),
-      /no raw Rust coverage profiles/,
-    );
+    const cliBad = spawnSync(process.execPath, [join(__dirname, "native-lcov.cjs"), "bad"], {
+      encoding: "utf8",
+    });
+    assert.equal(cliBad.status, 1);
+    assert.match(cliBad.stderr, /usage: native-lcov\.cjs/);
   } finally {
     rmSync(scenario.temp, { recursive: true, force: true });
   }

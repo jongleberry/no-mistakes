@@ -27,16 +27,21 @@ impl RepoPath {
         }
     }
 
-    /// Reconstruct a host OS [`PathBuf`] beneath `root` without multi-segment string joins.
+    /// Reconstruct a host OS [`PathBuf`] beneath `root` without `PathBuf::push` prefix resets.
     #[must_use]
     pub fn to_os_path(&self, root: &Path) -> PathBuf {
-        let mut out = root.to_path_buf();
-        if !self.is_root() {
-            for segment in self.0.split('/') {
-                out.push(segment);
-            }
+        if self.is_root() {
+            return root.to_path_buf();
         }
-        out
+        let mut out = root.as_os_str().to_os_string();
+        let ends_with_sep = root.as_os_str().to_string_lossy().ends_with(['/', '\\']);
+        for (index, segment) in self.0.split('/').enumerate() {
+            if !out.is_empty() && (index > 0 || !ends_with_sep) {
+                out.push(std::path::MAIN_SEPARATOR_STR);
+            }
+            out.push(segment);
+        }
+        PathBuf::from(out)
     }
 
     /// Format `path` relative to `root` with `/` separators when inside `root`,

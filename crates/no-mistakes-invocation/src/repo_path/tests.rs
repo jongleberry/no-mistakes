@@ -40,8 +40,25 @@ fn rejects_absolute_and_escaping_paths() {
     );
     assert_eq!(RepoPath::parse("C:other"), Err(RepoPathError::Absolute));
     assert_eq!(
-        RepoPath::parse("src/C:other/file.ts"),
+        RepoPath::parse("a/../C:other"),
         Err(RepoPathError::Absolute)
+    );
+    let colon = RepoPath::parse("src/v:1/legacy.js").unwrap();
+    assert_eq!(colon.as_str(), "src/v:1/legacy.js");
+    assert_eq!(
+        colon.to_os_path(Path::new("/repo")),
+        PathBuf::from("/repo")
+            .join("src")
+            .join("v:1")
+            .join("legacy.js")
+    );
+    assert_eq!(
+        colon.to_os_path(Path::new("/")),
+        PathBuf::from("/src/v:1/legacy.js")
+    );
+    assert_eq!(
+        colon.to_os_path(Path::new("")),
+        PathBuf::from("src/v:1/legacy.js")
     );
     assert_eq!(
         RepoPath::parse("../outside.ts"),

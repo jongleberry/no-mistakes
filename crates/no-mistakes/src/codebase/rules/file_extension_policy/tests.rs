@@ -52,4 +52,16 @@ fn allow_entries_cannot_hide_scope_configuration_errors() {
         Some(String::new())
     );
     assert!(super::parsed_scope_path("/../outside").is_none());
+
+    let colon_findings = super::check_file(
+        &root.join("src/v:1/legacy.js"),
+        &root,
+        &std::collections::HashSet::new(),
+        &[super::ScopeSpec {
+            path: "src".to_string(),
+            banned_extensions: vec![".js".to_string()],
+        }],
+    );
+    assert_eq!(colon_findings.len(), 1, "{colon_findings:?}");
+    assert_eq!(colon_findings[0].file, "src/v:1/legacy.js");
 }

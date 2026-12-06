@@ -182,11 +182,14 @@ fn fold_relative_segments<'a>(
                     return Err(RepoPathError::EscapesRoot);
                 }
             }
-            other if matches!(other.as_bytes(), [a, b':', ..] if a.is_ascii_alphabetic()) => {
-                return Err(RepoPathError::Absolute);
-            }
             other => segments.push(other),
         }
+    }
+    if segments
+        .first()
+        .is_some_and(|first| matches!(first.as_bytes(), [a, b':', ..] if a.is_ascii_alphabetic()))
+    {
+        return Err(RepoPathError::Absolute);
     }
     Ok(RepoPath(segments.join("/")))
 }

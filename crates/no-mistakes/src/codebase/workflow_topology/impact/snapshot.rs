@@ -19,7 +19,7 @@ pub(super) fn changed_paths(
     for delta in diff.deltas() {
         for file in [delta.old_file(), delta.new_file()] {
             if let Some(path) = file.path() {
-                paths.insert(path.to_string_lossy().replace('\\', "/"));
+                paths.insert(no_mistakes_invocation::RepoPath::slash_os_display(path));
             }
         }
         if delta.status() == Delta::Unmodified {

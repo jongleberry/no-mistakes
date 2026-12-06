@@ -3,10 +3,10 @@
 //! by [`super`] so every `topology_graph::select_workflow_paths`-style path
 //! elsewhere in the crate keeps working unchanged.
 
-use super::super::model;
-use super::super::posix_path;
-use super::super::topology_identifiers;
+use super::super::{model, posix_path, topology_identifiers};
+use no_mistakes_invocation::RepoPath;
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 
 pub const WORKFLOWS_DIRECTORY: &str = ".github/workflows";
 
@@ -138,7 +138,7 @@ fn normalize_workflow_filter(
     workflow_dirs: &[String],
     workflows: &HashMap<String, model::WorkflowNode>,
 ) -> Vec<String> {
-    let slashed = path.replace('\\', "/");
+    let slashed = RepoPath::slash_os_display(Path::new(path));
     let candidate = strip_leading_dot_slashes(&slashed);
     if candidate.is_empty()
         || candidate.starts_with('/')

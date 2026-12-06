@@ -31,7 +31,10 @@ pub fn load_workflow_topology_from_parsed(
         .map(|dir| {
             relative_slash(
                 root,
-                &crate::codebase::ts_resolver::normalize_path(&root.join(dir)),
+                &crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                    root,
+                    Path::new(dir),
+                )),
             )
         })
         .collect();

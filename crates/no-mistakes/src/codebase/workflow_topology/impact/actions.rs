@@ -102,7 +102,7 @@ pub(super) fn action_descriptors_for_path(
     let mut cursor = Path::new(path).parent().map(Path::to_path_buf);
     while let Some(directory_path) = cursor {
         let next = directory_path.parent().map(Path::to_path_buf);
-        let directory = directory_path.to_string_lossy().replace('\\', "/");
+        let directory = no_mistakes_invocation::RepoPath::slash_os_display(&directory_path);
         if [base, head].iter().any(|tree| {
             action_descriptor_paths(&directory)
                 .iter()

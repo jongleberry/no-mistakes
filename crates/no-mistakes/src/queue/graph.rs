@@ -1,13 +1,17 @@
 use crate::config::v2::NoMistakesConfig;
 use crate::queue::extract::FileFacts;
-use crate::queue::graph_build::{build_prepared_report, build_report};
-use crate::queue::graph_model::PreparedProjectReport;
 use crate::queue::graph_model::{build_filter, InternalProducer, InternalWorker, ProjectReport};
+use crate::queue::graph_related::{build_prepared_report, PreparedProjectReport};
 use crate::queue::resolver::{load_tsconfig_from_visible, queue_import_resolver};
 use crate::queue::test_scope::ConfiguredTestScope;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+pub fn discover_source_files(root: &Path) -> Vec<PathBuf> {
+    crate::codebase::ts_source::discover_source_files(root, &[])
+}
+
+use crate::queue::graph_build::build_report;
 mod catalog;
 mod fact_sources;
 mod resolve;

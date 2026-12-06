@@ -82,6 +82,7 @@ jobs:
       rust-coverage: ${{ steps.rust-paths.outputs.rust-coverage != 'false' }}
       rust-postgres: ${{ steps.rust-paths.outputs.rust-postgres != 'false' }}
       rust-rule-kernel: ${{ steps.rust-paths.outputs.rust-rule-kernel != 'false' }}
+      rust-queues-rules: ${{ steps.rust-paths.outputs.rust-queues-rules != 'false' }}
       rust-napi: ${{ steps.rust-paths.outputs.rust-napi != 'false' }}
       rust-ts-facts: ${{ steps.rust-paths.outputs.rust-ts-facts != 'false' }}
 
@@ -2130,6 +2131,7 @@ jobs:
            needs.changes.outputs.rust-coverage == 'true' ||
            needs.changes.outputs.rust-rule-kernel == 'true' ||
            needs.changes.outputs.rust-postgres == 'true' ||
+           needs.changes.outputs.rust-queues-rules == 'true' ||
            needs.changes.outputs.rust-ts-facts == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2201,6 +2203,11 @@ jobs:
           -p no-mistakes-postgres-sql
           -p no-mistakes-postgres-engine
           -p no-mistakes-postgres-rules
+      - name: Test the queue rules crate
+        id: queues-rules
+        if: ${{ !cancelled() && needs.changes.outputs.rust-queues-rules == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-rules-queues
 
   napi-tests:
     name: N-API crate tests
@@ -3121,6 +3128,7 @@ jobs:
           COVERAGE_REQUIRED: ${{ needs.changes.outputs.rust-coverage }}
           POSTGRES_REQUIRED: ${{ needs.changes.outputs.rust-postgres }}
           RULE_KERNEL_REQUIRED: ${{ needs.changes.outputs.rust-rule-kernel }}
+          QUEUES_RULES_REQUIRED: ${{ needs.changes.outputs.rust-queues-rules }}
           NAPI_REQUIRED: ${{ needs.changes.outputs.rust-napi }}
           TS_FACTS_REQUIRED: ${{ needs.changes.outputs.rust-ts-facts }}
           MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}

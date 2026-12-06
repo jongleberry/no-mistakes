@@ -27,6 +27,8 @@ mod postgres_rules_contract;
 mod postgres_sql_contract;
 #[path = "quality_rules_contract.rs"]
 mod quality_rules_contract;
+#[path = "queue_rules_contract.rs"]
+mod queue_rules_contract;
 #[path = "release_validate_cache.rs"]
 mod release_validate_cache;
 #[path = "rule_finding_api.rs"]

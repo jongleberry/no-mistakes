@@ -1473,6 +1473,7 @@ dependencies = [
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
  "no-mistakes-rules-quality",
+ "no-mistakes-rules-queues",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "num_cpus",
@@ -1713,6 +1714,29 @@ dependencies = [
  "serde",
  "serde_json",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "no-mistakes-rules-queues"
+version = "0.109.130"
+dependencies = [
+ "anyhow",
+ "globset",
+ "insta",
+ "memchr",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-ts-analysis",
+ "no-mistakes-ts-facts",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_parser",
+ "oxc_semantic",
+ "oxc_span",
+ "oxc_syntax",
+ "serde",
+ "serde_json",
+ "serde_yaml",
 ]
 
 [[package]]

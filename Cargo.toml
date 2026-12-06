@@ -14,6 +14,7 @@ members = [
     "crates/no-mistakes-coverage",
     "crates/no-mistakes-rules-quality",
     "crates/no-mistakes-rules-actions",
+    "crates/no-mistakes-rules-queues",
 ]
 resolver = "2"
 
@@ -30,6 +31,7 @@ no-mistakes-rule-kernel = { version = "=0.109.130", path = "crates/no-mistakes-r
 no-mistakes-coverage = { version = "=0.109.130", path = "crates/no-mistakes-coverage" }
 no-mistakes-rules-actions = { version = "=0.109.130", path = "crates/no-mistakes-rules-actions" }
 no-mistakes-rules-quality = { version = "=0.109.130", path = "crates/no-mistakes-rules-quality" }
+no-mistakes-rules-queues = { version = "=0.109.130", path = "crates/no-mistakes-rules-queues" }
 no-mistakes-invocation = { version = "=0.109.130", path = "crates/no-mistakes-invocation" }
 no-mistakes-lockfile = { version = "=0.109.130", path = "crates/no-mistakes-lockfile" }
 no-mistakes-postgres-sql = { version = "=0.109.130", path = "crates/no-mistakes-postgres-sql" }

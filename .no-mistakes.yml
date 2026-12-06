@@ -338,6 +338,30 @@ checks:
         - "fixtures/metrics/complexity/baseline-*.json"
       command: [cargo, test, --locked, -p, no-mistakes-rule-kernel]
       fileArgs: none
+    - name: rust-queues-rules-validation
+      include:
+        - "crates/no-mistakes-rules-queues/**"
+        - "fixtures/check/queue-job-state-config/default-{on,off}/**"
+        - "fixtures/check/queue-lexical-and-flow/**"
+        - "fixtures/check/queue-retention-config/default-{on,off}/**"
+        - "fixtures/queue-wrapper-review-3904/**"
+        - "fixtures/queue-wrapper-unit-3904/**"
+        - "fixtures/queue/dotted-worker/**"
+        - "test-cases/queue-ast-hop/{basic,bulk,custom-factory,debounce-ttl-review,dynamic,factory-detectors,factory-reexports,factory-roles,factory-roles-false-positives,flow,invalid-job-id,invalid-tsconfig,job-options,job-options-followups,job-options-unresolved-flow,job-options-unset,job-scheduler-template,job-state-as-record,priority-mix,processor-dispatch,processor-identifiers,resolver,shared-rate-limit,syntax,tsconfig-paths,unbounded-retention,unmatched,wait-scopes-nested-root,wait-scopes-shared-root,worker-rate-limit,worker-rate-limit-edges}/**"
+      command: [cargo, test, --locked, -p, no-mistakes-rules-queues]
+      fileArgs: none
+    - name: rust-queues-rules-contract
+      include:
+        - "crates/no-mistakes-rules-queues/**"
+        - crates/no-mistakes/tests/queue_rules_contract.rs
+        - crates/no-mistakes/src/queue/mod.rs
+        - crates/no-mistakes/src/queue/graph.rs
+        - "crates/no-mistakes/src/queue/graph/**"
+        - "fixtures/check/queue-required-config/default-on/**"
+        - "test-cases/queue-ast-hop/debounce-ttl/fixture/**"
+        - "test-cases/queue-ast-hop/priority-mix/fixture/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "queue_rules_contract::"]
+      fileArgs: none
     - name: rust-rule-kernel-contract
       include:
         - "crates/no-mistakes-rule-kernel/**"

@@ -199,9 +199,12 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
+        "crates/no-mistakes-postgres-rules/src/relational_storage/scan.rs",
         "crates/no-mistakes-postgres-rules/src/table_shape/check.rs",
         "test-cases/rules/postgres-column-naming/fixture/fail/schema.json",
         "test-cases/rules/postgres-column-naming/fixture/fail-stale-allow/schema.json",
+        "test-cases/rules/postgres-relational-storage/configs/stale.yml",
+        "test-cases/rules/postgres-relational-storage/fixture/stale/schema.json",
         "test-cases/rules/postgres-redundant-index/fixture/catalog-view-locations/schema.json",
         "test-cases/rules/postgres-finite-text-columns/fixture/fail/schema.json",
         "test-cases/rules/postgres-fk-index/fixture/fail/migrations/001.sql",
@@ -281,6 +284,14 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         cargo_checks("test-cases/rules/postgres-finite-text-columns/fixture/pass/schema.json"),
         vec!["rust-postgres-rules-validation"]
     );
+    assert_eq!(
+        cargo_checks("test-cases/rules/postgres-relational-storage/fixture/enums/schema.json"),
+        vec!["rust-postgres-rules-validation"]
+    );
+    assert_eq!(
+        cargo_checks("test-cases/rules/postgres-relational-storage/configs/bad-reason.yml"),
+        vec!["rust-postgres-rules-validation"]
+    );
 }
 
 #[test]
@@ -307,6 +318,44 @@ fn prepared_finite_text_dispatch_preserves_findings_and_stale_allow() {
         }),
         "{findings:?}"
     );
+}
+
+#[test]
+fn prepared_relational_storage_dispatch_preserves_findings_and_ordering_error() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-relational-storage");
+    let fail = run_filesystem_rules(&base.join("fixture/fail"), None).unwrap();
+    assert_eq!(
+        fail.iter()
+            .filter(|finding| finding.rule == "postgres-relational-storage")
+            .count(),
+        7
+    );
+    let stale = run_filesystem_rules(
+        &base.join("fixture/stale"),
+        Some(&base.join("configs/stale.yml")),
+    )
+    .unwrap();
+    assert!(stale.iter().any(|finding| finding
+        .message
+        .contains("stale postgres-relational-storage")));
+    let mismatch = run_filesystem_rules(
+        &base.join("fixture/mismatch"),
+        Some(&base.join("configs/mismatch.yml")),
+    )
+    .unwrap();
+    assert!(mismatch.iter().any(|finding| {
+        finding
+            .message
+            .contains("is not a generated foreign-key or self-root alias")
+    }));
+    let ordering = run_filesystem_rules(
+        &base.join("fixture/ordering"),
+        Some(&base.join("configs/catalog.yml")),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(ordering.contains("ordering-only coverage"), "{ordering}");
 }
 
 #[test]

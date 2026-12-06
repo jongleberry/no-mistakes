@@ -1,5 +1,5 @@
 use super::builtins;
-use crate::codebase::postgres::SchemaCatalog;
+use no_mistakes_postgres_engine::SchemaCatalog;
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

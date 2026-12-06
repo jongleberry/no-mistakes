@@ -4,11 +4,11 @@ use super::{
     findings::{self, RawColumn},
     types::{self, Policy},
 };
-use crate::codebase::postgres::{CatalogColumn, CatalogTable, SchemaCatalog};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
+use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn scan(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
+pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
     let path = path.replace('\\', "/");
     let raw = raw_columns(compiled, catalog);
     let shaped = shaped_aliases(compiled, catalog, &raw);
@@ -28,7 +28,7 @@ pub(super) fn scan(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> 
         |policy| matches!(policy, Policy::Json(_)),
         &path,
     ));
-    super::super::sort_findings(&mut findings);
+    sort_findings(&mut findings);
     findings
 }
 

@@ -145,6 +145,8 @@ checks:
         - "test-cases/rules/postgres-identifier-length/fixture/**"
         - "test-cases/rules/postgres-no-add-column/fixture/**"
         - "test-cases/rules/postgres-redundant-index/fixture/**"
+        - "test-cases/rules/postgres-relational-storage/configs/{bad-reason,catalog,custom-message,duplicate,empty-type,encoded,invalid-object,mismatch,missing-path,opaque-alias,pass,stale,unknown-option}.yml"
+        - "test-cases/rules/postgres-relational-storage/fixture/{enums,fail,mismatch,opaque-alias,pass,stale}/schema.json"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/**"
         - "test-cases/rules/postgres-require-named-constraints/fixture/**"
         - "test-cases/rules/postgres-table-shape/fixture/{ambiguous-column-allow,comment-evidence,count-owners,default-only-range,discriminant-triggers,duplicate-column-sets,fail,fail-stale-allow,pass}/**"
@@ -170,6 +172,7 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_object_naming.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_object_naming/**"
         - crates/no-mistakes/src/codebase/rules/postgres_redundant_index.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_relational_storage.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_fk_on_delete.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_named_constraints.rs
         - crates/no-mistakes/src/codebase/rules/postgres_table_shape.rs
@@ -189,6 +192,8 @@ checks:
         - "test-cases/rules/postgres-object-naming/fixture/{fail,ignore-patterns-stale}/**"
         - "test-cases/rules/postgres-redundant-index/fixture/fail/**"
         - "test-cases/rules/postgres-redundant-index/fixture/catalog-*/**"
+        - "test-cases/rules/postgres-relational-storage/configs/{catalog,mismatch,stale}.yml"
+        - "test-cases/rules/postgres-relational-storage/fixture/{fail,mismatch,ordering,stale}/**"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/fail/**"
         - "test-cases/rules/postgres-require-named-constraints/fixture/fail-fk/**"
         - "test-cases/rules/postgres-table-shape/fixture/{catalog-usage,fail}/**"

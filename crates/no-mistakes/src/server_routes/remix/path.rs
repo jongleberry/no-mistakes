@@ -1,5 +1,6 @@
 pub(super) fn route_from_routes_rel(rel_under_routes: &str) -> Option<String> {
-    let rel = rel_under_routes.replace('\\', "/");
+    let rel =
+        no_mistakes_invocation::RepoPath::slash_os_display(std::path::Path::new(rel_under_routes));
     let stem = strip_ts_js_extension(&rel)?;
     if stem.ends_with(".server") || stem.ends_with(".client") {
         return None;
@@ -8,7 +9,7 @@ pub(super) fn route_from_routes_rel(rel_under_routes: &str) -> Option<String> {
 }
 
 pub(super) fn route_from_app_root(rel: &str) -> Option<String> {
-    let rel = rel.replace('\\', "/");
+    let rel = no_mistakes_invocation::RepoPath::slash_os_display(std::path::Path::new(rel));
     let stem = strip_ts_js_extension(&rel)?;
     (stem == "app/root").then(|| "/".to_string())
 }

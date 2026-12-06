@@ -1,0 +1,17 @@
+version: 2
+projects:
+  web:
+    type: nextjs
+    root: web
+  backend:
+    type: server
+    root: backend
+tests:
+  playwright:
+    configs: playwright.config.ts
+test_plan:
+  playwright:
+    environments:
+      prePush:
+        groups:
+          - type: coverage

@@ -47,7 +47,10 @@ pub(super) fn parse_chunks_with_function_calls(
         let recognized = handled_procedural.map(|(recognized, _)| recognized);
         if recognized.is_none() {
             failure::partial_chunk(original, &mut produced);
-            if produced.is_empty() && original.is_some_and(failure::quiet_utility) {
+            if !procedural_body
+                && produced.is_empty()
+                && original.is_some_and(failure::quiet_utility)
+            {
                 statements.push(LocatedStatement::utility(UtilityRecovery::Standalone));
                 continue;
             }
@@ -121,12 +124,8 @@ fn parse_chunk(
     let mut targets_valid = create_valid;
     if chunk
         .iter()
-        .find(|token| !matches!(token, Token::Whitespace(_)))
-        .is_some_and(|token| {
-            matches!(token, Token::Word(word)
-            if word.quote_style.is_none() && (word.value.eq_ignore_ascii_case("SELECT")
-                || word.value.eq_ignore_ascii_case("WITH")))
-        })
+        .find(|t| !matches!(t, Token::Whitespace(_)))
+        .is_some_and(|t| matches!(t, Token::Word(w) if w.quote_style.is_none() && (w.value.eq_ignore_ascii_case("SELECT") || w.value.eq_ignore_ascii_case("WITH"))))
     {
         // Retain a complete query AST, including INTO and its original spans.
         query_locks::rewrite_located(&mut parse_tokens);
@@ -165,34 +164,33 @@ fn parse_chunk(
                 return vec![located];
             }
             let recovered = recover_chr_encoded(&chunk, original, allow_concurrent_detach);
-            if recovered.is_empty() {
-                let failed = procedural_body && queries::loop_action_start(&chunk).is_err();
-                let expressions = queries::recover(&chunk, original, procedural_body);
-                let action_projected = expressions.iter().any(|(_, synthetic)| !synthetic);
-                // Preserve guarded DML/DDL recovery alongside the condition.
-                let mut projected: Vec<_> = expressions
-                    .into_iter()
-                    .map(|(statement, synthetic)| LocatedStatement::functions(statement, synthetic))
-                    .collect();
-                let schema =
-                    schema::recover(&chunk, original, allow_concurrent_detach, procedural_body);
-                let has_schema = schema.is_some();
-                *handled_procedural = (failed && has_schema).then_some((false, false));
-                if schema.as_ref().is_some_and(|item| item.complete) {
-                    // The complete utility also validated its IF/ELSIF guard;
-                    // its synthetic condition is not partial statement recovery.
-                    for item in &mut projected {
-                        item.complete = true;
-                    }
-                }
-                projected.extend(schema);
-                if !has_schema && !action_projected {
-                    projected.extend(failure::guarded_action(&chunk, original));
-                }
-                projected
-            } else {
-                recovered
+            if !recovered.is_empty() {
+                return recovered;
             }
+            let failed = procedural_body && queries::loop_action_start(&chunk).is_err();
+            let expressions = queries::recover(&chunk, original, procedural_body);
+            let action_projected = expressions.iter().any(|(_, synthetic)| !synthetic);
+            // Preserve guarded DML/DDL recovery alongside the condition.
+            let mut projected: Vec<_> = expressions
+                .into_iter()
+                .map(|(statement, synthetic)| LocatedStatement::functions(statement, synthetic))
+                .collect();
+            let schema =
+                schema::recover(&chunk, original, allow_concurrent_detach, procedural_body);
+            let has_schema = schema.is_some();
+            *handled_procedural = (failed && has_schema).then_some((false, false));
+            if schema.as_ref().is_some_and(|item| item.complete) {
+                // The complete utility also validated its IF/ELSIF guard;
+                // its synthetic condition is not partial statement recovery.
+                for item in &mut projected {
+                    item.complete = true;
+                }
+            }
+            projected.extend(schema);
+            if !has_schema && !action_projected {
+                projected.extend(failure::guarded_action(&chunk, original));
+            }
+            projected
         }
     }
 }

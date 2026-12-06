@@ -1,4 +1,4 @@
-use super::{boolean, columns, number, take_string, token, Cursor, Token};
+use super::{boolean, columns, number, option_string, token, Cursor, Token};
 
 pub(super) fn valid(cursor: &mut Cursor<'_>) -> bool {
     if cursor.word("REINDEX") {
@@ -73,7 +73,9 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
                     return false;
                 }
             } else if vacuum_option(cursor, "index_cleanup") {
-                if !(cursor.word("AUTO") || quoted_value(cursor, &["auto"])) {
+                if !(cursor.word("AUTO")
+                    || super::quoted_match(cursor, |v| v.eq_ignore_ascii_case("auto")))
+                {
                     vacuum_boolean(cursor);
                 }
             } else if cursor.word("ANALYSE")
@@ -175,26 +177,6 @@ fn buffer_limit(cursor: &mut Cursor<'_>) -> bool {
 
 fn vacuum_boolean(cursor: &mut Cursor<'_>) {
     if !boolean(cursor) {
-        quoted_value(cursor, &["true", "false", "on", "off"]);
+        super::quoted_match(cursor, super::quoted_bool);
     }
-}
-
-fn quoted_value(cursor: &mut Cursor<'_>, accepted: &[&str]) -> bool {
-    let start = cursor.at;
-    let matched = option_string(cursor)
-        .is_some_and(|value| accepted.iter().any(|word| value.eq_ignore_ascii_case(word)));
-    if !matched {
-        cursor.at = start;
-    }
-    matched
-}
-
-fn option_string<'a>(cursor: &mut Cursor<'a>) -> Option<&'a str> {
-    if let Some(Token::Word(word)) = cursor.tokens.get(cursor.at) {
-        if word.quote_style == Some('"') && !word.value.is_empty() {
-            cursor.at += 1;
-            return Some(word.value.as_str());
-        }
-    }
-    take_string(cursor)
 }

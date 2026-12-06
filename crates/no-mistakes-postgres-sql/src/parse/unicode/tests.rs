@@ -71,3 +71,10 @@ fn unicode_tokenization_preserves_quotes_and_multiline_content() {
         Some(sql.find('\n').unwrap() + 2)
     );
 }
+
+#[test]
+fn malformed_uescape_continuation_is_not_folded_into_alias() {
+    let sql = "SET CONSTRAINTS ALL DEFERRED;\nSELECT U&'a'\n'b' UESCAPE;";
+    assert!(!tokenize(sql).is_empty());
+    assert!(crate::extract_sql_statement_facts(sql).parse_failed);
+}

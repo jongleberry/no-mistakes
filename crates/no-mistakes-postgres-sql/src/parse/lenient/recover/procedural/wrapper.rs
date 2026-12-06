@@ -160,6 +160,16 @@ fn after_sql_statement<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
         .map_or(&[], |at| &code[at + 1..])
 }
 
+pub(super) fn single_token(tokens: Option<&[TokenWithSpan]>) -> bool {
+    tokens.is_none_or(|tokens| {
+        tokens
+            .iter()
+            .filter(|t| !matches!(t.token, Token::Whitespace(_) | Token::SemiColon))
+            .count()
+            <= 1
+    })
+}
+
 pub(super) fn ending(rest: &[&Token]) -> Option<Block> {
     match rest {
         [kind] if word(kind, "IF") => Some(Block::If(false)),

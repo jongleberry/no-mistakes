@@ -304,3 +304,15 @@ fn inline_not_null_rewrite_only_accepts_complete_add_column_operations() {
         }
     }
 }
+
+#[test]
+fn unmatched_closing_bracket_in_table_like_returns_none_without_panicking() {
+    let sql = "CREATE TABLE dst (LIKE src, value integer]); CREATE TABLE after_bad (id integer);";
+    let tokens =
+        sqlparser::tokenizer::Tokenizer::new(&sqlparser::dialect::PostgreSqlDialect {}, sql)
+            .tokenize_with_location()
+            .unwrap();
+    assert!(super::table_like_copies(&tokens).is_empty());
+    let recovered = crate::parse::parse_postgres_sql_lenient_with_sources(sql, sql);
+    assert_eq!(recovered.len(), 2);
+}

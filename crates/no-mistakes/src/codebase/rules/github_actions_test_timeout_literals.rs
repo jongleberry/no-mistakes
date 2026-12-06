@@ -85,7 +85,7 @@ pub(crate) fn check_with_files_and_sources(
 }
 
 pub(in crate::codebase::rules) fn validate_options(opts: &Options) -> Result<()> {
-    use super::validate_options::checks::{includes, nonblank, option};
+    use no_mistakes_rule_kernel::validate_options::{includes, nonblank, option};
     includes(RULE_ID, &opts.include)?;
     for (index, entry) in opts.allow.iter().enumerate() {
         let path = option("allow").index(index);

@@ -104,6 +104,23 @@ fn conflicting_options_are_a_configuration_error() {
 }
 
 #[test]
+fn option_validation_messages_are_stable() {
+    let opts: Options = serde_yaml::from_str("forbidden: [' ']").unwrap();
+    assert_eq!(
+        compile(&opts).err().unwrap().to_string(),
+        "invalid options for rule `github-actions-env-policy` at options.forbidden[0]: must be nonblank"
+    );
+
+    let opts: Options = serde_yaml::from_str("include: ['[unclosed']").unwrap();
+    let error = compile(&opts).err().unwrap();
+    assert_eq!(error.to_string(), "options.include");
+    assert_eq!(
+        format!("{error:#}"),
+        "options.include: error parsing glob '[unclosed': unclosed character class; missing ']'"
+    );
+}
+
+#[test]
 fn non_scalar_value_is_a_mismatch_and_numbers_compare_as_text() {
     let opts: Options = serde_yaml::from_str("required: {LEVEL: 1}").unwrap();
     let policy = compile(&opts).unwrap();

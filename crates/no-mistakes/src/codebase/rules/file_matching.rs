@@ -1,6 +1,7 @@
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
-use globset::{Glob, GlobSet, GlobSetBuilder};
+use globset::GlobSet;
+use no_mistakes_rule_kernel::validate_options::compile_globs;
 use std::path::{Path, PathBuf};
 
 pub(crate) struct FileMatcher<'a> {
@@ -41,18 +42,6 @@ impl<'a> FileMatcher<'a> {
             .cloned()
             .collect()
     }
-}
-
-pub(super) fn compile_globs<'p>(patterns: impl Iterator<Item = &'p str>) -> Result<GlobSet> {
-    let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        builder.add(repository_glob(pattern)?);
-    }
-    builder.build().map_err(Into::into)
-}
-
-pub(super) fn repository_glob(pattern: &str) -> Result<Glob, globset::Error> {
-    Glob::new(pattern.trim_start_matches("./"))
 }
 
 pub(crate) fn matching_files(

@@ -1,5 +1,5 @@
 use super::{Options, RULE_ID};
-use crate::codebase::rules::validate_options::checks::{invalid, nonblank, option};
+use no_mistakes_rule_kernel::validate_options::{invalid, nonblank, option};
 use anyhow::Result;
 
 pub(super) fn selectors(options: &Options) -> Result<()> {

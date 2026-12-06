@@ -1,5 +1,5 @@
 use super::{Options, GITHUB_MAX_MINUTES, RULE_ID};
-use crate::codebase::rules::validate_options::checks::{invalid, option};
+use no_mistakes_rule_kernel::validate_options::{invalid, option};
 use anyhow::Result;
 use no_mistakes_rules_actions::step_timeouts::family_of;
 use std::collections::BTreeSet;

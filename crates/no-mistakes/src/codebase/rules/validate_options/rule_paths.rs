@@ -1,8 +1,8 @@
-use super::checks::{globs, globs_at, invalid, option};
 use super::{RuleValidator, ValidationContext};
 use crate::codebase::rules;
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
+use no_mistakes_rule_kernel::validate_options::{globs, globs_at, invalid, option};
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (

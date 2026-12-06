@@ -1,6 +1,10 @@
 use anyhow::Result;
 
+mod checks;
 mod option_location;
+pub use checks::{
+    compile_globs, globs, globs_at, includes, invalid, nonblank, option, repository_glob,
+};
 pub use option_location::{ConfigPath, OptionLocation, Segment};
 
 pub fn format_invalid_option(
@@ -50,3 +54,6 @@ pub fn semantic_option_path(message: &str) -> ConfigPath {
         .flat_map(|key| key.split('.'))
         .fold(path, ConfigPath::key)
 }
+
+#[cfg(test)]
+mod tests;

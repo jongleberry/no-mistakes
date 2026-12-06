@@ -48,10 +48,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     ),
 ];
 
-use super::checks::{globs, includes, invalid, nonblank, option};
 use super::ValidationContext;
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
+use no_mistakes_rule_kernel::validate_options::{globs, includes, invalid, nonblank, option};
 
 fn action_timeout_pair(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
     let options: rules::github_actions_action_timeout_pair::Options = rule.strict_rule_options()?;

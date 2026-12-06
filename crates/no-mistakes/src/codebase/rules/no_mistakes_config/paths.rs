@@ -47,7 +47,7 @@ pub(super) fn lint(
 fn missing(item: Ref, tracked: &BTreeSet<String>, context: &Context<'_>) -> Option<RuleFinding> {
     let present = match item.kind {
         Kind::Glob => glob_matches(&item.value, tracked),
-        Kind::RepositoryFileGlob => super::super::file_matching::repository_glob(&item.value)
+        Kind::RepositoryFileGlob => no_mistakes_rule_kernel::validate_options::repository_glob(&item.value)
             .map(|glob| {
                 let matcher = glob.compile_matcher();
                 tracked.iter().any(|rel| matcher.is_match(rel))

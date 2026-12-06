@@ -164,7 +164,7 @@ fn push_missing(
         ..Default::default()
     };
     let exists = if matches!(extracted.matching, PathMatch::RepositoryFileGlob) {
-        let matcher = super::super::file_matching::repository_glob(&extracted.value)?
+        let matcher = no_mistakes_rule_kernel::validate_options::repository_glob(&extracted.value)?
             .compile_matcher();
         rel_files.iter().any(|rel| matcher.is_match(rel))
     } else {

@@ -51,6 +51,12 @@ fn child_prerequisites_tolerate_duplicate_references_and_unprepared_children() {
         .unwrap();
     assert!(!parent.children.is_empty());
     parent.children.extend(parent.children.clone());
+    parent
+        .children
+        .push(crate::react_traits::report::types::ComponentRef {
+            file: "../outside.tsx".to_string(),
+            name: "Outside".to_string(),
+        });
     let sources = source_index(&shared);
     let failures = child_failures(&parent, &root, &sources);
     assert_eq!(failures.len(), 1);

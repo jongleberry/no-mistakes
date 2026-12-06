@@ -1,6 +1,7 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig};
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -71,7 +72,7 @@ fn aggregate_children(
             crate::codebase::ts_source::normalize_discovery_path(Path::new(&child_ref.file));
         let child_facts = child_path_index
             .get(&child_ref.file)
-            .or_else(|| child_path_index.get(normalized_child_file.to_string_lossy().as_ref()))
+            .or_else(|| child_path_index.get(&RepoPath::slash_os_display(&normalized_child_file)))
             .and_then(|path| file_cache.get(path))
             .and_then(|components| components.iter().find(|item| item.name == child_ref.name));
         if let Some(child_facts) = child_facts {

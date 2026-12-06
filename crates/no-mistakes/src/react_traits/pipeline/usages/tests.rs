@@ -146,6 +146,35 @@ fn target_file_not_found_is_an_error() {
     )
     .unwrap_err();
     assert!(err.to_string().contains("target file not found"));
+
+    let escaped =
+        run_usages(&root, None, "../outside.tsx", &[], &UsagesInclude::all()).unwrap_err();
+    assert!(escaped.to_string().contains("target file not found"));
+
+    let outside_abs = run_usages(
+        &root,
+        None,
+        "/nonexistent-outside-root/button.tsx",
+        &[],
+        &UsagesInclude::all(),
+    )
+    .unwrap_err();
+    assert!(outside_abs.to_string().contains("target file not found"));
+}
+
+#[test]
+fn backslash_relative_target_resolves_identically() {
+    let root = fixture();
+    let report = run_usages(
+        &root,
+        None,
+        "app\\components\\button.tsx#Button",
+        &[],
+        &UsagesInclude::all(),
+    )
+    .unwrap();
+    assert_eq!(report.target.file, "app/components/button.tsx");
+    assert_eq!(report.callsites.len(), 5);
 }
 
 #[test]

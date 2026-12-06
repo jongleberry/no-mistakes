@@ -23,7 +23,11 @@ pub(super) fn child_failures<'a>(
     let mut pending = facts.children.iter().collect::<Vec<_>>();
     let mut seen = HashSet::new();
     while let Some(child) = pending.pop() {
-        let path = crate::codebase::ts_source::normalize_discovery_path(&root.join(&child.file));
+        let Some(path) = super::super::resolve_under_root(root, &child.file)
+            .map(|path| crate::codebase::ts_source::normalize_discovery_path(&path))
+        else {
+            continue;
+        };
         if !seen.insert((path.clone(), child.name.as_str())) {
             continue;
         }

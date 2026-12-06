@@ -56,14 +56,7 @@ pub fn run_usages_with_loaded_config_and_facts(
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let file_config = super::check::file_config_from_loaded(config);
     let (path_part, symbol) = split_target(target);
-    let candidate = if Path::new(path_part).is_absolute() {
-        PathBuf::from(path_part)
-    } else {
-        root.join(path_part)
-    };
-    if !candidate.exists() {
-        anyhow::bail!("target file not found: {}", candidate.display());
-    }
+    let candidate = super::resolve_existing_target(&root, path_part)?;
     let target_abs = candidate.canonicalize()?;
     let files =
         discover_react_files_from_visible(&root, &file_config, scan_targets, shared.files())?;

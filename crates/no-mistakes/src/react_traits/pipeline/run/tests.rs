@@ -60,6 +60,19 @@ fn run_analyze_inner_covers_root_fallback_child_aggregation_and_errors() {
 
     let invalid_glob = run_analyze_inner(&root, &file_config, &["[".to_string()], None);
     assert!(invalid_glob.is_err());
+
+    let escaping_frontend = FileConfig {
+        frontend_root: Some("../outside".to_string()),
+        assert_no_fetch: None,
+    };
+    let escaped = run_analyze_inner(
+        &root,
+        &escaping_frontend,
+        &["components/Parent.tsx".to_string()],
+        None,
+    )
+    .unwrap_err();
+    assert!(escaped.to_string().contains("escapes repository root"));
 }
 
 #[test]
@@ -141,6 +154,10 @@ fn aggregate_children_skips_repeated_refs_and_unreadable_children() {
         ComponentRef {
             file: "app/components/Child.tsx".to_string(),
             name: "NotChild".to_string(),
+        },
+        ComponentRef {
+            file: "../outside.tsx".to_string(),
+            name: "Outside".to_string(),
         },
     ];
 

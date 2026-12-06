@@ -43,7 +43,6 @@ pub(crate) fn discover_react_files_from_visible(
     visible_paths: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
-    let frontend_root = root.join(file_config.frontend_root.as_deref().unwrap_or("app"));
     let default_targets;
     let targets = if targets.is_empty() {
         default_targets = vec![
@@ -62,9 +61,7 @@ pub(crate) fn discover_react_files_from_visible(
     if !from_root.is_empty() {
         return Ok(from_root);
     }
-    if !frontend_root.exists() {
-        anyhow::bail!("frontend root not found: {}", frontend_root.display());
-    }
+    let frontend_root = super::resolve_frontend_root(&root, file_config)?;
     expand_globs_from_files(&frontend_root, targets, visible_paths)
 }
 
@@ -143,7 +140,11 @@ fn aggregate_children_inner(
             continue;
         }
         visited.insert(key.clone());
-        let child_path = crate::codebase::ts_resolver::normalize_path(&root.join(&child_ref.file));
+        let Some(child_path) = super::resolve_under_root(root, &child_ref.file)
+            .map(|path| crate::codebase::ts_resolver::normalize_path(&path))
+        else {
+            continue;
+        };
         if visible_files.is_some_and(|visible| !visible.contains(&child_path)) {
             continue;
         }

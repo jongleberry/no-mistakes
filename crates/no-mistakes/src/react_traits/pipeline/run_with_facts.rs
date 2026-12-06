@@ -1,6 +1,7 @@
 use crate::react_traits::pipeline::glob::expand_globs_from_files;
 use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig};
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -95,7 +96,6 @@ fn target_files(
     targets: &[String],
     visible_paths: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
-    let frontend_root = root.join(file_config.frontend_root.as_deref().unwrap_or("app"));
     let default_targets;
     let targets = if targets.is_empty() {
         default_targets = vec![
@@ -112,9 +112,7 @@ fn target_files(
     if !from_root.is_empty() {
         return Ok(from_root);
     }
-    if !frontend_root.exists() {
-        anyhow::bail!("frontend root not found: {}", frontend_root.display());
-    }
+    let frontend_root = super::resolve_frontend_root(root, file_config)?;
     expand_globs_from_files(&frontend_root, targets, visible_paths)
 }
 
@@ -134,7 +132,7 @@ fn aggregate_children_cached(
             crate::codebase::ts_source::normalize_discovery_path(Path::new(&child_ref.file));
         let child_facts_opt = child_path_index
             .get(&child_ref.file)
-            .or(child_path_index.get(normalized_child_file.to_string_lossy().as_ref()))
+            .or_else(|| child_path_index.get(&RepoPath::slash_os_display(&normalized_child_file)))
             .and_then(|path| file_cache.get(path))
             .and_then(|comps| comps.iter().find(|c| c.name == child_ref.name));
         if let Some(child_facts) = child_facts_opt {
@@ -159,7 +157,7 @@ pub(super) fn child_path_index(
 ) -> HashMap<String, PathBuf> {
     let mut index = HashMap::new();
     for path in file_cache.keys() {
-        index.insert(path.to_string_lossy().to_string(), path.clone());
+        index.insert(RepoPath::slash_os_display(path), path.clone());
         index.insert(
             crate::codebase::ts_source::relative_slash_path(root, path),
             path.clone(),

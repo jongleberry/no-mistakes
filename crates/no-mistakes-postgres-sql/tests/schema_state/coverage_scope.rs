@@ -303,3 +303,78 @@ fn existing_views_block_conditional_create_table_if_not_exists() {
         .relation("public", "replaceable")
         .is_some_and(|rel| rel.primary_key.is_some()));
 }
+
+#[test]
+fn rollback_events_restore_state_snapshot_and_support_chaining() {
+    use no_mistakes_postgres_sql::{
+        extract_migration_facts, SqlSchemaEventKind, SqlSchemaFileFacts,
+    };
+
+    let rb_facts = extract_migration_facts("ROLLBACK; ROLLBACK AND CHAIN;");
+    assert_eq!(
+        rb_facts
+            .schema_events
+            .iter()
+            .map(|e| &e.kind)
+            .collect::<Vec<_>>(),
+        vec![
+            &SqlSchemaEventKind::RollbackTransaction { chain: false },
+            &SqlSchemaEventKind::RollbackTransaction { chain: true },
+        ]
+    );
+
+    let mut scripted = extract_migration_facts(
+        "CREATE TABLE keep (id integer PRIMARY KEY);
+         BEGIN;
+         SET search_path = rolled_sp;
+         CREATE TABLE rolled_back (id integer PRIMARY KEY);
+         COMMIT;
+         BEGIN;
+         CREATE TABLE tx1_dropped (id integer PRIMARY KEY);
+         COMMIT AND CHAIN;
+         CREATE TABLE tx2_kept (id integer PRIMARY KEY);
+         COMMIT;",
+    );
+    scripted.schema_events[4].kind = SqlSchemaEventKind::RollbackTransaction { chain: false };
+    scripted.schema_events[7].kind = SqlSchemaEventKind::RollbackTransaction { chain: true };
+    let facts: SqlSchemaFileFacts = scripted;
+    let state = SchemaState::from_named_files(&[("rollback.sql", &facts)]);
+
+    assert!(state.relation("public", "keep").is_some());
+    assert!(state.relation("rolled_sp", "rolled_back").is_none());
+    assert!(state.relation("public", "rolled_back").is_none());
+    assert!(state.relation("public", "tx1_dropped").is_none());
+    assert!(state.relation("public", "tx2_kept").is_some());
+    assert_eq!(state.search_path, vec!["public".to_string()]);
+}
+
+#[test]
+fn alter_schema_rename_marks_existing_relations_unknown() {
+    let state = replay("alter_schema_rename.sql");
+    assert!(state
+        .opaque_statements
+        .iter()
+        .any(|stmt| stmt.reason.contains("ALTER SCHEMA")));
+    for category in Cat::ALL {
+        assert!(
+            !state
+                .coverage("app", "items", category)
+                .unwrap()
+                .is_proven(),
+            "expected {category:?} to be unknown after ALTER SCHEMA RENAME"
+        );
+    }
+}
+
+#[test]
+fn non_temporary_creation_schema_skips_pg_temp() {
+    let state = replay("final_review_regressions.sql");
+    assert!(state.relation("pg_temp", "non_temp_in_app").is_none());
+    assert!(state
+        .relation("app", "non_temp_in_app")
+        .is_some_and(|rel| !rel.temporary));
+    assert!(state.relation("pg_temp", "non_temp_fallback").is_none());
+    assert!(state
+        .relation("public", "non_temp_fallback")
+        .is_some_and(|rel| !rel.temporary));
+}

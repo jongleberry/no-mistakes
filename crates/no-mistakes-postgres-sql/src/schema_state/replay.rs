@@ -56,7 +56,7 @@ fn replay_file(
             pending.flush(state, &ctx.views, file);
             previous = Some(order);
         }
-        if columns::sync_do_scope(&mut active_do, order, state, &mut tx) {
+        if columns::sync_do_scope(&mut active_do, order, state, ctx, &mut tx) {
             pending.flush(state, &ctx.views, file);
         }
         match step {
@@ -66,7 +66,7 @@ fn replay_file(
     }
     pending.flush(state, &ctx.views, file);
     if active_do.is_some() {
-        tx.end_implicit_do(state);
+        tx.end_implicit_do(state, ctx);
     }
 }
 
@@ -97,12 +97,13 @@ fn apply_event<'a>(
     match &event.kind {
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
-        Kind::BeginTransaction => tx.begin(),
+        Kind::BeginTransaction => tx.begin(state, ctx),
         Kind::DiscardSession => {
             tx.set_search_path(state, &[], true, false, steps::default_search_path);
             steps::discard_temporary(state, ctx);
         }
-        Kind::CommitTransaction { chain } => tx.commit(state, *chain),
+        Kind::CommitTransaction { chain } => tx.commit(state, ctx, *chain),
+        Kind::RollbackTransaction { chain } => tx.rollback(state, ctx, *chain),
         Kind::SearchPath {
             schemas,
             default,

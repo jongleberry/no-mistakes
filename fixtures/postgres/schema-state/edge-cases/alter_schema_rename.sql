@@ -1,0 +1,3 @@
+CREATE SCHEMA app;
+CREATE TABLE app.items (id integer PRIMARY KEY);
+ALTER SCHEMA app RENAME TO app_v2;

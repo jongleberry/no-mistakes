@@ -87,6 +87,23 @@ function strongest(effects, held, env) {
   return null;
 }
 
+function judgeConfiguredCall(call, held, context, env, report) {
+  const tx = transactionCallback(call, context, env);
+  if (tx) {
+    if (!tx.hold.unknownPool) {
+      const hit = matchHeld(held, { type: "pool", key: tx.hold.poolKey }, env);
+      if (hit) report(call, hit);
+    }
+    return true;
+  }
+  const checkout = judgeCheckout(call, held, context, env);
+  if (checkout) {
+    report(call, checkout);
+    return true;
+  }
+  return false;
+}
+
 function judgeMemberCall(call, callee, held, context, env, report) {
   const method = memberPropertyName(callee);
   if (method) {
@@ -105,7 +122,9 @@ function judgeMemberCall(call, callee, held, context, env, report) {
   if (method === "call") {
     const hit = matchHeld(held, invokedCall(call, context, env), env);
     if (hit) report(call, hit);
+    return;
   }
+  if (method) judgeConfiguredCall(call, held, context, env, report);
 }
 
 function judgePoolCall(call, held, context, env, report) {
@@ -128,19 +147,7 @@ function judgePoolCall(call, held, context, env, report) {
     if (hit) report(call, hit);
     return;
   }
-  const tx = transactionCallback(call, context, env);
-  if (tx) {
-    const effect = tx.hold.unknownPool
-      ? { type: "unknown" }
-      : { type: "pool", key: tx.hold.poolKey };
-    const hit = matchHeld(held, effect, env);
-    if (hit) report(call, hit);
-    return;
-  }
-  const checkout = judgeCheckout(call, held, context, env);
-  if (checkout) {
-    report(call, checkout);
-  }
+  judgeConfiguredCall(call, held, context, env, report);
 }
 
 module.exports = {

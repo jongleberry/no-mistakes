@@ -116,6 +116,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("reassigned-local-pool.js"),
       poolCase("optional-opaque-provider.js"),
       poolCase("for-of-captured-optional-query.js"),
+      poolCase("namespace-checkout-quiet.js", configured),
     ],
     invalid: [
       poolCase("held-query.js"),
@@ -204,6 +205,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("generator-eager-default.js"),
       poolCase("logical-nullish-reassign-rhs.js"),
       poolCase("ts-this-param-default-omitted.ts"),
+      poolCase("namespace-checkout-held.js", configured),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

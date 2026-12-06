@@ -21,7 +21,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 ## Injection and outbound requests
 
 - MUST NOT pass untrusted input to SQL, shell, file paths, templates, or regexes unescaped.
-- MUST NOT pass untrusted input to a command line, including one written as prose instructions in an agent or skill file that a model fills in and runs.
+- MUST NOT splice untrusted input into a shell command string unquoted, including one written as prose instructions in an agent or skill file that a model fills in and runs; pass it as a separate argument or quote it for the shell.
 - MUST NOT add a command to an auto-approved list (an agent permission allowlist, a sandbox bypass, a "safe commands" file) unless every flag, subcommand, and format string it accepts stays within the list's stated limit; a command whose format string expands to a shell command, or that has an output-file or exec flag, is not "read only".
 - MUST NOT fetch user-supplied URLs with a plain client; validate public addresses and revalidate redirects (SSRF).
 - MUST NOT ship open redirects or unsafe deserialization.

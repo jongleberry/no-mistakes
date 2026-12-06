@@ -36,17 +36,8 @@ pub(super) fn strip_line_continuations(raw: &str) -> Cow<'_, str> {
 }
 
 const AUTO_BUILD_ARGS: &[&str] = &[
-    "TARGETPLATFORM",
-    "TARGETOS",
-    "TARGETOSVERSION",
-    "TARGETARCH",
-    "TARGETVARIANT",
-    "BUILDPLATFORM",
-    "BUILDOS",
-    "BUILDOSVERSION",
-    "BUILDARCH",
-    "BUILDVARIANT",
-    "TARGETSTAGE",
+    "TARGETPLATFORM", "TARGETOS", "TARGETOSVERSION", "TARGETARCH", "TARGETVARIANT",
+    "BUILDPLATFORM", "BUILDOS", "BUILDOSVERSION", "BUILDARCH", "BUILDVARIANT", "TARGETSTAGE",
 ];
 
 pub(super) fn auto_build_args() -> ArgScope {
@@ -177,6 +168,24 @@ pub(super) fn matching_brace(bytes: &[u8]) -> Option<usize> {
             _ => {}
         }
         index += 1;
+    }
+    None
+}
+
+pub(super) fn split_param_registry_port(seg: &str) -> Option<(&str, &str, &str)> {
+    let (mut rest_idx, bytes) = (0, seg.as_bytes());
+    while let Some(rel) = seg[rest_idx..].find(":$") {
+        let (dollar, after) = (rest_idx + rel + 1, rest_idx + rel + 2);
+        let expr_end = if bytes.get(after) == Some(&b'{') {
+            matching_brace(&bytes[after + 1..]).map(|close| after + 2 + close)
+        } else {
+            let ident = bytes[after..].iter().take_while(|b| b.is_ascii_alphanumeric() || **b == b'_').count();
+            (ident > 0 && !bytes[after].is_ascii_digit()).then_some(after + ident)
+        };
+        if let Some(end) = expr_end.filter(|&end| bytes.get(end) == Some(&b'/')) {
+            return Some((&seg[..dollar], &seg[dollar..end], &seg[end..]));
+        }
+        rest_idx = after;
     }
     None
 }

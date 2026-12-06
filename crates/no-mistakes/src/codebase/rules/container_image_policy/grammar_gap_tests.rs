@@ -64,3 +64,24 @@ fn issue_5861_quoted_heredoc_like_arg_does_not_open_heredoc() {
         d.findings
     );
 }
+
+#[test]
+fn parameterized_registry_port_expands_build_args() {
+    let file = "Dockerfile.param-port";
+    let path = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("containerfile-gaps")
+        .join(file);
+    let source = std::fs::read_to_string(path).unwrap();
+    let mut d = AnalysisDiagnostics::default();
+    scan_dockerfile_source(
+        file,
+        &source,
+        &compiled(&["registry.example:5000/allowed"], false),
+        Unanalyzable::Advise,
+        &mut d,
+    );
+    let adv: Vec<_> = d.advisories.iter().map(|a| (a.line, a.target.as_deref())).collect();
+    assert_eq!(adv, [(6, Some("unanalyzable"))], "adv={:?} findings={:?}", d.advisories, d.findings);
+    let got: Vec<_> = d.findings.iter().map(|f| (f.line, f.target.as_deref())).collect();
+    assert_eq!(got, [(5, Some("registry.example:5000/denied:3"))], "{:?}", d.findings);
+}

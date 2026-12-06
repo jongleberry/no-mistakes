@@ -56,8 +56,9 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   `runs.steps[*].uses: docker://...`) image references outside
   `allowedRegistries` or missing `@sha256:` digests when `requireDigest: true`.
 - The Dockerfile grammar checks image references in `FROM` and literal
-  `COPY --from`, including qualified external references under `ONBUILD`. The
-  rule expands static `ARG` defaults in `FROM`. It skips `FROM scratch`,
+  `COPY --from`, including qualified external references under `ONBUILD`.
+  `RUN --mount=...,from=<image>` image references are not currently inspected
+  (tracked in `#5885`). The rule expands static `ARG` defaults in `FROM`. It skips `FROM scratch`,
   internal stage names, and signed 64-bit stage indices. `FROM` can refer to
   earlier stages, and regular `COPY --from` can refer to any stage in the file.
 - An active Dockerfile `syntax` directive selects a frontend image that must

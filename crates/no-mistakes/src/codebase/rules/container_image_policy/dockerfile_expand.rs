@@ -1,4 +1,4 @@
-use super::dockerfile_param::{expand_word_depth, matching_brace, strip_line_continuations, unescape_single};
+use super::dockerfile_param::{expand_word_depth, matching_brace, split_param_registry_port, strip_line_continuations, unescape_single};
 use crate::fx::FxHashMap;
 use tree_sitter::Node;
 
@@ -135,14 +135,14 @@ fn collect_expanded(
     range_end: usize,
     out: &mut String,
 ) -> Result<(), ExpandError> {
-    let (mut cursor, mut pos) = (node.walk(), range_start);
+    let (mut cursor, mut pos, in_image) = (node.walk(), range_start, node.kind() == "image_name");
     for child in node.children(&mut cursor) {
         let (c_start, c_end) = (child.start_byte(), child.end_byte());
         if c_end <= range_start || c_start >= range_end {
             continue;
         }
         if c_start > pos {
-            push_plain(&ctx.source[pos..c_start], ctx.double_quoted, out)?;
+            push_segment(&ctx.source[pos..c_start], in_image, ctx, out)?;
         }
         match child.kind() {
             "expansion" => {
@@ -151,15 +151,7 @@ fn collect_expanded(
                     out.pop();
                     push_bounded(out, &ctx.source[c_start..c_end])?;
                 } else {
-                    let raw = strip_line_continuations(&ctx.source[c_start..c_end]);
-                    if raw.strip_prefix("${").is_some_and(|inner| {
-                        inner.contains("${") || matching_brace(inner.as_bytes()).is_none_or(|close| close + 1 != inner.len())
-                    }) {
-                        return Err(ExpandError::Unresolved(raw.into_owned()));
-                    }
-                    let expr = strip_line_continuations(expansion_expr(child, ctx.source));
-                    let val = eval_var_expr(&expr, ctx.primary, ctx.fallback)?;
-                    push_bounded(out, &val)?;
+                    expand_expr_token(&ctx.source[c_start..c_end], ctx, out)?;
                 }
             }
             "line_continuation" => {}
@@ -170,28 +162,35 @@ fn collect_expanded(
             _ if child.child_count() > 0 => {
                 collect_expanded(child, ctx, c_start.max(range_start), c_end.min(range_end), out)?;
             }
-            _ => push_plain(
-                &ctx.source[c_start.max(range_start)..c_end.min(range_end)],
-                ctx.double_quoted,
-                out,
-            )?,
+            _ => push_segment(&ctx.source[c_start.max(range_start)..c_end.min(range_end)], in_image || child.kind() == "image_name", ctx, out)?,
         }
         pos = c_end.min(range_end);
     }
     if pos < range_end {
-        push_plain(&ctx.source[pos..range_end], ctx.double_quoted, out)?;
+        push_segment(&ctx.source[pos..range_end], in_image, ctx, out)?;
     }
     Ok(())
 }
 
-fn push_plain(segment: &str, double_quoted: bool, out: &mut String) -> Result<(), ExpandError> {
-    push_bounded(out, if !double_quoted && segment == "\\ " { " " } else { segment })
+fn push_segment(seg: &str, in_image: bool, ctx: &ExpandCtx<'_>, out: &mut String) -> Result<(), ExpandError> {
+    if in_image {
+        if let Some((pre, expr, rest)) = split_param_registry_port(seg) {
+            push_bounded(out, pre)?;
+            expand_expr_token(expr, ctx, out)?;
+            return push_bounded(out, rest);
+        }
+    }
+    push_bounded(out, if !ctx.double_quoted && seg == "\\ " { " " } else { seg })
 }
 
-fn expansion_expr<'a>(node: Node<'_>, source: &'a str) -> &'a str {
-    let raw = &source[node.byte_range()];
-    let body = raw.strip_prefix('$').unwrap_or(raw);
-    body.strip_prefix('{')
-        .and_then(|s| s.strip_suffix('}'))
-        .unwrap_or(body)
+fn expand_expr_token(token: &str, ctx: &ExpandCtx<'_>, out: &mut String) -> Result<(), ExpandError> {
+    let raw = strip_line_continuations(token);
+    if raw.strip_prefix("${").is_some_and(|inner| {
+        inner.contains("${") || matching_brace(inner.as_bytes()).is_none_or(|close| close + 1 != inner.len())
+    }) {
+        return Err(ExpandError::Unresolved(raw.into_owned()));
+    }
+    let body = raw.strip_prefix('$').unwrap_or(&raw);
+    let expr = body.strip_prefix('{').and_then(|s| s.strip_suffix('}')).unwrap_or(body);
+    push_bounded(out, &eval_var_expr(expr, ctx.primary, ctx.fallback)?)
 }

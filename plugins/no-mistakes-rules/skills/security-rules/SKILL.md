@@ -23,7 +23,7 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 
 - MUST NOT pass untrusted input to SQL, shell, file paths, templates, or regexes unescaped.
 - MUST NOT splice untrusted input into a shell command string unquoted, including one written as prose instructions in an agent or skill file that a model fills in and runs; pass it as a separate argument or quote it for the shell.
-- MUST NOT add a command to an auto-approved list (an agent permission allowlist, a sandbox bypass, a "safe commands" file) unless every flag, subcommand, and format string it accepts stays within the list's stated limit; a command whose format string expands to a shell command, or that has an output-file or exec flag, is not "read only".
+- MUST NOT add a command to an auto-approved list (an agent permission allowlist, a sandbox bypass, a "safe commands" file) unless every flag, subcommand, operand, and format string it accepts stays within the list's stated limit; a command whose format string expands to a shell command, or that takes an output-file or exec flag or operand (such as `dd of=`), is not "read only".
 - MUST NOT fetch user-supplied URLs with a plain client; validate public addresses and revalidate redirects (SSRF).
 - MUST NOT ship open redirects or unsafe deserialization.
 - MUST NOT accept form-encoded or multipart bodies on cookie-authenticated JSON mutation routes that rely on JSON-only requests for CSRF protection.

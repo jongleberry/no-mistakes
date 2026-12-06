@@ -127,6 +127,12 @@ fn mask_literals(
         let content_start =
             location_offset(sql, literal.span.start.line, literal.span.start.column)? + 1;
         let content_end = location_offset(sql, literal.span.end.line, literal.span.end.column)? - 1;
+        let escape = match super::unicode_decode::escape_after(&tokens, index + 3) {
+            super::unicode_decode::EscapeClause::Valid(escape) => escape,
+            super::unicode_decode::EscapeClause::Absent => '\\',
+            super::unicode_decode::EscapeClause::Malformed if !raw_unicode => continue,
+            super::unicode_decode::EscapeClause::Malformed => '\\',
+        };
         let mut content = content.clone();
         if !raw_unicode {
             for (at, next) in super::unicode_decode::continuations(&tokens, index + 3) {
@@ -141,11 +147,7 @@ fn mask_literals(
             content_start,
             content_end,
             content,
-            escape: match super::unicode_decode::escape_after(&tokens, index + 3) {
-                super::unicode_decode::EscapeClause::Valid(escape) => escape,
-                super::unicode_decode::EscapeClause::Absent
-                | super::unicode_decode::EscapeClause::Malformed => '\\',
-            },
+            escape,
         });
     }
     let mut masked = sql.to_owned();

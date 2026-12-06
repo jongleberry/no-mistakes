@@ -71,7 +71,9 @@ pub(super) fn filter_body(
                 }
             }
             if is_begin_or_end(&located.statement) {
-                if !located.decoded_literal {
+                if !located.decoded_literal
+                    && wrapper::single_token(located.chunk_tokens.as_deref())
+                {
                     return None;
                 }
                 let at = located

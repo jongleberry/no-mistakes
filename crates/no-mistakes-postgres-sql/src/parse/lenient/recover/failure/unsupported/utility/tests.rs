@@ -156,3 +156,19 @@ fn a_string_after_leading_whitespace_has_no_preceding_fragment() {
         &sqlparser::tokenizer::Token::SingleQuotedString("control".to_owned())
     );
 }
+
+#[test]
+fn vacuum_quoted_booleans_follow_postgres_parse_bool_spellings() {
+    for value in ["yes", "no", "1", "0", "t", "f", "y", "n", "of", " true "] {
+        let sql = format!("VACUUM (ANALYZE '{value}') events");
+        let tokens = crate::parse::unicode::tokenize_with_location(&sql, false);
+        assert!(super::valid(&tokens), "expected valid: {sql}");
+        assert!(super::quiet(&tokens), "expected quiet: {sql}");
+    }
+    for value in ["o", "maybe"] {
+        let sql = format!("VACUUM (ANALYZE '{value}') events");
+        let tokens = crate::parse::unicode::tokenize_with_location(&sql, false);
+        assert!(!super::valid(&tokens), "expected invalid: {sql}");
+        assert!(!super::quiet(&tokens), "expected non-quiet: {sql}");
+    }
+}

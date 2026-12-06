@@ -17,7 +17,8 @@ pub(super) fn normalize_symmetric(tokens: &mut Vec<TokenWithSpan>) -> bool {
         if modifier && matches!(keyword, Keyword::SYMMETRIC | Keyword::ASYMMETRIC) {
             valid = false;
         }
-        modifier = previous == Keyword::BETWEEN && keyword == Keyword::SYMMETRIC;
+        modifier = previous == Keyword::BETWEEN
+            && matches!(keyword, Keyword::SYMMETRIC | Keyword::ASYMMETRIC);
         previous = if after_period {
             Keyword::NoKeyword
         } else {

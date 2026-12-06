@@ -120,6 +120,42 @@ fn boolean(cursor: &mut Cursor<'_>) -> bool {
     }
 }
 
+fn quoted_match(cursor: &mut Cursor<'_>, accept: impl Fn(&str) -> bool) -> bool {
+    let start = cursor.at;
+    let matched = option_string(cursor).is_some_and(accept);
+    if !matched {
+        cursor.at = start;
+    }
+    matched
+}
+
+fn option_string<'a>(cursor: &mut Cursor<'a>) -> Option<&'a str> {
+    if let Some(Token::Word(word)) = cursor.tokens.get(cursor.at) {
+        if word.quote_style == Some('"') && !word.value.is_empty() {
+            cursor.at += 1;
+            return Some(word.value.as_str());
+        }
+    }
+    take_string(cursor)
+}
+
+fn quoted_bool(value: &str) -> bool {
+    let trimmed = value.trim_matches(|ch: char| ch.is_ascii_whitespace() || ch == '\x0b');
+    let Some(first) = trimmed.as_bytes().first().map(u8::to_ascii_lowercase) else {
+        return false;
+    };
+    let lower = trimmed.to_ascii_lowercase();
+    match first {
+        b't' => "true".starts_with(&lower),
+        b'f' => "false".starts_with(&lower),
+        b'y' => "yes".starts_with(&lower),
+        b'n' => "no".starts_with(&lower),
+        b'o' => lower.len() >= 2 && ("on".starts_with(&lower) || "off".starts_with(&lower)),
+        b'1' | b'0' => lower.len() == 1,
+        _ => false,
+    }
+}
+
 fn columns(cursor: &mut Cursor<'_>) -> bool {
     token(cursor, Token::LParen) && cursor.identifiers() && token(cursor, Token::RParen)
 }

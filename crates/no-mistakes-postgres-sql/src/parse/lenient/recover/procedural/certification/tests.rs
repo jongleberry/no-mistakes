@@ -114,3 +114,43 @@ fn loop_if_guards_and_cursor_for_queries_retain_calls_or_parse_failure() {
         assert!(super::super::BodyState::default().control_chunk(&tokens));
     }
 }
+
+#[test]
+fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_ops() {
+    assert!(
+        !crate::extract_sql_statement_facts(
+            "DO $$ BEGIN PERFORM 5 BETWEEN ASYMMETRIC 1 AND 10; END $$;"
+        )
+        .parse_failed
+    );
+    assert!(
+        crate::extract_sql_statement_facts(
+            "DO $$ BEGIN PERFORM 5 BETWEEN ASYMMETRIC SYMMETRIC 1 AND 10; END $$;"
+        )
+        .parse_failed
+    );
+    assert!(crate::extract_sql_statement_facts("DO $$ BEGIN WORK; END $$;").parse_failed);
+    assert!(!crate::extract_sql_statement_facts("DO $$ BEGIN NULL; END; $$;").parse_failed);
+    assert!(
+        crate::extract_sql_statement_facts(
+            "DO $$ DECLARE v integer; SET CONSTRAINTS ALL DEFERRED; BEGIN NULL; END $$;"
+        )
+        .parse_failed
+    );
+    assert!(!crate::extract_sql_statement_facts("SET CONSTRAINTS ALL DEFERRED;").parse_failed);
+    assert_eq!(
+        recover_do_body("BEGIN PERFORM app.set_config('work_mem', '8MB', false); END").1,
+        (true, true)
+    );
+    assert_eq!(
+        recover_do_body("BEGIN PERFORM pg_catalog.set_config('work_mem', '8MB', false); END").1,
+        (false, false)
+    );
+    assert_eq!(
+        recover_do_body(
+            "DECLARE c REFCURSOR; BEGIN OPEN c FOR (SELECT false) UNION ALL SELECT pg_try_advisory_lock(1); END"
+        )
+        .1,
+        (true, false)
+    );
+}

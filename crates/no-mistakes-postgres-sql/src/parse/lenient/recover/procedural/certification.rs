@@ -36,9 +36,14 @@ pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (b
 }
 
 fn is_set_config(call: &crate::SqlFunctionCallFact) -> bool {
-    call.name_parts
-        .last()
-        .is_some_and(|name| name.eq_ignore_ascii_case("set_config"))
+    let parts = &call.name_parts;
+    let is_name = |s: &String| s.eq_ignore_ascii_case("set_config");
+    let is_catalog = |s: &String| s.eq_ignore_ascii_case("pg_catalog");
+    match parts.as_slice() {
+        [name] => is_name(name),
+        [schema, name] | [_, schema, name] => is_catalog(schema) && is_name(name),
+        _ => false,
+    }
 }
 
 fn collected_calls(produced: &[LocatedStatement]) -> Vec<crate::SqlFunctionCallFact> {
@@ -102,8 +107,13 @@ fn omitted_queries_status(
     while at < code.len() {
         let previous = &code[at - 1].token;
         let token = &code[at].token;
+        let set_op = |t: &Token| word(t, "UNION") || word(t, "INTERSECT") || word(t, "EXCEPT");
         let query_start = matches!(previous, Token::LParen)
-            || ["FOR", "IS", "IN"].iter().any(|name| word(previous, name));
+            || ["FOR", "IS", "IN"].iter().any(|name| word(previous, name))
+            || set_op(previous)
+            || (at >= 2
+                && (word(previous, "ALL") || word(previous, "DISTINCT"))
+                && set_op(&code[at - 2].token));
         if word(previous, "EXECUTE") && word(token, "format")
             || word(previous, "PERFORM") && word(token, "FROM")
             || query_start && word(token, "TABLE")

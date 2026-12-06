@@ -75,7 +75,9 @@ pub(super) fn parsed_statement(code: &[&Token]) -> Option<Statement> {
         .into_iter()
         .map(sqlparser::tokenizer::TokenWithSpan::wrap)
         .collect();
-    if !super::super::select_into::normalize(&mut tokens) {
+    if !super::super::between::normalize_symmetric(&mut tokens)
+        || !super::super::select_into::normalize(&mut tokens)
+    {
         return None;
     }
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);

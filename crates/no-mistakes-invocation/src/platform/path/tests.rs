@@ -1,4 +1,5 @@
 use super::*;
+use std::ffi::OsStr;
 
 #[test]
 fn decodes_os_bytes_according_to_host_path_semantics() {
@@ -67,6 +68,89 @@ fn strips_verbatim_prefix_when_applicable_and_converts_separators() {
             r"dir\sub/file.ts"
         );
     }
+}
+
+#[test]
+fn normalize_os_path_resolves_dot_segments_without_touching_the_filesystem() {
+    assert_eq!(
+        normalize_os_path(Path::new("/repo/src/../dist/./index.js")),
+        PathBuf::from("/repo/dist/index.js")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("../src/../dist")),
+        PathBuf::from("../dist")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("/../outside")),
+        PathBuf::from("/../outside")
+    );
+}
+
+#[test]
+fn windows_drive_prefixed_components_use_lexical_append() {
+    assert!(is_windows_drive_prefixed(OsStr::new("D:")));
+    assert!(is_windows_drive_prefixed(OsStr::new("d:bar.yaml")));
+    assert!(!is_windows_drive_prefixed(OsStr::new("dd:bar.yaml")));
+    assert!(!is_windows_drive_prefixed(OsStr::new("bar.yaml")));
+
+    let separator = std::path::MAIN_SEPARATOR_STR;
+    let mut path = PathBuf::from("foo");
+    push_without_prefix_reset_with_windows_syntax(&mut path, OsStr::new("D:"), true);
+    assert_eq!(
+        path,
+        PathBuf::from(format!("foo{separator}D:")),
+        "drive-prefixed component must append beneath the existing path"
+    );
+    push_without_prefix_reset_with_windows_syntax(&mut path, OsStr::new("bar.yaml"), true);
+    assert_eq!(
+        path,
+        PathBuf::from(format!("foo{separator}D:{separator}bar.yaml"))
+    );
+
+    let mut empty = PathBuf::new();
+    append_component_lexically(&mut empty, OsStr::new("D:"));
+    assert_eq!(empty, PathBuf::from(format!(".{separator}D:")));
+    let mut trailing = PathBuf::from(format!("foo{separator}"));
+    append_component_lexically(&mut trailing, OsStr::new("D:"));
+    assert_eq!(trailing, PathBuf::from(format!("foo{separator}D:")));
+}
+
+#[cfg(windows)]
+#[test]
+fn normalize_os_path_keeps_interior_windows_drive_prefixes_contained() {
+    assert_eq!(
+        normalize_os_path(Path::new("./foo/D:/bar.yaml")),
+        PathBuf::from(r"foo\D:\bar.yaml")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("./foo/D:bar.yaml")),
+        PathBuf::from(r"foo\D:bar.yaml")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("./D:bar.yaml")),
+        PathBuf::from(r".\D:bar.yaml")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("foo/../D:/bar.yaml")),
+        PathBuf::from(r".\D:\bar.yaml")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("./D:/../foo.ts")),
+        PathBuf::from("foo.ts")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("./D:/E:/../foo.ts")),
+        PathBuf::from(r".\D:\foo.ts")
+    );
+    assert_eq!(
+        normalize_os_path(Path::new("C:D:bar.yaml")),
+        PathBuf::from("C:D:bar.yaml")
+    );
+
+    let root = Path::new(r"C:\repo");
+    let rooted = normalize_os_path(Path::new(r"C:\repo\foo\D:\bar.yaml"));
+    assert_eq!(rooted, PathBuf::from(r"C:\repo\foo\D:\bar.yaml"));
+    assert!(rooted.starts_with(root));
 }
 
 #[test]

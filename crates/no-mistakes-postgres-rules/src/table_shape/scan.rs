@@ -1,6 +1,6 @@
 use super::compile::{Banned, Compiled, Shape};
 use super::RULE_ID;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -14,8 +14,10 @@ pub fn evaluate(
     usage: Option<&SqlCatalogUsage>,
 ) -> Result<Vec<RuleFinding>> {
     let findings = if compiled.usage_active() {
-        let empty = SqlCatalogUsage::default();
-        super::usage::collect(&compiled, catalog, usage.unwrap_or(&empty))?
+        let usage = usage.context(
+            "postgres-table-shape SQL usage: missing; pass SqlCatalogUsage when usage reporting is enabled",
+        )?;
+        super::usage::collect(&compiled, catalog, usage)?
     } else {
         Vec::new()
     };

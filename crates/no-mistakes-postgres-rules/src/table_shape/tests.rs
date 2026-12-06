@@ -216,6 +216,26 @@ fn evaluate_saved_fixtures_preserves_shape_and_catalog_findings() {
 }
 
 #[test]
+fn evaluate_rejects_missing_usage_when_usage_reporting_is_active() {
+    let dir = fixture_dir("pass");
+    let catalog =
+        SchemaCatalog::from_json(&std::fs::read_to_string(dir.join("schema.json")).unwrap())
+            .unwrap();
+    let options: Options = serde_yaml::from_str(
+        "schemaCatalogPath: schema.json\nsqlInclude: [sql/**/*.sql]\nreportUnreferencedObjects: true\n",
+    )
+    .unwrap();
+    let compiled = compile(&options, None).unwrap();
+    let error = evaluate(compiled, &catalog, None).unwrap_err();
+    assert!(
+        error.to_string().contains(
+            "postgres-table-shape SQL usage: missing; pass SqlCatalogUsage when usage reporting is enabled"
+        ),
+        "{error:#}"
+    );
+}
+
+#[test]
 fn evaluate_usage_reports_unreferenced_and_ambiguous_allow() {
     let dir = fixture_dir("ambiguous-column-allow");
     let sql = std::fs::read_to_string(dir.join("checks.sql")).unwrap();

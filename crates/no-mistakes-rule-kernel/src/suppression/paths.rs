@@ -6,7 +6,7 @@ pub(super) fn finding_source_candidate(
     allow_absolute: bool,
 ) -> Option<(PathBuf, bool)> {
     let path = Path::new(file);
-    if crate::paths::is_portably_absolute_path(path) {
+    if path.is_absolute() {
         return allow_absolute.then(|| (path.to_path_buf(), true));
     }
     if path.components().any(|component| {

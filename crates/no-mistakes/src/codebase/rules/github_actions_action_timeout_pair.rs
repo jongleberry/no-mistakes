@@ -1,72 +1,12 @@
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use super::file_diagnostics::{self, InputUncertainty};
-use crate::config::v2::{NoMistakesConfig, Unanalyzable};
+use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-mod line;
-mod scan;
-mod workflow_step;
-mod yaml;
-
-pub const RULE_ID: &str = "github-actions-action-timeout-pair";
-
-const DEFAULT_INCLUDE: &[&str] = &[
-    ".github/workflows/**/*.yml",
-    ".github/workflows/**/*.yaml",
-    ".github/actions/**/action.yml",
-    ".github/actions/**/action.yaml",
-];
-
-fn default_true() -> bool {
-    true
-}
-
-#[derive(Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) include: Vec<String>,
-    pub(crate) uses: Vec<String>,
-    pub(crate) step_timeout_minutes: Option<u64>,
-    pub(crate) nested_input: String,
-    pub(crate) nested_timeout_seconds: Option<u64>,
-    pub(crate) nested_below_step_timeout: bool,
-    #[serde(default = "default_true")]
-    pub(crate) forbid_nested_in_composite: bool,
-}
-
-impl Default for Options {
-    fn default() -> Self {
-        Self {
-            include: Vec::new(),
-            uses: Vec::new(),
-            step_timeout_minutes: None,
-            nested_input: String::new(),
-            nested_timeout_seconds: None,
-            nested_below_step_timeout: false,
-            forbid_nested_in_composite: true,
-        }
-    }
-}
-
-pub(super) enum UsesSpec {
-    Exact(String),
-    Prefix(String),
-}
-
-pub(super) struct CompiledOptions {
-    include: Vec<String>,
-    uses: Vec<UsesSpec>,
-    step_timeout_minutes: Option<u64>,
-    nested_input: String,
-    nested_timeout_seconds: Option<u64>,
-    nested_below_step_timeout: bool,
-    unanalyzable: Unanalyzable,
-    forbid_nested_in_composite: bool,
-    target_roots: Vec<PathBuf>,
-}
+pub use no_mistakes_rules_actions::action_timeout_pair::{Options, RULE_ID};
+pub(crate) use no_mistakes_rules_actions::action_timeout_pair::{compile_options, CompiledOptions};
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -148,40 +88,7 @@ pub fn diagnostics_with_files_and_sources(
     Ok(super::file_diagnostics::sorted(diagnostics))
 }
 
-fn compile_options(opts: Options) -> CompiledOptions {
-    let include = if opts.include.is_empty() {
-        DEFAULT_INCLUDE
-            .iter()
-            .map(|pattern| (*pattern).to_string())
-            .collect()
-    } else {
-        opts.include
-    };
-    CompiledOptions {
-        include,
-        uses: opts
-            .uses
-            .into_iter()
-            .filter_map(|entry| {
-                let normalized = yaml::normalize_uses(&entry);
-                if normalized.is_empty() {
-                    None
-                } else if normalized.ends_with('@') {
-                    Some(UsesSpec::Prefix(normalized.to_ascii_lowercase()))
-                } else {
-                    Some(UsesSpec::Exact(normalized))
-                }
-            })
-            .collect(),
-        step_timeout_minutes: opts.step_timeout_minutes,
-        nested_input: opts.nested_input,
-        nested_timeout_seconds: opts.nested_timeout_seconds,
-        nested_below_step_timeout: opts.nested_below_step_timeout,
-        unanalyzable: Unanalyzable::default(),
-        forbid_nested_in_composite: opts.forbid_nested_in_composite,
-        target_roots: Vec::new(),
-    }
-}
+mod scan;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

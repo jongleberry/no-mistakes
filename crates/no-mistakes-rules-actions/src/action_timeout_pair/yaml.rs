@@ -1,14 +1,14 @@
-use super::{ UsesSpec, RULE_ID};
+use super::{UsesSpec, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use serde_yaml::{Mapping, Value};
 use std::path::{Path, PathBuf};
 
-pub(super) fn mapping_get<'a>(map: &'a Mapping, key: &str) -> Option<&'a Value> {
+pub fn mapping_get<'a>(map: &'a Mapping, key: &str) -> Option<&'a Value> {
     map.get(Value::String(key.to_string()))
 }
 
-pub(super) fn mapping_string(step: &Mapping, key: &str) -> Option<String> {
+pub fn mapping_string(step: &Mapping, key: &str) -> Option<String> {
     mapping_get(step, key)
         .and_then(Value::as_str)
         .map(str::trim)
@@ -16,14 +16,14 @@ pub(super) fn mapping_string(step: &Mapping, key: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-pub(super) fn step_label(step: &Mapping, index: usize) -> String {
+pub fn step_label(step: &Mapping, index: usize) -> String {
     mapping_string(step, "name")
         .or_else(|| mapping_string(step, "id"))
         .or_else(|| mapping_string(step, "uses"))
         .unwrap_or_else(|| format!("step #{}", index + 1))
 }
 
-pub(super) fn finding(file: &str, line: usize, message: String, target: &str) -> RuleFinding {
+pub fn finding(file: &str, line: usize, message: String, target: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -36,7 +36,7 @@ pub(super) fn finding(file: &str, line: usize, message: String, target: &str) ->
     }
 }
 
-pub(super) fn literal_u64(value: &Value) -> Option<u64> {
+pub fn literal_u64(value: &Value) -> Option<u64> {
     match value {
         Value::Number(number) => number
             .as_u64()
@@ -45,7 +45,7 @@ pub(super) fn literal_u64(value: &Value) -> Option<u64> {
     }
 }
 
-pub(super) fn yaml_got(value: Option<&Value>) -> String {
+pub fn yaml_got(value: Option<&Value>) -> String {
     match value {
         None | Some(Value::Null) => "null".to_string(),
         Some(Value::Number(number)) => number.to_string(),
@@ -55,12 +55,12 @@ pub(super) fn yaml_got(value: Option<&Value>) -> String {
     }
 }
 
-pub(super) fn normalize_uses(uses: &str) -> String {
+pub fn normalize_uses(uses: &str) -> String {
     let trimmed = uses.trim();
     trimmed.strip_suffix('/').unwrap_or(trimmed).to_string()
 }
 
-pub(super) fn uses_matches(uses: &str, specs: &[UsesSpec]) -> bool {
+pub fn uses_matches(uses: &str, specs: &[UsesSpec]) -> bool {
     let normalized = normalize_uses(uses);
     specs.iter().any(|spec| match spec {
         UsesSpec::Exact(exact) => normalized == *exact,
@@ -68,7 +68,7 @@ pub(super) fn uses_matches(uses: &str, specs: &[UsesSpec]) -> bool {
     })
 }
 
-pub(super) fn is_direct_third_party(uses: &str, specs: &[UsesSpec]) -> bool {
+pub fn is_direct_third_party(uses: &str, specs: &[UsesSpec]) -> bool {
     let normalized = normalize_uses(uses);
     if normalized.starts_with("./") {
         return false;
@@ -79,7 +79,7 @@ pub(super) fn is_direct_third_party(uses: &str, specs: &[UsesSpec]) -> bool {
     })
 }
 
-pub(super) fn is_local_wrapper(rel: &str, specs: &[UsesSpec]) -> bool {
+pub fn is_local_wrapper(rel: &str, specs: &[UsesSpec]) -> bool {
     specs.iter().any(|spec| match spec {
         UsesSpec::Exact(path) => path
             .strip_prefix("./")
@@ -88,7 +88,7 @@ pub(super) fn is_local_wrapper(rel: &str, specs: &[UsesSpec]) -> bool {
     })
 }
 
-pub(super) fn wrapper_rel(root: &Path, path: &Path, target_roots: &[PathBuf]) -> String {
+pub fn wrapper_rel(root: &Path, path: &Path, target_roots: &[PathBuf]) -> String {
     target_roots
         .iter()
         .map(PathBuf::as_path)
@@ -113,19 +113,13 @@ fn is_wrapper_action_file(rel: &str, local: &str) -> bool {
     matches!(rest, "action.yml" | "action.yaml")
 }
 
-pub(super) fn timeout_message(
-    rel: &str,
-    job_id: &str,
-    label: &str,
-    expected: u64,
-    got: &str,
-) -> String {
+pub fn timeout_message(rel: &str, job_id: &str, label: &str, expected: u64, got: &str) -> String {
     format!(
         "{rel}: job \"{job_id}\" step \"{label}\" uses a configured action and must set timeout-minutes: {expected}; got {got}"
     )
 }
 
-pub(super) fn nested_message(
+pub fn nested_message(
     rel: &str,
     job_id: &str,
     label: &str,
@@ -138,7 +132,7 @@ pub(super) fn nested_message(
     )
 }
 
-pub(super) fn nested_composite_message(rel: &str, label: &str) -> String {
+pub fn nested_composite_message(rel: &str, label: &str) -> String {
     format!(
         "{rel}: composite step \"{label}\" nests a configured action, where no caller-side timeout-minutes is expressible; call it from the workflow instead"
     )

@@ -1,6 +1,8 @@
 //! GitHub Actions rule evaluation on caller-provided workflow and shell inputs.
 
 #[doc(hidden)]
+pub mod action_timeout_pair;
+#[doc(hidden)]
 pub mod command_lex;
 pub mod composite_step_schema;
 pub mod download_integrity;

@@ -96,6 +96,7 @@ fn views(views: BTreeMap<String, super::snapshot::SnapshotView>) -> BTreeMap<Str
             (
                 normalize_table_name(&name),
                 CatalogView {
+                    columns: view.columns,
                     indexes: view.indexes.as_ref().map(objects::indexes),
                     name,
                     materialized: view.materialized,

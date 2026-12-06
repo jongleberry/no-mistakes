@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "view_column_aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/view-column-aliases.sql",
+          "import": "o.account_id",
+          "line": 1,
+          "message": "sql/view-column-aliases.sql:1: SELECT on orders does not constrain required column account_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT o.id FROM orders AS o(id, tenant) CROSS JOIN id_view AS v(account_id) WHERE account_id = 42;",
+          "target": "orders"
+        },
+        {
+          "file": "sql/view-column-aliases.sql",
+          "import": "orders.account_id",
+          "line": 5,
+          "message": "sql/view-column-aliases.sql:5: SELECT on orders does not constrain required column account_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT g.order_id FROM (orders CROSS JOIN id_view) AS g(order_id, tenant, status, account_id) WHERE account_id = 42;",
+          "target": "orders"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

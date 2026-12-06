@@ -4,21 +4,28 @@ use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 
 mod configured;
 mod live;
+mod snapshot;
 pub(super) use live::{live_tables, tables_before, LiveTables};
+pub(super) use snapshot::before_migrations;
 
 pub(super) fn catalog_from_tables(
     tables: &LiveTables<'_>,
     extra: &[ExtraGeneratedColumn],
 ) -> GeneratedTableColumns {
     let mut catalog = empty_catalog_for_tables(tables);
-    for (key, table) in tables {
+    for (key, table) in tables.iter() {
         let generated = table
             .columns
             .iter()
             .filter(|column| column.generated)
             .map(|column| column.name.to_string())
             .collect::<std::collections::BTreeSet<_>>();
-        if generated.is_empty() {
+        if generated.is_empty()
+            && !table
+                .columns
+                .iter()
+                .any(|column| column.generated_after_guard == Some(true))
+        {
             continue;
         }
         catalog.insert_table_with_key(
@@ -26,7 +33,7 @@ pub(super) fn catalog_from_tables(
             GeneratedTable {
                 name: catalog.display_name(key, table.name),
                 generated,
-                column_order: table.complete.then(|| {
+                column_order: table.has_known_order().then(|| {
                     table
                         .columns
                         .iter()
@@ -130,11 +137,20 @@ mod tests;
 
 fn empty_catalog_for_tables(tables: &LiveTables<'_>) -> GeneratedTableColumns {
     let mut catalog = GeneratedTableColumns::default();
-    for (key, table) in tables {
-        catalog.register_relation(key, table.name);
-        if table.temporary {
-            catalog.prefer_relation(key, table.name);
+    for (key, table) in tables.iter() {
+        let base = crate::codebase::postgres::idents::relation_suffix_name(key);
+        catalog.register_relation(key, &base);
+        if !table.can_qualify && crate::codebase::postgres::idents::relation_suffix_key(key) == key
+        {
+            catalog.restrict_to_bare_name(key);
         }
+        if table.visible_by_bare {
+            catalog.prefer_relation(key, &base);
+        }
+    }
+    for (key, _) in tables.iter().filter(|(_, table)| table.temporary) {
+        let base = crate::codebase::postgres::idents::relation_suffix_name(key);
+        catalog.prefer_relation(key, &base);
     }
     catalog
 }

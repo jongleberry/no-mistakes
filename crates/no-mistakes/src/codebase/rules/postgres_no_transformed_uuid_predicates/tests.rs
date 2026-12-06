@@ -125,3 +125,37 @@ fn view_probes_require_source_schema_identity_and_unmodified_wildcards() {
         assert!(columns.resolve(use_).unwrap().1, "{use_:?}");
     }
 }
+
+#[test]
+fn untyped_view_outputs_preserve_source_uuid_type_independently_of_probe_key() {
+    use super::evaluate::view_columns::{mapped, ColumnUuid};
+    use std::collections::BTreeMap;
+
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-explicit-columns/fixture/catalog-view-ownership");
+    let sources = super::super::source_store_for_files(&[root.join("schema.json")]);
+    let catalog =
+        crate::codebase::postgres::SchemaCatalog::load(&root, "schema.json", &sources).unwrap();
+    let mut tables = BTreeMap::new();
+    tables.insert(
+        "items",
+        BTreeMap::from([(
+            "token".to_string(),
+            ColumnUuid {
+                uuid: true,
+                probe_key: false,
+            },
+        )]),
+    );
+    let expected = ColumnUuid {
+        uuid: true,
+        probe_key: false,
+    };
+    for view_name in ["legacy_records", "partially_typed_records"] {
+        let view = catalog.view_relation(view_name).unwrap();
+        let projected = mapped(&catalog, view, &tables).unwrap();
+        assert_eq!(projected.get("token"), Some(&expected), "{view_name}");
+    }
+    let view = catalog.view_relation("partially_typed_records").unwrap();
+    assert!(mapped(&catalog, view, &BTreeMap::new()).unwrap().is_empty());
+}

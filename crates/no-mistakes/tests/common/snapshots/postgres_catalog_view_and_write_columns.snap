@@ -1,0 +1,221 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.mts",
+          "line": 14,
+          "message": "queries.mts:14: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write, trigger-maintained-write: unknown-relation-or-write-width",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"INSERT INTO other.items (id, quantity) VALUES (1, 5), (2, 8)\");",
+          "target": "generated-write, trigger-maintained-write"
+        },
+        {
+          "file": "queries.mts",
+          "line": 3,
+          "message": "queries.mts:3: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT p.* FROM (SELECT 1 AS id) m JOIN visible_items p ON p.id = m.id\");",
+          "target": "select-star"
+        },
+        {
+          "file": "queries.mts",
+          "line": 6,
+          "message": "queries.mts:6: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT c.* FROM other.pg_class c\");",
+          "target": "select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration-additive.sql",
+          "import": "items.doubled",
+          "line": 1,
+          "message": "migration-additive.sql:1: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.items SELECT * FROM source_rows;",
+          "target": "doubled"
+        },
+        {
+          "file": "migration-additive.sql",
+          "import": "items.doubled",
+          "line": 3,
+          "message": "migration-additive.sql:3: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.items SELECT * FROM source_rows;",
+          "target": "doubled"
+        },
+        {
+          "file": "migration-additive.sql",
+          "import": "items.doubled",
+          "line": 4,
+          "message": "migration-additive.sql:4: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.items SET doubled = 10 WHERE id = 1;",
+          "target": "doubled"
+        },
+        {
+          "file": "migration-additive.sql",
+          "import": "items.note",
+          "line": 3,
+          "message": "migration-additive.sql:3: do not write generated column `items.note`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.items SELECT * FROM source_rows;",
+          "target": "note"
+        },
+        {
+          "file": "migration-before-conditional.sql",
+          "import": "conditional_items.note",
+          "line": 1,
+          "message": "migration-before-conditional.sql:1: do not write trigger-maintained column `conditional_items.note`; it is listed in triggerMaintainedColumns, so the database sets it — remove it from the INSERT/UPDATE",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.conditional_items SET note = 0 WHERE id = 1;",
+          "target": "note"
+        },
+        {
+          "file": "migration-conditional.sql",
+          "import": "conditional_items.note",
+          "line": 2,
+          "message": "migration-conditional.sql:2: do not write trigger-maintained column `conditional_items.note`; it is listed in triggerMaintainedColumns, so the database sets it — remove it from the INSERT/UPDATE",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.conditional_items SET note = 1 WHERE id = 1;",
+          "target": "note"
+        },
+        {
+          "file": "migration-conditional.sql",
+          "import": "conditional_items.stored_note",
+          "line": 5,
+          "message": "migration-conditional.sql:5: do not write generated column `conditional_items.stored_note`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.conditional_items SET stored_note = 1 WHERE id = 1;",
+          "target": "stored_note"
+        },
+        {
+          "file": "migration-conditional.sql",
+          "import": "items.doubled",
+          "line": 7,
+          "message": "migration-conditional.sql:7: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.items SET doubled = 10 WHERE id = 1;",
+          "target": "doubled"
+        },
+        {
+          "file": "migration-schemas.sql",
+          "import": "audit.scope_items.generated_note",
+          "line": 2,
+          "message": "migration-schemas.sql:2: do not write generated column `audit.scope_items.generated_note`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.scope_items SET generated_note = 7 WHERE id = 1;",
+          "target": "generated_note"
+        },
+        {
+          "file": "migration-temp.sql",
+          "import": "items.after_temp",
+          "line": 7,
+          "message": "migration-temp.sql:7: do not write generated column `items.after_temp`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET after_temp = 1 WHERE id = 1;",
+          "target": "after_temp"
+        },
+        {
+          "file": "migration-temp.sql",
+          "import": "public.items.doubled",
+          "line": 4,
+          "message": "migration-temp.sql:4: do not write generated column `public.items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.items SET doubled = 10 WHERE id = 1;",
+          "target": "doubled"
+        },
+        {
+          "file": "migration.sql",
+          "import": "items.doubled",
+          "line": 3,
+          "message": "migration.sql:3: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.items VALUES (1, 5, 10), (2, 8, 16);",
+          "target": "doubled"
+        },
+        {
+          "file": "queries.mts",
+          "import": "conditional_items.stored_note",
+          "line": 17,
+          "message": "queries.mts:17: do not write generated column `conditional_items.stored_note`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"UPDATE public.conditional_items SET stored_note = 1 WHERE id = 1\");",
+          "target": "stored_note"
+        },
+        {
+          "file": "queries.mts",
+          "import": "future_items.generated_note",
+          "line": 16,
+          "message": "queries.mts:16: do not write generated column `future_items.generated_note`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"INSERT INTO public.future_items (id, generated_note) VALUES (1, 2), (2, 3)\");",
+          "target": "generated_note"
+        },
+        {
+          "file": "queries.mts",
+          "import": "items.doubled",
+          "line": 12,
+          "message": "queries.mts:12: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"INSERT INTO public.items VALUES (1, 5, 10), (2, 8, 16)\");",
+          "target": "doubled"
+        },
+        {
+          "file": "queries.mts",
+          "import": "items.doubled",
+          "line": 13,
+          "message": "queries.mts:13: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"UPDATE items SET doubled = 10 WHERE id = 1\");",
+          "target": "doubled"
+        },
+        {
+          "file": "queries.mts",
+          "import": "items.doubled",
+          "line": 15,
+          "message": "queries.mts:15: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"EXPLAIN ANALYZE UPDATE items SET doubled = 10 WHERE id = 1\");",
+          "target": "doubled"
+        },
+        {
+          "file": "queries.mts",
+          "line": 4,
+          "message": "queries.mts:4: SELECT * reads at least 33 columns of pg_catalog.pg_class (limit 1); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT c.* FROM pg_catalog.pg_class c JOIN pg_inherits i ON i.inhrelid = c.oid\");",
+          "target": "pg_catalog.pg_class"
+        },
+        {
+          "file": "queries.mts",
+          "line": 5,
+          "message": "queries.mts:5: SELECT * reads at least 3 columns of pg_catalog.pg_inherits (limit 1); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(\"SELECT i.* FROM pg_catalog.pg_inherits i\");",
+          "target": "pg_catalog.pg_inherits"
+        },
+        {
+          "file": "writes.sql",
+          "import": "items.doubled",
+          "line": 1,
+          "message": "writes.sql:1: do not write generated column `items.doubled`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.items VALUES (1, 5, 10), (2, 8, 16);",
+          "target": "doubled"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -4,17 +4,21 @@ use crate::idents::{
 use crate::schema::{column_metadata, table_metadata};
 use crate::types::SqlTableSchemaEvent;
 use sqlparser::ast::{
-    AlterTableOperation, ColumnDef, ColumnOption, Expr, FunctionArguments, ObjectType, Statement,
+    AlterTableOperation, ColumnDef, ColumnOption, DropBehavior, Expr, FunctionArguments,
+    ObjectType, Statement,
 };
 
+mod creation_namespace;
 mod positions;
 mod transactions;
+pub(super) use creation_namespace::CreationNamespace;
 pub(super) use positions::Positions;
 
 pub(super) fn record(
     statement: &Statement,
     positions: &mut Positions,
     out: &mut Vec<SqlTableSchemaEvent>,
+    namespace: &CreationNamespace,
 ) {
     match statement {
         Statement::CreateTable(table) => {
@@ -22,9 +26,17 @@ pub(super) fn record(
             if !positions.executed(&source_order) {
                 return;
             }
+            let relation_key = object_name_identity(&table.name);
+            let creation_namespace = namespace.at_create();
+            let uses_temp_namespace = crate::idents::relation_suffix_key(&relation_key)
+                == relation_key
+                && creation_namespace.schema(None) == Some("pg_temp");
             out.push(SqlTableSchemaEvent::Create {
-                temporary: table.temporary,
+                temporary: table.temporary
+                    || relation_key.starts_with("pg_temp.")
+                    || uses_temp_namespace,
                 if_not_exists: table.if_not_exists,
+                creation_namespace,
                 columns_complete: table.query.is_none()
                     && table.like.is_none()
                     && table.clone.is_none()
@@ -34,7 +46,7 @@ pub(super) fn record(
                 position_column: positions.column(&source_order),
                 source_order,
                 table: object_name_key(&table.name),
-                relation_key: object_name_identity(&table.name),
+                relation_key,
                 unqualified_table: super::relation(&table.name),
                 columns: table
                     .columns
@@ -52,6 +64,26 @@ pub(super) fn record(
             let source_order = positions.take("ALTER", &object_name_key(&alter.name));
             if !positions.executed(&source_order) {
                 return;
+            }
+            // PostgreSQL executes AT_PASS_DROP before AT_PASS_ADD_COL within one ALTER TABLE.
+            for operation in &alter.operations {
+                if let AlterTableOperation::DropColumn {
+                    column_names,
+                    drop_behavior,
+                    ..
+                } = operation
+                {
+                    out.push(SqlTableSchemaEvent::DropColumn {
+                        cascade: *drop_behavior == Some(DropBehavior::Cascade),
+                        line: positions.line(&source_order),
+                        position_column: positions.column(&source_order),
+                        source_order: source_order.clone(),
+                        table: object_name_key(&alter.name),
+                        relation_key: object_name_identity(&alter.name),
+                        unqualified_table: super::relation(&alter.name),
+                        columns: column_names.iter().map(ident_key).collect(),
+                    });
+                }
             }
             for operation in &alter.operations {
                 if let AlterTableOperation::AddColumn {
@@ -107,6 +139,7 @@ fn event_column(column: &ColumnDef) -> crate::SqlColumnMetadata {
             ..
         } = &option.option
         {
+            metadata.generated_source_columns = crate::idents::collect_column_identities(expr);
             if let Expr::Function(function) = unwrap_expr(expr) {
                 if let FunctionArguments::List(list) = &function.args {
                     metadata.generated_function_arg_columns.clear();

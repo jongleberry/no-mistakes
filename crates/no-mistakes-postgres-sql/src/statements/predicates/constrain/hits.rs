@@ -1,4 +1,6 @@
 use super::*;
+use std::collections::BTreeSet;
+
 pub(super) fn absorb(
     cols: &mut Cols,
     predicate: &Expr,
@@ -9,15 +11,44 @@ pub(super) fn absorb(
     if refs::references(other, ctx) {
         return;
     }
-    match project_hit(predicate, Some(other), column_hit(column, ctx), ctx) {
-        Some(name) if name.proven => {
+    record_hit(
+        cols,
+        predicate,
+        Some(other),
+        &[other],
+        column_hit(column, ctx),
+        ctx,
+    );
+}
+
+fn record_hit(
+    cols: &mut Cols,
+    predicate: &Expr,
+    other: Option<&Expr>,
+    rhs_exprs: &[&Expr],
+    hit: Option<Hit>,
+    ctx: &Ctx<'_, impl super::super::Projection>,
+) {
+    let Some(name) = project_hit(predicate, other, hit, ctx) else {
+        return;
+    };
+    let mut rhs_idents = BTreeSet::new();
+    for expr in rhs_exprs {
+        refs::collect_unqualified_identifiers(expr, ctx.positions, &mut rhs_idents);
+    }
+    if rhs_idents.is_empty() {
+        if name.proven {
             cols.pending.remove(&name.column);
+            cols.deferred.remove(&name.column);
             cols.proven.insert(name.column);
-        }
-        Some(name) if !cols.proven.contains(&name.column) => {
+        } else if !cols.proven.contains(&name.column) {
             cols.pending.insert(name.column);
         }
-        _ => {}
+    } else if !cols.proven.contains(&name.column) {
+        let clauses = cols.deferred.entry(name.column).or_default();
+        if clauses.len() < MAX_DEFERRED_CLAUSES {
+            clauses.insert((name.proven, rhs_idents));
+        }
     }
 }
 
@@ -65,17 +96,12 @@ pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
 pub(super) fn from_hit(
     predicate: &Expr,
     other: Option<&Expr>,
+    rhs_exprs: &[&Expr],
     hit: Option<Hit>,
     ctx: &Ctx<'_, impl super::super::Projection>,
 ) -> Cols {
     let mut cols = Cols::default();
-    if let Some(hit) = project_hit(predicate, other, hit, ctx) {
-        if hit.proven {
-            cols.proven.insert(hit.column);
-        } else {
-            cols.pending.insert(hit.column);
-        }
-    }
+    record_hit(&mut cols, predicate, other, rhs_exprs, hit, ctx);
     cols
 }
 

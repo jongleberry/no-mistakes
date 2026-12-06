@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "items": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "a": { "dataType": "integer", "ordinalPosition": 2 },
+        "A": { "dataType": "integer", "ordinalPosition": 3 },
+        "g": { "dataType": "integer", "ordinalPosition": 4, "generated": "stored", "generatedExpression": "a + 1" },
+        "other": { "dataType": "integer", "ordinalPosition": 5, "generated": "stored", "generatedExpression": "\"A\" + 1" }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "external_extra": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: WHERE filters events.created_at, which is generated from a configured expression using id; consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM events WHERE created_at > $1;",
+          "target": "created_at"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: WHERE filters events.created_at, which is generated from a configured expression using id; consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM events WHERE created_at > $1;",
+          "target": "created_at"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

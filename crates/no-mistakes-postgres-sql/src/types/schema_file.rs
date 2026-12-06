@@ -127,6 +127,9 @@ pub struct SqlSchemaFileFacts {
     pub tables: Vec<SqlCreateTableMetadata>,
     /// Qualified CREATE/ALTER/DROP operations in statement order for live-column catalogs.
     pub table_events: Vec<SqlTableSchemaEvent>,
+    /// Effective top-level search path changes keyed by their statement position.
+    pub search_path_changes:
+        std::collections::BTreeMap<(usize, usize), super::SqlCreationNamespace>,
     /// Distinguishes an empty execution projection from legacy hand-built facts.
     pub table_events_collected: bool,
     pub indexes: Vec<SqlCreateIndexMetadata>,
@@ -156,6 +159,16 @@ pub struct SqlSchemaFileFacts {
 }
 
 impl SqlSchemaFileFacts {
+    pub fn search_path_before(
+        &self,
+        position: (usize, usize),
+    ) -> Option<&super::SqlCreationNamespace> {
+        self.search_path_changes
+            .range(..position)
+            .next_back()
+            .map(|(_, path)| path)
+    }
+
     pub fn ddl_facts(&self) -> &Self {
         self.ddl_projection.as_deref().unwrap_or(self)
     }

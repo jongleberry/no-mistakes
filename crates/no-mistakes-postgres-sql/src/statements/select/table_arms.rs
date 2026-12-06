@@ -90,8 +90,10 @@ fn set_arms(
                 relations: vec![SqlRelationPredicateFact {
                     table: relation.clone(),
                     alias: None,
+                    column_aliases: Vec::new(),
                     constrained_columns: Vec::new(),
                     unqualified_columns: Vec::new(),
+                    pending_comparisons: Vec::new(),
                     line,
                 }],
                 in_insert_select,

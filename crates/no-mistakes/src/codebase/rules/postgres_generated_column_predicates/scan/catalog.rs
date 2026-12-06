@@ -1,63 +1,41 @@
 use super::super::{CompiledOptions, ExtraGeneratedColumn, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
+use crate::codebase::postgres::SqlColumnMetadata;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod live;
+pub(super) use live::{active_catalog, live_columns, temporary_timeline};
+
+#[derive(Clone)]
 pub(super) struct Tracked {
     pub(super) table: String,
+    pub(super) identity: String,
     pub(super) column: String,
     pub(super) source: String,
     pub(super) function: Option<String>,
 }
 
-pub(super) type LiveColumns = BTreeMap<String, BTreeMap<String, SqlColumnMetadata>>;
+pub(super) struct LiveTable {
+    display: String,
+    columns: BTreeMap<String, SqlColumnMetadata>,
+    created_unqualified: bool,
+}
 
-pub(super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColumns {
-    let mut live = LiveColumns::new();
-    for file in schema {
-        if !file.table_events_collected {
-            for table in &file.tables {
-                live.insert(table.table_name.clone(), column_map(&table.columns));
-            }
-        }
-        for event in &file.table_events {
-            match event {
-                SqlTableSchemaEvent::Create { table, columns, .. } => {
-                    live.insert(table.clone(), column_map(columns));
-                }
-                SqlTableSchemaEvent::AddColumn {
-                    table,
-                    column,
-                    table_if_exists,
-                    ..
-                } => {
-                    if *table_if_exists && !live.contains_key(table) {
-                        continue;
-                    }
-                    live.entry(table.clone())
-                        .or_default()
-                        .insert(column.name.clone(), column.clone());
-                }
-                SqlTableSchemaEvent::Drop { table, .. } => {
-                    live.remove(table);
-                }
-            }
-        }
+impl std::ops::Deref for LiveTable {
+    type Target = BTreeMap<String, SqlColumnMetadata>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.columns
     }
-    live
 }
 
-fn column_map(columns: &[SqlColumnMetadata]) -> BTreeMap<String, SqlColumnMetadata> {
-    columns
-        .iter()
-        .map(|column| (column.name.clone(), column.clone()))
-        .collect()
-}
+pub(super) type LiveColumns = BTreeMap<String, LiveTable>;
 
 pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec<Tracked> {
     let mut tracked = Vec::new();
-    for (name, columns) in live {
+    for (identity, table) in live {
+        let columns = &table.columns;
         let keys: Vec<_> = columns
             .iter()
             .filter(|(_, column)| column.is_primary_key)
@@ -81,7 +59,8 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
                 continue;
             }
             tracked.push(Tracked {
-                table: name.clone(),
+                table: table.display.clone(),
+                identity: identity.clone(),
                 column: column_name.clone(),
                 source: source.clone(),
                 function: Some(function.to_string()),
@@ -93,11 +72,12 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
         let column = extra.column.trim().to_ascii_lowercase();
         if tracked
             .iter()
-            .any(|item| item.table == table && item.column == column)
+            .any(|item| (item.identity == table || item.table == table) && item.column == column)
         {
             continue;
         }
         tracked.push(Tracked {
+            identity: table.clone(),
             table,
             column,
             source: extra.source_column.trim().to_ascii_lowercase(),
@@ -107,10 +87,49 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
     tracked
 }
 
-pub(super) fn column_index(live: &LiveColumns) -> BTreeMap<String, BTreeSet<String>> {
-    live.iter()
-        .map(|(table, columns)| (table.clone(), columns.keys().cloned().collect()))
-        .collect()
+#[derive(Clone, Default)]
+pub(super) struct ColumnIndex {
+    pub(super) columns: BTreeMap<String, BTreeSet<String>>,
+    bare_aliases: BTreeMap<String, String>,
+    pub(super) external_relations: BTreeSet<String>,
+}
+
+impl ColumnIndex {
+    pub(super) fn with_external_relations(mut self, tracked: &[Tracked]) -> Self {
+        self.external_relations = tracked
+            .iter()
+            .filter(|item| item.function.is_none())
+            .map(|item| item.identity.clone())
+            .collect();
+        self
+    }
+
+    pub(super) fn resolve<'a>(&'a self, table: &'a str) -> &'a str {
+        self.bare_aliases.get(table).map_or(table, String::as_str)
+    }
+}
+
+pub(super) fn column_index(live: &LiveColumns) -> ColumnIndex {
+    use crate::codebase::postgres::idents::relation_suffix_key;
+    let mut counts = BTreeMap::new();
+    for identity in live.keys() {
+        *counts.entry(relation_suffix_key(identity)).or_insert(0) += 1;
+    }
+    ColumnIndex {
+        columns: live
+            .iter()
+            .map(|(table, columns)| (table.clone(), columns.columns.keys().cloned().collect()))
+            .collect(),
+        external_relations: BTreeSet::new(),
+        bare_aliases: live
+            .iter()
+            .filter_map(|(identity, table)| {
+                let suffix = relation_suffix_key(identity);
+                (suffix != identity && table.created_unqualified && counts[suffix] == 1)
+                    .then(|| (suffix.to_owned(), identity.clone()))
+            })
+            .collect(),
+    }
 }
 
 pub(super) fn stale_extras(
@@ -123,6 +142,10 @@ pub(super) fn stale_extras(
         .enumerate()
         .filter(|(_, extra)| {
             live.get(extra.table.trim())
+                .or_else(|| {
+                    live.values()
+                        .find(|table| table.display == extra.table.trim())
+                })
                 .and_then(|columns| columns.get(extra.column.trim()))
                 .is_some_and(|column| column.is_generated)
         })

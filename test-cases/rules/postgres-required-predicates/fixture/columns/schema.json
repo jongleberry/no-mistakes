@@ -59,5 +59,17 @@
         }
       }
     }
+  },
+  "views": {
+    "account_view": {
+      "definition": "SELECT id, account_id FROM orders",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "account_id": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
+    "id_view": {
+      "definition": "SELECT id FROM orders"
+    }
   }
 }

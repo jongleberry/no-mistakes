@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use crate::codebase::postgres::{
     SqlColumnClause, SqlColumnUseFact, SqlStatementFileFacts, SqlVerdictStatus,
@@ -8,13 +8,14 @@ use crate::codebase::postgres::{
 fn a_same_named_column_on_another_table_is_clear() {
     let tracked = [super::Tracked {
         table: "orders".to_string(),
+        identity: "orders".to_string(),
         column: "total".to_string(),
         source: "id".to_string(),
         function: None,
     }];
-    let mut columns = BTreeMap::new();
+    let mut columns = super::ColumnIndex::default();
     for table in ["orders", "invoices"] {
-        columns.insert(
+        columns.columns.insert(
             table.to_string(),
             BTreeSet::from(["id".to_string(), "total".to_string()]),
         );
@@ -26,6 +27,7 @@ fn a_same_named_column_on_another_table_is_clear() {
             candidate_tables: None,
             clause: SqlColumnClause::Where,
             line: 3,
+            position_column: 1,
         }],
         ..Default::default()
     };

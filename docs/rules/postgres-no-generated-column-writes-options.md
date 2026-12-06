@@ -18,7 +18,9 @@ The rule compiles its options into two internal inputs, not nested YAML
 objects: the schema catalog and embedded-SQL matcher. There are no direct
 `schema` or `embedded` options.
 
-- `sqlInclude` supplies the schema catalog's SQL-file globs. An omitted or
+- `schemaCatalogPath` reads table columns and generated flags from a complete
+  or ordering PostgreSQL catalog. It is optional.
+- `sqlInclude` supplies the SQL-file globs for replaying schema changes. An omitted or
   empty list becomes `**/*.sql` when it is not locked by a postgres project
   scope. A locked empty project list stays empty.
 - `include` selects files containing DML. When omitted or empty, it analyzes
@@ -52,6 +54,24 @@ objects: the schema catalog and embedded-SQL matcher. There are no direct
   follows this same policy.
   A `WITH` query is checked through its inner `INSERT`, `UPDATE`, or `MERGE`. Definite
   generated-column writes stay findings under every setting.
+
+### Upgrading catalog-backed configurations
+
+The rule now loads a configured `schemaCatalogPath`, including a path
+inherited from a PostgreSQL project. An unreadable or invalid catalog stops
+the check before write analysis. Supply a readable, valid complete or
+ordering catalog, or remove the setting where the project and its rules
+can run without it.
+
+A guarded `CREATE TABLE IF NOT EXISTS` with an unresolved creation namespace
+can leave the write layout unknown. Subsequent writes that need that layout
+follow `unanalyzableSql`.
+
+Remove an `extraGeneratedColumns` entry when the selected schema SQL or
+loaded catalog already establishes that column as generated. A catalog-only
+definition can now make an entry stale even when the check finds no writes.
+For example, remove the `{ table: items, column: derived }` entry when
+`schema.json` declares `items.derived` as stored.
 
 ### Unanalyzable SQL
 

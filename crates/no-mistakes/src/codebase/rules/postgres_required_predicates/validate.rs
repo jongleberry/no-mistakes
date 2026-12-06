@@ -1,19 +1,11 @@
-use super::{AllowEntry, Options, PartitionExemption, RULE_ID};
+use super::{AllowEntry, CompiledRelation, Options, PartitionExemption, RelationOption, RequiredColumn, RULE_ID};
+use crate::codebase::postgres::idents::{parse_relation_identity, relation_suffix_key, relation_suffix_name};
 use anyhow::{bail, Context, Result};
 use std::collections::BTreeSet;
 
 pub(super) fn check(opts: &Options) -> Result<()> {
     crate::codebase::postgres::compile_sql_include(&opts.sql_include)
         .with_context(|| format!("{RULE_ID}: options.sqlInclude"))?;
-    for relation in &opts.relations {
-        if relation
-            .require_columns
-            .iter()
-            .any(|column| column.trim().is_empty())
-        {
-            bail!("{RULE_ID} option requireColumns: empty column name");
-        }
-    }
     match opts.partition_keys.as_str() {
         "" | "off" => {}
         "require" => {
@@ -27,6 +19,40 @@ pub(super) fn check(opts: &Options) -> Result<()> {
     distinct_allows(&opts.allow)?;
     crate::codebase::postgres::AllowList::compile(RULE_ID, opts.allow.clone())?;
     Ok(())
+}
+
+pub(super) fn compile_relations(relations: &[RelationOption]) -> Result<Vec<CompiledRelation>> {
+    relations
+        .iter()
+        .map(|relation| {
+            Ok(CompiledRelation {
+                table: relation.table.clone(),
+                require: relation.require.clone(),
+                require_columns: relation
+                    .require_columns
+                    .iter()
+                    .map(|configured| {
+                        let trimmed = configured.trim();
+                        if trimmed.is_empty() {
+                            bail!("{RULE_ID} option requireColumns: empty column name");
+                        }
+                        let key = parse_relation_identity(configured)
+                            .filter(|key| relation_suffix_key(key) == key)
+                            .with_context(|| format!("{RULE_ID} option requireColumns: expected a column identifier, got {configured:?}"))?;
+                        if !key.starts_with('"')
+                            && trimmed.chars().any(|character| character.is_ascii_uppercase())
+                        {
+                            bail!(
+                                "{RULE_ID} option requireColumns: unquoted identifier {configured:?} contains uppercase letters; write '\"{trimmed}\"' to match the quoted name or '{}' to match lowercase",
+                                trimmed.to_ascii_lowercase()
+                            );
+                        }
+                        Ok(RequiredColumn { configured: configured.clone(), name: relation_suffix_name(&key) })
+                    })
+                    .collect::<Result<Vec<_>>>()?,
+            })
+        })
+        .collect()
 }
 
 fn distinct_tables(entries: &[PartitionExemption]) -> Result<()> {

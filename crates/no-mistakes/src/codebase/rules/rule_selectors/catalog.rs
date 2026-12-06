@@ -38,9 +38,9 @@ pub(super) fn application_requires_schema_catalog(
                     .get("fingerprintNamePattern")
                     .is_some_and(|pattern| !pattern.is_null())
         }
-        "postgres-no-duplicate-keyed-lookups" | "postgres-grouping-not-aggregation" => {
-            !path.trim().is_empty()
-        }
+        "postgres-no-duplicate-keyed-lookups"
+        | "postgres-grouping-not-aggregation"
+        | "postgres-no-generated-column-writes" => !path.trim().is_empty(),
         "postgres-sql-shape-policy" => {
             super::super::postgres_sql_shape_policy::requires_schema_catalog(rule).unwrap_or(false)
         }

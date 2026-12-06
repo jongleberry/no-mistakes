@@ -4,7 +4,7 @@ mod named_arguments;
 use crate::erased_visit::VisitErased;
 pub use identity::{
     catalog_name_key, object_name_identity, parse_relation_identity, relation_part_key,
-    relation_suffix_key, relation_suffix_name, resolve_relation_key,
+    relation_suffix_key, relation_suffix_name, resolve_live_relation_key, resolve_relation_key,
 };
 pub(crate) use named_arguments::{named_argument_labels, table_factor_named_argument_labels};
 use sqlparser::ast::{Expr, Visit, Visitor};
@@ -13,8 +13,17 @@ use std::ops::ControlFlow;
 
 /// Lowercased identifiers referenced anywhere under `expr`.
 pub fn collect_ident_names(expr: &Expr) -> Vec<String> {
+    collect_names(expr, |ident| ident.value.to_ascii_lowercase())
+}
+
+/// PostgreSQL column identities referenced in an expression.
+pub fn collect_column_identities(expr: &Expr) -> Vec<String> {
+    collect_names(expr, ident_key)
+}
+
+fn collect_names(expr: &Expr, key: fn(&sqlparser::ast::Ident) -> String) -> Vec<String> {
     let mut names = Vec::new();
-    collect_idents(expr, &mut names);
+    collect_idents(expr, &mut names, key);
     names.sort();
     names.dedup();
     names
@@ -139,15 +148,15 @@ pub(crate) fn insert_ident(local: &mut HashSet<String>, ident: &sqlparser::ast::
     }
 }
 
-fn collect_idents(expr: &Expr, names: &mut Vec<String>) {
+fn collect_idents(expr: &Expr, names: &mut Vec<String>, key: fn(&sqlparser::ast::Ident) -> String) {
     match unwrap_expr(expr) {
-        Expr::Identifier(ident) => names.push(ident.value.to_ascii_lowercase()),
+        Expr::Identifier(ident) => names.push(key(ident)),
         Expr::CompoundIdentifier(parts) => {
             if let Some(ident) = parts.last() {
-                names.push(ident.value.to_ascii_lowercase());
+                names.push(key(ident));
             }
         }
-        other => visit_child_exprs(other, &mut |child| collect_idents(child, names)),
+        other => visit_child_exprs(other, &mut |child| collect_idents(child, names, key)),
     }
 }
 

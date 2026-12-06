@@ -117,6 +117,14 @@ conjunct is an equality, comparison, `IN`, `= ANY`, or `BETWEEN` on that
 column. Self-referential `IN` lists do not constrain a column. `OR` counts only when every branch constrains it. `IS NULL`,
 `IS NOT NULL`, `<>`, and `LIKE` do not. An unqualified name in a join counts
 only when the schema catalog shows no other FROM relation has that column.
+`requireColumns` matches identifiers case-sensitively: write lowercase names
+unquoted (such as `key`) and mixed-case or uppercase names double-quoted (such
+as `'"Key"'` or `'"tenantId"'`). Unquoted entries containing uppercase letters
+(such as `tenantId`) fail configuration validation instead of silently folding
+to lowercase. Names containing punctuation or spaces also require SQL
+identifier quotes, even when the name is lowercase. To continue requiring the
+column declared as `"tenant.id"`, change the YAML list entry from
+`'tenant.id'` to `'"tenant.id"'`.
 
 `partitionKeys: require` checks each instance whose catalog table is a
 partitioned table. Every column of the partition key must be constrained;

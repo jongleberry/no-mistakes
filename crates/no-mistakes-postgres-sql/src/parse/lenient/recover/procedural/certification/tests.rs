@@ -146,6 +146,16 @@ fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_
         "{asym_facts:#?}"
     );
     assert!(asym_facts.parse_failures.is_empty(), "{asym_facts:#?}");
+    let select_into_sym = "DO $$ DECLARE v int; BEGIN NULL; SELECT id INTO v FROM items WHERE id BETWEEN SYMMETRIC 5 AND v AND id >= 0 AND id <= 7; END $$;";
+    let sym_facts = crate::extract_sql_statement_facts(select_into_sym);
+    assert!(sym_facts.parse_failed, "{sym_facts:#?}");
+    assert!(!sym_facts.parse_failures.is_empty(), "{sym_facts:#?}");
+    assert!(
+        !crate::parse::parse_postgres_sql_with_function_sources(select_into_sym)
+            .iter()
+            .any(|item| !item.function_projection
+                && matches!(item.statement, sqlparser::ast::Statement::Query(_)))
+    );
     assert!(
         !crate::extract_sql_statement_facts(
             "DO $$ BEGIN NULL; SET CONSTRAINTS ALL DEFERRED; END $$;"

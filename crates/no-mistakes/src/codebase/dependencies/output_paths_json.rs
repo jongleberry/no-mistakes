@@ -16,7 +16,7 @@ pub(crate) fn write_import_closure_json(
             NodeId::File(path) => {
                 let file = path.as_ref();
                 let rel = file.strip_prefix(root_dir).unwrap_or(file);
-                Some(rel.to_string_lossy().replace('\\', "/"))
+                Some(no_mistakes_invocation::RepoPath::slash_portable_display(rel))
             }
             _ => None,
         })

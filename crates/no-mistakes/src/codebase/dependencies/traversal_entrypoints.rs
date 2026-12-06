@@ -31,7 +31,7 @@ fn resolve_entrypoints_with_files_and_workspace(
         .iter()
         .enumerate()
         .map(|(index, raw)| {
-            let raw_str = raw.to_string_lossy();
+            let raw_str = raw.display().to_string();
             let structured_symbol = symbol_entrypoints.get(index).cloned().flatten();
             let structured_entrypoint = structured_entrypoints.get(index).copied().unwrap_or(false);
             let (raw_file, parsed_symbol) = if structured_entrypoint {
@@ -40,11 +40,11 @@ fn resolve_entrypoints_with_files_and_workspace(
                 parse_entrypoint(&raw_str)
             };
             let mut symbol = structured_symbol.or(parsed_symbol);
-            let raw_for_node = raw_file.to_string_lossy().to_string();
+            let raw_for_node = raw_file.display().to_string();
             let file = if raw_file.is_absolute() {
                 raw_file
             } else {
-                let from_root = root.join(&raw_file);
+                let from_root = crate::config::resolve(root, &raw_file);
                 if from_root.exists() {
                     from_root
                 } else {

@@ -15,12 +15,12 @@ pub fn explicit_existing_entry_files(
             let raw_file = if structured {
                 raw.clone()
             } else {
-                parse_entrypoint(&raw.to_string_lossy()).0
+                parse_entrypoint(&raw.display().to_string()).0
             };
             let path = if raw_file.is_absolute() {
                 raw_file
             } else {
-                let from_root = root.join(&raw_file);
+                let from_root = crate::config::resolve(root, &raw_file);
                 if from_root.exists() {
                     from_root
                 } else {

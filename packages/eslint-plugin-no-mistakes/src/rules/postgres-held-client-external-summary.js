@@ -36,14 +36,15 @@ function collectAwaitedInNode(node, fn, parents, context, releasedVars, found) {
 
 function releasedParamSet(fn, releasedVars, context) {
   if (!fn?.params?.length || !releasedVars?.size) return null;
+  const start = fn.params[0]?.type === "Identifier" && fn.params[0].name === "this" ? 1 : 0;
   const params = new Set();
-  for (let index = 0; index < fn.params.length; index += 1) {
+  for (let index = start; index < fn.params.length; index += 1) {
     let param = fn.params[index];
     if (param?.type === "TSParameterProperty") param = param.parameter;
     if (param?.type === "AssignmentPattern") param = param.left;
     if (param?.type !== "Identifier") continue;
     const variable = resolveVariable(param, context);
-    if (variable && releasedVars.has(variable)) params.add(index);
+    if (variable && releasedVars.has(variable)) params.add(index - start);
   }
   return params.size ? params : null;
 }

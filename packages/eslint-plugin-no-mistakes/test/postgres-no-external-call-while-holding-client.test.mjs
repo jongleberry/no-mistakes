@@ -65,6 +65,8 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("helper-release-before-fetch.js"),
       externalCase("stored-promise-after-release.js"),
       externalCase("helper-release-param-before-fetch.js"),
+      externalCase("local-object-apply-noop.js"),
+      externalCase("ts-this-param-release.ts"),
       externalCase("commonjs-shadowed-require.cjs"),
     ],
     invalid: [
@@ -123,6 +125,10 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("reassigned-param-call.js"),
       externalCase("stored-promise-then-chain.js"),
       externalCase("stored-promise-future-write.js"),
+      externalCase("earlier-helper-stored-promise.js"),
+      externalCase("local-object-call-method.js"),
+      externalCase("ts-this-param-other-held.ts"),
+      externalCase("stored-promise-all-and-iife.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

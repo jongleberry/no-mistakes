@@ -58,6 +58,12 @@ impl InvocationObserver {
     }
 
     pub fn with_progress(verbose: bool, progress: bool) -> Arc<Self> {
+        if progress {
+            debug_assert!(
+                super::platform_hooks::registered(),
+                "platform hooks must be registered before enabling diagnostics progress"
+            );
+        }
         Arc::new(Self {
             resources: verbose.then(|| Mutex::new(super::resources::ResourceState::default())),
             verbose,

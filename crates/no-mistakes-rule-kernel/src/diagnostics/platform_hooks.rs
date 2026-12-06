@@ -2,6 +2,11 @@ use std::io;
 use std::sync::OnceLock;
 use std::time::Duration;
 
+#[cfg(test)]
+pub(crate) mod test_support;
+#[cfg(test)]
+mod tests;
+
 #[derive(Clone, Copy)]
 pub struct ResourceUsage {
     pub user: Duration,
@@ -15,14 +20,17 @@ pub trait DiagnosticsPlatformHooks: Send + Sync {
     fn sample_resource_usage(&self) -> Option<ResourceUsage>;
 
     fn duplicate_stderr(&self) -> io::Result<Box<dyn io::Write + Send>>;
-
-    fn on_install(&self);
 }
 
 static HOOKS: OnceLock<&'static dyn DiagnosticsPlatformHooks> = OnceLock::new();
+static OBSERVER_INSTALL_HOOK: OnceLock<fn()> = OnceLock::new();
 
 pub fn register_platform_hooks(hooks: &'static dyn DiagnosticsPlatformHooks) {
     let _ = HOOKS.set(hooks);
+}
+
+pub fn register_observer_install_hook(hook: fn()) {
+    let _ = OBSERVER_INSTALL_HOOK.set(hook);
 }
 
 pub(crate) fn peak_rss_kib() -> Option<u64> {
@@ -40,8 +48,12 @@ pub(super) fn duplicate_stderr() -> io::Result<Box<dyn io::Write + Send>> {
     }
 }
 
+pub(super) fn registered() -> bool {
+    HOOKS.get().is_some()
+}
+
 pub(super) fn on_install() {
-    if let Some(hooks) = HOOKS.get() {
-        hooks.on_install();
+    if let Some(hook) = OBSERVER_INSTALL_HOOK.get() {
+        hook();
     }
 }

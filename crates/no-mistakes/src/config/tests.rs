@@ -182,3 +182,30 @@ fn jsonc_rejects_new_json5_extensions() {
         );
     }
 }
+
+#[test]
+fn resolve_preserves_native_relative_parent_and_absolute_paths() {
+    let root = if cfg!(windows) {
+        Path::new(r"C:\repo")
+    } else {
+        Path::new("/repo")
+    };
+    let abs = if cfg!(windows) {
+        Path::new(r"C:\abs\custom.yml")
+    } else {
+        Path::new("/abs/custom.yml")
+    };
+    assert_eq!(
+        resolve(root, Path::new("configs/custom.yml")),
+        root.join("configs").join("custom.yml")
+    );
+    assert_eq!(
+        resolve(root, Path::new("../shared/.no-mistakes.yml")),
+        root.join("../shared/.no-mistakes.yml")
+    );
+    assert_eq!(
+        resolve(root, Path::new("link/../real/.no-mistakes.yml")),
+        root.join("link/../real/.no-mistakes.yml")
+    );
+    assert_eq!(resolve(root, abs), abs);
+}

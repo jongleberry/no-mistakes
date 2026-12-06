@@ -150,4 +150,24 @@ fn config_resolve_canonicalizes_deprecation_warning_path_across_symlink_parent_d
         "warning must not collapse .. across symlink to decoy {}: {stderr}",
         wrong_decoy.display()
     );
+
+    let relative_output = run(&[
+        "config",
+        "resolve",
+        "--root",
+        fixture.to_str().unwrap(),
+        "--config",
+        "link/../real/.no-mistakes.yml",
+    ]);
+    assert!(
+        relative_output.status.success(),
+        "relative symlink config resolve should succeed: {}",
+        String::from_utf8_lossy(&relative_output.stderr)
+    );
+    let relative_stderr = String::from_utf8_lossy(&relative_output.stderr);
+    assert!(
+        relative_stderr.contains(&format!("warning: {}:", canonical.display())),
+        "expected canonical path {} in warning for relative --config, got: {relative_stderr}",
+        canonical.display()
+    );
 }

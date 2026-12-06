@@ -9,7 +9,7 @@ pub(super) fn extract_php_requires(source: &str) -> Vec<String> {
         .filter_map(|raw| {
             Path::new(&raw)
                 .file_stem()
-                .map(|name| name.to_string_lossy().into_owned())
+                .map(|name| no_mistakes_invocation::RepoPath::slash_os_display(Path::new(name)))
         })
         .collect()
 }

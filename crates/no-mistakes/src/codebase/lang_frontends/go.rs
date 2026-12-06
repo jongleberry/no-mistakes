@@ -91,7 +91,7 @@ fn exclude_nested_go_modules(
 
 fn read_go_module(root: &Path, sources: &SourceStore) -> Option<String> {
     sources
-        .read_path(&root.join("go.mod"))
+        .read_path(&crate::config::resolve(root, Path::new("go.mod")))
         .ok()
         .and_then(|source| {
             source.lines().find_map(|line| {
@@ -112,13 +112,13 @@ fn go_import_path(
         .max_by_key(|candidate| candidate.components().count())?;
     let module = manifests.get(root).cloned().flatten();
     let rel = path.parent()?.strip_prefix(root).ok()?;
-    let suffix = rel.to_string_lossy().replace('\\', "/");
+    let suffix = no_mistakes_invocation::RepoPath::slash_os_display(rel);
     match (module, suffix.as_str()) {
         (Some(module), "") => Some(module),
         (Some(module), suffix) => Some(format!("{module}/{suffix}")),
         (None, "") => root
             .file_name()
-            .map(|name| name.to_string_lossy().into_owned()),
+            .map(|name| no_mistakes_invocation::RepoPath::slash_os_display(Path::new(name))),
         (None, suffix) => Some(suffix.to_string()),
     }
 }

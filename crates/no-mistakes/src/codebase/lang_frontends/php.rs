@@ -20,7 +20,7 @@ pub(crate) fn collect_php_facts(
     let roots = configured_roots(root, apps);
     let mut files = files_under(all_files, &roots, "php");
     for root in &roots {
-        let composer = root.join("composer.json");
+        let composer = crate::config::resolve(root, Path::new("composer.json"));
         if all_files.iter().any(|path| path == &composer) {
             files.push(composer);
         }
@@ -67,7 +67,7 @@ fn parse_php_file(
         package: owning_package(path, roots, apps),
         module: classes.first().cloned().or_else(|| {
             path.file_stem()
-                .map(|name| name.to_string_lossy().into_owned())
+                .map(|name| no_mistakes_invocation::RepoPath::slash_os_display(Path::new(name)))
         }),
         imports: {
             let mut imports = extract_php_uses(&text);

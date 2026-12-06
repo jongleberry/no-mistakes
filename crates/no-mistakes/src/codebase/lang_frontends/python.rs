@@ -39,9 +39,9 @@ fn parse_python_file(
     let text = strip_comments_keep_strings(&source);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, packages);
-    let package_root = package
-        .as_ref()
-        .map(|name| crate::codebase::ts_resolver::normalize_path(&root.join(name)));
+    let package_root = package.as_ref().map(|name| {
+        crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(name)))
+    });
     let module = python_module(package.as_deref(), package_root.as_deref(), path);
     let imports = extract_python_imports(&text, path, package.as_deref(), package_root.as_deref());
     let queue_enqueues = extract_celery_enqueues(&text, &imports);

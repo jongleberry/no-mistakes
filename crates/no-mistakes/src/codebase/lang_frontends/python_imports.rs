@@ -126,7 +126,11 @@ fn resolve_relative(module: &str, path: &Path, package_root: Option<&Path>) -> O
     let target = if rest.is_empty() {
         dir
     } else {
-        dir.join(rest.replace('.', std::path::MAIN_SEPARATOR_STR))
+        let mut target = dir;
+        for segment in rest.split('.').filter(|segment| !segment.is_empty()) {
+            target.push(segment);
+        }
+        target
     };
     match module_from_path(package_root, &target.with_extension("py")) {
         Some(module) => Some(module),

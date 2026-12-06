@@ -88,7 +88,10 @@ pub(crate) fn configured_roots(root: &Path, entries: &[String]) -> Vec<PathBuf> 
     entries
         .iter()
         .map(|entry| {
-            crate::codebase::ts_resolver::normalize_path(&root.join(entry.trim_end_matches('/')))
+            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root,
+                Path::new(entry.trim_end_matches('/')),
+            ))
         })
         .collect()
 }
@@ -156,7 +159,7 @@ fn module_from_path_inner(package_root: &Path, path: &Path, rust: bool) -> Optio
     let rel = path.strip_prefix(package_root).ok()?;
     let mut parts: Vec<String> = rel
         .iter()
-        .map(|part| part.to_string_lossy().into_owned())
+        .map(|part| no_mistakes_invocation::RepoPath::slash_os_display(Path::new(part)))
         .collect();
     if let Some(last) = parts.last_mut() {
         if let Some((stem, _)) = last.rsplit_once('.') {

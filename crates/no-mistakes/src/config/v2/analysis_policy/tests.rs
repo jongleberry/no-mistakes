@@ -310,3 +310,26 @@ fn shared_error_policy_resolves_and_advise_maps_to_report_for_schema() {
         "advise"
     );
 }
+
+#[test]
+fn baseline_delegation_overrides_materialized_inherited_unanalyzable_error() {
+    let mut cfg: NoMistakesConfig = serde_yaml::from_str(
+        "baselineRatchet: b.json\nunanalyzable: error\nrules:\n  - rule: postgres-no-offset\n    scope: repository\n",
+    )
+    .unwrap();
+    cfg.materialize_analysis_defaults().unwrap();
+    cfg.delegate_sql_gaps_to_baseline().unwrap();
+    assert_eq!(
+        cfg.effective_rule_analysis(&cfg.rules[0])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Ignore
+    );
+    cfg.rules[0].resolved_analysis = None;
+    assert_eq!(
+        cfg.effective_rule_analysis(&cfg.rules[0])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Ignore
+    );
+}

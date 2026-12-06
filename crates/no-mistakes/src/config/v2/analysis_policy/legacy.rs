@@ -33,6 +33,9 @@ impl NoMistakesConfig {
                     rule.delegate_sql_gaps = true;
                     continue;
                 }
+                if let Some(map) = rule.options.as_mapping_mut() {
+                    map.remove("unanalyzable");
+                }
                 rule.options["unanalyzableSql"] = "ignore".into();
             }
             if let Some(policy) = &mut rule.resolved_analysis {

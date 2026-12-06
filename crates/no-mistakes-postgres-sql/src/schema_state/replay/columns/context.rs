@@ -14,10 +14,19 @@ impl ReplayContext {
         &mut self,
         event: &crate::schema_state::SqlSchemaEventKind,
     ) {
-        if let crate::schema_state::SqlSchemaEventKind::CreateTable(create) = event {
-            if create.table.schema.is_none() && !create.temporary {
+        use crate::schema_state::SqlSchemaEventKind as Kind;
+        match event {
+            Kind::CreateTable(create) if create.table.schema.is_none() && !create.temporary => {
                 self.ambiguous_names.insert(create.table.name.clone());
             }
+            Kind::CreateView {
+                name,
+                temporary: false,
+                ..
+            } if name.schema.is_none() => {
+                self.ambiguous_names.insert(name.name.clone());
+            }
+            _ => {}
         }
     }
 

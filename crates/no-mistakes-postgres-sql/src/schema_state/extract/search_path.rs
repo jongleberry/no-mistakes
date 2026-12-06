@@ -77,9 +77,13 @@ fn extract_set_config_search_path(query: &sqlparser::ast::Query) -> Option<SqlSc
     let SetExpr::Select(select) = query.body.as_ref() else {
         return None;
     };
-    let mut mutations = select.projection.iter().filter_map(set_config_args);
-    let args = mutations.next()?;
-    let multiple = mutations.next().is_some();
+    let calls: Vec<_> = select
+        .projection
+        .iter()
+        .filter_map(set_config_args)
+        .collect();
+    let args = calls.first().copied()?;
+    let multiple = calls.len() > 1;
     let empty_group_by = matches!(
         &select.group_by,
         GroupByExpr::Expressions(exprs, mods) if exprs.is_empty() && mods.is_empty()
@@ -98,9 +102,14 @@ fn extract_set_config_search_path(query: &sqlparser::ast::Query) -> Option<SqlSc
     {
         return None;
     }
-    let local = (!multiple)
-        .then(|| args.get(2).and_then(bool_arg))
-        .flatten();
+    let local = if multiple {
+        calls
+            .iter()
+            .all(|call| call.get(2).and_then(bool_arg) == Some(true))
+            .then_some(true)
+    } else {
+        args.get(2).and_then(bool_arg)
+    };
     if !unconditional || multiple || args.first().and_then(string_arg).is_none() {
         return Some(SqlSchemaEventKind::UnknownSearchPath { local });
     }

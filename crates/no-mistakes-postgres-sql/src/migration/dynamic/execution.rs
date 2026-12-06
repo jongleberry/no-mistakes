@@ -97,8 +97,14 @@ impl Scope {
             } else if unquoted_word(token, "LOOP") && pending_loop {
                 pending_loop = false;
             } else if let Some(kind) = control(token) {
-                if kind == "EXCEPTION" && self.raised_at == Some(self.blocks.len()) {
-                    self.raised_at = None;
+                if kind == "EXCEPTION" {
+                    if self.raised_at == Some(self.blocks.len()) {
+                        self.raised_at = None;
+                    }
+                    if self.returned_at == Some(self.blocks.len()) {
+                        self.returned_at = None;
+                        branch_stopped = false;
+                    }
                 }
                 self.blocks.push(kind);
             }

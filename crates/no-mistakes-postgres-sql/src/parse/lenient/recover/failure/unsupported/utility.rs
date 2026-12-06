@@ -140,20 +140,9 @@ fn option_string<'a>(cursor: &mut Cursor<'a>) -> Option<&'a str> {
 }
 
 fn quoted_bool(value: &str) -> bool {
-    let trimmed = value.trim_matches(|ch: char| ch.is_ascii_whitespace() || ch == '\x0b');
-    let Some(first) = trimmed.as_bytes().first().map(u8::to_ascii_lowercase) else {
-        return false;
-    };
-    let lower = trimmed.to_ascii_lowercase();
-    match first {
-        b't' => "true".starts_with(&lower),
-        b'f' => "false".starts_with(&lower),
-        b'y' => "yes".starts_with(&lower),
-        b'n' => "no".starts_with(&lower),
-        b'o' => lower.len() >= 2 && ("on".starts_with(&lower) || "off".starts_with(&lower)),
-        b'1' | b'0' => lower.len() == 1,
-        _ => false,
-    }
+    ["true", "false", "on", "off"]
+        .iter()
+        .any(|accepted| value.eq_ignore_ascii_case(accepted))
 }
 
 fn columns(cursor: &mut Cursor<'_>) -> bool {

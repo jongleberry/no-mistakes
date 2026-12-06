@@ -132,6 +132,27 @@ fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_
     assert!(crate::extract_sql_statement_facts("DO $$ BEGIN WORK; END $$;").parse_failed);
     assert!(!crate::extract_sql_statement_facts("DO $$ BEGIN NULL; END; $$;").parse_failed);
     assert!(
+        !crate::extract_sql_statement_facts("DO $$ <<work>> BEGIN NULL; END work; $$;")
+            .parse_failed
+    );
+    assert!(crate::extract_sql_statement_facts("DO $$ BEGIN NULL; END work; $$;").parse_failed);
+    let select_into_asym = "DO $$ DECLARE locked boolean; BEGIN NULL; SELECT pg_try_advisory_lock(1) INTO locked WHERE 2 BETWEEN ASYMMETRIC 1 AND 3; END $$;";
+    let asym_facts = crate::extract_sql_statement_facts(select_into_asym);
+    assert!(
+        asym_facts
+            .function_calls
+            .iter()
+            .any(|c| c.name_parts == ["pg_try_advisory_lock"]),
+        "{asym_facts:#?}"
+    );
+    assert!(asym_facts.parse_failures.is_empty(), "{asym_facts:#?}");
+    assert!(
+        !crate::extract_sql_statement_facts(
+            "DO $$ BEGIN NULL; SET CONSTRAINTS ALL DEFERRED; END $$;"
+        )
+        .parse_failed
+    );
+    assert!(
         crate::extract_sql_statement_facts(
             "DO $$ DECLARE v integer; SET CONSTRAINTS ALL DEFERRED; BEGIN NULL; END $$;"
         )

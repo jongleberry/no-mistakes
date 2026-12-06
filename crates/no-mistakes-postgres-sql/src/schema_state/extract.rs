@@ -4,6 +4,7 @@ use super::model::SchemaCoverageCategory;
 use sqlparser::ast::{ObjectType, SequenceOptions, Statement};
 
 mod alter;
+mod auxiliary;
 mod columns;
 mod comment;
 mod expression_details;
@@ -35,7 +36,17 @@ pub(crate) fn record_statement(
     }
     if views::record_sequence_owner(tokens, line, &source_order, out)
         || index_attach::record_utility(statement, tokens, line, &source_order, out)
+        || views::record_view_stmt(statement, line, &source_order, out)
     {
+        return;
+    }
+    let auxiliary = auxiliary::events(statement, tokens);
+    if !auxiliary.is_empty() {
+        out.extend(auxiliary.into_iter().map(|event| SqlSchemaEvent {
+            line,
+            source_order: source_order.clone(),
+            kind: SqlSchemaEventKind::Auxiliary(Box::new(event)),
+        }));
         return;
     }
     match statement {
@@ -166,17 +177,8 @@ pub(crate) fn record_statement(
             source_order,
             out,
         ),
-        Statement::CreateView(v) => views::record_create_view(v, line, source_order, out),
-        Statement::AlterView(a) => views::record_alter_view(a, line, source_order, out),
         Statement::Drop {
-            object_type: ObjectType::View | ObjectType::MaterializedView,
-            names,
-            ..
-        } => comment::push_drops(names, line, &source_order, out, |name| {
-            SqlSchemaEventKind::DropView { name }
-        }),
-        Statement::Drop {
-            object_type: ObjectType::Schema | ObjectType::Type,
+            object_type: ObjectType::Schema,
             cascade: true,
             ..
         }
@@ -189,7 +191,7 @@ pub(crate) fn record_statement(
                     "ALTER SCHEMA is not statically modeled and may affect schema-wide resolution"
                 }
                 Statement::Execute { .. } => "dynamic EXECUTE cannot be replayed statically",
-                _ => "cascading schema or type drop has schema-wide effects",
+                _ => "cascading schema drop has schema-wide effects",
             },
             out,
         ),

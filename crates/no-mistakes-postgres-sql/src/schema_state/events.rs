@@ -1,3 +1,4 @@
+pub(super) mod auxiliary;
 mod constraints;
 mod index;
 pub use constraints::SqlSchemaConstraintDef;
@@ -21,6 +22,7 @@ pub struct SqlSchemaEvent {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlSchemaEventKind {
+    Auxiliary(Box<auxiliary::SqlSchemaAuxiliaryEvent>),
     BeginTransaction,
     DiscardSession,
     CommitTransaction {

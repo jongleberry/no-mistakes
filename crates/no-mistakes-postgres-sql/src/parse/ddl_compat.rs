@@ -9,6 +9,7 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod analyze;
 mod comment;
+pub(crate) use comment::comment_function_signature;
 mod materialized_view;
 mod metadata;
 mod sequence;

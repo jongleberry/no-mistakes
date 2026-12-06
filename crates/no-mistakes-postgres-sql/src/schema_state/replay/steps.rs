@@ -19,6 +19,7 @@ impl<'a> Step<'a> {
 
 pub(super) fn affected_categories(kind: &Kind) -> Vec<Cat> {
     match kind {
+        Kind::Auxiliary(event) => event.affected_categories(),
         Kind::AlterTable { mutation, .. } => mutation.affected_categories(),
         Kind::Opaque { categories, .. }
         | Kind::OpaqueAlter {

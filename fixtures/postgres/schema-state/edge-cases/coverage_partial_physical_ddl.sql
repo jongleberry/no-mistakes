@@ -1,0 +1,12 @@
+CREATE TABLE public.partial_physical (id integer);
+CREATE TABLE public.physical_observer (id integer);
+CREATE INDEX physical_expression ON public.partial_physical ((id + 1));
+CREATE SEQUENCE public.physical_owned OWNED BY public.physical_observer.id;
+SELECT pg_catalog.set_config('search_path', 'pub' || 'lic', false);
+ALTER TABLE public.physical_observer ADD COLUMN score integer CHECK (score > 0);
+ALTER TABLE public.physical_observer ADD CONSTRAINT physical_positive CHECK (id > 0);
+ALTER SEQUENCE IF EXISTS public.physical_missing OWNED BY NONE;
+ALTER TABLE public.partial_physical SET UNLOGGED;
+SET search_path TO public;
+ALTER INDEX public.physical_expression ALTER COLUMN 1 SET STATISTICS 100;
+CREATE TABLE public.physical_later (id integer);

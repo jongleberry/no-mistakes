@@ -53,6 +53,10 @@ macro_rules! postgres_common {
             PostgreSqlDialect {}.is_custom_operator_part(ch)
         }
 
+        fn is_custom_type_typed_string(&self, first_keyword: Keyword, qualified: bool) -> bool {
+            PostgreSqlDialect {}.is_custom_type_typed_string(first_keyword, qualified)
+        }
+
         fn prec_value(&self, prec: Precedence) -> u8 {
             PostgreSqlDialect {}.prec_value(prec)
         }

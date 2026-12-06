@@ -142,6 +142,10 @@ fn normalize_os_path_keeps_interior_windows_drive_prefixes_contained() {
         normalize_os_path(Path::new("./D:/E:/../foo.ts")),
         PathBuf::from(r".\D:\foo.ts")
     );
+    assert_eq!(
+        normalize_os_path(Path::new("C:D:bar.yaml")),
+        PathBuf::from("C:D:bar.yaml")
+    );
 
     let root = Path::new(r"C:\repo");
     let rooted = normalize_os_path(Path::new(r"C:\repo\foo\D:\bar.yaml"));

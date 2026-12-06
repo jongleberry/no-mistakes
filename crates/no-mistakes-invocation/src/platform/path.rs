@@ -128,11 +128,16 @@ fn append_component_lexically(path: &mut PathBuf, component: &OsStr) {
     if value.is_empty() {
         value.push(".");
         value.push(std::path::MAIN_SEPARATOR_STR);
-    } else if !ends_with_separator(&value) {
+    } else if !ends_with_separator(&value) && !is_bare_drive_prefix(path) {
         value.push(std::path::MAIN_SEPARATOR_STR);
     }
     value.push(component);
     *path = PathBuf::from(value);
+}
+
+fn is_bare_drive_prefix(path: &Path) -> bool {
+    let mut components = path.components();
+    matches!(components.next(), Some(Component::Prefix(_))) && components.next().is_none()
 }
 
 fn ends_with_separator(value: &OsStr) -> bool {

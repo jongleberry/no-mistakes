@@ -1,4 +1,4 @@
-use super::{boolean, columns, number, token, Cursor, Token};
+use super::{boolean, columns, number, option_string, token, Cursor, Token};
 
 pub(super) fn valid(cursor: &mut Cursor<'_>) -> bool {
     if cursor.word("REINDEX") {
@@ -64,31 +64,38 @@ fn reindex(cursor: &mut Cursor<'_>) -> bool {
 fn vacuum(cursor: &mut Cursor<'_>) -> bool {
     if token(cursor, Token::LParen) {
         loop {
-            if cursor.word("PARALLEL") || cursor.word("BUFFER_USAGE_LIMIT") {
+            if vacuum_option(cursor, "parallel") {
                 if !number(cursor, true) {
                     return false;
                 }
-            } else if cursor.word("INDEX_CLEANUP") {
-                if !cursor.word("AUTO") {
-                    boolean(cursor);
+            } else if vacuum_option(cursor, "buffer_usage_limit") {
+                if !(number(cursor, true) || buffer_limit(cursor)) {
+                    return false;
                 }
-            } else if [
-                "FULL",
-                "FREEZE",
-                "VERBOSE",
-                "ANALYZE",
-                "DISABLE_PAGE_SKIPPING",
-                "SKIP_LOCKED",
-                "PROCESS_MAIN",
-                "PROCESS_TOAST",
-                "TRUNCATE",
-                "SKIP_DATABASE_STATS",
-                "ONLY_DATABASE_STATS",
-            ]
-            .iter()
-            .any(|name| cursor.word(name))
+            } else if vacuum_option(cursor, "index_cleanup") {
+                if !(cursor.word("AUTO")
+                    || super::quoted_match(cursor, |v| v.eq_ignore_ascii_case("auto")))
+                {
+                    vacuum_boolean(cursor);
+                }
+            } else if cursor.word("ANALYSE")
+                || [
+                    "full",
+                    "freeze",
+                    "verbose",
+                    "analyze",
+                    "disable_page_skipping",
+                    "skip_locked",
+                    "process_main",
+                    "process_toast",
+                    "truncate",
+                    "skip_database_stats",
+                    "only_database_stats",
+                ]
+                .iter()
+                .any(|name| vacuum_option(cursor, name))
             {
-                boolean(cursor);
+                vacuum_boolean(cursor);
             } else {
                 return false;
             }
@@ -100,16 +107,18 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
             return false;
         }
     } else {
-        while ["FULL", "FREEZE", "VERBOSE", "ANALYZE"]
-            .iter()
-            .any(|name| cursor.word(name))
-        {}
+        for option in ["FULL", "FREEZE", "VERBOSE"] {
+            cursor.word(option);
+        }
+        if !cursor.word("ANALYZE") {
+            cursor.word("ANALYSE");
+        }
     }
     if cursor.at == cursor.tokens.len() {
         return true;
     }
     loop {
-        if !cursor.name() {
+        if !vacuum_relation(cursor) {
             return false;
         }
         if matches!(cursor.tokens.get(cursor.at), Some(Token::LParen)) && !columns(cursor) {
@@ -118,5 +127,56 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
         if !cursor.comma() {
             return true;
         }
+    }
+}
+
+fn vacuum_option(cursor: &mut Cursor<'_>, name: &str) -> bool {
+    if cursor.word(name) {
+        return true;
+    }
+    let matched = matches!(cursor.tokens.get(cursor.at), Some(Token::Word(word))
+        if word.quote_style == Some('"') && word.value == name);
+    cursor.at += usize::from(matched);
+    matched
+}
+
+fn vacuum_relation(cursor: &mut Cursor<'_>) -> bool {
+    if cursor.word("ONLY") {
+        let parenthesized = token(cursor, Token::LParen);
+        return cursor.relation() && (!parenthesized || token(cursor, Token::RParen));
+    }
+    if !cursor.relation() {
+        return false;
+    }
+    token(cursor, Token::Mul);
+    true
+}
+
+fn buffer_limit(cursor: &mut Cursor<'_>) -> bool {
+    if option_string(cursor).is_some() {
+        return true;
+    }
+    let start = cursor.at;
+    if !token(cursor, Token::Minus) {
+        token(cursor, Token::Plus);
+    }
+    if matches!(cursor.tokens.get(cursor.at), Some(Token::Number(value, false))
+        if value.bytes().any(|byte| byte.is_ascii_digit())
+            && value.bytes().all(|byte| {
+                byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-')
+            })
+            && value.parse::<f64>().is_ok())
+    {
+        cursor.at += 1;
+        true
+    } else {
+        cursor.at = start;
+        false
+    }
+}
+
+fn vacuum_boolean(cursor: &mut Cursor<'_>) {
+    if !boolean(cursor) {
+        super::quoted_match(cursor, super::quoted_bool);
     }
 }

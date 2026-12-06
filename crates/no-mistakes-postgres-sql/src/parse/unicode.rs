@@ -28,7 +28,7 @@ struct RawUnicodeLiteral {
     content_start: usize,
     content_end: usize,
     content: String,
-    escape: char,
+    escape: Option<char>,
 }
 
 pub(super) fn tokenize(sql: &str) -> Vec<Token> {
@@ -61,7 +61,7 @@ pub(super) fn tokenize_with_location(sql: &str, raw_unicode: bool) -> Vec<TokenW
 }
 
 fn tokenize_located(sql: &str, raw_unicode: bool, unescape: bool) -> Vec<TokenWithSpan> {
-    let Some((masked, literals)) = mask_literals(sql) else {
+    let Some((masked, literals, continuations)) = mask_literals(sql, raw_unicode) else {
         return Vec::new();
     };
     let Ok(mut tokens) = super::operator_boundary::tokenize_located_with_unescape(
@@ -71,6 +71,11 @@ fn tokenize_located(sql: &str, raw_unicode: bool, unescape: bool) -> Vec<TokenWi
     ) else {
         return Vec::new();
     };
+    if !continuations.is_empty() {
+        tokens.retain(|token| {
+            !continuations.contains(&(token.span.start.line, token.span.start.column))
+        });
+    }
     for token in &mut tokens {
         let Some(literal) = literals.iter().find(|literal| {
             token.span.start.line == literal.start_line
@@ -79,26 +84,33 @@ fn tokenize_located(sql: &str, raw_unicode: bool, unescape: bool) -> Vec<TokenWi
             continue;
         };
         if matches!(token.token, Token::UnicodeStringLiteral(_)) {
-            let content = if raw_unicode {
-                Some(literal.content.clone())
+            token.token = if raw_unicode {
+                Token::UnicodeStringLiteral(literal.content.clone())
+            } else if let Some(escape) = literal.escape {
+                let Some(content) = decode_unicode_string(&literal.content, escape) else {
+                    return Vec::new();
+                };
+                Token::UnicodeStringLiteral(content)
             } else {
-                decode_unicode_string(&literal.content, literal.escape)
+                Token::LBrace
             };
-            let Some(content) = content else {
-                return Vec::new();
-            };
-            token.token = Token::UnicodeStringLiteral(content);
         }
     }
     tokens
 }
 
-fn mask_literals(sql: &str) -> Option<(String, Vec<RawUnicodeLiteral>)> {
+type ContinuationLocations = std::collections::HashSet<(u64, u64)>;
+
+fn mask_literals(
+    sql: &str,
+    raw_unicode: bool,
+) -> Option<(String, Vec<RawUnicodeLiteral>, ContinuationLocations)> {
     let tokens = Tokenizer::new(&RawPostgresDialect, sql)
         .with_unescape(false)
         .tokenize_with_location()
         .ok()?;
     let mut literals = Vec::new();
+    let mut continuations = ContinuationLocations::new();
     for (index, window) in tokens.windows(3).enumerate() {
         let prefix = &window[0];
         let ampersand = &window[1];
@@ -116,13 +128,26 @@ fn mask_literals(sql: &str) -> Option<(String, Vec<RawUnicodeLiteral>)> {
         let content_start =
             location_offset(sql, literal.span.start.line, literal.span.start.column)? + 1;
         let content_end = location_offset(sql, literal.span.end.line, literal.span.end.column)? - 1;
+        let escape = match super::unicode_decode::escape_after(&tokens, index + 3) {
+            super::unicode_decode::EscapeClause::Valid(escape) => Some(escape),
+            super::unicode_decode::EscapeClause::Absent => Some('\\'),
+            super::unicode_decode::EscapeClause::Malformed => raw_unicode.then_some('\\'),
+        };
+        let mut content = content.clone();
+        if !raw_unicode && escape.is_some() {
+            for (at, next) in super::unicode_decode::continuations(&tokens, index + 3) {
+                let start = tokens[at].span.start;
+                content.push_str(next);
+                continuations.insert((start.line, start.column));
+            }
+        }
         literals.push(RawUnicodeLiteral {
             start_line: prefix.span.start.line,
             start_column: prefix.span.start.column,
             content_start,
             content_end,
-            content: content.clone(),
-            escape: unicode_escape_after(&tokens, index + 3).unwrap_or('\\'),
+            content,
+            escape,
         });
     }
     let mut masked = sql.to_owned();
@@ -137,22 +162,7 @@ fn mask_literals(sql: &str) -> Option<(String, Vec<RawUnicodeLiteral>)> {
             .collect::<String>();
         masked.replace_range(literal.content_start..literal.content_end, &replacement);
     }
-    Some((masked, literals))
-}
-
-fn unicode_escape_after(tokens: &[TokenWithSpan], start: usize) -> Option<char> {
-    let mut tokens = tokens[start..]
-        .iter()
-        .filter(|token| !matches!(token.token, Token::Whitespace(_)));
-    if !word(tokens.next()?, "UESCAPE") {
-        return None;
-    }
-    let Token::SingleQuotedString(value) = &tokens.next()?.token else {
-        return None;
-    };
-    let mut chars = value.chars();
-    let escape = chars.next()?;
-    chars.next().is_none().then_some(escape)
+    Some((masked, literals, continuations))
 }
 
 fn word(token: &TokenWithSpan, expected: &str) -> bool {
@@ -174,7 +184,7 @@ pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize
 }
 
 pub(crate) fn decode_unicode_string(value: &str, escape: char) -> Option<String> {
-    super::unicode_decode::decode(value, escape, true)
+    super::unicode_decode::decode(value, escape, true).filter(|decoded| !decoded.contains('\0'))
 }
 
 pub(crate) fn decode_unicode_escapes(

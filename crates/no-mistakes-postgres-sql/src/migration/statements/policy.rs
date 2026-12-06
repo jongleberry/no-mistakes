@@ -8,7 +8,9 @@ use std::borrow::Cow;
 mod atomic;
 mod kinds;
 mod settings;
+mod spans;
 use kinds::{new_kind, word};
+pub(super) use spans::PolicySpans;
 
 pub const SUPPORTED_KINDS: &[&str] = &[
     "CREATE TABLE",
@@ -53,11 +55,8 @@ pub const TRANSACTION_CONTROL_KINDS: &[&str] = &[
     "ROLLBACK TO SAVEPOINT",
 ];
 
-pub(in super::super) fn record(
-    sql: &str,
-    facts: &mut SqlSchemaFileFacts,
-) -> Vec<sqlparser::tokenizer::Span> {
-    let do_spans = direct(sql, false, facts);
+pub(in super::super) fn record(sql: &str, facts: &mut SqlSchemaFileFacts) -> PolicySpans {
+    let spans = direct(sql, false, facts);
     // Dollar-quoted DO bodies are already peeled into AST metadata. Only the
     // new token facts need this projection; do not duplicate existing metadata.
     for body in super::super::dynamic::peeled_schema_bodies(sql) {
@@ -77,23 +76,16 @@ pub(in super::super) fn record(
             facts.setting_uses.push(setting);
         }
     }
-    do_spans
+    spans
 }
 
-fn direct(
-    sql: &str,
-    procedural: bool,
-    facts: &mut SqlSchemaFileFacts,
-) -> Vec<sqlparser::tokenizer::Span> {
-    let mut do_spans = Vec::new();
+fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) -> PolicySpans {
+    let mut spans = PolicySpans::default();
     let normalized = normalize_copy_data_for_tokens(sql);
     let tokens = tokenize_raw_unicode(sql);
     for code in significant_chunks(&tokens) {
         let start = statement_start(&code, procedural);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
-        if let Some(span) = do_span(statement, procedural) {
-            do_spans.push(span);
-        }
         if let Some(kind) = new_kind(statement) {
             facts.statement_kinds.push(SqlStatementKind {
                 kind: kind.into(),
@@ -101,6 +93,7 @@ fn direct(
             });
         }
         if matches!(normalized, Cow::Borrowed(_)) {
+            spans.record(statement, procedural);
             facts.clause_uses.extend(extension_version(statement));
         }
         settings::collect(statement, &code, &mut facts.setting_uses);
@@ -108,23 +101,18 @@ fn direct(
     // Keep the historical statement and setting projections when COPY has data.
     if let Cow::Owned(normalized) = normalized {
         let tokens = tokenize_raw_unicode(&normalized);
-        facts
-            .clause_uses
-            .extend(significant_chunks(&tokens).filter_map(|code| {
-                let start = statement_start(&code, procedural)?;
-                extension_version(&code[start..])
-            }));
+        for code in significant_chunks(&tokens) {
+            if let Some(start) = statement_start(&code, procedural) {
+                let statement = &code[start..];
+                spans.record(statement, procedural);
+                facts.clause_uses.extend(extension_version(statement));
+            }
+        }
         atomic::record(&tokens, procedural, &mut facts.statement_kinds);
     } else {
         atomic::record(&tokens, procedural, &mut facts.statement_kinds);
     }
-    do_spans
-}
-
-fn do_span(statement: &[&TokenWithSpan], procedural: bool) -> Option<sqlparser::tokenizer::Span> {
-    let (first, last) = statement.first().zip(statement.last())?;
-    (!procedural && word(first, "DO"))
-        .then(|| sqlparser::tokenizer::Span::new(first.span.start, last.span.end))
+    spans
 }
 
 fn significant_chunks(tokens: &[TokenWithSpan]) -> impl Iterator<Item = Vec<&TokenWithSpan>> {

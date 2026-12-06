@@ -232,7 +232,7 @@ for (const [scenario, config, findings, advisories, subdirectory = ""] of [
   ["postgres-ddl-unanalyzable", "narrow.yml", 2, 0],
   ["postgres-ddl-unanalyzable", "report.yml", 1, 0, "unsupported-valid"],
   ["postgres-ddl-unanalyzable", "positive.yml", 1, 0, "copy"],
-  ["postgres-ddl-unanalyzable", "report.yml", 64, 0, "procedural"],
+  ["postgres-ddl-unanalyzable", "report.yml", 65, 0, "procedural"],
   ["postgres-ddl-unanalyzable", "default.yml", 121, 33, "unsupported-policy"],
   ["postgres-ddl-unanalyzable", "report.yml", 154, 0, "unsupported-policy"],
   ["postgres-ddl-unanalyzable", "advise.yml", 0, 154, "unsupported-policy"],

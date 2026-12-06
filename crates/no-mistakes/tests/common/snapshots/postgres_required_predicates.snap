@@ -1223,6 +1223,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "procedural_read_fails_closed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/read.sql",
+          "line": 1,
+          "message": "sql/read.sql:1: SQL could not be analyzed for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DO $$ BEGIN PERFORM 1 FROM topics; END $$;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "qualified_partitions": {
     "exitCode": 1,
     "report": {

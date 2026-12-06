@@ -11,6 +11,7 @@ pub(in super::super) use source::failed_source;
 use source::source_failure;
 mod unsupported;
 pub(crate) use unsupported::extension_has_version;
+pub(in crate::parse::lenient) use unsupported::quiet as quiet_utility;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod utility_tests;
 use crate::types::SqlUnanalyzableStatement;
@@ -111,7 +112,7 @@ pub(super) fn unrecoverable_chunk(
 pub(super) fn marker(
     tokens: &Arc<[TokenWithSpan]>,
     ordinal: usize,
-    lexical_wrapper: bool,
+    recognized: Option<bool>,
     produced: &[LocatedStatement],
     error_line: Option<usize>,
 ) -> LocatedStatement {
@@ -123,10 +124,11 @@ pub(super) fn marker(
     );
     marker.recovery_failure = unrecoverable_chunk(tokens, ordinal);
     if let Some(failure) = &mut marker.recovery_failure {
-        failure.procedural_body = lexical_wrapper;
+        failure.procedural_body = recognized.is_some();
+        failure.schema_unanalyzable &= recognized != Some(true);
         failure.error_line = error_line;
     }
-    if lexical_wrapper
+    if recognized == Some(false)
         && produced
             .iter()
             .any(|item| item.chunk_tokens.is_none() && item.recovery_failure.is_some())

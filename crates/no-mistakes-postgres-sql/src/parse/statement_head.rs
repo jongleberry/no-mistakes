@@ -11,6 +11,9 @@ pub(super) fn head(tokens: &[TokenWithSpan]) -> Option<(Location, String)> {
     // Anchor a failure to that action, retaining the opener alone for its own marker.
     let at = action_start(&significant);
     let location = significant.get(at)?.span.start;
+    if let Some(keyword) = redacted_head(&significant[at..]) {
+        return Some((location, keyword.to_owned()));
+    }
     let head = significant[at..]
         .iter()
         .take(8)
@@ -18,6 +21,26 @@ pub(super) fn head(tokens: &[TokenWithSpan]) -> Option<(Location, String)> {
         .collect::<Vec<_>>()
         .join(" ");
     Some((location, head))
+}
+
+fn redacted_head(mut action: &[&TokenWithSpan]) -> Option<&'static str> {
+    loop {
+        if let Some(keyword) = ["DO", "RAISE", "ASSERT"]
+            .into_iter()
+            .find(|keyword| word(action, 0, keyword))
+        {
+            return Some(keyword);
+        }
+        let at = if word(action, 0, "WHILE") {
+            boundary(action, 1, "LOOP")? + 1
+        } else if word(action, 0, "EXCEPTION") && word(action, 1, "WHEN") {
+            boundary(action, 2, "THEN")? + 1
+        } else {
+            return None;
+        };
+        action = &action[at..];
+        action = &action[action_start(action)..];
+    }
 }
 
 fn action_start(tokens: &[&TokenWithSpan]) -> usize {

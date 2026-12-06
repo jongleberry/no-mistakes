@@ -21,12 +21,19 @@ pub(super) fn perform(code: &[&Token]) -> bool {
     });
     let mut query = vec![&select];
     query.extend_from_slice(code);
-    commands::query(&query)
+    commands::perform_query(&query)
 }
 
 pub(super) fn matches(code: &[&Token]) -> bool {
     if word(code[0], "SELECT") || word(code[0], "WITH") {
         return commands::query(code);
+    }
+    if word(code[0], "SET") && code.get(1).is_some_and(|token| word(token, "CONSTRAINTS")) {
+        let located: Vec<_> = code
+            .iter()
+            .map(|token| sqlparser::tokenizer::TokenWithSpan::wrap((*token).clone()))
+            .collect();
+        return super::super::failure::quiet_utility(&located);
     }
     // Literal EXECUTE payloads retain their existing static extraction/failure path.
     // Unknown runtime SQL must remain opaque; only the explicit format form is

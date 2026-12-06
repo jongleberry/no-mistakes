@@ -1,9 +1,10 @@
-use super::LocatedStatement;
+use super::{source::UtilityRecovery, LocatedStatement};
+mod between;
 mod bodies;
 pub(crate) mod failure;
 pub(super) use failure::failed_source;
 mod label;
-mod locations;
+pub(super) mod locations;
 mod partition;
 mod partition_sound;
 mod procedural;
@@ -16,11 +17,9 @@ use bodies::{peel_do_body, recover_chr_encoded};
 use partition::recover_partition_change;
 pub(crate) use procedural::{procedural_values, BodyState};
 use sqlparser::ast::Statement;
-use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::sync::Arc;
-
 pub(super) fn parse_chunks_with_function_calls(
     chunks: Vec<Vec<Token>>,
     original: &[TokenWithSpan],
@@ -32,10 +31,8 @@ pub(super) fn parse_chunks_with_function_calls(
     let mut statements = Vec::new();
     let mut transaction_open = false;
     for (chunk_ordinal, chunk) in chunks.into_iter().enumerate() {
-        // sqlparser 0.64 consumes a COPY `\.` terminator before these chunks exist.
         let original = located.next();
         let aligned = original.map(|source| locations::align(&chunk, source));
-        // Keep each chunk's tokens with its own failure marker.
         let tokens = original.map(Arc::<[TokenWithSpan]>::from);
         let mut handled_procedural = None;
         let mut error_line = None;
@@ -47,18 +44,30 @@ pub(super) fn parse_chunks_with_function_calls(
             procedural_body,
         );
         failure::reject_incompatible(&mut produced, original, procedural_body, recursive_views);
-        if handled_procedural.is_none() {
+        let recognized = handled_procedural.map(|(recognized, _)| recognized);
+        if recognized.is_none() {
             failure::partial_chunk(original, &mut produced);
+            if !procedural_body
+                && produced.is_empty()
+                && original.is_some_and(failure::quiet_utility)
+            {
+                statements.push(LocatedStatement::utility(UtilityRecovery::Standalone));
+                continue;
+            }
+        } else if handled_procedural == Some((true, true))
+            && produced.iter().all(LocatedStatement::recovered_expression)
+        {
+            statements.push(LocatedStatement::certify_do_body(&mut produced));
         }
-        if produced.is_empty() || handled_procedural == Some(false) {
-            if handled_procedural == Some(true) {
+        if produced.is_empty() || recognized == Some(false) {
+            if handled_procedural == Some((true, true)) {
                 continue;
             }
             if let Some(tokens) = &tokens {
                 statements.push(failure::marker(
                     tokens,
                     chunk_ordinal,
-                    handled_procedural == Some(false),
+                    recognized,
                     &produced,
                     error_line,
                 ));
@@ -96,22 +105,15 @@ fn parse_chunk(
     chunk: Vec<Token>,
     original: Option<&[TokenWithSpan]>,
     allow_concurrent_detach: bool,
-    (handled_procedural, error_line): (&mut Option<bool>, &mut Option<usize>),
+    (handled_procedural, error_line): (&mut Option<(bool, bool)>, &mut Option<usize>),
     procedural_body: bool,
 ) -> Vec<LocatedStatement> {
     if let Some(body) = peel_do_body(&chunk) {
         let body = locations::align_do_body(&body, original);
-        // Keep recovered facts alongside the outer marker if body lexing fails.
-        *handled_procedural = Some(
-            !body.trim().is_empty()
-                && !super::super::unicode::tokenize_with_location(&body, false).is_empty(),
-        );
-        return procedural::filter_body(
-            super::parse_with_sources(&body, true, false, true),
-            *handled_procedural == Some(false),
-        );
+        let (produced, status) = procedural::recover_do_body(&body);
+        *handled_procedural = Some(status);
+        return produced;
     }
-    let dialect = PostgreSqlDialect {};
     let mut parse_tokens = original.map_or_else(
         || chunk.iter().cloned().map(TokenWithSpan::wrap).collect(),
         |tokens| tokens.to_vec(),
@@ -122,22 +124,20 @@ fn parse_chunk(
     let mut targets_valid = create_valid;
     if chunk
         .iter()
-        .find(|token| !matches!(token, Token::Whitespace(_)))
-        .is_some_and(|token| {
-            matches!(token, Token::Word(word)
-            if word.quote_style.is_none() && (word.value.eq_ignore_ascii_case("SELECT")
-                || word.value.eq_ignore_ascii_case("WITH")))
-        })
+        .find(|t| !matches!(t, Token::Whitespace(_)))
+        .is_some_and(|t| matches!(t, Token::Word(w) if w.quote_style.is_none() && (w.value.eq_ignore_ascii_case("SELECT") || w.value.eq_ignore_ascii_case("WITH"))))
     {
         // Retain a complete query AST, including INTO and its original spans.
         query_locks::rewrite_located(&mut parse_tokens);
         if procedural_body {
-            targets_valid = select_into::normalize(&mut parse_tokens);
+            targets_valid &= between::normalize_asymmetric(&mut parse_tokens)
+                & select_into::normalize(&mut parse_tokens);
         }
     }
     crate::parse::named_arguments::accept_infix(&mut parse_tokens);
     crate::source::conceal_body_keyword(&mut parse_tokens);
-    let mut parser = Parser::new(&dialect).with_tokens_with_locations(parse_tokens);
+    let mut parser = Parser::new(crate::source::dialect_for(&parse_tokens))
+        .with_tokens_with_locations(parse_tokens);
     let parsed = parser.parse_statement();
     *error_line = locations::parser_error_line(&parsed, &parser, original);
     match parsed {
@@ -165,34 +165,33 @@ fn parse_chunk(
                 return vec![located];
             }
             let recovered = recover_chr_encoded(&chunk, original, allow_concurrent_detach);
-            if recovered.is_empty() {
-                let failed = procedural_body && queries::loop_action_start(&chunk).is_err();
-                let expressions = queries::recover(&chunk, original, procedural_body);
-                let action_projected = expressions.iter().any(|(_, synthetic)| !synthetic);
-                // Preserve guarded DML/DDL recovery alongside the condition.
-                let mut projected: Vec<_> = expressions
-                    .into_iter()
-                    .map(|(statement, synthetic)| LocatedStatement::functions(statement, synthetic))
-                    .collect();
-                let schema =
-                    schema::recover(&chunk, original, allow_concurrent_detach, procedural_body);
-                let has_schema = schema.is_some();
-                *handled_procedural = (failed && has_schema).then_some(false);
-                if schema.as_ref().is_some_and(|item| item.complete) {
-                    // The complete utility also validated its IF/ELSIF guard;
-                    // its synthetic condition is not partial statement recovery.
-                    for item in &mut projected {
-                        item.complete = true;
-                    }
-                }
-                projected.extend(schema);
-                if !has_schema && !action_projected {
-                    projected.extend(failure::guarded_action(&chunk, original));
-                }
-                projected
-            } else {
-                recovered
+            if !recovered.is_empty() {
+                return recovered;
             }
+            let failed = procedural_body && queries::loop_action_start(&chunk).is_err();
+            let expressions = queries::recover(&chunk, original, procedural_body);
+            let action_projected = expressions.iter().any(|(_, synthetic)| !synthetic);
+            // Preserve guarded DML/DDL recovery alongside the condition.
+            let mut projected: Vec<_> = expressions
+                .into_iter()
+                .map(|(statement, synthetic)| LocatedStatement::functions(statement, synthetic))
+                .collect();
+            let schema =
+                schema::recover(&chunk, original, allow_concurrent_detach, procedural_body);
+            let has_schema = schema.is_some();
+            *handled_procedural = (failed && has_schema).then_some((false, false));
+            if schema.as_ref().is_some_and(|item| item.complete) {
+                // The complete utility also validated its IF/ELSIF guard;
+                // its synthetic condition is not partial statement recovery.
+                for item in &mut projected {
+                    item.complete = true;
+                }
+            }
+            projected.extend(schema);
+            if !has_schema && !action_projected {
+                projected.extend(failure::guarded_action(&chunk, original));
+            }
+            projected
         }
     }
 }

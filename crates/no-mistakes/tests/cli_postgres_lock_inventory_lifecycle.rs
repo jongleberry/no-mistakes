@@ -337,15 +337,16 @@ fn inventory_wholly_unparseable_native_file_cannot_spend_legacy_allowance() {
 
 #[test]
 fn inventory_wholly_unparseable_native_file_cannot_create_baseline() {
-    let fixture = saved_fixture::materialize_path(
-        &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed")
-            .join("failed-native-init"),
-    );
-    let root = fixture.path();
-    let refused = inventory(root, true);
-    assert!(!refused.status.success());
-    assert!(String::from_utf8_lossy(&refused.stderr).contains("locks.sql"));
-    assert!(!root.join("baseline.json").exists());
+    for case in ["failed-native-init", "failed-native-with-utility"] {
+        let fixture = saved_fixture::materialize_path(
+            &rules_path("postgres-lock-inventory", "fixture", "baseline-unanalyzed").join(case),
+        );
+        let root = fixture.path();
+        let refused = inventory(root, true);
+        assert!(!refused.status.success(), "{case}");
+        assert!(String::from_utf8_lossy(&refused.stderr).contains("locks.sql"));
+        assert!(!root.join("baseline.json").exists(), "{case}");
+    }
 }
 
 fn assert_parse_failure_preserves_baseline(root: &Path, file: &str, line: usize) {

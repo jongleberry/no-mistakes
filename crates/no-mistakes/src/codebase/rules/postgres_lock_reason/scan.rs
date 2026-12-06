@@ -1,7 +1,7 @@
 use super::comments_index::CommentIndex;
 use super::findings::{
     is_lock_category, matches_sql_helper, statement_has_lock_work, unanalyzable_finding,
-    FileOutcome, SiteIdentity, TsComments, PARSE_GAP, ROUTINE_GAP,
+    FileOutcome, SiteIdentity, TsComments, ADVISORY_GAP, PARSE_GAP, ROUTINE_GAP,
 };
 use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
@@ -52,7 +52,7 @@ fn native(
         return Ok(out);
     };
     for statement in statements {
-        record_sql_gaps(rel, statement, &mut out);
+        record_sql_gaps(options, rel, statement, &mut out);
     }
     if !statements
         .iter()
@@ -169,11 +169,20 @@ fn typescript(
     Ok(out)
 }
 
-fn record_sql_gaps(rel: &str, statement: &SqlStatementFileFacts, out: &mut FileOutcome) {
+fn record_sql_gaps(
+    options: &CompiledOptions,
+    rel: &str,
+    statement: &SqlStatementFileFacts,
+    out: &mut FileOutcome,
+) {
     for (_, line) in statement.parse_failure_sites() {
         out.unanalyzable.push(unanalyzable_finding(rel, line, PARSE_GAP));
     }
     for &line in &statement.lock_inventory_unanalyzed {
         out.rule_local_gaps.push(unanalyzable_finding(rel, line, ROUTINE_GAP));
+    }
+    for (line, _) in super::gaps::unmatched_advisories(options, statement) {
+        out.rule_local_gaps
+            .push(unanalyzable_finding(rel, line, ADVISORY_GAP));
     }
 }

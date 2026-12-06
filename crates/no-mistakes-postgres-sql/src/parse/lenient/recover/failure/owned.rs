@@ -10,6 +10,8 @@ use std::ops::ControlFlow;
 
 pub(super) fn reject(statement: &Statement, original: Option<&[TokenWithSpan]>) -> bool {
     grammar(statement)
+        || matches!(statement, Statement::Vacuum(_))
+            && original.is_some_and(|tokens| !super::unsupported::quiet(tokens))
         || reserved_name(statement)
         || bare_view_check(statement, original)
         || reserved_expression(statement)

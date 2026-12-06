@@ -216,10 +216,90 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "procedural.sql",
+          "line": 13,
+          "message": "procedural.sql:13: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ BEGIN RAISE NOTICE '%', pg_sleep(1) USING HINT = pg_sleep_for('1 second')::text; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 13,
+          "message": "procedural.sql:13: function call \"pg_sleep_for\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ BEGIN RAISE NOTICE '%', pg_sleep(1) USING HINT = pg_sleep_for('1 second')::text; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 14,
+          "message": "procedural.sql:14: function call \"pg_sleep_for\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ DECLARE result text; BEGIN result := pg_sleep_for('1 second')::text; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 15,
+          "message": "procedural.sql:15: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ BEGIN WHILE pg_sleep(1) IS NULL LOOP NULL; END LOOP; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 16,
+          "message": "procedural.sql:16: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ BEGIN ASSERT pg_sleep(1) IS NULL; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 17,
+          "message": "procedural.sql:17: function call \"pg_sleep_for\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ DECLARE v interval DEFAULT pg_sleep_for('1 second'); BEGIN NULL; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 18,
+          "message": "procedural.sql:18: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ BEGIN CASE pg_sleep(1) WHEN pg_sleep_for('1 second')::text THEN NULL; END CASE; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 18,
+          "message": "procedural.sql:18: function call \"pg_sleep_for\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ BEGIN CASE pg_sleep(1) WHEN pg_sleep_for('1 second')::text THEN NULL; END CASE; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 19,
+          "message": "procedural.sql:19: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ DECLARE item int; BEGIN FOREACH item IN ARRAY ARRAY[pg_sleep(1)] LOOP NULL; END LOOP; END $$;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
           "line": 2,
           "message": "procedural.sql:2: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "IF CASE WHEN true THEN pg_sleep(1) ELSE NULL END IS NULL THEN NULL; END IF;",
+          "target": "banned-function-call"
+        },
+        {
+          "file": "procedural.sql",
+          "line": 20,
+          "message": "procedural.sql:20: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DO $$ BEGIN FOR idx IN 1..CASE WHEN pg_sleep(1) IS NULL THEN 1 ELSE 2 END LOOP NULL; END LOOP; END $$;",
           "target": "banned-function-call"
         },
         {

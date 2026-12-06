@@ -1,12 +1,12 @@
 //! PostgreSQL's inherited-descendant marker after an ALTER TABLE name.
 use sqlparser::ast::Statement;
-use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(crate) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
-    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code.to_vec());
+    let mut parser =
+        Parser::new(crate::source::dialect_for(code)).with_tokens_with_locations(code.to_vec());
     if !parser.parse_keywords(&[Keyword::ALTER, Keyword::TABLE]) {
         return None;
     }
@@ -25,8 +25,8 @@ pub(crate) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
         .filter(|(at, _)| *at != star)
         .map(|(_, token)| token.clone())
         .collect::<Vec<_>>();
-    let mut check =
-        Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(rewritten.clone());
+    let mut check = Parser::new(crate::source::dialect_for(&rewritten))
+        .with_tokens_with_locations(rewritten.clone());
     let Statement::AlterTable(_) = check.parse_statement().ok()? else {
         return None;
     };

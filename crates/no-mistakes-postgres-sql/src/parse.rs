@@ -17,7 +17,6 @@ pub use function_sources::partition as partition_function_sources;
 mod lenient;
 pub(crate) use lenient::{
     extension_has_version, last_statement_terminator, next_policy_chunk, procedural_values,
-    rewrite_virtual_generated_columns_located,
 };
 mod lock_of_list;
 mod lock_strength;
@@ -151,8 +150,8 @@ fn normalize_table_queries(tokens: &mut Vec<sqlparser::tokenizer::TokenWithSpan>
 }
 
 /// Parse `sql`, skipping unparseable statements instead of failing the file.
-/// Peels `DO $tag$` bodies, rewrites PostgreSQL 18 `GENERATED ... VIRTUAL` to
-/// `STORED`, and strips `ON DELETE SET NULL/DEFAULT` column lists before parse.
+/// Peels `DO $tag$` bodies, preserves PostgreSQL 18 generated-column storage,
+/// and strips `ON DELETE SET NULL/DEFAULT` column lists before parse.
 pub fn parse_postgres_sql_lenient(sql: &str) -> Vec<Statement> {
     lenient::parse_postgres_sql_lenient(sql)
 }

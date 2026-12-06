@@ -52,9 +52,13 @@ pub(super) fn column(
                 if let Some(expr) = generation_expr {
                     result.generated = Some(PostgresSqlGeneratedColumn {
                         expression: expression(expr, locations),
-                        storage: generation_expr_mode.as_ref().map(|mode| match mode {
-                            sqlparser::ast::GeneratedExpressionMode::Stored => "STORED".into(),
-                            sqlparser::ast::GeneratedExpressionMode::Virtual => "VIRTUAL".into(),
+                        storage: Some(match generation_expr_mode {
+                            Some(sqlparser::ast::GeneratedExpressionMode::Stored) => {
+                                "STORED".into()
+                            }
+                            Some(sqlparser::ast::GeneratedExpressionMode::Virtual) | None => {
+                                "VIRTUAL".into()
+                            }
                         }),
                     });
                 } else {

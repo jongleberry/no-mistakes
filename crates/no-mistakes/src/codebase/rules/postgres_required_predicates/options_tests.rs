@@ -94,3 +94,14 @@ fn dynamic_unparseable_and_unrelated_tables() {
     let findings = findings.finish();
     assert!(findings.is_empty(), "{findings:?}");
 }
+
+#[test]
+fn unprojected_procedural_sql_keeps_required_predicate_uncertainty() {
+    let root = fixture("procedural-uncertainty");
+    let sql = root.join("sql/001.sql");
+    let config = config_yaml(
+        "sqlInclude: ['sql/**/*.sql']\nunanalyzableSql: fail\nrelations:\n  - table: topics\n    require: ['parent_id IS NOT NULL']",
+    );
+    let findings = check_with_files(&root, &config, &[sql]).unwrap();
+    assert_eq!(findings.len(), 3, "{findings:#?}");
+}

@@ -3,7 +3,6 @@ use super::*;
 use crate::codebase::postgres::parse::{LocatedStatement, PreparedSql};
 use rayon::prelude::*;
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::Token;
 
 mod output;
 
@@ -48,7 +47,7 @@ pub(super) fn collect(
             let explain_selected = plan.postgres_explain_write_rollback_paths.contains(path);
             let prepared = source.as_ref().map(|source| (source, PreparedSql::new(source)));
             let explain_absent = explain_selected
-                && prepared.as_ref().is_ok_and(|(_, sql)| sql.keyword_is_absent(Keyword::EXPLAIN));
+                && prepared.as_ref().is_ok_and(|(_, sql)| sql.statement_head_is_absent(&[Keyword::EXPLAIN]));
             if explain_absent && !schema_selected && !dml_selected {
                 return (path.clone(), None, None, Some(Ok(Arc::default())), None);
             }
@@ -62,8 +61,7 @@ pub(super) fn collect(
                 let (statements, functions, failures, statement_sources, statement_complete) = match parsed {
                     Ok(statements) => (statements, Vec::new(), Vec::new(), Vec::new(), None),
                     Err(_) if !schema_selected && !dml_selected
-                        && !prepared.tokens().iter().any(|token| matches!(&token.token,
-                            Token::Word(word) if matches!(word.keyword, Keyword::VACUUM | Keyword::SET))) => {
+                        && prepared.statement_head_is_absent(&[Keyword::VACUUM, Keyword::SET]) => {
                         (Vec::new(), Vec::new(), Vec::new(), Vec::new(), None)
                     }
                     Err(_) => {

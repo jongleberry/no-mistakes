@@ -36,11 +36,12 @@ impl<'a> PreparedSql<'a> {
         self.located().map_or(&[], Vec::as_slice)
     }
 
-    pub fn keyword_is_absent(&self, keyword: Keyword) -> bool {
+    pub fn statement_head_is_absent(&self, keywords: &[Keyword]) -> bool {
         self.located().is_ok_and(|tokens| {
-            !tokens.iter().any(|token| {
-                matches!(&token.token, Token::Word(word)
-                    if word.quote_style.is_none() && word.keyword == keyword)
+            !super::lenient::located_chunks(tokens).any(|chunk| {
+                matches!(chunk.iter().find(|token| !matches!(token.token, Token::Whitespace(_))),
+                    Some(token) if matches!(&token.token, Token::Word(word)
+                        if word.quote_style.is_none() && keywords.contains(&word.keyword)))
             })
         })
     }

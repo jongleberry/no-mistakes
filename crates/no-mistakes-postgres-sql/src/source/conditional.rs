@@ -12,7 +12,6 @@ pub(super) fn project(
     tokens: &[&TokenWithSpan],
     source: &PostgresSqlSource,
     locations: &Locations<'_>,
-    generated: &[Span],
     recursive_views: &crate::parse::RecursiveViews,
     wrapper_context: &super::wrappers::Context<'_, '_>,
 ) -> Result<PostgresSqlStatementKind, String> {
@@ -52,7 +51,6 @@ pub(super) fn project(
                     end: owned.last().unwrap().span.end,
                 })
                 .ok_or("Conditional statement source span is unavailable")?;
-            super::generated::restore(statement, generated, owned.last().unwrap().span.end);
             let insert_facts = super::insert::parsing::normalize(statement);
             let mut facts = if let Some(facts) = wrapper_context.take_execute(owned[0].span.start) {
                 facts?
@@ -64,7 +62,6 @@ pub(super) fn project(
                     owned,
                     source,
                     locations,
-                    generated,
                     recursive_views,
                     wrapper_context,
                 )?
@@ -89,7 +86,7 @@ pub(super) fn project(
                     .iter()
                     .map(|token| (*token).clone())
                     .collect::<Vec<_>>();
-                wrapper_context.restore(statement, owned.last().unwrap().span.end)?;
+                wrapper_context.restore(statement)?;
                 wrapper_context
                     .statement(statement, &tokens, ordinal, 0, insert_facts.as_ref())?
                     .facts

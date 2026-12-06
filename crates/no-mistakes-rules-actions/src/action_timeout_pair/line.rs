@@ -3,7 +3,7 @@ use super::CompiledOptions;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::{Mapping, Value};
 
-pub(super) fn nested_input_finding(
+pub fn nested_input_finding(
     rel: &str,
     source: &str,
     job_id: &str,
@@ -36,19 +36,14 @@ pub(super) fn nested_input_finding(
     )]
 }
 
-pub(super) fn nested_input_value<'a>(step: &'a Mapping, nested_input: &str) -> Option<&'a Value> {
+pub fn nested_input_value<'a>(step: &'a Mapping, nested_input: &str) -> Option<&'a Value> {
     mapping_get(step, "with")
         .and_then(Value::as_mapping)
         .and_then(|with| mapping_get(with, nested_input))
 }
 
-pub(super) fn nested_timeout_line(
-    source: &str,
-    job_id: &str,
-    index: usize,
-    nested_input: &str,
-) -> usize {
-    super::super::github_actions_workflow_files::step_lines::first_input_key_line(
+pub fn nested_timeout_line(source: &str, job_id: &str, index: usize, nested_input: &str) -> usize {
+    crate::workflow_step_lines::first_input_key_line(
         source,
         job_id,
         index,
@@ -57,11 +52,9 @@ pub(super) fn nested_timeout_line(
     )
 }
 
-pub(super) fn step_key_line(source: &str, job_id: &str, index: usize, key: &str) -> usize {
-    super::super::github_actions_workflow_files::step_lines::first_key_line(
-        source,
-        job_id,
-        index,
-        &[key, "uses"],
-    )
+pub fn step_key_line(source: &str, job_id: &str, index: usize, key: &str) -> usize {
+    crate::workflow_step_lines::first_key_line(source, job_id, index, &[key, "uses"])
 }
+
+#[cfg(test)]
+mod tests;

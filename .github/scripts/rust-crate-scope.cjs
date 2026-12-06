@@ -58,6 +58,7 @@ const EXTRA_PATH_OWNERS = [
   ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
   ["test-cases/rules/github-actions-composite-step-schema/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-download-integrity/", ["no-mistakes-rules-actions"]],
+  ["test-cases/rules/github-actions-action-timeout-pair/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-env-policy/", ["no-mistakes-rules-actions"]],
   [
     "test-cases/rules/github-actions-no-insta-snapshot-updates/",

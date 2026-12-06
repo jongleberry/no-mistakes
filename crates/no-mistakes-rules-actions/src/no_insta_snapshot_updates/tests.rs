@@ -56,20 +56,66 @@ fn env_policy_scopes_report_each_insta_update_value() {
 }
 
 #[test]
-fn malformed_yaml_paths_are_handled_without_panic() {
+fn malformed_and_opaque_shapes_report_unanalyzable_at_their_lines() {
     let root = rule_root().join("fixture/unanalyzable");
-    for rel in [
-        ".github/workflows/syntax-line.yml",
-        ".github/workflows/non-mapping-root.yml",
-        ".github/workflows/non-mapping-jobs.yml",
-        ".github/workflows/non-sequence-steps.yml",
-        ".github/workflows/run.yml",
-        ".github/workflows/non-scalar.yml",
-        ".github/workflows/opaque.yml",
-        ".github/workflows/expression.yml",
-        ".github/workflows/invalid.yml",
+    for (name, expected) in [
+        ("syntax-line.yml", vec![(1, "unanalyzable")]),
+        ("non-mapping-root.yml", vec![(1, "unanalyzable")]),
+        ("non-mapping-jobs.yml", vec![(3, "unanalyzable")]),
+        ("non-sequence-steps.yml", vec![(6, "unanalyzable")]),
+        (
+            "run.yml",
+            vec![
+                (7, "unanalyzable"),
+                (8, "unanalyzable"),
+                (9, "unanalyzable"),
+                (10, "unanalyzable"),
+                (11, "unanalyzable"),
+                (13, "unanalyzable"),
+                (14, "unanalyzable"),
+                (15, "unanalyzable"),
+                (16, "unanalyzable"),
+                (17, "unanalyzable"),
+                (18, "unanalyzable"),
+                (19, "unanalyzable"),
+                (22, "unanalyzable"),
+                (23, "unanalyzable"),
+                (25, "unanalyzable"),
+                (26, "unanalyzable"),
+                (27, "unanalyzable"),
+                (28, "unanalyzable"),
+                (29, "unanalyzable"),
+                (30, "unanalyzable"),
+                (31, "unanalyzable"),
+                (32, "unanalyzable"),
+                (39, "unanalyzable"),
+                (40, "accept"),
+                (49, "unanalyzable"),
+            ],
+        ),
+        (
+            "non-scalar.yml",
+            vec![(9, "unanalyzable"), (12, "unanalyzable")],
+        ),
+        (
+            "opaque.yml",
+            vec![
+                (2, "unanalyzable"),
+                (4, "unanalyzable"),
+                (7, "unanalyzable"),
+                (8, "unanalyzable"),
+            ],
+        ),
+        ("expression.yml", vec![(9, "unanalyzable")]),
+        ("invalid.yml", vec![(1, "unanalyzable")]),
     ] {
-        let _ = findings(&root, rel);
+        let rel = format!(".github/workflows/{name}");
+        let found = findings(&root, &rel);
+        let rows: Vec<_> = found
+            .iter()
+            .map(|finding| (finding.line, finding.target.as_deref().unwrap_or_default()))
+            .collect();
+        assert_eq!(rows, expected, "{name}: {found:?}");
     }
 }
 

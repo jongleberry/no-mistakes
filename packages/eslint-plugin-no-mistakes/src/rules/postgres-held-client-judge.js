@@ -113,25 +113,7 @@ function judgeCheckout(call, held, context, env) {
     const effect = receiverEffect(arg, null, context, env);
     if (effect) effects.push(effect);
   }
-  const hit = strongest(effects, held, env);
-  if (hit) return hit;
-  if (effects.some((effect) => effect.type === "pool")) return null;
-  return {
-    certainty: "unknown",
-    client: held.values().next().value?.name ?? "client",
-  };
-}
-
-function judgeForeignPoolArg(call, held, context, env) {
-  const { matchHeld, receiverEffect } = poolApi();
-  for (const arg of call.arguments ?? []) {
-    if (!arg || arg.type === "SpreadElement") continue;
-    const effect = receiverEffect(arg, null, context, env);
-    if (effect?.type !== "pool") continue;
-    const hit = matchHeld(held, effect, env);
-    if (hit) return { certainty: "unknown", client: hit.client };
-  }
-  return null;
+  return strongest(effects, held, env);
 }
 
 function invokedCall(call, context, env) {
@@ -156,7 +138,6 @@ module.exports = {
   helperEffects,
   invokedCall,
   judgeCheckout,
-  judgeForeignPoolArg,
   localFunction,
   mergeReleased,
   resolveDefault,

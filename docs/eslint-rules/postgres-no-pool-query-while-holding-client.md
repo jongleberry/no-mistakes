@@ -8,10 +8,10 @@ asks the pool for a second connection. When every connection is already checked
 out, each holder waits for a connection another holder will not return, and the
 pool deadlocks. Run the query on the client that is already held.
 
-The rule looks at one file. It does not open imports. An imported helper that
-receives the held pool reports a cannot-determine warning; an imported helper
-that does not receive the held pool stays quiet unless `checkoutHelpers` or
-`poolFactories` names it.
+The rule is best effort on a single file and does not parse across imports. It
+reports only constructs it can prove in this file and silently skips imports or
+dynamic forms it cannot judge; cross-file analysis belongs in the Rust `check`
+(tracked in #5862).
 
 ## Disallowed
 
@@ -52,8 +52,7 @@ export async function loadOrder(id: string, withTransaction: Function) {
 ```
 
 Name a helper this file cannot see with `checkoutHelpers`. A call reports while
-any client is held. It is definite when an argument is that pool, and a
-cannot-determine warning when the helper may close over the pool:
+a client is held when a pool argument resolves to that pool:
 
 ```ts
 import { Pool } from "pg";
@@ -72,44 +71,7 @@ export async function loadOrder(id: string) {
 ```
 
 A destructured `query`, a `const query = pool.query` extraction, and a string
-literal `pool["query"]` are the same checkout. A computed method name is a
-cannot-determine warning, because the rule cannot see which method runs:
-
-```ts
-import { Pool } from "pg";
-
-const pool = new Pool({ host: "example.invalid" });
-
-export async function loadOrder(id: string) {
-  const client = await pool.connect();
-  try {
-    const method = "query";
-    return await pool[method]("select id from orders where id = $1", [id]);
-  } finally {
-    client.release();
-  }
-}
-```
-
-An imported helper that receives the held pool reports a cannot-determine
-warning, because the rule does not open `./order-lines` to check whether it
-uses the pool or the held client:
-
-```ts
-import { Pool } from "pg";
-import { loadLines } from "./order-lines";
-
-const pool = new Pool({ host: "example.invalid" });
-
-export async function loadOrder(id: string) {
-  const client = await pool.connect();
-  try {
-    return await loadLines(pool, id);
-  } finally {
-    client.release();
-  }
-}
-```
+literal `pool["query"]` are the same checkout.
 
 `extraModules` treats another package's `Pool` the same way:
 
@@ -325,10 +287,11 @@ export async function publishOrder(id: string) {
 ```
 
 `checkoutHelpers` is an optional array of function names this file does not
-define. A call to one of those names reports while a client is held, including
-through a same-file wrapper that passes the pool along. A call that passes a
-different known pool stays quiet. A same-file function with that name is judged
-by its body instead. Default `[]`.
+define. A call to one of those names reports when an argument resolves to the
+held client's pool (including through a same-file wrapper that passes the pool
+along). Calls that pass a different known pool or do not resolve to a held pool
+stay quiet. A same-file function with that name is judged by its body instead.
+Default `[]`.
 
 `extraModules` is an optional array of exact module names whose `Pool`
 constructor counts as node-postgres. It adds to the built-in `pg` module.
@@ -357,15 +320,17 @@ callback's client rather than on the pool.
 
 ## Limits
 
-The rule judges the file it is linting. An import from another module is not
-opened; passing the held pool to an imported helper reports a cannot-determine
-warning, while imported helpers that do not receive the held pool stay quiet
-unless `checkoutHelpers`, `poolFactories`, or `extraModules` names them.
-A missing annotation on a parameter in this file, a pool binding with another
-write, a mutated object-holder property (`holder.pool = other`), a computed
-member, a nested or rest destructure, a complex local checkout wrapper, a
-labeled `continue` while holding a client, a spread before a returned parameter,
-and an unresolvable `finally` return override are cannot-determine warnings.
+The rule is best effort on the single file it is linting and silently skips
+constructs it cannot definitively judge. An import from another module is not
+opened; imported helpers (whether or not they receive the held pool) stay
+quiet unless `checkoutHelpers`, `poolFactories`, or `extraModules` identifies a
+definite checkout on the held pool (cross-file checks belong in the Rust `check`
+per #5862). A missing annotation on a parameter in this file, a pool binding
+with another write, a mutated object-holder property (`holder.pool = other`), a
+computed member, a nested or rest destructure, a complex local checkout wrapper,
+a labeled `continue` while holding a client, a spread before a returned
+parameter, and an unresolvable `finally` return override are also skipped
+silently without noise.
 
 `release()` on only one branch of an `if` or a conditional expression leaves
 the client held. `release()` on both branches of a conditional expression
@@ -391,7 +356,7 @@ past `finally`. A callback default runs when that argument is omitted or
 only a callback release parameter (`done()`) that has not been reassigned clears it.
 `const holder = { pool }; const alias = holder; alias.pool.query()` is the
 same pool unless `holder` or `holder.pool` is written. A spread or computed
-property on that object is cannot-determine. A callback passed to `.map`,
+property on that object is skipped silently. A callback passed to `.map`,
 `.then`, or `setTimeout` is not treated as running while the client is held.
 `pool.query.bind(pool)` is not followed. `query.call(pool)` and
 `connect.call(pool)` count when the method was taken from that pool. A

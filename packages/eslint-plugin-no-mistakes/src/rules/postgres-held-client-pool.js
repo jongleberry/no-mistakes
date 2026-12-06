@@ -12,7 +12,6 @@ const {
   helperEffects,
   invokedCall,
   judgeCheckout,
-  judgeForeignPoolArg,
   localFunction,
 } = require("./postgres-held-client-judge");
 
@@ -63,35 +62,29 @@ function isReleasedIn(holdKey, info, releasedVars, env) {
 }
 
 function matchHeld(held, effect, env) {
-  if (!effect || held.size === 0) return null;
-  const active = [];
-  for (const [holdKey, info] of held.entries()) {
-    if (!isReleasedIn(holdKey, info, effect.releasedVars, env)) active.push(info);
-  }
-  if (active.length === 0) return null;
-  if (effect.type === "pool" && effect.key != null) {
-    for (const info of active) {
-      if (!info.unknownPool && info.poolKey === effect.key) {
-        return { certainty: effect.uncertain ? "unknown" : "definite", client: info.name };
-      }
-    }
-    for (const info of active) {
-      if (info.unknownPool) return { certainty: "unknown", client: info.name };
-    }
+  if (
+    !effect ||
+    effect.uncertain ||
+    effect.type !== "pool" ||
+    effect.key == null ||
+    held.size === 0
+  )
     return null;
+  for (const [holdKey, info] of held.entries()) {
+    if (isReleasedIn(holdKey, info, effect.releasedVars, env)) continue;
+    if (!info.unknownPool && info.poolKey === effect.key) {
+      return { client: info.name };
+    }
   }
-  if (effect.type !== "unknown") return null;
-  return { certainty: "unknown", client: active[0].name };
+  return null;
 }
 
 function strongest(effects, held, env) {
-  let unknown = null;
   for (const effect of effects) {
     const hit = matchHeld(held, effect, env);
-    if (hit?.certainty === "definite") return hit;
-    if (hit?.certainty === "unknown") unknown = hit;
+    if (hit) return hit;
   }
-  return unknown;
+  return null;
 }
 
 function judgeMemberCall(call, callee, held, context, env, report) {
@@ -111,11 +104,6 @@ function judgeMemberCall(call, callee, held, context, env, report) {
   }
   if (method === "call") {
     const hit = matchHeld(held, invokedCall(call, context, env), env);
-    if (hit) report(call, hit);
-    return;
-  }
-  if (classify(callee.object, context, env, new Set()).kind === "foreign") {
-    const hit = judgeForeignPoolArg(call, held, context, env);
     if (hit) report(call, hit);
   }
 }
@@ -152,14 +140,6 @@ function judgePoolCall(call, held, context, env, report) {
   const checkout = judgeCheckout(call, held, context, env);
   if (checkout) {
     report(call, checkout);
-    return;
-  }
-  if (
-    callee.type === "Identifier" &&
-    classify(callee, context, env, new Set()).kind === "foreign"
-  ) {
-    const hit = judgeForeignPoolArg(call, held, context, env);
-    if (hit) report(call, hit);
   }
 }
 

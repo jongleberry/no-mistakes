@@ -31,8 +31,6 @@ module.exports = rule(
     messages: {
       poolCheckout:
         "This call checks out another connection from the same pool while {{client}} is still held. Run the query on {{client}} instead. A full pool deadlocks when every holder waits for a second connection.",
-      unknownPoolCheckout:
-        "Cannot tell whether this call checks out the same pool that issued {{client}}, which is still held. Pass {{client}} into the query. A second checkout from the same pool deadlocks when the pool is full.",
     },
   },
   (context) => {
@@ -43,17 +41,14 @@ module.exports = rule(
         const hits = new Map();
         analyzeHeldClients(node, context, env, (call, held) => {
           judgePoolCall(call, held, context, env, (site, hit) => {
-            if (suppressed(site)) return;
-            const prev = hits.get(site);
-            if (!prev || (prev.certainty !== "definite" && hit.certainty === "definite")) {
-              hits.set(site, hit);
-            }
+            if (suppressed(site) || hits.has(site)) return;
+            hits.set(site, hit);
           });
         });
         for (const [site, hit] of hits) {
           context.report({
             node: site,
-            messageId: hit.certainty === "definite" ? "poolCheckout" : "unknownPoolCheckout",
+            messageId: "poolCheckout",
             data: { client: hit.client || "client" },
           });
         }

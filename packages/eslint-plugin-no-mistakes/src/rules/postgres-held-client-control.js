@@ -71,15 +71,20 @@ function execTry(statement, held, state, execStatement) {
   const afterFinally = execStatement(statement.finalizer, finallyEntry, state);
   if (afterFinally.mode !== "normal") return afterFinally;
   const quiet = { ...state, onCall: () => {}, throwStacks: [] };
+  const isolated = { ...state, throwStacks: [] };
   if (throwEntry) {
     const afterThrow = statesDiffer(finallyEntry, throwEntry)
-      ? execStatement(statement.finalizer, throwEntry, quiet)
+      ? execStatement(statement.finalizer, throwEntry, isolated)
       : afterFinally;
     if (afterThrow.mode === "normal") recordThrow(afterThrow, state);
   }
   let continuation = null;
   if ((paths.length > 0 || abrupt.length > 0) && statesDiffer(finallyEntry, pending)) {
-    continuation = execStatement(statement.finalizer, normal(pending.map, pending.bindings), quiet);
+    continuation = execStatement(
+      statement.finalizer,
+      normal(pending.map, pending.bindings),
+      isolated,
+    );
     if (continuation.mode !== "normal") return continuation;
   }
   return finishFinally(

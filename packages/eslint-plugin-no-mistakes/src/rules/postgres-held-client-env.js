@@ -52,4 +52,37 @@ function heldEffectCache(env) {
   return cache;
 }
 
-module.exports = { DEFAULT_EXTERNAL_MODULES, heldClientEnv, heldEffectCache };
+function keyId(value, env) {
+  if (!value) return "";
+  if (typeof value !== "object") return String(value);
+  const ids = (env.effectKeyIds ??= new WeakMap());
+  let id = ids.get(value);
+  if (id === undefined) ids.set(value, (id = env.effectKeyNext = (env.effectKeyNext ?? 0) + 1));
+  return String(id);
+}
+
+function dedupeEffects(effects, env) {
+  const seen = new Set();
+  const unique = [];
+  for (const effect of effects) {
+    const rel = effect.releasedVars
+      ? [...effect.releasedVars]
+          .map((v) => keyId(v, env))
+          .sort()
+          .join(",")
+      : "";
+    const guards = effect.defaultGuards
+      ? effect.defaultGuards
+          .map((g) => `${g.index}${g.uncertain ? "?" : ""}`)
+          .sort()
+          .join(",")
+      : "";
+    const sig = `${effect.type}:${keyId(effect.key, env)}:${effect.index ?? ""}:${effect.method ?? ""}:${guards}:${effect.uncertain ? "?" : ""}:${rel}`;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    unique.push(effect);
+  }
+  return unique;
+}
+
+module.exports = { DEFAULT_EXTERNAL_MODULES, dedupeEffects, heldClientEnv, heldEffectCache };

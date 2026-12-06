@@ -88,6 +88,9 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("try-finally-break-release.js"),
       poolCase("try-finally-catch-and-alias.js"),
       poolCase("lazy-generator-query.js"),
+      poolCase("forwarded-default-wrapper-fallback.js"),
+      poolCase("forwarded-default-pool-supplied.js"),
+      poolCase("nested-default-supplied-x.js"),
     ],
     invalid: [
       poolCase("held-query.js"),
@@ -186,6 +189,10 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("helper-reassigned-receiver.js"),
       poolCase("forwarded-default-omitted.js"),
       poolCase("iife-pool-argument.js"),
+      poolCase("finally-replay-pool-query.js"),
+      poolCase("forwarded-default-pool-omitted.js"),
+      poolCase("generator-eager-default.js"),
+      poolCase("logical-nullish-reassign-rhs.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

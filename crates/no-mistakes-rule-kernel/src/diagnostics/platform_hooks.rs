@@ -10,19 +10,13 @@ pub struct ResourceUsage {
 }
 
 pub trait DiagnosticsPlatformHooks: Send + Sync {
-    fn peak_rss_kib(&self) -> Option<u64> {
-        None
-    }
+    fn peak_rss_kib(&self) -> Option<u64>;
 
-    fn sample_resource_usage(&self) -> Option<ResourceUsage> {
-        None
-    }
+    fn sample_resource_usage(&self) -> Option<ResourceUsage>;
 
-    fn duplicate_stderr(&self) -> io::Result<Box<dyn io::Write + Send>> {
-        Ok(Box::new(io::stderr()))
-    }
+    fn duplicate_stderr(&self) -> io::Result<Box<dyn io::Write + Send>>;
 
-    fn on_install(&self) {}
+    fn on_install(&self);
 }
 
 static HOOKS: OnceLock<&'static dyn DiagnosticsPlatformHooks> = OnceLock::new();

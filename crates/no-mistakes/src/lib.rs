@@ -88,7 +88,6 @@ ctor::declarative::ctor! {
     // SAFETY: Registration stores a reference to an immutable static hooks table through OnceLock.
     #[ctor(unsafe)]
     fn register_ts_analysis() {
-        diagnostics::platform_hooks::ensure_registered();
         ts_analysis_hooks::ensure_registered();
         postgres_engine_hooks::ensure_registered();
     }

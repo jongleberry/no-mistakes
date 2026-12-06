@@ -78,7 +78,7 @@ utils:
                   stopBy: neighbor
               - has:
                   field: type
-                  regex: '(?:RepoPath|Url)'
+                  regex: '(?:^|[^A-Za-z0-9_])(?:RepoPath|Url)$'
                   stopBy: neighbor
           - kind: let_declaration
             all:
@@ -89,7 +89,7 @@ utils:
               - any:
                   - has:
                       field: type
-                      regex: '(?:RepoPath|Url)'
+                      regex: '(?:^|[^A-Za-z0-9_])(?:RepoPath|Url)$'
                       stopBy: neighbor
                   - has:
                       field: value
@@ -120,7 +120,7 @@ utils:
                   stopBy: neighbor
               - has:
                   field: type
-                  regex: '(?:RepoPath|Url)'
+                  regex: '(?:^|[^A-Za-z0-9_])(?:RepoPath|Url)$'
                   stopBy: neighbor
           - kind: let_declaration
             all:
@@ -131,7 +131,7 @@ utils:
               - any:
                   - has:
                       field: type
-                      regex: '(?:RepoPath|Url)'
+                      regex: '(?:^|[^A-Za-z0-9_])(?:RepoPath|Url)$'
                       stopBy: neighbor
                   - has:
                       field: value

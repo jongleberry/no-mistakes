@@ -143,20 +143,32 @@ impl BaselineReport {
         }
     }
 
-    pub fn mark_written(
-        mut self,
-        initial_entries: Option<Vec<BaselineEntry>>,
+    /// Mark the first baseline publication as written.
+    ///
+    /// `initial_entries` must be the validated entries generated from this
+    /// report with `initialize=true`. Reusing entries from an already-populated
+    /// baseline drops sites that were already baselined before this run.
+    pub fn mark_initial_write(
+        self,
+        initial_entries: Vec<BaselineEntry>,
         coverage: &impl Coverage,
     ) -> Self {
-        if let Some(entries) = initial_entries {
-            self = Self::compare(
-                self.baseline_file,
-                entries,
-                self.new.into_iter().chain(self.exempted).collect(),
-                coverage,
-            )
-            .0;
-        }
+        Self::compare(
+            self.baseline_file,
+            initial_entries,
+            self.new.into_iter().chain(self.exempted).collect(),
+            coverage,
+        )
+        .0
+        .finish_written()
+    }
+
+    /// Mark a refresh of an existing baseline as written.
+    pub fn mark_refresh_written(self) -> Self {
+        self.finish_written()
+    }
+
+    fn finish_written(mut self) -> Self {
         for entry in self.stale.drain(..) {
             self.counts
                 .get_mut(&entry.kind)

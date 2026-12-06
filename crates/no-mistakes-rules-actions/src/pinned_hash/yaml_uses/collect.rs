@@ -1,6 +1,6 @@
 use super::{push_use, ActionUse, Document};
-use crate::codebase::yaml_document::Kind;
-use crate::fx::FxHashSet;
+use crate::yaml_document::Kind;
+use rustc_hash::FxHashSet;
 
 const ALIAS_EXPANSION_ALLOWANCE: usize = 100_000;
 
@@ -128,5 +128,5 @@ impl Walker<'_, '_> {
     }
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 mod tests;

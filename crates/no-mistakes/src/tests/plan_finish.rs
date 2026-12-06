@@ -117,7 +117,10 @@ pub(crate) fn split_runner_file_arg(
     test_file: &str,
 ) -> (Vec<String>, Option<String>) {
     let mut args = target.runner_args.clone();
-    if args.len() >= 2 && args[args.len() - 2] == "--test" {
+    if matches!(
+        target.runner.as_str(),
+        "dotnet" | "swift" | "cargo" | "java" | "kotlin"
+    ) {
         return (args, None);
     }
     let file_arg = if args

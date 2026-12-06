@@ -135,3 +135,47 @@ fn colliding_pytest_basenames_split_across_batches() {
     );
     assert_eq!(checks[1].command, ["pytest", "tests/unit/test_users.py"]);
 }
+
+#[test]
+fn swift_targets_keep_filter_values_and_deduplicate_identical_commands() {
+    let plan = plan_with_targets(vec![
+        (
+            "Tests/A.swift",
+            target(
+                "swift",
+                &["swift", "test"],
+                &["--package-path", ".", "--filter", "Tests"],
+            ),
+        ),
+        (
+            "Specs/B.swift",
+            target(
+                "swift",
+                &["swift", "test"],
+                &["--package-path", ".", "--filter", "Specs"],
+            ),
+        ),
+        (
+            "Tests/C.swift",
+            target(
+                "swift",
+                &["swift", "test"],
+                &["--package-path", ".", "--filter", "Tests"],
+            ),
+        ),
+    ]);
+
+    let mut checks = Vec::new();
+    append_test_checks(&mut checks, &plan);
+    assert_eq!(checks.len(), 2, "{checks:#?}");
+    assert_eq!(
+        checks[0].command,
+        ["swift", "test", "--package-path", ".", "--filter", "Specs"]
+    );
+    assert_eq!(checks[0].files, ["Specs/B.swift"]);
+    assert_eq!(
+        checks[1].command,
+        ["swift", "test", "--package-path", ".", "--filter", "Tests"]
+    );
+    assert_eq!(checks[1].files, ["Tests/A.swift", "Tests/C.swift"]);
+}

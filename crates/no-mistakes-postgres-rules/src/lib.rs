@@ -10,6 +10,7 @@ pub mod fk_index;
 pub mod function_name;
 pub mod grouping_not_aggregation;
 pub mod identifier_length;
+pub mod key_column_types;
 pub mod no_add_column;
 pub mod object_naming;
 pub mod redundant_index;

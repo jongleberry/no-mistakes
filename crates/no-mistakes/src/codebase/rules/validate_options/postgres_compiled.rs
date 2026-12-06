@@ -93,7 +93,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .map(drop)
     }),
     (rules::postgres_key_column_types::RULE_ID, |rule, _| {
-        rules::postgres_key_column_types::compile::compile(
+        rules::postgres_key_column_types::compile(
             &rule.strict_rule_options()?,
             rule.message.clone(),
         )

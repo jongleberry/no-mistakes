@@ -1,10 +1,10 @@
 use super::compile::Compiled;
 use super::RULE_ID;
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
-pub(super) fn scan(
+pub fn evaluate(
     catalog: &SchemaCatalog,
     compiled: &Compiled,
     path: &str,
@@ -68,10 +68,9 @@ pub(super) fn scan(
             );
         }
     }
-    super::super::sort_findings(&mut findings);
-    let findings = compiled.allow.clone().apply(path, findings);
-    let mut findings = findings;
-    super::super::sort_findings(&mut findings);
+    sort_findings(&mut findings);
+    let mut findings = compiled.allow.clone().apply(path, findings);
+    sort_findings(&mut findings);
     Ok(findings)
 }
 
@@ -157,7 +156,7 @@ fn allowed_description(compiled: &Compiled) -> String {
     }
 }
 
-fn display_type(data_type: &str) -> String {
+pub(super) fn display_type(data_type: &str) -> String {
     let Some((base, suffix)) = data_type.rsplit_once('(') else {
         return data_type.to_string();
     };

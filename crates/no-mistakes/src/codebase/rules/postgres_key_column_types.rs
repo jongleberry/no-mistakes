@@ -1,44 +1,14 @@
-use crate::codebase::postgres::AllowEntry;
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-pub(in crate::codebase::rules) mod compile;
-mod scan;
-
-pub const RULE_ID: &str = "postgres-key-column-types";
-
-fn default_true() -> bool {
-    true
-}
-
-#[derive(Deserialize)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct Options {
-    pub(crate) schema_catalog_path: String,
-    pub(crate) allowed_types: Vec<String>,
-    pub(crate) allow_enum_types: bool,
-    #[serde(default = "default_true")]
-    pub(crate) check_primary_keys: bool,
-    #[serde(default = "default_true")]
-    pub(crate) check_foreign_keys: bool,
-    pub(crate) allow: Vec<AllowEntry>,
-}
-
-impl Default for Options {
-    fn default() -> Self {
-        Self {
-            schema_catalog_path: String::new(),
-            allowed_types: Vec::new(),
-            allow_enum_types: false,
-            check_primary_keys: true,
-            check_foreign_keys: true,
-            allow: Vec::new(),
-        }
-    }
-}
+pub use no_mistakes_postgres_rules::key_column_types::{
+    compile, evaluate, Compiled, Options, RULE_ID,
+};
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -53,13 +23,13 @@ pub(crate) fn check_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &std::sync::Arc<crate::codebase::ts_source::SourceStore>,
+    sources: &Arc<SourceStore>,
 ) -> Result<Vec<RuleFinding>> {
     let paths = crate::codebase::postgres::configured_schema_catalog_paths(config, &[RULE_ID])?;
     let facts = crate::codebase::postgres::prepare_embedded_sql_facts(
         root,
         all_files,
-        std::sync::Arc::clone(sources),
+        Arc::clone(sources),
         Vec::new(),
         paths,
     );
@@ -70,21 +40,17 @@ pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     _all_files: &[PathBuf],
-    _sources: &crate::codebase::ts_source::SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
+    _sources: &SourceStore,
+    facts: &CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
-        let compiled = compile::compile(&options, rule.message.clone())?;
+        let compiled = compile(&options, rule.message.clone())?;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         if filter.is_match(Path::new(&options.schema_catalog_path)) {
             let catalog = facts.postgres_schema_catalog(&options.schema_catalog_path)?;
-            findings.extend(scan::scan(
-                catalog,
-                &compiled,
-                &options.schema_catalog_path,
-            )?);
+            findings.extend(evaluate(catalog, &compiled, &options.schema_catalog_path)?);
         }
     }
     super::sort_findings(&mut findings);

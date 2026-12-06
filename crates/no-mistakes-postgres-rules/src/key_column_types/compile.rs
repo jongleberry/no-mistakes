@@ -1,9 +1,9 @@
-use super::Options;
-use crate::codebase::postgres::{require_catalog_path, AllowList, CatalogObjectRef};
+use super::{Options, RULE_ID};
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{require_catalog_path, AllowList, CatalogObjectRef};
 use std::collections::BTreeSet;
 
-pub(in crate::codebase::rules) struct Compiled {
+pub struct Compiled {
     pub(super) allowed_types: Vec<String>,
     pub(super) allow_enum_types: bool,
     pub(super) check_primary_keys: bool,
@@ -12,42 +12,29 @@ pub(in crate::codebase::rules) struct Compiled {
     pub(super) message: Option<String>,
 }
 
-pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
-    require_catalog_path(super::RULE_ID, options.schema_catalog_path.trim())?;
+pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
+    require_catalog_path(RULE_ID, options.schema_catalog_path.trim())?;
     if options.allowed_types.is_empty() {
-        bail!(
-            "{} option allowedTypes: required and nonempty",
-            super::RULE_ID
-        );
+        bail!("{RULE_ID} option allowedTypes: required and nonempty");
     }
     let mut seen = BTreeSet::new();
     for data_type in &options.allowed_types {
         let value = data_type.trim();
         if value.is_empty() {
-            bail!(
-                "{} option allowedTypes: entries must be nonempty",
-                super::RULE_ID
-            );
+            bail!("{RULE_ID} option allowedTypes: entries must be nonempty");
         }
         if !seen.insert(value.to_ascii_lowercase()) {
-            bail!(
-                "{} option allowedTypes: duplicate entry {value}",
-                super::RULE_ID
-            );
+            bail!("{RULE_ID} option allowedTypes: duplicate entry {value}");
         }
     }
     if !options.check_primary_keys && !options.check_foreign_keys {
-        bail!(
-            "{} option checkPrimaryKeys/checkForeignKeys: at least one must be true",
-            super::RULE_ID
-        );
+        bail!("{RULE_ID} option checkPrimaryKeys/checkForeignKeys: at least one must be true");
     }
     for entry in &options.allow {
         match entry.object.parse::<CatalogObjectRef>() {
             Ok(CatalogObjectRef::Constraint { .. }) => {}
             Ok(_) => bail!(
-                "{} option allow: expected a constraint object ref, got {}",
-                super::RULE_ID,
+                "{RULE_ID} option allow: expected a constraint object ref, got {}",
                 entry.object
             ),
             Err(_) => {}
@@ -62,7 +49,7 @@ pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<Str
         allow_enum_types: options.allow_enum_types,
         check_primary_keys: options.check_primary_keys,
         check_foreign_keys: options.check_foreign_keys,
-        allow: AllowList::compile(super::RULE_ID, options.allow.clone())?,
+        allow: AllowList::compile(RULE_ID, options.allow.clone())?,
         message,
     })
 }

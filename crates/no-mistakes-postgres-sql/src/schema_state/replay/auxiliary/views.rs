@@ -34,10 +34,11 @@ pub(in crate::schema_state::replay) fn create(
         .filter_map(|name| resolve::relation_key(state, name).map(|key| (name, key)))
         .collect();
     let temporary = create.temporary
+        || create.name.schema.as_deref() == Some("pg_temp")
         || (!create.materialized
             && bindings
                 .iter()
-                .any(|(_, key)| state.relations[key].temporary));
+                .any(|(_, key)| key.0 == "pg_temp" || state.relations[key].temporary));
     let schema = if temporary {
         "pg_temp".to_string()
     } else {

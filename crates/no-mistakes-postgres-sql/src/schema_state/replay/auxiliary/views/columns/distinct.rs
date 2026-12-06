@@ -68,7 +68,7 @@ fn targets_alias(
     let mut outputs = projection.iter().filter_map(|item| match item {
         SelectItem::ExprWithAlias { alias, .. } if ident_key(alias) == name => Some(true),
         SelectItem::UnnamedExpr(expr) if implicit_output_label(expr).as_ref() == Some(&name) => {
-            Some(false)
+            Some(true)
         }
         _ => None,
     });

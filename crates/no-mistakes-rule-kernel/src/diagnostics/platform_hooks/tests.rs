@@ -1,3 +1,4 @@
+use super::registered;
 use crate::diagnostics::InvocationObserver;
 use std::process::Command;
 
@@ -16,6 +17,7 @@ fn unregistered_progress_subprocess_helper() {
         panic.is_err(),
         "progress observer construction must require registered platform hooks"
     );
+    assert!(!registered());
 }
 
 #[cfg(debug_assertions)]

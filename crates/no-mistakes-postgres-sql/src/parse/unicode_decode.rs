@@ -8,7 +8,14 @@ pub(in crate::parse) enum EscapeClause {
     Malformed,
 }
 
-pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], mut at: usize) -> EscapeClause {
+pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], at: usize) -> EscapeClause {
+    escape_after_with_end(tokens, at).0
+}
+
+pub(in crate::parse) fn escape_after_with_end(
+    tokens: &[TokenWithSpan],
+    mut at: usize,
+) -> (EscapeClause, usize) {
     at = continuations(tokens, at)
         .last()
         .map_or(at, |(index, _)| index + 1);
@@ -19,11 +26,11 @@ pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], mut at: usize) ->
         at += 1;
     }
     let Some(token) = tokens.get(at) else {
-        return EscapeClause::Absent;
+        return (EscapeClause::Absent, at);
     };
     if !matches!(&token.token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case("UESCAPE"))
     {
-        return EscapeClause::Absent;
+        return (EscapeClause::Absent, at);
     }
     at += 1;
     while matches!(
@@ -33,10 +40,10 @@ pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], mut at: usize) ->
         at += 1;
     }
     let Some(token) = tokens.get(at).map(|token| &token.token) else {
-        return EscapeClause::Malformed;
+        return (EscapeClause::Malformed, at);
     };
     let Token::SingleQuotedString(value) = token else {
-        return match token {
+        let clause = match token {
             Token::EscapedStringLiteral(value) => {
                 crate::source::adjacent_strings::escape::decode(value)
                     .as_deref()
@@ -45,12 +52,16 @@ pub(in crate::parse) fn escape_after(tokens: &[TokenWithSpan], mut at: usize) ->
             }
             _ => escape_token(token).map_or(EscapeClause::Malformed, EscapeClause::Valid),
         };
+        return (clause, at + 1);
     };
+    let mut clause_end = at + 1;
     let mut value = std::borrow::Cow::Borrowed(value.as_str());
-    for (_, next) in continuations(tokens, at + 1) {
+    for (next_at, next) in continuations(tokens, at + 1) {
         value.to_mut().push_str(next);
+        clause_end = next_at + 1;
     }
-    escape_char(&value).map_or(EscapeClause::Malformed, EscapeClause::Valid)
+    let clause = escape_char(&value).map_or(EscapeClause::Malformed, EscapeClause::Valid);
+    (clause, clause_end)
 }
 
 pub(super) fn continuations(

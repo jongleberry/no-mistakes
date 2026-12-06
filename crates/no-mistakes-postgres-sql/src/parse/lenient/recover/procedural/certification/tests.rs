@@ -116,6 +116,7 @@ fn loop_if_guards_and_cursor_for_queries_retain_calls_or_parse_failure() {
 }
 
 #[test]
+<<<<<<< HEAD
 fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_ops() {
     assert!(
         !crate::extract_sql_statement_facts(
@@ -202,4 +203,106 @@ fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_
         .1,
         (true, false)
     );
+}
+
+#[test]
+fn standalone_raise_keeps_the_malformed_format_advisory() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/raise-standalone.sql"
+    ));
+    let facts = extract_migration_facts(sql);
+    let sites: Vec<_> = facts
+        .unanalyzable_statements
+        .iter()
+        .map(|failure| {
+            assert_eq!(failure.head, "RAISE", "{failure:#?}");
+            assert!(!failure.head.contains('%'), "{failure:#?}");
+            assert!(!failure.head.contains("secret_format"), "{failure:#?}");
+            assert!(failure.procedural_body);
+            assert!(failure.statement_unanalyzable);
+            (failure.line, failure.column)
+        })
+        .collect();
+    assert_eq!(sites, [(1, 19), (3, 19)], "{facts:#?}");
+}
+
+#[test]
+fn procedural_if_guards_recover_calls_and_preserve_unprojected_reads() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/if-collation.sql"
+    ));
+    let facts = crate::extract_sql_statement_facts(sql);
+    let reads: Vec<_> = facts
+        .parse_failures
+        .iter()
+        .map(|failure| {
+            (
+                failure.line,
+                failure.procedural_body,
+                failure.schema_unanalyzable,
+            )
+        })
+        .collect();
+    assert_eq!(reads, [(2, true, false), (4, true, false)], "{facts:#?}");
+
+    let migration = extract_migration_facts(sql);
+    for name in ["lower", "upper"] {
+        assert!(
+            migration
+                .function_calls
+                .iter()
+                .any(|call| call.name_parts == [name]),
+            "{migration:#?}"
+        );
+    }
+    assert!(migration
+        .tables
+        .iter()
+        .any(|table| table.table_name == "guarded_collation_action"));
+}
+
+#[test]
+fn for_loop_constant_cte_stays_clean_while_base_table_cte_retains_uncertainty() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/for-constant-cte.sql"
+    ));
+    let parts: Vec<_> = sql
+        .split("END $$;")
+        .filter(|s| !s.trim().is_empty())
+        .collect();
+    assert_eq!(parts.len(), 2);
+    let clean = format!("{}END $$;", parts[0]);
+    let clean_facts = crate::statements::extract_sql_statement_facts(&clean);
+    assert!(!clean_facts.parse_failed, "{clean_facts:#?}");
+    assert!(clean_facts.parse_failures.is_empty(), "{clean_facts:#?}");
+
+    let table_read = format!("{}END $$;", parts[1]);
+    let table_facts = crate::statements::extract_sql_statement_facts(&table_read);
+    assert!(table_facts.parse_failed, "{table_facts:#?}");
+    assert_eq!(table_facts.parse_failures.len(), 1, "{table_facts:#?}");
+    assert!(table_facts.parse_failures[0].procedural_body);
+    assert!(!table_facts.parse_failures[0].schema_unanalyzable);
+}
+
+#[test]
+fn runtime_execute_after_preceding_statement_keeps_uncertainty_marker() {
+    let sql = std::fs::read_to_string(
+        crate::test_support::rule_fixture_root("postgres-required-predicates")
+            .join("procedural-uncertainty/sql/001.sql"),
+    )
+    .unwrap();
+    let facts = crate::statements::extract_sql_statement_facts(&sql);
+    let lines: Vec<_> = facts
+        .parse_failures
+        .iter()
+        .map(|failure| {
+            assert!(failure.procedural_body, "{failure:#?}");
+            assert!(!failure.schema_unanalyzable, "{failure:#?}");
+            failure.line
+        })
+        .collect();
+    assert_eq!(lines, [2, 8, 13], "{facts:#?}");
 }

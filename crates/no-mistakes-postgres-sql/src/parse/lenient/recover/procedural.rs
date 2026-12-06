@@ -1,8 +1,7 @@
 //! Recognize procedural-only chunks inside an already identified PL/pgSQL body.
 use sqlparser::ast::Statement::{self, Commit, StartTransaction};
-use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::borrow::Cow;
-use std::sync::Arc;
 mod assignment;
 pub(super) use assignment::{comma_parts as assignment_parts, target as assignment_target};
 mod blocks;
@@ -10,6 +9,8 @@ mod certification;
 pub(super) use certification::recover_do_body;
 mod commands;
 mod declaration;
+mod filter;
+pub(super) use filter::filter_body;
 mod keywords;
 mod labels;
 mod lock_values;
@@ -41,75 +42,6 @@ pub(crate) struct BodyState {
     blocks: Vec<wrapper::Block>,
     control_depth: u8,
     unprojected_sql: bool,
-}
-
-pub(super) fn filter_body(
-    statements: Vec<super::LocatedStatement>,
-    schema_wrapper: bool,
-) -> Vec<super::LocatedStatement> {
-    let mut procedural = BodyState {
-        do_body: true,
-        ..Default::default()
-    };
-    let mut previous: Option<Arc<[TokenWithSpan]>> = None;
-    let mut control = false;
-    statements
-        .into_iter()
-        .filter_map(|mut located| {
-            if let Some(tokens) = &located.chunk_tokens {
-                if previous
-                    .as_ref()
-                    .is_none_or(|previous| !Arc::ptr_eq(previous, tokens))
-                {
-                    control = procedural.control_chunk(tokens);
-                    previous = Some(Arc::clone(tokens));
-                }
-            } else {
-                // A lexical failure owns no tokens and cannot inherit a preceding control chunk.
-                control = false;
-                if schema_wrapper {
-                    if let Some(failure) = &mut located.recovery_failure {
-                        failure.schema_unanalyzable = false;
-                    }
-                }
-            }
-            if is_begin_or_end(&located.statement) {
-                let valid_end =
-                    matches!(located.statement, Statement::Commit { end: true, .. }) && control;
-                if !located.decoded_literal
-                    && (wrapper::single_token(located.chunk_tokens.as_deref()) || valid_end)
-                {
-                    return None;
-                }
-                let at = located.policy_start.unwrap_or(Location::new(1, 1));
-                located = super::LocatedStatement::failed_source(
-                    "DO",
-                    at.line as usize,
-                    at.column as usize,
-                    0,
-                );
-            } else if control && procedural.unprojected_sql {
-                if let Some(failure) = &mut located.recovery_failure {
-                    failure.schema_unanalyzable = false;
-                    failure.procedural_body = true;
-                }
-                return Some(located);
-            } else if control {
-                if located
-                    .recovery_failure
-                    .as_ref()
-                    .is_some_and(|failure| failure.schema_unanalyzable)
-                {
-                    return None;
-                }
-                located.recovery_failure = None;
-            }
-            if let Some(failure) = &mut located.recovery_failure {
-                failure.procedural_body = true;
-            }
-            Some(located)
-        })
-        .collect()
 }
 
 impl BodyState {

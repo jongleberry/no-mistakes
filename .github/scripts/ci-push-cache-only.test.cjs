@@ -442,10 +442,16 @@ test("consumer-check keeps thin-LTO profile parity across rust-cache, workspace 
   assert.ok(build.steps.indexOf(buildCli) < build.steps.indexOf(captureInputs));
   assert.ok(build.steps.indexOf(captureInputs) < build.steps.indexOf(save));
   assert.match(restoreInputs.run, /-f \.github\/scripts\/cargo-cache-inputs\.cjs/);
+  assert.match(
+    restoreInputs.run,
+    /rm -rf target\/consumer-check target\/\.rustc_info\.json "\$RUNNER_TEMP\/consumer-check-cargo-inputs"/,
+  );
+  assert.equal(captureInputs["continue-on-error"], true);
   assert.ok(captureInputs.if.includes(MAIN_PUSH));
   assert.ok(captureInputs.if.includes(`steps.${restore.id}.outputs.cache-hit != 'true'`));
   assert.ok(save.if.includes(MAIN_PUSH));
   assert.ok(save.if.includes(`steps.${restore.id}.outputs.cache-hit != 'true'`));
+  assert.ok(save.if.includes(`steps.${captureInputs.id}.outcome == 'success'`));
   assert.equal(save["continue-on-error"], true);
   assert.equal(save.with.key, `\${{ steps.${restore.id}.outputs.cache-primary-key }}`);
 

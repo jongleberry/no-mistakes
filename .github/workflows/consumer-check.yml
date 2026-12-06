@@ -153,10 +153,13 @@ jobs:
         timeout-minutes: 2
         shell: bash
         run: |
-          if [[ -f .github/scripts/cargo-cache-inputs.cjs ]]; then
-            node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/consumer-check-cargo-inputs"
-          else
+          if [[ ! -f .github/scripts/cargo-cache-inputs.cjs ]]; then
             echo "::notice::Skipping compiler input timestamp restore: this source_ref predates .github/scripts/cargo-cache-inputs.cjs."
+            exit 0
+          fi
+          if ! node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/consumer-check-cargo-inputs"; then
+            echo "::warning::Discarding restored consumer-check workspace cache after input manifest restore failed."
+            rm -rf target/consumer-check target/.rustc_info.json "$RUNNER_TEMP/consumer-check-cargo-inputs"
           fi
       # Optimized (thin LTO) so a large consumer's check finishes inside its step
       # timeout; see docs/development/release.md.
@@ -164,12 +167,14 @@ jobs:
         timeout-minutes: 20
         run: cargo build --locked --profile consumer-check -p no-mistakes --bin no-mistakes
       - name: Record verified consumer-check compiler inputs
+        id: consumer-check-cache-capture
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.consumer-check-workspace-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
         timeout-minutes: 2
         shell: bash
         run: node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/consumer-check-cargo-inputs"
       - name: Save verified workspace artifacts
-        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.consumer-check-workspace-cache.outputs.cache-hit != 'true' }}
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.consumer-check-workspace-cache.outputs.cache-hit != 'true' && steps.consumer-check-cache-capture.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 3
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

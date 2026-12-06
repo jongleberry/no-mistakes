@@ -3,26 +3,13 @@
 const { unwrapExpression } = require("./async-ast");
 const { memberPropertyName } = require("./ast-property-name");
 const { resolveVariable } = require("./async-target-bindings");
+const { defaultArgState } = require("./postgres-held-client-bindings");
 const { calleeName, classify, writtenBesides } = require("./postgres-held-client-classify");
 const { identifierCheckout, memberCheckout } = require("./postgres-held-client-checkout");
 const { argumentEffect, effectsOf } = require("./postgres-held-client-extract");
 
 function poolApi() {
   return require("./postgres-held-client-pool");
-}
-
-function defaultArgState(node, context) {
-  const value = unwrapExpression(node);
-  if (!value) return true;
-  if (value.type === "UnaryExpression" && value.operator === "void") return true;
-  if (value.type === "Identifier") {
-    const variable = resolveVariable(value, context);
-    if (value.name === "undefined" && (!variable || variable.defs.length === 0)) return true;
-    if (!variable || variable.defs.length !== 1 || writtenBesides(variable, value)) return "maybe";
-    const def = variable.defs[0];
-    if (def.type === "Parameter" || (def.type === "Variable" && !def.node?.init)) return "maybe";
-  }
-  return false;
 }
 
 function resolveGuard(guard, items, fn, context) {
@@ -37,7 +24,7 @@ function resolveGuard(guard, items, fn, context) {
       const start = fn.params?.[0]?.type === "Identifier" && fn.params[0].name === "this" ? 1 : 0;
       const param = fn.params?.[forwarded + start];
       if (param?.type === "AssignmentPattern" && param.right) {
-        const fb = defaultArgState(param.right, context);
+        const fb = defaultArgState(param.right, context, true);
         if (fb === false) return false;
         return {
           keep: { index: forwarded, uncertain: Boolean(guard.uncertain || fb === "maybe") },
@@ -56,17 +43,21 @@ function resolveDefault(effect, node, fn, context) {
   const items = node.arguments ?? [];
   const kept = [];
   let uncertain = Boolean(effect.uncertain);
+  let spread = false;
   for (const guard of effect.defaultGuards) {
     const res = resolveGuard(guard, items, fn, context);
     if (res === false) return null;
-    if (res === "spread") return mergeReleased({ type: "unknown" }, effect.releasedVars);
+    if (res === "spread") {
+      spread = true;
+      continue;
+    }
     if (res.keep) kept.push(res.keep);
     else if (res.uncertain) uncertain = true;
   }
-  const clean = { ...effect };
+  const clean = spread ? mergeReleased({ type: "unknown" }, effect.releasedVars) : { ...effect };
   if (kept.length) clean.defaultGuards = kept;
   else delete clean.defaultGuards;
-  if (uncertain) clean.uncertain = true;
+  if (!spread && uncertain) clean.uncertain = true;
   return clean;
 }
 

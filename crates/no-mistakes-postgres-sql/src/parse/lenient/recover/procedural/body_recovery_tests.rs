@@ -180,3 +180,14 @@ fn strict_into_uses_only_the_analysis_clone_and_keeps_complete_query_asts() {
         }
     }
 }
+
+#[test]
+fn do_body_lexical_failure_clears_inner_schema_unanalyzable() {
+    let (produced, status) = super::super::recover_do_body("BEGIN SELECT 'unterminated; END;");
+    assert_eq!(status, (false, false));
+    assert!(!produced.is_empty());
+    assert!(produced
+        .iter()
+        .filter_map(|item| item.recovery_failure.as_ref())
+        .all(|failure| !failure.schema_unanalyzable && failure.procedural_body));
+}

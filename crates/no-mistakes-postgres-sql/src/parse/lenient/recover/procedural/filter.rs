@@ -74,18 +74,7 @@ pub(in super::super) fn filter_body(
                     located.recovery_failure = located
                         .chunk_tokens
                         .as_deref()
-                        .and_then(|tokens| super::super::failure::unrecoverable_chunk(tokens, 0))
-                        .or_else(|| {
-                            let at = located
-                                .policy_start
-                                .unwrap_or(sqlparser::tokenizer::Location::new(1, 1));
-                            Some(super::super::failed_source(
-                                "EXECUTE",
-                                at.line as usize,
-                                at.column as usize,
-                                0,
-                            ))
-                        });
+                        .and_then(|tokens| super::super::failure::unrecoverable_chunk(tokens, 0));
                     if let Some(failure) = &mut located.recovery_failure {
                         failure.schema_unanalyzable = false;
                         failure.procedural_body = true;

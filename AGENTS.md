@@ -10,6 +10,7 @@ Goal: AI-powered AST-based codebase intelligence for AI Agents.
 - One pass per invocation — discover files once, parse TS/JS once for the requested facts, then reuse those facts across graph construction and checks.
 - Cache only in memory — parsed facts, resolver lookups, traversal results, and forward/reverse dependency maps may be cached during a run, but never persisted.
 - Build one canonical graph — relationship features should produce typed edges in the shared dependency graph instead of maintaining separate graph shapes.
+- Keep platform-specific code in one crate: OS-specific `cfg`, `cfg!` and `std::os::*` belong only in `no-mistakes-invocation` (`platform`); everything else calls its OS-neutral helpers, so native macOS/Windows CI runs only when platform code changes. `no-platform-cfg-outside-platform-crate` enforces it; see [ast-grep rules](docs/ast-grep-rules.md#no-platform-cfg-outside-platform-crate).
 - Programmatic API parity — every stable `no-mistakes` CLI capability must expose
   an equivalent N-API interface. Downstream tools should call structured
   in-process APIs instead of shelling out, avoiding repeated graph builds,

@@ -1,27 +1,14 @@
-use super::github_actions_script_expressions::{step_script_lines, ScriptScan, StepScript};
 use super::github_actions_workflow_files::gha_kind;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use no_mistakes_rules_actions::max_inline_script_lines::RULE_ID;
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::max_inline_script_lines::{
+    check_parsed, finding, validate_options, Options,
+};
 use rayon::prelude::*;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
-
-mod analyze;
-pub const RULE_ID: &str = "github-actions-max-inline-script-lines";
-
-#[derive(Deserialize)]
-#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    max_lines: usize,
-}
-
-impl Default for Options {
-    fn default() -> Self {
-        Self { max_lines: 10 }
-    }
-}
 
 super::borrowed_source_rule_entrypoints!();
 
@@ -46,7 +33,7 @@ pub(crate) fn check_with_files_sources_and_deferred_suppression(
             let Some(action) = gha_kind(&rel) else { return Vec::new() };
             match sources.read_path(path) {
                 Ok(source) => match sources.parse_loaded_yaml(path, &source, true) {
-                    Ok(value) => analyze::check_parsed(&rel, &source, &value, action, opts.max_lines),
+                    Ok(value) => check_parsed(&rel, &source, &value, action, opts.max_lines),
                     Err(error) => vec![finding(&rel, error.line(), format!(
                         "Invalid YAML ({error}); fix the YAML so inline script length can be checked."
                     ))],
@@ -65,29 +52,5 @@ pub(crate) fn check_with_files_sources_and_deferred_suppression(
     Ok(findings)
 }
 
-fn finding(file: &str, line: usize, message: String) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.into(),
-        file: file.into(),
-        line,
-        message,
-        import: None,
-        target: None,
-    }
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod alignment_tests;
-
-pub(super) fn validate_options(opts: &Options) -> Result<()> {
-    anyhow::ensure!(
-        opts.max_lines > 0,
-        "{RULE_ID} options.maxLines must be a positive integer"
-    );
-    Ok(())
-}

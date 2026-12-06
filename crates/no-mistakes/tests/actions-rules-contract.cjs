@@ -13,21 +13,31 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
   const nativeModule = { exports: {} };
   process.dlopen(nativeModule, addon);
 
-  for (const [rule, scenario] of [
-    ["github-actions-download-integrity", "helpers"],
-    ["github-actions-script-expressions", "suppression"],
+  for (const [rule, scenario, configRel] of [
+    ["github-actions-composite-step-schema", "fail", null],
+    ["github-actions-download-integrity", "helpers", null],
+    ["github-actions-max-inline-script-lines", "boundary", "configs/three.yml"],
+    ["github-actions-script-expressions", "suppression", null],
+    ["github-actions-test-timeout-literals", "fail", null],
   ]) {
     const directory = join(fixtures, rule);
     const root = join(directory, "fixture", scenario);
     const expected = readFileSync(join(directory, "contract-output.snap"), "utf8");
-    const result = spawnSync(cli, ["check", "--root", root, "--format", "json", "--jobs", "1"], {
+    const args = ["check", "--root", root, "--format", "json", "--jobs", "1"];
+    const napiRequest = { root };
+    if (configRel) {
+      const configPath = join(directory, configRel);
+      args.push("--config", configPath);
+      napiRequest.config = configPath;
+    }
+    const result = spawnSync(cli, args, {
       encoding: "utf8",
     });
     assert.ifError(result.error);
     assert.equal(result.status, 1, result.stderr);
     assert.equal(result.stderr, "");
     assert.equal(result.stdout, expected, rule);
-    const report = await nativeModule.exports.checkJson(Buffer.from(JSON.stringify({ root })));
+    const report = await nativeModule.exports.checkJson(Buffer.from(JSON.stringify(napiRequest)));
     assert.equal(report.toString("utf8") + "\n", expected, rule);
   }
 });

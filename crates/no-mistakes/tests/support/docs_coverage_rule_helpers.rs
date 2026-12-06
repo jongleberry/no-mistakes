@@ -5,6 +5,9 @@ const MARKDOWN_INPUTS: &str = include_str!("../../../../.github/scripts/rust-mar
 pub(super) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
     let rules_dir = root.join("crates/no-mistakes/src/codebase/rules");
     let mut sources = rust_sources(&rules_dir);
+    sources.extend(rust_sources(
+        &root.join("crates/no-mistakes-rules-actions/src"),
+    ));
     sources.extend([
         root.join("crates/no-mistakes/src/codebase/unique_exports.rs"),
         root.join("crates/no-mistakes/src/playwright/rules.rs"),

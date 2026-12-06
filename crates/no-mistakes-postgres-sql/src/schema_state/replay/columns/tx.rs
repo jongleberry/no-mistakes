@@ -19,7 +19,7 @@ pub(in crate::schema_state::replay) fn sync_do_scope(
     }
     if let Some(do_ordinal) = step_do {
         *active_do = Some(do_ordinal);
-        tx.begin_implicit_do();
+        tx.begin_implicit_do(state, ctx);
     }
     true
 }
@@ -63,8 +63,13 @@ impl TxState {
         self.implicit_do = false;
     }
 
-    pub(in crate::schema_state::replay) fn begin_implicit_do(&mut self) {
+    pub(in crate::schema_state::replay) fn begin_implicit_do(
+        &mut self,
+        state: &SchemaState,
+        ctx: &ReplayContext,
+    ) {
         if !self.active {
+            self.rollback_snapshot = Some((state.clone(), ctx.clone(), self.unknown_path));
             self.active = true;
             self.implicit_do = true;
         }
@@ -106,16 +111,21 @@ impl TxState {
         ctx: &mut ReplayContext,
         chain: bool,
     ) {
+        let was_implicit = self.implicit_do;
         if let Some((saved_state, saved_ctx, saved_unknown)) = self.rollback_snapshot.take() {
             *state = saved_state;
             *ctx = saved_ctx;
             self.unknown_path = saved_unknown;
+        } else if let Some((saved, unknown)) = self.saved_search_path.take() {
+            state.search_path = saved;
+            self.unknown_path = unknown;
         }
         self.saved_search_path = None;
         self.commit_drop_tables.clear();
-        self.active = chain;
-        self.implicit_do = false;
-        self.rollback_snapshot = chain.then(|| (state.clone(), ctx.clone(), self.unknown_path));
+        let chained = chain || was_implicit;
+        self.active = chained;
+        self.implicit_do = was_implicit && !chain;
+        self.rollback_snapshot = chained.then(|| (state.clone(), ctx.clone(), self.unknown_path));
     }
 
     pub(in crate::schema_state::replay) fn set_unknown_path(

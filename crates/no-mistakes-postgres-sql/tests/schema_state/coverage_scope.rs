@@ -377,4 +377,7 @@ fn non_temporary_creation_schema_skips_pg_temp() {
     assert!(state
         .relation("public", "non_temp_fallback")
         .is_some_and(|rel| !rel.temporary));
+    assert!(state.relation("app", "rolled_back_in_do").is_none());
+    assert!(state.relation("app", "after_do_rollback").is_none());
+    assert!(state.relation("public", "after_do_rollback").is_some());
 }

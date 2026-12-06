@@ -1,5 +1,6 @@
 use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SqlSchemaEvent, SqlSchemaEventKind as Kind,
+    SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEvent,
+    SqlSchemaEventKind as Kind,
 };
 
 pub(in crate::migration) fn record_schema_events(
@@ -101,6 +102,16 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 event.kind = Kind::AttachIndex(index);
             }
             kind => {
+                if let Kind::Auxiliary(auxiliary) = kind {
+                    if let Auxiliary::RenameFunction { conditional, .. } = auxiliary.as_mut() {
+                        *conditional = true;
+                        continue;
+                    }
+                    if let Some(conditional) = make_named_mutation_conditional(auxiliary) {
+                        event.kind = Kind::Auxiliary(Box::new(conditional));
+                        continue;
+                    }
+                }
                 let (target, categories) = conditional_scope(kind);
                 event.kind = Kind::Opaque {
                     target: target.cloned(),
@@ -110,6 +121,41 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             }
         }
     }
+}
+
+fn make_named_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
+    let conditional = match event {
+        Auxiliary::ConditionalEnumMutation { .. }
+        | Auxiliary::ConditionalRoutineMutation { .. } => event.clone(),
+        Auxiliary::AddEnumValue { name, .. } | Auxiliary::RenameEnumValue { name, .. } => {
+            Auxiliary::ConditionalEnumMutation {
+                name: name.clone(),
+                may_drop: false,
+                cascade: false,
+            }
+        }
+        Auxiliary::DropType { name, cascade, .. } => Auxiliary::ConditionalEnumMutation {
+            name: name.clone(),
+            may_drop: true,
+            cascade: *cascade,
+        },
+        Auxiliary::DropFunction {
+            target, cascade, ..
+        } => Auxiliary::ConditionalRoutineMutation {
+            target: target.clone(),
+            replace: false,
+            cascade: *cascade,
+        },
+        Auxiliary::CreateFunction(create) if create.replace => {
+            Auxiliary::ConditionalRoutineMutation {
+                target: create.target.clone(),
+                replace: true,
+                cascade: false,
+            }
+        }
+        _ => return None,
+    };
+    Some(conditional)
 }
 
 fn conditional_scope(kind: &Kind) -> (Option<&crate::schema_state::SqlQualifiedName>, Vec<Cat>) {

@@ -8,14 +8,23 @@ mod dependencies;
 mod trigger_tokens;
 pub(super) use trigger_tokens::prepare as prepare_trigger_arguments;
 
+pub(crate) use dependencies::{DdlDependencies, DdlFunctionReference};
+
+pub(crate) fn schema_dependencies(
+    node: &impl crate::erased_visit::VisitErased,
+    tokens: &TableTokenIndex,
+    columns: &std::collections::BTreeMap<String, String>,
+) -> DdlDependencies {
+    dependencies::collect(node, tokens, None, Some(columns))
+}
+
 pub(super) fn view(
     view: &CreateView,
     locations: &Locations<'_>,
     tokens: &TableTokenIndex,
     recursive: bool,
 ) -> PostgresSqlView {
-    let (dependencies, dependencies_complete, functions) =
-        dependencies::collect(&view.query, tokens, locations);
+    let dependencies = dependencies::collect(view.query.as_ref(), tokens, Some(locations), None);
     PostgresSqlView {
         name: expressions::name(&view.name),
         columns: view
@@ -35,9 +44,13 @@ pub(super) fn view(
         } else {
             view.query.to_string()
         },
-        dependencies,
-        dependencies_complete,
-        functions,
+        dependencies: dependencies.relations,
+        dependencies_complete: dependencies.complete,
+        functions: dependencies
+            .functions
+            .into_iter()
+            .map(|call| call.reference)
+            .collect(),
     }
 }
 
@@ -151,7 +164,7 @@ pub(super) fn function(
     }
 }
 
-fn body_sql(body: &CreateFunctionBody) -> String {
+pub(crate) fn body_sql(body: &CreateFunctionBody) -> String {
     match body {
         CreateFunctionBody::AsBeforeOptions { body, link_symbol } => {
             let mut sql = format!("AS {body}");

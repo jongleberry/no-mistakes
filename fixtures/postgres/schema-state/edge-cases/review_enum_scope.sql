@@ -1,0 +1,18 @@
+CREATE SCHEMA enum_review;
+CREATE TYPE public.status AS ENUM ('public');
+CREATE TYPE enum_review.status AS ENUM ('managed');
+CREATE TYPE public.unchanged_status AS ENUM ('known');
+CREATE TYPE public.text AS ENUM ('custom');
+CREATE TYPE public.pg_lsn AS ENUM ('custom');
+CREATE TABLE public.typed_values (id integer PRIMARY KEY, value text);
+CREATE TABLE public.native_values (ordinary text, custom public.text, log_position pg_lsn);
+DROP TYPE public.text CASCADE;
+DROP TYPE public.pg_lsn CASCADE;
+SELECT pg_catalog.set_config('search_path', 'enum_review' || ',public', false);
+ALTER TYPE status ADD VALUE 'new_value';
+ALTER TABLE public.typed_values ALTER COLUMN value TYPE status USING value::status;
+ALTER TABLE public.typed_values ADD COLUMN extra status[];
+CREATE TABLE public.unknown_type_table (value status);
+CREATE TABLE public.qualified_type_table (value enum_review.status);
+RESET search_path;
+DROP TYPE public.status CASCADE;

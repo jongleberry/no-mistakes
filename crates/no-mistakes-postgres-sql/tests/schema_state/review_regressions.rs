@@ -151,11 +151,9 @@ fn search_path_literals_and_cascading_type_drop_have_replay_evidence() {
         .contains_key(&("escaped_path".into(), "escaped_set_id_seq".into())));
     assert!(state.relation("123", "numeric_schema").is_some());
     assert!(state.relation("a\"b", "quoted_schema").is_some());
-    assert!(!proven(
-        &state,
-        "type_owner",
-        SchemaCoverageCategory::Columns
-    ));
+    let owner = state.relation("public", "type_owner").unwrap();
+    assert!(owner.coverage.columns.is_proven());
+    assert!(owner.columns.is_empty());
 }
 
 #[test]

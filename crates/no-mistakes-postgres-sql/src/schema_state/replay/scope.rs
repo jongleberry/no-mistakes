@@ -3,7 +3,7 @@ use crate::schema_state::events::{
 };
 
 mod search_path;
-pub(super) use search_path::depends_on_search_path;
+pub(super) use search_path::{depends_on_search_path, unqualified};
 
 pub(super) fn qualified_alter_target(kind: &Kind) -> Option<&SqlQualifiedName> {
     match kind {

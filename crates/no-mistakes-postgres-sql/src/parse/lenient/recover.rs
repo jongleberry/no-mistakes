@@ -134,7 +134,7 @@ fn parse_chunk(
         }
     }
     crate::parse::named_arguments::accept_infix(&mut parse_tokens);
-    crate::source::conceal_body_keyword(&mut parse_tokens);
+    crate::source::conceal_nested_body_keywords(&mut parse_tokens);
     let mut parser = Parser::new(crate::source::dialect_for(&parse_tokens))
         .with_tokens_with_locations(parse_tokens);
     let parsed = parser.parse_statement();

@@ -68,13 +68,31 @@ pub(super) fn string_constant<T: Borrow<TokenWithSpan>>(
     Some(text)
 }
 
-use sqlparser::ast::{Ident, ObjectName, Statement};
+use sqlparser::ast::{FunctionDesc, Ident, ObjectName, Statement};
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::ParserError;
 
-pub(super) fn function_signature(
-    code: &[TokenWithSpan],
-) -> Option<(usize, usize, sqlparser::ast::FunctionDesc)> {
+pub(crate) fn comment_function_signature(tokens: &[TokenWithSpan]) -> Option<FunctionDesc> {
+    let code: Vec<_> = tokens
+        .iter()
+        .filter(|token| {
+            !matches!(
+                token.token,
+                Token::Whitespace(_) | Token::SemiColon | Token::EOF
+            )
+        })
+        .cloned()
+        .collect();
+    if !code.first().is_some_and(|token| word(token, "COMMENT"))
+        || !code.get(1).is_some_and(|token| word(token, "ON"))
+        || !code.get(2).is_some_and(|token| word(token, "FUNCTION"))
+    {
+        return None;
+    }
+    function_signature(&code).map(|(_, _, desc)| desc)
+}
+
+pub(super) fn function_signature(code: &[TokenWithSpan]) -> Option<(usize, usize, FunctionDesc)> {
     let start = code.iter().position(|token| token.token == Token::LParen)?;
     let mut depth = 0;
     let end = code

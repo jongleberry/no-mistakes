@@ -1,5 +1,7 @@
 use super::{expressions, RelationKey};
-use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState};
+use crate::schema_state::{
+    SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod indexes;
@@ -12,7 +14,9 @@ pub(super) fn set_type(
     targets: Vec<RelationKey>,
     name: &str,
     data_type: &str,
+    type_name: Option<&SqlQualifiedName>,
 ) {
+    let enum_type = type_name.and_then(|name| super::super::auxiliary::enum_key(state, name));
     for target in targets {
         let relation = state.relations.get_mut(&target).expect("ALTER target");
         let column = relation
@@ -21,6 +25,7 @@ pub(super) fn set_type(
             .find(|column| column.name == name);
         if let Some(column) = column {
             data_type.clone_into(&mut column.data_type);
+            column.enum_type.clone_from(&enum_type);
         }
     }
 }
@@ -173,6 +178,7 @@ fn remove_column_dependents(
     if !cascade {
         return;
     }
+    super::super::auxiliary::drop_column_dependents(state, dropped, unproven, provenance);
     if !sequences.is_empty() {
         super::super::dependencies::invalidate_dropped_relation_expressions(
             state, sequences, provenance,

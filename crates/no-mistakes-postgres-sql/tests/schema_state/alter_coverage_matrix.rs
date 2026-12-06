@@ -175,3 +175,22 @@ fn an_absent_conditional_rename_is_distinguished_from_incomplete_history() {
         ),]
     );
 }
+
+#[test]
+fn altering_to_a_qualified_enum_preserves_binding_on_existing_partitions() {
+    let state = replay(&["10_enum_type_scope.sql"]);
+    for table in ["independent", "root", "child"] {
+        let relation = state.relation("scoped_type", table).unwrap();
+        assert!(relation.coverage.all_proven(), "{table}");
+        let column = relation
+            .columns
+            .iter()
+            .find(|col| col.name == "state")
+            .unwrap();
+        assert_eq!(column.data_type, "scoped_type.\"RouteState\"");
+        assert_eq!(
+            column.enum_type,
+            Some(("scoped_type".into(), "RouteState".into()))
+        );
+    }
+}

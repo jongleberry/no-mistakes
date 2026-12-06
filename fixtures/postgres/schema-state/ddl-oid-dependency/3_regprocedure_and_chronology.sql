@@ -1,0 +1,11 @@
+CREATE FUNCTION public.late_selected() RETURNS integer LANGUAGE sql RETURN 1;
+CREATE FUNCTION public.late_unrelated() RETURNS integer LANGUAGE sql RETURN 2;
+CREATE TABLE public.late_called_default (value integer DEFAULT public.late_selected());
+CREATE TABLE public.late_proc_default (value regprocedure DEFAULT 'public.late_selected()'::regprocedure);
+CREATE TABLE public.late_unrelated_proc (value regprocedure DEFAULT 'public.late_unrelated()'::regprocedure);
+CREATE TABLE public.late_plain_text (value text DEFAULT 'public.late_selected()');
+CREATE TABLE public.late_chronology (value integer DEFAULT public.late_overload());
+CREATE FUNCTION public.late_overload() RETURNS integer LANGUAGE sql RETURN 99;
+CREATE TABLE public.late_copied_chronology (LIKE public.late_chronology INCLUDING DEFAULTS);
+DROP FUNCTION public.late_selected() CASCADE;
+DROP FUNCTION public.late_overload() CASCADE;

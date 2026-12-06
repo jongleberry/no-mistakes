@@ -1,6 +1,8 @@
 use crate::idents::ident_key;
 use crate::schema_state::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
-use sqlparser::ast::{AlterView, AlterViewOperation, CreateView, ObjectName};
+use sqlparser::ast::{
+    AlterView, AlterViewOperation, CreateView, ObjectName, ObjectType, Statement,
+};
 
 pub(in crate::schema_state) fn ident_parts(name: &ObjectName) -> Vec<String> {
     name.0
@@ -24,7 +26,28 @@ pub(in crate::schema_state) fn qualified_name(name: &ObjectName) -> Option<SqlQu
     }
 }
 
-pub(super) fn record_create_view(
+pub(super) fn record_view_stmt(
+    statement: &Statement,
+    line: usize,
+    source_order: &[usize],
+    out: &mut Vec<SqlSchemaEvent>,
+) -> bool {
+    match statement {
+        Statement::CreateView(v) => record_create_view(v, line, source_order.to_vec(), out),
+        Statement::AlterView(a) => record_alter_view(a, line, source_order.to_vec(), out),
+        Statement::Drop {
+            object_type: ObjectType::View | ObjectType::MaterializedView,
+            names,
+            ..
+        } => super::comment::push_drops(names, line, source_order, out, |name| {
+            SqlSchemaEventKind::DropView { name }
+        }),
+        _ => return false,
+    }
+    true
+}
+
+fn record_create_view(
     view: &CreateView,
     line: usize,
     source_order: Vec<usize>,
@@ -43,7 +66,7 @@ pub(super) fn record_create_view(
     }
 }
 
-pub(super) fn record_alter_view(
+fn record_alter_view(
     alter: &AlterView,
     line: usize,
     source_order: Vec<usize>,

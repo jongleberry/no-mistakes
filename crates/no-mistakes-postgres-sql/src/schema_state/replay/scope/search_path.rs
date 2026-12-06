@@ -16,6 +16,7 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
                 )
         }
         Kind::AttachIndex(index) => unqualified(&index.parent) || unqualified(&index.partition),
+        Kind::Auxiliary(event) => super::super::auxiliary::depends_on_search_path(event),
         Kind::CreateTable(table) => create_table_depends_on_search_path(table),
         Kind::AddColumn {
             table,

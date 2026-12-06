@@ -143,13 +143,7 @@ pub(in crate::schema_state::replay) fn relation_argument(call: &Function) -> Opt
     let sequence = matches!(function.as_str(), "nextval" | "currval" | "setval");
     let schema = name.next();
     if function == "regclass" && schema.as_deref() == Some("pg_catalog") {
-        let FunctionArguments::List(args) = &call.args else {
-            return None;
-        };
-        let [FunctionArg::Unnamed(FunctionArgExpr::Expr(expr))] = args.args.as_slice() else {
-            return None;
-        };
-        return args.clauses.is_empty().then_some(expr);
+        return crate::schema_state::oid_literals::single_argument(call);
     }
     let catalog = schema
         .as_deref()

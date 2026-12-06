@@ -102,3 +102,16 @@ ALTER TABLE items DROP COLUMN IF EXISTS absent CASCADE;";
     let replayed = live_tables(&[&facts], &LiveTables::default());
     assert!(replayed["items"].has_known_order());
 }
+
+#[test]
+fn qualified_alter_preserves_ambient_bare_visibility_even_with_peer_schema() {
+    let sql = "\
+CREATE TABLE items (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE audit.items (id int);
+ALTER TABLE public.items ADD COLUMN note text;";
+    let facts = extract_migration_facts(sql);
+    let replayed = live_tables(&[&facts], &LiveTables::default());
+    assert!(replayed["public.items"].visible_by_bare);
+    let catalog = super::super::catalog_from_tables(&replayed, &[]);
+    assert!(catalog.get("items").is_some_and(|table| table.generated.contains("g")));
+}

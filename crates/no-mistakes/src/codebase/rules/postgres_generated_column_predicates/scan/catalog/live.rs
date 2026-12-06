@@ -1,12 +1,12 @@
 use super::{LiveColumns, LiveTable};
 use crate::codebase::postgres::idents::{
-    parse_relation_identity, relation_part_key, relation_suffix_key, resolve_live_relation_key,
+    parse_relation_identity, relation_part_key, relation_suffix_key,
 };
 use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::collections::{BTreeMap, BTreeSet};
 mod create;
-use create::mutation_target;
+use create::{existing_key, mutation_target};
 mod temporary;
 pub(in super::super) use temporary::{active_catalog, temporary_timeline};
 
@@ -166,30 +166,6 @@ fn drop_columns(
             meta.is_primary_key = false;
         }
     }
-}
-
-fn existing_key(
-    tables: &mut BTreeMap<String, LiveEntry>,
-    key: &str,
-    unqualified: &str,
-) -> Option<String> {
-    let keys: Vec<_> = tables.keys().map(String::as_str).collect();
-    let resolved = resolve_live_relation_key(
-        &keys,
-        |base| tables.get(base).is_some_and(|table| table.can_qualify),
-        key,
-        unqualified,
-    )?;
-    if resolved != key && relation_suffix_key(key) != key {
-        if let Some(mut entry) = tables.remove(&resolved) {
-            if key == format!("public.{resolved}") {
-                entry.created_unqualified = true;
-            }
-            tables.insert(key.to_owned(), entry);
-            return Some(key.to_owned());
-        }
-    }
-    Some(resolved)
 }
 
 fn column_map(columns: &[SqlColumnMetadata]) -> BTreeMap<String, SqlColumnMetadata> {

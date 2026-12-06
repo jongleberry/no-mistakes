@@ -70,14 +70,27 @@ pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec
     for extra in &opts.extras {
         let table = extra.table.trim().to_ascii_lowercase();
         let column = extra.column.trim().to_ascii_lowercase();
+        let identity = if crate::codebase::postgres::idents::relation_suffix_key(&table) == table
+            && !live.contains_key(&table)
+        {
+            let mut owners = live
+                .keys()
+                .filter(|key| crate::codebase::postgres::idents::relation_suffix_key(key) == table);
+            match (owners.next(), owners.next()) {
+                (Some(owner), None) => owner.clone(),
+                _ => table.clone(),
+            }
+        } else {
+            table.clone()
+        };
         if tracked
             .iter()
-            .any(|item| (item.identity == table || item.table == table) && item.column == column)
+            .any(|item| (item.identity == identity || item.table == table) && item.column == column)
         {
             continue;
         }
         tracked.push(Tracked {
-            identity: table.clone(),
+            identity,
             table,
             column,
             source: extra.source_column.trim().to_ascii_lowercase(),

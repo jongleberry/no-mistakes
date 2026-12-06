@@ -139,9 +139,9 @@ fn check_json_container_image_policy_reports_all_policy_channels() {
     let options = json!({
         "root": base.join("fixture/main"),
         "config": base.join("configs/advise.yml"),
-        "checkRoot": true,
+        "includeSuppressed": true,
     });
-    let report: Value = serde_json::from_str(
+    let report: serde_json::Value = serde_json::from_str(
         &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
     )
     .unwrap();

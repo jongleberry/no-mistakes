@@ -23,11 +23,9 @@ pub use no_mistakes_ts_analysis::source_access::SourceReadOutcome;
 pub(crate) use read::resolve_path_preserving_symlinks;
 use read::{once_lock_slot, read_utf8_arc};
 use validation::ValidatedPathCache;
-
 type JsonParseSlots = DashMap<PathBuf, Arc<OnceLock<JsonParseOutcome>>>;
 type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<yaml::CachedYaml>>>;
 type SupplementalReadSlots = DashMap<PathBuf, Arc<OnceLock<SourceReadOutcome>>>;
-
 /// Lazy request-scoped source storage for a frozen file inventory.
 ///
 /// Each logical file is read at most once. Successful text and failures are
@@ -45,7 +43,6 @@ pub struct SourceStore {
     positional_yaml: OnceLock<positional_yaml::Slots>,
     dockerfiles: OnceLock<dockerfile::Cache>,
     structured_yaml: OnceLock<structured_yaml::StructuredYamlSlots>,
-    image_positional_yaml: OnceLock<positional_yaml::ImageSlots>,
     config_locations: config_locations::LocationCache,
     supplemental_reads: SupplementalReadSlots,
     source_projections: SupplementalReadSlots,
@@ -82,7 +79,6 @@ impl SourceStore {
             positional_yaml: OnceLock::new(),
             dockerfiles: OnceLock::new(),
             structured_yaml: OnceLock::new(),
-            image_positional_yaml: OnceLock::new(),
             config_locations: OnceLock::new(),
             supplemental_reads: DashMap::new(),
             source_projections: DashMap::new(),

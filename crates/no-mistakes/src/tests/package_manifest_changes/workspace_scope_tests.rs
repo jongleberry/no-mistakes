@@ -282,6 +282,20 @@ fn deleted_and_added_workspace_manifests_do_not_warn_missing_baseline() {
             .any(|warning| warning.r#type == "package-manifest-no-baseline"),
         "{added_fallback:#?}"
     );
+
+    let mut changes_args = workspace_plan_args(Some(TestFramework::Vitest), &added_root, false);
+    changes_args.from_git_diff = Some("HEAD~1...HEAD".to_string());
+    changes_args.changes = Some(added_root.join("changes/changes-report.json"));
+    let changes_plan = crate::tests::plan::generate_plan(&changes_args).unwrap();
+    assert!(!changes_plan.fallback_triggered, "{changes_plan:#?}");
+    assert!(changes_plan.selected_tests.is_empty(), "{changes_plan:#?}");
+    assert!(
+        !changes_plan
+            .warnings
+            .iter()
+            .any(|warning| warning.r#type == "package-manifest-no-baseline"),
+        "{changes_plan:#?}"
+    );
 }
 
 #[test]
@@ -392,5 +406,39 @@ fn invalid_utf8_workspace_manifest_reports_missing_baseline_and_incomplete() {
     assert_eq!(
         serde_json::to_value(&committed_base_plan).unwrap()["incomplete"][0]["kind"],
         "dependency-baseline-missing"
+    );
+}
+
+#[test]
+fn deleted_workspace_manifest_replaced_by_regular_file_is_treated_as_absent() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/package-manifest-added-deleted/fixture");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "base");
+
+    std::fs::remove_dir_all(root.join("packages/removed")).unwrap();
+    std::fs::copy(
+        root.join("changes/added-package.json"),
+        root.join("packages/removed"),
+    )
+    .unwrap();
+
+    let plan = workspace_plan(&root, root.join("packages/removed/package.json"), false);
+    assert!(!plan.fallback_triggered, "{plan:#?}");
+    assert!(
+        !plan
+            .warnings
+            .iter()
+            .any(|warning| warning.r#type == "package-manifest-no-baseline"),
+        "{plan:#?}"
+    );
+    assert!(
+        serde_json::to_value(&plan)
+            .unwrap()
+            .get("incomplete")
+            .is_none(),
+        "{plan:#?}"
     );
 }

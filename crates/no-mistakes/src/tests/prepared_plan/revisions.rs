@@ -87,7 +87,12 @@ impl RevisionSources {
                 }
                 match self.sources.read_path(path) {
                     Ok(source) => RevisionRead::Present(source),
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    Err(error)
+                        if matches!(
+                            error.kind(),
+                            std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+                        ) =>
+                    {
                         RevisionRead::Absent
                     }
                     Err(_) => RevisionRead::Failed,

@@ -207,5 +207,9 @@ fn resolve_handles_relative_portable_parent_and_absolute_paths() {
         resolve(root, Path::new("../shared/.no-mistakes.yml")),
         root.join("../shared/.no-mistakes.yml")
     );
+    assert_eq!(
+        resolve(root, Path::new("link/../real/.no-mistakes.yml")),
+        root.join("link/../real/.no-mistakes.yml")
+    );
     assert_eq!(resolve(root, abs), abs);
 }

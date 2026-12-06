@@ -25,7 +25,7 @@ fn definition_depends_on_search_path(kind: &Kind) -> bool {
     }
     match kind {
         Kind::CreateTable(table) => {
-            unqualified(&table.table)
+            !table.temporary && unqualified(&table.table)
                 || table
                     .partition_of
                     .iter()

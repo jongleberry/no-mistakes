@@ -143,6 +143,13 @@ pub(super) fn add_column(
             if if_not_exists {
                 return false;
             }
+        } else if if_not_exists && !rel.coverage.columns.is_proven() {
+            let reason = "ADD COLUMN IF NOT EXISTS cannot prove column absence on incomplete table";
+            rel.coverage
+                .mark_unknown(SchemaCoverageCategory::Constraints, reason, provenance);
+            rel.coverage
+                .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
+            return false;
         } else {
             rel.columns.push(built);
         }

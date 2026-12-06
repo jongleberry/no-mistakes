@@ -1,6 +1,6 @@
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use crate::types::SqlCreationNamespace;
-use sqlparser::ast::{ContextModifier, Expr, Reset, Set, Statement, Value};
+use sqlparser::ast::{ContextModifier, DiscardObject, Expr, Reset, Set, Statement, Value};
 
 #[derive(Default)]
 pub(in crate::migration) struct CreationNamespace {
@@ -73,6 +73,11 @@ impl CreationNamespace {
                     || matches!(&reset.reset, Reset::ConfigurationParameter(name)
                         if object_name_identity(name) == "search_path") =>
             {
+                self.assign(SqlCreationNamespace::Ambient);
+            }
+            Statement::Discard {
+                object_type: DiscardObject::ALL,
+            } => {
                 self.assign(SqlCreationNamespace::Ambient);
             }
             Statement::StartTransaction { .. } => {

@@ -100,10 +100,9 @@ fn relation_findings(
                 )
                 .into_iter()
                 .map(|(required, finding)| {
-                    let uncertain_subcheck = evidence
-                        .uncertain
-                        .contains(required)
-                        .then(|| "partition-key".to_owned());
+                    let uncertain_subcheck = (evidence.unresolved_alias
+                        || evidence.uncertain.contains(required))
+                    .then(|| "partition-key".to_owned());
                     (
                         index,
                         Finding {
@@ -130,7 +129,9 @@ fn missing_columns(
         .iter()
         .filter(|required| !evidence.present.contains(&required.name))
         .map(|required| {
-            let uncertain_subcheck = evidence.uncertain.contains(&required.name).then(|| {
+            let uncertain_subcheck = (evidence.unresolved_alias
+                || evidence.uncertain.contains(&required.name))
+            .then(|| {
                 format!(
                     "relation:{}:column:{}",
                     configured.table, required.configured

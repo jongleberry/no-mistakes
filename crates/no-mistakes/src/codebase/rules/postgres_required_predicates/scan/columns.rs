@@ -12,6 +12,7 @@ use pending::{resolve_pending_comparisons, resolve_unqualified};
 pub(super) struct EffectiveColumns {
     pub(super) present: BTreeSet<String>,
     pub(super) uncertain: BTreeSet<String>,
+    pub(super) unresolved_alias: bool,
 }
 
 pub(super) fn effective_columns(
@@ -28,6 +29,8 @@ pub(super) fn effective_columns(
             .filter_map(|column| target.physical_name(column).map(str::to_owned))
             .collect(),
         uncertain: BTreeSet::new(),
+        unresolved_alias: target.has_unresolved_aliases()
+            && aliases::has_predicate_evidence(relation),
     };
     let Some(catalog) = catalog else {
         for (column, qualified, _) in &relation.pending_comparisons {

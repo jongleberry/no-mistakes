@@ -99,13 +99,17 @@ fn alias_layout(catalog: &SchemaCatalog, name: &str, count: usize) -> Option<Arc
         .filter(|layout| layout.len() >= count)
 }
 
+pub(super) fn has_predicate_evidence(relation: &SqlRelationPredicateFact) -> bool {
+    !relation.constrained_columns.is_empty()
+        || !relation.unqualified_columns.is_empty()
+        || !relation.pending_comparisons.is_empty()
+}
+
 pub(in super::super) fn unresolved_alias(
     relation: &SqlRelationPredicateFact,
     catalog: &SchemaCatalog,
 ) -> bool {
-    (!relation.constrained_columns.is_empty()
-        || !relation.unqualified_columns.is_empty()
-        || !relation.pending_comparisons.is_empty())
+    has_predicate_evidence(relation)
         && Occurrence::new(relation, Some(catalog)).has_unresolved_aliases()
 }
 

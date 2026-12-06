@@ -252,3 +252,36 @@ fn quoted_comma_search_path_string_resolves_single_schema_while_argument_list_st
         ])
     );
 }
+
+#[test]
+fn discard_all_resets_creation_namespace_while_other_discard_variants_preserve_it() {
+    let sql = "\
+SET search_path TO tenant;
+DISCARD PLANS;
+CREATE TABLE kept_tenant (id int);
+DISCARD ALL;
+CREATE TABLE reset_ambient (id int);";
+    let facts = super::super::extract_migration_facts(sql);
+    let namespaces: Vec<_> = facts
+        .table_events
+        .iter()
+        .filter_map(|event| match event {
+            SqlTableSchemaEvent::Create {
+                unqualified_table,
+                creation_namespace,
+                ..
+            } => Some((unqualified_table.as_str(), creation_namespace.clone())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        namespaces,
+        vec![
+            (
+                "kept_tenant",
+                crate::types::SqlCreationNamespace::Single("tenant".to_string()),
+            ),
+            ("reset_ambient", crate::types::SqlCreationNamespace::Ambient,),
+        ]
+    );
+}

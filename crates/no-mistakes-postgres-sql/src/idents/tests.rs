@@ -129,3 +129,31 @@ fn resolve_live_relation_key_keeps_pg_temp_isolated_from_permanent_tables() {
         Some("pg_temp.items".to_string())
     );
 }
+
+#[test]
+fn collect_column_identities_excludes_composite_dot_labels_and_keeps_subscripts() {
+    let Statement::Query(query) =
+        parse_postgres_sql("SELECT (payload).tag, (payload).arr[idx], (payload).arr[lo:hi:step]")
+            .unwrap()
+            .pop()
+            .unwrap()
+    else {
+        panic!("query");
+    };
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        panic!("select");
+    };
+    let expr = |idx: usize| match &select.projection[idx] {
+        SelectItem::UnnamedExpr(expr) => expr,
+        other => panic!("unexpected projection: {other:?}"),
+    };
+    assert_eq!(super::collect_column_identities(expr(0)), ["payload"]);
+    assert_eq!(
+        super::collect_column_identities(expr(1)),
+        ["idx", "payload"]
+    );
+    assert_eq!(
+        super::collect_column_identities(expr(2)),
+        ["hi", "lo", "payload", "step"]
+    );
+}

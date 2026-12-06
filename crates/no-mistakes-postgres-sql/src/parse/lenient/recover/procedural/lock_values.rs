@@ -12,6 +12,7 @@ use commands::{
 struct ValueRanges {
     ordinary: RangeList,
     procedure: RangeList,
+    looped: bool,
 }
 
 pub(super) fn lock_values(tokens: &[TokenWithSpan], state: &mut BodyState) -> Vec<Expr> {
@@ -45,12 +46,11 @@ fn parse_value(located: &[&TokenWithSpan]) -> Option<Expr> {
 }
 
 fn value_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, state: &mut BodyState) {
-    if state.control_depth == super::MAX_CONTROL_DEPTH {
-        return;
+    if state.control_depth < super::MAX_CONTROL_DEPTH {
+        state.control_depth += 1;
+        collect_ranges(code, origin, ranges, state);
+        state.control_depth -= 1;
     }
-    state.control_depth += 1;
-    collect_ranges(code, origin, ranges, state);
-    state.control_depth -= 1;
 }
 
 fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, state: &mut BodyState) {
@@ -87,6 +87,7 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
         .iter()
         .any(|name| word(first, name))
     {
+        ranges.looped |= word(first, "LOOP");
         value_ranges(tail, offset + 1, ranges, state);
     } else if word(first, "CASE") {
         if let Some(at) = boundary(body, "WHEN") {
@@ -104,6 +105,7 @@ fn collect_ranges(code: &[&Token], origin: usize, ranges: &mut ValueRanges, stat
         .iter()
         .any(|name| word(first, name))
     {
+        ranges.looped = true;
         control_ranges(body, offset, "LOOP", ranges, state);
     } else if word(first, "EXIT") || word(first, "CONTINUE") {
         if let Some(at) = boundary(body, "WHEN") {
@@ -140,35 +142,40 @@ fn control_ranges(
     ranges: &mut ValueRanges,
     state: &mut BodyState,
 ) {
-    if let Some(at) = boundary(body, boundary_word) {
-        if word(body[0], "WHEN") {
-            append_parts(&body[1..at], offset + 1, &mut ranges.procedure, Some);
-        } else if word(body[0], "WHILE") {
+    let Some(at) = boundary(body, boundary_word) else {
+        return;
+    };
+    if word(body[0], "WHEN") {
+        append_parts(&body[1..at], offset + 1, &mut ranges.procedure, Some);
+    } else if word(body[0], "WHILE") {
+        ranges.procedure.push(offset + 1..offset + at);
+    } else if ["IF", "ELSIF", "ELSEIF"]
+        .iter()
+        .any(|name| word(body[0], name))
+    {
+        if ranges.looped {
             ranges.procedure.push(offset + 1..offset + at);
-        } else if ["IF", "ELSIF", "ELSEIF"]
-            .iter()
-            .any(|name| word(body[0], name))
-        {
+        } else {
             ranges.ordinary.push(offset + 1..offset + at);
-        } else if word(body[0], "FOR") {
-            ranges.procedure.extend(integer_bounds(&body[..at], offset));
-            if let Some(start) = boundary(&body[..at], "IN").map(|at| at + 1) {
-                let source = &body[start..at];
-                if source.first().is_some_and(|token| word(token, "EXECUTE")) {
-                    execute_values(source, offset + start, &mut ranges.ordinary);
-                } else if matches!(source, [Token::LParen, .., Token::RParen]) {
-                    ranges.ordinary.push(offset + start..offset + at);
-                } else {
-                    cursor_arguments(source, offset + start, &mut ranges.procedure);
-                }
-            }
-        } else if word(body[0], "FOREACH") {
-            if let Some(start) = super::commands::foreach_array_start(&body[..at]) {
-                ranges.procedure.push(offset + start..offset + at);
+        }
+    } else if word(body[0], "FOR") {
+        ranges.procedure.extend(integer_bounds(&body[..at], offset));
+        if let Some(start) = boundary(&body[..at], "IN").map(|at| at + 1) {
+            let source = &body[start..at];
+            if source.first().is_some_and(|token| word(token, "EXECUTE")) {
+                execute_values(source, offset + start, &mut ranges.ordinary);
+            } else if matches!(source, [Token::LParen, .., Token::RParen]) {
+                ranges.ordinary.push(offset + start..offset + at);
+            } else {
+                cursor_arguments(source, offset + start, &mut ranges.procedure);
             }
         }
-        value_ranges(&body[at + 1..], offset + at + 1, ranges, state);
+    } else if word(body[0], "FOREACH") {
+        if let Some(start) = super::commands::foreach_array_start(&body[..at]) {
+            ranges.procedure.push(offset + start..offset + at);
+        }
     }
+    value_ranges(&body[at + 1..], offset + at + 1, ranges, state);
 }
 
 fn declaration_value(body: &[&Token]) -> Option<usize> {

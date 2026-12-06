@@ -125,10 +125,7 @@ fn omitted_query_safety(statement: sqlparser::ast::Statement) -> (bool, bool) {
     let mut calls = Vec::new();
     crate::function_calls::collect(&statement, &mut calls);
     let set_config = calls.iter().any(is_set_config);
-    let advisory = calls
-        .iter()
-        .any(crate::SqlFunctionCallFact::is_builtin_advisory_acquisition);
-    (relation_safe && !set_config && !advisory, set_config)
+    (relation_safe && calls.is_empty(), set_config)
 }
 
 fn query_end(query: &[&Token]) -> usize {

@@ -224,3 +224,28 @@ fn do_blocks_calling_set_config_are_not_certified_clean() {
     let empty_fact = crate::SqlFunctionCallFact::new(Vec::new(), 1, 1, None);
     assert!(!empty_fact.is_builtin_advisory_acquisition());
 }
+
+#[test]
+fn loop_if_guards_and_cursor_for_queries_retain_calls_or_parse_failure() {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/source/regress-utilities/procedural-loop-and-cursor-calls.sql");
+    let lines: Vec<_> = std::fs::read_to_string(path)
+        .unwrap()
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let loop_facts = crate::statements::extract_sql_statement_facts(&lines[0]);
+    assert!(!loop_facts.parse_failed);
+    assert_eq!(
+        loop_facts
+            .function_calls
+            .iter()
+            .filter(|call| call.name_parts == ["pg_try_advisory_lock"])
+            .count(),
+        1
+    );
+    let simple_cursor = crate::statements::extract_sql_statement_facts(&lines[1]);
+    assert!(!simple_cursor.parse_failed);
+    let sleep_cursor = crate::statements::extract_sql_statement_facts(&lines[2]);
+    assert!(sleep_cursor.parse_failed);
+}

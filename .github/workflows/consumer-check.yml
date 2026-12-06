@@ -98,6 +98,10 @@ jobs:
     needs: setup
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      CARGO_PROFILE_CONSUMER_CHECK_INHERITS: release
+      CARGO_PROFILE_CONSUMER_CHECK_LTO: thin
+      CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS: "16"
     outputs:
       sha: ${{ steps.source.outputs.sha }}
     steps:
@@ -121,8 +125,9 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
         with:
           toolchain: stable
-      # Dependencies only: Test CI's caches hold the dev profile, which this
-      # build no longer uses. Only main pushes save, so a dispatch never evicts.
+      # Dependencies only for the consumer-check thin-LTO profile (defined in
+      # jobs.build.env so rust-cache hashes the same profile as Build CLI). Only
+      # main pushes save, so a dispatch never overwrites or evicts main's cache.
       - name: Restore consumer-check Rust cache
         timeout-minutes: 3
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
@@ -132,15 +137,53 @@ jobs:
           cache-on-failure: false
           workspaces: . -> target
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Cache consumer-check workspace artifacts by source
+        id: consumer-check-workspace-cache
+        timeout-minutes: 3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: consumer-check-workspace-v1-${{ steps.rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_INHERITS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_LTO }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs', 'crates/*/src/**/*.sql', 'crates/*/src/**/*.txt', 'crates/*/src/**/*.inc') }}
+          restore-keys: |
+            consumer-check-workspace-v1-${{ steps.rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_INHERITS }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_LTO }}-${{ env.CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
+          path: |
+            target/consumer-check
+            target/.rustc_info.json
+            ${{ runner.temp }}/consumer-check-cargo-inputs
+      - name: Restore verified consumer-check compiler input timestamps
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          if [[ ! -f .github/scripts/cargo-cache-inputs.cjs ]]; then
+            echo "::notice::Skipping compiler input timestamp restore: this source_ref predates .github/scripts/cargo-cache-inputs.cjs."
+            exit 0
+          fi
+          if ! node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/consumer-check-cargo-inputs"; then
+            echo "::warning::Discarding restored consumer-check workspace cache after input manifest restore failed."
+            rm -rf target/consumer-check target/.rustc_info.json "$RUNNER_TEMP/consumer-check-cargo-inputs"
+          fi
       # Optimized (thin LTO) so a large consumer's check finishes inside its step
       # timeout; see docs/development/release.md.
       - name: Build CLI
         timeout-minutes: 20
-        env:
-          CARGO_PROFILE_CONSUMER_CHECK_INHERITS: release
-          CARGO_PROFILE_CONSUMER_CHECK_LTO: thin
-          CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS: "16"
         run: cargo build --locked --profile consumer-check -p no-mistakes --bin no-mistakes
+      - name: Record verified consumer-check compiler inputs
+        id: consumer-check-cache-capture
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.consumer-check-workspace-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: bash
+        run: node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/consumer-check-cargo-inputs"
+      - name: Save verified workspace artifacts
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.consumer-check-workspace-cache.outputs.cache-hit != 'true' && steps.consumer-check-cache-capture.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.consumer-check-workspace-cache.outputs.cache-primary-key }}
+          path: |
+            target/consumer-check
+            target/.rustc_info.json
+            ${{ runner.temp }}/consumer-check-cargo-inputs
       - name: Upload CLI
         timeout-minutes: 3
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

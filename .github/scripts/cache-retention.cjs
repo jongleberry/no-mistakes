@@ -25,6 +25,9 @@ function workspace(key, version) {
 function retiredStandaloneWorkspace(key) {
   return /^standalone-lib-workspace-v\d+-/.test(key);
 }
+function consumerCheckWorkspace(key) {
+  return key.startsWith("consumer-check-workspace-v1-");
+}
 function coverageWorkspaceV3(key) {
   return /^coverage-workspace-v3-Linux-X64-/.test(key);
 }
@@ -38,7 +41,7 @@ function coverageExecutableWorkspace(key) {
 }
 // Eviction order is ascending queue-path minutes saved per GiB held (docs/development/ci-builds.md#cache-capacity-and-cold-build-validation).
 function evictionRank(key) {
-  if (key.startsWith("linux-runtime-workspace-v2-")) return 0;
+  if (key.startsWith("linux-runtime-workspace-v2-") || consumerCheckWorkspace(key)) return 0;
   if (/-(x86_64-pc-windows-msvc|Windows_NT)-/.test(key)) return 1;
   if (coverageWorkspaceV3(key) || coverageLibraryExecutable(key)) return 2;
   if (/-(aarch64-apple-darwin|Darwin-arm64)-/.test(key)) return 3;
@@ -88,6 +91,7 @@ function family(key, common = new Set()) {
     return { name: "coverage-lib-executable-Linux-X64", preferred: 1 };
   if (coverageWorkspaceV3(key) || key.startsWith("coverage-workspace-v2-Linux-X64-"))
     return { name: "coverage-workspace-Linux-X64", preferred: coverageWorkspaceV3(key) ? 2 : 1 };
+  if (consumerCheckWorkspace(key)) return { name: "consumer-check-workspace-v1", preferred: 1 };
   let match = workspace(key, 2);
   if (match) return { name: match[1], preferred: 1 };
   match = sharedIdentity(key);
@@ -98,7 +102,7 @@ function family(key, common = new Set()) {
     return { name: `dependencies:${scope}:${identity}`, preferred: Number(canonical) };
   }
   match = key.match(
-    /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|rust-doctests-v1|rust-quality-release-check-v1)-([\w]+-[\w]+)-([a-f0-9]{8,64})-[a-f0-9]{8,64}$/,
+    /^v\d+-rust-((?:native-runtime-v2|native-test-harness-v2)-(?:aarch64-apple-darwin|x86_64-pc-windows-msvc)|coverage-nextest-v1|rust-doctests-v1|rust-quality-release-check-v1|consumer-check-v1)-([\w]+-[\w]+)-([a-f0-9]{8,64})-[a-f0-9]{8,64}$/,
   );
   if (match) return { name: `dependencies:${match[1]}:${match[2]}:${match[3]}`, preferred: 1 };
   return undefined;
@@ -108,7 +112,172 @@ function obsoleteDependency(key) {
     key,
   );
 }
+function validateInventory(caches) {
+  let before = 0;
+  const seen = new Set();
+  for (const cache of caches) {
+    if (
+      !Number.isSafeInteger(cache.id) ||
+      cache.id < 1 ||
+      seen.has(cache.id) ||
+      !Number.isSafeInteger(cache.size_in_bytes) ||
+      cache.size_in_bytes < 0 ||
+      typeof cache.key !== "string"
+    )
+      throw new Error("Invalid or duplicate cache metadata");
+    seen.add(cache.id);
+    before += cache.size_in_bytes;
+  }
+  if (!Number.isSafeInteger(before)) throw new Error("Cache size exceeds safe integer range");
+  return before;
+}
+function closedPrReason(cache, states) {
+  const pr = cache.ref?.match(/^refs\/pull\/([1-9]\d*)\/(?:merge|head)$/);
+  if (!pr || states[pr[1]] !== "closed") return undefined;
+  return `closed pull request ${pr[1]}`;
+}
+function mainRetirementReason(cache, newestShared, currentCoverage) {
+  if (
+    obsoleteDependency(cache.key) ||
+    workspace(cache.key, 1) ||
+    retiredStandaloneWorkspace(cache.key)
+  )
+    return "retired producer cache generation";
+  const shared = sharedIdentity(cache.key);
+  if (
+    shared?.[1] === "linux-runtime-v1" &&
+    Date.parse(cache.last_accessed_at) < newestShared - UNUSED_VARIANT_MS
+  )
+    return "unused linux-runtime-v1 dependency variant";
+  const owner = coverageExecutableWorkspace(cache.key);
+  if (owner && owner !== currentCoverage) return ORPHANED_EXECUTABLE;
+  return undefined;
+}
+function collectRetentionGroups(
+  caches,
+  states,
+  common,
+  newestShared,
+  currentCoverage,
+  sourceRunStates,
+) {
+  const groups = new Map();
+  const remove = [];
+  for (const cache of caches) {
+    if (cache.ref !== "refs/heads/main") {
+      const prReason = closedPrReason(cache, states);
+      if (prReason) remove.push({ ...cache, reason: prReason });
+      continue;
+    }
+    const retired = mainRetirementReason(cache, newestShared, currentCoverage);
+    if (retired) {
+      remove.push({ ...cache, reason: retired });
+      continue;
+    }
+    const transport = handoff(cache.key);
+    if (transport && sourceRunStates[transport[3]] !== "completed") continue;
+    const identity = family(cache.key, common);
+    if (!identity) continue;
+    const created = Date.parse(cache.created_at);
+    if (!Number.isFinite(created)) throw new Error(`Missing cache creation time: ${cache.id}`);
+    if (!groups.has(identity.name)) groups.set(identity.name, []);
+    groups.get(identity.name).push({ ...cache, ...identity, created });
+  }
+  return { groups, remove };
+}
+function deduplicateGroups(groups, remove) {
+  const winners = [];
+  for (const [name, versions] of groups) {
+    versions.sort(
+      (a, b) =>
+        b.preferred - a.preferred ||
+        (a.largest ? b.size_in_bytes - a.size_in_bytes : 0) ||
+        b.created - a.created ||
+        b.id - a.id,
+    );
+    winners.push(versions[0]);
+    for (const cache of versions.slice(1)) remove.push({ ...cache, reason: `superseded ${name}` });
+  }
+  return winners;
+}
+function deduplicatePnpmRuntimes(winners, remove) {
+  const pnpmRuntimes = new Map();
+  for (const winner of winners) {
+    if (!winner.pnpmRuntime || winner.size_in_bytes <= 0) continue;
+    if (!pnpmRuntimes.has(winner.pnpmRuntime)) pnpmRuntimes.set(winner.pnpmRuntime, []);
+    pnpmRuntimes.get(winner.pnpmRuntime).push(winner);
+  }
+  const supersededPnpm = new Set();
+  for (const [runtime, entries] of pnpmRuntimes) {
+    entries.sort((a, b) => b.created - a.created || b.id - a.id);
+    for (const cache of entries.slice(1)) {
+      supersededPnpm.add(cache.id);
+      remove.push({ ...cache, reason: `superseded ${runtime}` });
+    }
+  }
+  return supersededPnpm;
+}
+function isExpendableKey(key) {
+  return Boolean(
+    workspace(key, 2) ||
+    consumerCheckWorkspace(key) ||
+    coverageWorkspaceV3(key) ||
+    coverageLibraryExecutable(key) ||
+    nativeRustDependencies(key),
+  );
+}
+function dropOrphanExecutables(caches, removed, evict) {
+  const live = new Set(
+    caches
+      .filter((cache) => cache.ref === "refs/heads/main" && !removed.has(cache.id))
+      .map((cache) => cache.key),
+  );
+  for (const cache of caches) {
+    const owner = cache.ref === "refs/heads/main" && coverageExecutableWorkspace(cache.key);
+    if (owner && !removed.has(cache.id) && !live.has(owner)) evict(cache, ORPHANED_EXECUTABLE);
+  }
+}
+function evictToBudget(caches, remove, kept, before, budget) {
+  remove.sort((a, b) => a.id - b.id);
+  let after = before - remove.reduce((sum, cache) => sum + cache.size_in_bytes, 0);
+  const removed = new Set(remove.map((cache) => cache.id));
+  const expendable = caches.filter(
+    (cache) =>
+      cache.ref === "refs/heads/main" &&
+      isExpendableKey(cache.key) &&
+      !removed.has(cache.id) &&
+      Number.isFinite(Date.parse(cache.last_accessed_at)),
+  );
+  const evict = (cache, reason) => {
+    remove.push({ ...cache, reason });
+    removed.add(cache.id);
+    after -= cache.size_in_bytes;
+  };
+  dropOrphanExecutables(caches, removed, evict);
+  expendable.sort(
+    (a, b) =>
+      evictionRank(a.key) - evictionRank(b.key) ||
+      Date.parse(a.last_accessed_at) - Date.parse(b.last_accessed_at) ||
+      Date.parse(a.created_at) - Date.parse(b.created_at) ||
+      a.id - b.id,
+  );
+  for (const cache of expendable) {
+    if (after <= budget) break;
+    if (!removed.has(cache.id)) evict(cache, "budget-workspace");
+    dropOrphanExecutables(caches, removed, evict);
+  }
+  remove.sort((a, b) => a.id - b.id);
+  return {
+    before,
+    after,
+    budget,
+    withinBudget: after <= budget,
+    remove,
+    kept: kept.filter((cache) => !removed.has(cache.id)),
+  };
+}
 function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
+  const before = validateInventory(caches);
   const common = new Set(
     caches
       .filter((cache) => cache.ref === "refs/heads/main")
@@ -127,136 +296,20 @@ function plan(caches, states, budget = BUDGET, sourceRunStates = {}) {
     .map((cache) => Date.parse(cache.last_accessed_at))
     .filter(Number.isFinite);
   const newestShared = Math.max(...sharedAccess);
-  const groups = new Map();
-  const remove = [];
-  let before = 0;
-  const seen = new Set();
-  for (const cache of caches) {
-    if (
-      !Number.isSafeInteger(cache.id) ||
-      cache.id < 1 ||
-      seen.has(cache.id) ||
-      !Number.isSafeInteger(cache.size_in_bytes) ||
-      cache.size_in_bytes < 0 ||
-      typeof cache.key !== "string"
-    )
-      throw new Error("Invalid or duplicate cache metadata");
-    seen.add(cache.id);
-    before += cache.size_in_bytes;
-    const pr = cache.ref?.match(/^refs\/pull\/([1-9]\d*)\/(?:merge|head)$/);
-    if (pr) {
-      if (states[pr[1]] === "closed")
-        remove.push({ ...cache, reason: `closed pull request ${pr[1]}` });
-      continue;
-    }
-    if (cache.ref !== "refs/heads/main") continue;
-    if (obsoleteDependency(cache.key) || workspace(cache.key, 1) || retiredStandaloneWorkspace(cache.key)) {
-      remove.push({ ...cache, reason: "retired producer cache generation" });
-      continue;
-    }
-    const shared = sharedIdentity(cache.key);
-    if (
-      shared?.[1] === "linux-runtime-v1" &&
-      Date.parse(cache.last_accessed_at) < newestShared - UNUSED_VARIANT_MS
-    ) {
-      remove.push({ ...cache, reason: "unused linux-runtime-v1 dependency variant" });
-      continue;
-    }
-    const owner = coverageExecutableWorkspace(cache.key);
-    if (owner && owner !== currentCoverage) {
-      remove.push({ ...cache, reason: ORPHANED_EXECUTABLE });
-      continue;
-    }
-    const transport = handoff(cache.key);
-    if (transport && sourceRunStates[transport[3]] !== "completed") continue;
-    const identity = family(cache.key, common);
-    if (!identity) continue;
-    const created = Date.parse(cache.created_at);
-    if (!Number.isFinite(created)) throw new Error(`Missing cache creation time: ${cache.id}`);
-    if (!groups.has(identity.name)) groups.set(identity.name, []);
-    groups.get(identity.name).push({ ...cache, ...identity, created });
-  }
-  const winners = [];
-  for (const [name, versions] of groups) {
-    versions.sort(
-      (a, b) =>
-        b.preferred - a.preferred ||
-        (a.largest ? b.size_in_bytes - a.size_in_bytes : 0) ||
-        b.created - a.created ||
-        b.id - a.id,
-    );
-    winners.push(versions[0]);
-    for (const cache of versions.slice(1)) remove.push({ ...cache, reason: `superseded ${name}` });
-  }
-  const pnpmRuntimes = new Map();
-  for (const winner of winners) {
-    if (!winner.pnpmRuntime || winner.size_in_bytes <= 0) continue;
-    if (!pnpmRuntimes.has(winner.pnpmRuntime)) pnpmRuntimes.set(winner.pnpmRuntime, []);
-    pnpmRuntimes.get(winner.pnpmRuntime).push(winner);
-  }
-  const supersededPnpm = new Set();
-  for (const [runtime, entries] of pnpmRuntimes) {
-    entries.sort((a, b) => b.created - a.created || b.id - a.id);
-    for (const cache of entries.slice(1)) {
-      supersededPnpm.add(cache.id);
-      remove.push({ ...cache, reason: `superseded ${runtime}` });
-    }
-  }
+  const { groups, remove } = collectRetentionGroups(
+    caches,
+    states,
+    common,
+    newestShared,
+    currentCoverage,
+    sourceRunStates,
+  );
+  const winners = deduplicateGroups(groups, remove);
+  const supersededPnpm = deduplicatePnpmRuntimes(winners, remove);
   const kept = winners
     .filter((cache) => !supersededPnpm.has(cache.id))
     .map((cache) => ({ family: cache.name, id: cache.id, key: cache.key }));
-  remove.sort((a, b) => a.id - b.id);
-  if (!Number.isSafeInteger(before)) throw new Error("Cache size exceeds safe integer range");
-  let after = before - remove.reduce((sum, cache) => sum + cache.size_in_bytes, 0);
-  const removed = new Set(remove.map((cache) => cache.id));
-  const expendable = caches.filter(
-    (cache) =>
-      cache.ref === "refs/heads/main" &&
-      (workspace(cache.key, 2) ||
-        coverageWorkspaceV3(cache.key) ||
-        coverageLibraryExecutable(cache.key) ||
-        nativeRustDependencies(cache.key)) &&
-      !removed.has(cache.id) &&
-      Number.isFinite(Date.parse(cache.last_accessed_at)),
-  );
-  const evict = (cache, reason) => {
-    remove.push({ ...cache, reason });
-    removed.add(cache.id);
-    after -= cache.size_in_bytes;
-  };
-  const dropOrphanExecutables = () => {
-    const live = new Set(
-      caches
-        .filter((cache) => cache.ref === "refs/heads/main" && !removed.has(cache.id))
-        .map((cache) => cache.key),
-    );
-    for (const cache of caches) {
-      const owner = cache.ref === "refs/heads/main" && coverageExecutableWorkspace(cache.key);
-      if (owner && !removed.has(cache.id) && !live.has(owner)) evict(cache, ORPHANED_EXECUTABLE);
-    }
-  };
-  dropOrphanExecutables();
-  expendable.sort(
-    (a, b) =>
-      evictionRank(a.key) - evictionRank(b.key) ||
-      Date.parse(a.last_accessed_at) - Date.parse(b.last_accessed_at) ||
-      Date.parse(a.created_at) - Date.parse(b.created_at) ||
-      a.id - b.id,
-  );
-  for (const cache of expendable) {
-    if (after <= budget) break;
-    if (!removed.has(cache.id)) evict(cache, "budget-workspace");
-    dropOrphanExecutables();
-  }
-  remove.sort((a, b) => a.id - b.id);
-  return {
-    before,
-    after,
-    budget,
-    withinBudget: after <= budget,
-    remove,
-    kept: kept.filter((cache) => !removed.has(cache.id)),
-  };
+  return evictToBudget(caches, remove, kept, before, budget);
 }
 function trustedEvent(name, event, repository, ref) {
   if (name === "push")

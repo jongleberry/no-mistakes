@@ -69,9 +69,7 @@ pub(super) fn intersect(left: Cols, right: Cols) -> Cols {
         }
     }
     let has_any = |cols: &Cols, name: &str| {
-        cols.proven.contains(name)
-            || cols.pending.contains(name)
-            || cols.uncertain_unqualified.contains(name)
+        cols.proven.contains(name) || cols.uncertain_unqualified.contains(name)
     };
     let uncertain_unqualified = left
         .uncertain_unqualified

@@ -115,12 +115,34 @@ fn mixed_proof_or_and_subquery_from_keep_pending_columns() {
     let derived = extract_sql_statement_facts(
         "SELECT id FROM events, (SELECT 1 AS id) s WHERE account_id = 1",
     );
+    assert_eq!(
+        derived.selects[0].relations[0].uncertain_unqualified_columns,
+        ["account_id"]
+    );
     assert!(derived.selects[0].relations.iter().all(|relation| {
         !relation
             .constrained_columns
             .iter()
             .any(|column| column == "account_id")
     }));
+    for sql in [
+        "SELECT id FROM events e, (SELECT 1 AS id) s WHERE account_id = 1 OR e.account_id = 2",
+        "SELECT id FROM events e, (SELECT 1 AS id) s WHERE e.account_id = 1 OR account_id = 2",
+        "SELECT id FROM events e, (SELECT 1 AS id) s WHERE account_id = 1 OR account_id = 2",
+    ] {
+        let or_facts = extract_sql_statement_facts(sql);
+        assert_eq!(
+            or_facts.selects[0].relations[0].uncertain_unqualified_columns,
+            ["account_id"],
+            "{sql}"
+        );
+    }
+    let mismatched = extract_sql_statement_facts(
+        "SELECT id FROM events e, (SELECT 1 AS id) s WHERE account_id = 1 OR status = 'open'",
+    );
+    assert!(mismatched.selects[0].relations[0]
+        .uncertain_unqualified_columns
+        .is_empty());
 }
 
 #[test]

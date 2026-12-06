@@ -1,6 +1,7 @@
 use super::*;
 use crate::codebase::postgres::query_annotation::evaluate::ArgumentObjects;
 
+#[cfg(any(debug_assertions, feature = "test-instrumentation"))]
 #[test]
 fn reachability_entrypoints_resolve_observer_once_each() {
     use crate::diagnostics::{with_observer, InvocationObserver};

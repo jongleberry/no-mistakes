@@ -184,6 +184,7 @@ fn unresolved_receiver_abstains_without_queue_overrides() {
     assert!(judged.diagnostics.is_empty());
 }
 
+#[cfg(any(debug_assertions, feature = "test-instrumentation"))]
 #[test]
 fn each_rule_builds_its_allow_matcher_once_for_multiple_files() {
     use no_mistakes_rule_kernel::config::queues::allow_paths_test_hook::take_builds;
@@ -195,6 +196,7 @@ fn each_rule_builds_its_allow_matcher_once_for_multiple_files() {
     }
 }
 
+#[cfg(any(debug_assertions, feature = "test-instrumentation"))]
 #[test]
 fn empty_and_disabled_allow_lists_build_no_matcher() {
     use no_mistakes_rule_kernel::config::queues::allow_paths_test_hook::take_builds;

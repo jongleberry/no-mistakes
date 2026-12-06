@@ -75,6 +75,7 @@ fn disabled_timing_does_not_read_the_clock() {
     assert!(observer.snapshot().work.is_empty());
 }
 
+#[cfg(any(debug_assertions, feature = "test-instrumentation"))]
 #[test]
 fn timed_reachability_counts_only_for_detailed_observation() {
     const LABEL: &str = "postgres.annotation.reachability_walk";

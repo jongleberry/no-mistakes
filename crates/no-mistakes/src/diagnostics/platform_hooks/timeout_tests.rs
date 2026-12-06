@@ -1,3 +1,4 @@
+#![cfg(any(debug_assertions, feature = "test-instrumentation"))]
 use crate::diagnostics::{InvocationGuard, InvocationObserver};
 use crate::invocation::{InvocationGuard as ExecutionGuard, InvocationOptions};
 use std::path::Path;

@@ -14,9 +14,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<postgres-schema>",
           "line": 1,
-          "message": "<postgres-schema>: table:deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "message": "<postgres-schema>: table:public.deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "target": "table:deliveries"
+          "target": "table:public.deliveries"
         }
       ],
       "warnings": []

@@ -12,17 +12,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".no-mistakes/catalog-projections/0.json",
+          "file": "materialized-conflict.json",
           "line": 1,
-          "message": ".no-mistakes/catalog-projections/0.json: materialized-view:ranking: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
+          "message": "materialized-conflict.json: materialized-view:ranking: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
           "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
           "target": "materialized-view:ranking"
         },
         {
-          "file": ".no-mistakes/catalog-projections/0.json",
+          "file": "materialized-conflict.json",
           "line": 1,
-          "message": ".no-mistakes/catalog-projections/0.json: materialized-view:ranking: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "message": "materialized-conflict.json: materialized-view:ranking: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
           "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
           "target": "materialized-view:ranking"
         }
       ],

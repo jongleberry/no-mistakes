@@ -2,7 +2,6 @@ use super::{fact_collection, finite_set_plan, prepared, results, CheckResults};
 use crate::check_discovery::{discover_check_file_views_from_snapshot, select_graph_files};
 use crate::check_parallel::{run_domain_checks_with_catalogs, DomainCheckInputs};
 use anyhow::Result;
-use no_mistakes::check_ratchet::BaselineCoverage;
 use no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives;
 use no_mistakes::codebase::rules::rule_selectors::RuleSelection;
 use no_mistakes::diagnostics::{measure_if_enabled, TimingKind};
@@ -41,8 +40,7 @@ fn run(
         &selection,
         include_runner_config_deadlines,
     )?;
-    let config_path = prepared.config_path.clone();
-    let config = &prepared.config;
+    let (config_path, config) = (prepared.config_path.clone(), &prepared.config);
     let setup_options = (
         include_runner_config_deadlines,
         options.connection_env.is_some(),
@@ -82,13 +80,12 @@ fn run(
         && disable_directives.is_empty()
     {
         fact_collection::release_extract_programs(&session);
-        let mut results = CheckResults::empty_with_config(config);
-        results.include_suppressed = include_suppressed;
-        results.include_sql_verdicts = options.include_sql_verdicts;
+        let mut results =
+            baseline::empty_results(config, include_suppressed, options.include_sql_verdicts);
         results.runner_config_deadlines = runner_deadline_plan
             .as_ref()
             .map(|plan| plan.deadline_evidence(&Default::default()));
-        results.finish_baseline(baseline, BaselineCoverage::Incomplete)?;
+        baseline::finish_incomplete(&mut results, baseline)?;
         return Ok(results);
     }
     check_plan.fact_demand.include_discovered_files(

@@ -31,6 +31,7 @@ fn task(diagnostics: &Diagnostics) -> CheckTask<Vec<RuleFinding>> {
             import: None,
             target: None,
             causes: Vec::new(),
+            uncovered_lines: Vec::new(),
         }],
         react_suppression_targets: Vec::new(),
         pre_suppressed: Vec::new(),

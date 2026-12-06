@@ -181,11 +181,9 @@ pub(super) fn warn_missing_function_inventory(
 ) {
     if static_only
         && rule.rule == "postgres-object-naming"
-        && rule
-            .options
-            .get("patterns")
-            .and_then(|patterns| patterns.get("function"))
-            .is_some()
+        && rule.options.get("patterns").is_some_and(|patterns| {
+            patterns.get("function").is_some() || patterns.get("triggerFunction").is_some()
+        })
     {
         reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
     }

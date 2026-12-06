@@ -1,10 +1,42 @@
 use super::{known_rules::known_rule, *};
 
-#[test]
-fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
+fn declaration_regex() -> regex::Regex {
+    regex::Regex::new(r#"pub const (?:[A-Z_]*RULE_ID): &str =\s*"([^"]+)";"#).unwrap()
+}
+
+fn collect_public_module_declarations(
+    directory: &std::path::Path,
+    inventory: &str,
+    declarations: &regex::Regex,
+    declared: &mut BTreeSet<String>,
+    recurse: bool,
+) {
+    for item in syn::parse_file(inventory).unwrap().items {
+        let syn::Item::Mod(module) = item else {
+            continue;
+        };
+        if !matches!(module.vis, syn::Visibility::Public(_)) || module.content.is_some() {
+            continue;
+        }
+        let path = module_path(directory, &module);
+        let source = std::fs::read_to_string(&path).unwrap();
+        for declaration in declarations.captures_iter(&source) {
+            declared.insert(declaration[1].to_owned());
+        }
+        if recurse {
+            let child_dir = if path.file_name().is_some_and(|name| name == "mod.rs") {
+                path.parent().unwrap().to_path_buf()
+            } else {
+                path.with_extension("")
+            };
+            collect_public_module_declarations(&child_dir, &source, declarations, declared, true);
+        }
+    }
+}
+
+fn declared_rule_inventory() -> BTreeSet<String> {
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/codebase/rules");
-    let declarations =
-        regex::Regex::new(r#"pub const (?:[A-Z_]*RULE_ID): &str =\s*"([^"]+)";"#).unwrap();
+    let declarations = declaration_regex();
     let includes = regex::Regex::new(r#"(?m)^include!\("([^"]+)"\);"#).unwrap();
     let mut inventory = String::from(include_str!("../mod.rs"));
     for include in includes.captures_iter(include_str!("../mod.rs")) {
@@ -18,22 +50,24 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
         env!("CARGO_MANIFEST_DIR"),
         "/../no-mistakes-postgres-rules/src/lib.rs"
     ));
-    for (directory, inventory) in [
-        (directory, inventory.as_str()),
-        (postgres_rules, postgres_inventory),
+    let actions_rules =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../no-mistakes-rules-actions/src");
+    let actions_inventory = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../no-mistakes-rules-actions/src/lib.rs"
+    ));
+    for (directory, inventory, recurse) in [
+        (directory, inventory.as_str(), false),
+        (postgres_rules, postgres_inventory, false),
+        (actions_rules, actions_inventory, true),
     ] {
-        for item in syn::parse_file(inventory).unwrap().items {
-            let syn::Item::Mod(module) = item else {
-                continue;
-            };
-            if !matches!(module.vis, syn::Visibility::Public(_)) || module.content.is_some() {
-                continue;
-            }
-            let source = std::fs::read_to_string(module_path(&directory, &module)).unwrap();
-            for declaration in declarations.captures_iter(&source) {
-                declared.insert(declaration[1].to_owned());
-            }
-        }
+        collect_public_module_declarations(
+            &directory,
+            inventory,
+            &declarations,
+            &mut declared,
+            recurse,
+        );
     }
     let rust_source_rules = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../no-mistakes-rules-quality/src/rust_source");
@@ -45,6 +79,12 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
                 .map(|row| row[1].to_owned()),
         );
     }
+    declared
+}
+
+#[test]
+fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
+    let declared = declared_rule_inventory();
     assert!(
         !declared.is_empty(),
         "the rule declaration inventory must not become empty"
@@ -66,10 +106,13 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
     // because one unrelated rule still matches the extraction expression.
     for rule in [
         crate::codebase::rules::agents_md_max_size::RULE_ID,
+        crate::codebase::rules::github_actions_pinned_hash::RULE_ID,
         crate::codebase::rules::postgres_constraint_validate::RULE_ID,
         crate::codebase::rules::RUST_MAX_LINES_PER_FILE,
         crate::codebase::rules::RUST_NO_INLINE_ALLOWS,
         crate::codebase::rules::RUST_NO_INLINE_TESTS,
+        no_mistakes_rules_actions::shell_compatibility::BASH_EMPTY_ARRAY_NOUNSET,
+        no_mistakes_rules_actions::shell_compatibility::ZSH_READONLY_PARAMETER,
     ] {
         assert!(
             declared.contains(rule),
@@ -108,6 +151,29 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
         assert!(known_rule(rule));
     }
     assert!(!known_rule("typo-configured-as-a-rule"));
+}
+
+#[test]
+fn moved_actions_rules_stay_in_declaration_inventory() {
+    let core_adapter = include_str!("../github_actions_pinned_hash.rs");
+    assert!(
+        !declaration_regex().is_match(core_adapter),
+        "core adapter must re-export RULE_ID instead of declaring a second copy"
+    );
+    let declared = declared_rule_inventory();
+    for rule in [
+        crate::codebase::rules::github_actions_pinned_hash::RULE_ID,
+        crate::codebase::rules::github_actions_checkout_credentials::RULE_ID,
+        crate::codebase::rules::github_actions_step_timeouts::RULE_ID,
+        no_mistakes_rules_actions::action_timeout_pair::RULE_ID,
+        no_mistakes_rules_actions::shell_compatibility::BASH_EMPTY_ARRAY_NOUNSET,
+        no_mistakes_rules_actions::shell_compatibility::ZSH_READONLY_PARAMETER,
+    ] {
+        assert!(
+            declared.contains(rule),
+            "moved actions rule `{rule}` is missing from declaration inventory"
+        );
+    }
 }
 
 fn module_path(directory: &std::path::Path, module: &syn::ItemMod) -> PathBuf {

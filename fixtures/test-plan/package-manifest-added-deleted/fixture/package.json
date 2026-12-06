@@ -1,0 +1,5 @@
+{
+  "name": "workspace-repro",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

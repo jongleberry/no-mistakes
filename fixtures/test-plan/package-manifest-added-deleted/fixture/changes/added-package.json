@@ -1,0 +1,6 @@
+{
+  "name": "@ex/added",
+  "dependencies": {
+    "dep-b": "^1.0.0"
+  }
+}

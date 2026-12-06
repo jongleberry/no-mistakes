@@ -4,6 +4,7 @@ use super::Warning;
 use no_mistakes::codebase::ts_source::SourceStore;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 mod classify;
 use classify::{classify_change, PackageManifestChange};
@@ -46,43 +47,31 @@ pub(crate) fn analyze_package_manifest_changes(
         .filter(|path| workspace_scope.contains(path))
     {
         let file = relative_path(root, manifest);
-        let Some(base) = revisions.base_name() else {
-            diagnose(
-                &mut analysis,
-                manifest,
-                &file,
-                "package-manifest-no-baseline",
-                format!("Could not determine old content of `{file}`. Provide `--base` to enable targeted package dependency analysis; full-suite selection requires global fallback opt-in."),
-            );
-            continue;
+        let before = match read_manifest_before(revisions, manifest, &file) {
+            Ok(before) => before,
+            Err(message) => {
+                diagnose(
+                    &mut analysis,
+                    manifest,
+                    &file,
+                    "package-manifest-no-baseline",
+                    message,
+                );
+                continue;
+            }
         };
-        let Some(before) = revisions.read_base(manifest) else {
-            diagnose(
-                &mut analysis,
-                manifest,
-                &file,
-                "package-manifest-no-baseline",
-                format!("Could not read `{file}` at base ref `{base}`; full-suite selection requires global fallback opt-in"),
-            );
-            continue;
-        };
-        let after = revisions.read_after(manifest);
-        let Some(after) = after else {
-            let detail = if revisions.is_diff_only() {
-                "Could not determine new content in diff-only mode. Provide `--head` to enable targeted package dependency analysis"
-            } else {
-                "Could not read the requested head"
-            };
-            diagnose(
-                &mut analysis,
-                manifest,
-                &file,
-                "package-manifest-no-baseline",
-                format!(
-                    "{detail} for `{file}`; full-suite selection requires global fallback opt-in"
-                ),
-            );
-            continue;
+        let after = match read_manifest_after(revisions, manifest, &file) {
+            Ok(after) => after,
+            Err(message) => {
+                diagnose(
+                    &mut analysis,
+                    manifest,
+                    &file,
+                    "package-manifest-no-baseline",
+                    message,
+                );
+                continue;
+            }
         };
         match classify_change(&before, &after) {
             Ok(PackageManifestChange::DependencyOnly(packages)) => {
@@ -129,6 +118,50 @@ fn diagnose(
         line: None,
     });
     analysis.fallback_triggered = true;
+}
+
+fn read_manifest_before(
+    revisions: &RevisionSources,
+    manifest: &Path,
+    file: &str,
+) -> Result<Arc<str>, String> {
+    let Some(base) = revisions.base_name() else {
+        return Err(format!(
+            "Could not determine old content of `{file}`. Provide `--base` to enable targeted package dependency analysis; full-suite selection requires global fallback opt-in."
+        ));
+    };
+    if let Some(before) = revisions.read_base(manifest) {
+        return Ok(before);
+    }
+    if revisions.base_ref_exists() {
+        return Ok(Arc::from("{}"));
+    }
+    Err(format!(
+        "Could not read `{file}` at base ref `{base}`; full-suite selection requires global fallback opt-in"
+    ))
+}
+
+fn read_manifest_after(
+    revisions: &RevisionSources,
+    manifest: &Path,
+    file: &str,
+) -> Result<Arc<str>, String> {
+    if let Some(after) = revisions.read_after(manifest) {
+        return Ok(after);
+    }
+    if revisions.is_diff_only() {
+        return Err(format!(
+            "Could not determine new content in diff-only mode. Provide `--head` to enable targeted package dependency analysis for `{file}`; full-suite selection requires global fallback opt-in"
+        ));
+    }
+    if let Some(head) = revisions.head_name() {
+        if !revisions.head_ref_exists() {
+            return Err(format!(
+                "Could not read `{file}` at head ref `{head}`; full-suite selection requires global fallback opt-in"
+            ));
+        }
+    }
+    Ok(Arc::from("{}"))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

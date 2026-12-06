@@ -1,0 +1,6 @@
+{
+  "name": "@ex/removed",
+  "dependencies": {
+    "dep-a": "^1.0.0"
+  }
+}

@@ -1,0 +1,12 @@
+diff --git a/packages/removed/package.json b/packages/removed/package.json
+deleted file mode 100644
+index 1111111..0000000
+--- a/packages/removed/package.json
++++ /dev/null
+@@ -1,6 +0,0 @@
+-{
+-  "name": "@ex/removed",
+-  "dependencies": {
+-    "dep-a": "^1.0.0"
+-  }
+-}

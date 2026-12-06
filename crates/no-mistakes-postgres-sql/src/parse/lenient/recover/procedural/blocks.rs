@@ -162,7 +162,7 @@ pub(super) fn loop_control(mut tail: &[&Token]) -> bool {
     tail.is_empty() || word(tail[0], "WHEN") && assignment::expression(&tail[1..])
 }
 
-pub(super) fn keyword_statement(first: &Token, code: &[&Token]) -> Option<bool> {
+pub(super) fn keyword_statement(first: &Token, code: &[&Token], do_body: bool) -> Option<bool> {
     let raise = word(first, "RAISE");
     let assert = word(first, "ASSERT");
     let is_loop_control = word(first, "EXIT") || word(first, "CONTINUE");
@@ -189,6 +189,7 @@ pub(super) fn keyword_statement(first: &Token, code: &[&Token]) -> Option<bool> 
     }
     word(first, "RETURN").then(|| match &code[1..] {
         [] => true,
+        _ if do_body => false,
         [next, expression @ ..] if word(next, "NEXT") => {
             expression.is_empty() || assignment::expression(expression)
         }

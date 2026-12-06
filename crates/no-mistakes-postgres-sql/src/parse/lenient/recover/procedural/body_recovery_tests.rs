@@ -215,6 +215,13 @@ fn do_blocks_calling_set_config_are_not_certified_clean() {
         statement_facts.parse_failed,
         "expected parse_failed for set_config DO block: {statement_facts:#?}"
     );
+    for line in sql.lines().filter(|line| line.starts_with("DO ")) {
+        let block_facts = crate::statements::extract_sql_statement_facts(line);
+        assert!(
+            block_facts.parse_failed,
+            "expected parse_failed for block: {line}"
+        );
+    }
     assert!(
         statement_facts
             .lock_inventory_unmatched_advisories
@@ -248,4 +255,34 @@ fn loop_if_guards_and_cursor_for_queries_retain_calls_or_parse_failure() {
     assert!(!simple_cursor.parse_failed);
     let sleep_cursor = crate::statements::extract_sql_statement_facts(&lines[2]);
     assert!(sleep_cursor.parse_failed);
+    let symmetric_guard = crate::statements::extract_sql_statement_facts(&lines[3]);
+    assert!(symmetric_guard.parse_failed);
+    let move_advisory = crate::statements::extract_sql_statement_facts(&lines[4]);
+    assert!(!move_advisory.parse_failed);
+    assert_eq!(
+        move_advisory
+            .function_calls
+            .iter()
+            .filter(|call| call.name_parts == ["pg_try_advisory_lock"])
+            .count(),
+        1
+    );
+    let perform_subselect = crate::statements::extract_sql_statement_facts(&lines[5]);
+    assert!(!perform_subselect.parse_failed);
+    assert_eq!(
+        perform_subselect
+            .function_calls
+            .iter()
+            .filter(|call| call.name_parts == ["abs"])
+            .count(),
+        1
+    );
+    let bare_return = crate::statements::extract_sql_statement_facts(&lines[6]);
+    assert!(!bare_return.parse_failed);
+    assert!(crate::statements::extract_sql_statement_facts(&lines[7]).parse_failed);
+    assert!(crate::statements::extract_sql_statement_facts(&lines[8]).parse_failed);
+    for routine_return in ["RETURN 1", "RETURN NEXT", "RETURN NEXT 1"] {
+        let tokens = crate::parse::unicode::tokenize_escape_continuations(routine_return, false);
+        assert!(super::super::BodyState::default().control_chunk(&tokens));
+    }
 }

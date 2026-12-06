@@ -161,7 +161,6 @@ fn postgres_no_duplicate_keyed_lookups_rejects_invalid_options_with_exit_2() {
         ("invalid-both-executors.yml", "extraExecutorNames"),
         ("invalid-glob.yml", "sqlInclude"),
         ("invalid-unanalyzable.yml", "unanalyzableSql"),
-        ("views-invalid.yml", "option views"),
         ("views-conflicting.yml", "both plain and materialized"),
         ("views-invalid-regex.yml", "views.namePattern"),
         ("views-invalid-relation.yml", "invalid relation name"),
@@ -199,6 +198,34 @@ fn postgres_no_duplicate_keyed_lookups_rejects_invalid_options_with_exit_2() {
             "{config}: expected `{expected}` in output, got:\n{combined}"
         );
     }
+
+    let skipped = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "check",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            rules_path(rule, "configs", "views-invalid.yml")
+                .to_str()
+                .unwrap(),
+            "--format",
+            "json",
+        ])
+        .output()
+        .expect("run no-mistakes check on views-invalid.yml");
+    assert_eq!(skipped.status.code(), Some(0), "{skipped:?}");
+    let report: serde_json::Value = serde_json::from_slice(&skipped.stdout).unwrap();
+    assert_eq!(report["rules"], serde_json::json!([]));
+    assert!(report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| {
+            warning
+                .as_str()
+                .unwrap()
+                .contains("Skipped postgres-no-duplicate-keyed-lookups")
+        }));
 }
 
 #[test]

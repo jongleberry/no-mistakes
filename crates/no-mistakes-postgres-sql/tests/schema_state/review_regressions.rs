@@ -381,4 +381,7 @@ fn round4_review_regressions_do_temp_partitions_views_and_unmodeled_ddl() {
     assert!(r6
         .sequences
         .contains_key(&("public".to_string(), "s".to_string())));
+    assert!(r6.relation("public", "s_tmp").is_some());
+    assert!(r6.relation("pg_temp", "s_tmp").is_none());
+    assert!(r6.relation("public", "inh_child").is_none());
 }

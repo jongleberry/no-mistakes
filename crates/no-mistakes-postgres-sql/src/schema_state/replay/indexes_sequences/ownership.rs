@@ -58,7 +58,7 @@ fn alter_owner(state: &mut SchemaState, name: &SqlQualifiedName, owner: Option<&
     }
 }
 
-fn drop_sequence(
+pub(in crate::schema_state::replay) fn drop_sequence(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
     if_exists: bool,

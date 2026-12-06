@@ -194,5 +194,4 @@ mod tests;
 mod mixed_array_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[cfg(unix)]
 mod native_path_tests;

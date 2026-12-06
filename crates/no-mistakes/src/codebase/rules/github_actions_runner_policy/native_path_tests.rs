@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 use super::*;
 use crate::codebase::ts_source::FileInventory;
 use std::sync::Arc;

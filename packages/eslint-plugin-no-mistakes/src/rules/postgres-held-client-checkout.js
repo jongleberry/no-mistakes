@@ -154,12 +154,11 @@ function returnsCheckout(fn, origin, context, env, connectCheckout) {
 function isNullishOptionalCall(call, held, context, env) {
   const callee = unwrapExpression(call?.callee);
   if (callee?.type !== "MemberExpression" || (!call.optional && !callee.optional)) return false;
+  if (memberPropertyName(callee) !== "query") return false;
   const object = unwrapExpression(callee.object);
   if (object?.type !== "Identifier") return false;
   const variable = resolveVariable(object, context);
-  const callScope = context.sourceCode?.getScope?.(call)?.variableScope;
-  if (!variable || !callScope || variable.scope?.variableScope !== callScope) return false;
-  if (held.bindings?.has(variable) || variable.defs.length !== 1) return false;
+  if (!variable || held.bindings?.has(variable) || variable.defs.length !== 1) return false;
   const def = variable.defs[0];
   if (def.type !== "Variable" || def.node?.id?.type !== "Identifier" || def.node.init) {
     return false;

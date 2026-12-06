@@ -435,6 +435,12 @@
     "options": null
   },
   {
+    "file": "postgres-no-pool-query-while-holding-client/captured-optional-client.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
     "file": "postgres-no-pool-query-while-holding-client/held-query.js",
     "findings": [
       {

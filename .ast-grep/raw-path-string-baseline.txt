@@ -1,7 +1,7 @@
 # Shrink-only baseline for no-raw-path-string-outside-platform-crate (#5824).
 # Each entry is `<repo-relative-path> <count>`; entries and counts can only shrink.
 crates/no-mistakes-coverage/src/normalize/clean.rs 1
-crates/no-mistakes-lockfile/src/lockfile/revisions.rs 4
+crates/no-mistakes-lockfile/src/lockfile/revisions.rs 2
 crates/no-mistakes-lockfile/src/lockfile/validation_fixtures.rs 1
 crates/no-mistakes-napi/src/analyze_project/context/playwright_helpers.rs 1
 crates/no-mistakes-napi/src/analyze_project/context/scope_helpers.rs 1
@@ -175,7 +175,7 @@ crates/no-mistakes/src/codebase/rules/finite_set_consistency/extract.rs 2
 crates/no-mistakes/src/codebase/rules/forbidden_calls/findings.rs 1
 crates/no-mistakes/src/codebase/rules/forbidden_dependencies.rs 5
 crates/no-mistakes/src/codebase/rules/forbidden_dependencies/selectors.rs 2
-crates/no-mistakes/src/codebase/rules/forbidden_dependencies/selectors/path_selector.rs 5
+crates/no-mistakes/src/codebase/rules/forbidden_dependencies/selectors/path_selector.rs 3
 crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/catalog.rs 1
 crates/no-mistakes/src/codebase/rules/forbidden_workspace_closure/lockfile/paths.rs 2
 crates/no-mistakes/src/codebase/rules/github_actions_cache_key_policy/execution.rs 1

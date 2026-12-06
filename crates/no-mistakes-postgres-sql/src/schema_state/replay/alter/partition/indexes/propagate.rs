@@ -1,0 +1,141 @@
+use super::{
+    copy_index, indexes_in_creation_order, mark_attachment_unknown, CopyIndex, CopyMode,
+    OccupiedIndexNames, RelationKey, SchemaProvenance, SchemaState,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+type PartitionChildren = BTreeMap<RelationKey, Vec<RelationKey>>;
+
+pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
+    state: &mut SchemaState,
+    views: &BTreeSet<(String, String)>,
+    parent: &RelationKey,
+    child: &RelationKey,
+    provenance: &SchemaProvenance,
+) {
+    let indexes = indexes_in_creation_order(state, parent);
+    if indexes.is_empty() {
+        return;
+    }
+    let children = partition_children(state);
+    let mut occupied = OccupiedIndexNames::new(views);
+    let incomplete = if state.relations[child].indexes.is_empty() {
+        BTreeSet::new()
+    } else {
+        super::super::index_attach::incomplete_indexes(state)
+            .into_iter()
+            .filter_map(|(schema, table, name)| {
+                (schema == child.0 && table == child.1).then_some(name)
+            })
+            .collect()
+    };
+    for index in indexes {
+        let constraint_backed = index.constraint_backed;
+        let attachment = copy_index(
+            state,
+            parent,
+            child,
+            index,
+            CopyMode::Attach(&incomplete),
+            &mut occupied,
+            provenance,
+        );
+        match attachment {
+            CopyIndex::Created(name) => {
+                propagate(state, child, name, &children, &mut occupied, provenance)
+            }
+            CopyIndex::Unknown => {
+                mark_descendants_unknown(state, child, &children, constraint_backed, provenance)
+            }
+            CopyIndex::Reused => {}
+        }
+    }
+}
+
+pub(in crate::schema_state::replay) fn propagate_index(
+    state: &mut SchemaState,
+    views: &BTreeSet<(String, String)>,
+    root: &RelationKey,
+    index: &str,
+    provenance: &SchemaProvenance,
+) {
+    let children = partition_children(state);
+    let mut occupied = OccupiedIndexNames::new(views);
+    propagate(
+        state,
+        root,
+        index.to_string(),
+        &children,
+        &mut occupied,
+        provenance,
+    );
+}
+
+fn partition_children(state: &SchemaState) -> PartitionChildren {
+    let mut children = PartitionChildren::new();
+    for (key, relation) in &state.relations {
+        if let Some(parent) = &relation.partition_of {
+            children
+                .entry(parent.clone())
+                .or_default()
+                .push(key.clone());
+        }
+    }
+    children
+}
+
+fn propagate(
+    state: &mut SchemaState,
+    root: &RelationKey,
+    index: String,
+    children: &PartitionChildren,
+    occupied: &mut OccupiedIndexNames<'_>,
+    provenance: &SchemaProvenance,
+) {
+    let mut visited = BTreeSet::from([root]);
+    let mut pending = vec![(root, index)];
+    while let Some((parent, name)) = pending.pop() {
+        for child in children.get(parent).into_iter().flatten() {
+            if !visited.insert(child) {
+                continue;
+            }
+            let index = state.relations[parent].indexes[&name].clone();
+            let constraint_backed = index.constraint_backed;
+            match copy_index(
+                state,
+                parent,
+                child,
+                index,
+                CopyMode::Partition,
+                occupied,
+                provenance,
+            ) {
+                CopyIndex::Created(name) => pending.push((child, name)),
+                CopyIndex::Unknown => {
+                    mark_descendants_unknown(state, child, children, constraint_backed, provenance)
+                }
+                CopyIndex::Reused => {}
+            }
+        }
+    }
+}
+
+fn mark_descendants_unknown(
+    state: &mut SchemaState,
+    root: &RelationKey,
+    children: &PartitionChildren,
+    constraint_backed: bool,
+    provenance: &SchemaProvenance,
+) {
+    let mut visited = BTreeSet::from([root]);
+    let mut pending = vec![root];
+    while let Some(parent) = pending.pop() {
+        for child in children.get(parent).into_iter().flatten() {
+            if visited.insert(child) {
+                let relation = state.relations.get_mut(child).expect("existing partition");
+                mark_attachment_unknown(relation, constraint_backed, provenance);
+                pending.push(child);
+            }
+        }
+    }
+}

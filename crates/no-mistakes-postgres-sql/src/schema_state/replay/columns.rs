@@ -1,3 +1,6 @@
+mod nullability;
+pub(super) use nullability::set_not_null;
+
 use crate::schema_state::events::SqlSchemaColumnDef;
 use crate::schema_state::model::SchemaProvenance;
 use crate::schema_state::objects::{SchemaColumn, SchemaSequence};
@@ -5,8 +8,8 @@ use crate::schema_state::SchemaState;
 use std::collections::BTreeSet;
 
 mod context;
-pub(super) use context::ReplayContext;
 mod tx;
+pub(super) use context::ReplayContext;
 pub(super) use tx::{sync_do_scope, TxState};
 
 pub(super) fn build_column(
@@ -51,16 +54,30 @@ pub(super) fn build_column(
             Some(sequence),
         )
     } else {
-        (col.default_expression.clone(), None)
+        (
+            col.default_expression.as_ref().map(ToString::to_string),
+            None,
+        )
     };
     (
         SchemaColumn {
             name: col.name.clone(),
             data_type: col.data_type.clone(),
             nullable: col.nullable,
+            local_not_null: !col.nullable,
+            not_null_no_inherit: col.not_null_no_inherit,
             default_expression,
+            default_ast: col.default_expression.clone(),
+            default_provenance: col.default_expression.as_ref().map(|_| col_prov.clone()),
+            default_sequence: seq
+                .as_ref()
+                .map(|seq| (seq.schema.clone(), seq.name.clone())),
             generated: col.generated,
-            generated_expression: col.generated_expression.clone(),
+            generated_expression: col.generated_expression.as_ref().map(ToString::to_string),
+            generated_ast: col.generated_expression.clone(),
+            generated_provenance: col.generated_expression.as_ref().map(|_| col_prov.clone()),
+            local: true,
+            inheritance_count: 0,
             identity: col.identity,
             comment: None,
             comment_provenance: None,
@@ -68,4 +85,53 @@ pub(super) fn build_column(
         },
         seq,
     )
+}
+
+pub(super) fn mutate_columns(
+    state: &mut SchemaState,
+    table: &crate::schema_state::SqlQualifiedName,
+    name: &str,
+    only: bool,
+    mut apply: impl FnMut(&mut SchemaColumn),
+) {
+    let Some(key) = super::resolve::relation_key(state, table) else {
+        return;
+    };
+    let targets = if only {
+        vec![key]
+    } else {
+        super::resolve::descendant_closure(state, key, true)
+    };
+    for key in targets {
+        if let Some(column) = state
+            .relations
+            .get_mut(&key)
+            .and_then(|rel| rel.columns.iter_mut().find(|column| column.name == name))
+        {
+            apply(column);
+        }
+    }
+}
+
+pub(super) fn add_identity(
+    state: &mut SchemaState,
+    table: &crate::schema_state::SqlQualifiedName,
+    column: &str,
+    identity: crate::schema_state::SchemaIdentityKind,
+) {
+    let Some(root) = super::resolve::relation_key(state, table) else {
+        return;
+    };
+    for key in super::resolve::descendant_closure(state, root.clone(), false) {
+        if let Some(column) = state.relations.get_mut(&key).and_then(|relation| {
+            relation
+                .columns
+                .iter_mut()
+                .find(|candidate| candidate.name == column)
+        }) {
+            column.identity = Some(identity);
+            column.nullable = false;
+            column.local_not_null |= key == root;
+        }
+    }
 }

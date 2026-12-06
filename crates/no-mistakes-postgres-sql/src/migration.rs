@@ -3,6 +3,7 @@ use super::types::SqlSchemaFileFacts;
 use sqlparser::ast::{ObjectName, ObjectType, Statement};
 mod constraints;
 mod definitions;
+pub(crate) use definitions::pg_catalog_type_alias;
 mod dynamic;
 mod dynamic_merge;
 mod identifiers;

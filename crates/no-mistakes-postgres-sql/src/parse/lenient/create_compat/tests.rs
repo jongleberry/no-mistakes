@@ -18,22 +18,6 @@ fn original_create_guards_reject_bad_partition_names_and_lists() {
 }
 
 #[test]
-fn partition_rewrite_keeps_malformed_column_lists_intact() {
-    let fixture = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/postgres-facts/source/ddl-docs-survey/regress-create-keywords-invalid.sql"
-    ));
-    for sql in fixture.lines().filter(|line| line.contains("PARTITION OF")) {
-        let mut tokens = tokenize(sql);
-        let code = super::significant(&tokens);
-        assert!(
-            !super::clauses::partition_columns(&mut tokens, &code),
-            "{sql}"
-        );
-    }
-}
-
-#[test]
 fn table_storage_and_access_method_rewrite_together() {
     let valid = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -77,5 +61,31 @@ fn malformed_table_option_combinations_remain_failures() {
             failures.iter().any(|failure| !failure.valid_unsupported),
             "{sql}: {failures:#?}"
         );
+    }
+}
+
+#[test]
+fn targeted_table_rewrites_leave_unrelated_clauses_and_incomplete_expressions() {
+    let fixture = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-docs-survey/create-wrapper-boundaries.sql"
+    ));
+    for (index, sql) in fixture.lines().enumerate() {
+        let original = tokenize(sql);
+        let code = super::significant(&original);
+        let mut tokens = original.clone();
+        let changed = match index {
+            0 => super::clauses::table_options(&mut tokens, &code),
+            1 => {
+                let open = code
+                    .iter()
+                    .position(|at| tokens[*at].token == sqlparser::tokenizer::Token::LParen)
+                    .unwrap();
+                super::clauses::column_modifiers(&mut tokens, &code, open)
+            }
+            _ => super::clauses::generated_default(&mut tokens, &code),
+        };
+        assert!(!changed, "{sql}");
+        assert_eq!(tokens, original, "{sql}");
     }
 }

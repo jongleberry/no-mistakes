@@ -1,14 +1,19 @@
+pub(super) use super::columns::build_column;
 use super::columns::ReplayContext;
-use super::{apply_constraints, columns::build_column, resolve};
-use crate::schema_state::events::{
-    SqlQualifiedName, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateTable,
-};
+use super::{apply_constraints, resolve};
+use crate::schema_state::events::{SqlSchemaConstraintDef, SqlSchemaCreateTable};
 use crate::schema_state::model::{
     RelationCoverage, SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind,
 };
 use crate::schema_state::objects::SchemaRelation;
 use crate::schema_state::SchemaState;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+
+mod additions;
+mod copies;
+mod drop;
+pub(super) use additions::{add_column, add_constraint};
+pub(super) use drop::{drop_resolved_key, drop_table};
 
 pub(super) fn create_table(
     state: &mut SchemaState,
@@ -48,150 +53,72 @@ pub(super) fn create_table(
             coverage.mark_unknown(*category, reason, provenance);
         }
     }
-    if let Some(parent_key) = &partition_of {
-        if let Some(parent) = state.relations.get(parent_key) {
-            if !parent.coverage.triggers.is_proven() {
-                coverage.triggers = parent.coverage.triggers.clone();
-            }
-        }
-    }
-    if create.partition_of.is_some() && partition_of.is_none() {
-        coverage.mark_unknown(
-            SchemaCoverageCategory::Triggers,
-            "PARTITION OF parent is not replayed",
-            provenance,
-        );
-    }
-    let mut columns = Vec::with_capacity(create.columns.len());
-    for col in &create.columns {
-        let (built, seq) = build_column(
-            state,
-            &ctx.views,
-            &schema,
-            &create.table.name,
-            col,
-            provenance,
-        );
-        columns.push(built);
-        if let Some(seq) = seq {
-            state
-                .sequences
-                .insert((seq.schema.clone(), seq.name.clone()), seq);
-        }
-    }
-    state.relations.insert(
-        key.clone(),
-        SchemaRelation {
-            schema,
-            name: create.table.name.clone(),
-            kind: if create.partitioned {
-                SchemaRelationKind::PartitionedTable
-            } else {
-                SchemaRelationKind::Table
-            },
-            temporary: create.temporary,
-            partition_of,
-            inherited_from,
-            partition_key: create.partition_key.clone(),
-            comment: None,
-            comment_provenance: None,
-            columns,
-            primary_key: None,
-            unique_constraints: BTreeMap::new(),
-            foreign_keys: BTreeMap::new(),
-            check_constraints: BTreeMap::new(),
-            indexes: BTreeMap::new(),
-            coverage,
-            provenance: provenance.clone(),
+    let mut relation = SchemaRelation {
+        schema,
+        name: create.table.name.clone(),
+        kind: if create.partitioned {
+            SchemaRelationKind::PartitionedTable
+        } else {
+            SchemaRelationKind::Table
         },
+        temporary: create.temporary,
+        partition_of: partition_of.clone(),
+        partition_default: create.partition_default,
+        inherited_from,
+        partition_key: create.partition_key.as_ref().map(ToString::to_string),
+        partition_key_ast: create.partition_key.clone(),
+        comment: None,
+        comment_provenance: None,
+        columns: Vec::new(),
+        primary_key: None,
+        unique_constraints: BTreeMap::new(),
+        foreign_keys: BTreeMap::new(),
+        check_constraints: BTreeMap::new(),
+        indexes: BTreeMap::new(),
+        coverage,
+        provenance: provenance.clone(),
+    };
+    let like_indexes = copies::populate(state, &ctx.views, create, &mut relation);
+    state.relations.insert(key.clone(), relation);
+    for constraint in &create.constraints {
+        if !matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
+            apply_constraints::apply_to_key(state, &ctx.views, &key, constraint, provenance);
+        }
+    }
+    if let Some(parent) = &partition_of {
+        super::alter::partition::copy_foreign_keys(state, parent, &key, provenance);
+    } else if create.partition_of.is_some() {
+        state
+            .relations
+            .get_mut(&key)
+            .expect("new table")
+            .coverage
+            .mark_unknown(
+                SchemaCoverageCategory::Triggers,
+                "PARTITION OF parent is not replayed",
+                provenance,
+            );
+    }
+    copies::indexes(
+        state,
+        &ctx.views,
+        &key,
+        partition_of,
+        like_indexes,
+        provenance,
     );
-    for want_fk in [false, true] {
-        for constraint in &create.constraints {
-            if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) == want_fk {
-                apply_constraints::apply_to_key(state, &ctx.views, &key, constraint, provenance);
-            }
+    for constraint in &create.constraints {
+        if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
+            apply_constraints::apply_to_key(state, &ctx.views, &key, constraint, provenance);
         }
     }
     if create.on_commit_drop {
         if tx.is_active() {
             tx.record_commit_drop(key, provenance.clone());
         } else {
-            super::steps::drop_resolved_key(state, key, false, provenance);
+            drop_resolved_key(state, key, false, provenance);
         }
     } else {
         tx.clear_commit_drop(&key);
     }
-}
-
-pub(super) fn add_column(
-    state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
-    table: &SqlQualifiedName,
-    if_not_exists: bool,
-    column: &SqlSchemaColumnDef,
-    constraints: &[SqlSchemaConstraintDef],
-    provenance: &SchemaProvenance,
-) -> bool {
-    let Some(key) = resolve::relation_key(state, table) else {
-        return false;
-    };
-    let (built, seq) = build_column(state, views, &key.0, &key.1, column, provenance);
-    if let Some(rel) = state.relations.get_mut(&key) {
-        if rel
-            .columns
-            .iter()
-            .any(|existing| existing.name == built.name)
-        {
-            if if_not_exists {
-                return false;
-            }
-        } else if if_not_exists && !rel.coverage.columns.is_proven() {
-            let reason = "ADD COLUMN IF NOT EXISTS cannot prove column absence on incomplete table";
-            if !constraints.is_empty() {
-                rel.coverage
-                    .mark_unknown(SchemaCoverageCategory::Constraints, reason, provenance);
-            }
-            if constraints.iter().any(|c| {
-                matches!(
-                    c,
-                    SqlSchemaConstraintDef::PrimaryKey { .. }
-                        | SqlSchemaConstraintDef::Unique { .. }
-                )
-            }) {
-                rel.coverage
-                    .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
-            }
-            return false;
-        } else {
-            rel.columns.push(built);
-        }
-    }
-    if let Some(seq) = seq {
-        state
-            .sequences
-            .insert((seq.schema.clone(), seq.name.clone()), seq);
-    }
-    true
-}
-
-pub(super) fn add_constraint(
-    state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
-    table: &SqlQualifiedName,
-    constraint: &SqlSchemaConstraintDef,
-    provenance: &SchemaProvenance,
-) {
-    if let Some(key) = resolve::relation_key(state, table) {
-        apply_constraints::apply_to_key(state, views, &key, constraint, provenance);
-    }
-}
-
-pub(super) fn drop_table(
-    state: &mut SchemaState,
-    table: &SqlQualifiedName,
-    if_exists: bool,
-    cascade: bool,
-    provenance: &SchemaProvenance,
-) {
-    super::steps::drop_table(state, table, if_exists, cascade, provenance);
 }

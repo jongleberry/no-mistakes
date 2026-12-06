@@ -4,6 +4,8 @@ use crate::codebase::postgres::parse::PreparedSql;
 use rayon::prelude::*;
 use sqlparser::keywords::Keyword;
 
+pub(super) mod statement_sources;
+
 pub(super) fn collect(
     root: &Path,
     files: &[PathBuf],
@@ -109,7 +111,7 @@ pub(super) fn collect(
                     .map(|(statements, functions, failures, _, prepared, statement_sources, _)| {
                         let mut functions = functions.clone();
                         functions.extend_from_slice(&prepared.functions());
-                        let tokens: Vec<_> = statements.iter().enumerate().map(|(index, _)| statement_sources.get(index).and_then(|source| source.as_deref()).unwrap_or_else(|| prepared.tokens())).collect();
+                        let tokens = statement_sources::for_schema(prepared.tokens(), statement_sources, locs);
                         let mut value = crate::codebase::postgres::migration::extract_from_parsed_with_failures(
                             source.as_ref().unwrap(),
                             statements,

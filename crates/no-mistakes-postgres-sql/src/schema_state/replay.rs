@@ -4,6 +4,7 @@ use super::SchemaState;
 use crate::migration_order::cmp_sql_rel;
 use crate::types::SqlSchemaFileFacts;
 
+mod alter;
 mod apply_constraints;
 mod apply_table;
 mod columns;
@@ -26,6 +27,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
         replay_file(&mut state, &mut ctx, file, facts.ddl_facts());
         steps::discard_temporary(&mut state, &mut ctx);
     }
+    alter::partition::finish_index_coverage(&mut state);
     state
 }
 
@@ -112,6 +114,9 @@ fn apply_event<'a>(
         Kind::CreateTable(create) => apply_table::create_table(state, ctx, tx, create, &provenance),
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
             pending.apply_or_defer(state, &ctx.views, &event.kind, &provenance)
+        }
+        Kind::ValidateConstraint { table, name, only } => {
+            pending.defer_validation(table, name, *only)
         }
         _ => dispatch::apply_object_event(state, ctx, &event.kind, &provenance),
     }

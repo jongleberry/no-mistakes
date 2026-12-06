@@ -85,3 +85,6 @@ pub(super) fn judge(with: Option<&Mapping>, family: &Family, faults: &mut Vec<In
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

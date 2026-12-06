@@ -1,7 +1,7 @@
 use super::super::scalar::scalar_text;
 use super::super::{ActionSpec, RULE_ID};
 use super::{family_of, Family};
-use crate::codebase::rules::validate_options::format_invalid_option;
+use no_mistakes_rule_kernel::validate_options::format_invalid_option;
 use std::collections::BTreeSet;
 
 pub(super) fn invalid(
@@ -12,7 +12,10 @@ pub(super) fn invalid(
     format_invalid_option(RULE_ID, option, value, allowed)
 }
 
-pub(super) fn concrete_family(action: &ActionSpec, errors: &mut BTreeSet<String>) -> Option<String> {
+pub(super) fn concrete_family(
+    action: &ActionSpec,
+    errors: &mut BTreeSet<String>,
+) -> Option<String> {
     let found = family_of(&action.uses);
     if found.is_none() {
         errors.insert(invalid(

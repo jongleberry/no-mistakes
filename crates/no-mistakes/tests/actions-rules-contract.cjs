@@ -14,6 +14,7 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
   process.dlopen(nativeModule, addon);
 
   for (const [rule, relativeRoot, configRel] of [
+    ["github-actions-action-input-policy", "fixture/violations", "configs/policy.yml"],
     ["github-actions-action-timeout-pair", "fixture/fail-step", null],
     ["github-actions-cache-key-policy", "fixture/broad-hash", "configs/broad-hash.yml"],
     ["github-actions-checkout-credentials", "fixture/3304-uses", null],

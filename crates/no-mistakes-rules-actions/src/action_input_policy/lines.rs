@@ -1,16 +1,12 @@
-use crate::codebase::yaml_document::Document;
+use crate::workflow_step_lines::{first_key_line, job_key_line};
+use crate::yaml_document::Document;
 
 // A direct `with:` key is the input. A key nested under `<<` is not.
 pub(super) fn input_line(source: &str, job_id: &str, index: usize, key: &str) -> usize {
     if let Some(line) = step_with_input_line(source, job_id, index, key) {
         return line;
     }
-    super::super::github_actions_workflow_files::step_lines::first_key_line(
-        source,
-        job_id,
-        index,
-        &["uses"],
-    )
+    first_key_line(source, job_id, index, &["uses"])
 }
 
 pub(super) fn job_input_line(source: &str, job_id: &str, key: &str) -> usize {
@@ -31,7 +27,7 @@ pub(super) fn job_input_line(source: &str, job_id: &str, key: &str) -> usize {
             }
         }
     }
-    super::super::github_actions_workflow_files::step_lines::job_key_line(source, job_id, &["uses"])
+    job_key_line(source, job_id, &["uses"])
 }
 
 fn step_with_input_line(source: &str, job_id: &str, index: usize, key: &str) -> Option<usize> {
@@ -66,3 +62,6 @@ fn direct_with_key(doc: &Document, parent: usize, key: &str) -> Option<usize> {
     }
     doc.field_line(with_val, key)
 }
+
+#[cfg(test)]
+mod tests;

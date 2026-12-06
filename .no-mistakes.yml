@@ -36,6 +36,7 @@ checks:
     - name: rust-actions-rules-validation
       include:
         - "crates/no-mistakes-rules-actions/**"
+        - "test-cases/rules/github-actions-action-input-policy/**"
         - "test-cases/rules/github-actions-checkout-credentials/**"
         - "test-cases/rules/github-actions-composite-step-schema/**"
         - "test-cases/rules/github-actions-action-timeout-pair/**"
@@ -58,6 +59,7 @@ checks:
     - name: rust-actions-rules-contract
       include:
         - "crates/no-mistakes-rules-actions/**"
+        - "test-cases/rules/github-actions-action-input-policy/**"
         - "test-cases/rules/github-actions-checkout-credentials/**"
         - "test-cases/rules/github-actions-composite-step-schema/**"
         - "test-cases/rules/github-actions-action-timeout-pair/**"
@@ -75,6 +77,7 @@ checks:
         - "fixtures/shell-compatibility/**"
         - crates/no-mistakes/tests/actions-rules-contract.cjs
         - crates/no-mistakes/tests/common/native-artifacts.cjs
+        - "crates/no-mistakes/src/codebase/rules/github_actions_action_input_policy{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_checkout_credentials{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_composite_step_schema{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_action_timeout_pair{.rs,/**}"

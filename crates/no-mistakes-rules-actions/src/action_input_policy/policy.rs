@@ -1,7 +1,7 @@
 use super::scalar::{display_canonical, input_scalar, InputScalar};
 use super::Options;
-use crate::codebase::rules::validate_options::finish;
 use anyhow::Result;
+use no_mistakes_rule_kernel::validate_options::finish;
 use serde_yaml::Mapping;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -10,15 +10,15 @@ mod extra;
 mod validation;
 
 #[derive(Debug)]
-pub(super) struct Compiled {
-    pub(super) include: Vec<String>,
-    pub(super) actions: Vec<Family>,
-    pub(super) target_roots: Vec<PathBuf>,
+pub struct Compiled {
+    pub include: Vec<String>,
+    pub actions: Vec<Family>,
+    pub target_roots: Vec<PathBuf>,
 }
 
 #[derive(Debug)]
-pub(super) struct Family {
-    pub(super) name: String,
+pub struct Family {
+    pub name: String,
     require: BTreeMap<String, String>,
     pub(super) invalid_require_keys: Vec<String>,
     ban: Vec<String>,
@@ -47,14 +47,14 @@ pub(super) enum InputFault {
     },
 }
 
-pub(super) fn compile(opts: Options) -> Result<Compiled> {
+pub fn compile(opts: Options) -> Result<Compiled> {
     let mut errors = BTreeSet::new();
     let compiled = compile_with_errors(opts, &mut errors);
     finish(errors.into_iter().collect())?;
     Ok(compiled)
 }
 
-pub(super) fn collect_errors(opts: Options, errors: &mut BTreeSet<String>) {
+pub fn collect_errors(opts: Options, errors: &mut BTreeSet<String>) {
     let _ = compile_with_errors(opts, errors);
 }
 
@@ -96,7 +96,7 @@ fn compile_with_errors(opts: Options, errors: &mut BTreeSet<String>) -> Compiled
     }
 }
 
-pub(in crate::codebase::rules) fn family_of(uses: &str) -> Option<String> {
+pub fn family_of(uses: &str) -> Option<String> {
     let trimmed = uses.trim().trim_end_matches('/');
     if trimmed.is_empty() || trimmed.contains("${{") {
         return None;
@@ -163,3 +163,6 @@ pub(super) fn judge(with: Option<&Mapping>, family: &Family) -> Vec<InputFault> 
     extra::judge(with, family, &mut faults);
     faults
 }
+
+#[cfg(test)]
+mod tests;

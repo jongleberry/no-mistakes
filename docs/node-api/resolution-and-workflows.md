@@ -64,6 +64,8 @@ stderr-free, including for empty results.
 Set `genericOnly: true` to return only configured `checks.commands` entries.
 It preserves changed-file collection but skips test-framework discovery and
 selection; its report has no warnings or full-suite fallback, and timed calls
-report `prepare`, `generic-checks`, then `total`.
+report `prepare`, `generic-checks`, then `total`. Pass `environment` (defaults
+to `"pre-push"`) to choose a configured `testPlan` environment, and set
+`skipAlways: true` to omit `always: true` whole-project entries.
 
 [Node/N-API guide](../node-api.md)

@@ -27,7 +27,9 @@ fn impacted_checks_reuse_one_parse_pass_without_cross_runner_tests() {
         diff_content: None,
         format: None,
         json: false,
+        environment: "pre-push".to_string(),
         generic_only: false,
+        skip_always: false,
         timings: false,
         diagnose_empty: false,
     };

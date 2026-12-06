@@ -69,7 +69,7 @@ fn generic_checks_excludes_deleted_from_append() {
     ];
     let changed = vec!["a.ts".into(), "b.ts".into(), "gone/x.ts".into()];
     let deleted = ["a.ts".into(), "gone/x.ts".into()].into_iter().collect();
-    let checks = generic_checks(&config, &changed, &deleted).unwrap();
+    let checks = generic_checks(&config, &changed, &deleted, false).unwrap();
     assert_eq!(
         checks
             .iter()
@@ -91,23 +91,38 @@ fn generic_checks_normalizes_dot_slash_globs() {
         file_args: CheckFileArgs::Append,
         ..Default::default()
     }];
-    let checks = generic_checks(&config, &["src/foo.ts".into()], &BTreeSet::new()).unwrap();
+    let checks = generic_checks(&config, &["src/foo.ts".into()], &BTreeSet::new(), false).unwrap();
     assert_eq!(checks[0].command, ["eslint", "src/foo.ts"]);
 }
 #[test]
 fn generic_checks_always_emits_for_empty_changes_and_keeps_normalized_files() {
     let mut config = NoMistakesConfig::default();
-    config.checks.commands = vec![CheckCommandDef {
-        name: "always".into(),
-        command: vec!["echo".into(), "always".into()],
-        file_args: CheckFileArgs::None,
-        always: true,
-        ..Default::default()
-    }];
+    config.checks.commands = vec![
+        CheckCommandDef {
+            name: "always".into(),
+            command: vec!["echo".into(), "always".into()],
+            file_args: CheckFileArgs::None,
+            always: true,
+            ..Default::default()
+        },
+        CheckCommandDef {
+            name: "eslint".into(),
+            include: vec!["src/**/*.ts".into()],
+            command: vec!["eslint".into()],
+            file_args: CheckFileArgs::Append,
+            ..Default::default()
+        },
+    ];
     let changed = vec!["src/a.ts".into(), "src/b.ts".into()];
-    let checks = generic_checks(&config, &changed, &BTreeSet::new()).unwrap();
+    let checks = generic_checks(&config, &changed, &BTreeSet::new(), false).unwrap();
+    assert_eq!(checks.len(), 2);
     assert_eq!(checks[0].files, changed);
-    let empty = generic_checks(&config, &[], &BTreeSet::new()).unwrap();
+    let skipped = generic_checks(&config, &changed, &BTreeSet::new(), true).unwrap();
+    assert_eq!(skipped.len(), 1);
+    assert_eq!(skipped[0].name, "eslint");
+    let empty = generic_checks(&config, &[], &BTreeSet::new(), false).unwrap();
     assert_eq!(empty.len(), 1);
     assert!(empty[0].files.is_empty());
+    let empty_skipped = generic_checks(&config, &[], &BTreeSet::new(), true).unwrap();
+    assert!(empty_skipped.is_empty());
 }

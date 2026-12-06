@@ -25,7 +25,9 @@ fn request(root: PathBuf, config: Option<PathBuf>, files: &[&str]) -> ImpactedCh
         diff_content: None,
         format: None,
         json: false,
+        environment: "pre-push".to_string(),
         generic_only: false,
+        skip_always: false,
         timings: false,
         diagnose_empty: false,
     }
@@ -162,5 +164,71 @@ fn merge_generic_checks_still_dedups_against_grouped_test_command() {
                 "src/shared.ts".to_string(),
             ],
         }
+    );
+}
+
+fn environment_fixture() -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/impacted-checks/environment-and-skip-always"),
+    )
+}
+
+#[test]
+fn environment_and_skip_always_control_selection_and_whole_repo_checks() {
+    let root = environment_fixture();
+
+    let default_report =
+        generate_impacted_checks(&request(root.clone(), None, &["src/a.ts"])).unwrap();
+    let default_names: Vec<_> = default_report
+        .checks
+        .iter()
+        .map(|c| c.name.as_str())
+        .collect();
+    assert_eq!(default_names, vec!["knip", "oxlint", "vitest"]);
+    let default_vitest = default_report
+        .checks
+        .iter()
+        .find(|c| c.name == "vitest")
+        .unwrap();
+    assert_eq!(default_vitest.files, vec!["src/a.test.ts"]);
+
+    let mut pr_args = request(root.clone(), None, &["src/a.ts"]);
+    pr_args.environment = "pullRequest".to_string();
+    pr_args.skip_always = true;
+    let pr_report = generate_impacted_checks(&pr_args).unwrap();
+    let pr_names: Vec<_> = pr_report.checks.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(pr_names, vec!["oxlint", "vitest"]);
+    let pr_vitest = pr_report
+        .checks
+        .iter()
+        .find(|c| c.name == "vitest")
+        .unwrap();
+    assert_eq!(pr_vitest.files.len(), 2, "{:#?}", pr_vitest);
+    assert!(pr_vitest.files.contains(&"src/a.test.ts".to_string()));
+
+    let mut supersedes_args = request(
+        root.clone(),
+        Some(root.join("supersedes.yml")),
+        &["src/a.ts"],
+    );
+    supersedes_args.generic_only = true;
+    supersedes_args.skip_always = true;
+    let supersedes_report = generate_impacted_checks(&supersedes_args).unwrap();
+    let supersedes_names: Vec<_> = supersedes_report
+        .checks
+        .iter()
+        .map(|c| c.name.as_str())
+        .collect();
+    assert_eq!(supersedes_names, vec!["oxlint"]);
+
+    let mut empty_args = request(root, None, &["README.md"]);
+    empty_args.generic_only = true;
+    empty_args.skip_always = true;
+    let empty_report = generate_impacted_checks(&empty_args).unwrap();
+    assert!(empty_report.checks.is_empty());
+    assert_eq!(
+        empty_report.empty_result.as_ref().map(|r| r.code.as_str()),
+        Some("no-impacted-checks")
     );
 }

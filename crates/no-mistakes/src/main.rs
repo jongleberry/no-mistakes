@@ -142,6 +142,10 @@ use dispatch::run_command;
 #[path = "main/diagnostics_args_tests.rs"]
 mod diagnostics_args_tests;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "main/diagnostics_args_tests/impacted_checks.rs"]
+mod impacted_checks_args_tests;
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "main/help_text_tests.rs"]
 mod help_text_tests;

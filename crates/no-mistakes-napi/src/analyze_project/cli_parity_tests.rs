@@ -62,6 +62,21 @@ fn cli_parity_builders_cover_defaults_and_validation() {
         impacted.diff_content,
         Some("diff --git a/src/app.ts b/src/app.ts".to_string())
     );
+    assert_eq!(impacted.environment, "pre-push");
+    assert!(!impacted.skip_always);
+
+    let configured_impacted =
+        crate::cli_parity::build_impacted_checks_args(crate::options::ImpactedChecksOptions {
+            changed_files: vec!["src/app.ts".to_string()],
+            environment: Some("pullRequest".to_string()),
+            generic_only: true,
+            skip_always: true,
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(configured_impacted.environment, "pullRequest");
+    assert!(configured_impacted.generic_only);
+    assert!(configured_impacted.skip_always);
 
     let stdin_impacted =
         crate::cli_parity::build_impacted_checks_args(crate::options::ImpactedChecksOptions {

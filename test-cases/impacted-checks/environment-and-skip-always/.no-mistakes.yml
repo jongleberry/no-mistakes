@@ -1,0 +1,24 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["src/**/*.test.ts"]
+testPlan:
+  vitest:
+    environments:
+      pullRequest:
+        groups:
+          - type: direct
+          - type: sample
+            limit:
+              files: 1
+checks:
+  commands:
+    - name: oxlint
+      include: ["src/**/*.ts"]
+      command: ["oxlint"]
+      fileArgs: append
+    - name: knip
+      always: true
+      command: ["knip"]
+      fileArgs: none

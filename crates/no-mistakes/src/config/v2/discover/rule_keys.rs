@@ -2,7 +2,6 @@
 use super::super::schema::RuleDef;
 use crate::codebase::rules::rule_ids::configurable_rule_ids;
 use crate::config::source_locations::{ConfigLocations, ConfigPath};
-use crate::text::escape_control_chars;
 use anyhow::Result;
 use no_mistakes_rule_kernel::rule_ids::closest_rule_id;
 use serde_yaml::{Mapping, Value};
@@ -68,20 +67,21 @@ impl<'a> Validation<'a> {
             .and_then(|locations| locations.line(origin))
             .unwrap_or(1)
     }
+
     fn rule_id(&self, id: &str, origin: &ConfigPath) -> Result<()> {
         if id.trim().is_empty() || configurable_rule_ids().any(|known| known == id) {
             return Ok(());
         }
         let suggestion = closest_rule_id(id, configurable_rule_ids())
-            .map(|candidate| format!(" Did you mean `{candidate}`?"))
-            .unwrap_or_default();
+            .map_or_else(String::new, |c| format!(" Did you mean `{c}`?"));
+        let id = crate::text::escape_control_chars(id);
         anyhow::bail!(
-            "{}:{}: unknown rule ID `{}`.{suggestion}",
+            "{}:{}: unknown rule ID `{id}`.{suggestion}",
             crate::codebase::ts_resolver::normalize_path(self.path).display(),
-            self.line(origin),
-            escape_control_chars(id)
+            self.line(origin)
         );
     }
+
     fn rules(&self, value: Option<&Value>, origin: &ConfigPath, applications: bool) -> Result<()> {
         match value {
             Some(Value::Sequence(list)) => {
@@ -139,6 +139,7 @@ impl<'a> Validation<'a> {
         }
         Ok(())
     }
+
     fn rule_entry(&self, entry: &Mapping, origin: &ConfigPath, index: usize) -> Result<()> {
         self.validate_advisory_rule(entry, origin, index)?;
         for key in entry.keys() {

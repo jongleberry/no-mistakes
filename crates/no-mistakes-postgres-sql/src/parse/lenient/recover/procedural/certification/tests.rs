@@ -1,3 +1,4 @@
+use super::recover_do_body;
 use crate::migration::extract_migration_facts;
 
 #[test]
@@ -103,6 +104,11 @@ fn loop_if_guards_and_cursor_for_queries_retain_calls_or_parse_failure() {
     assert!(!bare_return.parse_failed);
     assert!(crate::statements::extract_sql_statement_facts(&lines[7]).parse_failed);
     assert!(crate::statements::extract_sql_statement_facts(&lines[8]).parse_failed);
+    let (_, perform_status) = recover_do_body("BEGIN PERFORM (SELECT abs(-1)); END");
+    assert_eq!(perform_status, (true, true));
+    let (_, config_status) =
+        recover_do_body("BEGIN PERFORM set_config('work_mem', '8MB', false); END");
+    assert_eq!(config_status, (false, false));
     for routine_return in ["RETURN 1", "RETURN NEXT", "RETURN NEXT 1"] {
         let tokens = crate::parse::unicode::tokenize_escape_continuations(routine_return, false);
         assert!(super::super::BodyState::default().control_chunk(&tokens));

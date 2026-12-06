@@ -1,55 +1,46 @@
-use super::compile::{lists_type, Compiled};
+use super::compile::lists_type;
+use super::compiled::Compiled;
 use super::foreign::foreign_key_texts;
 use super::require::{require_text, stale_exempt};
 use super::reserved::reserved_texts;
 use super::singular::join_or;
 use super::RULE_ID;
-use crate::codebase::postgres::{
+use no_mistakes_postgres_engine::{
     catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog,
 };
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use rayon::prelude::*;
+use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
-pub(super) fn scan(
-    catalog: &SchemaCatalog,
-    compiled: &Compiled,
-    path: &str,
-    usage: &super::super::allow_audit::AllowUsage,
-) -> Vec<RuleFinding> {
-    let mut findings = catalog
-        .logical_tables()
-        .collect::<Vec<_>>()
-        .into_par_iter()
-        .flat_map_iter(|table| {
-            table
-                .columns
-                .iter()
-                .filter(|column| !compiled.skip_generated || column.generated.is_none())
-                .flat_map(|column| {
-                    let object = CatalogObjectRef::Column {
-                        table: table.name.clone(),
-                        column: column.name.clone(),
-                    };
-                    column_texts(column, table, catalog, compiled)
-                        .into_iter()
-                        .filter(|_| {
-                            !usage.suppress(
-                                compiled
-                                    .ignore
-                                    .iter()
-                                    .map(|pattern| pattern.is_match(&table.name)),
-                            )
-                        })
-                        .map(move |text| {
-                            let mut finding = catalog_finding(RULE_ID, path, &object, &text);
-                            finding.line = catalog.column_line(&table.name, &column.name);
-                            (object.clone(), finding)
-                        })
-                })
-                .collect::<Vec<_>>()
-                .into_iter()
-        })
-        .collect::<Vec<_>>();
+pub struct Evaluation {
+    pub findings: Vec<RuleFinding>,
+    pub used_ignore_patterns: Vec<bool>,
+}
+
+pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Evaluation {
+    let mut used_ignore_patterns = vec![false; compiled.ignore.len()];
+    let mut findings = Vec::new();
+    for table in catalog.logical_tables() {
+        for column in &table.columns {
+            if compiled.skip_generated && column.generated.is_some() {
+                continue;
+            }
+            let texts = column_texts(column, table, catalog, compiled);
+            if texts.is_empty()
+                || suppress_ignored(&compiled.ignore, &table.name, &mut used_ignore_patterns)
+            {
+                continue;
+            }
+            let object = CatalogObjectRef::Column {
+                table: table.name.clone(),
+                column: column.name.clone(),
+            };
+            let line = catalog.column_line(&table.name, &column.name);
+            for text in texts {
+                let mut finding = catalog_finding(RULE_ID, path, &object, &text);
+                finding.line = line;
+                findings.push((object.clone(), finding));
+            }
+        }
+    }
     apply_message(compiled, findings.iter_mut().map(|(_, finding)| finding));
     let mut findings = compiled
         .allow
@@ -57,8 +48,22 @@ pub(super) fn scan(
         .bind_catalog_columns(catalog)
         .apply_objects(path, findings);
     findings.extend(stale_exempt(catalog, compiled, path));
-    super::super::sort_findings(&mut findings);
-    findings
+    sort_findings(&mut findings);
+    Evaluation {
+        findings,
+        used_ignore_patterns,
+    }
+}
+
+fn suppress_ignored(ignore: &[regex::Regex], table_name: &str, used: &mut [bool]) -> bool {
+    let mut suppressed = false;
+    for (slot, pattern) in used.iter_mut().zip(ignore) {
+        if pattern.is_match(table_name) {
+            *slot = true;
+            suppressed = true;
+        }
+    }
+    suppressed
 }
 
 fn column_texts(

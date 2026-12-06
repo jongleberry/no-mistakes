@@ -82,6 +82,31 @@ fn prepared_bounds_dispatch_preserves_statement_findings() {
 }
 
 #[test]
+fn prepared_column_naming_dispatch_preserves_findings_and_stale_allow() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-column-naming/fixture");
+    let findings = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
+    assert!(
+        findings.iter().any(|finding| {
+            finding.rule == "postgres-column-naming"
+                && finding.target.as_deref() == Some("column:accounts.active")
+        }),
+        "{findings:?}"
+    );
+
+    let findings = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
+    assert!(
+        findings.iter().any(|finding| {
+            finding.rule == "postgres-column-naming"
+                && finding
+                    .message
+                    .contains("stale postgres-column-naming allow entry")
+        }),
+        "{findings:?}"
+    );
+}
+
+#[test]
 fn prepared_object_naming_dispatch_preserves_findings_and_plural_ignore_audit() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-object-naming/fixture");
@@ -167,12 +192,15 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     };
     for file in [
         "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
+        "crates/no-mistakes-postgres-rules/src/column_naming/scan.rs",
         "crates/no-mistakes-postgres-rules/src/explicit_columns/fragment_ast.rs",
         "crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs",
         "crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
         "crates/no-mistakes-postgres-rules/src/table_shape/check.rs",
+        "test-cases/rules/postgres-column-naming/fixture/fail/schema.json",
+        "test-cases/rules/postgres-column-naming/fixture/fail-stale-allow/schema.json",
         "test-cases/rules/postgres-redundant-index/fixture/catalog-view-locations/schema.json",
         "test-cases/rules/postgres-fk-index/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-no-add-column/fixture/fail/migrations/001.sql",
@@ -195,6 +223,10 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     );
     assert_eq!(
         cargo_checks("test-cases/rules/postgres-table-shape/fixture/pass/schema.json"),
+        vec!["rust-postgres-rules-validation"]
+    );
+    assert_eq!(
+        cargo_checks("test-cases/rules/postgres-column-naming/fixture/pass/schema.json"),
         vec!["rust-postgres-rules-validation"]
     );
     assert_eq!(

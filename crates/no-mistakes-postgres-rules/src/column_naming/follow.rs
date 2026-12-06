@@ -1,4 +1,4 @@
-use crate::codebase::postgres::SchemaCatalog;
+use no_mistakes_postgres_engine::SchemaCatalog;
 
 pub(super) fn leads_to(
     catalog: &SchemaCatalog,

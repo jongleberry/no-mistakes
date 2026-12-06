@@ -1,6 +1,5 @@
-use super::compile::{
-    regex, ExemptCheck, RequireCheck, ReservedCheck, TargetMode, TargetNameCheck,
-};
+use super::compile::{optional_hint, regex};
+use super::compiled::{ExemptCheck, RequireCheck, ReservedCheck, TargetMode, TargetNameCheck};
 use super::ForeignKeyOptions;
 use anyhow::{bail, Result};
 use std::collections::{BTreeMap, BTreeSet};
@@ -88,10 +87,7 @@ fn compile_reserved(options: &ForeignKeyOptions) -> Result<Vec<ReservedCheck>> {
             suffix: entry.suffix.clone(),
             types: entry.types.clone(),
             tables: entry.tables.clone(),
-            hint: super::compile::optional_hint(
-                "foreignKeys.reservedSuffixes",
-                entry.hint.clone(),
-            )?,
+            hint: optional_hint("foreignKeys.reservedSuffixes", entry.hint.clone())?,
         });
     }
     Ok(reserved)

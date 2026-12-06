@@ -1,6 +1,7 @@
-use super::compile::{Compiled, TargetMode};
+use super::compiled::{Compiled, TargetMode};
 use super::singular::{join_or, last_token, singular_name};
-use crate::codebase::postgres::{decoded_parts, CatalogColumn, CatalogForeignKey, CatalogTable};
+use no_mistakes_postgres_engine::{CatalogColumn, CatalogForeignKey, CatalogTable};
+use no_mistakes_postgres_sql::decoded_parts;
 use regex::Captures;
 
 pub(super) fn foreign_key_texts(

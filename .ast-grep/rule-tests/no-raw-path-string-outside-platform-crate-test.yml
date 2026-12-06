@@ -24,6 +24,32 @@ valid:
     fn roundtrip_os_path(repo_path: &RepoPath, root: &Path) -> std::path::PathBuf {
         repo_path.to_os_path(root)
     }
+  - |
+    fn join_repo_path_parameter(root: &RepoPath, rel: &str) -> Result<RepoPath, RepoPathError> {
+        root.join(rel)
+    }
+  - |
+    fn join_repo_path_literal(repo_path: &RepoPath) -> Result<RepoPath, RepoPathError> {
+        repo_path.join("src/index.ts")
+    }
+  - |
+    fn join_repo_path_local() -> Result<RepoPath, RepoPathError> {
+        let root = RepoPath::root();
+        root.join("src/index.ts")
+    }
+  - |
+    fn join_repo_path_constructor() -> Result<RepoPath, RepoPathError> {
+        RepoPath::root().join("src/index.ts")
+    }
+  - |
+    fn join_url_parameter(root: &url::Url) -> Result<url::Url, url::ParseError> {
+        root.join("docs/spec")
+    }
+  - |
+    fn join_url_local() -> Result<url::Url, url::ParseError> {
+        let base = url::Url::parse("https://example.com/")?;
+        base.join("docs/spec")
+    }
 invalid:
   - |
     fn bad_lossy(path: &std::path::Path) -> String {

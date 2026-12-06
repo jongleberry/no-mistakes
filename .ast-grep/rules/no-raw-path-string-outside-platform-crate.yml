@@ -37,6 +37,8 @@ rule:
               regex: '^(root|repo_root|project_root|workspace_root|target_root|base_root|check_root)$'
               stopBy: neighbor
             stopBy: neighbor
+        - not:
+            matches: typed-repo-or-url-root
     - all:
         - pattern: $DIR.join($LIT)
         - has:
@@ -48,6 +50,77 @@ rule:
                 regex: '://'
               stopBy: neighbor
             stopBy: neighbor
+        - not:
+            matches: typed-repo-or-url-dir
+constraints:
+  DIR:
+    not:
+      regex: '(?:RepoPath|Url)::'
+utils:
+  typed-repo-or-url-root:
+    inside:
+      kind: function_item
+      stopBy: end
+      has:
+        any:
+          - kind: parameter
+            all:
+              - has:
+                  field: pattern
+                  pattern: $ROOT
+                  stopBy: neighbor
+              - has:
+                  field: type
+                  regex: '(?:RepoPath|Url)'
+                  stopBy: neighbor
+          - kind: let_declaration
+            all:
+              - has:
+                  field: pattern
+                  pattern: $ROOT
+                  stopBy: neighbor
+              - any:
+                  - has:
+                      field: type
+                      regex: '(?:RepoPath|Url)'
+                      stopBy: neighbor
+                  - has:
+                      field: value
+                      regex: '(?:RepoPath|Url)::'
+                      stopBy: neighbor
+        stopBy: end
+  typed-repo-or-url-dir:
+    inside:
+      kind: function_item
+      stopBy: end
+      has:
+        any:
+          - kind: parameter
+            all:
+              - has:
+                  field: pattern
+                  pattern: $DIR
+                  stopBy: neighbor
+              - has:
+                  field: type
+                  regex: '(?:RepoPath|Url)'
+                  stopBy: neighbor
+          - kind: let_declaration
+            all:
+              - has:
+                  field: pattern
+                  pattern: $DIR
+                  stopBy: neighbor
+              - any:
+                  - has:
+                      field: type
+                      regex: '(?:RepoPath|Url)'
+                      stopBy: neighbor
+                  - has:
+                      field: value
+                      regex: '(?:RepoPath|Url)::'
+                      stopBy: neighbor
+        stopBy: end
 files:
   - "crates/*/src/**/*.rs"
 ignores:

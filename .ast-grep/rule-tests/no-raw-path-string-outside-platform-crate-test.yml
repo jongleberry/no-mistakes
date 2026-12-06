@@ -327,3 +327,11 @@ invalid:
     fn bad_method_call_result_join(ctx: &Context, rel: &str) -> std::path::PathBuf {
         ctx.root().join(rel)
     }
+  - |
+    fn bad_literal_join_after_other_call() -> std::path::PathBuf {
+        workdir().join("src/index.ts")
+    }
+  - |
+    fn bad_qualified_call_result_join(rel: &str) -> std::path::PathBuf {
+        crate::repo_root().join(rel)
+    }

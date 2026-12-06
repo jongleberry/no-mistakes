@@ -251,4 +251,12 @@ fn relation_reads_or_locks_behind_omitted_or_unrecognized_plpgsql_keep_advisory(
     assert!(extract_migration_facts(&kw_lines[5])
         .unanalyzable_statements
         .is_empty());
+    assert!(!extract_migration_facts(&kw_lines[6])
+        .unanalyzable_statements
+        .is_empty());
+    assert!(!extract_migration_facts(&kw_lines[7])
+        .unanalyzable_statements
+        .is_empty());
+    assert!(crate::statements::extract_sql_statement_facts(&kw_lines[8]).parse_failed);
+    assert!(!crate::statements::extract_sql_statement_facts(&kw_lines[9]).parse_failed);
 }

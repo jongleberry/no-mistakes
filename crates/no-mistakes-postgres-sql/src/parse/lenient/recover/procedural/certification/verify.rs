@@ -29,7 +29,10 @@ pub(super) fn omitted_queries_status(
             .iter()
             .filter(|item| !matches!(item.token, Token::Whitespace(_)))
             .collect();
-        let offset = declaration_name_offset(&code, was_declarations);
+        let Some(offset) = declaration_name_offset(&code, was_declarations) else {
+            safe = false;
+            continue;
+        };
         let (chunk_safe, chunk_set_config) = scan_chunk(&code[offset..], recovered_sites);
         safe &= chunk_safe;
         has_set_config |= chunk_set_config;
@@ -37,24 +40,24 @@ pub(super) fn omitted_queries_status(
     (safe, has_set_config)
 }
 
-fn declaration_name_offset(code: &[&TokenWithSpan], was_declarations: bool) -> usize {
+fn declaration_name_offset(code: &[&TokenWithSpan], was_declarations: bool) -> Option<usize> {
     let bare: Vec<_> = code.iter().map(|item| &item.token).collect();
     let unlabeled = super::super::labels::unlabeled(&bare);
     let label_len = bare.len() - unlabeled.len();
     let Some(first) = unlabeled.first() else {
-        return bare.len();
+        return Some(bare.len());
     };
     if word(first, "DECLARE") {
         let tail = &unlabeled[1..];
-        if !tail.first().is_some_and(|t| word(t, "BEGIN"))
-            && super::super::declaration::matches(tail)
-        {
-            return label_len + 2;
+        if tail.is_empty() || tail.first().is_some_and(|t| word(t, "BEGIN")) {
+            return Some(label_len);
         }
-    } else if was_declarations && super::super::declaration::matches(unlabeled) {
-        return label_len + 1;
+        return super::super::declaration::matches(tail).then_some(label_len + 2);
     }
-    label_len
+    if was_declarations && !word(first, "BEGIN") && !word(first, "END") {
+        return super::super::declaration::matches(unlabeled).then_some(label_len + 1);
+    }
+    Some(label_len)
 }
 
 fn chunk_bounds(tokens: &[TokenWithSpan]) -> Option<((u64, u64), (u64, u64))> {

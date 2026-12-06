@@ -4,7 +4,9 @@ use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Token;
 
 pub(super) fn matches(code: &[&Token]) -> bool {
-    if code.len() < 2 || !matches!(code[0], Token::Word(_)) {
+    if code.len() < 2
+        || !matches!(code[0], Token::Word(word) if crate::source::plpgsql_label_word(word))
+    {
         return false;
     }
     let tail = &code[1..];

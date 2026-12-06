@@ -46,13 +46,57 @@ fn has_executed_set_config(produced: &[LocatedStatement]) -> bool {
                 &mut calls,
                 item.synthetic_select,
             );
-        } else if item.recovery_failure.is_none()
-            && !is_deferred_definition(&item.statement, item.chunk_tokens.as_deref().unwrap_or(&[]))
-        {
-            crate::function_calls::collect_executed(&item.statement, &mut calls);
+        } else if item.recovery_failure.is_none() {
+            collect_setting_calls(
+                &item.statement,
+                item.chunk_tokens.as_deref().unwrap_or(&[]),
+                &mut calls,
+            );
         }
     }
     calls.iter().any(is_set_config)
+}
+
+fn collect_setting_calls(
+    statement: &sqlparser::ast::Statement,
+    tokens: &[TokenWithSpan],
+    calls: &mut Vec<crate::SqlFunctionCallFact>,
+) {
+    use crate::source::{explain_execution, PostgresSqlExecution};
+    use sqlparser::ast::Statement;
+    match statement {
+        Statement::Explain {
+            analyze,
+            query_plan,
+            estimate,
+            format,
+            options,
+            statement: inner,
+            ..
+        } => match explain_execution(
+            *analyze,
+            *query_plan,
+            *estimate,
+            *format,
+            options.as_deref(),
+        ) {
+            PostgresSqlExecution::ExecutesForAnalysis | PostgresSqlExecution::Unknown => {
+                collect_setting_calls(inner, tokens, calls);
+            }
+            PostgresSqlExecution::NonExecuting => {
+                if let Statement::Execute { parameters, .. } = inner.as_ref() {
+                    for param in parameters {
+                        crate::function_calls::collect_expression(param, calls, None, false);
+                    }
+                }
+            }
+        },
+        Statement::Prepare { .. } => {}
+        other if !is_deferred_definition(other, tokens) => {
+            crate::function_calls::collect(other, calls);
+        }
+        _ => {}
+    }
 }
 
 fn is_deferred_definition(statement: &sqlparser::ast::Statement, tokens: &[TokenWithSpan]) -> bool {

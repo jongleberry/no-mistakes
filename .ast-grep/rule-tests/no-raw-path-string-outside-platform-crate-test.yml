@@ -42,6 +42,15 @@ valid:
         RepoPath::root().join("src/index.ts")
     }
   - |
+    fn join_repo_path_nested_constructor(raw: &str) -> Result<RepoPath, RepoPathError> {
+        RepoPath::parse(raw.trim()).unwrap().join("src/index.ts")
+    }
+  - |
+    fn join_repo_path_nested_local(raw: &str) -> Result<RepoPath, RepoPathError> {
+        let root = RepoPath::parse(raw.trim()).unwrap();
+        root.join("src/index.ts")
+    }
+  - |
     fn join_url_parameter(root: &url::Url) -> Result<url::Url, url::ParseError> {
         root.join("docs/spec")
     }
@@ -49,6 +58,14 @@ valid:
     fn join_url_local() -> Result<url::Url, url::ParseError> {
         let base = url::Url::parse("https://example.com/")?;
         base.join("docs/spec")
+    }
+  - |
+    fn join_url_constructor() -> Result<url::Url, url::ParseError> {
+        url::Url::parse("https://example.com/").unwrap().join("docs/spec")
+    }
+  - |
+    fn join_url_constructor_question() -> Result<url::Url, url::ParseError> {
+        url::Url::parse("https://example.com/")?.join("docs/spec")
     }
 invalid:
   - |

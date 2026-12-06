@@ -1,3 +1,4 @@
+use no_mistakes_invocation::platform::path::os_path_to_slash_string;
 use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::path::{Path, PathBuf};
 
@@ -12,7 +13,7 @@ pub fn normalize_discovery_path(path: &Path) -> PathBuf {
 
 pub fn relative_slash_path(root: &Path, path: &Path) -> String {
     if let Ok(relative) = path.strip_prefix(root) {
-        return relative.to_string_lossy().replace('\\', "/");
+        return os_path_to_slash_string(relative);
     }
     // `Path::canonicalize` on Windows prefixes `\\?\`, so the check root and a
     // config path can name the same file and still fail `strip_prefix`.

@@ -23,8 +23,8 @@ impl DockerfileDocument {
         let tree = if unsupported_escape_line.is_none() {
             let mut parser = Parser::new();
             parser
-                .set_language(&no_mistakes_tree_sitter_dockerfile::LANGUAGE.into())
-                .expect("vendored tree-sitter-dockerfile grammar");
+                .set_language(&tree_sitter_containerfile::LANGUAGE.into())
+                .expect("tree-sitter-containerfile grammar");
             parser.parse(source.as_ref(), None)
         } else {
             None

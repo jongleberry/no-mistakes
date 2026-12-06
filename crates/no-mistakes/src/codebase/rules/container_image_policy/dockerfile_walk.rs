@@ -1,4 +1,4 @@
-use super::dockerfile_expand::{expand_ast_node, ArgScope, ArgValue, ExpandError, MAX_SCOPE_BYTES};
+use super::dockerfile_expand::{expand_ast_node, push_bounded, ArgScope, ArgValue, ExpandError, MAX_SCOPE_BYTES};
 use super::dockerfile_param::{auto_build_args, expand_param_value, strip_line_continuations};
 use super::options::CompiledOptions;
 use super::policy::{evaluate_image, finding};
@@ -66,34 +66,51 @@ impl DockerfileState {
     }
 
     fn handle_arg(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
-        let Some(name_node) = node.child_by_field_name("name") else {
+        let mut cursor = node.walk();
+        for pair in node.named_children(&mut cursor) {
+            if pair.kind() == "arg_pair" && !self.arg_budget_exceeded {
+                self.handle_arg_pair(pair, ctx);
+            }
+        }
+    }
+
+    fn handle_arg_pair(&mut self, pair: Node<'_>, ctx: &mut ScanCtx<'_>) {
+        let Some(name_node) = pair.child_by_field_name("name") else {
             return;
         };
         let name = ctx.source[name_node.byte_range()].to_owned();
-        let line = node.start_position().row + 1;
-        let value = match node.child_by_field_name("default") {
-            Some(default_node) => {
-                match expand_ast_node(default_node, ctx.source, &self.global_args, None) {
-                    Ok(val) => ArgValue::Known(val),
-                    Err(ExpandError::BudgetExceeded) => {
-                        self.exhaust_arg_budget(line, ctx);
-                        return;
-                    }
-                    Err(ExpandError::Unresolved(var)) => ArgValue::Unresolved(var),
-                }
+        let line = pair.start_position().row + 1;
+        let mut cursor = pair.walk();
+        let defaults: Vec<_> = pair.children_by_field_name("default", &mut cursor).collect();
+        let value = if defaults.is_empty() {
+            let has_eq = pair
+                .children(&mut pair.walk())
+                .any(|ch| !ch.is_named() && &ctx.source[ch.byte_range()] == "=");
+            if has_eq {
+                ArgValue::Known(String::new())
+            } else {
+                self.global_args.get(&name).cloned().unwrap_or(ArgValue::Unset)
             }
-            None => self.global_args.get(&name).cloned().unwrap_or(ArgValue::Unset),
+        } else {
+            let mut out = String::new();
+            let res = defaults.into_iter().try_for_each(|node| {
+                expand_ast_node(node, ctx.source, &self.global_args, None)
+                    .and_then(|s| push_bounded(&mut out, &s))
+            });
+            match res {
+                Ok(()) => ArgValue::Known(out),
+                Err(ExpandError::BudgetExceeded) => return self.exhaust_arg_budget(line, ctx),
+                Err(ExpandError::Unresolved(var)) => ArgValue::Unresolved(var),
+            }
         };
         let added = value.byte_len();
-        let scope = &mut self.global_args;
-        let replaced = scope.get(&name).map_or(0, ArgValue::byte_len);
+        let replaced = self.global_args.get(&name).map_or(0, ArgValue::byte_len);
         let next_bytes = self.scope_bytes.saturating_sub(replaced).saturating_add(added);
         if next_bytes > MAX_SCOPE_BYTES {
-            self.exhaust_arg_budget(line, ctx);
-            return;
+            return self.exhaust_arg_budget(line, ctx);
         }
         self.scope_bytes = next_bytes;
-        scope.insert(name, value);
+        self.global_args.insert(name, value);
     }
 
     fn handle_from(&mut self, node: Node<'_>, ctx: &mut ScanCtx<'_>) {
@@ -170,9 +187,9 @@ impl DockerfileState {
     }
 }
 
-fn report_budget(line: usize, operation: &str, ctx: &mut ScanCtx<'_>) {
-    let message = format!("{operation} exceeded its size budget; simplify the image reference or build arguments.");
-    ctx.diagnostics.unanalyzable(ctx.policy, finding(ctx.rel, line, "unanalyzable", message));
+fn report_budget(line: usize, op: &str, ctx: &mut ScanCtx<'_>) {
+    let msg = format!("{op} exceeded its size budget; simplify the image reference or build arguments.");
+    ctx.diagnostics.unanalyzable(ctx.policy, finding(ctx.rel, line, "unanalyzable", msg));
 }
 
 fn is_stage_name(lower: &str) -> bool {

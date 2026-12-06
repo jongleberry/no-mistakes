@@ -9,7 +9,7 @@
 - `no-mistakes-rule-kernel` — findings, contexts, suppression, source access, diagnostics, path matching, validators.
 - `no-mistakes-ts-facts` — OXC TS parsing, module facts, value-flow extraction (no `no-mistakes` dep; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS resolution, route/resource/queue/symbol/HTTP/spawn/tRPC/fetch extraction, comments, `PathInterner` (`SourceAccess`, `ResolverSession`, `hooks`).
-- `no-mistakes-postgres-rules` — SQL rules. `no-mistakes-tree-sitter-dockerfile` — Dockerfile AST.
+- `no-mistakes-postgres-rules` — SQL rules.
 - `no-mistakes-coverage` — LCOV. `no-mistakes-rules-actions` — GitHub Actions.
 - `no-mistakes-metrics` — complexity, duplication. `no-mistakes-rules-quality` — rules.
 ## Performance Guidelines
@@ -184,7 +184,8 @@ awareness beyond hardcoded denylists, so it can visit huge generated trees
 Prefer, in order:
 1. Derive candidate paths from the already-discovered git-visible file list (tracked
    files plus untracked files not excluded by `.gitignore`) instead of walking the
-   filesystem: a candidate only matters when discovery surfaces files.
+   filesystem at all — a candidate only matters if it can contain a file that discovery
+   would otherwise surface, so this is both correct and touches zero extra I/O.
 2. If a walk is unavoidable (e.g. outside a git repository), use the `ignore` crate
    (`WalkBuilder`) so `.gitignore` rules apply, not a hardcoded directory denylist.
 

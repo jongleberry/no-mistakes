@@ -55,7 +55,7 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   action (`.github/actions/**/action.{yml,yaml}`:
   `runs.steps[*].uses: docker://...`) image references outside
   `allowedRegistries` or missing `@sha256:` digests when `requireDigest: true`.
-- The vendored Dockerfile grammar checks image references in `FROM` and literal
+- The Dockerfile grammar checks image references in `FROM` and literal
   `COPY --from`, including qualified external references under `ONBUILD`. The
   rule expands static `ARG` defaults in `FROM`. It skips `FROM scratch`,
   internal stage names, and signed 64-bit stage indices. `FROM` can refer to
@@ -63,7 +63,7 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
 - An active Dockerfile `syntax` directive selects a frontend image that must
   also satisfy the image policy. Directive recognition accepts Unicode
   whitespace after the comment prefix, as supported by BuildKit 0.27 and later.
-  The rule checks the initial directives directly because the vendored grammar
+  The rule checks the initial directives directly because the grammar
   represents them as comments.
 - When enabled, `no-mistakes-config` reports explicit `dockerfileGlobs` entries
   that match no tracked files. The default selectors are optional.

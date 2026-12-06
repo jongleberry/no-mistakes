@@ -1,0 +1,5 @@
+ARG EMPTY=
+FROM external.example/app:${EMPTY:-stable}
+ARG UNSET
+FROM ${EMPTY-external.example/wrong:1}ghcr.io/acme/app:1
+FROM ${UNSET-external.example/from-unset:1}

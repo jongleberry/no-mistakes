@@ -471,30 +471,23 @@ fn overlapping_rule_applications_share_the_dockerfile_parse() {
 #[test]
 fn exhausted_arg_budget_still_checks_later_literal_images() {
     let diagnostics = scan_fixture("Dockerfile.arg-budget", &["ghcr.io/acme"], false);
-    let findings: Vec<_> = diagnostics
-        .findings
-        .iter()
-        .map(|finding| (finding.line, finding.target.as_deref()))
-        .collect();
-    assert_eq!(
-        findings,
-        [
-            (17, Some("external.example/base:1")),
-            (18, Some("external.example/tool:1")),
-        ]
-    );
+    let findings: Vec<_> = diagnostics.findings.iter().map(|f| (f.line, f.target.as_deref())).collect();
+    assert_eq!(findings, [(17, Some("external.example/base:1")), (18, Some("external.example/tool:1"))]);
     let advisories: Vec<_> = diagnostics.advisories.iter().map(|item| item.line).collect();
     assert_eq!(advisories, [14, 16], "{:?}", diagnostics.advisories);
 }
 
 #[test]
-fn truncated_quoted_modifier_cannot_supply_an_arg_default() {
-    let source = r#"ARG LABEL="${MISSING:+'}'}"
-FROM ghcr.io/acme/app:${LABEL:-stable}
-"#;
-    let mut diagnostics = AnalysisDiagnostics::default();
-    scan_dockerfile_source("Dockerfile", source, &compiled(&["ghcr.io/acme"], false), Unanalyzable::Advise, &mut diagnostics);
-    assert!(diagnostics.findings.is_empty());
-    assert_eq!(diagnostics.advisories.len(), 1, "{:?}", diagnostics.advisories);
-    assert_eq!(diagnostics.advisories[0].line, 2);
+fn quoted_modifier_resolves_and_escaped_brace_stays_unresolved() {
+    let opts = compiled(&["ghcr.io/acme"], false);
+    for (src, exp_adv, exp_tgt) in [
+        ("ARG L=\"${M:+'}'}\"\nFROM ${L:-alpine:3.22}\n", &[][..], Some("alpine:3.22")),
+        ("ARG L=\"${M:+\\}x}\"\nFROM ghcr.io/acme/a:${L:-s}\n", &[2][..], None),
+    ] {
+        let mut d = AnalysisDiagnostics::default();
+        scan_dockerfile_source("Dockerfile", src, &opts, Unanalyzable::Advise, &mut d);
+        let adv: Vec<_> = d.advisories.iter().map(|a| a.line).collect();
+        assert_eq!(adv, exp_adv, "{:?}", d.advisories);
+        assert_eq!(d.findings.first().and_then(|f| f.target.as_deref()), exp_tgt);
+    }
 }

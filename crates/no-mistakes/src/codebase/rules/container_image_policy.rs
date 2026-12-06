@@ -111,3 +111,6 @@ mod custom_message_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod expansion_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod grammar_gap_tests;

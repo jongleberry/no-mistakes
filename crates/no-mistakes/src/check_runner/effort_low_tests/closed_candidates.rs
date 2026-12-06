@@ -26,7 +26,10 @@ fn closed_consumer_candidates_keep_annotation_proofs_separate_from_complete_sql(
             )
         };
         assert!(report.rules.is_empty(), "{:?}", report.rules);
-        let source = std::fs::read_to_string(root.join(file)).unwrap();
+        let source = std::fs::read_to_string(no_mistakes_invocation::RepoPath::resolve_os_path(
+            &root, file,
+        ))
+        .unwrap();
         let expected = marked_lines(&source, "// low: false");
         assert!(
             !expected.is_empty(),

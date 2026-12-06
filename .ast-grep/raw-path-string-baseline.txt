@@ -49,8 +49,6 @@ crates/no-mistakes/src/changes/snapshot.rs 1
 crates/no-mistakes/src/check/analysis_policy_tests/effort.rs 1
 crates/no-mistakes/src/check/output/github.rs 1
 crates/no-mistakes/src/check_discovery.rs 1
-crates/no-mistakes/src/check_discovery/project_reopen.rs 2
-crates/no-mistakes/src/check_discovery/views/fallback_walk.rs 1
 crates/no-mistakes/src/check_ratchet/advisories.rs 2
 crates/no-mistakes/src/check_ratchet/advisories/offsets.rs 1
 crates/no-mistakes/src/check_ratchet/advisories/source.rs 1
@@ -58,13 +56,6 @@ crates/no-mistakes/src/check_ratchet/coverage/advisory_scope.rs 1
 crates/no-mistakes/src/check_ratchet/coverage_tests/advisories_and_helpers.rs 3
 crates/no-mistakes/src/check_ratchet/coverage_tests/advisory_scope_validation.rs 2
 crates/no-mistakes/src/check_ratchet/io.rs 1
-crates/no-mistakes/src/check_runner/append_composition_tests/conflict_ordering.rs 3
-crates/no-mistakes/src/check_runner/effort_low_tests/closed_candidates.rs 1
-crates/no-mistakes/src/check_runner/effort_low_tests/policy.rs 2
-crates/no-mistakes/src/check_runner/effort_low_tests/tag_profiles.rs 1
-crates/no-mistakes/src/check_runner/prepared/catalog.rs 1
-crates/no-mistakes/src/check_runner/results/advisories/sql.rs 1
-crates/no-mistakes/src/check_runner/unbounded_effort_tests/scopes.rs 2
 crates/no-mistakes/src/ci.rs 1
 crates/no-mistakes/src/codebase/analysis_dataset/identity.rs 1
 crates/no-mistakes/src/codebase/analysis_session/class_ancestry/resolution.rs 1

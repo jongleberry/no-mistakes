@@ -11,7 +11,11 @@ fn low_modes_alias_and_max_profiles_keep_their_policy_semantics() {
         "legacy policy alias changed findings"
     );
     assert_eq!(report.advisories, legacy.advisories);
-    let source = std::fs::read_to_string(root().join("src/query.mts")).unwrap();
+    let source = std::fs::read_to_string(no_mistakes_invocation::RepoPath::resolve_os_path(
+        &root(),
+        "src/query.mts",
+    ))
+    .unwrap();
     let missing = marked_lines(&source, "EXPECT_MISSING");
     let unresolved = call_lines(&report.rules, "src/query.mts")
         .into_iter()
@@ -51,7 +55,10 @@ fn low_modes_alias_and_max_profiles_keep_their_policy_semantics() {
         let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
         run_all_with_sql_verdicts(
             root.clone(),
-            Some(root.join(".no-mistakes-mixed.yml")),
+            Some(no_mistakes_invocation::RepoPath::resolve_os_path(
+                &root,
+                ".no-mistakes-mixed.yml",
+            )),
             None,
             false,
             false,

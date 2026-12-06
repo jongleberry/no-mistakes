@@ -73,7 +73,8 @@ fn unbounded_effort_scoped_literals_are_clear_and_loaders_remain_unknown() {
         .iter()
         .all(|row| row.message.contains("unanalyzable at effort low")));
     let root = root();
-    let config = root.join(".no-mistakes-inactive.yml");
+    let config =
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, ".no-mistakes-inactive.yml");
     let error = no_mistakes::config::v2::load_v2_config(&root, Some(&config))
         .unwrap_err()
         .to_string();
@@ -82,7 +83,8 @@ fn unbounded_effort_scoped_literals_are_clear_and_loaders_remain_unknown() {
 #[test]
 fn unbounded_effort_project_scope_prunes_other_sources_before_parse() {
     let root = root().parent().unwrap().join("effort-narrow");
-    let config = root.join(".no-mistakes-project.yml");
+    let config =
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, ".no-mistakes-project.yml");
     let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
     let report = {
         let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));

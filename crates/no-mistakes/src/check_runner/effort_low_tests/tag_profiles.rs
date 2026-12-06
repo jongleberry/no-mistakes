@@ -2,7 +2,11 @@ use super::*;
 
 #[test]
 fn low_tag_heads_are_identical_across_saved_profiles() {
-    let source = std::fs::read_to_string(root().join("src/query.mts")).unwrap();
+    let source = std::fs::read_to_string(no_mistakes_invocation::RepoPath::resolve_os_path(
+        &root(),
+        "src/query.mts",
+    ))
+    .unwrap();
     let expected = marked_lines(&source, "EXPECT_REPORT_");
     // These explicit oracles retain unsupported heads while accepting every tag identity.
     assert_eq!(expected, vec![13, 17, 19, 21, 22, 42, 43, 46, 48, 53]);

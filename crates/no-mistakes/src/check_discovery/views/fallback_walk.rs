@@ -14,7 +14,11 @@ pub(in crate::check_discovery) fn walk_ignore_aware_universe(
     let literal_roots: Vec<_> = includes
         .iter()
         .filter_map(|include| literal_include_prefix(include))
-        .map(|prefix| no_mistakes::codebase::ts_resolver::normalize_path(&root.join(prefix)))
+        .map(|prefix| {
+            no_mistakes::codebase::ts_resolver::normalize_path(&no_mistakes::config::resolve(
+                &root, &prefix,
+            ))
+        })
         .collect();
     let suffixes: Vec<_> = includes
         .iter()

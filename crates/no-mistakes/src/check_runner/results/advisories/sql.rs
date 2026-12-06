@@ -94,7 +94,7 @@ fn finding(
         .prepared_low_sql_display_line(root, verdict)
         .unwrap_or_else(|| {
             sources
-                .read_path(&root.join(&verdict.file))
+                .read_path(&no_mistakes::config::resolve(root, verdict.file.as_ref()))
                 .ok()
                 .map(|source| byte_offset_to_line(&source, verdict.span.0 as usize) as usize)
                 .unwrap_or(1)

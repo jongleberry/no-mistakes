@@ -91,8 +91,10 @@ fn emit_python_application(
         .filter_map(|file| file.package.as_ref().map(|package| (file, package)))
     {
         for directory in directories {
-            let source =
-                crate::codebase::ts_resolver::normalize_path(&root.join(package).join(directory));
+            let package_root = no_mistakes_invocation::RepoPath::resolve_os_path(root, package);
+            let source = crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(&package_root, directory),
+            );
             if let Some(module) = module_from_path(&source, &file.path) {
                 aliases
                     .entry(module)

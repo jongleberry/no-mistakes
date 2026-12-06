@@ -1,3 +1,9 @@
+fn normalized_join(root: &Path, rel: &str) -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(root, rel),
+    )
+}
+
 fn parsed_workflows_for_graph(
     root: &Path,
     all_files: &[PathBuf],
@@ -8,7 +14,7 @@ fn parsed_workflows_for_graph(
     let workflow_dirs: HashSet<PathBuf> = ci
         .workflow_dirs
         .iter()
-        .map(|directory| crate::codebase::ts_resolver::normalize_path(&root.join(directory)))
+        .map(|directory| normalized_join(&root, directory))
         .collect();
     let paths = all_files
         .iter()
@@ -44,19 +50,18 @@ fn collect_workflow_topology_edges(
     let workflow_files: HashSet<PathBuf> = topology
         .workflows
         .iter()
-        .map(|workflow| crate::codebase::ts_resolver::normalize_path(&root.join(&workflow.path)))
+        .map(|workflow| normalized_join(&root, &workflow.path))
         .collect();
     let action_dirs: Vec<PathBuf> = ci
         .action_dirs
         .iter()
-        .map(|directory| crate::codebase::ts_resolver::normalize_path(&root.join(directory)))
+        .map(|directory| normalized_join(&root, directory))
         .collect();
     let mut edges = Vec::new();
     let mut jobs = HashMap::new();
     let mut steps = HashMap::new();
     for job in &topology.jobs {
-        let workflow_file =
-            crate::codebase::ts_resolver::normalize_path(&root.join(&job.workflow_id));
+        let workflow_file = normalized_join(&root, &job.workflow_id);
         if !universe.contains(&workflow_file) {
             continue;
         }
@@ -100,7 +105,7 @@ fn collect_workflow_topology_edges(
                 let Some(target) = edge.to.as_deref() else {
                     continue;
                 };
-                let target = crate::codebase::ts_resolver::normalize_path(&root.join(target));
+                let target = normalized_join(&root, target);
                 if let Some(from) = jobs
                     .get(&edge.from)
                     .filter(|_| workflow_files.contains(&target))

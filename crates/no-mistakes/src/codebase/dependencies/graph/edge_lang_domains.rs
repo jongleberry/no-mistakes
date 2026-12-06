@@ -46,11 +46,10 @@ fn emit_route_edges(
 }
 
 fn route_file_allowed(root: &Path, path: &Path, options: &GraphConfigOptions) -> bool {
-    let Some(globset) = options.project_route_globset.as_ref() else {
-        return true;
-    };
-    let rel = path.strip_prefix(root).unwrap_or(path);
-    globset.is_match(rel.to_string_lossy().as_ref())
+    options.project_route_globset.as_ref().is_none_or(|gs| {
+        let rel = path.strip_prefix(root).unwrap_or(path);
+        gs.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(rel))
+    })
 }
 
 fn same_lang_package(file: &LangFileFacts, other: &LangFileFacts) -> bool {

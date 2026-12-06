@@ -75,7 +75,7 @@ fn folded_import_sites<'a>(
                 ));
                 continue;
             };
-            path.to_string_lossy().into_owned()
+            no_mistakes_invocation::RepoPath::slash_os_display(&path)
         } else {
             load.specifier.clone()
         };

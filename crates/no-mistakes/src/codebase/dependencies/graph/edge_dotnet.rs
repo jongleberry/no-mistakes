@@ -134,7 +134,7 @@ fn dotnet_route_file_allowed(root: &Path, path: &Path, options: &GraphConfigOpti
         return true;
     };
     let rel = path.strip_prefix(root).unwrap_or(path);
-    globset.is_match(rel.to_string_lossy().as_ref())
+    globset.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(rel))
 }
 
 fn collect_dotnet_using_edges(

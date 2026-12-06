@@ -19,7 +19,9 @@ fn add_ci_edges(
             let Ok(value) = document.value.as_ref() else {
                 return Vec::new();
             };
-            let path = crate::codebase::ts_resolver::normalize_path(&root.join(&document.path));
+            let path = crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, &document.path),
+            );
             let invocations = crate::codebase::ci_workflows::extract_invocations_value(value);
 
             let mut edges = Vec::new();
@@ -91,7 +93,9 @@ fn collect_cargo_bins(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> CargoBinIndex {
     let visible_files: crate::fx::PathSet = all_files.iter().cloned().collect();
-    let root_manifest = crate::codebase::ts_resolver::normalize_path(&root.join("Cargo.toml"));
+    let root_manifest = crate::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(root, "Cargo.toml"),
+    );
     if !visible_files.contains(&root_manifest) {
         return CargoBinIndex::default();
     }

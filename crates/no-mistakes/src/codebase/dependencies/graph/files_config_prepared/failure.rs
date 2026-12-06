@@ -18,7 +18,11 @@ impl PlaywrightPreparationFailure {
     ) -> Self {
         let roots = std::iter::once(&settings.frontend_root)
             .chain(&settings.selector_roots)
-            .map(|path| crate::codebase::ts_resolver::normalize_path(&root.join(path)))
+            .map(|path| {
+                crate::codebase::ts_resolver::normalize_path(
+                    &no_mistakes_invocation::RepoPath::resolve_os_path(root, path),
+                )
+            })
             .collect();
         Self {
             file,

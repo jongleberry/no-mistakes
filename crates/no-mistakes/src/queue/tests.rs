@@ -478,3 +478,14 @@ fn wait_forms_wait_scopes_and_shared_test_scope_preserve_v2_semantics() {
         );
     }
 }
+
+#[test]
+fn discover_source_files_lists_ts_files_without_yaml() {
+    let root = fixture("basic").canonicalize().unwrap();
+    let mut names: Vec<String> = discover_source_files(&root)
+        .into_iter()
+        .map(|path| relative_string(&root, &path))
+        .collect();
+    names.sort();
+    assert_eq!(names, ["enqueue.ts", "queues.ts", "worker.ts"]);
+}

@@ -205,6 +205,17 @@ test("CI archive and release validation preserve the locked test targets", () =>
   assert.match(docs, /uses: \.\/\.github\/actions\/start-test-postgres/);
   assert.match(docs, /run: bash \.github\/scripts\/rust-validation\.sh doc/);
   assert.equal(stepBudgetSeconds(docs, "Run Rust doctests"), current.docsStep);
+  const runDocsStep = docs.split("      - name: Run Rust doctests\n")[1]?.split(/\n      - /)[0];
+  assert.ok(runDocsStep, "docs-tests must retain Run Rust doctests");
+  assert.match(
+    runDocsStep,
+    /COVERAGE_PACKAGES: \$\{\{ needs\.changes\.outputs\.rust-coverage-packages \}\}/,
+  );
+  const mainDocBuildStep = docs
+    .split("      - name: Build Rust doctest dependencies without running doctests\n")[1]
+    ?.split(/\n      - /)[0];
+  assert.ok(mainDocBuildStep, "docs-tests must retain main doc-build");
+  assert.doesNotMatch(mainDocBuildStep, /COVERAGE_PACKAGES:/);
   const manifest = readFileSync(path.join(root, "crates/no-mistakes/Cargo.toml"), "utf8");
   assert.match(manifest, /name = "suite_contracts"/);
   assert.doesNotMatch(
@@ -349,11 +360,7 @@ test("the coverage producer retains content-verified workspace caches without ra
 });
 
 test("workspace producers prefer matching manifests before compatible fallbacks", () => {
-  const producers = [
-    "linux-runtime",
-    "native-api-tests",
-    "native-api-tests-macos",
-  ];
+  const producers = ["linux-runtime", "native-api-tests", "native-api-tests-macos"];
   for (const name of producers) {
     const body = workflowJob(name);
     const cache = body

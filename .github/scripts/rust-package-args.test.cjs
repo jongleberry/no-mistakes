@@ -79,3 +79,40 @@ test("--integration against the real workspace drops a lib-only crate", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, "-p no-mistakes\n");
 });
+
+test("--doc keeps only packages with doctest-enabled library targets", () => {
+  const metadata = () => ({
+    packages: [
+      { name: "bin-only", targets: [{ kind: ["bin"], doctest: false }] },
+      { name: "doctest-off", targets: [{ kind: ["lib"], doctest: false }] },
+      { name: "with-rlib", targets: [{ kind: ["rlib"], doctest: true }] },
+      { name: "with-cdylib", targets: [{ kind: ["cdylib", "rlib"], doctest: true }] },
+      { name: "with-proc-macro", targets: [{ kind: ["proc-macro"], doctest: true }] },
+    ],
+  });
+  const names = '["bin-only","doctest-off","with-rlib","with-cdylib","with-proc-macro"]';
+  assert.deepEqual(packageArgs(names, { doc: true, metadata }), [
+    "-p",
+    "with-rlib",
+    "-p",
+    "with-cdylib",
+    "-p",
+    "with-proc-macro",
+  ]);
+  assert.deepEqual(packageArgs('["bin-only","doctest-off"]', { doc: true, metadata }), []);
+  assert.deepEqual(packageArgs("null", { doc: true, metadata }), ["--workspace"]);
+  assert.throws(() => packageArgs('["missing"]', { doc: true, metadata }), /no package/);
+  assert.throws(
+    () => packageArgs('["with-rlib"]', { integration: true, doc: true, metadata }),
+    /Cannot combine --integration and --doc/,
+  );
+});
+
+test("--doc against the real workspace selects doctest-capable workspace crates", () => {
+  const result = spawnSync(process.execPath, [script, "--doc"], {
+    encoding: "utf8",
+    env: { ...process.env, COVERAGE_PACKAGES: '["no-mistakes-lockfile","no-mistakes"]' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "-p no-mistakes-lockfile -p no-mistakes\n");
+});

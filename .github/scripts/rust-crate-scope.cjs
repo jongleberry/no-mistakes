@@ -15,7 +15,12 @@ const CRATE_JOBS = [
   ["coverage", ["no-mistakes-coverage"]],
   [
     "postgres",
-    ["no-mistakes-postgres-sql", "no-mistakes-postgres-engine", "no-mistakes-postgres-rules"],
+    [
+      "no-mistakes-ts-analysis",
+      "no-mistakes-postgres-sql",
+      "no-mistakes-postgres-engine",
+      "no-mistakes-postgres-rules",
+    ],
   ],
   ["rule-kernel", ["no-mistakes-rule-kernel"]],
   ["queues-rules", ["no-mistakes-rules-queues"]],

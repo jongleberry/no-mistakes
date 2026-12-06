@@ -20,8 +20,23 @@ if [[ "$1" == doc-build ]]; then
   # Warms the artifacts `doc` reuses (libs plus dev-dependencies); cargo rejects --doc with --no-run.
   exec cargo build --locked --workspace --all-features "${extra[@]}"
 fi
-if [[ "$1" == build || "$1" == doc ]]; then
+if [[ "$1" == build ]]; then
   exec cargo test --locked --workspace --all-features "${extra[@]}"
+fi
+if [[ "$1" == doc ]]; then
+  if [[ -n "${COVERAGE_PACKAGES:-}" && "${COVERAGE_PACKAGES:-}" != "null" ]]; then
+    script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+    # Assign first so a selector failure fails the job instead of reading as an empty selection.
+    package_line=$(node "$script_dir/rust-package-args.cjs" --doc)
+    read -ra package_args <<< "$package_line"
+    if [[ ${#package_args[@]} -eq 0 ]]; then
+      echo "No selected package has a doctest target; nothing to run."
+      exit 0
+    fi
+  else
+    package_args=(--workspace)
+  fi
+  exec cargo test --locked "${package_args[@]}" --all-features "${extra[@]}"
 fi
 
 case "$1" in

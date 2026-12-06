@@ -2888,6 +2888,8 @@ jobs:
       - name: Run Rust doctests
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 20
+        env:
+          COVERAGE_PACKAGES: ${{ needs.changes.outputs.rust-coverage-packages }}
         run: bash .github/scripts/rust-validation.sh doc
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}

@@ -50,6 +50,86 @@ test("doc-build warms the library build without combining --doc and --no-run", (
   ]);
   assert.ok(!(args.includes("--doc") && args.includes("--no-run")));
 });
+test("doc respects COVERAGE_PACKAGES without narrowing doc-build", (t) => {
+  const { chmodSync, writeFileSync } = require("node:fs");
+  const cargoOnlyBin = mkdtempSync(path.join(tmpdir(), "rust-validation-cargo-"));
+  t.after(() => rmSync(cargoOnlyBin, { recursive: true, force: true }));
+  const metadataJson = JSON.stringify({
+    packages: [
+      { name: "no-mistakes-lockfile", targets: [{ kind: ["rlib"], doctest: true }] },
+      {
+        name: "no-mistakes",
+        targets: [
+          { kind: ["rlib"], doctest: true },
+          { kind: ["bin"], doctest: false },
+        ],
+      },
+      { name: "bin-only", targets: [{ kind: ["bin"], doctest: false }] },
+    ],
+  });
+  writeFileSync(
+    path.join(cargoOnlyBin, "cargo"),
+    `#!/usr/bin/env bash\nif [[ "$1" == metadata ]]; then printf '%s\\n' ${JSON.stringify(metadataJson)}; exit 0; fi\nprintf '%s\\n' "$@"\nexit "\${RUST_VALIDATION_FIXTURE_STATUS:-0}"\n`,
+  );
+  chmodSync(path.join(cargoOnlyBin, "cargo"), 0o755);
+  const runWithRealNode = (args, env = {}) =>
+    spawnSync("bash", [".github/scripts/rust-validation.sh", ...args], {
+      cwd: root,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${cargoOnlyBin}${path.delimiter}${process.env.PATH}`,
+        RUST_VALIDATION_FIXTURE_STATUS: "0",
+        ...env,
+      },
+    });
+
+  const nullDoc = runWithRealNode(["doc"], { COVERAGE_PACKAGES: "null" });
+  assert.equal(nullDoc.status, 0, nullDoc.stderr);
+  assert.deepEqual(nullDoc.stdout.trim().split("\n"), [
+    "test",
+    "--locked",
+    "--workspace",
+    "--all-features",
+    "--doc",
+  ]);
+
+  const scopedDoc = runWithRealNode(["doc"], {
+    COVERAGE_PACKAGES: '["no-mistakes-lockfile","no-mistakes"]',
+  });
+  assert.equal(scopedDoc.status, 0, scopedDoc.stderr);
+  assert.deepEqual(scopedDoc.stdout.trim().split("\n"), [
+    "test",
+    "--locked",
+    "-p",
+    "no-mistakes-lockfile",
+    "-p",
+    "no-mistakes",
+    "--all-features",
+    "--doc",
+  ]);
+
+  const emptyDoc = runWithRealNode(["doc"], { COVERAGE_PACKAGES: '["bin-only"]' });
+  assert.equal(emptyDoc.status, 0, emptyDoc.stderr);
+  assert.match(emptyDoc.stdout, /No selected package has a doctest target/);
+
+  const mainDocBuild = runWithRealNode(["doc-build"], {
+    COVERAGE_PACKAGES: '["no-mistakes-lockfile"]',
+  });
+  assert.equal(mainDocBuild.status, 0, mainDocBuild.stderr);
+  assert.deepEqual(mainDocBuild.stdout.trim().split("\n"), [
+    "build",
+    "--locked",
+    "--workspace",
+    "--all-features",
+    "--lib",
+    "--tests",
+  ]);
+
+  const invalid = runWithRealNode(["doc"], { COVERAGE_PACKAGES: "[]" });
+  assert.notEqual(invalid.status, 0);
+  assert.equal(invalid.stdout, "");
+});
 test("invalid modes and additional arguments fail before invoking cargo", () => {
   for (const args of [[], ["other"], ["test", "--release"]]) {
     const result = run(args);

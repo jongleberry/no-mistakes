@@ -205,6 +205,10 @@ fn declaration_only_rust_changes_pass_real_cli() {
     assert_eq!(report["rules"], serde_json::json!([]), "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
     assert!(report.get("incomplete").is_none(), "{report}");
+    assert!(
+        !stderr.contains("Changed-line coverage failures:"),
+        "passing run must not emit failure header:\n{stderr}"
+    );
 }
 
 #[test]
@@ -239,8 +243,16 @@ fn uncovered_changed_rust_line_exits_one_with_real_cli() {
     assert_eq!(findings[0]["uncoveredLines"], serde_json::json!([2]));
 
     assert!(
+        stderr.contains("Changed-line coverage failures:"),
+        "summary header missing from stderr:\n{stderr}"
+    );
+    assert!(
+        stderr.contains("- [coverage-patch] crates/demo/src/body.rs: line(s) 2 ("),
+        "uncovered line summary missing from stderr:\n{stderr}"
+    );
+    assert!(
         stderr.contains(
-            "::error file=crates/demo/src/body.rs,line=2,title=coverage-patch::test line 2: "
+            "::error file=crates/demo/src/body.rs,line=2,title=coverage-patch::crates/demo/src/body.rs:2: test line 2: "
         ),
         "annotation missing from stderr:\n{stderr}"
     );
@@ -318,6 +330,28 @@ fn fully_covered_but_complex_changed_function_fails_crap_with_real_cli() {
             .as_str()
             .is_some_and(|message| message.contains("CRAP score 32.00")),
         "{report}"
+    );
+    assert!(
+        stderr.contains("Changed-line coverage failures:"),
+        "summary header missing from stderr:\n{stderr}"
+    );
+    assert!(
+        stderr.contains(
+            "- [crap] crates/demo/src/branchy.rs:1: function `branchy` has CRAP score 32.00"
+        ),
+        "CRAP summary missing from stderr:\n{stderr}"
+    );
+    assert!(
+        stderr.contains(
+            "::error file=crates/demo/src/branchy.rs,line=1,title=crap::crates/demo/src/branchy.rs:1: function `branchy` has CRAP score 32.00"
+        ),
+        "CRAP annotation missing from stderr:\n{stderr}"
+    );
+    let summary = std::fs::read_to_string(root.join(".coverage-patch/summary.md"))
+        .expect("read step summary");
+    assert!(
+        summary.contains("| `crates/demo/src/branchy.rs` | [crap] line 1:"),
+        "{summary}"
     );
 }
 
@@ -411,4 +445,8 @@ fn native_windows_and_macos_lcov_merge_and_recognize_repo_relative_paths() {
     assert_eq!(report["rules"], serde_json::json!([]), "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
     assert!(report.get("incomplete").is_none(), "{report}");
+    assert!(
+        !stderr.contains("Changed-line coverage failures:"),
+        "passing run must not emit failure header:\n{stderr}"
+    );
 }

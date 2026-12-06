@@ -258,7 +258,9 @@ Read the results as:
   then `--package-path` when a package is set, then `--filter <target>`.
 - `--environment <name>` selects a configured `testPlan` environment (e.g. a
   narrower `pre-push` budget vs. a broader `pull-request` budget); omit it to
-  use the default groups.
+  use the default groups. Both `tests plan` and `impacted-checks` support
+  `--environment` (and `impacted-checks --skip-always` omits `always: true`
+  whole-repository commands for fast diff-scoped hooks).
 - `impacted-checks --from-git-diff` is not currently supported — pass
   `--base`/`--head` to `impacted-checks` instead when you need the combined
   test-plan-plus-generic-checks report for a diff.

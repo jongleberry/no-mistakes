@@ -1,0 +1,11 @@
+checks:
+  commands:
+    - name: oxlint
+      include: ["src/**/*.ts"]
+      command: ["oxlint"]
+      fileArgs: none
+    - name: all-checks
+      always: true
+      supersedes: ["oxlint"]
+      command: ["pnpm", "run", "check"]
+      fileArgs: none

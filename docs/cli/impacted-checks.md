@@ -32,6 +32,8 @@ no-mistakes impacted-checks src/api/handler.ts --format paths
 no-mistakes impacted-checks --base origin/main --json
 no-mistakes impacted-checks src/api/handler.ts --json --timings
 no-mistakes impacted-checks src/api/handler.ts --generic-only --format json
+no-mistakes impacted-checks src/api/handler.ts --environment pullRequest --format json
+no-mistakes impacted-checks src/api/handler.ts --generic-only --skip-always --format json
 no-mistakes impacted-checks --diagnose-empty --format human
 ```
 
@@ -48,7 +50,9 @@ no-mistakes impacted-checks --diagnose-empty --format human
 | `--diff` | Unified diff file. |
 | `--diff-stdin` | Read a unified diff from stdin. Conflicts with `--diff` and `--diff-command`. |
 | `--diff-command` | Run a command and parse its stdout as a unified diff. |
+| `--environment` | Test plan environment name from config (default: `pre-push`). |
 | `--generic-only` | Return configured `checks.commands` entries only; skip test-framework discovery and selection. |
+| `--skip-always` | Skip `always: true` entries from `checks.commands` so only diff-matched commands run. |
 | `--format` | Output format: `json`, `md`, `yml`, `paths`, `human`. Omitted, human on a terminal and JSON otherwise. |
 | `--json` | Shorthand for `--format json`. |
 | `--timings` | Emit analysis phase durations to stderr. |
@@ -100,7 +104,10 @@ Changed files may also be passed as positional arguments.
   rejects) with the unresolved-config diagnostic. Ordinary changes without
   that fallback return a report under either policy.
   Pass `--generic-only` (`genericOnly: true`) to bypass test-framework planning
-  and report only matching `checks.commands` entries.
+  and report only matching `checks.commands` entries. Pass `--environment`
+  (`environment`) to select a `testPlan` environment other than `pre-push`, and
+  pass `--skip-always` (`skipAlways: true`) to omit `always: true` whole-project
+  checks when running fast diff-scoped hooks.
 
 When a successful report contains no checks, JSON/YAML include an `empty_result`
 object with a stable `code` (`no-changed-files` or `no-impacted-checks`) and

@@ -1143,6 +1143,14 @@ test("check baseline has named public report types and an asynchronous writer", 
   );
 });
 
+test("ImpactedChecksOptions publicly exports environment and skipAlways", () => {
+  const declarations = readFileSync(join(packageRoot, "ci-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export type ImpactedChecksOptions = GitDiffRevisions & \{[\s\S]*?environment\?: string;[\s\S]*?genericOnly\?: boolean;[\s\S]*?skipAlways\?: boolean;/,
+  );
+});
+
 test("coverage-patch options publicly export stripPrefixes", () => {
   const declaration = readFileSync(join(packageRoot, "coverage-patch-types.d.ts"), "utf8");
   assert.match(declaration, /export interface CoveragePatchRuleOptions \{/);

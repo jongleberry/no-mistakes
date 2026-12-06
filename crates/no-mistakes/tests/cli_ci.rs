@@ -332,3 +332,52 @@ fn impacted_checks_timings_report_phase_and_total_before_actionable_error() {
     assert!(err.contains("[timing] total: "), "{err}");
     assert!(err.contains("invalid.no-mistakes.yml"), "{err}");
 }
+
+#[test]
+fn impacted_checks_honors_environment_and_skip_always_flags() {
+    let root = case("impacted-checks/environment-and-skip-always");
+
+    let pr = run(&[
+        "impacted-checks",
+        "src/a.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--environment",
+        "pullRequest",
+        "--format",
+        "json",
+    ]);
+    assert!(pr.status.success(), "{}", stderr(&pr));
+    let pr_report: serde_json::Value = serde_json::from_str(&stdout(&pr)).unwrap();
+    let pr_checks = pr_report["checks"].as_array().unwrap();
+    let pr_names: Vec<_> = pr_checks
+        .iter()
+        .map(|check| check["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(pr_names, vec!["knip", "oxlint", "vitest"]);
+    let vitest = pr_checks
+        .iter()
+        .find(|check| check["name"] == "vitest")
+        .unwrap();
+    assert_eq!(vitest["files"].as_array().unwrap().len(), 2);
+
+    let skip_always = run(&[
+        "impacted-checks",
+        "src/a.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--generic-only",
+        "--skip-always",
+        "--format",
+        "json",
+    ]);
+    assert!(skip_always.status.success(), "{}", stderr(&skip_always));
+    let skip_report: serde_json::Value = serde_json::from_str(&stdout(&skip_always)).unwrap();
+    let skip_names: Vec<_> = skip_report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|check| check["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(skip_names, vec!["oxlint"]);
+}

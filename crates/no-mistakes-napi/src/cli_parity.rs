@@ -9,6 +9,7 @@ use super::options::{
 use anyhow::{bail, Context, Result as AnyhowResult};
 
 include!("cli_parity_builders.rs");
+include!("cli_parity_builders_impacted.rs");
 include!("cli_parity_check.rs");
 
 mod playwright_wrappers;

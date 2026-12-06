@@ -1,4 +1,4 @@
-use super::{applies, configure_family_path_scopes, fixture};
+use super::{applies, configure_family_path_scopes, fixture, resolve_under};
 use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::discover_files;
@@ -8,8 +8,9 @@ fn symbols_scope_unions_storybook_seeds() {
     let root = fixture("rules/require-storybook-stories/fixture/covered");
     let files = discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
-        .expect("storybook fixture config");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, ".no-mistakes.yml")))
+            .expect("storybook fixture config");
     let mut plan = CheckFactPlan {
         symbols: true,
         storybook: true,
@@ -25,8 +26,9 @@ fn storybook_top_level_include_keeps_configured_story_facts() {
     let root = fixture("check-facts/family-scope-storybook");
     let files = discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
-        .expect("storybook include fixture config");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, ".no-mistakes.yml")))
+            .expect("storybook include fixture config");
     let mut scoped = CheckFactPlan {
         react: true,
         symbols: true,
@@ -35,7 +37,7 @@ fn storybook_top_level_include_keeps_configured_story_facts() {
         ..Default::default()
     };
     configure_family_path_scopes(&root, &files, &config, sources.as_ref(), &mut scoped).unwrap();
-    let story = normalize_path(&root.join("stories/button.stories.tsx"));
+    let story = normalize_path(&resolve_under(&root, "stories/button.stories.tsx"));
     assert!(
         applies(&scoped.storybook_paths, &story),
         "configured stories must stay in the Storybook extraction scope"

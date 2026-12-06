@@ -68,17 +68,6 @@ crates/no-mistakes/src/check_runner/unbounded_effort_tests/scopes.rs 2
 crates/no-mistakes/src/ci.rs 1
 crates/no-mistakes/src/codebase/analysis_dataset/identity.rs 1
 crates/no-mistakes/src/codebase/analysis_session/class_ancestry/resolution.rs 1
-crates/no-mistakes/src/codebase/check_facts/family_scope/identity/closure.rs 5
-crates/no-mistakes/src/codebase/check_facts/family_scope/identity/mod.rs 5
-crates/no-mistakes/src/codebase/check_facts/family_scope/identity/nextjs.rs 3
-crates/no-mistakes/src/codebase/check_facts/family_scope/identity/nextjs_effort.rs 1
-crates/no-mistakes/src/codebase/check_facts/family_scope/identity/nextjs_selection.rs 3
-crates/no-mistakes/src/codebase/check_facts/family_scope/identity/queue.rs 9
-crates/no-mistakes/src/codebase/check_facts/family_scope/identity/storybook.rs 3
-crates/no-mistakes/src/codebase/check_facts/family_scope/identity/unique.rs 7
-crates/no-mistakes/src/codebase/check_facts/parse_cache_tests/prepared.rs 1
-crates/no-mistakes/src/codebase/check_facts/playwright_plan/module_resolution_path.rs 3
-crates/no-mistakes/src/codebase/check_facts/playwright_plan/module_resolution_routes.rs 1
 crates/no-mistakes/src/codebase/ci_graph/mod.rs 3
 crates/no-mistakes/src/codebase/ci_workflows/local_actions.rs 2
 crates/no-mistakes/src/codebase/ci_workflows/secret_facts.rs 1

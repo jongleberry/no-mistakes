@@ -1,5 +1,6 @@
 use super::{
-    applies, configure_family_path_scopes, fixture, queue_plan, queue_report, FamilyPathScope,
+    applies, configure_family_path_scopes, fixture, queue_plan, queue_report, resolve_under,
+    FamilyPathScope,
 };
 use crate::codebase::check_facts::collect_check_facts;
 use crate::codebase::ts_resolver::normalize_path;
@@ -11,8 +12,9 @@ fn queue_memmem_scope_preserves_factory_reexport_facts() {
     let files = discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let mut scoped = queue_plan(&root);
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
-        .expect("queue fixture config");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, ".no-mistakes.yml")))
+            .expect("queue fixture config");
     configure_family_path_scopes(&root, &files, &config, sources.as_ref(), &mut scoped).unwrap();
     assert_eq!(
         scoped.queue_paths,
@@ -29,12 +31,13 @@ fn queue_memmem_scope_preserves_factory_reexport_facts() {
 fn unreadable_queue_candidate_stays_in_the_requested_scope() {
     let root = fixture("check-facts/family-scope-queue-generic");
     let mut files = discover_files(&root, &[]);
-    let unreadable = normalize_path(&root.join("src/unreadable-queue-source.ts"));
+    let unreadable = normalize_path(&resolve_under(&root, "src/unreadable-queue-source.ts"));
     files.push(unreadable.clone());
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let mut scoped = queue_plan(&root);
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
-        .expect("queue fixture config");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, ".no-mistakes.yml")))
+            .expect("queue fixture config");
     configure_family_path_scopes(&root, &files, &config, sources.as_ref(), &mut scoped).unwrap();
 
     assert!(matches!(scoped.queue_paths, FamilyPathScope::Only(_)));
@@ -47,10 +50,11 @@ fn queue_generic_add_importer_stays_a_memmem_seed() {
     let files = discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let mut scoped = queue_plan(&root);
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
-        .expect("queue fixture config");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, ".no-mistakes.yml")))
+            .expect("queue fixture config");
     configure_family_path_scopes(&root, &files, &config, sources.as_ref(), &mut scoped).unwrap();
-    let enqueue = normalize_path(&root.join("src/enqueue.ts"));
+    let enqueue = normalize_path(&resolve_under(&root, "src/enqueue.ts"));
     assert!(
         applies(&scoped.queue_paths, &enqueue),
         "generic queue.add<T>(...) must seed the importer so its producer is not dropped"
@@ -70,10 +74,11 @@ fn queue_split_dot_add_importer_stays_a_memmem_seed() {
     let files = discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let mut scoped = queue_plan(&root);
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
-        .expect("queue fixture config");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, ".no-mistakes.yml")))
+            .expect("queue fixture config");
     configure_family_path_scopes(&root, &files, &config, sources.as_ref(), &mut scoped).unwrap();
-    let enqueue = normalize_path(&root.join("src/enqueue.ts"));
+    let enqueue = normalize_path(&resolve_under(&root, "src/enqueue.ts"));
     assert!(
         applies(&scoped.queue_paths, &enqueue),
         "q.\\n add / q. add / q./*c*/add must seed the importer so those producers are not dropped"
@@ -93,10 +98,11 @@ fn queue_wait_routes_stay_in_memmem_scope() {
     let files = discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let mut scoped = queue_plan(&root);
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
-        .expect("queue fixture config");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, ".no-mistakes.yml")))
+            .expect("queue fixture config");
     configure_family_path_scopes(&root, &files, &config, sources.as_ref(), &mut scoped).unwrap();
-    let wait = normalize_path(&root.join("routes/wait.ts"));
+    let wait = normalize_path(&resolve_under(&root, "routes/wait.ts"));
     assert!(
         applies(&scoped.queue_paths, &wait),
         "addAndWait routes must stay in the queue extraction scope"

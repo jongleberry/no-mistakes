@@ -1,4 +1,4 @@
-use super::{applies, fixture, FamilyPathScope};
+use super::{applies, fixture, resolve_under, FamilyPathScope};
 use crate::codebase::check_facts::configure_nextjs_caching_scope;
 use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
 use crate::codebase::ts_resolver::normalize_path;
@@ -9,7 +9,7 @@ fn nextjs_scope_preserves_findings_and_exact_application_filters() {
     let root = normalize_path(&fixture("check-facts/family-scope-nextjs"));
     let files = discover_files(&root, &[]);
     let inferred = crate::codebase::config::InferredRoots::from_visible(&root, &files);
-    let yml = root.join(".no-mistakes.yml");
+    let yml = resolve_under(&root, ".no-mistakes.yml");
     let config = crate::config::v2::load_v2_config(&root, Some(&yml)).unwrap();
     let full = CheckFactPlan {
         nextjs_caching: true,
@@ -145,7 +145,8 @@ fn nextjs_applications_union_and_empty_selection_stays_empty() {
 fn nextjs_standalone_preserves_skipped_primary_file_behavior() {
     let root = fixture("check-facts/family-scope-nextjs");
     let findings =
-        crate::codebase::rules::run_check(&root, Some(&root.join("graph.yml")), None).unwrap();
+        crate::codebase::rules::run_check(&root, Some(&resolve_under(&root, "graph.yml")), None)
+            .unwrap();
     let cache: Vec<_> = findings
         .iter()
         .filter(|finding| finding.rule == "nextjs-no-caching")
@@ -163,7 +164,8 @@ fn nextjs_scope_uses_supplied_framework_inference_without_rediscovery() {
     let root = normalize_path(&fixture("check-facts/family-scope-nextjs"));
     let files = discover_files(&root, &[]);
     let mut config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+        crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, ".no-mistakes.yml")))
+            .unwrap();
     let project = config.projects.get_mut("web").unwrap();
     project.root = None;
     project.type_ = Some(ProjectType::Nextjs);

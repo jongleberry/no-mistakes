@@ -7,7 +7,8 @@ impl PlaywrightModuleResolution {
     }
 
     pub(crate) fn strict_modules_match(&self, root: &Path, configured: &str, imported: &str, importing_file: &Path) -> bool {
-        let configured_path = crate::codebase::ts_resolver::normalize_path(&root.join(configured));
+        let configured_path =
+            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(configured)));
         if self.visible_files.contains(&configured_path) {
             return self.resolved_path(imported, importing_file).as_ref() == Some(&configured_path);
         }

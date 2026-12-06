@@ -1,4 +1,4 @@
-use super::{closure_from, fixture, FamilyPathScope};
+use super::{closure_from, fixture, resolve_under, FamilyPathScope};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::discover_files;
 
@@ -19,7 +19,7 @@ fn import_closure_keeps_relative_cycles_restricted() {
     let root = fixture("check-facts/family-scope-cycle");
     let files = discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let start = normalize_path(&root.join("src/a.ts"));
+    let start = normalize_path(&resolve_under(&root, "src/a.ts"));
     let scope = super::super::closure::with_import_closure(
         &root,
         &files,
@@ -34,8 +34,8 @@ fn import_closure_keeps_dotted_module_names() {
     let root = fixture("check-facts/family-scope-dotted");
     let files = discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let start = normalize_path(&root.join("src/entry.ts"));
-    let service = normalize_path(&root.join("src/user.service.ts"));
+    let start = normalize_path(&resolve_under(&root, "src/entry.ts"));
+    let service = normalize_path(&resolve_under(&root, "src/user.service.ts"));
     let scope = super::super::closure::with_import_closure(
         &root,
         &files,
@@ -55,7 +55,7 @@ fn import_closure_follows_backtick_and_multiline_call_specifiers() {
     let root = fixture("check-facts/family-scope-dynamic-import");
     let files = discover_files(&root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let start = normalize_path(&root.join("src/entry.ts"));
+    let start = normalize_path(&resolve_under(&root, "src/entry.ts"));
     let scope = super::super::closure::with_import_closure(
         &root,
         &files,
@@ -68,7 +68,7 @@ fn import_closure_follows_backtick_and_multiline_call_specifiers() {
         "src/spaced.ts",
         "src/required.ts",
     ];
-    let unrelated = normalize_path(&root.join("src/unrelated.ts"));
+    let unrelated = normalize_path(&resolve_under(&root, "src/unrelated.ts"));
     assert!(
         matches!(&scope, FamilyPathScope::Only(_))
             && included.iter().all(|rel| {

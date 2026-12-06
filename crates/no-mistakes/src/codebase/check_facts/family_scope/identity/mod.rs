@@ -13,15 +13,19 @@ mod queue;
 mod storybook;
 mod unique;
 
+fn resolve_under(root: &Path, rel: &str) -> PathBuf {
+    no_mistakes_invocation::RepoPath::resolve_os_path(root, rel)
+}
+
 fn fixture(rel: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases")
-        .join(rel)
+    let base = resolve_under(Path::new(env!("CARGO_MANIFEST_DIR")), "../../test-cases");
+    resolve_under(&base, rel)
 }
 
 fn queue_plan(root: &Path) -> CheckFactPlan {
-    let config = crate::config::v2::load_v2_config(root, Some(&root.join(".no-mistakes.yml")))
-        .expect("queue fixture config");
+    let config =
+        crate::config::v2::load_v2_config(root, Some(&resolve_under(root, ".no-mistakes.yml")))
+            .expect("queue fixture config");
     CheckFactPlan {
         queue: true,
         queue_factory_names: config.queues.factories.queue_names(),
@@ -41,7 +45,7 @@ fn queue_report(root: &Path, facts: crate::codebase::check_facts::CheckFactMap) 
 fn closure_from(root: &Path, rel: &str) -> FamilyPathScope {
     let files = discover_files(root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let entry = normalize_path(&root.join(rel));
+    let entry = normalize_path(&resolve_under(root, rel));
     super::closure::with_import_closure(
         root,
         &files,
@@ -58,15 +62,16 @@ fn unique_exports_scoped_and_full(
 ) {
     let files = discover_files(root, &[]);
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let config = crate::config::v2::load_v2_config(root, Some(&root.join(".no-mistakes.yml")))
-        .expect("unique-exports fixture config");
+    let config =
+        crate::config::v2::load_v2_config(root, Some(&resolve_under(root, ".no-mistakes.yml")))
+            .expect("unique-exports fixture config");
     let mut scoped = CheckFactPlan {
         symbols: true,
         source: true,
         ..Default::default()
     };
     configure_family_path_scopes(root, &files, &config, sources.as_ref(), &mut scoped).unwrap();
-    let yml = root.join(".no-mistakes.yml");
+    let yml = resolve_under(root, ".no-mistakes.yml");
     let scoped_findings = crate::codebase::unique_exports::analyze_project_with_facts(
         root,
         Some(&yml),

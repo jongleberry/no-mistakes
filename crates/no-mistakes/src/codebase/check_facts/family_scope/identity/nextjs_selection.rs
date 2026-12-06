@@ -1,4 +1,4 @@
-use super::{fixture, FamilyPathScope};
+use super::{fixture, resolve_under, FamilyPathScope};
 use crate::codebase::check_facts::{
     collect_check_facts, configure_nextjs_caching_scope, CheckFactPlan,
 };
@@ -14,7 +14,7 @@ fn nextjs_selection_materializes_membership_only_for_partial_scopes() {
     assert!(!files.is_empty());
     let excluded = files
         .iter()
-        .position(|path| path == &root.join("web/other/excluded.ts"))
+        .position(|path| path == &resolve_under(&root, "web/other/excluded.ts"))
         .unwrap();
     assert!(files[..excluded].contains(&root.join("backend/excluded.ts")));
     assert!(files[excluded + 1..].contains(&root.join("web/src/selected.ts")));
@@ -27,7 +27,8 @@ fn nextjs_selection_materializes_membership_only_for_partial_scopes() {
             ("filtered-prefix.yml", files.len() - 1, 5),
         ] {
             let mut config =
-                crate::config::v2::load_v2_config(&root, Some(&root.join(name))).unwrap();
+                crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, name)))
+                    .unwrap();
             config.effort_override = Some(effort);
             crate::codebase::rules::analysis_policy::prepare_rule_analysis(
                 &root,
@@ -79,7 +80,8 @@ fn nextjs_selection_materializes_membership_only_for_partial_scopes() {
 fn nextjs_filtered_empty_inventory_remains_empty_for_both_efforts() {
     let root = normalize_path(&fixture("check-facts/family-scope-nextjs"));
     let config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join("filtered-all.yml"))).unwrap();
+        crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, "filtered-all.yml")))
+            .unwrap();
     let inferred = crate::codebase::config::InferredRoots::from_visible(&root, &[]);
     for low in [false, true] {
         let mut plan = CheckFactPlan {

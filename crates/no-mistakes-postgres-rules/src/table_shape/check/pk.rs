@@ -1,7 +1,7 @@
 use super::super::compile::{Shape, TriggerNeed};
 use super::super::scan::{report, shape_text};
 use super::keys::unqualified;
-use crate::codebase::postgres::{
+use no_mistakes_postgres_engine::{
     CatalogObjectRef, CatalogTable, SchemaCatalog, TriggerEvent, TriggerTiming,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;

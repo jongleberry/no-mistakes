@@ -1,6 +1,6 @@
 use super::super::RULE_ID;
-use crate::codebase::postgres::{TriggerEvent, TriggerTiming};
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{TriggerEvent, TriggerTiming};
 use regex::Regex;
 
 pub(super) fn present_type(data_type: Option<&str>) -> Result<Option<String>> {

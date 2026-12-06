@@ -3,7 +3,7 @@ mod pk;
 
 use super::compile::{RequiredColumn, Shape};
 use super::scan::{report, shape_text};
-use crate::codebase::postgres::{
+use no_mistakes_postgres_engine::{
     CatalogColumn, CatalogObjectRef, CatalogTable, CatalogTrigger, SchemaCatalog, TriggerEvent,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;

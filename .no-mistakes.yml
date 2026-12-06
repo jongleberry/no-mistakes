@@ -141,6 +141,7 @@ checks:
         - "test-cases/rules/postgres-redundant-index/fixture/**"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/**"
         - "test-cases/rules/postgres-require-named-constraints/fixture/**"
+        - "test-cases/rules/postgres-table-shape/fixture/{ambiguous-column-allow,comment-evidence,count-owners,default-only-range,discriminant-triggers,duplicate-column-sets,fail,fail-stale-allow,pass}/**"
       command: [cargo, test, --locked, -p, no-mistakes-postgres-rules]
       fileArgs: none
     - name: rust-postgres-rules-contract
@@ -162,6 +163,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_redundant_index.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_fk_on_delete.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_named_constraints.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_table_shape.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_table_shape/**"
         - "crates/no-mistakes/src/codebase/rules/simple_schema_rule/**"
         - crates/no-mistakes/src/codebase/rules/simple_schema_rule.rs
         - "test-cases/rules/postgres-bounded-statements/issue-3445/fixture/**"
@@ -176,6 +179,7 @@ checks:
         - "test-cases/rules/postgres-redundant-index/fixture/catalog-*/**"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/fail/**"
         - "test-cases/rules/postgres-require-named-constraints/fixture/fail-fk/**"
+        - "test-cases/rules/postgres-table-shape/fixture/{catalog-usage,fail}/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_rules_contract::"]
       fileArgs: none
     - name: rust-postgres-sql-validation

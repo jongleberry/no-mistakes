@@ -1,12 +1,28 @@
-use super::compile::{Banned, Shape};
-use super::{Compiled, RULE_ID};
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use super::compile::{Banned, Compiled, Shape};
+use super::RULE_ID;
+use anyhow::Result;
+use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod duplicate_columns;
 mod partitions;
 
-pub(super) fn scan(
+pub fn evaluate(
+    compiled: Compiled,
+    catalog: &SchemaCatalog,
+    usage: Option<&SqlCatalogUsage>,
+) -> Result<Vec<RuleFinding>> {
+    let findings = if compiled.usage_active() {
+        let empty = SqlCatalogUsage::default();
+        super::usage::collect(&compiled, catalog, usage.unwrap_or(&empty))?
+    } else {
+        Vec::new()
+    };
+    Ok(scan(compiled, catalog, findings))
+}
+
+fn scan(
     compiled: Compiled,
     catalog: &SchemaCatalog,
     mut findings: Vec<RuleFinding>,
@@ -16,8 +32,14 @@ pub(super) fn scan(
         findings.extend(analysis.findings.iter().map(|count| {
             report(
                 &compiled.schema_catalog_path,
-                &CatalogObjectRef::Column { table: count.table.clone(), column: count.column.clone() },
-                &format!("trigger {} on {} increments this column on insert, grouped by {}; view {} counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge", count.trigger, count.source, count.key, count.view),
+                &CatalogObjectRef::Column {
+                    table: count.table.clone(),
+                    column: count.column.clone(),
+                },
+                &format!(
+                    "trigger {} on {} increments this column on insert, grouped by {}; view {} counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge",
+                    count.trigger, count.source, count.key, count.view
+                ),
             )
         }));
         findings.extend(analysis.unanalyzable.iter().map(|(object, reason)| {
@@ -34,7 +56,10 @@ pub(super) fn scan(
             findings.extend(catalog.discriminant_triggers(table).map(|trigger| {
                 report(
                     &compiled.schema_catalog_path,
-                    &CatalogObjectRef::Trigger { table: table.name.clone(), trigger: trigger.into() },
+                    &CatalogObjectRef::Trigger {
+                        table: table.name.clone(),
+                        trigger: trigger.into(),
+                    },
                     "trigger checks a parent discriminant with a single lookup; use a composite foreign key and a CHECK constraint where they preserve the same invariant",
                 )
             }));

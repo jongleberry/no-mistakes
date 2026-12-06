@@ -1,120 +1,89 @@
-use crate::codebase::postgres::{AllowEntry, AllowList};
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::postgres::{
+    collect_prepared_schema_facts, compile_sql_include, PostgresSchemaOptions,
+};
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
+use anyhow::{ensure, Context, Result};
+use no_mistakes_postgres_rules::table_shape::{compile, evaluate, Compiled, Options};
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-mod check;
-pub(in crate::codebase::rules) mod compile;
-mod name;
-mod scan;
-mod usage;
-
-pub const RULE_ID: &str = "postgres-table-shape";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    schema_catalog_path: String,
-    shapes: Vec<ShapeOptions>,
-    sql_include: Vec<String>,
-    report_unreferenced_objects: bool,
-    report_write_only_columns: bool,
-    report_discriminant_triggers: bool,
-    report_duplicate_count_owners: bool,
-    banned_table_patterns: Vec<BannedOptions>,
-    allow: Vec<AllowEntry>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-struct ShapeOptions {
-    name: String,
-    table_pattern: String,
-    match_columns: Vec<String>,
-    comment_reason_tokens: Vec<String>,
-    match_default_only_range_partition: bool,
-    report_duplicate_column_sets: bool,
-    required_columns: Vec<ColumnOptions>,
-    primary_key_types: Vec<String>,
-    forbidden_columns: Vec<String>,
-    required_triggers: Vec<TriggerOptions>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-struct ColumnOptions {
-    name: Option<String>,
-    name_pattern: Option<String>,
-    #[serde(rename = "type")]
-    data_type: Option<String>,
-    nullable: Option<bool>,
-    foreign_key: Option<bool>,
-    on_delete: Option<String>,
-    references: Option<Vec<String>>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-struct TriggerOptions {
-    function: String,
-    timing: Option<String>,
-    events: Option<Vec<String>>,
-    for_each_row: Option<bool>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct BannedOptions {
-    pattern: String,
-    message: String,
-}
-
-pub(crate) struct Compiled {
-    schema_catalog_path: String,
-    shapes: Vec<compile::Shape>,
-    usage: usage::Options,
-    report_discriminant_triggers: bool,
-    report_duplicate_count_owners: bool,
-    banned: Vec<compile::Banned>,
-    allow: AllowList,
-    message: Option<String>,
-}
+pub use no_mistakes_postgres_rules::table_shape::RULE_ID;
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule, compile_applications);
+
+pub(in crate::codebase::rules) fn compile_options(
+    options: &Options,
+    message: Option<String>,
+) -> Result<Compiled> {
+    let compiled = compile(options, message)?;
+    if compiled.usage_active() {
+        compile_sql_include(compiled.sql_include())
+            .context("postgres-table-shape option sqlInclude")?;
+    }
+    Ok(compiled)
+}
 
 pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
-    _sources: &crate::codebase::ts_source::SourceStore,
-    facts: &crate::codebase::check_facts::CheckFactMap,
+    _sources: &SourceStore,
+    facts: &CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
-        let compiled = compile::compile(&rule.try_rule_options()?, rule.message.clone())?;
+        let compiled = compile_options(&rule.try_rule_options()?, rule.message.clone())?;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        if !filter.is_match(Path::new(&compiled.schema_catalog_path)) {
+        if !filter.is_match(Path::new(compiled.schema_catalog_path())) {
             continue;
         }
-        let catalog = facts.postgres_schema_catalog(&compiled.schema_catalog_path)?;
-        let usage = if compiled.usage.active() {
-            usage::collect(root, files, &compiled.usage, catalog, facts)?
+        let catalog = facts.postgres_schema_catalog(compiled.schema_catalog_path())?;
+        let usage = if compiled.usage_active() {
+            Some(collect_usage(root, files, compiled.sql_include(), facts)?)
         } else {
-            Vec::new()
+            None
         };
-        findings.extend(scan::scan(compiled, catalog, usage));
+        findings.extend(evaluate(compiled, catalog, usage.as_ref())?);
     }
     super::sort_findings(&mut findings);
     Ok(findings)
+}
+
+fn collect_usage(
+    root: &Path,
+    files: &[PathBuf],
+    sql_include: &[String],
+    facts: &CheckFactMap,
+) -> Result<SqlCatalogUsage> {
+    let options = PostgresSchemaOptions {
+        sql_include: sql_include.to_vec(),
+    };
+    let selected = collect_prepared_schema_facts(root, files, &options, facts)?;
+    ensure!(
+        !selected.is_empty(),
+        "{RULE_ID} option sqlInclude: no production SQL files matched"
+    );
+    let mut usage = SqlCatalogUsage::default();
+    for file in selected {
+        let referenced = file.catalog_usage.as_ref().with_context(|| {
+            format!(
+                "{}: could not verify catalog usage in this SQL file",
+                file.path.display()
+            )
+        })?;
+        usage.merge(referenced);
+    }
+    Ok(usage)
 }
 
 fn compile_applications(config: &NoMistakesConfig) -> Result<Vec<Compiled>> {
     config
         .rule_applications(RULE_ID)
         .into_iter()
-        .map(|rule| compile::compile(&rule.try_rule_options()?, rule.message.clone()))
+        .map(|rule| compile_options(&rule.try_rule_options()?, rule.message.clone()))
         .collect()
 }
 

@@ -1,4 +1,4 @@
-pub(super) use super::super::postgres_function_name::{last_identifier, normalize_function_name};
+pub(super) use crate::function_name::{last_identifier, normalize_function_name};
 
 use no_mistakes_postgres_sql::idents::{parse_relation_identity, relation_suffix_key};
 use std::collections::BTreeSet;

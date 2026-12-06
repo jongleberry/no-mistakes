@@ -87,7 +87,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::postgres_table_shape::RULE_ID, |rule, _| {
-        rules::postgres_table_shape::compile::compile(
+        rules::postgres_table_shape::compile_options(
             &rule.strict_rule_options()?,
             rule.message.clone(),
         )

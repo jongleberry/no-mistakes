@@ -1,5 +1,5 @@
 use super::{matches_shape, report, shape_text, Shape};
-use crate::codebase::postgres::{CatalogObjectRef, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_engine::{CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 
@@ -34,7 +34,9 @@ pub(super) fn collect(
                     &CatalogObjectRef::Table(table.name.clone()),
                     &shape_text(
                         shape,
-                        &format!("shares its column names with {peer}; consolidate the tables or record an exception"),
+                        &format!(
+                            "shares its column names with {peer}; consolidate the tables or record an exception"
+                        ),
                     ),
                 ));
             }

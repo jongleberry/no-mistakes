@@ -172,11 +172,13 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
+        "crates/no-mistakes-postgres-rules/src/table_shape/check.rs",
         "test-cases/rules/postgres-redundant-index/fixture/catalog-view-locations/schema.json",
         "test-cases/rules/postgres-fk-index/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-no-add-column/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-identifier-length/fixture/fail/migrations/long.sql",
         "test-cases/rules/postgres-redundant-index/fixture/fail/migrations/001.sql",
+        "test-cases/rules/postgres-table-shape/fixture/fail/schema.json",
     ] {
         assert_eq!(
             cargo_checks(file),
@@ -189,6 +191,10 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     }
     assert_eq!(
         cargo_checks("test-cases/rules/postgres-fk-index/fixture/pass/migrations/001.sql"),
+        vec!["rust-postgres-rules-validation"]
+    );
+    assert_eq!(
+        cargo_checks("test-cases/rules/postgres-table-shape/fixture/pass/schema.json"),
         vec!["rust-postgres-rules-validation"]
     );
     assert_eq!(
@@ -248,4 +254,26 @@ fn explicit_columns_dispatches_prepared_embedded_stars() {
         })
         .collect();
     assert_eq!(locations, [("src/query.ts", 4, Some("orders"))]);
+}
+
+#[test]
+fn prepared_table_shape_dispatch_preserves_findings_and_usage() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-table-shape/fixture");
+    let fail = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
+    assert!(
+        fail.iter().any(|finding| {
+            finding.rule == "postgres-table-shape"
+                && finding.target.as_deref() == Some("table:order_history")
+        }),
+        "{fail:?}"
+    );
+    let usage = run_filesystem_rules(&fixtures.join("catalog-usage"), None).unwrap();
+    assert!(
+        usage.iter().any(|finding| {
+            finding.rule == "postgres-table-shape"
+                && finding.target.as_deref() == Some("column:jobs.legacy_name")
+        }),
+        "{usage:?}"
+    );
 }

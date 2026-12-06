@@ -29,7 +29,7 @@ pub(super) fn matches(code: &[&Token]) -> bool {
 
 pub(super) fn dml(code: &[&Token]) -> bool {
     matches!(
-        parsed_statement(code),
+        parsed_statement(code, false),
         Some(
             Statement::Insert(_)
                 | Statement::Update(_)
@@ -40,11 +40,15 @@ pub(super) fn dml(code: &[&Token]) -> bool {
 }
 
 pub(super) fn query(code: &[&Token]) -> bool {
-    matches!(parsed_statement(code), Some(Statement::Query(_)))
+    matches!(parsed_statement(code, false), Some(Statement::Query(_)))
+}
+
+pub(super) fn perform_query(code: &[&Token]) -> bool {
+    matches!(parsed_statement(code, true), Some(Statement::Query(_)))
 }
 
 pub(super) fn row_query(code: &[&Token]) -> bool {
-    match parsed_statement(code) {
+    match parsed_statement(code, false) {
         Some(Statement::Query(query)) => match query.body.as_ref() {
             SetExpr::Insert(statement)
             | SetExpr::Update(statement)
@@ -66,7 +70,7 @@ fn dml_returning(statement: &Statement) -> bool {
     returning.as_ref().is_some_and(|items| !items.is_empty())
 }
 
-pub(super) fn parsed_statement(code: &[&Token]) -> Option<Statement> {
+pub(super) fn parsed_statement(code: &[&Token], allow_symmetric: bool) -> Option<Statement> {
     if code.is_empty() || code.iter().any(|token| super::ranges::marker(token)) {
         return None;
     }
@@ -75,9 +79,12 @@ pub(super) fn parsed_statement(code: &[&Token]) -> Option<Statement> {
         .into_iter()
         .map(sqlparser::tokenizer::TokenWithSpan::wrap)
         .collect();
-    if !super::super::between::normalize_asymmetric(&mut tokens)
-        || !super::super::select_into::normalize(&mut tokens)
-    {
+    let normalized_between = if allow_symmetric {
+        super::super::between::normalize_symmetric(&mut tokens)
+    } else {
+        super::super::between::normalize_asymmetric(&mut tokens)
+    };
+    if !normalized_between || !super::super::select_into::normalize(&mut tokens) {
         return None;
     }
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);

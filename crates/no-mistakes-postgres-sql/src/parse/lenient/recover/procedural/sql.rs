@@ -21,7 +21,7 @@ pub(super) fn perform(code: &[&Token]) -> bool {
     });
     let mut query = vec![&select];
     query.extend_from_slice(code);
-    commands::query(&query)
+    commands::perform_query(&query)
 }
 
 pub(super) fn matches(code: &[&Token]) -> bool {

@@ -33,6 +33,5 @@ pub(crate) fn ensure_registered() {
     register_platform_hooks(&PLATFORM_HOOKS);
 }
 
-#[cfg(unix)]
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod timeout_tests;

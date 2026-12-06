@@ -82,8 +82,9 @@ checks:
         - crates/no-mistakes/src/main/lock_cmd.rs
         - crates/no-mistakes/src/diagnostics/hooks.rs
         - crates/no-mistakes/src/diagnostics/memory.rs
-        - crates/no-mistakes/src/diagnostics/resources/usage.rs
-        - crates/no-mistakes/src/diagnostics/progress/output.rs
+        - crates/no-mistakes/src/diagnostics/resources_usage.rs
+        - crates/no-mistakes/src/diagnostics/stderr_dup.rs
+        - crates/no-mistakes/src/diagnostics/platform_hooks.rs
         - crates/no-mistakes/src/codebase/ts_source/discovery.rs
         - crates/no-mistakes/src/codebase/ts_source/discovery/git_ls.rs
         - crates/no-mistakes/src/codebase/rules/changed_lines/candidates.rs

@@ -77,8 +77,10 @@ pub(super) fn extract_column(
             } => {
                 if let Some(expr) = generation_expr {
                     def.generated = Some(match generation_expr_mode {
-                        Some(GeneratedExpressionMode::Virtual) => SchemaGeneratedKind::Virtual,
-                        _ => SchemaGeneratedKind::Stored,
+                        Some(GeneratedExpressionMode::Stored) => SchemaGeneratedKind::Stored,
+                        Some(GeneratedExpressionMode::Virtual) | None => {
+                            SchemaGeneratedKind::Virtual
+                        }
                     });
                     def.generated_expression = Some(expr.to_string());
                 } else {

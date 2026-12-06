@@ -1,5 +1,29 @@
 use crate::parse::fingerprint_text;
 use crate::types::SqlUnanalyzableStatement;
+use sqlparser::tokenizer::{Token, TokenWithSpan};
+
+pub(super) fn is_cascade_drop(tokens: &[TokenWithSpan]) -> bool {
+    let mut code: Vec<_> = tokens
+        .iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_) | Token::EOF))
+        .collect();
+    if code
+        .last()
+        .is_some_and(|token| token.token == Token::SemiColon)
+    {
+        code.pop();
+    }
+    let is_word = |token: &TokenWithSpan, expected: &str| {
+        matches!(
+            &token.token,
+            Token::Word(word)
+                if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected)
+        )
+    };
+    code.len() >= 3
+        && code.first().is_some_and(|token| is_word(token, "DROP"))
+        && code.last().is_some_and(|token| is_word(token, "CASCADE"))
+}
 
 pub(in super::super::super) fn failed_source(
     sql: &str,

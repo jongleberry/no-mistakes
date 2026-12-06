@@ -1,5 +1,6 @@
-use super::super::compile::compile;
-use super::super::Options;
+use super::compile::compile;
+use super::scan::element_type;
+use super::Options;
 
 fn expect_err(yaml: &str, snippet: &str) {
     let options: Options = serde_yaml::from_str(yaml).unwrap();
@@ -42,4 +43,16 @@ fn every_option_error_is_reported() {
     ] {
         expect_err(yaml, snippet);
     }
+}
+
+#[test]
+fn element_type_strips_trailing_array_dimensions_only() {
+    assert_eq!(element_type("text"), None);
+    assert_eq!(element_type("text[]"), Some("text"));
+    assert_eq!(element_type("integer[][]"), Some("integer"));
+    assert_eq!(
+        element_type("character varying[]"),
+        Some("character varying")
+    );
+    assert_eq!(element_type("Uuid[]"), Some("Uuid"));
 }

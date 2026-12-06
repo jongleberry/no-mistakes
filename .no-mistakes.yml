@@ -142,6 +142,8 @@ checks:
         - fixtures/postgres/key-column-types/catalogs/missing-primary-index.json
         - "fixtures/postgres/object-naming/external-enum-scope/**"
         - "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/**"
+        - "test-cases/rules/postgres-array-columns/configs/{allow-character-varying,allow-coupon,allow-enum,allow-integer,allow-oauth,allow-smallint,catalog,custom-message,empty-never,issue-3030-invalid-kind,issue-3030-valid-column,stale-allow}.yml"
+        - "test-cases/rules/postgres-array-columns/fixture/{accounts-display-name,audit-report-types,coupon-ids,coupon-ids-mixed-case,coupon-ids-nested,external-enum-domain-shadow,fail,fail-stale-allow,label-names,metric-buckets,oauth-redirect-uris,orders-note,orders-tag-names,orders-tags-and-coupons,pass,report-types,sensor-samples,weekday-enum}/**"
         - "test-cases/rules/postgres-column-naming/fixture/{pass,fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/**"
         - "test-cases/rules/postgres-duplicate-function-body/fixture/{fail,pass}/**"
@@ -169,6 +171,8 @@ checks:
       include:
         - "crates/no-mistakes-postgres-rules/**"
         - crates/no-mistakes/tests/postgres_rules_contract.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_array_columns.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_array_columns/**"
         - crates/no-mistakes/src/codebase/rules/postgres_bounded_statements.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/**"
         - crates/no-mistakes/src/codebase/rules/postgres_column_naming.rs
@@ -195,6 +199,7 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/postgres_table_shape/**"
         - "crates/no-mistakes/src/codebase/rules/simple_schema_rule/**"
         - crates/no-mistakes/src/codebase/rules/simple_schema_rule.rs
+        - "test-cases/rules/postgres-array-columns/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-bounded-statements/issue-3445/fixture/**"
         - "test-cases/rules/postgres-column-naming/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/fail-missing/**"

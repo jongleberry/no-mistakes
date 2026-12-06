@@ -1,30 +1,10 @@
-use crate::codebase::postgres::AllowEntry;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
+use no_mistakes_postgres_rules::array_columns::{compile, evaluate, Options};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-pub(in crate::codebase::rules) mod compile;
-mod scan;
-mod text;
-
-pub const RULE_ID: &str = "postgres-array-columns";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) schema_catalog_path: String,
-    #[serde(default = "default_never_allow")]
-    pub(crate) never_allow_element_types: Vec<String>,
-    pub(crate) allow_element_types: Vec<String>,
-    pub(crate) allow_enum_elements: bool,
-    pub(crate) allow: Vec<AllowEntry>,
-}
-
-fn default_never_allow() -> Vec<String> {
-    vec!["uuid".to_string()]
-}
+pub use no_mistakes_postgres_rules::array_columns::RULE_ID;
 
 super::prepared_rule_entrypoints!(super::check_prepared_schema_rule);
 
@@ -42,10 +22,10 @@ pub(crate) fn check_with_files_sources_and_facts(
         RULE_ID,
         |rule| {
             let options: Options = rule.try_rule_options()?;
-            let compiled = compile::compile(&options, rule.message.clone())?;
+            let compiled = compile(&options, rule.message.clone())?;
             Ok((options.schema_catalog_path, compiled))
         },
-        |compiled, catalog, path| scan::scan(catalog, &compiled, path),
+        |compiled, catalog, path| evaluate(catalog, &compiled, path),
     )
 }
 

@@ -1,8 +1,8 @@
-use super::Options;
-use crate::codebase::postgres::{require_catalog_path, AllowList, CatalogObjectRef};
+use super::{Options, RULE_ID};
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{require_catalog_path, AllowList, CatalogObjectRef};
 
-pub(in crate::codebase::rules) struct Compiled {
+pub struct Compiled {
     pub(super) never: Vec<String>,
     pub(super) allow_types: Vec<String>,
     pub(super) allow_enums: bool,
@@ -18,8 +18,8 @@ impl Compiled {
     }
 }
 
-pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
-    require_catalog_path(super::RULE_ID, options.schema_catalog_path.trim())?;
+pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
+    require_catalog_path(RULE_ID, options.schema_catalog_path.trim())?;
     let overlap: Vec<&str> = options
         .allow_element_types
         .iter()
@@ -28,8 +28,7 @@ pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<Str
         .collect();
     if !overlap.is_empty() {
         bail!(
-            "{} option allowElementTypes: overlaps neverAllowElementTypes: {}",
-            super::RULE_ID,
+            "{RULE_ID} option allowElementTypes: overlaps neverAllowElementTypes: {}",
             overlap.join(", ")
         );
     }
@@ -37,8 +36,7 @@ pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<Str
         if let Ok(object) = entry.object.parse::<CatalogObjectRef>() {
             if !matches!(object, CatalogObjectRef::Column { .. }) {
                 bail!(
-                    "{} option allow: invalid object ref {} (expected column:<table>.<column>)",
-                    super::RULE_ID,
+                    "{RULE_ID} option allow: invalid object ref {} (expected column:<table>.<column>)",
                     entry.object
                 );
             }
@@ -48,7 +46,7 @@ pub(in crate::codebase::rules) fn compile(options: &Options, message: Option<Str
         never: options.never_allow_element_types.clone(),
         allow_types: options.allow_element_types.clone(),
         allow_enums: options.allow_enum_elements,
-        allow: AllowList::compile(super::RULE_ID, options.allow.clone())?,
+        allow: AllowList::compile(RULE_ID, options.allow.clone())?,
         message,
     })
 }

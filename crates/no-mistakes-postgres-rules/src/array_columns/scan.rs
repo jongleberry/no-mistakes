@@ -1,11 +1,11 @@
 use super::compile::Compiled;
 use super::text::{excuse_text, never_text, ordinary_text};
 use super::RULE_ID;
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, SchemaCatalog};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
+use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec<RuleFinding> {
+pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec<RuleFinding> {
     let enums = enum_names(catalog);
     let allow = compiled.allow.clone().bind_catalog_columns(catalog);
     let mut ordinary = Vec::new();
@@ -65,7 +65,7 @@ pub(super) fn scan(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> 
     });
     findings.extend(never);
     findings.extend(excused);
-    super::super::sort_findings(&mut findings);
+    sort_findings(&mut findings);
     findings
 }
 
@@ -117,7 +117,7 @@ fn apply_message<'a>(compiled: &Compiled, findings: impl Iterator<Item = &'a mut
     }
 }
 
-fn element_type(data_type: &str) -> Option<&str> {
+pub(super) fn element_type(data_type: &str) -> Option<&str> {
     if !data_type.ends_with("[]") {
         return None;
     }

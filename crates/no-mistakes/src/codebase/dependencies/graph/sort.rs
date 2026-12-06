@@ -15,23 +15,37 @@ fn add_via_kind(entry: &mut NodeEntry, kind: EdgeKind) {
     expect(dead_code, reason = "Test oracle for cached sort keys.")
 )]
 fn node_sort_key(n: &NodeId) -> String {
+    use no_mistakes_invocation::RepoPath;
     match n {
-        NodeId::File(p) => p.display().to_string(),
-        NodeId::Symbol { file, symbol, .. } => format!("{}#{symbol}", file.display()),
+        NodeId::File(p) => RepoPath::slash_portable_display(p),
+        NodeId::Symbol { file, symbol, .. } => {
+            format!("{}#{symbol}", RepoPath::slash_portable_display(file))
+        }
         NodeId::Module(specifier) => format!("module:{specifier}"),
-        NodeId::QueueJob { queue_file, job } => format!("{}#{job}", queue_file.display()),
+        NodeId::QueueJob { queue_file, job } => {
+            format!("{}#{job}", RepoPath::slash_portable_display(queue_file))
+        }
         NodeId::WorkflowJob { workflow_file, job } => {
-            format!("{}#job:{job}", workflow_file.display())
+            format!(
+                "{}#job:{job}",
+                RepoPath::slash_portable_display(workflow_file)
+            )
         }
         NodeId::WorkflowStep {
             workflow_file,
             job,
             step,
-        } => format!("{}#job:{job}/step:{step}", workflow_file.display()),
+        } => format!(
+            "{}#job:{job}/step:{step}",
+            RepoPath::slash_portable_display(workflow_file)
+        ),
         NodeId::TrpcProcedure {
             router_file,
             procedure,
-        } => format!("{}#procedure:{procedure}", router_file.display()),
+        } => format!(
+            "{}#procedure:{procedure}",
+            RepoPath::slash_portable_display(router_file)
+        ),
     }
 }
 
@@ -95,41 +109,41 @@ fn cmp_node_sort_keys(left: &NodeId, right: &NodeId) -> std::cmp::Ordering {
     )
 }
 
-fn path_cow(path: &Path) -> std::borrow::Cow<'_, str> {
-    match path.to_str() {
-        Some(s) => std::borrow::Cow::Borrowed(s),
-        None => std::borrow::Cow::Owned(path.display().to_string()),
-    }
-}
-
 fn node_sort_parts<'a>(
     n: &'a NodeId,
     step_buf: &'a mut [u8; 32],
 ) -> [std::borrow::Cow<'a, str>; 4] {
+    use no_mistakes_invocation::RepoPath;
+    use std::borrow::Cow;
     match n {
-        NodeId::File(path) => [path_cow(path), "".into(), "".into(), "".into()],
+        NodeId::File(path) => [
+            Cow::Owned(RepoPath::slash_portable_display(path)),
+            "".into(),
+            "".into(),
+            "".into(),
+        ],
         NodeId::Symbol { file, symbol, .. } => [
-            path_cow(file),
+            Cow::Owned(RepoPath::slash_portable_display(file)),
             "#".into(),
-            std::borrow::Cow::Borrowed(symbol.as_ref()),
+            Cow::Borrowed(symbol.as_ref()),
             "".into(),
         ],
         NodeId::Module(specifier) => [
             "module:".into(),
-            std::borrow::Cow::Borrowed(specifier.as_ref()),
+            Cow::Borrowed(specifier.as_ref()),
             "".into(),
             "".into(),
         ],
         NodeId::QueueJob { queue_file, job } => [
-            path_cow(queue_file),
+            Cow::Owned(RepoPath::slash_portable_display(queue_file)),
             "#".into(),
-            std::borrow::Cow::Borrowed(job.as_ref()),
+            Cow::Borrowed(job.as_ref()),
             "".into(),
         ],
         NodeId::WorkflowJob { workflow_file, job } => [
-            path_cow(workflow_file),
+            Cow::Owned(RepoPath::slash_portable_display(workflow_file)),
             "#job:".into(),
-            std::borrow::Cow::Borrowed(job.as_ref()),
+            Cow::Borrowed(job.as_ref()),
             "".into(),
         ],
         NodeId::WorkflowStep {
@@ -137,44 +151,21 @@ fn node_sort_parts<'a>(
             job,
             step,
         } => [
-            path_cow(workflow_file),
+            Cow::Owned(RepoPath::slash_portable_display(workflow_file)),
             "#job:".into(),
-            std::borrow::Cow::Borrowed(job.as_ref()),
-            std::borrow::Cow::Borrowed(write_step_suffix(*step, step_buf)),
+            Cow::Borrowed(job.as_ref()),
+            Cow::Borrowed(write_step_suffix(*step, step_buf)),
         ],
         NodeId::TrpcProcedure {
             router_file,
             procedure,
         } => [
-            path_cow(router_file),
+            Cow::Owned(RepoPath::slash_portable_display(router_file)),
             "#procedure:".into(),
-            std::borrow::Cow::Borrowed(procedure.as_ref()),
+            Cow::Borrowed(procedure.as_ref()),
             "".into(),
         ],
     }
-}
-
-fn write_step_suffix(step: usize, buf: &mut [u8; 32]) -> &str {
-    const PREFIX: &[u8] = b"/step:";
-    buf[..PREFIX.len()].copy_from_slice(PREFIX);
-    let digit_len = write_decimal(step, &mut buf[PREFIX.len()..]);
-    std::str::from_utf8(&buf[..PREFIX.len() + digit_len]).expect("step suffix is ASCII")
-}
-
-fn write_decimal(mut value: usize, buf: &mut [u8]) -> usize {
-    let mut digits = [0u8; 20];
-    let mut start = digits.len();
-    loop {
-        start -= 1;
-        digits[start] = b'0' + (value % 10) as u8;
-        value /= 10;
-        if value == 0 {
-            break;
-        }
-    }
-    let written = &digits[start..];
-    buf[..written.len()].copy_from_slice(written);
-    written.len()
 }
 
 fn cmp_concatenated(

@@ -192,3 +192,38 @@ fn adjacency_sort_tie_breaks_lossy_path_collisions_by_node_id() {
         vec![(left, EdgeKind::Import), (right, EdgeKind::Import)]
     );
 }
+
+#[test]
+fn portable_slash_sort_keys_preserve_node_order() {
+    let backslash = NodeId::file(r"repo\a.ts");
+    let forward = NodeId::file("repo/a.ts");
+    let after_slash = NodeId::file("repo0.ts");
+    let expected = [
+        NodeId::file("/repo/a.ts"),
+        NodeId::workflow_job("/repo/a.ts", "build"),
+        NodeId::workflow_step("/repo/a.ts", "build", 10),
+        NodeId::workflow_step("/repo/a.ts", "build", 2),
+        NodeId::trpc_procedure("/repo/a.ts", "user.get"),
+        NodeId::symbol("/repo/a.ts", "z"),
+        NodeId::file("/repo/source#job"),
+        NodeId::Module("other".into()),
+        NodeId::Module("pkg".into()),
+    ];
+    let mut reversed = expected.to_vec();
+    reversed.reverse();
+    let mut via_cached = reversed.clone();
+    via_cached.sort_by_cached_key(cached_node_sort_key);
+    let mut via_cmp = reversed;
+    via_cmp.sort_by(cmp_node_sort_keys);
+    assert_eq!(via_cached, expected);
+    assert_eq!(via_cmp, expected);
+    assert_eq!(node_sort_key(&backslash), "repo/a.ts");
+    assert_eq!(
+        cached_node_sort_key(&backslash),
+        cached_node_sort_key(&forward)
+    );
+    assert_eq!(
+        cmp_node_sort_keys(&backslash, &after_slash),
+        std::cmp::Ordering::Less
+    );
+}

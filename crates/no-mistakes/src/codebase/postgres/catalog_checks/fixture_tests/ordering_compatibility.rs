@@ -4,12 +4,12 @@ use super::*;
 fn saved_ordering_catalog_still_binds_ordering_rules_with_replayable_migrations() {
     let root = root();
     let paths = [
-        root.join("01_accounts.sql"),
-        root.join("partial-evidence.ts"),
-        root.join("ordering-with-migrations.json"),
+        fixture("01_accounts.sql"),
+        fixture("partial-evidence.ts"),
+        fixture("ordering-with-migrations.json"),
     ];
     let sources = source_store_for_files(&paths);
-    let config = load_v2_config(&root, Some(&root.join("ordering-with-migrations.yml"))).unwrap();
+    let config = load_v2_config(&root, Some(&fixture("ordering-with-migrations.yml"))).unwrap();
     let mut plan = CheckFactPlan::default();
     configure_catalog_supplement_plan(&config, &mut plan, false).unwrap();
     let facts = collect_check_facts_with_graph_files_playwright_and_sources(
@@ -65,7 +65,7 @@ fn saved_ordering_catalog_still_binds_ordering_rules_with_replayable_migrations(
 #[test]
 fn replay_uses_the_narrowed_project_scope_without_root_fallback() {
     let root = root();
-    let config = load_v2_config(&root, Some(&root.join("migration-project-scope.yml"))).unwrap();
+    let config = load_v2_config(&root, Some(&fixture("migration-project-scope.yml"))).unwrap();
     let scopes = config
         .rules
         .iter()

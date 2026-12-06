@@ -122,11 +122,9 @@ pub fn configured_schema_catalog_paths(
                 &options.schema_catalog_path
             };
             if !opted_out && !path.is_empty() {
-                paths.push(
-                    super::catalog::normalize_catalog_path(path)?
-                        .to_string_lossy()
-                        .into_owned(),
-                );
+                paths.push(no_mistakes_invocation::RepoPath::slash_os_display(
+                    &super::catalog::normalize_catalog_path(path)?,
+                ));
             }
         }
     }

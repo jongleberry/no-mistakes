@@ -19,11 +19,11 @@ pub fn configure_catalog_supplement_plan(
         }
         let patterns = migration_scope(config, rule, &input);
         if !input.schema_catalog_path.trim().is_empty() {
-            let path = crate::codebase::postgres::normalize_schema_catalog_path(
-                input.schema_catalog_path.trim(),
-            )?
-            .to_string_lossy()
-            .into_owned();
+            let path = no_mistakes_invocation::RepoPath::slash_os_display(
+                &crate::codebase::postgres::normalize_schema_catalog_path(
+                    input.schema_catalog_path.trim(),
+                )?,
+            );
             if patterns.is_empty() {
                 legacy_paths.insert(path);
             } else {

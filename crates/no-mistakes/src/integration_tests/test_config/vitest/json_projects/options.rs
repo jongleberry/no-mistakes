@@ -29,7 +29,7 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
             fixture: None,
         },
         name: optional_name(object)?,
-        root: optional_string(object, "root")?,
+        root: optional_string(object, "root")?.map(std::path::PathBuf::from),
         include: optional_strings(object, "include")?,
         exclude: optional_strings(object, "exclude")?,
         setup_files: dependencies(object, "setupFiles", VitestSetupField::SetupFiles, path)?,

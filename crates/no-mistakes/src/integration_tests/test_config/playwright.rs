@@ -103,10 +103,8 @@ impl PlaywrightProject {
         let path = Path::new(&self.test_dir);
         if path.is_absolute() {
             path.to_path_buf()
-        } else if self.config_dir.is_absolute() {
-            self.config_dir.join(path)
         } else {
-            root.join(&self.config_dir).join(path)
+            crate::config::resolve(root, &self.config_dir).join(path)
         }
     }
 }

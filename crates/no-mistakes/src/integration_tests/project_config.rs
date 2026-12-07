@@ -61,11 +61,11 @@ pub(crate) fn load_projects_from_visible_with_catalog(
     let config_values = if let Some(configs) = configs {
         let config_values =
             globs::expand_explicit_config_values(root, &configs.values(), &visible_files);
-        visible_files.extend(
-            config_values
-                .iter()
-                .map(|raw| crate::codebase::ts_resolver::normalize_path(&root.join(raw))),
-        );
+        visible_files.extend(config_values.iter().map(|raw| {
+            crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, raw),
+            )
+        }));
         config_values
     } else {
         discovered_config_paths(root, framework, visible_paths)
@@ -76,7 +76,9 @@ pub(crate) fn load_projects_from_visible_with_catalog(
         &visible_files,
     );
     for raw in config_values {
-        let path = crate::codebase::ts_resolver::normalize_path(&root.join(&raw));
+        let path = crate::codebase::ts_resolver::normalize_path(
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &raw),
+        );
         if !visible_files.contains(&path) {
             anyhow::bail!(
                 "{} config does not exist: {}",

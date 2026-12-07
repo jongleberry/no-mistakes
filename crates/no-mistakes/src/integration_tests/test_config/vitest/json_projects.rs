@@ -78,7 +78,7 @@ pub(super) fn parse(
             config_dir,
             root,
             Options {
-                root: Some(project_root.to_string_lossy().into_owned()),
+                root: Some(project_root),
                 // JSON workspace folder strings are independent projects too.
                 standalone_config: true,
                 ..Options::default()

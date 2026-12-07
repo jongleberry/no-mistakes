@@ -64,7 +64,9 @@ pub(crate) fn discovered_config_paths(
     let mut paths = names
         .iter()
         .filter(|name| {
-            let candidate = crate::codebase::ts_resolver::normalize_path(&root.join(name));
+            let candidate = crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, name),
+            );
             visible_paths
                 .iter()
                 .any(|path| crate::codebase::ts_resolver::normalize_path(path) == candidate)

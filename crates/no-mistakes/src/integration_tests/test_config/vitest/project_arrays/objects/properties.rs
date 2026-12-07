@@ -25,7 +25,10 @@ pub(super) fn merge_property(
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
         Some("name") => options.name = static_project_name(resolved, ctx.source),
-        Some("root") => options.root = shared::optional_string(resolved, ctx.source),
+        Some("root") => {
+            options.root =
+                shared::optional_string(resolved, ctx.source).map(std::path::PathBuf::from)
+        }
         Some("extends") => {
             options.extends = match crate::codebase::ts_source::unwrap_ts_wrappers(resolved) {
                 Expression::BooleanLiteral(boolean) => Some(if boolean.value {

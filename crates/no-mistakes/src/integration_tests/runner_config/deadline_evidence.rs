@@ -87,7 +87,9 @@ pub(crate) fn project_evidence(
         config: project.config.as_ref().map(|path| {
             relative_slash_path(
                 root,
-                &crate::codebase::ts_resolver::normalize_path(&root.join(path)),
+                &crate::codebase::ts_resolver::normalize_path(
+                    &no_mistakes_invocation::RepoPath::resolve_os_path(root, path),
+                ),
             )
         }),
         workspace: project.workspace,

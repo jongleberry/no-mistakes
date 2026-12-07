@@ -10,14 +10,14 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn is_vite
     }
     let stem = path
         .file_stem()
-        .map(|stem| stem.to_string_lossy())
+        .and_then(|stem| stem.to_str())
         .unwrap_or_default();
     stem == "vitest.config"
         || stem.starts_with("vitest.config.")
         || stem == "vite.config"
         || stem.starts_with("vite.config.")
-        || named_config_stem(stem.as_ref(), "vitest")
-        || named_config_stem(stem.as_ref(), "vite")
+        || named_config_stem(stem, "vitest")
+        || named_config_stem(stem, "vite")
 }
 
 pub(super) fn is_runtime_project_source(path: &Path) -> bool {

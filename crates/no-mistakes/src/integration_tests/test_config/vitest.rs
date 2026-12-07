@@ -26,7 +26,7 @@ pub(super) struct Options {
     pub(super) concurrent: Option<bool>,
     pub(super) deadlines: crate::integration_tests::types::DeclaredDeadlines,
     pub(super) name: Option<String>,
-    pub(super) root: Option<String>,
+    pub(super) root: Option<PathBuf>,
     pub(super) include: Option<Vec<String>>,
     pub(super) exclude: Option<Vec<String>>,
     pub(super) setup_files: Option<Vec<VitestSetupDependency>>,
@@ -141,7 +141,6 @@ fn to_project(
         .root
         .as_deref()
         .map(|project_root| {
-            let project_root = Path::new(project_root);
             if project_root.is_absolute() {
                 project_root.to_path_buf()
             } else {

@@ -1313,18 +1313,31 @@ test("bare fixtures/test-cases root joins with relative literals still select th
   const splitEntry = "test-cases/codebase-analysis/scale-16/fixture/src/entry.mts";
   const splitSibling = "test-cases/codebase-analysis/scale-16/fixture/src/sibling.mts";
   const splitDeleted = "test-cases/codebase-analysis/scale-16/fixture/src/deleted.mts";
-  const splitCrossFile = "test-cases/codebase-analysis/scale-16/fixture/src/cross-file.mts";
+  const splitCrossFile = "test-cases/codebase-analysis/cross-file-fixture/src/cross-file.mts";
 
   assert.deepEqual(ownersForPath(splitEntry, bareGraph), ["crate-core", "crate-facts"]);
   assert.deepEqual(ownersForPath(splitSibling, bareGraph), ["crate-core"]);
   assert.deepEqual(ownersForPath(splitDeleted, bareGraph), ["crate-core", "crate-facts"]);
-  assert.deepEqual(ownersForPath(splitCrossFile, bareGraph), ["crate-core", "crate-facts"]);
+  assert.deepEqual(ownersForPath(splitCrossFile, bareGraph), ["crate-facts", "crate-unrelated"]);
+
+  const targetedCrossFile = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const assert = require("node:assert/strict");
+       const { getGraphForPaths, ownersForPath } = require("./rust-crate-scope.cjs");
+       const graph = getGraphForPaths(${JSON.stringify(bareRoot)}, [${JSON.stringify(splitCrossFile)}]);
+       assert.deepEqual(ownersForPath(${JSON.stringify(splitCrossFile)}, graph), ["crate-facts", "crate-unrelated"]);`,
+    ],
+    { cwd: __dirname, encoding: "utf8" },
+  );
+  assert.equal(targetedCrossFile.status, 0, targetedCrossFile.stderr);
 
   for (const [status, filePath, expectedCrates] of [
     ["M", splitEntry, ["crate-core", "crate-facts"]],
     ["M", splitSibling, ["crate-core"]],
     ["D", splitDeleted, ["crate-core", "crate-facts"]],
-    ["M", splitCrossFile, ["crate-core", "crate-facts"]],
+    ["M", splitCrossFile, ["crate-core", "crate-facts", "crate-unrelated"]],
     ["M", "fixtures/samples/sql/query.sql", ["crate-core", "crate-facts"]],
     ["M", "fixtures/samples/pair/case.sql", ["crate-core", "crate-facts"]],
     ["M", "fixtures/samples/chained/case.sql", ["crate-core", "crate-facts"]],

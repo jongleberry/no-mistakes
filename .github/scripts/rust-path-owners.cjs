@@ -743,13 +743,12 @@ function recordBareRootCandidate(ctx, entry, rawCandidate, categoriesByRoot) {
     matched.push(target);
   }
   if (matched.length === 0) return;
-  const existing = matched.filter((p) => fs.existsSync(path.join(ctx.repoRoot, p)));
-  if (existing.length === 0) {
-    for (const target of matched) addOwner(ctx.deferredBareOwners, target, entry.member.name);
-    return;
-  }
-  for (const target of existing) {
-    recordOwnerPath(ctx, target, entry.member.name);
+  for (const target of matched) {
+    if (fs.existsSync(path.join(ctx.repoRoot, target))) {
+      recordOwnerPath(ctx, target, entry.member.name);
+    } else {
+      addOwner(ctx.deferredBareOwners, target, entry.member.name);
+    }
   }
 }
 

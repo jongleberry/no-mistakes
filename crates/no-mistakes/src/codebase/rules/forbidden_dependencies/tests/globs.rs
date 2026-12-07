@@ -113,6 +113,18 @@ fn invalid_programmatic_selection_and_exception_globs_produce_config_findings() 
 }
 
 #[test]
+fn malformed_backslash_ranges_remain_invalid_globs() {
+    let root = fixture("forbidden-dependencies-globs");
+    assert!(
+        crate::codebase::rules::forbidden_dependencies::selectors::validate(
+            &root,
+            "[\\-Z]/**/*.mts"
+        )
+        .is_err()
+    );
+}
+
+#[test]
 fn existing_file_and_directory_roots_containing_glob_syntax_remain_literal() {
     let (root, _, graph) = setup();
     for path in ["literal[entry.mts", "literal[dir"] {

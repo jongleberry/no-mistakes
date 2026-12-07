@@ -38,15 +38,21 @@ impl PathSelector {
 }
 
 pub(in crate::codebase::rules) fn validate(root: &Path, raw: &str) -> Result<(), globset::Error> {
-    parse_glob(root, raw, &normalize_path(&crate::config::resolve(root, Path::new(raw)))).map(drop)
+    parse_glob(
+        root,
+        raw,
+        &normalize_path(&crate::config::resolve(root, Path::new(raw))),
+    )
+    .map(drop)
 }
 
 fn parse_glob(root: &Path, raw: &str, path: &Path) -> Result<Option<(Glob, bool)>, globset::Error> {
-    let authored = no_mistakes_invocation::platform::path::os_path_to_slash_string(
-        Path::new(raw)
-            .strip_prefix(root)
-            .unwrap_or_else(|_| Path::new(raw)),
-    );
+    let authored = Path::new(raw)
+        .strip_prefix(root)
+        .unwrap_or_else(|_| Path::new(raw))
+        .as_os_str()
+        .to_str()
+        .unwrap_or(raw);
     // Existing paths retain their literal meaning, even with glob syntax.
     if !authored.contains(['*', '?', '[', '{']) || path.is_file() || path.is_dir() {
         return Ok(None);
@@ -58,7 +64,7 @@ fn parse_glob(root: &Path, raw: &str, path: &Path) -> Result<Option<(Glob, bool)
     };
     let pattern = no_mistakes_invocation::platform::path::os_path_to_slash_string(pattern);
     if pattern != authored {
-        Glob::new(&authored)?;
+        Glob::new(authored)?;
     }
     Glob::new(&pattern).map(|glob| Some((glob, relative)))
 }

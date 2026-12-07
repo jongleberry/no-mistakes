@@ -18,7 +18,8 @@ const REDUNDANT_SUBQUERY: &str = "redundant-subquery-lock";
 const PRIOR_VALUE: &str = "prelock-to-read-prior-value";
 const GUARD_EXISTS: &str = "guard-exists-lock";
 const TRIGGER_LOCK: &str = "row-lock-in-trigger-function";
-pub(super) const CHECKS: [&str; 10] = [
+use no_mistakes_postgres_rules::lock_written_rows_only::annotation::ANNOTATION_CLAIMS_LOCK;
+pub(super) const CHECKS: [&str; 11] = [
     "row-lock-unwritten-relation",
     "table-lock",
     "constant-advisory-lock",
@@ -29,6 +30,7 @@ pub(super) const CHECKS: [&str; 10] = [
     PRIOR_VALUE,
     GUARD_EXISTS,
     TRIGGER_LOCK,
+    ANNOTATION_CLAIMS_LOCK,
 ];
 
 pub(crate) fn is_opt_in_check(check: &str) -> bool {
@@ -40,6 +42,7 @@ pub(crate) fn is_opt_in_check(check: &str) -> bool {
             | PRIOR_VALUE
             | GUARD_EXISTS
             | TRIGGER_LOCK
+            | ANNOTATION_CLAIMS_LOCK
     )
 }
 

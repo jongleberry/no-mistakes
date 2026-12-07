@@ -249,3 +249,57 @@ fn issue_4768_lock_placement_edges_5154_snapshot() {
     assert_eq!(audit.len(), 1);
     assert_eq!(audit[0]["target"], "allow[2]");
 }
+
+#[test]
+fn issue_4768_annotation_claims_lock_snapshot() {
+    let root = rules_path(RULE, "fixture", "annotation-claims-lock");
+    let cases = [
+        ("fail", root.clone(), root.join(".no-mistakes.yml")),
+        ("advise", root.clone(), root.join("advisory.yml")),
+    ];
+    let report = assert_saved_fixture_report(
+        "postgres_lock_written_rows_annotation_claims_lock",
+        &cases,
+        &[],
+        &[],
+    );
+    let fail_rules = report["fail"]["report"]["rules"].as_array().unwrap();
+    let mut fail_lines: Vec<_> = fail_rules
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    fail_lines.sort_unstable();
+    assert_eq!(
+        fail_lines,
+        vec![
+            ("src/query.ts", 4, "annotation-claims-lock"),
+            ("src/query.ts", 5, "annotation-claims-lock"),
+            ("src/query.ts", 15, "annotation-claims-lock"),
+            ("src/query.ts", 26, "annotation-claims-lock"),
+            ("src/query.ts", 32, "annotation-claims-lock"),
+            ("src/query.ts", 37, "annotation-claims-lock"),
+            ("src/query.ts", 43, "annotation-claims-lock"),
+        ]
+    );
+    assert_eq!(report["advise"]["exitCode"], 0);
+    let mut advise_lines: Vec<_> = report["advise"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    advise_lines.sort_unstable();
+    assert_eq!(advise_lines, fail_lines);
+}

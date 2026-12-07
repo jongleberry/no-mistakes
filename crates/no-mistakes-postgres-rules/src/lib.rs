@@ -13,6 +13,7 @@ pub mod function_name;
 pub mod grouping_not_aggregation;
 pub mod identifier_length;
 pub mod key_column_types;
+pub mod lock_written_rows_only;
 pub mod materialized_view_shape;
 pub mod no_add_column;
 pub mod object_naming;

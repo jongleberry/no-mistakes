@@ -1,0 +1,57 @@
+import { lockQuery, query } from "@example/db";
+
+// Flagged: leading query annotation claims a lock without taking one
+await query("/* lockParent */ SELECT id FROM parents WHERE id = $1");
+await query("/* SQLLockProject */ SELECT 1");
+
+// Accepted: statement actually takes a row lock, table lock, or advisory lock
+await query("/* lockParent */ SELECT id FROM parents WHERE id = $1 FOR UPDATE");
+await query("/* lockParent */ SELECT pg_advisory_xact_lock(id) FROM parents WHERE id = $1");
+await query("/* lockParent */ SELECT pg_catalog.pg_advisory_lock(1)");
+await query("/* lockParent */ LOCK TABLE parents IN SHARE MODE");
+
+// Flagged: single-query function whose declared name claims a lock
+export async function lockProject() {
+  return query("SELECT id FROM projects WHERE id = $1");
+}
+
+// Accepted: multi-query function whose name claims a lock
+export async function lockThenWriteProject() {
+  await query("SELECT id FROM projects WHERE id = $1 FOR UPDATE");
+  await query("UPDATE projects SET archive = true WHERE id = $1");
+}
+
+// Flagged: ternary variant annotations
+export async function chooseProject() {
+  await query(process.env.UPDATED ? "/* lockPair */ SELECT 1" : "/* lockPair */ SELECT 2");
+}
+
+// Flagged: same-named single-query functions in separate blocks
+if (process.env.UPDATED) {
+  async function lockRecord() {
+    return query("SELECT id FROM records WHERE id = 1");
+  }
+  await lockRecord();
+} else {
+  async function lockRecord() {
+    return query("SELECT id FROM records WHERE id = 2");
+  }
+  await lockRecord();
+}
+
+// Flagged: executor callee name claims a lock without taking one
+await lockQuery("SELECT id FROM parents WHERE id = $1");
+
+// Accepted: non-word-boundary "lock" substrings, anonymous/arrow functions, and line suppression
+await query("/* clockCheck */ SELECT 1");
+await query("/* unlockParent */ SELECT 1");
+await query("/* readLocks */ SELECT 1");
+const lockAnonymous = async function () {
+  return query("SELECT 1");
+};
+const lockArrow = async () => query("SELECT 1");
+await lockAnonymous();
+await lockArrow();
+
+// no-mistakes-disable-next-line postgres-lock-written-rows-only
+await query("/* lockSuppressed */ SELECT 1");

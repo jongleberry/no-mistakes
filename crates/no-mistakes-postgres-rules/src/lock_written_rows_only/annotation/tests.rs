@@ -1,0 +1,135 @@
+use super::{claims_lock_name, single_query_lock_callers, statement_claims_stale_lock, CallerSite};
+use no_mistakes_postgres_engine::embedded::{extract_embedded_sql_from_source, EmbeddedSqlCall};
+use no_mistakes_postgres_engine::statements::extract_sql_statement_facts_for_embedded_call;
+use no_mistakes_postgres_engine::EmbeddedSqlOptions;
+use no_mistakes_postgres_sql::statements::extract_sql_variant_statement_facts;
+use std::path::Path;
+
+#[test]
+fn claims_lock_name_respects_word_boundaries() {
+    for matching in [
+        "lock",
+        "lockParent",
+        "SQLLockProject",
+        "acquireLock",
+        "lock_row",
+        "LOCK_ROW",
+        "db.lockQuery",
+    ] {
+        assert!(claims_lock_name(matching), "expected match for {matching}");
+    }
+    for non_matching in [
+        "query",
+        "clock",
+        "clockCheck",
+        "blockUser",
+        "unlockUser",
+        "deadlockSafe",
+        "lockedRows",
+        "readLocks",
+    ] {
+        assert!(
+            !claims_lock_name(non_matching),
+            "expected no match for {non_matching}"
+        );
+    }
+}
+
+#[test]
+fn single_query_lock_callers_requires_exactly_one_query_per_function_offset() {
+    let sites = [
+        CallerSite {
+            call_offset: 10,
+            caller_name: "lockProject",
+            caller_offset: 1,
+        },
+        CallerSite {
+            call_offset: 20,
+            caller_name: "lockThenWrite",
+            caller_offset: 15,
+        },
+        CallerSite {
+            call_offset: 30,
+            caller_name: "lockThenWrite",
+            caller_offset: 15,
+        },
+        CallerSite {
+            call_offset: 40,
+            caller_name: "lockRecord",
+            caller_offset: 35,
+        },
+        CallerSite {
+            call_offset: 50,
+            caller_name: "lockRecord",
+            caller_offset: 45,
+        },
+        CallerSite {
+            call_offset: 60,
+            caller_name: "readProject",
+            caller_offset: 55,
+        },
+    ];
+    let selected = single_query_lock_callers(sites, [10, 20, 30, 40, 50, 60]);
+    assert_eq!(selected.into_iter().collect::<Vec<_>>(), vec![10, 40, 50]);
+}
+
+#[test]
+fn statement_claims_stale_lock_detects_unlocked_claims_and_accepts_locks() {
+    let call_for = |callee: &str, sql: &str| EmbeddedSqlCall {
+        callee: callee.to_string(),
+        sql_text: Some(sql.to_string()),
+        ..Default::default()
+    };
+
+    let unlocked_annotation = call_for("query", "/* lockParent */ SELECT id FROM parents");
+    let facts = extract_sql_statement_facts_for_embedded_call(&unlocked_annotation).unwrap();
+    assert!(statement_claims_stale_lock(
+        &unlocked_annotation,
+        &facts,
+        false
+    ));
+
+    let unlocked_callee = call_for("lockQuery", "SELECT id FROM parents");
+    let facts = extract_sql_statement_facts_for_embedded_call(&unlocked_callee).unwrap();
+    assert!(statement_claims_stale_lock(&unlocked_callee, &facts, false));
+
+    let unlocked_owner = call_for("query", "SELECT id FROM parents");
+    let facts = extract_sql_statement_facts_for_embedded_call(&unlocked_owner).unwrap();
+    assert!(statement_claims_stale_lock(&unlocked_owner, &facts, true));
+    assert!(!statement_claims_stale_lock(&unlocked_owner, &facts, false));
+
+    for locked_sql in [
+        "/* lockParent */ SELECT id FROM parents FOR UPDATE",
+        "/* lockParent */ LOCK TABLE parents IN SHARE MODE",
+        "/* lockParent */ SELECT pg_advisory_xact_lock($1)",
+        "/* lockParent */ SELECT pg_catalog.pg_advisory_lock(1)",
+    ] {
+        let locked_call = call_for("query", locked_sql);
+        let facts = extract_sql_statement_facts_for_embedded_call(&locked_call).unwrap();
+        assert!(
+            !statement_claims_stale_lock(&locked_call, &facts, true),
+            "{locked_sql}"
+        );
+    }
+
+    let mut helper_call = call_for("query", "/* lockParent */ SELECT 1");
+    helper_call.lock_helper = Some(Box::new(("lockHelper".to_string(), 3)));
+    let facts = extract_sql_statement_facts_for_embedded_call(&helper_call).unwrap();
+    assert!(!statement_claims_stale_lock(&helper_call, &facts, true));
+
+    let options = EmbeddedSqlOptions::configured("@example/db", &["query".to_string()]);
+    let embedded = extract_embedded_sql_from_source(
+        Path::new("src/query.ts"),
+        "import { query } from '@example/db'; query(cond ? '/* lockPair */ SELECT 1' : '/* readPair */ SELECT 2');",
+        &options,
+    );
+    let variant_call = &embedded.calls[0];
+    let mut variant_facts =
+        extract_sql_variant_statement_facts("/* lockPair */ SELECT 1", true, &[]);
+    variant_facts.variant_locations = Some(Default::default());
+    assert!(statement_claims_stale_lock(
+        variant_call,
+        &variant_facts,
+        false
+    ));
+}

@@ -23,6 +23,9 @@ pub(super) fn scan_file(
     }
     let check_written = enabled(CHECKS[0]);
     let check_outside = enabled(CHECKS[3]);
+    let check_annotation = enabled(super::super::ANNOTATION_CLAIMS_LOCK);
+    let callers = check_annotation
+        .then(|| statement_checks::named_callers(facts, path, &embedded.calls));
     let grouped = statements::group(statements);
     let unresolved = statements::unresolved_transactions(&embedded.calls, &grouped);
     let catalog_invalidations = catalog.map(|_| {
@@ -94,6 +97,12 @@ pub(super) fn scan_file(
                 catalog.zip(catalog_invalidations.as_ref()),
                 &unresolved,
             );
+            if check_annotation {
+                let owner_claim = callers
+                    .as_ref()
+                    .is_some_and(|callers| callers.contains(&call.execution_range.0));
+                statement_checks::annotation(&mut output, &site, version, owner_claim);
+            }
             for (lock, relation) in access.table_locks.iter().enumerate() {
                 if exemptions.contains(&(index, lock)) {
                     continue;

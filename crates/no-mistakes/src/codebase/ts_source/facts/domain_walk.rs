@@ -45,7 +45,7 @@ struct DomainCallVisitor<'a, 'b> {
     collect_http: bool,
     collect_trpc: bool,
     collect_call_sites: bool,
-    call_site_scope: Vec<&'a str>,
+    call_site_scope: Vec<(&'a str, u32)>,
     hits: FusedDomainCalls,
 }
 
@@ -84,7 +84,7 @@ impl<'a> Visit<'a> for DomainCallVisitor<'a, '_> {
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
         let name = function.id.as_ref().map(|id| id.name.as_str());
         if let Some(name) = name.filter(|_| self.collect_call_sites) {
-            self.call_site_scope.push(name);
+            self.call_site_scope.push((name, function.span.start));
         }
         walk::walk_function(self, function, flags);
         if name.is_some() && self.collect_call_sites {

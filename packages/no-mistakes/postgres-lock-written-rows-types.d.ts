@@ -10,7 +10,8 @@ export type PostgresLockWrittenRowsCheck =
   | "redundant-subquery-lock"
   | "prelock-to-read-prior-value"
   | "guard-exists-lock"
-  | "row-lock-in-trigger-function";
+  | "row-lock-in-trigger-function"
+  | "annotation-claims-lock";
 export type PostgresLockWrittenRowsSeverity = "fail" | "advise" | "ignore";
 export type PostgresLockWrittenRowsChecks = {
   [Check in PostgresLockWrittenRowsCheck]?: Check extends "redundant-prelock"

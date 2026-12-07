@@ -1,11 +1,16 @@
 use super::{rows, statements::CatalogInvalidations, Output, Site};
 use crate::codebase::{
+    check_facts::SqlFactContext,
     postgres::{
         statements::lock_writes::{LockWriteFacts, StatementLockCheck},
-        CatalogCoverage, SchemaCatalog,
+        CatalogCoverage, EmbeddedSqlCall, SchemaCatalog, SqlStatementFileFacts,
     },
 };
-use std::collections::BTreeSet;
+use no_mistakes_postgres_rules::lock_written_rows_only::annotation::{
+    single_query_lock_callers, statement_claims_stale_lock, CallerSite, ANNOTATION_CLAIMS_LOCK,
+    ANNOTATION_CLAIMS_LOCK_MESSAGE,
+};
+use std::{collections::BTreeSet, path::Path};
 
 use super::super::{policy::Mode, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY};
 
@@ -103,4 +108,39 @@ fn proves_returning(catalog: &SchemaCatalog, relation: &str, outputs: &[String])
                     ) && table.columns.iter().all(|column| &column.name != output)
                 })
         })
+}
+
+pub(super) fn annotation(
+    out: &mut Output<'_>,
+    site: &Site<'_>,
+    statement: &SqlStatementFileFacts,
+    owner_claim: bool,
+) {
+    if statement_claims_stale_lock(site.call, statement, owner_claim) {
+        out.emit(
+            site,
+            ANNOTATION_CLAIMS_LOCK,
+            None,
+            None,
+            ANNOTATION_CLAIMS_LOCK_MESSAGE,
+        );
+    }
+}
+
+pub(super) fn named_callers(
+    facts: &dyn SqlFactContext,
+    path: &Path,
+    embedded: &[EmbeddedSqlCall],
+) -> BTreeSet<u32> {
+    let Some(file) = facts.prepared().ts.get(path) else {
+        return BTreeSet::new();
+    };
+    let sites = file.ts.call_sites.iter().filter_map(|site| {
+        Some(CallerSite {
+            call_offset: site.offset,
+            caller_name: site.caller.as_deref()?,
+            caller_offset: site.caller_offset?,
+        })
+    });
+    single_query_lock_callers(sites, embedded.iter().map(|call| call.execution_range.0))
 }

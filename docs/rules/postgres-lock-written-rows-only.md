@@ -45,6 +45,7 @@ under `checks` to enable it.
 | `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. The pre-lock must be covered by the update's guaranteed `FOR NO KEY UPDATE` lock strength. PostgreSQL 18 supports `RETURNING old.column` directly when the join key stays stable under concurrent writes. |
 | `guard-exists-lock` | A row lock in an evaluated write predicate, including `MERGE` action conditions and `ON CONFLICT DO UPDATE WHERE`, or a source of `UPDATE`, `DELETE`, or `MERGE`, including CTEs, derived tables, and table function arguments. This also covers locking CTEs when the catalog cannot establish a safe rewrite. |
 | `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file, including locks inside procedural expressions such as `ASSERT`, `RAISE ... USING`, assignments, loop conditions, and cursor arguments, as well as queries in nested `FOR` headers. Set `sqlInclude` to restrict which SQL files are analyzed. |
+| `annotation-claims-lock` | A leading query annotation, configured executor name, or the declared name of a function with a single executor call, when that name includes a `lock` token on a resolved statement without a row lock, table lock, advisory lock, or recognized lock helper. |
 
 This membership delete first locks the rows selected by the subquery.
 
@@ -110,6 +111,25 @@ batch. Removing a key-only CTE also requires `SET` and `RETURNING` to work
 without that CTE's columns.
 The prior-value check keeps the guard when `SET` reads a projected join key
 or `RETURNING` also reads that key from the CTE.
+
+`annotation-claims-lock` checks resolved statements whose leading `/* ... */`
+query annotation, configured executor callee, or enclosing named single-query
+function contains a word-bounded `lock` token (such as `lockParent`,
+`SQLLockProject`, or `lockQuery`, excluding words like `clock`, `unlock`, or
+`deadlock`) when the statement takes no row lock, `LOCK TABLE`, built-in
+advisory lock, or recognized lock helper. Anonymous and arrow function bindings
+and multi-query functions are not flagged.
+
+```ts
+// Counterexample: query name claims a lock without taking one.
+await query("/* lockParent */ SELECT id FROM parents WHERE id = $1");
+
+// Fix: restore the lock or rename the query/annotation to match.
+await query("/* readParent */ SELECT id FROM parents WHERE id = $1");
+```
+
+Use `no-mistakes-disable-next-line postgres-lock-written-rows-only` (or
+`-disable-line` / `-disable-file`) to suppress an intentional exception.
 
 ## Ban advisory locks
 

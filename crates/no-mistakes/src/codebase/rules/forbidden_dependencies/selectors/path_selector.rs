@@ -12,7 +12,7 @@ pub(in crate::codebase::rules::forbidden_dependencies) enum PathSelector {
 
 impl PathSelector {
     pub(super) fn new(root: &Path, raw: &str) -> anyhow::Result<Self> {
-        let path = normalize_path(&root.join(raw));
+        let path = normalize_path(&crate::config::resolve(root, Path::new(raw)));
         Ok(match parse_glob(root, raw, &path)? {
             Some((glob, relative)) => Self::Pattern {
                 matcher: glob.compile_matcher(),
@@ -38,14 +38,15 @@ impl PathSelector {
 }
 
 pub(in crate::codebase::rules) fn validate(root: &Path, raw: &str) -> Result<(), globset::Error> {
-    parse_glob(root, raw, &normalize_path(&root.join(raw))).map(drop)
+    parse_glob(root, raw, &normalize_path(&crate::config::resolve(root, Path::new(raw)))).map(drop)
 }
 
 fn parse_glob(root: &Path, raw: &str, path: &Path) -> Result<Option<(Glob, bool)>, globset::Error> {
-    let authored = Path::new(raw)
-        .strip_prefix(root)
-        .unwrap_or_else(|_| Path::new(raw))
-        .to_string_lossy();
+    let authored = no_mistakes_invocation::platform::path::os_path_to_slash_string(
+        Path::new(raw)
+            .strip_prefix(root)
+            .unwrap_or_else(|_| Path::new(raw)),
+    );
     // Existing paths retain their literal meaning, even with glob syntax.
     if !authored.contains(['*', '?', '[', '{']) || path.is_file() || path.is_dir() {
         return Ok(None);

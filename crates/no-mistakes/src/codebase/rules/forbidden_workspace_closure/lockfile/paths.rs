@@ -24,10 +24,10 @@ pub(super) fn absolute_lockfile_path(
         if project_lockfile.exists() {
             project_lockfile
         } else {
-            root.join(lockfile)
+            crate::config::resolve(root, lockfile)
         }
     } else {
-        root.join(lockfile)
+        crate::config::resolve(root, lockfile)
     };
     normalize_path(&path)
 }

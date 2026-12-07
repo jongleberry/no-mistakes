@@ -127,11 +127,9 @@ impl<'a> Selectors<'a> {
     }
 
     pub(super) fn allows(&self, source: &Path, target: &Path) -> bool {
-        let relative = target
-            .strip_prefix(self.root)
-            .unwrap_or(target)
-            .to_string_lossy()
-            .replace('\\', "/");
+        let relative = no_mistakes_invocation::RepoPath::slash_portable_display(
+            target.strip_prefix(self.root).unwrap_or(target),
+        );
         let mut suppressed = false;
         for exception in &self.exceptions {
             let source_matches = exception

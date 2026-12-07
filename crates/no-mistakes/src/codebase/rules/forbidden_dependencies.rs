@@ -129,11 +129,9 @@ fn check_rule_application(
             continue;
         }
         checked.push(resolved_path.clone());
-        let file = resolved_path
-            .strip_prefix(root)
-            .unwrap_or(&resolved_path)
-            .to_string_lossy()
-            .replace('\\', "/");
+        let file = no_mistakes_invocation::RepoPath::slash_portable_display(
+            resolved_path.strip_prefix(root).unwrap_or(&resolved_path),
+        );
         let root_node = NodeId::file(resolved_path.clone());
         let entries = match scope.file_universe {
             Some(universe) => {
@@ -149,7 +147,7 @@ fn check_rule_application(
                 NodeId::File(path) | NodeId::Symbol { file: path, .. } => {
                     file_matcher.as_ref().is_some_and(|m| {
                         let rel = path.strip_prefix(root).unwrap_or(path);
-                        m.is_match(rel.to_string_lossy().replace('\\', "/"))
+                        m.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(rel))
                             && !selectors.allows(&resolved_path, path)
                     })
                 }
@@ -161,7 +159,7 @@ fn check_rule_application(
             if !matched {
                 continue;
             }
-            let target_name = entry.node.display_name(root).replace('\\', "/");
+            let target_name = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&entry.node.display_name(root)));
             let via: Vec<String> = entry.via.iter().map(edge_kind_str).collect();
             let kind = match &entry.node {
                 NodeId::Module(_) => "module",

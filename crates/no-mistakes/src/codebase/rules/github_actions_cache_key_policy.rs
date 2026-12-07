@@ -1,23 +1,12 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub(crate) use no_mistakes_rules_actions::cache_key_policy::options;
+pub use no_mistakes_rules_actions::cache_key_policy::RULE_ID;
+use no_mistakes_rules_actions::cache_key_policy::{evaluate, hit, local_action_dir};
 use std::path::Path;
 
-mod broad_hash;
-mod expand;
 mod execution;
-mod forbidden;
-mod judge;
-mod local_action;
-mod options;
-mod output;
-mod output_syntax;
-mod scan;
-mod shell_bash;
-mod shell_cmd;
-mod text;
-
-pub const RULE_ID: &str = "github-actions-cache-key-policy";
 
 #[doc(hidden)]
 pub use execution::diagnostics_with_files_and_sources;
@@ -34,7 +23,14 @@ pub(crate) fn collect_config_errors(
     config: &NoMistakesConfig,
     errors: &mut Vec<String>,
 ) {
-    super::validate_options::collect_config_errors(root, config_path, config, RULE_ID, collect_application_errors, errors);
+    super::validate_options::collect_config_errors(
+        root,
+        config_path,
+        config,
+        RULE_ID,
+        collect_application_errors,
+        errors,
+    );
 }
 
 pub(super) fn collect_application_errors(
@@ -49,19 +45,6 @@ pub(super) fn collect_application_errors(
     let opts = rule.strict_rule_options::<options::Options>()?;
     options::collect_errors(&opts, &mut app_errors);
     Ok(app_errors)
-}
-
-fn hit(file: &str, line: usize, message: String) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.into(),
-        file: file.into(),
-        line,
-        message,
-        import: None,
-        target: None,
-    }
 }
 
 #[cfg(test)]

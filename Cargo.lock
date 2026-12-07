@@ -1701,6 +1701,8 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_yaml",
+ "tree-sitter",
+ "tree-sitter-bash",
 ]
 
 [[package]]

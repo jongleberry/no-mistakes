@@ -1,15 +1,10 @@
-use super::Event;
-use crate::fx::FxHashSet;
+use super::output::Event;
+use rustc_hash::FxHashSet;
 
-#[path = "group_body.rs"]
 mod body;
-#[path = "group_emit.rs"]
 mod emit;
-#[path = "group_heredoc.rs"]
 mod heredoc;
-#[path = "group_span.rs"]
 mod span;
-#[path = "group_stdout.rs"]
 mod stdout;
 
 pub(super) fn consume(

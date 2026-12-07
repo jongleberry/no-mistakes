@@ -1,6 +1,4 @@
-#[path = "shell_fd.rs"]
 mod fd;
-#[path = "shell_redirect.rs"]
 mod redirect;
 
 pub(super) use fd::redirects_stdout;
@@ -183,3 +181,6 @@ fn starts(chars: &[(usize, char)], index: usize, prefix: &[char]) -> bool {
 fn is_meta(ch: char) -> bool {
     matches!(ch, '>' | '<' | '|' | '&' | ';' | '(' | ')')
 }
+
+#[cfg(test)]
+mod tests;

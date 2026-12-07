@@ -1,9 +1,9 @@
-use super::super::super::output_syntax::{brace_close, brace_open};
-use super::super::super::shell_cmd::split_head;
-use super::super::Event;
+use super::super::output::Event;
+use super::super::output_syntax::{brace_close, brace_open};
+use super::super::shell_cmd::split_head;
 use super::body;
 use super::emit::{self, Fate, Frame, Pending};
-use crate::fx::FxHashSet;
+use rustc_hash::FxHashSet;
 
 pub(super) fn scan(
     lines: &[&str],
@@ -191,5 +191,4 @@ fn opens(line: &str) -> bool {
 }
 
 #[cfg(test)]
-#[path = "group_span_tests.rs"]
 mod tests;

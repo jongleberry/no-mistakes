@@ -8,7 +8,7 @@ pub(super) fn is_cache_action(uses: &str) -> bool {
 }
 
 pub(super) fn yaml_plain(value: &str) -> String {
-    super::super::github_actions_workflow_files::step_lines::yaml_plain(value)
+    crate::workflow_step_lines::yaml_plain(value)
 }
 
 pub(super) fn norm_literal_path(path: &str) -> String {
@@ -161,3 +161,6 @@ fn push_hash_args(body: &str, args: &mut Vec<String>) {
         rest = &inner[end + 1..];
     }
 }
+
+#[cfg(test)]
+mod tests;

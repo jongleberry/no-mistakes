@@ -1,13 +1,13 @@
 use super::text::norm_literal_path;
 use super::RULE_ID;
-use crate::codebase::rules::validate_options::{finish, format_invalid_option};
 use anyhow::Result;
+use no_mistakes_rule_kernel::validate_options::{finish, format_invalid_option};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub(super) struct CacheSpec {
+pub struct CacheSpec {
     pub path: String,
     pub lockfile: String,
     pub key_parts: Vec<String>,
@@ -15,7 +15,7 @@ pub(super) struct CacheSpec {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(super) struct Options {
+pub struct Options {
     pub reject_restore_keys: bool,
     pub allow_hash_files: bool,
     pub forbid_broad_hash_files: bool,
@@ -39,13 +39,13 @@ impl Default for Options {
     }
 }
 
-pub(super) fn validate(options: &Options) -> Result<()> {
+pub fn validate(options: &Options) -> Result<()> {
     let mut errors = BTreeSet::new();
     collect_errors(options, &mut errors);
     finish(errors.into_iter().collect())
 }
 
-pub(super) fn collect_errors(options: &Options, errors: &mut BTreeSet<String>) {
+pub fn collect_errors(options: &Options, errors: &mut BTreeSet<String>) {
     if options.caches.is_empty() && options.forbidden_paths.is_empty() {
         errors.insert(invalid(
             "caches",
@@ -135,3 +135,6 @@ fn ident(part: &str) -> bool {
     }
     chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
+
+#[cfg(test)]
+mod tests;

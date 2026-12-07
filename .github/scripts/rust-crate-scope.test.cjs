@@ -195,6 +195,10 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     withNapi("rust-actions-rules"),
   );
   check(
+    "test-cases/rules/github-actions-cache-key-policy/fixture/broad-hash/.github/workflows/cache.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
     "test-cases/rules/github-actions-env-policy/fixture/violations/.github/workflows/ci.yml",
     withNapi("rust-actions-rules"),
   );

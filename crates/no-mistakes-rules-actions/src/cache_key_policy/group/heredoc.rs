@@ -1,9 +1,9 @@
-use super::super::super::output_syntax::inline_assign;
-use super::super::{Event, Write};
+use super::super::output::{Event, Write};
+use super::super::output_syntax::inline_assign;
 use super::emit::Pending;
 use super::stdout;
-use crate::codebase::command_lex::heredoc::{line_opener, trimmed_body_lines};
-use crate::fx::FxHashSet;
+use crate::command_lex::heredoc::{line_opener, trimmed_body_lines};
+use rustc_hash::FxHashSet;
 
 pub(super) fn take(
     lines: &[&str],

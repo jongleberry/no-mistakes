@@ -2,11 +2,8 @@ use super::output_syntax::{
     brace_open, command_assign, inline_assign, shell_assignment, strip_subst, unquote, var_ref,
 };
 use super::text::command_hashes_lockfile;
-use crate::codebase::command_lex::heredoc::{line_opener, trimmed_body_lines};
-use crate::fx::{fx_set, FxHashSet};
-
-#[path = "group.rs"]
-mod group;
+use crate::command_lex::heredoc::{line_opener, trimmed_body_lines};
+use rustc_hash::FxHashSet;
 
 pub(super) struct Write {
     pub(super) name: String,
@@ -22,7 +19,7 @@ pub(super) enum Event {
 }
 
 pub(super) fn proven_output_names(run: &str, lockfile: &str) -> Vec<String> {
-    let mut scopes = vec![fx_set()];
+    let mut scopes: Vec<FxHashSet<String>> = vec![FxHashSet::default()];
     let mut names = Vec::new();
     for event in events(run) {
         match event {
@@ -84,7 +81,7 @@ fn expression_hashes(value: &str, vars: &FxHashSet<String>, lockfile: &str) -> b
 pub(super) fn events(run: &str) -> Vec<Event> {
     let lines = super::shell_bash::strip_comments(run);
     let mut events = Vec::new();
-    let mut outputs = fx_set();
+    let mut outputs = FxHashSet::default();
     let mut index = 0;
     while index < lines.len() {
         let line = lines[index].trim();
@@ -106,7 +103,7 @@ pub(super) fn events(run: &str) -> Vec<Event> {
                 continue;
             }
         }
-        if let Some(next) = group::consume(&lines, index, &mut events, &mut outputs) {
+        if let Some(next) = super::group::consume(&lines, index, &mut events, &mut outputs) {
             index = next;
             continue;
         }
@@ -130,7 +127,7 @@ fn starts_group(line: &str) -> bool {
     brace_open(line) || line.starts_with('(')
 }
 
-fn remember_assign(
+pub(super) fn remember_assign(
     events: &mut Vec<Event>,
     outputs: &mut FxHashSet<String>,
     name: String,
@@ -158,3 +155,6 @@ pub(super) fn writes_output(line: &str, outputs: &FxHashSet<String>) -> bool {
         .iter()
         .any(|target| output_path(target, outputs))
 }
+
+#[cfg(test)]
+mod tests;

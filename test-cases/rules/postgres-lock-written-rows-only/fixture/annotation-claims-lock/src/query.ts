@@ -1,4 +1,5 @@
-import { lockQuery, query } from "@example/db";
+import { beginTransaction, lockQuery, query } from "@example/db";
+import { lockHelper, lockThenWriteHelper, lockValidHelper, readHelper } from "./helper";
 
 // Flagged: leading query annotation claims a lock without taking one
 await query("/* lockParent */ SELECT id FROM parents WHERE id = $1");
@@ -55,3 +56,44 @@ await lockArrow();
 
 // no-mistakes-disable-next-line postgres-lock-written-rows-only
 await query("/* lockSuppressed */ SELECT 1");
+
+// Accepted: nested callback inside a named function does not inherit lock claim
+export function lockFactory() {
+  return async () => query("SELECT 1");
+}
+
+// Flagged once on the direct query only; nested callback does not change direct query count
+export async function lockWithNestedCallback() {
+  const inner = async () => query("SELECT 1");
+  await inner();
+  return query("SELECT 2");
+}
+
+// Flagged: unexecuted locks in unused CTE or PREPARE do not satisfy lock claim
+await query("/* lockUnusedCte */ WITH unused AS (SELECT pg_advisory_xact_lock(1)) SELECT 1");
+await query("/* lockPrepared */ PREPARE p AS SELECT pg_advisory_xact_lock(1)");
+
+// Flagged: single-query function using computed template key; two-query variant accepted
+export async function lockComputed() {
+  const tx = await beginTransaction();
+  return tx[`query`]("SELECT 1");
+}
+
+export async function lockComputedTwo() {
+  const tx = await beginTransaction();
+  await tx[`query`]("SELECT id FROM parents FOR UPDATE");
+  return tx.query("UPDATE parents SET active = true WHERE id = 1");
+}
+
+// Transaction helpers: lockHelper flagged once in helper.ts; lockWrappingRead flagged at caller
+export async function runHelpers(id: string) {
+  const tx = await beginTransaction();
+  await lockHelper(tx.query, id);
+  await lockValidHelper(tx.query, id);
+  await lockThenWriteHelper(tx.query, id);
+}
+
+export async function lockWrappingRead(id: string) {
+  const tx = await beginTransaction();
+  await readHelper(tx.query, id);
+}

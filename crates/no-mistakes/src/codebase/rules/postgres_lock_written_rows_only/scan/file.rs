@@ -24,8 +24,8 @@ pub(super) fn scan_file(
     let check_written = enabled(CHECKS[0]);
     let check_outside = enabled(CHECKS[3]);
     let check_annotation = enabled(super::super::ANNOTATION_CLAIMS_LOCK);
-    let callers = check_annotation
-        .then(|| statement_checks::named_callers(facts, path, &embedded.calls));
+    let callers =
+        check_annotation.then(|| statement_checks::named_callers(facts, path, &embedded.calls));
     let grouped = statements::group(statements);
     let unresolved = statements::unresolved_transactions(&embedded.calls, &grouped);
     let catalog_invalidations = catalog.map(|_| {
@@ -55,7 +55,10 @@ pub(super) fn scan_file(
                     && call.execution_unconditional
                     && (call.executor_transaction_known || call.execution_awaited)
                     && (call.execution_awaited
-                        || !embedded.transaction_callbacks.parents.contains_key(&call.execution_scope))
+                        || !embedded
+                            .transaction_callbacks
+                            .parents
+                            .contains_key(&call.execution_scope))
                 {
                     if call.executor_transaction_known && !trigger_disabled.contains(&id) {
                         trigger_relations
@@ -69,9 +72,6 @@ pub(super) fn scan_file(
         }
     }
     for (index, call) in embedded.calls.iter().enumerate() {
-        if call.helper_definition {
-            continue;
-        }
         let site = Site {
             file: &file,
             source: &source,
@@ -85,9 +85,22 @@ pub(super) fn scan_file(
                 })
             });
         let Some(versions) = versions.filter(|_| !recovery_gap) else {
-            output.unresolved_sql_recovery(&site, recovery_gap);
+            if !call.helper_definition {
+                output.unresolved_sql_recovery(&site, recovery_gap);
+            }
             continue;
         };
+        if call.helper_definition {
+            if check_annotation {
+                let owner_claim = callers
+                    .as_ref()
+                    .is_some_and(|callers| callers.contains(&call.execution_range.0));
+                for version in versions {
+                    statement_checks::annotation(&mut output, &site, version, owner_claim);
+                }
+            }
+            continue;
+        }
         for version in versions {
             let access = &version.lock_writes;
             statement_checks::emit(

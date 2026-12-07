@@ -9,13 +9,13 @@ pub enum AdvisoryKey {
     Hash(String, Vec<AdvisoryKey>),
 }
 
-pub(super) fn keys(expr: &Expr, hashed: bool) -> Option<Vec<AdvisoryKey>> {
+pub(super) fn is_advisory_lock_expr(expr: &Expr) -> bool {
     let Expr::Function(function) = expr else {
-        return None;
+        return false;
     };
     let name = object_name_identity(&function.name);
     let name = name.strip_prefix("pg_catalog.").unwrap_or(&name);
-    if !matches!(
+    matches!(
         name,
         "pg_advisory_lock"
             | "pg_advisory_xact_lock"
@@ -25,9 +25,16 @@ pub(super) fn keys(expr: &Expr, hashed: bool) -> Option<Vec<AdvisoryKey>> {
             | "pg_advisory_xact_lock_shared"
             | "pg_try_advisory_lock_shared"
             | "pg_try_advisory_xact_lock_shared"
-    ) {
+    )
+}
+
+pub(super) fn keys(expr: &Expr, hashed: bool) -> Option<Vec<AdvisoryKey>> {
+    if !is_advisory_lock_expr(expr) {
         return None;
     }
+    let Expr::Function(function) = expr else {
+        return None;
+    };
     let args = arguments(&function.args, hashed)?;
     matches!(args.len(), 1 | 2).then_some(args)
 }

@@ -37,7 +37,9 @@ pub use collect::{
     collect_ts_facts, collect_ts_facts_with_context, collect_ts_facts_with_context_and_sources,
     collect_ts_facts_with_session_and_context,
 };
-pub use domain::{BackendRouteFact, EffectCallFact, RscEnvironmentFact, TsFactContext};
+pub use domain::{
+    BackendRouteFact, CallOwnerFact, EffectCallFact, RscEnvironmentFact, TsFactContext,
+};
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
     /// Call start offsets whose receiver is a provable built-in value.
@@ -72,6 +74,7 @@ pub struct TsFileFacts {
     pub import_inactive_call_ranges: Vec<(u32, u32)>,
     pub unknown_calls: Vec<UnknownCall>,
     pub call_sites: Vec<CallSiteFact>,
+    pub call_owners: Vec<CallOwnerFact>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
     pub symbol_references: Vec<FunctionCall>,

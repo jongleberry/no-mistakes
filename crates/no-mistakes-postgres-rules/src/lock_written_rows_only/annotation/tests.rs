@@ -112,10 +112,13 @@ fn statement_claims_stale_lock_detects_unlocked_claims_and_accepts_locks() {
         );
     }
 
-    let mut helper_call = call_for("query", "/* lockParent */ SELECT 1");
-    helper_call.lock_helper = Some(Box::new(("lockHelper".to_string(), 3)));
-    let facts = extract_sql_statement_facts_for_embedded_call(&helper_call).unwrap();
-    assert!(!statement_claims_stale_lock(&helper_call, &facts, true));
+    let mut locked_helper = call_for(
+        "lockHelper",
+        "/* lockParent */ SELECT id FROM parents FOR UPDATE",
+    );
+    locked_helper.lock_helper = Some(Box::new(("lockHelper".to_string(), 3)));
+    let facts = extract_sql_statement_facts_for_embedded_call(&locked_helper).unwrap();
+    assert!(!statement_claims_stale_lock(&locked_helper, &facts, true));
 
     let options = EmbeddedSqlOptions::configured("@example/db", &["query".to_string()]);
     let embedded = extract_embedded_sql_from_source(
@@ -131,5 +134,32 @@ fn statement_claims_stale_lock_detects_unlocked_claims_and_accepts_locks() {
         variant_call,
         &variant_facts,
         false
+    ));
+
+    for unexecuted_lock in [
+        "/* lockUnusedCte */ WITH unused AS (SELECT id FROM parents FOR UPDATE) SELECT 1",
+        "/* lockUnusedCte */ WITH unused AS (SELECT pg_advisory_xact_lock(1)) SELECT 1",
+        "/* lockPrepared */ PREPARE p AS SELECT pg_advisory_xact_lock(1)",
+    ] {
+        let unexecuted_call = call_for("query", unexecuted_lock);
+        let facts = extract_sql_statement_facts_for_embedded_call(&unexecuted_call).unwrap();
+        assert!(
+            statement_claims_stale_lock(&unexecuted_call, &facts, false),
+            "{unexecuted_lock}"
+        );
+    }
+
+    let mut unlocked_helper = call_for("lockUser", "/* lockUser */ SELECT 1");
+    unlocked_helper.lock_helper = Some(Box::new(("lockUser".to_string(), 2)));
+    let unlocked_facts = extract_sql_statement_facts_for_embedded_call(&unlocked_helper).unwrap();
+    assert!(!statement_claims_stale_lock(
+        &unlocked_helper,
+        &unlocked_facts,
+        false
+    ));
+    assert!(statement_claims_stale_lock(
+        &unlocked_helper,
+        &unlocked_facts,
+        true
     ));
 }

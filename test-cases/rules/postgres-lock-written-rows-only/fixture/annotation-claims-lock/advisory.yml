@@ -5,6 +5,8 @@ rules:
     options:
       importSpecifier: "@example/db"
       executorNames: [query, lockQuery]
+      executorFactoryNames: [beginTransaction]
+      executorTypeNames: [TransactionQuery]
       checks:
         row-lock-unwritten-relation: ignore
         row-lock-outside-transaction: ignore

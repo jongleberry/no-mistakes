@@ -100,6 +100,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         Vec::new()
     };
     let call_sites = domain.call_sites;
+    let call_owners = domain.call_owners;
     let react_components = if plan.react {
         (super::super::react_analysis::hooks().extract_components)(path, source, program, context)
     } else {
@@ -144,6 +145,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         import_inactive_call_ranges: import_facts.import_inactive_call_ranges,
         unknown_calls: import_facts.unknown_calls,
         call_sites,
+        call_owners,
         resource_calls: resources.calls,
         resource_diagnostics: resources.diagnostics,
         symbol_references: import_facts.symbol_references,

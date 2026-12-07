@@ -15,7 +15,6 @@ pub struct CallSiteFact {
     pub is_optional: bool,
     pub line: u32,
     pub caller: Option<String>,
-    pub caller_offset: Option<u32>,
     pub static_arg_source: Option<String>,
     pub arg_count: usize,
     pub has_spread: bool,
@@ -76,7 +75,7 @@ fn arg_tag(arg: &Argument<'_>) -> &'static str {
 
 pub fn record_call_site(
     source: &str,
-    caller: Option<(&str, u32)>,
+    caller: Option<&str>,
     call: &CallExpression<'_>,
     sites: &mut Vec<CallSiteFact>,
 ) {
@@ -94,8 +93,7 @@ pub fn record_call_site(
         callee_reference_offset: callee_reference_offset(&call.callee),
         is_optional,
         line: byte_offset_to_line(source, call.span.start as usize),
-        caller: caller.map(|(name, _)| name.to_string()),
-        caller_offset: caller.map(|(_, offset)| offset),
+        caller: caller.map(str::to_string),
         static_arg_source: static_first_string_arg_source(call, source),
         arg_count: call.arguments.len(),
         has_spread: call

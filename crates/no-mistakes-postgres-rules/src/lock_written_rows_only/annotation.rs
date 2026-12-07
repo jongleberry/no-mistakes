@@ -1,7 +1,5 @@
 use no_mistakes_postgres_engine::embedded::EmbeddedSqlCall;
-use no_mistakes_postgres_sql::{
-    leading_query_annotation, SqlFunctionCallFact, SqlStatementFileFacts,
-};
+use no_mistakes_postgres_sql::{leading_query_annotation, SqlStatementFileFacts};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const ANNOTATION_CLAIMS_LOCK: &str = "annotation-claims-lock";
@@ -59,23 +57,17 @@ pub fn single_query_lock_callers<'a>(
 }
 
 /// Returns true when a resolved statement claims a lock by caller name, executor callee, or leading
-/// query annotation while taking no row lock, table lock, advisory lock, or recognized lock helper.
+/// query annotation while taking no executed row lock, table lock, or advisory lock.
 pub fn statement_claims_stale_lock(
     call: &EmbeddedSqlCall,
     statement: &SqlStatementFileFacts,
     owner_claim: bool,
 ) -> bool {
-    let access = &statement.lock_writes;
-    if !access.locks.is_empty()
-        || !access.table_locks.is_empty()
-        || !access.advisory_keys.is_empty()
-        || call.lock_helper.is_some()
-        || statement
-            .function_calls
-            .iter()
-            .any(SqlFunctionCallFact::is_builtin_advisory_acquisition)
-    {
+    if statement.lock_writes.has_executed_lock {
         return false;
+    }
+    if call.lock_helper.is_some() {
+        return owner_claim;
     }
     let sql = statement
         .variant_locations

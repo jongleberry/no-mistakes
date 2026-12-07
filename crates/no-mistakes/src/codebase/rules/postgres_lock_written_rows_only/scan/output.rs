@@ -97,9 +97,14 @@ impl<'a> Output<'a> {
         if allowed {
             return;
         }
+        let verb = if check == super::super::ANNOTATION_CLAIMS_LOCK {
+            "runs"
+        } else {
+            "locks"
+        };
         let message = site.call.lock_helper.as_deref().map_or_else(
             || message.to_owned(),
-            |(name, line)| format!("{message}; helper {name} locks at line {line}"),
+            |(name, line)| format!("{message}; helper {name} {verb} at line {line}"),
         );
         if mode == Mode::Fail {
             self.findings.push(finding(

@@ -278,13 +278,19 @@ fn issue_4768_annotation_claims_lock_snapshot() {
     assert_eq!(
         fail_lines,
         vec![
-            ("src/query.ts", 4, "annotation-claims-lock"),
+            ("src/helper.ts", 5, "annotation-claims-lock"),
             ("src/query.ts", 5, "annotation-claims-lock"),
-            ("src/query.ts", 15, "annotation-claims-lock"),
-            ("src/query.ts", 26, "annotation-claims-lock"),
-            ("src/query.ts", 32, "annotation-claims-lock"),
-            ("src/query.ts", 37, "annotation-claims-lock"),
-            ("src/query.ts", 43, "annotation-claims-lock"),
+            ("src/query.ts", 6, "annotation-claims-lock"),
+            ("src/query.ts", 16, "annotation-claims-lock"),
+            ("src/query.ts", 27, "annotation-claims-lock"),
+            ("src/query.ts", 33, "annotation-claims-lock"),
+            ("src/query.ts", 38, "annotation-claims-lock"),
+            ("src/query.ts", 44, "annotation-claims-lock"),
+            ("src/query.ts", 69, "annotation-claims-lock"),
+            ("src/query.ts", 73, "annotation-claims-lock"),
+            ("src/query.ts", 74, "annotation-claims-lock"),
+            ("src/query.ts", 79, "annotation-claims-lock"),
+            ("src/query.ts", 98, "annotation-claims-lock"),
         ]
     );
     assert_eq!(report["advise"]["exitCode"], 0);

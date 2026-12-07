@@ -6,6 +6,7 @@ mod collector;
 use collector::Collector;
 mod cte_delete;
 mod ddl;
+mod executed_lock;
 mod helpers;
 pub(crate) mod lookup;
 mod prelock;
@@ -52,6 +53,7 @@ pub struct LockWriteFacts {
     pub conditional_write_keys: Vec<RowAccess>,
     pub conditional_write_unique: bool,
     pub multi_row_upsert_keys: Option<Box<[RowAccess]>>,
+    pub has_executed_lock: bool,
 }
 pub(super) fn collect<const ADVANCED: bool>(
     statements: &[Statement],
@@ -69,6 +71,7 @@ pub(super) fn collect<const ADVANCED: bool>(
     };
     let redundant_prelocks = redundant_prelocks && statements.len() == 1;
     for statement in statements {
+        out.has_executed_lock |= executed_lock::statement_executes_lock(statement);
         prelock::collect::<ADVANCED>(statement, &mut out, positions, redundant_prelocks, tokens);
         if matches!(statement, Statement::Prepare { .. }) {
             continue;

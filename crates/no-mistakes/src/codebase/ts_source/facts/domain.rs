@@ -21,7 +21,9 @@ mod effect_calls;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "effect_calls_tests.rs"]
 mod effect_calls_tests;
-pub use domain_types::{BackendRouteFact, EffectCallFact, RscEnvironmentFact, TsFactContext};
+pub use domain_types::{
+    BackendRouteFact, CallOwnerFact, EffectCallFact, RscEnvironmentFact, TsFactContext,
+};
 pub(crate) use effect_calls::collect_effect_calls;
 #[path = "project_http_calls.rs"]
 mod project_http_calls;
@@ -43,6 +45,7 @@ pub(crate) struct DomainFacts {
     pub trpc_procedures: Vec<String>,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub call_sites: Vec<CallSiteFact>,
+    pub call_owners: Vec<CallOwnerFact>,
 }
 
 pub(crate) fn collect_domain_facts<'a>(
@@ -134,6 +137,7 @@ pub(crate) fn collect_domain_facts<'a>(
         trpc_procedures,
         trpc_calls: fused.trpc_calls,
         call_sites: fused.call_sites,
+        call_owners: fused.call_owners,
     }
 }
 

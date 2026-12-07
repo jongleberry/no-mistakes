@@ -135,12 +135,10 @@ pub(super) fn named_callers(
     let Some(file) = facts.prepared().ts.get(path) else {
         return BTreeSet::new();
     };
-    let sites = file.ts.call_sites.iter().filter_map(|site| {
-        Some(CallerSite {
-            call_offset: site.offset,
-            caller_name: site.caller.as_deref()?,
-            caller_offset: site.caller_offset?,
-        })
+    let sites = file.ts.call_owners.iter().map(|site| CallerSite {
+        call_offset: site.call_offset,
+        caller_name: site.caller.as_str(),
+        caller_offset: site.caller_offset,
     });
     single_query_lock_callers(sites, embedded.iter().map(|call| call.execution_range.0))
 }

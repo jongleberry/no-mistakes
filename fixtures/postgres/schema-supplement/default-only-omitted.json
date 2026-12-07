@@ -1,0 +1,21 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "partitioned table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": true,
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": { "key": "RANGE (created_at)" },
+      "columns": {
+        "created_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      }
+    }
+  }
+}

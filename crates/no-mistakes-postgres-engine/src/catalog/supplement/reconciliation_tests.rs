@@ -2,6 +2,8 @@ use super::{supplement_from_file, tests::fixture_root, CatalogTreatment};
 use crate::{test_support::FsSources, SchemaState};
 use no_mistakes_postgres_sql::extract_migration_facts;
 
+mod partitions_tests;
+
 #[test]
 fn matching_expression_index_retains_observed_state_and_ordering_support() {
     let root = fixture_root();

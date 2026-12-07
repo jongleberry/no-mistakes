@@ -1,0 +1,117 @@
+use super::super::{
+    static_projection, supplement_from_file, tests::fixture_root, CatalogTreatment,
+};
+use crate::{test_support::FsSources, SchemaState};
+use no_mistakes_postgres_sql::{extract_migration_facts, SchemaCoverageCategory};
+
+#[test]
+fn proven_default_only_reports_conflict_and_preserves_sql_value() {
+    let root = fixture_root();
+    let name = "default-only-drift.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let result =
+        supplement_from_file(&state, None, &root, "default-only-drift.json", &FsSources).unwrap();
+    let conflict = result
+        .conflicts
+        .iter()
+        .find(|c| c.object == "table:public.events" && c.field == "defaultOnly")
+        .expect("expected defaultOnly conflict");
+    assert_eq!(conflict.relation, "public.events");
+    assert_eq!(conflict.category, Some(SchemaCoverageCategory::Partitions));
+    assert_eq!(conflict.migration_value, serde_json::json!(false));
+    assert_eq!(conflict.catalog_value, serde_json::json!(true));
+    assert_eq!(
+        result
+            .project(CatalogTreatment::Sql)
+            .unwrap()
+            .table("events")
+            .unwrap()
+            .partition_key
+            .as_ref()
+            .unwrap()
+            .default_only,
+        Some(false)
+    );
+    assert_eq!(
+        result
+            .project(CatalogTreatment::Database)
+            .unwrap()
+            .table("events")
+            .unwrap()
+            .partition_key
+            .as_ref()
+            .unwrap()
+            .default_only,
+        Some(true)
+    );
+    assert!(result
+        .project(CatalogTreatment::Skip)
+        .unwrap()
+        .table("events")
+        .is_none());
+}
+
+#[test]
+fn proven_default_only_survives_catalog_without_default_only_field() {
+    let root = fixture_root();
+    let name = "default-only-drift.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let result =
+        supplement_from_file(&state, None, &root, "default-only-omitted.json", &FsSources).unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    assert_eq!(
+        result
+            .project(CatalogTreatment::Sql)
+            .unwrap()
+            .table("events")
+            .unwrap()
+            .partition_key
+            .as_ref()
+            .unwrap()
+            .default_only,
+        Some(false)
+    );
+}
+
+#[test]
+fn unproven_default_only_accepts_catalog_value_without_conflict() {
+    let root = fixture_root();
+    let name = "default-only-unproven.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    assert_eq!(
+        static_projection(&state, Some("public"))
+            .unwrap()
+            .table("events")
+            .unwrap()
+            .partition_key
+            .as_ref()
+            .unwrap()
+            .default_only,
+        None
+    );
+    let result =
+        supplement_from_file(&state, None, &root, "default-only-drift.json", &FsSources).unwrap();
+    assert!(
+        !result
+            .conflicts
+            .iter()
+            .any(|c| c.relation == "public.events" && c.field == "defaultOnly"),
+        "{:?}",
+        result.conflicts
+    );
+    assert_eq!(
+        result
+            .project(CatalogTreatment::Sql)
+            .unwrap()
+            .table("events")
+            .unwrap()
+            .partition_key
+            .as_ref()
+            .unwrap()
+            .default_only,
+        Some(true)
+    );
+}

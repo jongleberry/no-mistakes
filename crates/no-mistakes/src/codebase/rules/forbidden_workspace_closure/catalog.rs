@@ -10,7 +10,7 @@ pub(super) fn duplicate_setting_findings(
 ) -> Vec<RuleFinding> {
     // Catalog data stays readable for traversal. The diagnostic is owned by
     // the workspace file, so a narrowed include must not report it.
-    if !source_filter.is_match(&root.join("pnpm-workspace.yaml")) {
+    if !source_filter.is_match(&crate::config::resolve(root, Path::new("pnpm-workspace.yaml"))) {
         return Vec::new();
     }
     let Ok(Some(resolved)) =

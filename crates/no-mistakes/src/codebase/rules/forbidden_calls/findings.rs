@@ -88,7 +88,7 @@ fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite) -> bo
             KnownCallTargetRef::ModuleExport { specifier, export_path, .. }
                 if specifier == selector.module_export.module && export_path == selector.module_export.export),
         Target::Function(selector) => {
-            let expected_file = crate::codebase::ts_resolver::normalize_path(&root.join(&selector.function.file));
+            let expected_file = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(&selector.function.file)));
             match candidate.target {
                 KnownCallTargetRef::RepositoryFunction { file, scope }
                 | KnownCallTargetRef::ModuleExport { repository_target: Some((file, scope)), .. } =>

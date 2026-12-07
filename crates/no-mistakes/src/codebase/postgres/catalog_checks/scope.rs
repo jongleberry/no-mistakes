@@ -45,7 +45,8 @@ impl RuleInput {
             // These rules also have checks that work without a catalog.
             "postgres-column-check-constraints"
             | "postgres-lock-ordering"
-            | "postgres-lock-written-rows-only" => {
+            | "postgres-lock-written-rows-only"
+            | "postgres-no-generated-column-writes" => {
                 live || !self.schema_catalog_path.trim().is_empty()
             }
             "postgres-json-relation-ids" => {

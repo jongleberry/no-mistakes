@@ -110,6 +110,7 @@ fn can_bind(
                 "postgres-conflict-ordering"
                     | "postgres-lock-ordering"
                     | "postgres-lock-written-rows-only"
+                    | "postgres-no-generated-column-writes"
             );
         }
         CatalogCoverage::Partial => {}

@@ -11,7 +11,6 @@ use no_mistakes_rules_actions::download_integrity::gha_kind;
 use no_mistakes_rules_actions::secret_allowlist::{
     check_source, compile_options, unresolved, CompiledOptions, LocalAction,
 };
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 pub(super) fn run(
@@ -85,15 +84,19 @@ fn load_local_action(root: &Path, sources: &SourceStore, uses: &str) -> LocalAct
         {
             let candidate = action_repo.to_os_path(root);
             let rel = action_repo.into_string();
-            match sources.read_path(&candidate) {
-                Ok(_) if name == "Dockerfile" => return LocalAction::Missing,
+            let Some(validated) = sources.validated_regular_path(root, &candidate) else {
+                continue;
+            };
+            if name == "Dockerfile" {
+                return LocalAction::Missing;
+            }
+            match sources.read_path(&validated) {
                 Ok(source) => {
                     return LocalAction::Found {
                         rel,
                         source: source.to_string(),
                     };
                 }
-                Err(error) if error.kind() == ErrorKind::NotFound => continue,
                 Err(error) => {
                     return LocalAction::Unreadable {
                         rel,

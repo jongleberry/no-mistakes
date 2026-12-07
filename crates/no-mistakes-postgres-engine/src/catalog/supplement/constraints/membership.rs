@@ -67,7 +67,7 @@ fn canonicalize<'a>(expr: &Expr, column_type: &impl Fn(&str) -> Option<&'a str>)
     }
 }
 
-fn wrap_if_binary(expr: Expr) -> Expr {
+pub(super) fn wrap_if_binary(expr: Expr) -> Expr {
     if matches!(expr, Expr::BinaryOp { .. }) {
         Expr::Nested(Box::new(expr))
     } else {
@@ -80,7 +80,7 @@ fn canonicalize_function<'a>(
     column_type: &impl Fn(&str) -> Option<&'a str>,
 ) -> Expr {
     if !is_builtin_text_function(func) {
-        return Expr::Function(func.clone());
+        return functions::strip_custom_function_parens(func);
     }
     let mut cloned = func.clone();
     if let FunctionArguments::List(FunctionArgumentList { args, .. }) = &mut cloned.args {

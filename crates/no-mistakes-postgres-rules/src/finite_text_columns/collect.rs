@@ -27,6 +27,9 @@ pub(super) fn collect(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<Seen>
                 data_type: column.data_type.clone(),
                 candidate: candidate(catalog, column, table, compiled),
                 ignored: compiled.ignores(&table.name),
+                complete_values: !catalog
+                    .skipped()
+                    .dropped_check_for_column(&table.name, &column.name),
                 values: values_for(&parsed_checks, &column.name),
             });
         }

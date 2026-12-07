@@ -123,6 +123,7 @@ fn check_pattern(
         let dropped_fk = required.foreign_key.is_some()
             && table.columns.iter().any(|column| {
                 pattern.is_match(&column.name)
+                    && column_scalar_properties_match(column, required)
                     && catalog
                         .skipped()
                         .dropped_foreign_key(&table.name, &column.name)
@@ -145,11 +146,7 @@ fn check_pattern(
     }
 }
 
-fn column_properties_match(
-    table: &CatalogTable,
-    column: &CatalogColumn,
-    required: &RequiredColumn,
-) -> bool {
+fn column_scalar_properties_match(column: &CatalogColumn, required: &RequiredColumn) -> bool {
     if required
         .data_type
         .as_ref()
@@ -161,6 +158,17 @@ fn column_properties_match(
         .nullable
         .is_some_and(|nullable| column.nullable != nullable)
     {
+        return false;
+    }
+    true
+}
+
+fn column_properties_match(
+    table: &CatalogTable,
+    column: &CatalogColumn,
+    required: &RequiredColumn,
+) -> bool {
+    if !column_scalar_properties_match(column, required) {
         return false;
     }
     match required.foreign_key {

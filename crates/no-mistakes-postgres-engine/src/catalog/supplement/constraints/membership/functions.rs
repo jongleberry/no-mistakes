@@ -1,5 +1,47 @@
 use no_mistakes_postgres_sql::idents::ident_key;
-use sqlparser::ast::{Function, FunctionArg, FunctionArgExpr, FunctionArguments};
+use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments};
+
+pub(super) fn strip_custom_function_parens(func: &Function) -> Expr {
+    let mut cloned = func.clone();
+    if let FunctionArguments::List(list) = &mut cloned.args {
+        for arg in &mut list.args {
+            if let FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) = arg {
+                *expr = strip_nested(expr);
+            }
+        }
+    }
+    Expr::Function(cloned)
+}
+
+fn strip_nested(expr: &Expr) -> Expr {
+    let expr = super::casts::unnest(expr);
+    match expr {
+        Expr::BinaryOp { left, op, right } => Expr::BinaryOp {
+            left: Box::new(super::wrap_if_binary(strip_nested(left))),
+            op: op.clone(),
+            right: Box::new(super::wrap_if_binary(strip_nested(right))),
+        },
+        Expr::UnaryOp { op, expr } => Expr::UnaryOp {
+            op: *op,
+            expr: Box::new(super::wrap_if_binary(strip_nested(expr))),
+        },
+        Expr::IsNull(inner) => Expr::IsNull(Box::new(strip_nested(inner))),
+        Expr::IsNotNull(inner) => Expr::IsNotNull(Box::new(strip_nested(inner))),
+        Expr::Cast {
+            kind,
+            expr,
+            data_type,
+            format,
+        } => Expr::Cast {
+            kind: kind.clone(),
+            expr: Box::new(super::wrap_if_binary(strip_nested(expr))),
+            data_type: data_type.clone(),
+            format: format.clone(),
+        },
+        Expr::Function(func) => strip_custom_function_parens(func),
+        other => other.clone(),
+    }
+}
 
 pub(super) fn is_builtin_text_function(func: &Function) -> bool {
     let Some(name) = builtin_fn_name(func) else {

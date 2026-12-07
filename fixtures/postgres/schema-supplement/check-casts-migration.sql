@@ -12,5 +12,6 @@ CREATE TABLE entries (
   CONSTRAINT type_changed_non_empty CHECK (label <> ''),
   CONSTRAINT grouping_drift CHECK ((name <> '' OR code <> '') AND status <> ''),
   CONSTRAINT array_cast_drift CHECK (tags::text <> ''),
-  CONSTRAINT custom_fn_drift CHECK (validate_code(code))
+  CONSTRAINT custom_fn_drift CHECK (validate_code(code)),
+  CONSTRAINT custom_fn_parens CHECK (validate_code((code)))
 );

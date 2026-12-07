@@ -182,6 +182,68 @@ language: rust
 rule:
   kind: string_literal
   regex: '^"(?:/?(?:\\.\\./)*)?(?:fixtures|test-cases)/'
+---
+id: bare-fixture-root
+language: rust
+rule:
+  kind: string_literal
+  regex: '^"(?:/?(?:\\.\\./)+)(?:fixtures|test-cases)/?"$'
+`;
+
+const BARE_ROOT_CHILD_RULES = `id: bare-root-relative
+language: rust
+rule:
+  kind: string_literal
+  regex: '^"[a-zA-Z0-9._-]+/'
+---
+id: bare-root-call-pair
+language: rust
+rule:
+  any:
+    - kind: arguments
+    - kind: token_tree
+  all:
+    - has:
+        kind: string_literal
+        pattern: $CAT
+        nthChild: 1
+    - has:
+        kind: string_literal
+        pattern: $SUB
+        nthChild: 2
+---
+id: bare-root-join-chain
+language: rust
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: field_expression
+        all:
+          - has:
+              field: field
+              regex: "^join$"
+          - has:
+              field: value
+              kind: call_expression
+              all:
+                - has:
+                    field: function
+                    kind: field_expression
+                    has:
+                      field: field
+                      regex: "^join$"
+                - has:
+                    field: arguments
+                    has:
+                      kind: string_literal
+                      pattern: $FIRST
+    - has:
+        field: arguments
+        has:
+          kind: string_literal
+          pattern: $SECOND
 `;
 
 function unquoteRustString(raw) {
@@ -474,6 +536,7 @@ function needlesForPaths(targetPaths) {
     if (base) needles.add(base.endsWith(".snap") ? base.slice(0, -5) : base);
     if (filePath.startsWith("fixtures/") || filePath.startsWith("test-cases/")) {
       const parts = filePath.split("/");
+      needles.add(`../${parts[0]}`);
       if (parts.length >= 2) needles.add(`${parts[0]}/${parts[1]}`);
       if (parts.length >= 3) needles.add(parts[2]);
       if (filePath.startsWith("test-cases/rules/")) needles.add("const RULE_ID");
@@ -564,6 +627,115 @@ function recordFixtureString(ctx, file, member, text) {
   if (dir.replace(/\/$/, "").split("/").length >= 2) recordOwnerPath(ctx, dir, member.name);
 }
 
+function recordBareFixtureRoot(ctx, file, member, text) {
+  const val = unquoteRustString(text);
+  const resolved =
+    resolveRepoRelative(member.dir, val) || resolveRepoRelative(path.posix.dirname(file), val);
+  const root = resolved?.replace(/\/+$/, "");
+  if ((root !== "fixtures" && root !== "test-cases") || !isOutsideMember(root, member)) return;
+  let entry = ctx.bareRootFiles.get(file);
+  if (!entry) {
+    entry = { member, roots: new Set() };
+    ctx.bareRootFiles.set(file, entry);
+  }
+  entry.roots.add(`${root}/`);
+}
+
+function collectRootCategories(repoRoot, exactOwners, prefixOwners) {
+  const byRoot = new Map();
+  for (const root of ["fixtures/", "test-cases/"]) {
+    const categories = new Set();
+    try {
+      for (const entry of fs.readdirSync(path.join(repoRoot, root), { withFileTypes: true })) {
+        if (entry.isDirectory()) categories.add(entry.name);
+      }
+    } catch {
+      // Fixtures or test-cases root may be absent in minimal workspaces.
+    }
+    for (const map of [exactOwners, prefixOwners]) {
+      for (const key of map.keys()) {
+        if (!key.startsWith(root)) continue;
+        const seg = key.slice(root.length).split("/")[0];
+        if (seg) categories.add(seg);
+      }
+    }
+    byRoot.set(root, categories);
+  }
+  return byRoot;
+}
+
+function bareRootCandidateFromMatch(match) {
+  if (match.ruleId === "bare-root-relative") return unquoteRustString(match.text);
+  if (match.ruleId === "bare-root-call-pair") {
+    const cat = unquoteRustString(match.metaVariables?.single?.CAT?.text);
+    const sub = unquoteRustString(match.metaVariables?.single?.SUB?.text);
+    return cat && sub ? `${cat}/${sub}` : null;
+  }
+  const first = unquoteRustString(match.metaVariables?.single?.FIRST?.text);
+  const second = unquoteRustString(match.metaVariables?.single?.SECOND?.text);
+  if (!first || !second) return null;
+  return /(?:^|\/)(?:fixtures|test-cases)\/?$/.test(first) ? `${second}/` : `${first}/${second}`;
+}
+
+function resolveBareRootTarget(root, rawCandidate) {
+  const hasTemplate = rawCandidate.includes("{");
+  const rawPrefix = rawCandidate.split("{")[0];
+  const resolved = resolveRepoRelative(root, rawPrefix);
+  if (!resolved || !resolved.startsWith(root)) return null;
+  const target = hasTemplate
+    ? resolved.endsWith("/")
+      ? resolved
+      : `${path.posix.dirname(resolved)}/`
+    : resolved;
+  return target.replace(/\/$/, "").split("/").length >= 2 ? target : null;
+}
+
+function recordBareRootCandidate(ctx, entry, rawCandidate, categoriesByRoot) {
+  if (!rawCandidate) return;
+  const matched = [];
+  for (const root of entry.roots) {
+    const target = resolveBareRootTarget(root, rawCandidate);
+    if (!target) continue;
+    const category = target.slice(root.length).split("/")[0];
+    if (!categoriesByRoot.get(root)?.has(category)) continue;
+    matched.push(target);
+  }
+  if (matched.length === 0) return;
+  const existing =
+    matched.length > 1 ? matched.filter((p) => fs.existsSync(path.join(ctx.repoRoot, p))) : [];
+  for (const target of existing.length > 0 ? existing : matched) {
+    recordOwnerPath(ctx, target, entry.member.name);
+  }
+}
+
+function resolveBareFixtureRoots(ctx) {
+  if (ctx.bareRootFiles.size === 0) return;
+  const categoriesByRoot = collectRootCategories(ctx.repoRoot, ctx.exactOwners, ctx.prefixOwners);
+  const stdout = execFileSync(
+    "ast-grep",
+    [
+      "scan",
+      "--inline-rules",
+      BARE_ROOT_CHILD_RULES,
+      "--json=compact",
+      ...ctx.bareRootFiles.keys(),
+    ],
+    {
+      cwd: ctx.repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 30_000,
+    },
+  );
+  const matches = stdout.trim() ? JSON.parse(stdout) : [];
+  for (const match of matches) {
+    const entry = ctx.bareRootFiles.get(match.file.replace(/\\/g, "/"));
+    if (!entry) continue;
+    recordBareRootCandidate(ctx, entry, bareRootCandidateFromMatch(match), categoriesByRoot);
+  }
+}
+
 function handleAstMatch(ctx, match) {
   const file = match.file.replace(/\\/g, "/");
   const member = memberForFile(file, ctx.members);
@@ -588,6 +760,8 @@ function handleAstMatch(ctx, match) {
     }
   } else if (match.ruleId === "fixture-string") {
     recordFixtureString(ctx, file, member, match.text);
+  } else if (match.ruleId === "bare-fixture-root") {
+    recordBareFixtureRoot(ctx, file, member, match.text);
   }
 }
 
@@ -616,8 +790,15 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     },
   );
   const matches = stdout.trim() ? JSON.parse(stdout) : [];
-  const ctx = { repoRoot, members: graph.members, exactOwners, prefixOwners };
+  const ctx = {
+    repoRoot,
+    members: graph.members,
+    exactOwners,
+    prefixOwners,
+    bareRootFiles: new Map(),
+  };
   for (const match of matches) handleAstMatch(ctx, match);
+  resolveBareFixtureRoots(ctx);
   collectInstaSnapshots(matches, graph.members, snapshotOwners);
   pruneSharedContainers(exactOwners, prefixOwners, dynamicBases, graph, expandReverseDeps);
   return {

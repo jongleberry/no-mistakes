@@ -1251,3 +1251,50 @@ test("lazy dynamic-container owner lookup failures and missing ast-grep in CI bo
   assert.equal(readFileSync(output, "utf8"), runScopeCli(["--all"]).stdout);
   assert.match(missingAstGrep.stderr, /ast-grep is unavailable; selecting all Rust crates\./);
 });
+
+test("bare fixtures/test-cases root joins with relative literals still select their reader crate", () => {
+  const entryPath =
+    "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
+  assert.deepEqual(ownersForPath(entryPath, graph), ["no-mistakes", "no-mistakes-ts-facts"]);
+  assert.ok(select([entryPath]).selectedCrates.has("no-mistakes-ts-facts"));
+  const cliEntry = runScopeCli([], `M\0${entryPath}\0`);
+  assert.equal(cliEntry.status, 0, cliEntry.stderr);
+  assert.match(cliEntry.stdout, /^rust-ts-facts=true$/m);
+
+  const foreignEntryPath =
+    "test-cases/codebase-analysis/value-flow-foreign-parameter-timing/fixture/src/entry.mts";
+  assert.deepEqual(ownersForPath(foreignEntryPath, graph), ["no-mistakes", "no-mistakes-ts-facts"]);
+
+  const sqlLocationPath = "fixtures/postgres-facts/source/unicode-locations.sql";
+  assert.deepEqual(ownersForPath(sqlLocationPath, graph), [
+    "no-mistakes",
+    "no-mistakes-postgres-sql",
+  ]);
+  assert.equal(select([sqlLocationPath]).jobs["rust-postgres"], true);
+
+  const bareRoot = path.join(__dirname, "fixtures/bare-root-fixture");
+  const bareGraph = loadWorkspaceGraph(bareRoot);
+  const splitEntry = "test-cases/codebase-analysis/scale-16/fixture/src/entry.mts";
+  const splitSibling = "test-cases/codebase-analysis/scale-16/fixture/src/sibling.mts";
+  const splitDeleted = "test-cases/codebase-analysis/scale-16/fixture/src/deleted.mts";
+
+  assert.deepEqual(ownersForPath(splitEntry, bareGraph), ["crate-core", "crate-facts"]);
+  assert.deepEqual(ownersForPath(splitSibling, bareGraph), ["crate-core"]);
+  assert.deepEqual(ownersForPath(splitDeleted, bareGraph), ["crate-core", "crate-facts"]);
+
+  for (const [status, filePath, expectedCrates] of [
+    ["M", splitEntry, ["crate-core", "crate-facts"]],
+    ["M", splitSibling, ["crate-core"]],
+    ["D", splitDeleted, ["crate-core", "crate-facts"]],
+    ["M", "fixtures/samples/sql/query.sql", ["crate-core", "crate-facts"]],
+    ["M", "fixtures/samples/pair/case.sql", ["crate-core", "crate-facts"]],
+    ["M", "fixtures/samples/chained/case.sql", ["crate-core", "crate-facts"]],
+  ]) {
+    const selection = selectRustCrates([{ status, path: filePath }], {
+      triggersRust: () => true,
+      repoRoot: bareRoot,
+    });
+    assert.equal(selection.all, false, filePath);
+    assert.deepEqual([...selection.selectedCrates].sort(), expectedCrates, filePath);
+  }
+});

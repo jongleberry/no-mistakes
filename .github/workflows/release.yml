@@ -65,7 +65,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -237,7 +237,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -490,7 +490,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -735,7 +735,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: &build-native-install-node-js
           node-version: 24
 
@@ -833,7 +833,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *build-native-install-node-js
 
       - *build-native-stage-n-api-addon
@@ -909,7 +909,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *build-native-install-node-js
 
       - *build-native-stage-n-api-addon
@@ -985,7 +985,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *build-native-install-node-js
 
       - *build-native-stage-n-api-addon
@@ -1220,7 +1220,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: &publish-native-install-node-js
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -1287,7 +1287,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *publish-native-install-node-js
 
       - name: Set up pnpm
@@ -1339,7 +1339,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *publish-native-install-node-js
 
       - name: Set up pnpm
@@ -1392,7 +1392,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *publish-native-install-node-js
 
       - name: Set up pnpm
@@ -1439,7 +1439,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: &verify-npm-install-node-js
           node-version: 24
 
@@ -1478,7 +1478,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *verify-npm-install-node-js
 
       - *verify-npm-install-and-load-published-package
@@ -1502,7 +1502,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *verify-npm-install-node-js
 
       - *verify-npm-install-and-load-published-package
@@ -1526,7 +1526,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *verify-npm-install-node-js
 
       - *verify-npm-install-and-load-published-package
@@ -1569,7 +1569,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -1615,7 +1615,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *verify-npm-install-node-js
 
       - *verify-npm-install-and-load-published-package
@@ -1639,7 +1639,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *verify-npm-install-node-js
 
       - *verify-npm-install-and-load-published-package
@@ -1663,7 +1663,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *verify-npm-install-node-js
 
       - *verify-npm-install-and-load-published-package
@@ -1688,7 +1688,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with: *verify-npm-install-node-js
 
       - *verify-npm-install-and-load-published-package
@@ -1729,7 +1729,7 @@ jobs:
 
       - name: Install Node.js
         timeout-minutes: 5
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org

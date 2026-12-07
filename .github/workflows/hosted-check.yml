@@ -279,7 +279,7 @@ jobs:
       # Match the consumer's setup-node-pnpm action, scoped to this checkout.
       - name: Install consumer Node
         timeout-minutes: 5
-        uses: actions/setup-node@363be39a57dfa5801e05c6e0c549d622a376cf15 # v7
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: fixture/.nvmrc
           package-manager-cache: false
@@ -299,7 +299,7 @@ jobs:
 
       - name: Install pinned consumer CI tools
         timeout-minutes: 5
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           cache: false
           working_directory: fixture

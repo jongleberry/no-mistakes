@@ -222,6 +222,8 @@ checks:
         - "test-cases/rules/postgres-identifier-length/fixture/**"
         - "test-cases/rules/postgres-key-column-types/configs/{broad,enum-on,foreign-off-uuid,foreign-off-varchar,primary-off,review-message,typmod-allowed,uuid}.yml"
         - "test-cases/rules/postgres-key-column-types/fixture/{cross-schema-enum,display-types,external-enum-shadow,fail,fail-display-types,fail-empty-foreign,fail-empty-primary,fail-local-partition-fk,fail-stale-allow,mixed,pass,pass-suppressed,selected-schema-enum}/**"
+        - "test-cases/rules/postgres-materialized-view-shape/configs/{advisory,allow,collision,default,duplicate-base-allow,edges,empty-base-table,invalid-min,invalid-reason,invalid-window-name,invalid-window-target,missing-catalog,no-base-allow,no-window-functions,pass,two-additional,zero-additional}.yml"
+        - "test-cases/rules/postgres-materialized-view-shape/fixture/{collision,edges,empty-index-data,fail,legacy-index-data,lookup-windows,pass,view-read-path}/schema.json"
         - "test-cases/rules/postgres-no-add-column/fixture/**"
         - "test-cases/rules/postgres-redundant-index/fixture/**"
         - "test-cases/rules/postgres-relational-storage/configs/{bad-reason,catalog,custom-message,duplicate,empty-type,encoded,invalid-object,mismatch,missing-path,opaque-alias,pass,stale,unknown-option}.yml"
@@ -255,6 +257,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_identifier_length.rs
         - crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_key_column_types/**"
+        - crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape/**"
         - crates/no-mistakes/src/codebase/rules/postgres_no_add_column.rs
         - crates/no-mistakes/src/codebase/rules/postgres_object_naming.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_object_naming/**"
@@ -280,6 +284,8 @@ checks:
         - "test-cases/rules/postgres-grouping-not-aggregation/fixture/shared-walk/**"
         - "test-cases/rules/postgres-identifier-length/fixture/fail/**"
         - "test-cases/rules/postgres-key-column-types/fixture/fail/**"
+        - "test-cases/rules/postgres-materialized-view-shape/configs/{advisory,default}.yml"
+        - "test-cases/rules/postgres-materialized-view-shape/fixture/{fail,view-read-path}/**"
         - "test-cases/rules/postgres-no-add-column/fixture/fail/**"
         - "test-cases/rules/postgres-object-naming/fixture/{fail,ignore-patterns-stale}/**"
         - "test-cases/rules/postgres-redundant-index/fixture/fail/**"

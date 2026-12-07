@@ -97,13 +97,13 @@ awareness" section for the full explanation and the preferred fix order
 (derive from the git-visible file list first; fall back to the `ignore`
 crate's `WalkBuilder` only outside a git repo).
 
-Production discovery has no file-level exemptions. Non-git fallbacks must use
-the `ignore` crate, and bounded discovery must still derive from the shared
-git-visible candidate list so later edits cannot introduce an unchecked
-recursive walk inside an exempt file. Isolated fixture tests derive file names
-from the tracked-fixture inventory when a Git index is available, with the
-`.gitignore`-aware `ignore` walker as the source-archive fallback, rather than
-using a raw `read_dir` exemption.
+The rule has no file-level exemptions. Non-git fallbacks must use the `ignore`
+crate, and bounded discovery must derive from the shared git-visible candidate
+list so later edits cannot introduce an unchecked recursive walk inside an
+exempt file. Isolated fixture tests derive file names from the tracked-fixture
+inventory when a Git index is available, with the `.gitignore`-aware `ignore`
+walker as the source-archive fallback, rather than using a raw `read_dir`
+exemption.
 
 ### `no-cache-disabling-builder`
 

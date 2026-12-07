@@ -44,7 +44,7 @@ fn collects_generated_columns_and_extra_tables() {
         table: "votes".to_string(),
         column: "created_at".to_string(),
     }];
-    let catalog = catalog_from_tables(&live_tables(&[&schema[0]], &LiveTables::new()), &extra);
+    let catalog = catalog_from_tables(&live_tables(&[&schema[0]], &LiveTables::default()), &extra);
     assert!(catalog.get("items").is_some_and(|table| {
         table.generated.contains("created_at") && table.column_order.is_some()
     }));
@@ -74,7 +74,7 @@ fn ignores_tables_without_generated_columns_and_blank_extras() {
         },
     ];
     assert!(
-        catalog_from_tables(&live_tables(&[&schema[0]], &LiveTables::new()), &extra).is_empty()
+        catalog_from_tables(&live_tables(&[&schema[0]], &LiveTables::default()), &extra).is_empty()
     );
 }
 
@@ -93,7 +93,7 @@ fn stale_extras_that_duplicate_schema_generated_columns() {
         column: "created_at".to_string(),
     }];
     let findings = stale_extra_findings_from_tables(
-        &live_tables(&[&schema[0]], &LiveTables::new()),
+        &live_tables(&[&schema[0]], &LiveTables::default()),
         &extra,
         &crate::codebase::rules::config_diagnostic::ConfigAnchor::fallback(),
     );
@@ -112,7 +112,7 @@ fn legacy_supplied_facts_keep_alter_column_support() {
     facts.table_events.clear();
     facts.table_events_collected = false;
     let catalog = trigger_catalog_from_tables(
-        &live_tables(&[&facts], &LiveTables::new()),
+        &live_tables(&[&facts], &LiveTables::default()),
         &["updated_at".into()],
     );
     assert!(catalog
@@ -131,7 +131,7 @@ ALTER TABLE plain_drop DROP COLUMN a;
 CREATE TABLE cascade_drop (id int, a int, g int GENERATED ALWAYS AS (a + 1) STORED, note text);
 ALTER TABLE cascade_drop DROP COLUMN a CASCADE;";
     let facts = crate::codebase::postgres::extract_migration_facts(sql);
-    let tables = live_tables(&[&facts], &LiveTables::new());
+    let tables = live_tables(&[&facts], &LiveTables::default());
     let catalog = catalog_from_tables(&tables, &[]);
     assert_eq!(
         catalog.get("plain_drop").unwrap().column_order.as_deref(),
@@ -299,7 +299,7 @@ fn drop_table_if_exists_pg_temp_keeps_permanent_table_metadata() {
         "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/catalog-replay-lifetimes/explicit-temporary-drop.sql"
     ));
     let facts = crate::codebase::postgres::extract_migration_facts(sql);
-    let tables = live_tables(&[&facts], &LiveTables::new());
+    let tables = live_tables(&[&facts], &LiveTables::default());
     let generated = catalog_from_tables(&tables, &[]);
     assert!(generated
         .get("items")

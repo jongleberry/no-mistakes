@@ -114,8 +114,11 @@ impl GeneratedTableColumns {
         self.tables.get(&key).or_else(|| {
             let base = crate::idents::relation_suffix_key(&key);
             if base != key {
-                // Preserve legacy public catalogs populated with unqualified names.
-                return (!self.bare_only.contains(base))
+                let known = self
+                    .relations
+                    .get(base)
+                    .is_some_and(|keys| keys.contains(&key));
+                return (!known && !key.starts_with("pg_temp.") && !self.bare_only.contains(base))
                     .then(|| self.tables.get(base))
                     .flatten();
             }

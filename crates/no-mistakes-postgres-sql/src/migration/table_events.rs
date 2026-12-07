@@ -8,15 +8,19 @@ use sqlparser::ast::{
     ObjectType, Statement,
 };
 
+mod creation_namespace;
 mod positions;
 mod transactions;
+pub(super) use creation_namespace::CreationNamespace;
 pub(super) use positions::Positions;
 
 pub(super) fn record(
     statement: &Statement,
     positions: &mut Positions,
     out: &mut Vec<SqlTableSchemaEvent>,
+    namespace: &mut CreationNamespace,
 ) {
+    namespace.observe(statement);
     match statement {
         Statement::CreateTable(table) => {
             let source_order = positions.take("CREATE", &object_name_key(&table.name));
@@ -27,6 +31,7 @@ pub(super) fn record(
             out.push(SqlTableSchemaEvent::Create {
                 temporary: table.temporary || relation_key.starts_with("pg_temp."),
                 if_not_exists: table.if_not_exists,
+                creation_namespace: namespace.at_create(),
                 columns_complete: table.query.is_none()
                     && table.like.is_none()
                     && table.clone.is_none()

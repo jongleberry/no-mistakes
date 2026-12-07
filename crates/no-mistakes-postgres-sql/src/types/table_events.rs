@@ -1,10 +1,30 @@
 use super::SqlColumnMetadata;
 
+/// Search-path evidence available when replaying an unqualified CREATE.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum SqlCreationNamespace {
+    #[default]
+    Ambient,
+    Single(String),
+    Unresolved,
+}
+
+impl SqlCreationNamespace {
+    pub fn schema<'a>(&'a self, declared: Option<&'a str>) -> Option<&'a str> {
+        match self {
+            Self::Ambient => declared,
+            Self::Single(schema) => Some(schema),
+            Self::Unresolved => None,
+        }
+    }
+}
+
 /// Ordered table catalog changes, retaining qualified and decoded last-component identities.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlTableSchemaEvent {
     Create {
         temporary: bool,
+        creation_namespace: SqlCreationNamespace,
         if_not_exists: bool,
         /// False for `AS SELECT`, `LIKE`, `CLONE`, `INHERITS`, and partitions, whose
         /// physical column order is not fully enumerated by `columns`.

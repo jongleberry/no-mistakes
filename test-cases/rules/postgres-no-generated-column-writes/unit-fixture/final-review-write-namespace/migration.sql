@@ -1,0 +1,16 @@
+CREATE TABLE rebuilt (id integer, note text);
+INSERT INTO public.rebuilt (id, note) VALUES (1, 'first'), (2, 'second');
+CREATE TABLE public.kept (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+CREATE TABLE audit.kept (id integer, note text);
+CREATE TEMP TABLE kept (id integer, derived integer);
+SET search_path TO public;
+CREATE TABLE IF NOT EXISTS kept (id integer, derived integer);
+INSERT INTO public.kept VALUES (1, 2);
+INSERT INTO pg_temp.kept (id, derived) VALUES (1, 2);
+CREATE TABLE audit.created (id integer);
+CREATE TABLE IF NOT EXISTS created (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+INSERT INTO created (id, derived) VALUES (1, 2);
+CREATE TABLE audit.path_choice (id integer);
+SET search_path TO audit, public;
+CREATE TABLE IF NOT EXISTS path_choice (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+INSERT INTO path_choice (id, derived) VALUES (1, 2);

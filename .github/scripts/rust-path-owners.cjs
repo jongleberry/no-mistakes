@@ -367,6 +367,10 @@ function recordDynamicChildPath(repoRoot, exactOwners, prefixOwners, resolved, c
   try {
     stat = fs.statSync(path.join(repoRoot, resolved));
   } catch {
+    // Deleted fixture files/directories disappear from the checkout; keep both exact and prefix
+    // entries so deleting the sole fixture still selects the crate whose test reads it.
+    addOwner(exactOwners, resolved, crate);
+    addOwner(prefixOwners, resolved.endsWith("/") ? resolved : `${resolved}/`, crate);
     return;
   }
   if (stat.isDirectory()) {

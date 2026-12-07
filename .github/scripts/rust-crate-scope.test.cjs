@@ -924,6 +924,10 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
     ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
     [
+      "test-cases/rules/github-actions-action-input-policy/fixture/violations/.github/workflows/widgets.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
       "test-cases/rules/github-actions-checkout-credentials/fixture/3304-uses/.no-mistakes.yml",
       ["no-mistakes-rules-actions"],
     ],
@@ -1112,4 +1116,25 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   const cliCoverage = runScopeCli([], `M\0${nestedCoverageFixture}\0`);
   assert.equal(cliCoverage.status, 0, cliCoverage.stderr);
   assert.match(cliCoverage.stdout, /^rust-ts-facts=true$/m);
+});
+
+test("deleting the sole fixture under a dynamic helper directory still selects its owning crate", () => {
+  const deletedRoot = path.join(__dirname, "fixtures/deleted-dynamic-fixture");
+  const deletedPath = "test-cases/rules/sample-rule/coverage/fixture/coverage.mjs";
+  const siblingPath = "test-cases/rules/sample-rule/sibling.ts";
+
+  // Targeted scope without a preloaded graph must still select crate-facts when coverage/ is absent.
+  const deletedSelection = selectRustCrates([{ status: "D", path: deletedPath }], {
+    triggersRust: () => true,
+    repoRoot: deletedRoot,
+  });
+  assert.equal(deletedSelection.all, false);
+  assert.deepEqual([...deletedSelection.selectedCrates].sort(), ["crate-core", "crate-facts"]);
+
+  const siblingSelection = selectRustCrates([{ status: "M", path: siblingPath }], {
+    triggersRust: () => true,
+    repoRoot: deletedRoot,
+  });
+  assert.equal(siblingSelection.all, false);
+  assert.deepEqual([...siblingSelection.selectedCrates].sort(), ["crate-core"]);
 });

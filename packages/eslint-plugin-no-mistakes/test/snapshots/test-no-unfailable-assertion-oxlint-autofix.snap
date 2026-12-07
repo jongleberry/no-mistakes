@@ -1,0 +1,24 @@
+{
+  "defaultConfig": {
+    "boundOutput": "import { screen } from \"@testing-library/react\";\nimport { describe, expect, it } from \"vitest\";\n\ndescribe(\"throwing-query bound\", () => {\n  it(\"checks a variable-bound getByRole call\", () => {\n    const button = screen.getByRole(\"button\");\n    expect(button).toBeDefined();\n  });\n});\n",
+    "directOutput": "import { screen } from \"@testing-library/react\";\nimport { describe, expect, it } from \"vitest\";\n\ndescribe(\"throwing-query direct\", () => {\n  it(\"checks a direct getByText call\", () => {\n    screen.getByText(\"x\");\n  });\n});\n",
+    "remaining": [
+      {
+        "code": "no-mistakes(test-no-unfailable-assertion)",
+        "column": 5,
+        "file": "throwing-query-bound.test.ts",
+        "line": 7,
+        "message": "[advisory] Testing Library 'getByRole' already throws when nothing matches. Assert on visible content, attributes, or state instead."
+      }
+    ],
+    "status": 1,
+    "stderr": "[no-mistakes/test-no-unfailable-assertion] Type-based checks (defined-by-type, truthy-by-type, discarded-locator) are inactive under Oxlint because Oxlint does not expose TypeScript parser services to JS plugins (even with --type-aware). Run ESLint with parserOptions.projectService for type-based checks, or set those codes to \"off\" in severities to silence this notice."
+  },
+  "jestDomSetupConfig": {
+    "boundOutput": "import { screen } from \"@testing-library/react\";\nimport { describe, expect, it } from \"vitest\";\n\ndescribe(\"throwing-query bound\", () => {\n  it(\"checks a variable-bound getByRole call\", () => {\n    const button = screen.getByRole(\"button\");\n    expect(button).toBeInTheDocument();\n  });\n});\n",
+    "directOutput": "import { screen } from \"@testing-library/react\";\nimport { describe, expect, it } from \"vitest\";\n\ndescribe(\"throwing-query direct\", () => {\n  it(\"checks a direct getByText call\", () => {\n    expect(screen.getByText(\"x\")).toBeInTheDocument();\n  });\n});\n",
+    "remaining": [],
+    "status": 0,
+    "stderr": "[no-mistakes/test-no-unfailable-assertion] Type-based checks (defined-by-type, truthy-by-type, discarded-locator) are inactive under Oxlint because Oxlint does not expose TypeScript parser services to JS plugins (even with --type-aware). Run ESLint with parserOptions.projectService for type-based checks, or set those codes to \"off\" in severities to silence this notice."
+  }
+}

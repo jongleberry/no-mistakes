@@ -1,0 +1,15 @@
+{
+  "jsPlugins": ["../../../../../packages/eslint-plugin-no-mistakes"],
+  "rules": {
+    "no-mistakes/test-no-unfailable-assertion": [
+      "error",
+      {
+        "severities": {
+          "defined-by-type": "off",
+          "truthy-by-type": "off",
+          "discarded-locator": "off"
+        }
+      }
+    ]
+  }
+}

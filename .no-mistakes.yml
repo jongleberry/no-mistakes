@@ -247,6 +247,9 @@ checks:
         - "test-cases/rules/postgres-relational-storage/fixture/{enums,fail,mismatch,opaque-alias,pass,stale}/schema.json"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/**"
         - "test-cases/rules/postgres-require-named-constraints/fixture/**"
+        - fixtures/postgres/required-comments/schema.json
+        - "test-cases/rules/postgres-required-comments/configs/{all-objects,allow,column-patterns,default-tables,empty-column-patterns,materialized-views,min-length-10,payload-columns,quoted-allow,quoted-dot-column,quoted-table-only,views}.yml"
+        - "test-cases/rules/postgres-required-comments/fixture/{fail,fail-stale-allow,pass,quoted-dot-both,quoted-dot-neighbor}/**"
         - fixtures/postgres/status-lifecycle/schema.json
         - "test-cases/rules/postgres-status-with-lifecycle-timestamps/configs/{allow-deliveries,columns-and-verbs,custom-message,empty-verbs,main,min-one,min-three,no-verbs,stale-missing,status-only}.yml"
         - "test-cases/rules/postgres-status-with-lifecycle-timestamps/fixture/{fail,fail-stale-allow,pass}/**"
@@ -288,6 +291,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_relational_storage.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_fk_on_delete.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_named_constraints.rs
+        - crates/no-mistakes/src/codebase/rules/postgres_required_comments.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_required_comments/**"
         - crates/no-mistakes/src/codebase/rules/postgres_status_with_lifecycle_timestamps.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_status_with_lifecycle_timestamps/**"
         - crates/no-mistakes/src/codebase/rules/postgres_table_shape.rs
@@ -320,6 +325,7 @@ checks:
         - "test-cases/rules/postgres-relational-storage/fixture/{fail,mismatch,ordering,stale}/**"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/fail/**"
         - "test-cases/rules/postgres-require-named-constraints/fixture/fail-fk/**"
+        - "test-cases/rules/postgres-required-comments/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-status-with-lifecycle-timestamps/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-table-shape/fixture/{catalog-usage,fail}/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "postgres_rules_contract::"]

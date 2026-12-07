@@ -73,6 +73,20 @@ impl RepoPath {
         }
     }
 
+    /// Resolve a host-native [`Path`] against `root` without rewriting host
+    /// separators or normalizing `..` segments.
+    ///
+    /// Returns `path` directly when it is already absolute on the host OS;
+    /// otherwise joins it onto `root` via [`Path::join`].
+    #[must_use]
+    pub fn resolve_native_path(root: &Path, path: &Path) -> PathBuf {
+        if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            root.join(path)
+        }
+    }
+
     /// Format `path` relative to `root` with `/` separators when inside `root`,
     /// falling back to a normalized `/` display path when outside `root`.
     #[must_use]

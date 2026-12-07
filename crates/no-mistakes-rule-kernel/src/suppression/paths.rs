@@ -21,9 +21,10 @@ pub(super) fn finding_source_candidate(
     {
         return None;
     }
-    let mut candidate = root.to_path_buf();
-    candidate.push(path);
-    Some((candidate, false))
+    Some((
+        no_mistakes_invocation::RepoPath::resolve_native_path(root, path),
+        false,
+    ))
 }
 
 #[doc(hidden)]

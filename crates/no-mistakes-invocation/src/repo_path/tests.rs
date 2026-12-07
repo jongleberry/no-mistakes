@@ -454,3 +454,15 @@ fn expand_native_dir_placeholder_preserves_verbatim_windows_prefixes_and_no_matc
         "/repo/app/src/*"
     );
 }
+
+#[test]
+fn resolve_native_path_joins_relative_and_keeps_absolute_host_paths() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let rel = Path::new("sub/tsconfig.json");
+    assert_eq!(RepoPath::resolve_native_path(root, rel), root.join(rel));
+
+    let other = tempfile::tempdir().unwrap();
+    let abs = other.path().join("tsconfig.json");
+    assert_eq!(RepoPath::resolve_native_path(root, &abs), abs);
+}

@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
 #
-# New parsers must enter through the request-scoped AST gateway. The exact
-# allowlist contains that single gateway plus legacy, source-string-only
-# extractors that do not discover or read files; migrating one removes its entry.
+# New parsers must enter through the request-scoped AST gateway. Besides the
+# test-directory exclusions, the exact file allowlist contains only the two AST
+# gateway adapters.
 id: no-direct-oxc-parser
 language: rust
 severity: error

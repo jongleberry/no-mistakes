@@ -17,19 +17,11 @@ const {
 const { throwingQueryName } = require("./test-no-unfailable-assertion-queries");
 const { findDefinedThenDeref } = require("./test-no-unfailable-assertion-deref");
 const { createThrowingQueryFix } = require("./test-no-unfailable-assertion-autofix");
+const { DEFAULT_SEVERITIES, RULE_META } = require("./test-no-unfailable-assertion-meta");
+const { findValueShapeDiagnostic } = require("./test-no-unfailable-assertion-shapes");
 const oxlint = require("./test-no-unfailable-assertion-oxlint");
 
 const RULE_ID = "test-no-unfailable-assertion";
-const DEFAULT_SEVERITIES = {
-  "defined-by-type": "error",
-  "same-value": "error",
-  "truthy-by-type": "error",
-  "throwing-query": "advisory",
-  unanalyzable: "advisory",
-  "discarded-locator": "advisory",
-  "defined-then-deref": "advisory",
-};
-const SEVERITY_SCHEMA = { enum: ["error", "advisory", "off"] };
 
 function isDefinedCheck(assertion) {
   return (
@@ -124,6 +116,15 @@ function createVisitor(context, onMissingTypeServices) {
 
       if (assertion.asyncModifier === "rejects") return;
 
+      if (assertion.knownExpect) {
+        const valueShape = findValueShapeDiagnostic(assertion, context, isEnabled);
+        if (valueShape) {
+          reportedAssertions.add(node);
+          report(node, valueShape.messageId, valueShape.extra);
+          return;
+        }
+      }
+
       const queryMatcher = isThrowingQueryMatcher(assertion);
       const query = queryMatcher ? throwingQueryName(assertion.actual, context) : null;
       if (query && assertion.knownExpect && isEnabled("throwing-query")) {
@@ -171,49 +172,6 @@ function createVisitor(context, onMissingTypeServices) {
 }
 
 module.exports = oxlint.attachOxlintCreateOnce(
-  rule(
-    {
-      type: "problem",
-      fixable: "code",
-      docs: {
-        description: "disallow assertions that cannot fail",
-        recommended: false,
-      },
-      schema: [
-        {
-          type: "object",
-          properties: {
-            severities: {
-              type: "object",
-              properties: Object.fromEntries(
-                Object.keys(DEFAULT_SEVERITIES).map((code) => [code, SEVERITY_SCHEMA]),
-              ),
-              additionalProperties: false,
-            },
-            jestDomSetup: { type: "boolean" },
-            report: { enum: ["all", "error", "advisory"] },
-          },
-          additionalProperties: false,
-        },
-      ],
-      messages: {
-        "defined-by-type":
-          "{{prefix}}Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
-        "same-value":
-          "{{prefix}}Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
-        "truthy-by-type":
-          "{{prefix}}Assertion cannot fail: the checked value's type is always truthy. Assert on a concrete property or outcome instead.",
-        "throwing-query":
-          "{{prefix}}Testing Library '{{query}}' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
-        unanalyzable:
-          "{{prefix}}Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
-        "discarded-locator":
-          "{{prefix}}Playwright locator is created and discarded without asserting or acting on it. Await an assertion or action on the locator.",
-        "defined-then-deref":
-          "{{prefix}}Redundant defined check: a subsequent assertion already dereferences this value. Remove the extra toBeDefined() check or narrow with an explicit guard.",
-      },
-    },
-    (context) => createVisitor(context),
-  ),
+  rule(RULE_META, (context) => createVisitor(context)),
   createVisitor,
 );

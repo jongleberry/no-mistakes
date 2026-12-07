@@ -10,7 +10,12 @@ interface FixtureMatchers<T = unknown> {
   toBe(expected: unknown): void;
   toEqual(expected: unknown): void;
   toStrictEqual(expected: unknown): void;
+  toBeGreaterThan(expected: number | bigint): void;
+  toBeGreaterThanOrEqual(expected: number | bigint): void;
+  toBeLessThan(expected: number | bigint): void;
+  toBeLessThanOrEqual(expected: number | bigint): void;
   toContain(expected: unknown): void;
+  toContainEqual(expected: unknown): void;
   toHaveTextContent(expected: string): void;
   toBeVisible(): Promise<void>;
   toMatchFileSnapshot(path: string): Promise<void>;

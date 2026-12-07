@@ -64,6 +64,12 @@ describe(rule, () => {
       { name: "same-value (untyped)", file: "same-value.test.ts", typed: false },
       { name: "truthy-by-type (typed)", file: "truthy-by-type.test.ts", typed: true },
       { name: "truthy-by-type (untyped)", file: "truthy-by-type.test.ts", typed: false },
+      { name: "non-negative-bound (typed)", file: "non-negative-bound.test.ts", typed: true },
+      { name: "non-negative-bound (untyped)", file: "non-negative-bound.test.ts", typed: false },
+      { name: "nullish-membership (typed)", file: "nullish-membership.test.ts", typed: true },
+      { name: "nullish-membership (untyped)", file: "nullish-membership.test.ts", typed: false },
+      { name: "nullish-disjunction (typed)", file: "nullish-disjunction.test.ts", typed: true },
+      { name: "nullish-disjunction (untyped)", file: "nullish-disjunction.test.ts", typed: false },
       { name: "throwing-query (typed)", file: "throwing-query.test.ts", typed: true },
       { name: "throwing-query (untyped)", file: "throwing-query.test.ts", typed: false },
       { name: "query-like data (typed)", file: "query-like-data.test.ts", typed: true },
@@ -132,6 +138,18 @@ describe(rule, () => {
       Array(18).fill("truthy-by-type"),
     );
     expect(byName["truthy-by-type (untyped)"]).toEqual([]);
+    expect(byName["non-negative-bound (typed)"]).toEqual(byName["non-negative-bound (untyped)"]);
+    expect(byName["non-negative-bound (typed)"].map((f) => f.messageId)).toEqual(
+      Array(9).fill("non-negative-bound"),
+    );
+    expect(byName["nullish-membership (typed)"]).toEqual(byName["nullish-membership (untyped)"]);
+    expect(byName["nullish-membership (typed)"].map((f) => f.messageId)).toEqual(
+      Array(5).fill("nullish-membership"),
+    );
+    expect(byName["nullish-disjunction (typed)"]).toEqual(byName["nullish-disjunction (untyped)"]);
+    expect(byName["nullish-disjunction (typed)"].map((f) => f.messageId)).toEqual(
+      Array(8).fill("nullish-disjunction"),
+    );
     expect(byName["throwing-query (typed)"]).toEqual(byName["throwing-query (untyped)"]);
     expect(byName["throwing-query (typed)"].map((f) => f.messageId)).toEqual(
       Array(28).fill("throwing-query"),
@@ -318,6 +336,9 @@ describe(rule, () => {
         "--format",
         "json",
         resolve(fixtureDir, "same-value.test.ts"),
+        resolve(fixtureDir, "non-negative-bound.test.ts"),
+        resolve(fixtureDir, "nullish-membership.test.ts"),
+        resolve(fixtureDir, "nullish-disjunction.test.ts"),
         resolve(fixtureDir, "throwing-query.test.ts"),
         resolve(fixtureDir, "local-helpers.test.ts"),
         resolve(fixtureDir, "defined-then-deref.test.ts"),
@@ -332,6 +353,9 @@ describe(rule, () => {
     );
     const countFor = (name) => diagnostics.filter((item) => item.file.endsWith(name)).length;
     expect(countFor("same-value.test.ts")).toBe(13);
+    expect(countFor("non-negative-bound.test.ts")).toBe(9);
+    expect(countFor("nullish-membership.test.ts")).toBe(5);
+    expect(countFor("nullish-disjunction.test.ts")).toBe(8);
     expect(countFor("throwing-query.test.ts")).toBe(28);
     expect(countFor("local-helpers.test.ts")).toBe(15);
     expect(countFor("defined-then-deref.test.ts")).toBe(11);
@@ -593,6 +617,9 @@ describe(rule, () => {
         "defined-by-type",
         "same-value",
         "truthy-by-type",
+        "non-negative-bound",
+        "nullish-membership",
+        "nullish-disjunction",
         "throwing-query",
         "unanalyzable",
         "discarded-locator",

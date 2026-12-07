@@ -1,6 +1,7 @@
 import type { ESLint } from "eslint";
 import type { OpenAiNoChatCompletionsOptions as OpenAiChatOptions } from "./openai-no-chat-completions-options";
 import type * as PostgresOptions from "./postgres-options";
+import type { TestNoUnfailableAssertionCode as UnfailableAssertionCode } from "./unfailable-assertion-options";
 
 declare const plugin: ESLint.Plugin;
 declare namespace plugin {
@@ -160,14 +161,7 @@ declare namespace plugin {
     unanalyzable?: RuleUnanalyzable;
   }
 
-  export type TestNoUnfailableAssertionCode =
-    | "defined-by-type"
-    | "same-value"
-    | "truthy-by-type"
-    | "throwing-query"
-    | "unanalyzable"
-    | "discarded-locator"
-    | "defined-then-deref";
+  export type TestNoUnfailableAssertionCode = UnfailableAssertionCode;
 
   export type TestNoUnfailableAssertionSeverity = "error" | "advisory" | "off";
 

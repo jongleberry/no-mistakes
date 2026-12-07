@@ -14,36 +14,24 @@ const {
   isSameValueAssertion,
   parseAssertion,
 } = require("./test-no-unfailable-assertion-assertions");
-const { throwingQueryName } = require("./test-no-unfailable-assertion-queries");
+const {
+  isRenderContainer,
+  nullReturningQueryName,
+  throwingQueryName,
+} = require("./test-no-unfailable-assertion-queries");
 const { findDefinedThenDeref } = require("./test-no-unfailable-assertion-deref");
 const { createThrowingQueryFix } = require("./test-no-unfailable-assertion-autofix");
-const { DEFAULT_SEVERITIES, RULE_META } = require("./test-no-unfailable-assertion-meta");
+const {
+  DEFAULT_SEVERITIES,
+  RULE_META,
+  isDefinedCheck,
+  isThrowingQueryMatcher,
+  isTruthyCheck,
+} = require("./test-no-unfailable-assertion-meta");
 const { findValueShapeDiagnostic } = require("./test-no-unfailable-assertion-shapes");
 const oxlint = require("./test-no-unfailable-assertion-oxlint");
 
 const RULE_ID = "test-no-unfailable-assertion";
-
-function isDefinedCheck(assertion) {
-  return (
-    (!assertion.negated && assertion.matcher === "toBeDefined") ||
-    (assertion.negated && assertion.matcher === "toBeUndefined")
-  );
-}
-
-function isTruthyCheck(assertion) {
-  return (
-    (!assertion.negated && assertion.matcher === "toBeTruthy") ||
-    (assertion.negated && assertion.matcher === "toBeFalsy")
-  );
-}
-
-function isThrowingQueryMatcher(assertion) {
-  return (
-    isDefinedCheck(assertion) ||
-    isTruthyCheck(assertion) ||
-    (assertion.negated && assertion.matcher === "toBeNull")
-  );
-}
 
 function createVisitor(context, onMissingTypeServices) {
   const config = options(context);
@@ -126,6 +114,30 @@ function createVisitor(context, onMissingTypeServices) {
       }
 
       const queryMatcher = isThrowingQueryMatcher(assertion);
+      const containerMatcher =
+        (!assertion.negated && assertion.matcher === "toBeInTheDocument") || queryMatcher;
+      if (
+        !assertion.asyncModifier &&
+        containerMatcher &&
+        assertion.knownExpect &&
+        isEnabled("render-container-in-document") &&
+        isRenderContainer(assertion.actual, context, false)
+      ) {
+        reportedAssertions.add(node);
+        report(node, "render-container-in-document");
+        return;
+      }
+
+      const nullQuery =
+        !assertion.asyncModifier && isDefinedCheck(assertion) && assertion.knownExpect
+          ? nullReturningQueryName(assertion.actual, context)
+          : null;
+      if (nullQuery && isEnabled("null-returning-query")) {
+        reportedAssertions.add(node);
+        report(node, "null-returning-query", { query: nullQuery });
+        return;
+      }
+
       const query = queryMatcher ? throwingQueryName(assertion.actual, context) : null;
       if (query && assertion.knownExpect && isEnabled("throwing-query")) {
         reportedAssertions.add(node);
@@ -142,9 +154,14 @@ function createVisitor(context, onMissingTypeServices) {
       }
 
       if (
-        queryMatcher &&
         isEnabled("unanalyzable") &&
-        ((!assertion.knownExpect && query) || throwingQueryName(assertion.actual, context, true))
+        ((queryMatcher &&
+          ((!assertion.knownExpect && query) ||
+            throwingQueryName(assertion.actual, context, true))) ||
+          (!assertion.asyncModifier &&
+            containerMatcher &&
+            ((!assertion.knownExpect && isRenderContainer(assertion.actual, context, false)) ||
+              isRenderContainer(assertion.actual, context, true))))
       ) {
         reportedAssertions.add(node);
         report(node, "unanalyzable");

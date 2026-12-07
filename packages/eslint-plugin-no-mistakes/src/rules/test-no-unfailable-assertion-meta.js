@@ -7,6 +7,8 @@ const DEFAULT_SEVERITIES = {
   "non-negative-bound": "error",
   "nullish-membership": "error",
   "nullish-disjunction": "error",
+  "render-container-in-document": "error",
+  "null-returning-query": "error",
   "throwing-query": "advisory",
   unanalyzable: "advisory",
   "discarded-locator": "advisory",
@@ -28,6 +30,10 @@ const MESSAGES = {
     "{{prefix}}Assertion accepts a nullish fallback alongside concrete values, so a missing result still passes. Assert the expected outcome directly instead.",
   "nullish-disjunction":
     "{{prefix}}Assertion disjunction passes whenever the checked value is nullish. Assert the concrete expected value or branch explicitly instead.",
+  "render-container-in-document":
+    "{{prefix}}Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+  "null-returning-query":
+    "{{prefix}}'{{query}}' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
   "throwing-query":
     "{{prefix}}Testing Library '{{query}}' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
   unanalyzable:
@@ -65,4 +71,32 @@ const RULE_META = {
   messages: MESSAGES,
 };
 
-module.exports = { DEFAULT_SEVERITIES, RULE_META };
+function isDefinedCheck(assertion) {
+  return (
+    (!assertion.negated && assertion.matcher === "toBeDefined") ||
+    (assertion.negated && assertion.matcher === "toBeUndefined")
+  );
+}
+
+function isTruthyCheck(assertion) {
+  return (
+    (!assertion.negated && assertion.matcher === "toBeTruthy") ||
+    (assertion.negated && assertion.matcher === "toBeFalsy")
+  );
+}
+
+function isThrowingQueryMatcher(assertion) {
+  return (
+    isDefinedCheck(assertion) ||
+    isTruthyCheck(assertion) ||
+    (assertion.negated && assertion.matcher === "toBeNull")
+  );
+}
+
+module.exports = {
+  DEFAULT_SEVERITIES,
+  RULE_META,
+  isDefinedCheck,
+  isThrowingQueryMatcher,
+  isTruthyCheck,
+};

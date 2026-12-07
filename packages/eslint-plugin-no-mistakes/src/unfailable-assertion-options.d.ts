@@ -5,6 +5,8 @@ export type TestNoUnfailableAssertionCode =
   | "non-negative-bound"
   | "nullish-membership"
   | "nullish-disjunction"
+  | "render-container-in-document"
+  | "null-returning-query"
   | "throwing-query"
   | "unanalyzable"
   | "discarded-locator"

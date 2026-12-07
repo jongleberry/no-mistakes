@@ -1,23 +1,17 @@
 use crate::codebase::ts_source::SourceStore;
+use crate::fx::FxHashSet;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rules_quality::coverage_patch::PatchCoverage;
-use oxc_ast::ast::{
-    ArrowFunctionExpression, CatchClause, ForInStatement, ForOfStatement, ForStatement,
-    ForStatementInit, ForStatementLeft, Function, Statement, VariableDeclaration,
-};
+use oxc_ast::ast::Statement;
 use oxc_ast_visit::{walk, Visit};
-use oxc_syntax::scope::ScopeFlags;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 mod dominance;
 mod expr;
 mod proof;
 use dominance::has_dominated_positive_hit;
-use expr::{
-    collect_block_decls, collect_param_names, collect_pattern_names, collect_value_imports,
-    collect_var_decl_names, imported_property_var_decl, is_ts_or_js_source,
-};
+use expr::{collect_value_import_bindings, imported_property_var_decl, is_ts_or_js_source};
 
 pub(super) fn reconciled_lines(
     root: &Path,
@@ -42,14 +36,19 @@ pub(super) fn reconciled_lines(
         source,
         || {},
         |program, source| {
-            let imports = collect_value_imports(program);
-            if imports.is_empty() {
+            let import_bindings = collect_value_import_bindings(program);
+            if import_bindings.is_empty() {
                 return BTreeSet::new();
             }
+            let semantic = oxc_semantic::SemanticBuilder::new().build(program).semantic;
+            let imports = import_bindings
+                .into_iter()
+                .filter_map(|binding| binding.symbol_id.get())
+                .collect::<FxHashSet<_>>();
             let starts = super::executable::line_starts(source);
             let mut visitor = Reconciler {
-                imports,
-                scopes: Vec::new(),
+                semantic: &semantic,
+                imports: &imports,
                 source,
                 line_starts: &starts,
                 candidates: &candidates,
@@ -63,8 +62,8 @@ pub(super) fn reconciled_lines(
 }
 
 struct Reconciler<'a, 'c> {
-    imports: HashSet<&'a str>,
-    scopes: Vec<HashSet<&'a str>>,
+    semantic: &'c oxc_semantic::Semantic<'a>,
+    imports: &'c FxHashSet<oxc_semantic::SymbolId>,
     source: &'c str,
     line_starts: &'c [usize],
     candidates: &'c BTreeMap<u32, Vec<&'c BTreeMap<u32, u64>>>,
@@ -74,7 +73,7 @@ struct Reconciler<'a, 'c> {
 impl<'a> Reconciler<'a, '_> {
     fn inspect_statement_list(&mut self, stmts: &[Statement<'a>]) {
         for (i, stmt) in stmts.iter().enumerate() {
-            let Some(var_decl) = imported_property_var_decl(stmt, &self.imports, &self.scopes)
+            let Some(var_decl) = imported_property_var_decl(stmt, self.semantic, self.imports)
             else {
                 continue;
             };
@@ -93,83 +92,12 @@ impl<'a> Reconciler<'a, '_> {
             }
         }
     }
-
-    fn with_var_decl_scope(
-        &mut self,
-        var_decl: Option<&VariableDeclaration<'a>>,
-        f: impl FnOnce(&mut Self),
-    ) {
-        let mut scope = HashSet::new();
-        if let Some(decl) = var_decl {
-            collect_var_decl_names(decl, &mut scope);
-        }
-        self.scopes.push(scope);
-        f(self);
-        self.scopes.pop();
-    }
 }
 
 impl<'a> Visit<'a> for Reconciler<'a, '_> {
     fn visit_statements(&mut self, stmts: &oxc_allocator::Vec<'a, Statement<'a>>) {
-        let mut scope = HashSet::new();
-        collect_block_decls(stmts, &mut scope);
-        self.scopes.push(scope);
         self.inspect_statement_list(stmts);
         walk::walk_statements(self, stmts);
-        self.scopes.pop();
-    }
-
-    fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
-        let mut scope = HashSet::new();
-        if let Some(id) = &func.id {
-            scope.insert(id.name.as_str());
-        }
-        collect_param_names(&func.params, &mut scope);
-        self.scopes.push(scope);
-        walk::walk_function(self, func, flags);
-        self.scopes.pop();
-    }
-
-    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
-        let mut scope = HashSet::new();
-        collect_param_names(&arrow.params, &mut scope);
-        self.scopes.push(scope);
-        walk::walk_arrow_function_expression(self, arrow);
-        self.scopes.pop();
-    }
-
-    fn visit_catch_clause(&mut self, clause: &CatchClause<'a>) {
-        let mut scope = HashSet::new();
-        if let Some(param) = &clause.param {
-            collect_pattern_names(&param.pattern, &mut scope);
-        }
-        self.scopes.push(scope);
-        walk::walk_catch_clause(self, clause);
-        self.scopes.pop();
-    }
-
-    fn visit_for_statement(&mut self, stmt: &ForStatement<'a>) {
-        let decl = match &stmt.init {
-            Some(ForStatementInit::VariableDeclaration(decl)) => Some(decl.as_ref()),
-            _ => None,
-        };
-        self.with_var_decl_scope(decl, |this| walk::walk_for_statement(this, stmt));
-    }
-
-    fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
-        let decl = match &stmt.left {
-            ForStatementLeft::VariableDeclaration(decl) => Some(decl.as_ref()),
-            _ => None,
-        };
-        self.with_var_decl_scope(decl, |this| walk::walk_for_in_statement(this, stmt));
-    }
-
-    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
-        let decl = match &stmt.left {
-            ForStatementLeft::VariableDeclaration(decl) => Some(decl.as_ref()),
-            _ => None,
-        };
-        self.with_var_decl_scope(decl, |this| walk::walk_for_of_statement(this, stmt));
     }
 }
 

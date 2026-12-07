@@ -1,18 +1,10 @@
+use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    BindingIdentifier, BindingPattern, Declaration, Expression, FormalParameters,
+    BindingIdentifier, BindingPattern, Declaration, Expression, IdentifierReference,
     ImportDeclarationSpecifier, Program, Statement, VariableDeclaration,
 };
-use oxc_ast_visit::Visit;
-use std::collections::HashSet;
+use oxc_semantic::{Semantic, SymbolId};
 use std::path::Path;
-
-struct BindingCollector<'a, 'o>(&'o mut HashSet<&'a str>);
-
-impl<'a> Visit<'a> for BindingCollector<'a, '_> {
-    fn visit_binding_identifier(&mut self, ident: &BindingIdentifier<'a>) {
-        self.0.insert(ident.name.as_str());
-    }
-}
 
 pub(super) fn is_ts_or_js_source(path: &Path) -> bool {
     let ext = path.extension().and_then(|ext| ext.to_str());
@@ -30,8 +22,10 @@ pub(super) fn is_ts_or_js_source(path: &Path) -> bool {
     !(name.ends_with(".d.ts") || name.ends_with(".d.mts") || name.ends_with(".d.cts"))
 }
 
-pub(super) fn collect_value_imports<'a>(program: &'a Program<'a>) -> HashSet<&'a str> {
-    let mut imports = HashSet::new();
+pub(super) fn collect_value_import_bindings<'a>(
+    program: &'a Program<'a>,
+) -> Vec<&'a BindingIdentifier<'a>> {
+    let mut imports = Vec::new();
     for stmt in &program.body {
         let Statement::ImportDeclaration(decl) = stmt else {
             continue;
@@ -47,13 +41,13 @@ pub(super) fn collect_value_imports<'a>(program: &'a Program<'a>) -> HashSet<&'a
                 ImportDeclarationSpecifier::ImportSpecifier(named)
                     if !named.import_kind.is_type() =>
                 {
-                    imports.insert(named.local.name.as_str());
+                    imports.push(&named.local);
                 }
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => {
-                    imports.insert(default.local.name.as_str());
+                    imports.push(&default.local);
                 }
                 ImportDeclarationSpecifier::ImportNamespaceSpecifier(ns) => {
-                    imports.insert(ns.local.name.as_str());
+                    imports.push(&ns.local);
                 }
                 _ => {}
             }
@@ -62,53 +56,10 @@ pub(super) fn collect_value_imports<'a>(program: &'a Program<'a>) -> HashSet<&'a
     imports
 }
 
-pub(super) fn collect_param_names<'a>(params: &FormalParameters<'a>, out: &mut HashSet<&'a str>) {
-    BindingCollector(out).visit_formal_parameters(params);
-}
-
-pub(super) fn collect_pattern_names<'a>(pattern: &BindingPattern<'a>, out: &mut HashSet<&'a str>) {
-    BindingCollector(out).visit_binding_pattern(pattern);
-}
-
-pub(super) fn collect_var_decl_names<'a>(
-    var_decl: &VariableDeclaration<'a>,
-    out: &mut HashSet<&'a str>,
-) {
-    let mut collector = BindingCollector(out);
-    for decl in &var_decl.declarations {
-        collector.visit_binding_pattern(&decl.id);
-    }
-}
-
-pub(super) fn collect_block_decls<'a>(stmts: &[Statement<'a>], out: &mut HashSet<&'a str>) {
-    for stmt in stmts {
-        let decl = match stmt {
-            Statement::ExportDeclaration(export) => Some(&export.declaration),
-            _ => stmt.as_declaration(),
-        };
-        match decl {
-            Some(Declaration::VariableDeclaration(var_decl)) => {
-                collect_var_decl_names(var_decl, out);
-            }
-            Some(Declaration::FunctionDeclaration(func)) => {
-                if let Some(id) = &func.id {
-                    out.insert(id.name.as_str());
-                }
-            }
-            Some(Declaration::ClassDeclaration(class)) => {
-                if let Some(id) = &class.id {
-                    out.insert(id.name.as_str());
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
 pub(super) fn imported_property_var_decl<'a>(
     stmt: &'a Statement<'a>,
-    imports: &HashSet<&'a str>,
-    scopes: &[HashSet<&'a str>],
+    semantic: &Semantic<'a>,
+    imports: &FxHashSet<SymbolId>,
 ) -> Option<&'a VariableDeclaration<'a>> {
     let decl = match stmt {
         Statement::ExportDeclaration(export) => &export.declaration,
@@ -124,7 +75,7 @@ pub(super) fn imported_property_var_decl<'a>(
         matches!(d.id, BindingPattern::BindingIdentifier(_))
             && d.init
                 .as_ref()
-                .is_some_and(|init| is_static_imported_member_chain(init, imports, scopes))
+                .is_some_and(|init| is_static_imported_member_chain(init, semantic, imports))
     });
     all_imported_props.then_some(var_decl.as_ref())
 }
@@ -141,10 +92,23 @@ fn unwrap_transparent_expr<'a, 'b>(mut expr: &'b Expression<'a>) -> &'b Expressi
     }
 }
 
+fn is_value_import_root(
+    ident: &IdentifierReference<'_>,
+    semantic: &Semantic<'_>,
+    imports: &FxHashSet<SymbolId>,
+) -> bool {
+    let scoping = semantic.scoping();
+    ident
+        .reference_id
+        .get()
+        .and_then(|reference| scoping.get_reference(reference).symbol_id())
+        .is_some_and(|symbol| imports.contains(&symbol))
+}
+
 fn is_static_imported_member_chain<'a>(
     mut expr: &Expression<'a>,
-    imports: &HashSet<&'a str>,
-    scopes: &[HashSet<&'a str>],
+    semantic: &Semantic<'a>,
+    imports: &FxHashSet<SymbolId>,
 ) -> bool {
     let mut member_depth = 0usize;
     loop {
@@ -165,10 +129,7 @@ fn is_static_imported_member_chain<'a>(
                 expr = &member.object;
             }
             Expression::Identifier(ident) => {
-                let name = ident.name.as_str();
-                return member_depth >= 1
-                    && imports.contains(name)
-                    && !scopes.iter().any(|scope| scope.contains(name));
+                return member_depth >= 1 && is_value_import_root(ident, semantic, imports);
             }
             _ => return false,
         }

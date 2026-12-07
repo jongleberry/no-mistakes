@@ -66,23 +66,19 @@ pub(crate) fn symbol_aware_start_nodes(
     starts
 }
 
+pub(crate) type ReachableTestPaths = Vec<(NodeId, Vec<EdgeKind>)>;
+pub(crate) type PathParents = HashMap<NodeId, (NodeId, EdgeKind)>;
+
 /// Custom BFS path finder in the reverse (dependents) direction.
 /// Returns reachable test nodes, and a map of node -> (parent, edge_kind) for shortest paths.
-#[expect(
-    clippy::type_complexity,
-    reason = "The traversal returns both reachable paths and predecessor edges for shortest-path rendering."
-)]
 pub(crate) fn bfs_path_find(
     graph: &DepGraph,
     start: &NodeId,
     test_filter: &TestFileFilter,
     root: &Path,
-) -> (
-    Vec<(NodeId, Vec<EdgeKind>)>,
-    HashMap<NodeId, (NodeId, EdgeKind)>,
-) {
+) -> (ReachableTestPaths, PathParents) {
     let mut queue = VecDeque::new();
-    let mut parents: HashMap<NodeId, (NodeId, EdgeKind)> = HashMap::new();
+    let mut parents: PathParents = HashMap::new();
     let mut visited = HashSet::new();
     let mut owner_widened_files = HashSet::new();
     let mut reachable = Vec::new();

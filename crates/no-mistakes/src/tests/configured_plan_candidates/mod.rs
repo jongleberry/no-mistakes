@@ -1,4 +1,7 @@
-use super::plan::{impact_reason_label, path_confidence, relative_path, slash_node_name};
+use super::plan::{
+    impact_reason_label, path_confidence, relative_path, slash_node_name, PathParents,
+    ReachableTestPaths,
+};
 use super::{
     push_resource_diagnostics, Confidence, ImpactReason, SelectedTest, Warning, WarningKey,
 };
@@ -409,7 +412,7 @@ struct ReasonContext<'a> {
 fn reason_from_path(
     rel_changed: &str,
     test_node: &NodeId,
-    path_parents: &HashMap<NodeId, (NodeId, EdgeKind)>,
+    path_parents: &PathParents,
     edge_path: &[EdgeKind],
     context: &mut ReasonContext<'_>,
 ) -> ImpactReason {
@@ -449,20 +452,13 @@ fn reason_from_path(
         via_details: reverse_details,
     }
 }
-#[expect(
-    clippy::type_complexity,
-    reason = "Paths and predecessors share one traversal."
-)]
 pub(super) fn bfs_path_find_set(
     graph: &DepGraph,
     start: &NodeId,
     test_files: &HashSet<PathBuf>,
-) -> (
-    Vec<(NodeId, Vec<EdgeKind>)>,
-    HashMap<NodeId, (NodeId, EdgeKind)>,
-) {
+) -> (ReachableTestPaths, PathParents) {
     let mut queue = VecDeque::new();
-    let mut parents: HashMap<NodeId, (NodeId, EdgeKind)> = HashMap::new();
+    let mut parents: PathParents = HashMap::new();
     let mut visited = HashSet::new();
     let mut reachable = Vec::new();
     queue.push_back(start.clone());

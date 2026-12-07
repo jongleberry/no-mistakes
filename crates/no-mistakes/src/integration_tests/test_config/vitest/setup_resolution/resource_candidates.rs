@@ -26,16 +26,15 @@ pub(super) fn paths(
 }
 
 fn resolve(project_root: &Path, setup_path: &Path, path: ResourcePath) -> PathBuf {
-    let candidate = PathBuf::from(path.value.replace('\\', "/"));
     let base = match path.base {
         ResourcePathBase::AnalysisRoot => project_root,
         ResourcePathBase::SourceModule => setup_path.parent().unwrap_or(project_root),
     };
-    crate::codebase::ts_resolver::normalize_path(&if candidate.is_absolute() {
-        candidate
-    } else {
-        base.join(candidate)
-    })
+    let portable = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&path.value));
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        base,
+        Path::new(&portable),
+    ))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

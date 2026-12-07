@@ -40,7 +40,7 @@ fn configured_values(config: &NoMistakesConfig) -> impl Iterator<Item = String> 
 fn config_dirs(root: &Path, values: impl Iterator<Item = String>) -> Vec<PathBuf> {
     values
         .filter_map(|path| {
-            crate::codebase::ts_resolver::normalize_path(&root.join(path))
+            project_config::resolve_config_path(root, &path)
                 .parent()
                 .map(Path::to_path_buf)
         })

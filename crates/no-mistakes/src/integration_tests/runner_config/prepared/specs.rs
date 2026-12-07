@@ -36,7 +36,7 @@ pub(super) fn add_framework_specs(
     );
     specs.extend(raw_configs.into_iter().map(|raw| RunnerConfigSpec {
         framework,
-        path: crate::codebase::ts_resolver::normalize_path(&root.join(&raw)),
+        path: project_config::resolve_config_path(root, &raw),
         raw,
     }));
 }

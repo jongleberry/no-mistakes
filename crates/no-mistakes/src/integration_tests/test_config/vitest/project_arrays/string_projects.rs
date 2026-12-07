@@ -82,7 +82,7 @@ fn is_file_like_project_specifier(specifier: &str) -> bool {
 }
 
 fn slash_path(path: &Path) -> String {
-    path.to_string_lossy().replace('\\', "/")
+    no_mistakes_invocation::RepoPath::slash_portable_display(path)
 }
 
 fn parse_string_project(path: &Path, ctx: &mut Ctx<'_, '_>) -> Result<Option<Options>> {

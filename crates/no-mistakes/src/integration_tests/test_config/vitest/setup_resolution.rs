@@ -20,7 +20,10 @@ pub(crate) fn resolve_setup_dependencies<'a>(
     // `ImportResolver` takes an importing file, while Vitest resolves these
     // fields from the effective project root. A stable synthetic filename
     // makes its parent exactly that root without reading or executing config.
-    let resolution_source = project_root.join(".no-mistakes-vitest-setup.ts");
+    let resolution_source = no_mistakes_invocation::RepoPath::resolve_os_path(
+        project_root,
+        ".no-mistakes-vitest-setup.ts",
+    );
     for dependency in dependencies {
         dependency.resolution_base = project_root.to_path_buf();
         dependency.resolved_path = None;

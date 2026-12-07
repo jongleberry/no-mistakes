@@ -10,8 +10,9 @@ mod globs;
 mod json;
 mod parse;
 mod policy_setups;
-pub(crate) use discovery::config_values_from_visible;
-pub(crate) use discovery::discovered_config_paths;
+pub(crate) use discovery::{
+    config_values_from_visible, discovered_config_paths, resolve_config_path,
+};
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;
 pub(crate) use globs::{build_globset, prefix_globs};
 pub(super) use json::load_vitest_json_projects;
@@ -64,7 +65,7 @@ pub(crate) fn load_projects_from_visible_with_catalog(
         visible_files.extend(
             config_values
                 .iter()
-                .map(|raw| crate::codebase::ts_resolver::normalize_path(&root.join(raw))),
+                .map(|raw| resolve_config_path(root, raw)),
         );
         config_values
     } else {
@@ -76,7 +77,7 @@ pub(crate) fn load_projects_from_visible_with_catalog(
         &visible_files,
     );
     for raw in config_values {
-        let path = crate::codebase::ts_resolver::normalize_path(&root.join(&raw));
+        let path = resolve_config_path(root, &raw);
         if !visible_files.contains(&path) {
             anyhow::bail!(
                 "{} config does not exist: {}",

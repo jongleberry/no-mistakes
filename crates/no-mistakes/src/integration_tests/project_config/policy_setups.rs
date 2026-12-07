@@ -6,7 +6,8 @@ use std::path::Path;
 /// Project policies resolve setup paths from the repository, not a runner root.
 /// Keep missing candidates as impact triggers without reading a second inventory.
 pub(crate) fn dependencies(root: &Path, policy: &TestProjectPolicy) -> Vec<VitestSetupDependency> {
-    let declaration = root.join(
+    let declaration = crate::config::resolve(
+        root,
         policy
             .declaration_path
             .as_deref()
@@ -20,10 +21,11 @@ pub(crate) fn dependencies(root: &Path, policy: &TestProjectPolicy) -> Vec<Vites
             let declaration = policy
                 .setup_declaration_paths
                 .get(index)
-                .map(|path| root.join(path))
+                .map(|path| crate::config::resolve(root, path))
                 .unwrap_or_else(|| declaration.clone());
-            let relative = Path::new(raw);
-            let path = crate::codebase::ts_resolver::normalize_path(&root.join(relative));
+            let path = crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, raw),
+            );
             let specifier = format!(
                 "./{}",
                 crate::codebase::ts_source::relative_slash_path(root, &path)

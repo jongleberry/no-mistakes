@@ -134,7 +134,7 @@ pub(super) fn array_options(
                         && option
                             .root
                             .as_deref()
-                            .is_some_and(|root| excluded_roots.contains(Path::new(root)))
+                            .is_some_and(|root| excluded_roots.contains(root))
                     {
                         continue;
                     }
@@ -172,7 +172,7 @@ pub(super) fn array_options(
                                 && parsed_string_roots.insert(root.clone())
                             {
                                 options.push(Options {
-                                    root: Some(root.to_string_lossy().into_owned()),
+                                    root: Some(root),
                                     // Folder strings use independent Vitest defaults.
                                     standalone_config: true,
                                     ..Options::default()

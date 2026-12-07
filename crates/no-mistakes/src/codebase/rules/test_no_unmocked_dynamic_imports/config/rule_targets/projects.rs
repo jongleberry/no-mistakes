@@ -72,7 +72,7 @@ fn from_facts(
     let paths = project_config::config_values_from_visible(root, framework, configs, visible);
     let mut projects = Vec::new();
     for raw in paths {
-        let path = crate::codebase::ts_resolver::normalize_path(&root.join(raw));
+        let path = crate::integration_tests::project_config::resolve_config_path(root, &raw);
         let result = facts
             .get(&path)
             .and_then(|facts| facts.projects_for(framework))

@@ -24,7 +24,7 @@ fn exhausted_locations_do_not_select_a_lock() {
 fn temporary_locations_reuse_private_directories_and_reject_shared_entries() {
     use std::os::unix::fs::PermissionsExt;
 
-    let root = crate::test_support::materialize("invocation", "private-lock-temp");
+    let root = crate::test_support::materialize_invocation_fixture("private-lock-temp");
     std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     let private = root.path().join("private");
     let shared = root.path().join("shared");

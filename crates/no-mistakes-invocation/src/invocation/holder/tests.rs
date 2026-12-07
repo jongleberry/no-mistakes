@@ -15,7 +15,7 @@ fn entry_count(path: &Path) -> usize {
 
 #[test]
 fn entry_counts_include_hidden_staging_but_not_nested_files_or_root() {
-    let directory = crate::test_support::materialize("invocation", "holder-entry-count");
+    let directory = crate::test_support::materialize_invocation_fixture("holder-entry-count");
     assert_eq!(entry_count(directory.path()), 3);
 }
 
@@ -71,7 +71,7 @@ fn holder_record_failures_do_not_publish_partial_metadata() {
 #[test]
 fn failed_atomic_replacement_cleans_up_staging_and_keeps_acquisition_available() {
     let directory =
-        crate::test_support::materialize("invocation", "holder-record-target-directory");
+        crate::test_support::materialize_invocation_fixture("holder-record-target-directory");
     let lock = directory.path().join("invocation.lock");
     assert!(LockHolder::current().record(&lock).is_err());
     assert!(sidecar_path(&lock).is_dir());
@@ -84,7 +84,7 @@ fn failed_atomic_replacement_cleans_up_staging_and_keeps_acquisition_available()
 
 #[test]
 fn abandoned_staging_file_does_not_affect_lock_acquisition() {
-    let directory = crate::test_support::materialize("invocation", "abandoned-staging");
+    let directory = crate::test_support::materialize_invocation_fixture("abandoned-staging");
     let lock = directory.path().join("invocation.lock");
     let abandoned = directory.path().join(".tmp-holder-partial");
     let before = std::fs::read(&abandoned).unwrap();

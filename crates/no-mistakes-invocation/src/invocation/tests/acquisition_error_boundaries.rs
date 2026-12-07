@@ -97,7 +97,7 @@ fn cli_and_napi_acquisition_release_locks_and_each_deadline_policy() {
         "cli_and_napi_acquisition_release_locks_and_each_deadline_policy",
         "NO_MISTAKES_ACQUISITION_RELEASE_CONTROL",
         || {
-            let fixture = crate::test_support::materialize("invocation", "lock-holder");
+            let fixture = crate::test_support::materialize_invocation_fixture("lock-holder");
             let path = fixture.path().join("invocation.lock");
             for forward_signals in [false, true] {
                 for json in [false, true] {
@@ -140,7 +140,7 @@ fn lock_open_io_errors_keep_their_cause_and_clear_early_cli_deadlines() {
     let _serial = deadline_test_lock()
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let fixture = crate::test_support::materialize("invocation", "lock-holder");
+    let fixture = crate::test_support::materialize_invocation_fixture("lock-holder");
     for forward_signals in [false, true] {
         for json in [false, true] {
             let error = InvocationGuard::acquire_resolving_path_with_json(

@@ -175,6 +175,9 @@ fn matching_check_string_and_varchar_casts_reconcile_while_no_inherit_and_type_d
         objects,
         [
             "column:public.entries.label",
+            "constraint:public.entries.array_cast_drift",
+            "constraint:public.entries.custom_fn_drift",
+            "constraint:public.entries.grouping_drift",
             "constraint:public.entries.no_inherit_drift",
             "constraint:public.entries.type_changed_non_empty",
         ]

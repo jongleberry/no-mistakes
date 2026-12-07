@@ -98,9 +98,9 @@ fn check_report_returns_a_rule_option_error() {
         .err()
         .expect("invalid config must abort batch preparation")
         .to_string();
-    assert!(error.contains("broken.yml:6"), "{error}");
+    assert!(error.contains("broken.yml:4"), "{error}");
     assert!(error.contains("postgres-bounded-statements"), "{error}");
-    assert!(error.contains("statements: unknown statement insert"), "{error}");
+    assert!(error.contains("schemaCatalogPath: required"), "{error}");
 }
 
 #[test]

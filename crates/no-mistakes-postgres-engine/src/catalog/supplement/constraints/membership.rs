@@ -6,11 +6,13 @@ use sqlparser::ast::{
 };
 
 mod casts;
+mod functions;
 use casts::{
     in_list_literal, is_matching_string_expr, is_text_type, literal_expr, matching_string_column,
     strip_unqualified_string_literal_cast, text_cast_literal, unnest, unwrap_varchar_cast,
     varchar_cast_literal,
 };
+use functions::is_builtin_text_function;
 
 pub(super) fn matches<'a>(
     left: &str,
@@ -49,14 +51,14 @@ fn canonicalize<'a>(expr: &Expr, column_type: &impl Fn(&str) -> Option<&'a str>)
                 left = strip_unqualified_string_literal_cast(left);
             }
             Expr::BinaryOp {
-                left: Box::new(left),
+                left: Box::new(wrap_if_binary(left)),
                 op: op.clone(),
-                right: Box::new(right),
+                right: Box::new(wrap_if_binary(right)),
             }
         }
         Expr::UnaryOp { op, expr } => Expr::UnaryOp {
             op: *op,
-            expr: Box::new(canonicalize(expr, column_type)),
+            expr: Box::new(wrap_if_binary(canonicalize(expr, column_type))),
         },
         Expr::IsNull(inner) => Expr::IsNull(Box::new(canonicalize(inner, column_type))),
         Expr::IsNotNull(inner) => Expr::IsNotNull(Box::new(canonicalize(inner, column_type))),
@@ -65,10 +67,21 @@ fn canonicalize<'a>(expr: &Expr, column_type: &impl Fn(&str) -> Option<&'a str>)
     }
 }
 
+fn wrap_if_binary(expr: Expr) -> Expr {
+    if matches!(expr, Expr::BinaryOp { .. }) {
+        Expr::Nested(Box::new(expr))
+    } else {
+        expr
+    }
+}
+
 fn canonicalize_function<'a>(
     func: &sqlparser::ast::Function,
     column_type: &impl Fn(&str) -> Option<&'a str>,
 ) -> Expr {
+    if !is_builtin_text_function(func) {
+        return Expr::Function(func.clone());
+    }
     let mut cloned = func.clone();
     if let FunctionArguments::List(FunctionArgumentList { args, .. }) = &mut cloned.args {
         let mut any_string = false;

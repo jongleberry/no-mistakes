@@ -24,6 +24,9 @@ pub(super) fn catalog_findings(
         }
         let object = CatalogObjectRef::Table(table.name.clone());
         let Some(key) = &table.partition_key else {
+            if catalog.skipped().dropped_partition(&table.name) {
+                continue;
+            }
             findings.push(catalog_finding(
                 RULE_ID,
                 path,

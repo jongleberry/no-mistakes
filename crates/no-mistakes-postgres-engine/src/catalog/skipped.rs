@@ -11,9 +11,14 @@ pub struct SkippedCatalogObjects {
     pub(super) dropped_foreign_key_columns: BTreeMap<String, BTreeSet<String>>,
     pub(super) dropped_check_columns: BTreeMap<String, BTreeSet<String>>,
     pub(super) dropped_all_checks: BTreeSet<String>,
+    pub(super) dropped_partitions: BTreeSet<String>,
 }
 
 impl SkippedCatalogObjects {
+    pub fn is_empty(&self) -> bool {
+        self.tables.is_empty() && self.columns.is_empty()
+    }
+
     pub fn has_column(&self, table: &str, column: &str) -> bool {
         self.columns(table)
             .is_some_and(|columns| columns.contains(column))
@@ -47,5 +52,10 @@ impl SkippedCatalogObjects {
                 .dropped_check_columns
                 .get(&key)
                 .is_some_and(|columns| columns.contains(column))
+    }
+
+    pub fn dropped_partition(&self, table: &str) -> bool {
+        self.dropped_partitions
+            .contains(&normalize_table_name(table))
     }
 }

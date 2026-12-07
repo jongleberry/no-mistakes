@@ -1,18 +1,16 @@
 use no_mistakes_postgres_sql::idents::ident_key;
-use sqlparser::ast::{
-    CastKind, DataType, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, Value,
-    ValueWithSpan,
-};
+use sqlparser::ast::{CastKind, DataType, Expr, Ident, Value, ValueWithSpan};
 
 pub(super) fn is_text_type(ty: &str) -> bool {
     ty == "text"
 }
 
 pub(super) fn is_varchar_type(ty: &str) -> bool {
-    ty == "character varying"
-        || ty.starts_with("character varying(")
-        || ty == "varchar"
-        || ty.starts_with("varchar(")
+    !ty.contains('[')
+        && (ty == "character varying"
+            || ty.starts_with("character varying(")
+            || ty == "varchar"
+            || ty.starts_with("varchar("))
 }
 
 pub(super) fn is_string_type(ty: &str) -> bool {
@@ -68,47 +66,9 @@ pub(super) fn is_matching_string_expr<'a>(
             is_matching_string_expr(left, column_type)
                 || is_matching_string_expr(right, column_type)
         }
-        Expr::Function(func) => is_string_function(func, column_type),
+        Expr::Function(func) => super::functions::is_string_function(func, column_type),
         other => unwrap_varchar_cast(other, column_type).is_some(),
     }
-}
-
-fn is_string_function<'a>(
-    func: &sqlparser::ast::Function,
-    column_type: &impl Fn(&str) -> Option<&'a str>,
-) -> bool {
-    let Some(name) = func.name.0.last().and_then(|part| part.as_ident()) else {
-        return false;
-    };
-    let returns_string = matches!(
-        name.value.to_ascii_lowercase().as_str(),
-        "lower"
-            | "upper"
-            | "initcap"
-            | "btrim"
-            | "ltrim"
-            | "rtrim"
-            | "trim"
-            | "substring"
-            | "substr"
-            | "left"
-            | "right"
-            | "replace"
-            | "regexp_replace"
-            | "coalesce"
-            | "nullif"
-            | "concat"
-    );
-    if !returns_string {
-        return false;
-    }
-    let FunctionArguments::List(list) = &func.args else {
-        return false;
-    };
-    list.args.iter().any(|arg| match arg {
-        FunctionArg::Unnamed(FunctionArgExpr::Expr(e)) => is_matching_string_expr(e, column_type),
-        _ => false,
-    })
 }
 
 pub(super) fn strip_unqualified_string_literal_cast(expr: Expr) -> Expr {

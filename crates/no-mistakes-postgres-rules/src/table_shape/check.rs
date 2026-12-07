@@ -116,11 +116,18 @@ fn check_pattern(
         pattern.is_match(&column.name) && column_properties_match(table, column, required)
     });
     if !matched {
-        if catalog
+        let skipped = catalog
             .skipped()
             .columns(&table.name)
-            .is_some_and(|cols| cols.iter().any(|col| pattern.is_match(col)))
-        {
+            .is_some_and(|cols| cols.iter().any(|col| pattern.is_match(col)));
+        let dropped_fk = required.foreign_key.is_some()
+            && table.columns.iter().any(|column| {
+                pattern.is_match(&column.name)
+                    && catalog
+                        .skipped()
+                        .dropped_foreign_key(&table.name, &column.name)
+            });
+        if skipped || dropped_fk {
             return;
         }
         findings.push(report(

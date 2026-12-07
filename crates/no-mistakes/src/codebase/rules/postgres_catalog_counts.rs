@@ -99,6 +99,7 @@ fn compare(
         let before = previous.remove(&shape.name).unwrap_or_default();
         let after = match sql_counts::objects(root, sql, &shape) {
             Some(objects) => objects,
+            None if !catalog.skipped().is_empty() => continue,
             None => count::objects(catalog, &shape)?,
         };
         let message = match after.len().cmp(&before.len()) {

@@ -163,6 +163,7 @@ fn remove_columns(
         .is_some_and(|partition| exprs::partition_references_skipped(partition, columns))
     {
         table.physical_partition = None;
+        skipped.dropped_partitions.insert(norm_key.to_string());
     }
 }
 

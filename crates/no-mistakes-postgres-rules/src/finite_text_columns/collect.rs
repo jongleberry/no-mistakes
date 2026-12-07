@@ -18,21 +18,14 @@ pub(super) fn collect(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<Seen>
             .filter_map(|check| super::parse::expression(&check.definition))
             .collect();
         for column in &table.columns {
-            if !compiled.type_matches(&column.data_type)
-                || catalog
-                    .skipped()
-                    .dropped_check_for_column(&table.name, &column.name)
-                || catalog
-                    .skipped()
-                    .dropped_foreign_key(&table.name, &column.name)
-            {
+            if !compiled.type_matches(&column.data_type) {
                 continue;
             }
             seen.push(Seen {
                 table: table.name.clone(),
                 column: column.name.clone(),
                 data_type: column.data_type.clone(),
-                candidate: candidate(column, table, compiled),
+                candidate: candidate(catalog, column, table, compiled),
                 ignored: compiled.ignores(&table.name),
                 values: values_for(&parsed_checks, &column.name),
             });
@@ -41,11 +34,19 @@ pub(super) fn collect(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<Seen>
     seen
 }
 
-fn candidate(column: &CatalogColumn, table: &CatalogTable, compiled: &Compiled) -> bool {
+fn candidate(
+    catalog: &SchemaCatalog,
+    column: &CatalogColumn,
+    table: &CatalogTable,
+    compiled: &Compiled,
+) -> bool {
     if compiled.skip_generated && column.generated.is_some() {
         return false;
     }
     !sole_foreign_key(table, &column.name)
+        && !catalog
+            .skipped()
+            .dropped_foreign_key(&table.name, &column.name)
 }
 
 fn sole_foreign_key(table: &CatalogTable, column: &str) -> bool {

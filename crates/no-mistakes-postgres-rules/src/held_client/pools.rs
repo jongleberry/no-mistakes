@@ -2,6 +2,7 @@ use super::model::{ArgExpr, FileId, ImportKind, PoolId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pool_ctor::resolves_to_pool_ctor;
 use rustc_hash::{FxHashMap, FxHashSet};
+use std::cell::RefCell;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ExprResolution {
@@ -10,11 +11,19 @@ pub(super) enum ExprResolution {
     Other,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ExportResolution {
+    Found(PoolId),
+    Ambiguous,
+    Missing,
+}
+
 pub(super) struct PoolResolver<'a> {
-    project: &'a ProjectProjection,
-    direct_pools: FxHashMap<(FileId, &'a str), PoolId>,
+    pub(super) project: &'a ProjectProjection,
+    pub(super) direct_pools: FxHashMap<(FileId, &'a str), PoolId>,
     params: FxHashMap<(FileId, usize, &'a str), (u32, usize)>,
-    aliases: FxHashMap<(FileId, usize, &'a str), &'a ArgExpr>,
+    pub(super) aliases: FxHashMap<(FileId, usize, &'a str), &'a ArgExpr>,
+    pub(super) export_cache: RefCell<FxHashMap<(FileId, String), ExportResolution>>,
 }
 
 impl<'a> PoolResolver<'a> {
@@ -59,6 +68,7 @@ impl<'a> PoolResolver<'a> {
             direct_pools,
             params,
             aliases,
+            export_cache: RefCell::new(FxHashMap::default()),
         }
     }
 
@@ -87,9 +97,9 @@ impl<'a> PoolResolver<'a> {
                     }
                 }
                 if *scope == 0 {
-                    if let Some(pool_id) =
-                        self.resolve_module_binding(file_id, name, &mut FxHashSet::default())
-                    {
+                    let (res, _) =
+                        self.resolve_module_binding(file_id, name, &mut FxHashSet::default());
+                    if let ExportResolution::Found(pool_id) = res {
                         return ExprResolution::Pool(pool_id);
                     }
                 }
@@ -100,85 +110,30 @@ impl<'a> PoolResolver<'a> {
                 }
                 ExprResolution::Other
             }
-            ArgExpr::Member(inner, prop) => {
-                let ArgExpr::Local { scope: 0, name } = inner.as_ref() else {
-                    return ExprResolution::Other;
-                };
-                let Some(import) = self.project.file(file_id).imports.get(name.as_str()) else {
-                    return ExprResolution::Other;
-                };
-                if import.kind != ImportKind::Namespace {
-                    return ExprResolution::Other;
-                }
-                let Some(target_file) = import.target_file else {
-                    return ExprResolution::Other;
-                };
-                self.resolve_export(target_file, prop, &mut FxHashSet::default())
-                    .map_or(ExprResolution::Other, ExprResolution::Pool)
-            }
+            ArgExpr::Member(inner, prop) => self.resolve_member_expr(file_id, inner, prop),
             ArgExpr::Callable(_) | ArgExpr::Unknown => ExprResolution::Other,
         }
     }
 
-    fn resolve_module_binding(
-        &self,
-        file_id: FileId,
-        name: &str,
-        visited: &mut FxHashSet<(FileId, String)>,
-    ) -> Option<PoolId> {
-        if !visited.insert((file_id, name.to_owned())) {
-            return None;
+    fn resolve_member_expr(&self, file_id: FileId, inner: &ArgExpr, prop: &str) -> ExprResolution {
+        let ArgExpr::Local { scope: 0, name } = inner else {
+            return ExprResolution::Other;
+        };
+        let Some(import) = self.project.file(file_id).imports.get(name.as_str()) else {
+            return ExprResolution::Other;
+        };
+        if import.kind != ImportKind::Namespace {
+            return ExprResolution::Other;
         }
-        if let Some(&pool_id) = self.direct_pools.get(&(file_id, name)) {
-            return Some(pool_id);
-        }
-        if let Some(import) = self.project.file(file_id).imports.get(name) {
-            if import.kind != ImportKind::Namespace {
-                let target_file = import.target_file?;
-                return self.resolve_export(target_file, &import.imported, visited);
-            }
-        }
-        if let Some(ArgExpr::Local {
-            scope: 0,
-            name: target,
-        }) = self.aliases.get(&(file_id, 0, name))
+        let Some(target_file) = import.target_file else {
+            return ExprResolution::Other;
+        };
+        match self
+            .resolve_export(target_file, prop, &mut FxHashSet::default())
+            .0
         {
-            return self.resolve_module_binding(file_id, target, visited);
+            ExportResolution::Found(pool_id) => ExprResolution::Pool(pool_id),
+            ExportResolution::Ambiguous | ExportResolution::Missing => ExprResolution::Other,
         }
-        None
-    }
-
-    fn resolve_export(
-        &self,
-        file_id: FileId,
-        export_name: &str,
-        visited: &mut FxHashSet<(FileId, String)>,
-    ) -> Option<PoolId> {
-        let key = (file_id, format!("export:{export_name}"));
-        if !visited.insert(key) {
-            return None;
-        }
-        let file = self.project.file(file_id);
-        if let Some(export) = file.exports.iter().find(|e| e.exported == export_name) {
-            if let Some(reexport_file) = export.reexport_file {
-                return self.resolve_export(reexport_file, &export.local, visited);
-            }
-            return self.resolve_module_binding(file_id, &export.local, visited);
-        }
-        if export_name == "default" || file.star_reexports.is_empty() {
-            return None;
-        }
-        let mut matched: Option<PoolId> = None;
-        for &star_file in &file.star_reexports {
-            let mut branch_visited = visited.clone();
-            if let Some(pool_id) = self.resolve_export(star_file, export_name, &mut branch_visited)
-            {
-                if matched.is_some_and(|prev| prev != pool_id) {
-                    return None;
-                }
-                matched = Some(pool_id);
-            }
-        }
-        matched
     }
 }

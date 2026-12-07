@@ -1,6 +1,7 @@
 impl TsFactPlan {
     pub fn covers(self, required: Self) -> bool {
         self.covers_syntax_facts(required)
+            & self.covers_call_facts(required)
             & self.covers_cross_file_facts(required)
             & self.covers_runtime_facts(required)
     }
@@ -12,15 +13,18 @@ impl TsFactPlan {
             && (!required.builtin_receivers || self.builtin_receivers)
             && (!required.imports || self.imports)
             && (!required.function_calls || self.function_calls)
-            && (!required.value_flow || self.needs_value_flow())
+            && (!required.symbols || self.symbols)
+            && (!required.source || self.source)
+    }
+
+    fn covers_call_facts(self, required: Self) -> bool {
+        (!required.value_flow || self.needs_value_flow())
             && (!required.identifier_provenance || self.identifier_provenance)
             && (!required.scoped_transaction_handles || self.scoped_transaction_handles)
             && (!required.held_client_facts || self.held_client_facts)
             && (!required.per_item_calls || self.per_item_calls)
             && (!required.call_sites || self.call_sites)
             && (!required.resources || self.resources)
-            && (!required.symbols || self.symbols)
-            && (!required.source || self.source)
     }
 
     fn covers_cross_file_facts(self, required: Self) -> bool {

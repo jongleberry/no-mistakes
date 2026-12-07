@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 mod project;
 mod project_bound;
 mod project_calls;
+#[cfg(test)]
+mod tests;
 
 pub use no_mistakes_postgres_rules::held_client::RULE_ID;
 

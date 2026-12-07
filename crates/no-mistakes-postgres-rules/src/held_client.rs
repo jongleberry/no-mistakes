@@ -6,12 +6,21 @@ pub mod options;
 mod analyze;
 mod helpers;
 mod pool_ctor;
+mod pool_exports;
 mod pools;
 mod summaries;
 
 #[cfg(test)]
 #[path = "held_client/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "held_client/tests_resolution.rs"]
+mod tests_resolution;
+
+#[cfg(test)]
+#[path = "held_client/tests_pool_resolver.rs"]
+mod tests_pool_resolver;
 
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHashSet;

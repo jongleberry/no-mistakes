@@ -110,37 +110,7 @@ impl TsFactPlan {
     }
 
     pub fn is_empty(self) -> bool {
-        !self.module_bindings
-            && !self.call_arguments
-            && !self.call_eligibility
-            && !self.builtin_receivers
-            && !self.imports
-            && !self.function_calls
-            && !self.value_flow
-            && !self.identifier_provenance
-            && !self.scoped_transaction_handles
-            && !self.held_client_facts
-            && !self.per_item_calls
-            && !self.call_sites
-            && !self.resources
-            && !self.never_reexports
-            && !self.component_spreads
-            && !self.symbols
-            && !self.source
-            && !self.route_refs
-            && !self.backend_routes
-            && !self.queue_usage
-            && !self.queue_factory
-            && !self.queue_project
-            && !self.http_calls
-            && !self.project_http_calls
-            && !self.process_spawns
-            && !self.server_routes
-            && !self.react
-            && !self.effect_calls
-            && !self.rsc_environment
-            && !self.trpc_router
-            && !self.trpc_calls
+        self == Self::default()
     }
 
     pub fn has_domain_facts(self) -> bool {

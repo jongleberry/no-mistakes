@@ -12,7 +12,7 @@ use casts::{
     strip_unqualified_string_literal_cast, text_cast_literal, unnest, unwrap_varchar_cast,
     varchar_cast_literal,
 };
-use functions::is_builtin_text_function;
+use functions::{is_builtin_text_function, wrap_if_binary};
 
 pub(super) fn matches<'a>(
     left: &str,
@@ -60,18 +60,14 @@ fn canonicalize<'a>(expr: &Expr, column_type: &impl Fn(&str) -> Option<&'a str>)
             op: *op,
             expr: Box::new(wrap_if_binary(canonicalize(expr, column_type))),
         },
-        Expr::IsNull(inner) => Expr::IsNull(Box::new(canonicalize(inner, column_type))),
-        Expr::IsNotNull(inner) => Expr::IsNotNull(Box::new(canonicalize(inner, column_type))),
+        Expr::IsNull(inner) => {
+            Expr::IsNull(Box::new(wrap_if_binary(canonicalize(inner, column_type))))
+        }
+        Expr::IsNotNull(inner) => {
+            Expr::IsNotNull(Box::new(wrap_if_binary(canonicalize(inner, column_type))))
+        }
         Expr::Function(func) => canonicalize_function(func, column_type),
         other => other.clone(),
-    }
-}
-
-pub(super) fn wrap_if_binary(expr: Expr) -> Expr {
-    if matches!(expr, Expr::BinaryOp { .. }) {
-        Expr::Nested(Box::new(expr))
-    } else {
-        expr
     }
 }
 

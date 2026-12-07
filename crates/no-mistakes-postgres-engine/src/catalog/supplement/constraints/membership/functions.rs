@@ -17,16 +17,16 @@ fn strip_nested(expr: &Expr) -> Expr {
     let expr = super::casts::unnest(expr);
     match expr {
         Expr::BinaryOp { left, op, right } => Expr::BinaryOp {
-            left: Box::new(super::wrap_if_binary(strip_nested(left))),
+            left: Box::new(wrap_if_binary(strip_nested(left))),
             op: op.clone(),
-            right: Box::new(super::wrap_if_binary(strip_nested(right))),
+            right: Box::new(wrap_if_binary(strip_nested(right))),
         },
         Expr::UnaryOp { op, expr } => Expr::UnaryOp {
             op: *op,
-            expr: Box::new(super::wrap_if_binary(strip_nested(expr))),
+            expr: Box::new(wrap_if_binary(strip_nested(expr))),
         },
-        Expr::IsNull(inner) => Expr::IsNull(Box::new(strip_nested(inner))),
-        Expr::IsNotNull(inner) => Expr::IsNotNull(Box::new(strip_nested(inner))),
+        Expr::IsNull(inner) => Expr::IsNull(Box::new(wrap_if_binary(strip_nested(inner)))),
+        Expr::IsNotNull(inner) => Expr::IsNotNull(Box::new(wrap_if_binary(strip_nested(inner)))),
         Expr::Cast {
             kind,
             expr,
@@ -34,12 +34,29 @@ fn strip_nested(expr: &Expr) -> Expr {
             format,
         } => Expr::Cast {
             kind: kind.clone(),
-            expr: Box::new(super::wrap_if_binary(strip_nested(expr))),
+            expr: Box::new(wrap_if_binary(strip_nested(expr))),
             data_type: data_type.clone(),
             format: format.clone(),
         },
         Expr::Function(func) => strip_custom_function_parens(func),
         other => other.clone(),
+    }
+}
+
+pub(super) fn wrap_if_binary(expr: Expr) -> Expr {
+    if matches!(
+        expr,
+        Expr::BinaryOp { .. }
+            | Expr::UnaryOp { .. }
+            | Expr::In { .. }
+            | Expr::AnyOp { .. }
+            | Expr::AllOp { .. }
+            | Expr::IsNull(_)
+            | Expr::IsNotNull(_)
+    ) {
+        Expr::Nested(Box::new(expr))
+    } else {
+        expr
     }
 }
 

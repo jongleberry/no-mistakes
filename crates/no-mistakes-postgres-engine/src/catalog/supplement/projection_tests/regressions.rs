@@ -179,6 +179,7 @@ fn matching_check_string_and_varchar_casts_reconcile_while_no_inherit_and_type_d
             "constraint:public.entries.custom_fn_drift",
             "constraint:public.entries.grouping_drift",
             "constraint:public.entries.no_inherit_drift",
+            "constraint:public.entries.null_group_drift",
             "constraint:public.entries.type_changed_non_empty",
         ]
     );

@@ -51,6 +51,10 @@
         "custom_fn_parens": {
           "definition": "CHECK (validate_code(code))",
           "validated": true
+        },
+        "null_group_drift": {
+          "definition": "CHECK (validate_bool(name <> '' OR code <> '' IS NULL))",
+          "validated": true
         }
       }
     }

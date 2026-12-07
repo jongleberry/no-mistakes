@@ -100,6 +100,7 @@ pub(super) fn view(rel: &SchemaRelation) -> Option<SnapshotView> {
             .collect()
     });
     Some(SnapshotView {
+        columns: None,
         materialized: rel.kind == SchemaRelationKind::MaterializedView,
         definition: view.definition.clone(),
         indexes,

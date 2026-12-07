@@ -19,8 +19,9 @@ impl ShellWalker<'_, '_> {
     pub(super) fn walk(&mut self, node: Node<'_>, dir: &mut DirState) {
         match node.kind() {
             "subshell" | "command_substitution" | "process_substitution" => {
-                let mut sub_dir = dir.clone();
+                let (mut sub_dir, saved_fns) = (dir.clone(), self.cd_functions.clone());
                 self.walk_children(node, &mut sub_dir);
+                self.cd_functions = saved_fns;
             }
             "function_definition" => {
                 let mut fn_dir = dir.clone();
@@ -61,8 +62,7 @@ impl ShellWalker<'_, '_> {
     }
 
     fn walk_children(&mut self, node: Node<'_>, dir: &mut DirState) {
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
+        for child in node.named_children(&mut node.walk()) {
             self.walk(child, dir);
         }
     }
@@ -71,11 +71,9 @@ impl ShellWalker<'_, '_> {
         let (left, right, op) = {
             let mut cursor = node.walk();
             let mut named = node.named_children(&mut cursor).filter(|c| !c.is_extra());
-            let left = named.next();
-            let right = named.next();
-            let mut op_cursor = node.walk();
+            let (left, right) = (named.next(), named.next());
             let op = node
-                .children(&mut op_cursor)
+                .children(&mut node.walk())
                 .find_map(|ch| matches!(ch.kind(), "&&" | "||").then(|| ch.kind()));
             (left, right, op)
         };
@@ -135,20 +133,20 @@ impl ShellWalker<'_, '_> {
 
     fn walk_case(&mut self, node: Node<'_>, dir: &mut DirState) {
         let before = dir.clone();
-        let mut joined = before.clone();
-        let mut fallthrough: Option<DirState> = None;
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            let entry = fallthrough.take().unwrap_or_else(|| before.clone());
+        let (mut joined, mut fallthrough, mut cursor) = (before.clone(), None, node.walk());
+        for child in node.named_children(&mut cursor).filter(|c| !c.is_extra()) {
+            let entry = (child.kind() == "case_item")
+                .then(|| fallthrough.take())
+                .flatten()
+                .unwrap_or_else(|| before.clone());
             let mut arm_dir = entry;
             self.walk(child, &mut arm_dir);
             if child.kind() == "case_item" {
                 joined = joined.join(arm_dir.clone());
-                let mut term_cursor = child.walk();
-                let falls_through = child
-                    .children(&mut term_cursor)
-                    .any(|c| matches!(c.kind(), ";&" | ";;&"));
-                if falls_through {
+                if child
+                    .children(&mut child.walk())
+                    .any(|c| matches!(c.kind(), ";&" | ";;&"))
+                {
                     fallthrough = Some(before.clone().join(arm_dir));
                 }
             }
@@ -158,8 +156,7 @@ impl ShellWalker<'_, '_> {
 
     fn inspect_command(&mut self, node: Node<'_>, dir: &mut DirState) {
         let mut words = Vec::new();
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
+        for child in node.named_children(&mut node.walk()) {
             if !matches!(child.kind(), "variable_assignment" | "file_redirect") {
                 words.push((&self.script[child.byte_range()], child.start_position().row));
             }
@@ -168,17 +165,22 @@ impl ShellWalker<'_, '_> {
             *dir = dir.clone().step(target);
             return;
         }
+        if words
+            .first()
+            .is_some_and(|&(w, _)| self.cd_functions.contains(unquote(w)))
+        {
+            *dir = DirState::Unknown;
+            return;
+        }
         let (words, cmd_dir) = skip_wrappers(&words, dir.clone());
         let Some(&(cmd, cmd_row)) = words.first() else {
             return;
         };
-        let cmd_name = unquote(cmd);
-        if self.cd_functions.contains(cmd_name) {
-            *dir = DirState::Unknown;
-            return;
-        }
-        let cmd_base = cmd_name.rsplit('/').next().unwrap_or(cmd_name);
-        if cmd_base != "docker" {
+        if unquote(cmd).rsplit('/').next().unwrap_or(cmd) == "docker" {
+            if let Some((sub, args)) = docker_build_args(&words[1..]) {
+                scan_docker_build_args(self.ctx, sub, args, self.diagnostics);
+            }
+        } else {
             handle_shell_invocation(
                 self.ctx,
                 words,
@@ -188,10 +190,6 @@ impl ShellWalker<'_, '_> {
                 self.diagnostics,
                 self.invoked,
             );
-            return;
-        }
-        if let Some((subcommand, args)) = docker_build_args(&words[1..]) {
-            scan_docker_build_args(self.ctx, subcommand, args, self.diagnostics);
         }
     }
 }

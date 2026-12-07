@@ -135,3 +135,48 @@ jobs:
         .count();
     assert_eq!(unknown_count, 8, "{:?}", out.findings);
 }
+
+#[test]
+fn explicit_docker_subshell_function_and_case_comment_fallthrough() {
+    let opts = token_options();
+    let wf = "\
+on: push
+jobs:
+  edge:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          docker() { cd app; }
+          command docker build --build-arg TOKEN=x .
+      - run: |
+          (docker() { cd app; })
+          docker build --build-arg TOKEN=x .
+      - run: |
+          case \"$T\" in
+            web) cd app ;&
+            # comment between arms
+            *) ./after_comment_fallthrough.sh ;;
+          esac
+";
+    let loader = |_: &str| ActionScriptRef::Missing;
+    let out = check_workflow_yaml(
+        ".github/workflows/ci.yml",
+        wf,
+        false,
+        Unanalyzable::Report,
+        &opts,
+        &loader,
+    );
+    let secret_hits = out
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("passes secret `TOKEN`"))
+        .count();
+    assert_eq!(secret_hits, 2, "{:?}", out.findings);
+    let unknown_hits = out
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("cannot resolve script path"))
+        .count();
+    assert_eq!(unknown_hits, 1, "{:?}", out.findings);
+}

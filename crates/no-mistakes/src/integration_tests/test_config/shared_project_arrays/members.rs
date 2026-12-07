@@ -41,10 +41,12 @@ pub(in crate::integration_tests::test_config) fn namespace_member_options<T>(
         .get(object.name.as_str())
         .and_then(|expression| (ops.expression_object)(expression, &ctx.bindings))
     {
-        match shared::property_expression_deep(object, member.property.name.as_str(), &ctx.bindings)
-        {
-            Some(expression) => (ops.expression_options)(expression, ctx),
-            None => imported_spread_member_options(object, member.property.name.as_str(), ctx, ops),
+        match shared::property_lookup_deep(object, member.property.name.as_str(), &ctx.bindings) {
+            shared::PropertyLookup::Value(expression) => (ops.expression_options)(expression, ctx),
+            shared::PropertyLookup::Missing => {
+                imported_spread_member_options(object, member.property.name.as_str(), ctx, ops)
+            }
+            shared::PropertyLookup::Invalidated => Ok(Vec::new()),
         }
     } else {
         Ok(Vec::new())

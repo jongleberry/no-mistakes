@@ -66,14 +66,22 @@ pub(in crate::integration_tests) fn property_expression_deep<'a>(
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<&'a Expression<'a>> {
-    let mut seen = BTreeSet::new();
-    match property_expression_deep_inner(object, name, bindings, &mut seen) {
+    match property_lookup_deep(object, name, bindings) {
         PropertyLookup::Value(expression) => Some(expression),
         PropertyLookup::Missing | PropertyLookup::Invalidated => None,
     }
 }
 
-enum PropertyLookup<'a> {
+pub(in crate::integration_tests) fn property_lookup_deep<'a>(
+    object: &'a ObjectExpression<'a>,
+    name: &str,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> PropertyLookup<'a> {
+    let mut seen = BTreeSet::new();
+    property_expression_deep_inner(object, name, bindings, &mut seen)
+}
+
+pub(in crate::integration_tests) enum PropertyLookup<'a> {
     Missing,
     Value(&'a Expression<'a>),
     Invalidated,

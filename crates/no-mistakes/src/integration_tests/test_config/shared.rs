@@ -9,6 +9,7 @@ pub(in crate::integration_tests) use super::shared_literals::{
 };
 pub(in crate::integration_tests) use objects::{
     default_export_object, expression_config_object, property_expression_deep,
+    property_lookup_deep, PropertyLookup,
 };
 
 pub(in crate::integration_tests) fn top_level_object_bindings<'a>(

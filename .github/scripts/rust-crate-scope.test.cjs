@@ -1066,14 +1066,11 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
       `const assert = require("node:assert/strict");
        const { expandReverseDeps, getGraphForPaths, ownersForPath } = require("./rust-crate-scope.cjs");
        const cases = ${JSON.stringify(targetedCases)};
-       for (let start = 0; start < cases.length; start += 8) {
-         const chunk = cases.slice(start, start + 8);
-         const targetedGraph = getGraphForPaths(${JSON.stringify(REPO_ROOT)}, chunk.map(([samplePath]) => samplePath));
-         for (const [samplePath, expected] of chunk) {
-           const owners = ownersForPath(samplePath, targetedGraph);
-           assert.ok(owners, samplePath);
-           assert.deepEqual([...expandReverseDeps(owners, targetedGraph)].sort(), expected, samplePath);
-         }
+       const targetedGraph = getGraphForPaths(${JSON.stringify(REPO_ROOT)}, cases.map(([samplePath]) => samplePath));
+       for (const [samplePath, expected] of cases) {
+         const owners = ownersForPath(samplePath, targetedGraph);
+         assert.ok(owners, samplePath);
+         assert.deepEqual([...expandReverseDeps(owners, targetedGraph)].sort(), expected, samplePath);
        }`,
     ],
     { cwd: __dirname, encoding: "utf8" },

@@ -542,7 +542,7 @@ function needlesForPaths(targetPaths) {
       if (filePath.startsWith("test-cases/rules/")) needles.add("const RULE_ID");
     }
   }
-  return needles.size > 0 && needles.size <= 40 ? [...needles].sort() : null;
+  return needles.size > 0 && needles.size <= 120 ? [...needles].sort() : null;
 }
 
 function findCandidateRustFiles(repoRoot, memberDirs, targetPaths) {
@@ -818,7 +818,8 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
   pruneSharedContainers(exactOwners, prefixOwners, dynamicBases, graph, expandReverseDeps);
   for (const [target, crates] of ctx.deferredBareOwners) {
     for (const crate of crates) {
-      addOwner(target.endsWith("/") ? prefixOwners : exactOwners, target, crate);
+      addOwner(exactOwners, target, crate);
+      addOwner(prefixOwners, target.endsWith("/") ? target : `${target}/`, crate);
     }
   }
   return {

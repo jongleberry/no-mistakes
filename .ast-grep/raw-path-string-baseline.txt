@@ -113,10 +113,8 @@ crates/no-mistakes/src/codebase/ts_resolver/declarations/type_entries.rs 1
 crates/no-mistakes/src/codebase/unique_exports/nextjs.rs 1
 crates/no-mistakes/src/codebase/unique_exports/remix.rs 1
 crates/no-mistakes/src/codebase/unique_exports/with_facts/helpers.rs 2
-crates/no-mistakes/src/flow_query_config.rs 1
 crates/no-mistakes/src/impacted_checks/frameworks.rs 1
 crates/no-mistakes/src/impacted_checks/generate/prepare.rs 2
-crates/no-mistakes/src/playwright/analysis/route_reachability/visibility.rs 3
 crates/no-mistakes/src/postgres_lock_inventory.rs 1
 crates/no-mistakes/src/tests/changed_files.rs 4
 crates/no-mistakes/src/tests/changed_files/diff_inputs.rs 2

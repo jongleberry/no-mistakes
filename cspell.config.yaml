@@ -48,6 +48,7 @@ words:
   - asynq
   - Basenames
   - bullmq
+  - ioredis
   - rateLimit
   - RateLimitError
   - callees

@@ -115,6 +115,18 @@ function execExpression(node, held, state, awaited = false) {
       );
     case "AwaitExpression":
       recordThrow(held, state);
+      if (state.env.onAwait && held.map.size > 0) {
+        const previousHeld = state.env.held;
+        const previousBindings = state.env.heldBindings;
+        state.env.held = held.map;
+        state.env.heldBindings = held.bindings;
+        try {
+          state.env.onAwait(current, held.map);
+        } finally {
+          state.env.held = previousHeld;
+          state.env.heldBindings = previousBindings;
+        }
+      }
       return execExpression(current.argument, held, state, true);
     case "YieldExpression":
     case "UnaryExpression":

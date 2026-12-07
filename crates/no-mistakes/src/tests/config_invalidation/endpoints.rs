@@ -47,7 +47,8 @@ fn git_endpoint(root: &Path, revision: &str, explicit: Option<&Path>) -> Result<
             .split(|byte| *byte == 0)
             .filter(|path| !path.is_empty())
         {
-            let path = root.join(std::str::from_utf8(path)?);
+            let path =
+                no_mistakes_invocation::RepoPath::resolve_os_path(root, std::str::from_utf8(path)?);
             if crate::config::v2::discover::classify_fragment(root, &path)?.is_some() {
                 candidates.push(path);
             }
@@ -73,18 +74,19 @@ pub(super) fn sources_from_diff(
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<(Vec<ConfigSource>, Vec<ConfigSource>)> {
     let mut candidates = endpoint_candidates(root, explicit);
+    let config_dir = no_mistakes_invocation::RepoPath::resolve_os_path(root, ".no-mistakes");
     if explicit.is_none() {
         candidates.extend(
             visible
                 .iter()
-                .filter(|path| path.starts_with(root.join(".no-mistakes")))
+                .filter(|path| path.starts_with(&config_dir))
                 .cloned(),
         );
         for diff in diff_files {
             candidates.extend(
                 std::iter::once(&diff.path)
                     .chain(diff.old_path.iter())
-                    .filter(|path| path.starts_with(root.join(".no-mistakes")))
+                    .filter(|path| path.starts_with(&config_dir))
                     .cloned(),
             );
         }
@@ -95,7 +97,7 @@ pub(super) fn sources_from_diff(
     let mut after = Vec::new();
     for candidate in candidates {
         if explicit.is_none()
-            && candidate.starts_with(root.join(".no-mistakes"))
+            && candidate.starts_with(&config_dir)
             && crate::config::v2::discover::classify_fragment(root, &candidate)?.is_none()
         {
             continue;
@@ -158,7 +160,10 @@ pub(super) fn parse_endpoint(
 }
 
 fn git_show(root: &Path, revision: &str, path: &Path) -> Result<Option<String>> {
-    let spec = format!("{revision}:{}", path.to_string_lossy().replace('\\', "/"));
+    let spec = format!(
+        "{revision}:{}",
+        no_mistakes_invocation::RepoPath::slash_os_display(path)
+    );
     let output = std::process::Command::new("git")
         .args(["show", &spec])
         .current_dir(root)

@@ -34,11 +34,7 @@ pub(super) fn normalize_unique(files: Vec<PathBuf>) -> Vec<PathBuf> {
 }
 
 pub(super) fn resolve_manual_path(path: &Path, root: &Path) -> Result<(PathBuf, PathBuf)> {
-    let lexical = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        root.join(path)
-    };
+    let lexical = crate::config::resolve(root, path);
     let lexical = no_mistakes::codebase::ts_resolver::normalize_path(&lexical);
     if !lexical.starts_with(root) {
         anyhow::bail!(

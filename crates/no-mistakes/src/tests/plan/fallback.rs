@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::*;
 
 pub(super) fn global_fallback_plan(
@@ -94,9 +95,12 @@ fn warning_trigger(
 ) -> Option<(String, PathBuf)> {
     triggered
         .then(|| {
-            warnings
-                .first()
-                .map(|warning| (warning.message.clone(), root.join(&warning.file)))
+            warnings.first().map(|warning| {
+                (
+                    warning.message.clone(),
+                    crate::config::resolve(root, Path::new(&warning.file)),
+                )
+            })
         })
         .flatten()
 }

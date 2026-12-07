@@ -89,13 +89,13 @@ pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<Chan
             match get_git_changed_files(root, base, args.head.as_deref()) {
                 Ok(git_files) => {
                     for f in git_files.files {
-                        let path = root.join(f);
+                        let path = crate::config::resolve(root, &f);
                         files.push(path.clone());
                         inventory_files.push(path.clone());
                         git_provenance_files.push(path);
                     }
                     for f in git_files.deleted {
-                        deleted.push(root.join(f));
+                        deleted.push(crate::config::resolve(root, &f));
                     }
                 }
                 Err(e) if has_explicit_files => {
@@ -145,18 +145,10 @@ pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<Chan
     let diff_files = diff_files
         .into_iter()
         .map(|mut df| {
-            let absolute = if df.path.is_absolute() {
-                df.path.clone()
-            } else {
-                root.join(&df.path)
-            };
+            let absolute = crate::config::resolve(root, &df.path);
             df.path = no_mistakes::codebase::ts_resolver::normalize_path(&absolute);
             if let Some(old_path) = df.old_path.take() {
-                let absolute = if old_path.is_absolute() {
-                    old_path
-                } else {
-                    root.join(old_path)
-                };
+                let absolute = crate::config::resolve(root, &old_path);
                 df.old_path = Some(no_mistakes::codebase::ts_resolver::normalize_path(
                     &absolute,
                 ));

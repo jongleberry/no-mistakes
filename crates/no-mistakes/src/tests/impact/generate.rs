@@ -37,11 +37,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
                 raw
             );
         }
-        let file = if raw_file.is_absolute() {
-            raw_file
-        } else {
-            root.join(&raw_file)
-        };
+        let file = crate::config::resolve(root, &raw_file);
         let normalized = no_mistakes::codebase::ts_resolver::normalize_path(&file);
         if impact_graph.visible_files.contains(&normalized) {
             changed_files.push(normalized.clone());

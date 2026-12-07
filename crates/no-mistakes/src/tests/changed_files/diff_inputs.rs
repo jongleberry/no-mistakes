@@ -71,11 +71,7 @@ pub(super) fn apply_diff_files(
     deleted: &mut Vec<PathBuf>,
 ) {
     for df in diff_files {
-        let path = if df.path.is_absolute() {
-            df.path.clone()
-        } else {
-            root.join(&df.path)
-        };
+        let path = crate::config::resolve(root, &df.path);
         files.push(path.clone());
 
         if df.status == DiffFileStatus::Deleted {
@@ -84,11 +80,7 @@ pub(super) fn apply_diff_files(
 
         if matches!(df.status, DiffFileStatus::Renamed | DiffFileStatus::Copied) {
             if let Some(ref old) = df.old_path {
-                let old_abs = if old.is_absolute() {
-                    old.clone()
-                } else {
-                    root.join(old)
-                };
+                let old_abs = crate::config::resolve(root, old);
                 files.push(old_abs.clone());
                 if df.status == DiffFileStatus::Renamed {
                     deleted.push(old_abs);

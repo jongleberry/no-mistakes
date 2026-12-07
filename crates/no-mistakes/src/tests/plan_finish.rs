@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::{GroupedExecutionTarget, PlanIncompleteness, PlanIncompletenessKind, TestPlan};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use std::collections::BTreeMap;
@@ -135,11 +136,12 @@ pub(crate) fn split_runner_file_arg(
 }
 
 fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {
-    let file = test_file.replace('\\', "/");
+    let file =
+        no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(test_file));
     if last == file || last == regex_escape(&file) {
         return true;
     }
-    let last = last.replace('\\', "/");
+    let last = no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(last));
     if last == file {
         return true;
     }

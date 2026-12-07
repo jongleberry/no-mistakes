@@ -21,7 +21,9 @@ pub(super) fn finding_source_candidate(
     {
         return None;
     }
-    Some((root.join(path), false))
+    let mut candidate = root.to_path_buf();
+    candidate.push(path);
+    Some((candidate, false))
 }
 
 #[doc(hidden)]

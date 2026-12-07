@@ -18,8 +18,13 @@ fn catalog_config_helpers_cover_valid_and_invalid_shapes() {
     assert!(parse_paths(&serde_json::json!({"@x/*": "src/*"}), &root).is_err());
     assert!(parse_paths(&serde_json::json!({"@x/*": [1]}), &root).is_err());
     assert_eq!(
-        parse_paths(&serde_json::json!({"@x/*": ["${configDir}/src/*"]}), &root,).unwrap()[0].1[0],
-        format!("{}/src/*", root.display())
+        parse_paths(
+            &serde_json::json!({"@x/*": ["${configDir}/src/*"]}),
+            Path::new("/virtual/app"),
+        )
+        .unwrap()[0]
+            .1[0],
+        "/virtual/app/src/*"
     );
     assert!(config_relative_path(&serde_json::json!(1), &root, "baseUrl").is_err());
     assert!(

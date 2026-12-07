@@ -244,3 +244,83 @@ fn relative_nonexistent_returns_none() {
     };
     assert!(resolve_import("./ghost", &importer, &tc).is_none());
 }
+
+struct TestSources {
+    entries: std::collections::HashMap<PathBuf, Arc<str>>,
+}
+
+impl crate::source_access::SourceAccess for TestSources {
+    fn read_path(&self, path: &Path) -> crate::source_access::SourceReadOutcome {
+        if let Some(content) = self.entries.get(path) {
+            return Ok(Arc::clone(content));
+        }
+        std::fs::read_to_string(path)
+            .map(Arc::from)
+            .map_err(Arc::new)
+    }
+
+    fn read_source_path(&self, path: &Path) -> crate::source_access::SourceReadOutcome {
+        self.read_path(path)
+    }
+
+    fn parse_json_path(&self, path: &Path) -> crate::source_access::JsonParseOutcome {
+        let content = self
+            .read_path(path)
+            .map_err(crate::source_access::JsonLoadError::Io)?;
+        serde_json::from_str(&content)
+            .map(Arc::new)
+            .map_err(|error| crate::source_access::JsonLoadError::Syntax(Arc::new(error)))
+    }
+}
+
+#[test]
+fn resolve_tsconfig_arg_handles_relative_and_absolute_paths_across_source_entrypoints() {
+    let dir = saved_resolver_fixture("load-tsconfig-parses-paths");
+    let base = dir.path();
+    let abs_tsconfig = base.join("tsconfig.json");
+    let sources = TestSources {
+        entries: std::collections::HashMap::new(),
+    };
+    let normalized_visible = crate::fx::PathSet::default();
+
+    for explicit in [Path::new("tsconfig.json"), abs_tsconfig.as_path()] {
+        let from_normalized = resolve_tsconfig_from_normalized_visible_and_sources(
+            Some(explicit),
+            base,
+            &normalized_visible,
+            &sources,
+        )
+        .unwrap();
+        assert_eq!(from_normalized.paths.len(), 1);
+        assert_eq!(from_normalized.paths[0].0, "@utils/*");
+
+        let from_visible =
+            resolve_tsconfig_from_visible_and_sources(Some(explicit), base, &[], &sources).unwrap();
+        assert_eq!(from_visible.paths.len(), 1);
+        assert_eq!(from_visible.paths[0].0, "@utils/*");
+    }
+}
+
+#[test]
+fn type_config_inherited_expands_config_dir_extends() {
+    let base = Path::new("/virtual").join("app");
+    let tsconfig = base.join("tsconfig.json");
+    let parent = base.join("base.json");
+    let sources = TestSources {
+        entries: std::collections::HashMap::from([
+            (
+                tsconfig.clone(),
+                Arc::from(r#"{"extends":"${configDir}/base.json"}"#),
+            ),
+            (
+                parent,
+                Arc::from(r#"{"compilerOptions":{"types":["node"]}}"#),
+            ),
+        ]),
+    };
+    let mut stack = Vec::new();
+    let inherited =
+        crate::ts_resolver::declarations_type_config::inherited(&sources, &tsconfig, &mut stack)
+            .expect("inherited type config should load");
+    assert_eq!(inherited.names.expect("names should inherit").0, ["node"]);
+}

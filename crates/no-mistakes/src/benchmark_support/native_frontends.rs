@@ -23,10 +23,19 @@ pub struct NativeFrontendSummary {
 }
 
 pub fn native_frontend_fixture() -> NativeFrontendFixture {
-    let test_cases =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/codebase-analysis");
-    let swift_root = normalize(test_cases.join("swift-test-plan/fixture"));
-    let dotnet_root = normalize(test_cases.join("dotnet-test-plan/fixture"));
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let test_cases = no_mistakes_invocation::RepoPath::resolve_os_path(
+        &manifest,
+        "../../test-cases/codebase-analysis",
+    );
+    let swift_root = normalize(no_mistakes_invocation::RepoPath::resolve_os_path(
+        &test_cases,
+        "swift-test-plan/fixture",
+    ));
+    let dotnet_root = normalize(no_mistakes_invocation::RepoPath::resolve_os_path(
+        &test_cases,
+        "dotnet-test-plan/fixture",
+    ));
     NativeFrontendFixture {
         swift_files: discover_visible_paths(&swift_root),
         swift_root,

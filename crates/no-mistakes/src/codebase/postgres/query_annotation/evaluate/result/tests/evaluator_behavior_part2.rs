@@ -48,3 +48,14 @@ fn trusted_tag_binds_raw_coercion_and_executor_effects_keep_distinct_outcomes() 
         "opaque tag must still invoke its callback"
     );
 }
+
+#[test]
+fn opaque_replacement_of_an_object_method_does_not_publish_stale_sql() {
+    let values = values("replaced-methods.mts");
+    let value = event(&values, "replaced-object-method");
+    assert!(
+        !matches!(value, Value::Prefix(text, true, _) if text == "SELECT 1"),
+        "replaced method must not publish its original SQL: {}",
+        describe(value)
+    );
+}

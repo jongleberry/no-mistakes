@@ -14,6 +14,7 @@ mod hooks;
 #[cfg(test)]
 #[path = "effects/test_hooks.rs"]
 pub(super) mod hooks;
+mod records;
 #[cfg(test)]
 mod tests;
 
@@ -57,6 +58,7 @@ impl<F: Fn(&str, &std::path::Path) -> Option<PathBuf>> Evaluator<'_, F> {
     pub(super) fn invalidate_builders(&mut self, values: &[Value]) {
         let ids = self.collect_builder_ids(values, std::mem::drop);
         self.invalidate_builder_ids(ids);
+        self.invalidate_exposed_records(values);
     }
 
     fn invalidate_builder_ids(&mut self, ids: FxHashSet<u64>) {

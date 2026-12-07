@@ -42,6 +42,11 @@ try {
 const actions = {
   open: () => router.push(entityHref(entity)),
 };
+const methodActions = {
+  open() {
+    router.push(entityHref(entity));
+  },
+};
 const spreadActions = {
   ...{ open: () => router.push(entityHref(entity)) },
 };

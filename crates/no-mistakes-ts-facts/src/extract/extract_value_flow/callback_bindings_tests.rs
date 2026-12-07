@@ -3,7 +3,7 @@ use oxc_allocator::Allocator;
 use oxc_ast::ast::{Declaration, Expression, Statement};
 use oxc_span::SourceType;
 
-fn check(name: &str, target: &str, found: bool) {
+fn check(name: &str, target: &str, expected: &str) {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/codebase-analysis/value-flow-callback-bindings/fixture/object-methods.ts"
@@ -32,7 +32,13 @@ fn check(name: &str, target: &str, found: bool) {
                 panic!("initializer for {name} is not an object")
             };
             let state = object_literal_property(object, target);
-            assert_eq!(matches!(state, LiteralProperty::Found(_)), found, "{name}");
+            let matched = match expected {
+                "found" => matches!(state, LiteralProperty::Found(_)),
+                "callable" => matches!(state, LiteralProperty::Callable(_)),
+                "unresolved" => matches!(state, LiteralProperty::Unresolved),
+                _ => unreachable!(),
+            };
+            assert!(matched, "{name}: {state:?}");
             return;
         }
     }
@@ -41,10 +47,15 @@ fn check(name: &str, target: &str, found: bool) {
 
 #[test]
 fn unrelated_object_methods_do_not_invalidate_destructured_callbacks() {
-    check("unrelated", "cb", true);
+    check("unrelated", "cb", "found");
 }
 
 #[test]
-fn matching_object_methods_invalidate_destructured_callbacks() {
-    check("matching", "cb", false);
+fn matching_object_methods_bind_destructured_callbacks() {
+    check("matching", "cb", "callable");
+}
+
+#[test]
+fn object_accessors_keep_destructured_callbacks_unresolved() {
+    check("accessor", "cb", "unresolved");
 }

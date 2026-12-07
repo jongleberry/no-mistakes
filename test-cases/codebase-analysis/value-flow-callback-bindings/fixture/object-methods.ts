@@ -7,3 +7,11 @@ export const matching = {
   cb: () => enqueue(),
   cb() {},
 };
+
+export const accessor = {
+  cb: false,
+  get cb() {
+    return () => enqueue();
+  },
+  set cb(next) {},
+};

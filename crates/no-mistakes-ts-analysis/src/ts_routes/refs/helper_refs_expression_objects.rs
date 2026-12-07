@@ -31,7 +31,17 @@ fn collect_helper_refs_from_object_expression<'a>(
                     refs,
                 );
             }
-            ObjectPropertyKind::MethodProperty(_) => {}
+            ObjectPropertyKind::MethodProperty(prop) => {
+                collect_helper_refs_from_function_expression(
+                    &prop.value,
+                    source,
+                    file,
+                    router_bindings,
+                    helper_bindings,
+                    local_helpers,
+                    refs,
+                );
+            }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 collect_helper_refs_from_expression(
                     &spread.argument,

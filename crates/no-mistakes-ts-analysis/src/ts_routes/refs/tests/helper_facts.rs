@@ -216,7 +216,7 @@ fn summarizes_deep_route_helper_calls_as_wildcards() {
 fn records_helper_calls_only_in_route_contexts() {
     let source = route_fixture_source("route-helper-route-contexts.tsx");
     let facts = extract_route_ref_facts(&source, "component.tsx");
-    assert_eq!(facts.route_helper_refs.len(), 37);
+    assert_eq!(facts.route_helper_refs.len(), 38);
     assert!(facts
         .route_helper_refs
         .iter()

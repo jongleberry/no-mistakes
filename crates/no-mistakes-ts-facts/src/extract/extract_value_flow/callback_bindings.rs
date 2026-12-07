@@ -62,6 +62,9 @@ impl ImportCollector {
                                 );
                             }
                         }
+                        LiteralProperty::Callable(callable) => {
+                            self.note_callable_pattern(&property.value, callable);
+                        }
                         LiteralProperty::Unresolved => {}
                     }
                 }
@@ -109,11 +112,35 @@ impl ImportCollector {
             _ => {}
         }
     }
+
+    fn note_callable_pattern(&mut self, pattern: &BindingPattern<'_>, callable: CallableId) {
+        match pattern {
+            BindingPattern::BindingIdentifier(binding) => {
+                if let Some(scope) = self.callee_binding_scope(binding.name.as_str()) {
+                    self.value_flow
+                        .callbacks
+                        .bindings
+                        .entry(scope)
+                        .or_default()
+                        .insert(
+                            binding.name.to_string(),
+                            ValueExpression::Callable(callable),
+                        );
+                }
+            }
+            BindingPattern::AssignmentPattern(assign) => {
+                self.note_callable_pattern(&assign.left, callable);
+            }
+            _ => {}
+        }
+    }
 }
 
+#[derive(Debug)]
 enum LiteralProperty<'a> {
     Absent,
     Found(&'a Expression<'a>),
+    Callable(CallableId),
     Unresolved,
 }
 
@@ -134,7 +161,13 @@ fn object_literal_property<'a>(
             }
             ObjectPropertyKind::MethodProperty(property) => {
                 let key = write_targets::property_key(&property.key);
-                if key.as_deref() == Some(target) || key.is_none() {
+                if key.as_deref() == Some(target) {
+                    state = if property.kind == ObjectMethodKind::Method {
+                        LiteralProperty::Callable(CallableId(property.value.span.start))
+                    } else {
+                        LiteralProperty::Unresolved
+                    };
+                } else if key.is_none() {
                     state = LiteralProperty::Unresolved;
                 }
             }

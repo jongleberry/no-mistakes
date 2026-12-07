@@ -172,16 +172,16 @@ impl ImportCollector {
                     acc.set_field(key, value);
                 }
                 ObjectPropertyKind::MethodProperty(property) => {
+                    let callable = ValueExpression::Callable(CallableId(property.value.span.start));
+                    if property.kind != ObjectMethodKind::Method {
+                        acc.mark_dynamic(callable);
+                        continue;
+                    }
                     let Some(key) = write_targets::property_key(&property.key) else {
-                        acc.mark_dynamic(ValueExpression::Callable(CallableId(
-                            property.value.span.start,
-                        )));
+                        acc.mark_dynamic(callable);
                         continue;
                     };
-                    acc.set_field(
-                        key,
-                        ValueExpression::Callable(CallableId(property.value.span.start)),
-                    );
+                    acc.set_field(key, callable);
                 }
             }
         }

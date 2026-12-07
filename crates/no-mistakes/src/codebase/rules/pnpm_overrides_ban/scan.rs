@@ -17,7 +17,7 @@ pub(super) fn scan(
         .collect();
     // A selected included override file stays in scope when the root workspace
     // file itself is filtered out.
-    let root_yaml = crate::codebase::ts_resolver::normalize_path(&root.join("pnpm-workspace.yaml"));
+    let root_yaml = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new("pnpm-workspace.yaml")));
     let root_selected = files
         .iter()
         .any(|candidate| crate::codebase::ts_resolver::normalize_path(candidate) == root_yaml);

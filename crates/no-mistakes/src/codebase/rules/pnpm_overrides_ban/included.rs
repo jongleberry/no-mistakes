@@ -11,7 +11,7 @@ pub(super) fn included_override_findings(
     sources: &SourceStore,
     files: &[std::path::PathBuf],
 ) -> Vec<ClassifiedFinding> {
-    let root_yaml = crate::codebase::ts_resolver::normalize_path(&root.join("pnpm-workspace.yaml"));
+    let root_yaml = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new("pnpm-workspace.yaml")));
     if crate::codebase::ts_resolver::normalize_path(path) != root_yaml {
         return Vec::new();
     }

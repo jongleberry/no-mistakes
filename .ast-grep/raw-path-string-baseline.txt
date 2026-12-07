@@ -102,11 +102,6 @@ crates/no-mistakes/src/codebase/rules/package_json_workspace_coverage.rs 1
 crates/no-mistakes/src/codebase/rules/package_json_workspace_coverage/coverage_scope.rs 1
 crates/no-mistakes/src/codebase/rules/package_json_workspace_coverage/patterns.rs 1
 crates/no-mistakes/src/codebase/rules/path_filter/findings.rs 1
-crates/no-mistakes/src/codebase/rules/pnpm_overrides_ban/included.rs 1
-crates/no-mistakes/src/codebase/rules/pnpm_overrides_ban/scan.rs 1
-crates/no-mistakes/src/codebase/rules/pnpm_overrides_ban/unavailable_includes.rs 1
-crates/no-mistakes/src/codebase/rules/pnpm_release_age_policy/effort.rs 1
-crates/no-mistakes/src/codebase/rules/pnpm_release_age_policy/scan_edges.rs 6
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/bodies.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/column_bound_advice.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/scan/groups.rs 1

@@ -51,7 +51,7 @@ pub fn diagnostics_with_files_and_sources(
             .into_iter()
             .flatten()
             {
-                let path = root.join(configured);
+                let path = crate::config::resolve(root, Path::new(configured));
                 if filter.is_match(&path)
                     && super::super::file_allowed_by_roots_and_skip(
                         root,

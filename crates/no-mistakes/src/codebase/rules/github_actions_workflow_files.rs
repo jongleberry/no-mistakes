@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 pub(super) mod dispatch;
 pub(in crate::codebase::rules) mod env_policy;
-pub(super) mod job_lines;
+pub(super) use no_mistakes_rules_actions::job_lines;
 pub(in crate::codebase::rules) mod no_poll_wait_job;
 pub(in crate::codebase::rules) mod pr_diff_range;
 pub(super) mod reusable_reference;
@@ -129,26 +129,7 @@ pub(super) fn unreadable_finding(
     findings.pop()
 }
 
-pub(in crate::codebase::rules) fn interpolated_expression_end(value: &str) -> Option<usize> {
-    let bytes = value.as_bytes();
-    let mut index = 0;
-    let mut in_string = false;
-    while index < bytes.len() {
-        match bytes[index] {
-            b'\'' => {
-                if in_string && bytes.get(index + 1) == Some(&b'\'') {
-                    index += 2;
-                } else {
-                    in_string = !in_string;
-                    index += 1;
-                }
-            }
-            b'}' if !in_string && bytes.get(index + 1) == Some(&b'}') => return Some(index),
-            _ => index += 1,
-        }
-    }
-    None
-}
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::script_expressions::interpolated_expression_end;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

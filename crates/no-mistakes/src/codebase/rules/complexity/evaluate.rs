@@ -85,7 +85,7 @@ pub(super) fn check_application(
         facts,
         sources,
     )?;
-    let in_scope = |rel: &str| app.filter.is_match(&root.join(rel));
+    let in_scope = |rel: &str| app.filter.is_match(&crate::config::resolve(root, Path::new(rel)));
     Ok(evaluate(EvaluateRequest {
         files: &inputs,
         options: &app.options,

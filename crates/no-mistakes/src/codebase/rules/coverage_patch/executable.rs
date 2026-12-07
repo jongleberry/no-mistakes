@@ -23,7 +23,7 @@ pub(super) fn first_executable_changed_line(
     fallback_line: u32,
     sources: &SourceStore,
 ) -> Option<u32> {
-    let path = root.join(file);
+    let path = crate::config::resolve(root, Path::new(file));
     let Some(language) = language_for_path(&path) else {
         return Some(fallback_line);
     };

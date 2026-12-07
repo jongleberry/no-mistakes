@@ -180,17 +180,7 @@ fn filenames_from_opts(opts: &Options) -> Vec<&str> {
 fn roots_from_opts(opts: &Options, root: &Path, target_roots: &[PathBuf]) -> Vec<PathBuf> {
     opts.roots
         .as_deref()
-        .map(|rs| {
-            rs.iter()
-                .map(|r| {
-                    if r.is_absolute() {
-                        r.clone()
-                    } else {
-                        root.join(r)
-                    }
-                })
-                .collect()
-        })
+        .map(|rs| rs.iter().map(|r| crate::config::resolve(root, r)).collect())
         .unwrap_or_else(|| target_roots.to_vec())
 }
 

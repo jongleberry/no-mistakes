@@ -131,7 +131,7 @@ fn run_application(
     for missing in selection.unmatched_files(root, &paths) {
         output.unanalyzable(policy, RuleFinding {
             rule: RULE_ID.to_owned(),
-            file: relative_slash_path(root, &root.join(missing)),
+            file: relative_slash_path(root, &crate::config::resolve(root, &missing)),
             line: 1,
             message: rule.message.clone().unwrap_or_else(|| {
                 "configured scope.paths entry matched no eligible source file; correct the path or include filters".to_owned()
@@ -146,7 +146,7 @@ fn run_application(
 }
 
 fn load_coverage(root: &Path, files: &[String], sources: &SourceStore) -> LineCoverage {
-    let root_label = root.to_string_lossy();
+    let root_label = no_mistakes_invocation::RepoPath::slash_os_display(root);
     let mut coverage = LineCoverage::new(&root_label);
     for file in files {
         let Some(bytes) = read_lcov(root, file, sources) else {
@@ -159,7 +159,7 @@ fn load_coverage(root: &Path, files: &[String], sources: &SourceStore) -> LineCo
 
 /// Invalid UTF-8 is tolerated (the parser reports it); any other read failure is `None`.
 fn read_lcov(root: &Path, file: &str, sources: &SourceStore) -> Option<Vec<u8>> {
-    let path = sources.validated_regular_path(root, &root.join(file))?;
+    let path = sources.validated_regular_path(root, &crate::config::resolve(root, Path::new(file)))?;
     match sources.read_path(&path) {
         Ok(text) => Some(text.as_bytes().to_vec()),
         Err(error) => error

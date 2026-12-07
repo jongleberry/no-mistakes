@@ -28,6 +28,13 @@ fn declared_computed_keys_and_opaque_test_replacements_cannot_inherit_known_budg
         assert!(declaration.span.is_some());
         assert!(declaration.path.ends_with("vitest.uncertainty.ts"));
     }
+    let computed_method = &project(&projects, "computed-method").declared_deadlines;
+    for slot in [&computed_method.case, &computed_method.hook] {
+        assert_eq!(
+            slot.as_ref().unwrap().value,
+            DeadlineValue::Unknown(DeadlineUnknownReason::ComputedProperty)
+        );
+    }
     let outer = &project(&projects, "computed-project").declared_deadlines;
     assert_eq!(
         outer.case.as_ref().unwrap().value,
@@ -76,15 +83,29 @@ fn declared_hook_test_and_extends_getters_do_not_execute_or_restore_parent_defau
             DeadlineValue::Unknown(DeadlineUnknownReason::Accessor)
         );
     }
-    let extends = &project(&projects, "extends-getter").declared_deadlines;
+    let hook_method = &project(&projects, "hook-method").declared_deadlines;
     assert_eq!(
-        extends.case.as_ref().unwrap().value,
-        DeadlineValue::Known(1.0)
+        hook_method.hook.as_ref().unwrap().value,
+        DeadlineValue::Unknown(DeadlineUnknownReason::Accessor)
     );
-    assert_eq!(
-        extends.hook.as_ref().unwrap().value,
-        DeadlineValue::Unknown(DeadlineUnknownReason::UnresolvedInheritance)
-    );
+    let test_method = &project(&projects, "test-method").declared_deadlines;
+    for slot in [&test_method.case, &test_method.hook] {
+        assert_eq!(
+            slot.as_ref().unwrap().value,
+            DeadlineValue::Unknown(DeadlineUnknownReason::Accessor)
+        );
+    }
+    for name in ["extends-getter", "extends-method"] {
+        let extends = &project(&projects, name).declared_deadlines;
+        assert_eq!(
+            extends.case.as_ref().unwrap().value,
+            DeadlineValue::Known(1.0)
+        );
+        assert_eq!(
+            extends.hook.as_ref().unwrap().value,
+            DeadlineValue::Unknown(DeadlineUnknownReason::UnresolvedInheritance)
+        );
+    }
 }
 
 #[test]

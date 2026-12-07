@@ -115,6 +115,10 @@ impl QueueVisitor<'_> {
                     }
                 }
                 ObjectPropertyKind::MethodProperty(prop) => {
+                    if prop.key.is_computed() {
+                        state = ObjProp::Opaque;
+                        continue;
+                    }
                     if property_key_name(&prop.key).as_deref() == Some("RateLimitError") {
                         state = ObjProp::NonQueue;
                     }

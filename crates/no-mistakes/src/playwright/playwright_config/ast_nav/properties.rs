@@ -1,5 +1,7 @@
 use crate::ast::js_literal;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKey};
+use oxc_ast::ast::{
+    Expression, ObjectExpression, ObjectMethodProperty, ObjectPropertyKind, PropertyKey,
+};
 
 pub fn property_expression<'a>(
     object: &'a ObjectExpression<'a>,
@@ -17,6 +19,33 @@ pub fn property_expression<'a>(
         }
     }
     None
+}
+
+pub fn method_property<'a>(
+    object: &'a ObjectExpression<'a>,
+    name: &str,
+) -> Option<&'a ObjectMethodProperty<'a>> {
+    let mut found = None;
+    for property in &object.properties {
+        match property {
+            ObjectPropertyKind::ObjectProperty(property) => {
+                if !property.key.is_computed()
+                    && property_key_name(&property.key).as_deref() == Some(name)
+                {
+                    found = None;
+                }
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                if !property.key.is_computed()
+                    && property_key_name(&property.key).as_deref() == Some(name)
+                {
+                    found = Some(&**property);
+                }
+            }
+            ObjectPropertyKind::SpreadProperty(_) => {}
+        }
+    }
+    found
 }
 
 fn property_key_name(key: &PropertyKey<'_>) -> Option<String> {

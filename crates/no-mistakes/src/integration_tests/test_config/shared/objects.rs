@@ -67,7 +67,16 @@ pub(in crate::integration_tests) fn property_expression_deep<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<&'a Expression<'a>> {
     let mut seen = BTreeSet::new();
-    property_expression_deep_inner(object, name, bindings, &mut seen)
+    match property_expression_deep_inner(object, name, bindings, &mut seen) {
+        PropertyLookup::Value(expression) => Some(expression),
+        PropertyLookup::Missing | PropertyLookup::Invalidated => None,
+    }
+}
+
+enum PropertyLookup<'a> {
+    Missing,
+    Value(&'a Expression<'a>),
+    Invalidated,
 }
 
 fn property_expression_deep_inner<'a>(
@@ -75,8 +84,8 @@ fn property_expression_deep_inner<'a>(
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     seen: &mut BTreeSet<String>,
-) -> Option<&'a Expression<'a>> {
-    let mut found = None;
+) -> PropertyLookup<'a> {
+    let mut found = PropertyLookup::Missing;
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
@@ -84,16 +93,22 @@ fn property_expression_deep_inner<'a>(
                     continue;
                 }
                 if property_key_name(&property.key).as_deref() == Some(name) {
-                    found = Some(&property.value);
+                    found = PropertyLookup::Value(&property.value);
                 }
             }
-            ObjectPropertyKind::MethodProperty(_) => {}
+            ObjectPropertyKind::MethodProperty(property) => {
+                if property_key_name(&property.key).as_deref() == Some(name) {
+                    found = PropertyLookup::Invalidated;
+                }
+            }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Some(object) = expression_config_object(&spread.argument, bindings, seen) {
-                    if let Some(expression) =
-                        property_expression_deep_inner(object, name, bindings, seen)
-                    {
-                        found = Some(expression);
+                    match property_expression_deep_inner(object, name, bindings, seen) {
+                        PropertyLookup::Missing => {}
+                        PropertyLookup::Value(expression) => {
+                            found = PropertyLookup::Value(expression);
+                        }
+                        PropertyLookup::Invalidated => found = PropertyLookup::Invalidated,
                     }
                 }
             }

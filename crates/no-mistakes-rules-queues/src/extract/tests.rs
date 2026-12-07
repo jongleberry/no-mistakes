@@ -1,5 +1,6 @@
 use super::*;
 use crate::extract_factory::index::test_hook::take_program_visits;
+use crate::extract_model::{RateLimitExport, RateLimitSiteKind};
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
@@ -52,4 +53,46 @@ fn forward_scheduler_bindings_and_worker_processors_are_prepared_together() {
             .collect::<Vec<_>>(),
         [14, 15]
     );
+}
+
+#[test]
+fn computed_object_method_keys_make_rate_limit_classification_opaque() {
+    let allocator = Allocator::default();
+    let path = Path::new("computed-rate-limit-method.ts");
+    let source = r#"
+import { RateLimitError, Worker } from "bullmq";
+declare const key: string;
+const localHelper = { [key]() { return RateLimitError; } };
+export const staticHelper = { RateLimitError() { return RateLimitError; } };
+export default { [key]() { return RateLimitError; } };
+export const worker = new Worker("widgets", async () => {
+  throw localHelper.RateLimitError();
+});
+"#;
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let semantic = oxc_semantic::SemanticBuilder::new().build(&parsed.program);
+    let roles = Default::default();
+    let visitor = extract_queue_facts(
+        path,
+        source,
+        &parsed.program,
+        &[],
+        &roles,
+        false,
+        Some(semantic.semantic.scoping()),
+    );
+    assert_eq!(
+        visitor.facts.rate_limit_exports["default"],
+        RateLimitExport::Opaque
+    );
+    assert_eq!(
+        visitor.facts.rate_limit_exports["staticHelper"],
+        RateLimitExport::NonQueue
+    );
+    assert!(visitor
+        .facts
+        .rate_limits
+        .iter()
+        .any(|site| matches!(site.kind, RateLimitSiteKind::Unresolved)));
 }

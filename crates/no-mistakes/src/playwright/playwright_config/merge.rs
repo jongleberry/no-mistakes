@@ -67,7 +67,7 @@ pub(super) fn parse_options(
     path: &Path,
     bindings: &std::collections::BTreeMap<String, &oxc_ast::ast::Expression<'_>>,
 ) -> anyhow::Result<ParsedOptions> {
-    use super::ast_nav::{expression_config_object, property_expression};
+    use super::ast_nav::{expression_config_object, method_property, property_expression};
     use super::literals::{optional_string, required_string};
 
     use oxc_span::GetSpan;
@@ -88,6 +88,17 @@ pub(super) fn parse_options(
         let mut seen = std::collections::BTreeSet::new();
         expression_config_object(value, bindings, &mut seen)
     });
+    if method_property(object, "testDir").is_some() {
+        let project =
+            property_expression(object, "name").and_then(|value| optional_string(value, source));
+        anyhow::bail!(
+            "{}: unsupported method or accessor for testDir{}",
+            path.display(),
+            project
+                .map(|name| format!(" (project {name})"))
+                .unwrap_or_default()
+        );
+    }
 
     Ok(ParsedOptions {
         name: property_expression(object, "name").and_then(|value| optional_string(value, source)),

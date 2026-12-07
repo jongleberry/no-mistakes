@@ -180,6 +180,25 @@ fn shared_config_helpers_cover_ast_edge_shapes() {
             .unwrap(),
             vec!["four".to_string()]
         );
+        assert!(test_config::shared::property_expression_deep(
+            object,
+            "directAccessorName",
+            &bindings
+        )
+        .is_none());
+        assert!(test_config::shared::property_expression_deep(
+            object,
+            "spreadAccessorName",
+            &bindings
+        )
+        .is_none());
+        let overwritten =
+            test_config::shared::property_expression_deep(object, "overwrittenByData", &bindings)
+                .unwrap();
+        assert_eq!(
+            required_string_or_array(overwritten, source, "overwrittenByData").unwrap(),
+            vec!["kept".to_string()]
+        );
     })
     .unwrap();
 

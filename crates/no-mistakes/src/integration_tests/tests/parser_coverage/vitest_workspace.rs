@@ -12,12 +12,14 @@ fn vitest_config_parser_covers_root_and_nested_projects() {
         "vitest.project-exclude-invalid.mts",
     ]);
     let mut policy_names = BTreeSet::new();
+    let mut seen_expected_errors = BTreeSet::new();
 
     for file in coverage_files("vitest.", ".mts") {
         let path = root.join(&file);
         let source = std::fs::read_to_string(&path).unwrap();
         let result = parse_vitest_fixture(&source, &path, &root);
         if expected_errors.contains(file.as_str()) {
+            seen_expected_errors.insert(file.clone());
             assert!(result.is_err(), "expected {file} to be rejected");
             continue;
         }
@@ -28,6 +30,12 @@ fn vitest_config_parser_covers_root_and_nested_projects() {
         }
     }
 
+    for expected in expected_errors {
+        assert!(
+            seen_expected_errors.contains(expected),
+            "missing expected rejection fixture {expected}"
+        );
+    }
     for expected in [
         "root-vitest",
         "nested",

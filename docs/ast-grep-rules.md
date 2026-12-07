@@ -100,9 +100,9 @@ crate's `WalkBuilder` only outside a git repo).
 Production discovery has no file-level exemptions. Non-git fallbacks must use
 the `ignore` crate, and bounded discovery must still derive from the shared
 git-visible candidate list so later edits cannot introduce an unchecked
-recursive walk inside an exempt file. Isolated fixture tests with no prepared
-inventory use the same `.gitignore`-aware `ignore` walker rather than a raw
-`read_dir` exemption.
+recursive walk inside an exempt file. Isolated fixture tests derive file names
+from the tracked-fixture inventory rather than using a raw `read_dir`
+exemption.
 
 ### `no-cache-disabling-builder`
 

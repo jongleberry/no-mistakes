@@ -42,18 +42,21 @@ mod shared_project_arrays;
 
 fn coverage_files(prefix: &str, suffix: &str) -> Vec<String> {
     let root = fixture("coverage");
-    let mut files: Vec<_> = crate::codebase::ts_source::ignore_walk_builder(&root)
-        .max_depth(Some(1))
-        .build()
-        .filter_map(|entry| {
-            let entry = entry.unwrap();
-            entry
-                .file_type()
-                .unwrap()
-                .is_file()
-                .then(|| entry.file_name().to_string_lossy().into_owned())
-        })
+    let mut command = std::process::Command::new("git");
+    command
+        .current_dir(&root)
+        .args(["ls-files", "-z", "--cached", "--", "."]);
+    let output = crate::invocation::command_output(&mut command).unwrap();
+    assert!(
+        output.status.success(),
+        "git ls-files must enumerate the checked-in parser coverage fixtures"
+    );
+    let mut files: Vec<_> = output
+        .stdout
+        .split(|byte| *byte == 0)
+        .map(|path| std::str::from_utf8(path).expect("parser fixture names are UTF-8"))
         .filter(|name| name.starts_with(prefix) && name.ends_with(suffix))
+        .map(str::to_owned)
         .collect();
     files.sort();
     files

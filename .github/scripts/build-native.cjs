@@ -127,7 +127,8 @@ function main() {
   require("node:readline")
     .createInterface({ input: child.stdout })
     .on("line", (line) => {
-      if (/"reason"\s*:\s*"compiler-artifact"/.test(line)) cargoUnitLines.push(line);
+      if (/"reason"\s*:\s*"(?:compiler-artifact|build-script-executed)"/.test(line))
+        cargoUnitLines.push(line);
     });
   const finishLog = captureBuildOutput(child, directory);
   const artifacts =
@@ -209,14 +210,25 @@ function main() {
     await finishLog();
     diagnostic(() => {
       const { collectCargoUnits } = require("./native-cargo-units.cjs");
-      const report = collectCargoUnits(cargoUnitLines.join("\n"), {
+      const { collectBuildScripts } = require("./native-cache-prune.cjs");
+      const output = cargoUnitLines.join("\n");
+      const targetDirectory = process.env.CARGO_TARGET_DIR || "target";
+      const report = collectCargoUnits(output, {
         root: process.cwd(),
-        targetDirectory: process.env.CARGO_TARGET_DIR || "target",
+        targetDirectory,
         context: JSON.parse(fs.readFileSync(path.join(directory, "metadata.json"), "utf8")),
       });
       fs.writeFileSync(
         path.join(directory, "cargo-units.json"),
         `${JSON.stringify(report, null, 2)}\n`,
+      );
+      const buildScripts = collectBuildScripts(output, {
+        root: process.cwd(),
+        targetDirectory,
+      });
+      fs.writeFileSync(
+        path.join(directory, "build-scripts.json"),
+        `${JSON.stringify(buildScripts, null, 2)}\n`,
       );
     });
   });

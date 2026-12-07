@@ -13,7 +13,6 @@ const {
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const manifestCache = new Map();
 const graphCache = new Map();
-const singlePathLookupCount = new Map();
 
 const CRATE_JOBS = [
   ["lockfile", ["no-mistakes-lockfile"]],
@@ -130,17 +129,6 @@ function isAlwaysAllCratesPath(normalized) {
   return isWorkspaceWide(normalized) || normalized.startsWith("crates/no-mistakes/fixtures/");
 }
 
-function getGraphForPaths(repoRoot, targetPaths) {
-  const resolvedRoot = path.resolve(repoRoot);
-  if (graphCache.has(resolvedRoot)) return graphCache.get(resolvedRoot);
-  const base = loadWorkspaceManifests(resolvedRoot);
-  if (targetPaths.some(isAlwaysAllCratesPath)) return base;
-  return {
-    ...base,
-    pathOwners: derivePathOwners(resolvedRoot, base, expandReverseDeps, { targetPaths }),
-  };
-}
-
 function expandReverseDeps(initialCrates, graph) {
   const selected = new Set();
   const queue = [...initialCrates];
@@ -163,27 +151,15 @@ function normalizePath(filePath) {
   return String(filePath).replace(/\\/g, "/").replace(/^\.\//, "");
 }
 
-function getGraphForSingleLookup(repoRoot, normalized) {
-  const key = path.resolve(repoRoot);
-  if (graphCache.has(key)) return graphCache.get(key);
-  const count = (singlePathLookupCount.get(key) ?? 0) + 1;
-  singlePathLookupCount.set(key, count);
-  if (count > 1) return getCachedGraph(repoRoot);
-  return getGraphForPaths(repoRoot, [normalized]);
-}
-
 function extraOwnersForPath(filePath, repoRoot = REPO_ROOT) {
   const normalized = normalizePath(filePath);
   if (isAlwaysAllCratesPath(normalized)) return [];
-  return extraOwnersFromIndex(getGraphForSingleLookup(repoRoot, normalized).pathOwners, normalized);
+  return extraOwnersFromIndex(getCachedGraph(repoRoot).pathOwners, normalized);
 }
 
 function snapshotOwnersForPath(filePath, repoRoot = REPO_ROOT) {
   const normalized = normalizePath(filePath);
-  return snapshotOwnersFromIndex(
-    getGraphForSingleLookup(repoRoot, normalized).pathOwners,
-    normalized,
-  );
+  return snapshotOwnersFromIndex(getCachedGraph(repoRoot).pathOwners, normalized);
 }
 
 function ownersForPath(filePath, graph) {
@@ -217,10 +193,7 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
       return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
     }
     if (!workspaceGraph) {
-      workspaceGraph = getGraphForPaths(
-        repoRoot,
-        inputs.map(({ path: filePath }) => normalizePath(filePath)),
-      );
+      workspaceGraph = getCachedGraph(repoRoot);
     }
     for (const { path: filePath } of inputs) {
       const owners = ownersForPath(filePath, workspaceGraph);

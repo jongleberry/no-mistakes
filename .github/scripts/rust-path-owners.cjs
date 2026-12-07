@@ -442,24 +442,15 @@ function recordDynamicChildPath(repoRoot, exactOwners, prefixOwners, resolved, c
   }
 }
 
-function selectDynamicScanTargets(repoRoot, byCrate, graph, candidateFiles) {
+function selectDynamicScanTargets(repoRoot, byCrate, graph) {
   const memberByName = new Map(graph.members.map((member) => [member.name, member]));
   const dirs = [];
-  const crateSet = new Set();
   const segments = new Set();
   for (const [crate, segMap] of byCrate) {
     const member = memberByName.get(crate);
     if (!member || !fs.existsSync(path.join(repoRoot, member.dir))) continue;
     dirs.push(member.dir);
-    crateSet.add(crate);
     for (const seg of segMap.keys()) segments.add(seg);
-  }
-  if (candidateFiles) {
-    const filtered = candidateFiles.filter((file) => {
-      const member = memberForFile(file, graph.members);
-      return member && crateSet.has(member.name);
-    });
-    return { targets: filtered, segments };
   }
   return { targets: dirs, segments };
 }
@@ -475,12 +466,7 @@ function attributeDynamicContainerChildren(index) {
   );
   if (byCrate.size === 0) return;
 
-  const { targets, segments } = selectDynamicScanTargets(
-    repoRoot,
-    byCrate,
-    graph,
-    index.candidateFiles,
-  );
+  const { targets, segments } = selectDynamicScanTargets(repoRoot, byCrate, graph);
   if (targets.length === 0 || segments.size === 0) return;
 
   const pattern = `^"(?:${[...segments].sort().map(escapeRegex).join("|")})(?:/|")`;
@@ -526,55 +512,6 @@ function ensureDynamicResolved(index, filePath) {
   if (!underDynamicBase) return;
   attributeDynamicContainerChildren(index);
   index.dynamicResolved = true;
-}
-
-function needlesForPaths(targetPaths) {
-  if (!Array.isArray(targetPaths) || targetPaths.length === 0) return null;
-  const needles = new Set();
-  for (const filePath of targetPaths) {
-    const base = path.posix.basename(filePath);
-    if (base) needles.add(base.endsWith(".snap") ? base.slice(0, -5) : base);
-    if (filePath.startsWith("fixtures/") || filePath.startsWith("test-cases/")) {
-      const parts = filePath.split("/");
-      needles.add(`../${parts[0]}`);
-      if (parts.length >= 2) needles.add(`${parts[0]}/${parts[1]}`);
-      if (parts.length >= 3) needles.add(parts[2]);
-      if (filePath.startsWith("test-cases/rules/")) needles.add("const RULE_ID");
-    }
-  }
-  return needles.size > 0 && needles.size <= 40 ? [...needles].sort() : null;
-}
-
-function findCandidateRustFiles(repoRoot, memberDirs, targetPaths) {
-  const needles = needlesForPaths(targetPaths);
-  if (!needles) return { targets: memberDirs, candidateFiles: null };
-  const args = [
-    "grep",
-    "--untracked",
-    "-z",
-    "-l",
-    "-F",
-    ...needles.flatMap((needle) => ["-e", needle]),
-    "--",
-    ...memberDirs.map((dir) => `:(glob)${dir}/**/*.rs`),
-  ];
-  try {
-    const stdout = execFileSync("git", args, {
-      cwd: repoRoot,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      maxBuffer: 64 * 1024 * 1024,
-      timeout: 15_000,
-    });
-    const files = stdout
-      .split("\0")
-      .filter(Boolean)
-      .map((file) => file.replace(/\\/g, "/"));
-    return { targets: files, candidateFiles: files };
-  } catch (error) {
-    if (error.status === 1) return { targets: [], candidateFiles: [] };
-    return { targets: memberDirs, candidateFiles: null };
-  }
 }
 
 function recordOwnerPath(ctx, resolved, crate, { compile = false } = {}) {
@@ -708,18 +645,27 @@ function recordBareRootCandidate(ctx, entry, rawCandidate, categoriesByRoot) {
   }
 }
 
+function groupBareFixtureRootsByCrate(bareRootFiles) {
+  const byCrate = new Map();
+  for (const entry of bareRootFiles.values()) {
+    let group = byCrate.get(entry.member.name);
+    if (!group) {
+      group = { member: entry.member, roots: new Set() };
+      byCrate.set(entry.member.name, group);
+    }
+    for (const root of entry.roots) group.roots.add(root);
+  }
+  return byCrate;
+}
+
 function resolveBareFixtureRoots(ctx) {
   if (ctx.bareRootFiles.size === 0) return;
   const categoriesByRoot = collectRootCategories(ctx.repoRoot, ctx.exactOwners, ctx.prefixOwners);
+  const byCrate = groupBareFixtureRootsByCrate(ctx.bareRootFiles);
+  const targets = [...new Set([...byCrate.values()].map(({ member }) => member.dir))];
   const stdout = execFileSync(
     "ast-grep",
-    [
-      "scan",
-      "--inline-rules",
-      BARE_ROOT_CHILD_RULES,
-      "--json=compact",
-      ...ctx.bareRootFiles.keys(),
-    ],
+    ["scan", "--inline-rules", BARE_ROOT_CHILD_RULES, "--json=compact", ...targets],
     {
       cwd: ctx.repoRoot,
       encoding: "utf8",
@@ -730,7 +676,9 @@ function resolveBareFixtureRoots(ctx) {
   );
   const matches = stdout.trim() ? JSON.parse(stdout) : [];
   for (const match of matches) {
-    const entry = ctx.bareRootFiles.get(match.file.replace(/\\/g, "/"));
+    const file = match.file.replace(/\\/g, "/");
+    const member = memberForFile(file, ctx.members);
+    const entry = member && byCrate.get(member.name);
     if (!entry) continue;
     recordBareRootCandidate(ctx, entry, bareRootCandidateFromMatch(match), categoriesByRoot);
   }
@@ -765,7 +713,7 @@ function handleAstMatch(ctx, match) {
   }
 }
 
-function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = {}) {
+function derivePathOwners(repoRoot, graph, expandReverseDeps) {
   const exactOwners = new Map();
   const prefixOwners = new Map();
   const snapshotOwners = new Map();
@@ -775,12 +723,9 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     .filter((dir) => fs.existsSync(path.join(repoRoot, dir)));
   if (memberDirs.length === 0) return { exactOwners, prefixOwners, snapshotOwners };
 
-  const { targets, candidateFiles } = findCandidateRustFiles(repoRoot, memberDirs, targetPaths);
-  if (targets.length === 0) return { exactOwners, prefixOwners, snapshotOwners };
-
   const stdout = execFileSync(
     "ast-grep",
-    ["scan", "--inline-rules", RUST_OWNER_RULES, "--json=compact", ...targets],
+    ["scan", "--inline-rules", RUST_OWNER_RULES, "--json=compact", ...memberDirs],
     {
       cwd: repoRoot,
       encoding: "utf8",
@@ -805,7 +750,6 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     repoRoot,
     graph,
     expandReverseDeps,
-    candidateFiles,
     dynamicBases,
     dynamicResolved: false,
     exactOwners,

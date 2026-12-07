@@ -1149,7 +1149,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   ]);
   assert.ok(select([nestedCoverageFixture]).selectedCrates.has("no-mistakes-ts-facts"));
 
-  // Targeted CLI scope matches the full-workspace graph for dynamic container fixtures.
+  // CLI scope matches the full-workspace graph for dynamic container fixtures.
   const cliSibling = runScopeCli([], `M\0${siblingCoreFixture}\0`);
   assert.equal(cliSibling.status, 0, cliSibling.stderr);
   assert.match(cliSibling.stdout, /^rust-ts-facts=false$/m);
@@ -1165,7 +1165,7 @@ test("deleting the sole fixture under a dynamic helper directory still selects i
   const deletedLiteralPath = "fixtures/samples/alpha/input.txt";
   const sharedSnapshotPath = "crates/crate-other/tests/snapshots/shared_snap.snap";
 
-  // Targeted scope without a preloaded graph must still select crate-facts when coverage/ is absent.
+  // Scope without a preloaded graph must still select crate-facts when coverage/ is absent.
   const deletedSelection = selectRustCrates([{ status: "D", path: deletedPath }], {
     triggersRust: () => true,
     repoRoot: deletedRoot,
@@ -1285,15 +1285,18 @@ test("bare fixtures/test-cases root joins with relative literals still select th
   const splitEntry = "test-cases/codebase-analysis/scale-16/fixture/src/entry.mts";
   const splitSibling = "test-cases/codebase-analysis/scale-16/fixture/src/sibling.mts";
   const splitDeleted = "test-cases/codebase-analysis/scale-16/fixture/src/deleted.mts";
+  const splitCrossFile = "test-cases/codebase-analysis/scale-16/fixture/src/cross-file.mts";
 
   assert.deepEqual(ownersForPath(splitEntry, bareGraph), ["crate-core", "crate-facts"]);
   assert.deepEqual(ownersForPath(splitSibling, bareGraph), ["crate-core"]);
   assert.deepEqual(ownersForPath(splitDeleted, bareGraph), ["crate-core", "crate-facts"]);
+  assert.deepEqual(ownersForPath(splitCrossFile, bareGraph), ["crate-core", "crate-facts"]);
 
   for (const [status, filePath, expectedCrates] of [
     ["M", splitEntry, ["crate-core", "crate-facts"]],
     ["M", splitSibling, ["crate-core"]],
     ["D", splitDeleted, ["crate-core", "crate-facts"]],
+    ["M", splitCrossFile, ["crate-core", "crate-facts"]],
     ["M", "fixtures/samples/sql/query.sql", ["crate-core", "crate-facts"]],
     ["M", "fixtures/samples/pair/case.sql", ["crate-core", "crate-facts"]],
     ["M", "fixtures/samples/chained/case.sql", ["crate-core", "crate-facts"]],

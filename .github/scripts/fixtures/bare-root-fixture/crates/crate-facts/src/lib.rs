@@ -1,3 +1,6 @@
+mod cross_file_tests;
+mod fixture_helper;
+
 use std::path::PathBuf;
 
 fn fixture_pair(category: &str, name: &str) -> PathBuf {

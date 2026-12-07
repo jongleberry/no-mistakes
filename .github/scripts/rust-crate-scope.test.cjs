@@ -266,6 +266,10 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     withNapi("rust-actions-rules"),
   );
   check(
+    "test-cases/rules/github-actions-reusable-workflow-permissions/configs/default.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
     "test-cases/rules/github-actions-run-command-policy/fixture/reported/.github/workflows/ci.yml",
     withNapi("rust-actions-rules"),
   );

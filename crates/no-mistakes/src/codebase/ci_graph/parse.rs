@@ -1,9 +1,8 @@
 //! Parse GitHub Actions workflow YAML into the typed [`Workflow`] model.
 
-use super::model::{Job, PathFilter, PermissionLevel, PermissionSpec, Triggers, Workflow};
+use super::model::{Job, PathFilter, Triggers, Workflow};
 use anyhow::Result;
 use serde_yaml::Value;
-use std::collections::BTreeMap;
 
 /// Events whose `on:` entry supports `paths` / `paths-ignore` filtering.
 pub(super) const PATH_FILTERABLE_EVENTS: &[&str] = &["push", "pull_request", "pull_request_target"];
@@ -141,49 +140,7 @@ fn string_list(value: Option<&Value>) -> Vec<String> {
     }
 }
 
-/// Parse a `permissions:` value (workflow- or job-level).
-///
-/// This is intentionally lenient: GitHub validates the workflow schema and
-/// rejects invalid permission strings/levels, but `ci impact` only does
-/// best-effort analysis, so an unknown shorthand string is treated as `Empty`
-/// and an unknown level is dropped rather than erroring. Use `actionlint` for
-/// schema validation.
-pub(crate) fn parse_permission_spec(value: Option<&Value>) -> PermissionSpec {
-    match value {
-        None | Some(Value::Null) => PermissionSpec::Unspecified,
-        Some(Value::String(s)) => match s.as_str() {
-            "read-all" => PermissionSpec::ReadAll,
-            "write-all" => PermissionSpec::WriteAll,
-            // `permissions: {}` parses as a mapping; a bare `none`-like string is
-            // treated as an unknown single value → empty.
-            _ => PermissionSpec::Empty,
-        },
-        Some(Value::Mapping(map)) => {
-            if map.is_empty() {
-                return PermissionSpec::Empty;
-            }
-            let mut scopes = BTreeMap::new();
-            for (key, val) in map {
-                if let (Some(scope), Some(level)) = (key.as_str(), val.as_str()) {
-                    if let Some(level) = parse_permission_level(level) {
-                        scopes.insert(scope.to_string(), level);
-                    }
-                }
-            }
-            PermissionSpec::Map(scopes)
-        }
-        _ => PermissionSpec::Unspecified,
-    }
-}
-
-fn parse_permission_level(value: &str) -> Option<PermissionLevel> {
-    match value {
-        "read" => Some(PermissionLevel::Read),
-        "write" => Some(PermissionLevel::Write),
-        "none" => Some(PermissionLevel::None),
-        _ => None,
-    }
-}
+pub(crate) use no_mistakes_rules_actions::workflow_permissions::parse_permission_spec;
 
 fn parse_jobs(jobs: Option<&Value>) -> Vec<Job> {
     let Some(map) = jobs.and_then(Value::as_mapping) else {

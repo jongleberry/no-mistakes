@@ -4,23 +4,19 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::reusable_workflow_permissions::Options;
+use no_mistakes_rules_actions::reusable_workflow_permissions::scan_caller_workflow;
 use rayon::prelude::*;
-use serde::Deserialize;
 use serde_yaml::Value;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
-mod grants;
 mod workflow_source;
-use grants::{effective, missing_scopes, requests};
 use workflow_source::read_permissions_workflow;
-pub const RULE_ID: &str = "github-actions-reusable-workflow-permissions";
-
-#[derive(Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(in crate::codebase::rules) struct Options {}
+pub const RULE_ID: &str = no_mistakes_rules_actions::reusable_workflow_permissions::RULE_ID;
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -122,77 +118,35 @@ fn scan(
             return result;
         }
     };
-    let Some(jobs) = caller.get("jobs").and_then(Value::as_mapping) else {
-        return result;
-    };
-    let locations = if share_runner_document {
-        let document = sources.parse_loaded_positional_yaml(path, &source).ok();
-        job_lines::collect_from_document(document.as_deref())
-    } else {
-        job_lines::collect(&source)
-    };
-    for (name, job) in jobs {
-        let Some(name) = name.as_str() else { continue };
-        let Some(target) = job
-            .get("uses")
-            .and_then(Value::as_str)
-            .and_then(|uses| uses.strip_prefix("./").or_else(|| uses.strip_prefix("$/")))
-        else {
-            continue;
-        };
-        if gha_kind(target) != Some(false) {
-            continue;
-        }
-        let line = locations.line(name);
-        match compare(root, target, sources, workflows, &caller, job) {
-            Ok(missing) if !missing.is_empty() => result.findings.push(finding(rel, line, name, format!(
-                "job `{name}` calls `{target}` without granting {}. Grant only the required scopes on the calling job or reduce the called workflow's request.",
-                missing.join(", ")
-            ))),
-            Ok(_) => {}
-            Err(reason) => result.unanalyzable(policy, finding(rel, line, name, format!(
-                "cannot compare permissions for job `{name}` calling `{target}` ({reason}). Use explicit permissions and a readable local workflow."
-            ))),
-        }
-    }
-    result
+    scan_caller_workflow(
+        rel,
+        &caller,
+        policy,
+        || {
+            if share_runner_document {
+                let document = sources.parse_loaded_positional_yaml(path, &source).ok();
+                job_lines::collect_from_document(document.as_deref())
+            } else {
+                job_lines::collect(&source)
+            }
+        },
+        |target| load_callee(root, target, sources, workflows),
+    )
 }
 
-fn compare(
+fn load_callee(
     root: &Path,
     target: &str,
     sources: &SourceStore,
     workflows: &BTreeMap<String, &PathBuf>,
-    caller: &Value,
-    job: &Value,
-) -> Result<Vec<String>, &'static str> {
+) -> Result<Arc<Value>, &'static str> {
     let path = workflows
         .get(target)
         .ok_or("local workflow was not found")?;
     let source = read_permissions_workflow(root, path, sources)
         .map_err(|_| "local workflow could not be read")?;
-    let callee = parse_yaml(root, path, sources, &source, RULE_ID, true)
-        .map_err(|_| "local workflow YAML could not be parsed")?;
-    let requested = requests(&callee)?;
-    if requested.is_empty() {
-        return Ok(Vec::new());
-    }
-    let available = effective(caller, job)?
-        .ok_or("caller permissions depend on repository or event defaults")?;
-    Ok(missing_scopes(&available, requested))
-}
-
-fn finding(rel: &str, line: usize, job: &str, detail: String) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.into(),
-        file: rel.into(),
-        line,
-        message: format!("{rel}:{line}: {detail}"),
-        import: None,
-        target: Some(job.into()),
-    }
+    parse_yaml(root, path, sources, &source, RULE_ID, true)
+        .map_err(|_| "local workflow YAML could not be parsed")
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -1,7 +1,6 @@
-use crate::codebase::ci_graph::{
-    model::{PermissionLevel, PermissionSpec, PERMISSION_SCOPES},
-    parse::parse_permission_spec,
-    permissions::effective_permissions_from_specs,
+use crate::workflow_permissions::{
+    effective_permissions_from_specs, parse_permission_spec, PermissionLevel, PermissionSpec,
+    PERMISSION_SCOPES,
 };
 use serde_yaml::Value;
 use std::collections::BTreeMap;
@@ -105,3 +104,6 @@ pub(super) fn missing_scopes(available: &Grants, requested: Grants) -> Vec<Strin
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

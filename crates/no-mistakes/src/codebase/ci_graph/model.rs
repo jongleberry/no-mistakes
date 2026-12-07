@@ -68,55 +68,9 @@ pub struct Job {
     pub uses: Option<String>,
 }
 
-/// GitHub Actions `permissions:` value.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case", tag = "kind", content = "scopes")]
-pub enum PermissionSpec {
-    /// `permissions:` absent at this level.
-    Unspecified,
-    /// `permissions: read-all`.
-    ReadAll,
-    /// `permissions: write-all`.
-    WriteAll,
-    /// `permissions: {}` — explicitly no permissions.
-    Empty,
-    /// Explicit `scope: level` map.
-    Map(BTreeMap<String, PermissionLevel>),
-}
-
-/// Access level for a permission scope.
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub enum PermissionLevel {
-    Read,
-    Write,
-    None,
-}
-
-/// The GitHub Actions permission scopes accepted in a workflow `permissions:`
-/// block (per the workflow-syntax docs) that `read-all`/`write-all` expand.
-/// Per-scope `read`/`write` capability is applied in [`super::permissions`] so
-/// the shorthands never report an impossible level. This list reflects the
-/// documented scopes and may need updating as GitHub adds new ones.
-pub const PERMISSION_SCOPES: &[&str] = &[
-    "actions",
-    "artifact-metadata",
-    "attestations",
-    "checks",
-    "code-quality",
-    "contents",
-    "deployments",
-    "discussions",
-    "id-token",
-    "issues",
-    "models",
-    "packages",
-    "pages",
-    "pull-requests",
-    "security-events",
-    "statuses",
-    "vulnerability-alerts",
-];
+pub use no_mistakes_rules_actions::workflow_permissions::{
+    PermissionLevel, PermissionSpec, PERMISSION_SCOPES,
+};
 
 /// A non-fatal problem encountered while loading workflows.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]

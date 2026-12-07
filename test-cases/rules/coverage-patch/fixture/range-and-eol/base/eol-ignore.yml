@@ -1,0 +1,10 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**/*.mts']
+    options:
+      base: HEAD~1
+      head: HEAD
+      ignoreWhitespaceEol: true
+      lcovFiles: ['coverage.lcov']
+      min: 95

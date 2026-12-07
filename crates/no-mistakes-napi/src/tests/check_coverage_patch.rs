@@ -70,3 +70,61 @@ fn check_and_analyze_project_keep_unchanged_files_out_of_coverage_patch_scope() 
         );
     }
 }
+
+#[test]
+fn check_supports_head_range_and_ignore_whitespace_eol_options() {
+    use no_mistakes::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+
+    let suite = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("test-cases")
+        .join("rules")
+        .join("coverage-patch")
+        .join("fixture")
+        .join("range-and-eol");
+    let repository = materialize_saved_fixture(&suite.join("base"));
+    let root = repository.path();
+    git_init(root);
+    git_commit_all(root, "base");
+
+    std::fs::copy(
+        suite.join("commit-1").join("src").join("feature.mts"),
+        root.join("src").join("feature.mts"),
+    )
+    .unwrap();
+    git_commit_all(root, "commit 1");
+
+    std::fs::copy(
+        suite.join("commit-2").join("src").join("ws.mts"),
+        root.join("src").join("ws.mts"),
+    )
+    .unwrap();
+    git_commit_all(root, "commit 2");
+
+    std::fs::copy(
+        suite.join("workdir").join("src").join("worktree.mts"),
+        root.join("src").join("worktree.mts"),
+    )
+    .unwrap();
+
+    let run = |config: &str| -> serde_json::Value {
+        let options = json!({ "root": root, "config": root.join(config) });
+        serde_json::from_str(
+            &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+        )
+        .unwrap()
+    };
+
+    let strict = run("eol-head-strict.yml");
+    let strict_rules = strict["rules"].as_array().unwrap();
+    assert_eq!(strict_rules.len(), 1);
+    assert_eq!(strict_rules[0]["file"], "src/ws.mts");
+    assert_eq!(strict_rules[0]["uncoveredLines"], serde_json::json!([5]));
+
+    let ignored = run("eol-ignore.yml");
+    assert!(ignored["rules"].as_array().unwrap().is_empty());
+
+    let ranged = run("head-range.yml");
+    assert!(ranged["rules"].as_array().unwrap().is_empty());
+}

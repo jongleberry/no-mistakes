@@ -1,5 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::rules::changed_lines::ChangedLines;
+use crate::codebase::rules::changed_lines::{ChangedLines, ChangedLinesSpec};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
@@ -59,12 +59,12 @@ pub fn diagnostics_prepared(
 
 pub(super) fn changed_lines_for_paths(
     root: &Path,
-    base: &str,
+    spec: ChangedLinesSpec<'_>,
     paths: &[PathBuf],
     session: Option<&AnalysisSession>,
 ) -> Result<Arc<BTreeMap<String, ChangedLines>>> {
     let root = normalize_path(root);
-    super::changed_lines::changed_lines_cached(session, &root, base, paths, RULE_ID)
+    super::changed_lines::changed_lines_cached(session, &root, spec, paths, RULE_ID)
 }
 
 fn run_application(
@@ -79,8 +79,13 @@ fn run_application(
         .strict_rule_options::<CoveragePatchRuleOptions>()?
         .validate()?;
     let paths = super::path_filter::filter_rule_files(root, config, rule, files)?;
+    let spec = ChangedLinesSpec {
+        base: &options.base,
+        head: options.head.as_deref(),
+        ignore_whitespace_eol: options.ignore_whitespace_eol,
+    };
     let changed =
-        super::changed_lines::changed_lines_cached(session, root, &options.base, &paths, RULE_ID)?;
+        super::changed_lines::changed_lines_cached(session, root, spec, &paths, RULE_ID)?;
     let mut output = AnalysisDiagnostics::default();
     if !changed.values().any(|lines| !lines.added.is_empty()) {
         return Ok(output);

@@ -155,13 +155,12 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
         base: "HEAD".to_owned(),
         lcov_files: vec!["coverage.lcov".to_owned()],
         min: 80,
-        baseline_file: None,
-        exceptions: Vec::new(),
         strip_prefixes: vec![
             "candidate-clients".to_owned(),
             "/ci/custom-workspace".to_owned(),
             "file:///ci/url-workspace".to_owned(),
         ],
+        ..Default::default()
     }
     .validate()
     .unwrap();
@@ -179,9 +178,8 @@ fn patch_coverage_strip_prefixes_validates_and_matches_nested_ci_records() {
             base: "HEAD".to_owned(),
             lcov_files: vec!["coverage.lcov".to_owned()],
             min: 80,
-            baseline_file: None,
-            exceptions: Vec::new(),
             strip_prefixes: vec![bad_prefix.to_owned()],
+            ..Default::default()
         }
         .validate()
         .unwrap_err()
@@ -247,9 +245,7 @@ fn patch_coverage_lcov_files_validates_globs_and_rejects_invalid_patterns() {
             "coverage/{shard-1,shard-2}/lcov.info".to_owned(),
         ],
         min: 90,
-        baseline_file: None,
-        exceptions: Vec::new(),
-        strip_prefixes: Vec::new(),
+        ..Default::default()
     }
     .validate()
     .unwrap();
@@ -272,9 +268,7 @@ fn patch_coverage_lcov_files_validates_globs_and_rejects_invalid_patterns() {
             base: "HEAD".to_owned(),
             lcov_files: vec![bad_glob.to_owned()],
             min: 90,
-            baseline_file: None,
-            exceptions: Vec::new(),
-            strip_prefixes: Vec::new(),
+            ..Default::default()
         }
         .validate()
         .unwrap_err()
@@ -342,4 +336,37 @@ fn patch_coverage_retains_per_shard_omissions_and_reconciles_lines() {
         .unwrap();
     assert!(pass.is_empty(), "{pass:#?}");
     assert!(!excused_called.get());
+}
+
+#[test]
+fn patch_coverage_head_and_ignore_whitespace_eol_validate_and_default() {
+    let defaults: CoveragePatchRuleOptions =
+        serde_json::from_str(r#"{"base":"HEAD~1","lcovFiles":["coverage.lcov"],"min":95}"#)
+            .unwrap();
+    let defaults = defaults.validate().unwrap();
+    assert_eq!(defaults.head, None);
+    assert!(!defaults.ignore_whitespace_eol);
+
+    let configured: CoveragePatchRuleOptions = serde_json::from_str(
+        r#"{"base":"HEAD~2","head":"HEAD~1","ignoreWhitespaceEol":true,"lcovFiles":["coverage.lcov"],"min":95}"#,
+    )
+    .unwrap();
+    let configured = configured.validate().unwrap();
+    assert_eq!(configured.head.as_deref(), Some("HEAD~1"));
+    assert!(configured.ignore_whitespace_eol);
+
+    for bad_head in ["", "   "] {
+        let err = CoveragePatchRuleOptions {
+            base: "HEAD~1".to_owned(),
+            head: Some(bad_head.to_owned()),
+            ignore_whitespace_eol: false,
+            lcov_files: vec!["coverage.lcov".to_owned()],
+            min: 95,
+            ..Default::default()
+        }
+        .validate()
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("options.head"), "{bad_head:?}: {err}");
+    }
 }

@@ -1,0 +1,77 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "eol-head-strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/ws.mts",
+          "line": 5,
+          "message": "test line 5: 0/1 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return 0;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            5
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "eol-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "head-range": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "workdir-default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worktree.mts",
+          "line": 3,
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return extra;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

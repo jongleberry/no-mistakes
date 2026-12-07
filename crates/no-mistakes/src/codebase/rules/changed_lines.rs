@@ -13,28 +13,51 @@ pub(crate) struct ChangedLines {
     pub(super) deletion_anchors: BTreeSet<u32>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ChangedLinesSpec<'a> {
+    pub(crate) base: &'a str,
+    pub(crate) head: Option<&'a str>,
+    pub(crate) ignore_whitespace_eol: bool,
+}
+
+impl<'a> ChangedLinesSpec<'a> {
+    pub(crate) const fn worktree(base: &'a str) -> Self {
+        Self {
+            base,
+            head: None,
+            ignore_whitespace_eol: false,
+        }
+    }
+}
+
 pub(super) fn changed_lines_cached(
     session: Option<&AnalysisSession>,
     root: &Path,
-    base: &str,
+    spec: ChangedLinesSpec<'_>,
     paths: &[PathBuf],
     label: &str,
 ) -> Result<Arc<BTreeMap<String, ChangedLines>>> {
     if let Some(session) = session {
-        let key = ChangedLinesKey::new(root, base, paths);
+        let key = ChangedLinesKey::new(
+            root,
+            spec.base,
+            spec.head,
+            spec.ignore_whitespace_eol,
+            paths,
+        );
         if let Some(cached) = session.cached_changed_lines(&key) {
             return Ok(cached);
         }
-        let computed = Arc::new(changed_lines(root, base, paths, label)?);
+        let computed = Arc::new(changed_lines(root, spec, paths, label)?);
         session.store_changed_lines(key, Arc::clone(&computed));
         return Ok(computed);
     }
-    Ok(Arc::new(changed_lines(root, base, paths, label)?))
+    Ok(Arc::new(changed_lines(root, spec, paths, label)?))
 }
 
 pub(super) fn changed_lines(
     root: &Path,
-    base: &str,
+    spec: ChangedLinesSpec<'_>,
     paths: &[PathBuf],
     label: &str,
 ) -> Result<BTreeMap<String, ChangedLines>> {
@@ -55,13 +78,20 @@ pub(super) fn changed_lines(
         .strip_prefix(&canonical_workdir)
         .with_context(|| format!("{label} diff root is outside the Git worktree"))?;
     let base = repo
-        .revparse_single(base)
+        .revparse_single(spec.base)
         .with_context(|| format!("resolve {label} diff base"))?
         .peel_to_commit()?;
-    let head = repo.head()?.peel_to_commit()?;
+    let head = match spec.head {
+        Some(head) => repo
+            .revparse_single(head)
+            .with_context(|| format!("resolve {label} diff head"))?
+            .peel_to_commit()?,
+        None => repo.head()?.peel_to_commit()?,
+    };
     let merge_base = repo
         .find_commit(repo.merge_base(base.id(), head.id())?)?
         .tree()?;
+    let head_tree = spec.head.is_some().then(|| head.tree()).transpose()?;
     let mut selected = BTreeSet::new();
     for path in paths {
         let relative = path
@@ -70,8 +100,14 @@ pub(super) fn changed_lines(
         selected.insert(prefix.join(relative));
     }
 
-    let candidates =
-        candidates::collect_candidate_paths(&repo, &canonical_workdir, &merge_base, &selected)?;
+    let candidates = match head_tree.as_ref() {
+        Some(head_tree) => {
+            candidates::collect_tree_candidate_paths(&repo, &merge_base, head_tree, &selected)?
+        }
+        None => {
+            candidates::collect_candidate_paths(&repo, &canonical_workdir, &merge_base, &selected)?
+        }
+    };
     if candidates.diff_paths.is_empty() {
         return Ok(BTreeMap::new());
     }
@@ -82,17 +118,25 @@ pub(super) fn changed_lines(
         );
     }
 
-    let mut options = diff_options();
+    let mut options = diff_options(spec.ignore_whitespace_eol, head_tree.is_none());
     for path in &candidates.diff_paths {
         options.pathspec(path);
     }
-    let mut diff = repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut options))?;
+    let mut diff = match head_tree.as_ref() {
+        Some(head_tree) => {
+            repo.diff_tree_to_tree(Some(&merge_base), Some(head_tree), Some(&mut options))?
+        }
+        None => repo.diff_tree_to_workdir(Some(&merge_base), Some(&mut options))?,
+    };
     if candidates.has_added_in_selected
         && diff.deltas().any(|delta| delta.status() == Delta::Deleted)
     {
-        diff.find_similar(Some(
-            DiffFindOptions::new().renames(true).for_untracked(true),
-        ))?;
+        let mut find_opts = DiffFindOptions::new();
+        find_opts.renames(true);
+        if head_tree.is_none() {
+            find_opts.for_untracked(true);
+        }
+        diff.find_similar(Some(&mut find_opts))?;
     }
 
     let mut changed: BTreeMap<String, ChangedLines> = BTreeMap::new();
@@ -131,14 +175,18 @@ pub(super) fn changed_lines(
     Ok(changed)
 }
 
-fn diff_options() -> DiffOptions {
+fn diff_options(ignore_whitespace_eol: bool, include_untracked: bool) -> DiffOptions {
     let mut options = DiffOptions::new();
     options
         .disable_pathspec_match(true)
         .context_lines(0)
-        .include_untracked(true)
-        .recurse_untracked_dirs(true)
-        .show_untracked_content(true);
+        .ignore_whitespace_eol(ignore_whitespace_eol);
+    if include_untracked {
+        options
+            .include_untracked(true)
+            .recurse_untracked_dirs(true)
+            .show_untracked_content(true);
+    }
     options
 }
 

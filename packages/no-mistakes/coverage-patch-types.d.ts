@@ -2,8 +2,12 @@ import type { ComplexityBaselineEntry } from "./complexity-types";
 
 /** Options for the coverage-patch rule used by check() and analyzeProject(). */
 export interface CoveragePatchRuleOptions {
-  /** Git revision whose merge base with HEAD defines the patch. */
+  /** Git revision whose merge base with head (or HEAD when omitted) defines the patch. */
   base: string;
+  /** Optional Git revision whose tree is compared against the merge base instead of the current worktree. */
+  head?: string;
+  /** Ignore changes in trailing whitespace at end of line (equivalent to git diff --ignore-space-at-eol). Defaults to false. */
+  ignoreWhitespaceEol?: boolean;
   /** Repository-relative LCOV report paths or globs, merged before testing changed lines. */
   lcovFiles: string[];
   /** Minimum covered percentage of instrumented changed lines per file (0–100). */

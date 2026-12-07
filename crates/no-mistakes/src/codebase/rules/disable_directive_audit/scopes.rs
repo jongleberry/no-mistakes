@@ -149,7 +149,11 @@ fn coverage_patch_comment_files(
     };
     let Ok(changed) = super::super::coverage_patch::changed_lines_for_paths(
         root,
-        &options.base,
+        super::super::changed_lines::ChangedLinesSpec {
+            base: &options.base,
+            head: options.head.as_deref(),
+            ignore_whitespace_eol: options.ignore_whitespace_eol,
+        },
         &selected,
         session,
     ) else {

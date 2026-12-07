@@ -11,6 +11,10 @@ use super::RULE_ID;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CoveragePatchRuleOptions {
     pub base: String,
+    #[serde(default)]
+    pub head: Option<String>,
+    #[serde(default)]
+    pub ignore_whitespace_eol: bool,
     pub lcov_files: Vec<String>,
     pub min: u32,
     #[serde(default)]
@@ -27,6 +31,12 @@ impl CoveragePatchRuleOptions {
             !self.base.trim().is_empty(),
             "{RULE_ID}: base must be a Git revision"
         );
+        if let Some(head) = &self.head {
+            ensure!(
+                !head.trim().is_empty(),
+                "{RULE_ID}: options.head must be a Git revision"
+            );
+        }
         ensure!(self.min <= 100, "{RULE_ID}: min must be between 0 and 100");
         ensure!(
             !self.lcov_files.is_empty(),

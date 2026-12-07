@@ -1,13 +1,16 @@
 use super::{Compiled, ObjectKind, RULE_ID};
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, SchemaCatalog};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
+use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
-pub(super) fn scan(
-    compiled: Compiled,
-    catalog: &SchemaCatalog,
-    usage: &super::super::allow_audit::AllowUsage,
-) -> Vec<RuleFinding> {
+pub struct Evaluation {
+    pub findings: Vec<RuleFinding>,
+    pub used_exempt_column_name_patterns: Vec<bool>,
+}
+
+pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
     let mut findings = Vec::new();
+    let mut used_exempt_column_name_patterns =
+        vec![false; compiled.exempt_column_name_patterns.len()];
     let tables = compiled.objects.contains(&ObjectKind::Table);
     let columns = compiled.objects.contains(&ObjectKind::Column);
     if tables || columns {
@@ -15,7 +18,7 @@ pub(super) fn scan(
             if tables {
                 push(
                     &mut findings,
-                    &compiled,
+                    compiled,
                     CatalogObjectRef::Table(table.name.clone()),
                     "table",
                     "TABLE",
@@ -24,26 +27,32 @@ pub(super) fn scan(
             }
             if columns {
                 for column in &table.columns {
-                    if column_selected(&compiled, &column.name)
+                    if column_selected(compiled, &column.name)
                         && comment_text(column.comment.as_deref(), compiled.min_length).is_some()
-                        && !usage.suppress(
-                            compiled
-                                .exempt_column_name_patterns
-                                .iter()
-                                .map(|pattern| pattern.is_match(&column.name)),
-                        )
                     {
-                        push(
-                            &mut findings,
-                            &compiled,
-                            CatalogObjectRef::Column {
-                                table: table.name.clone(),
-                                column: column.name.clone(),
-                            },
-                            "column",
-                            "COLUMN",
-                            column.comment.as_deref(),
-                        );
+                        let mut suppressed = false;
+                        for (used, pattern) in used_exempt_column_name_patterns
+                            .iter_mut()
+                            .zip(&compiled.exempt_column_name_patterns)
+                        {
+                            if pattern.is_match(&column.name) {
+                                *used = true;
+                                suppressed = true;
+                            }
+                        }
+                        if !suppressed {
+                            push(
+                                &mut findings,
+                                compiled,
+                                CatalogObjectRef::Column {
+                                    table: table.name.clone(),
+                                    column: column.name.clone(),
+                                },
+                                "column",
+                                "COLUMN",
+                                column.comment.as_deref(),
+                            );
+                        }
                     }
                 }
             }
@@ -53,7 +62,7 @@ pub(super) fn scan(
         for view in catalog.views().filter(|view| !view.materialized) {
             push(
                 &mut findings,
-                &compiled,
+                compiled,
                 CatalogObjectRef::View(view.name.clone()),
                 "view",
                 "VIEW",
@@ -65,7 +74,7 @@ pub(super) fn scan(
         for view in catalog.views().filter(|view| view.materialized) {
             push(
                 &mut findings,
-                &compiled,
+                compiled,
                 CatalogObjectRef::MaterializedView(view.name.clone()),
                 "materialized view",
                 "MATERIALIZED VIEW",
@@ -73,19 +82,24 @@ pub(super) fn scan(
             );
         }
     }
-    compiled
+    let mut findings = compiled
         .allow
+        .clone()
         .bind_catalog_columns(catalog)
-        .apply_objects(&compiled.schema_catalog_path, findings)
+        .apply_objects(&compiled.schema_catalog_path, findings);
+    sort_findings(&mut findings);
+    Evaluation {
+        findings,
+        used_exempt_column_name_patterns,
+    }
 }
 
 fn column_selected(compiled: &Compiled, name: &str) -> bool {
-    let included = compiled.column_name_patterns.is_empty()
+    compiled.column_name_patterns.is_empty()
         || compiled
             .column_name_patterns
             .iter()
-            .any(|pattern| pattern.is_match(name));
-    included
+            .any(|pattern| pattern.is_match(name))
 }
 
 fn push(
@@ -96,9 +110,8 @@ fn push(
     sql_target: &str,
     comment: Option<&str>,
 ) {
-    let text = match comment_text(comment, compiled.min_length) {
-        None => return,
-        Some(text) => text,
+    let Some(text) = comment_text(comment, compiled.min_length) else {
+        return;
     };
     let finding = catalog_finding(
         RULE_ID,

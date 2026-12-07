@@ -1,6 +1,8 @@
 use no_mistakes::codebase::rules::run_filesystem_rules;
 use std::path::Path;
 
+#[path = "postgres_rules_contract/required_comments.rs"]
+mod required_comments;
 #[path = "postgres_rules_contract/routing.rs"]
 mod routing;
 

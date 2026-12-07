@@ -1,27 +1,27 @@
 use super::{Options, RULE_ID};
-use crate::codebase::rules::path_filter::GlobMatcher;
 use anyhow::{ensure, Result};
+use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum NameFilters {
+pub(crate) enum NameFilters {
     Allow,
     Reject,
 }
 
 #[derive(Debug)]
-pub(super) struct Policy {
-    pub(super) project: String,
-    pub(super) workflows: GlobMatcher,
-    pub(super) name_filters: NameFilters,
+pub struct Policy {
+    pub project: String,
+    pub workflows: GlobMatcher,
+    pub(crate) name_filters: NameFilters,
 }
 
 #[derive(Debug)]
-pub(in crate::codebase::rules) struct Compiled {
-    pub(super) projects: Vec<Policy>,
+pub struct Compiled {
+    pub projects: Vec<Policy>,
 }
 
-pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<Compiled> {
+pub fn compile(options: &Options) -> Result<Compiled> {
     let mut seen = BTreeSet::new();
     let mut projects = Vec::new();
     for (index, entry) in options.projects.iter().enumerate() {
@@ -77,3 +77,6 @@ fn valid_workflow(pattern: &str) -> bool {
         && !pattern.contains('\\')
         && !pattern.split('/').any(|part| part == "..")
 }
+
+#[cfg(test)]
+mod tests;

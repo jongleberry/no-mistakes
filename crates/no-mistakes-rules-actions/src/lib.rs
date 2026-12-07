@@ -26,6 +26,7 @@ pub mod shell_compatibility;
 pub mod shell_words;
 pub mod step_timeouts;
 pub mod test_timeout_literals;
+pub mod vitest_project_selection;
 pub mod workflow_step_lines;
 pub mod yaml_document;
 pub mod yaml_images;

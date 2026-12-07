@@ -1,31 +1,14 @@
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::file_diagnostics::{self, InputUncertainty};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
+use no_mistakes_rules_actions::download_integrity::gha_kind;
+use no_mistakes_rules_actions::vitest_project_selection::check_parsed;
 use std::path::{Path, PathBuf};
 
-mod command;
-mod judge;
-pub(in crate::codebase::rules) mod options;
-mod runs;
-
-pub const RULE_ID: &str = "github-actions-vitest-project-selection";
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct Options {
-    pub(crate) projects: Vec<ProjectOption>,
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct ProjectOption {
-    pub(crate) project: String,
-    pub(crate) workflows: Vec<String>,
-    pub(crate) name_filters: Option<String>,
-}
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::vitest_project_selection::options;
+pub use no_mistakes_rules_actions::vitest_project_selection::{Options, RULE_ID};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     super::check_sourced_standalone(root, config, check_with_files)
@@ -78,14 +61,14 @@ fn scan(
         sources,
         RULE_ID,
         &|rel| {
-            let action = super::github_actions_workflow_files::gha_kind(rel)?;
+            let action = gha_kind(rel)?;
             compiled
                 .projects
                 .iter()
                 .any(|policy| policy.workflows.is_match(rel))
                 .then_some(action)
         },
-        &|rel, content, value, action| runs::check_parsed(rel, content, value, action, compiled),
+        &|rel, content, value, action| check_parsed(rel, content, value, action, compiled),
     )
 }
 

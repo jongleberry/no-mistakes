@@ -1,4 +1,4 @@
-use crate::codebase::rules::github_actions_workflow_files::shell_words;
+use crate::shell_words;
 
 pub(crate) use shell_words::Word;
 
@@ -113,7 +113,7 @@ fn basename(text: &str) -> &str {
     text.rsplit(['/', '\\']).next().unwrap_or(text)
 }
 
-pub(super) fn is_assignment(text: &str) -> bool {
+fn is_assignment(text: &str) -> bool {
     let Some((name, _)) = text.split_once('=') else {
         return false;
     };

@@ -254,6 +254,10 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
     withNapi("rust-actions-rules"),
   );
+  check(
+    "test-cases/rules/github-actions-vitest-project-selection/fixture/fail/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
   check("test-cases/rules/shell-compatibility/fixture/check.yml", withNapi("rust-actions-rules"));
   check(
     "fixtures/shell-compatibility/bash-region-coverage/declare-global-array.sh",

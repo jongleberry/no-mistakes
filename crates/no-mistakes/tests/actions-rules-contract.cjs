@@ -33,6 +33,7 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
     ["github-actions-script-expressions", "fixture/suppression", null],
     ["github-actions-step-timeouts", "fixture/missing", null],
     ["github-actions-test-timeout-literals", "fixture/fail", null],
+    ["github-actions-vitest-project-selection", "fixture/fail", null],
     ["shell-compatibility", "fixture", "fixture/check.yml"],
   ]) {
     const directory = join(fixtures, rule);

@@ -253,3 +253,104 @@ fn post_loop_seed_merges_into_used_targeted_test_at_zero_budget() {
         vec!["database", "web"]
     );
 }
+
+#[test]
+fn apply_lockfile_seeds_inserts_unused_candidate_into_selected_map() {
+    let base = Path::new("/repo");
+    let test_path = base.join("src").join("a.test.ts");
+    let lockfile_reason = ImpactReason {
+        changed_file: "pnpm-lock.yaml".to_string(),
+        path: vec!["lodash".to_string(), "src/a.test.ts".to_string()],
+        via: vec!["import".to_string()],
+        via_details: Vec::new(),
+    };
+    let mut selected = BTreeMap::new();
+    let mut used = HashSet::new();
+    let mut groups = Vec::new();
+    let all_tests = vec![test_path.clone()];
+
+    let discovered = DiscoveredTests::default();
+    let result = apply_lockfile_seeds(
+        LockfileSeedResult {
+            candidates: vec![SelectedTest {
+                test_file: "src/a.test.ts".to_string(),
+                confidence: Confidence::Medium,
+                reasons: vec![lockfile_reason],
+                targets: Vec::new(),
+            }],
+            untraceable_dependencies: Vec::new(),
+        },
+        LockfileSeedApplication {
+            root: base,
+            global_config_fallback: false,
+            all_tests: &all_tests,
+            global_limit: 10,
+            has_global_limit: false,
+            discovered_tests: &discovered,
+        },
+        LockfileSeedSelection {
+            selected_map: &mut selected,
+            used: &mut used,
+            group_results: &mut groups,
+        },
+    )
+    .unwrap();
+
+    assert!(result.is_none());
+    assert!(used.contains("src/a.test.ts"));
+    assert_eq!(
+        selected.get(&test_path).map(|t| t.test_file.as_str()),
+        Some("src/a.test.ts")
+    );
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0].selected, ["src/a.test.ts"]);
+}
+
+#[test]
+fn merge_lockfile_seed_candidates_merges_into_already_used_selected_entry() {
+    let base = Path::new("/repo");
+    let test_path = base.join("src").join("a.test.ts");
+    let self_reason = ImpactReason {
+        changed_file: "src/a.test.ts".to_string(),
+        path: vec!["src/a.test.ts".to_string()],
+        via: vec!["self".to_string()],
+        via_details: Vec::new(),
+    };
+    let lockfile_reason = ImpactReason {
+        changed_file: "pnpm-lock.yaml".to_string(),
+        path: vec!["lodash".to_string(), "src/a.test.ts".to_string()],
+        via: vec!["import".to_string()],
+        via_details: Vec::new(),
+    };
+    let target = no_mistakes::codebase::test_discovery::TestExecutionTarget {
+        runner: "vitest".to_string(),
+        config: None,
+        workspace: false,
+        project: Some("unit".to_string()),
+        base_command: Vec::new(),
+        runner_args: Vec::new(),
+    };
+    let mut selected = BTreeMap::from([(
+        test_path.clone(),
+        SelectedTest {
+            test_file: "src/a.test.ts".to_string(),
+            confidence: Confidence::High,
+            reasons: vec![self_reason],
+            targets: vec![target],
+        },
+    )]);
+    let used = HashSet::from(["src/a.test.ts".to_string()]);
+    let mut candidates = Vec::new();
+    let seed_for_a = SelectedTest {
+        test_file: "src/a.test.ts".to_string(),
+        confidence: Confidence::Medium,
+        reasons: vec![lockfile_reason],
+        targets: Vec::new(),
+    };
+
+    merge_lockfile_seed_candidates(base, &[seed_for_a], &mut candidates, &used, &mut selected);
+
+    assert!(candidates.is_empty());
+    assert_eq!(selected[&test_path].reasons.len(), 2);
+    assert!(selected[&test_path].targets.is_empty());
+}

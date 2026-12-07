@@ -429,3 +429,72 @@ fn parse_solution_projects_normalizes_backslash_parent_segments_on_absolute_entr
         ]
     );
 }
+
+#[test]
+fn project_fallback_tests_selects_referencing_test_project() {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let fixture_rel = manifest_dir
+        .join("..")
+        .join("..")
+        .join("fixtures")
+        .join("config")
+        .join("full-suite-projects-without-top-level")
+        .join("dotnet");
+    let base = no_mistakes::codebase::ts_resolver::normalize_path(&fixture_rel);
+    let mut config = NoMistakesConfig::default();
+    config.tests.dotnet.projects.insert(
+        "app-tests".to_string(),
+        no_mistakes::config::v2::schema::DotnetProjectConfig {
+            project: "tests/App.Tests/App.Tests.csproj".to_string(),
+            include: Vec::new(),
+            exclude: Vec::new(),
+            test: true,
+        },
+    );
+    let app_proj = base.join("src").join("App").join("App.csproj");
+    let test_proj = base
+        .join("tests")
+        .join("App.Tests")
+        .join("App.Tests.csproj");
+    let test_file = base.join("tests").join("App.Tests").join("AppTests.cs");
+    let visible = vec![app_proj.clone(), test_proj, test_file.clone()];
+    let discovered = DiscoveredTests {
+        tests: vec![test_file.clone()],
+        targets_by_path: BTreeMap::from([(
+            test_file.clone(),
+            vec![no_mistakes::codebase::test_discovery::TestExecutionTarget {
+                runner: "dotnet".to_string(),
+                config: Some("tests/App.Tests/App.Tests.csproj".to_string()),
+                workspace: false,
+                project: Some("App.Tests".to_string()),
+                base_command: vec!["dotnet".to_string(), "test".to_string()],
+                runner_args: Vec::new(),
+            }],
+        )]),
+        ..Default::default()
+    };
+
+    let all_tests = std::slice::from_ref(&test_file);
+    assert_eq!(
+        dotnet::project_fallback_tests(&base, &config, &app_proj, all_tests, &discovered, &visible),
+        all_tests
+    );
+    assert!(dotnet::project_fallback_tests(
+        &base,
+        &NoMistakesConfig::default(),
+        &app_proj,
+        all_tests,
+        &discovered,
+        &[],
+    )
+    .is_empty());
+    assert!(dotnet::project_fallback_tests(
+        &base,
+        &config,
+        &base.join("unrelated.csproj"),
+        all_tests,
+        &discovered,
+        &visible,
+    )
+    .is_empty());
+}

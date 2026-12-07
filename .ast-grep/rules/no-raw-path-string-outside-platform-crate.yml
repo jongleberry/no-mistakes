@@ -28,7 +28,7 @@ rule:
     - pattern: PathBuf::from($BASE).join($REL)
     - pattern: std::path::PathBuf::from($BASE).join($REL)
     - all:
-        - pattern: $ROOT.join($ARG)
+        - pattern: $RECEIVER.join($ARG)
         - has:
             field: function
             has:
@@ -38,7 +38,7 @@ rule:
               stopBy: neighbor
             stopBy: neighbor
         - not:
-            matches: typed-repo-or-url-root
+            matches: typed-repo-or-url-receiver
     - all:
         - pattern: $ROOT().join($ARG)
         - has:
@@ -55,7 +55,7 @@ rule:
               stopBy: neighbor
             stopBy: neighbor
     - all:
-        - pattern: $DIR.join($LIT)
+        - pattern: $RECEIVER.join($LIT)
         - has:
             field: arguments
             has:
@@ -66,7 +66,7 @@ rule:
               stopBy: neighbor
             stopBy: neighbor
         - not:
-            matches: typed-repo-or-url-dir
+            matches: typed-repo-or-url-receiver
         - not:
             matches: repo-or-url-constructor-join
 utils:
@@ -95,12 +95,12 @@ utils:
       - pattern: url::Url::parse($$$)?.join($ARG)
       - pattern: Url::parse($$$).unwrap().join($ARG)
       - pattern: Url::parse($$$)?.join($ARG)
-  typed-repo-or-url-root-let:
+  typed-repo-or-url-receiver-let:
     kind: let_declaration
     all:
       - has:
           field: pattern
-          pattern: $ROOT
+          pattern: $RECEIVER
           stopBy: neighbor
       - any:
           - has:
@@ -111,7 +111,7 @@ utils:
               field: value
               matches: repo-or-url-constructor-value
               stopBy: neighbor
-  untyped-root-closure-binding:
+  untyped-receiver-closure-binding:
     all:
       - kind: closure_expression
       - has:
@@ -122,7 +122,7 @@ utils:
                 all:
                   - has:
                       field: pattern
-                      pattern: $ROOT
+                      pattern: $RECEIVER
                       stopBy: neighbor
                   - not:
                       has:
@@ -132,10 +132,10 @@ utils:
                 stopBy: neighbor
             - has:
                 kind: identifier
-                pattern: $ROOT
+                pattern: $RECEIVER
                 stopBy: neighbor
           stopBy: neighbor
-  typed-repo-or-url-root:
+  typed-repo-or-url-receiver:
     all:
       - any:
           - inside:
@@ -146,7 +146,7 @@ utils:
                 all:
                   - has:
                       field: pattern
-                      pattern: $ROOT
+                      pattern: $RECEIVER
                       stopBy: neighbor
                   - has:
                       field: type
@@ -154,18 +154,18 @@ utils:
                       stopBy: neighbor
                 stopBy: end
           - follows:
-              matches: typed-repo-or-url-root-let
+              matches: typed-repo-or-url-receiver-let
               stopBy: end
           - inside:
               matches: any-node
               stopBy: end
               follows:
-                matches: typed-repo-or-url-root-let
+                matches: typed-repo-or-url-receiver-let
                 stopBy: end
       - not:
           any:
             - inside:
-                matches: untyped-root-closure-binding
+                matches: untyped-receiver-closure-binding
                 stopBy: end
             - follows:
                 kind: let_declaration
@@ -173,7 +173,7 @@ utils:
                 all:
                   - has:
                       field: pattern
-                      pattern: $ROOT
+                      pattern: $RECEIVER
                       stopBy: neighbor
                   - not:
                       any:
@@ -196,120 +196,7 @@ utils:
                   all:
                     - has:
                         field: pattern
-                        pattern: $ROOT
-                        stopBy: neighbor
-                    - not:
-                        any:
-                          - has:
-                              field: type
-                              matches: repo-or-url-type
-                              stopBy: neighbor
-                          - has:
-                              field: value
-                              matches: repo-or-url-constructor-value
-                              stopBy: neighbor
-  typed-repo-or-url-dir-let:
-    kind: let_declaration
-    all:
-      - has:
-          field: pattern
-          pattern: $DIR
-          stopBy: neighbor
-      - any:
-          - has:
-              field: type
-              matches: repo-or-url-type
-              stopBy: neighbor
-          - has:
-              field: value
-              matches: repo-or-url-constructor-value
-              stopBy: neighbor
-  untyped-dir-closure-binding:
-    all:
-      - kind: closure_expression
-      - has:
-          kind: closure_parameters
-          any:
-            - has:
-                kind: parameter
-                all:
-                  - has:
-                      field: pattern
-                      pattern: $DIR
-                      stopBy: neighbor
-                  - not:
-                      has:
-                        field: type
-                        matches: repo-or-url-type
-                        stopBy: neighbor
-                stopBy: neighbor
-            - has:
-                kind: identifier
-                pattern: $DIR
-                stopBy: neighbor
-          stopBy: neighbor
-  typed-repo-or-url-dir:
-    all:
-      - any:
-          - inside:
-              kind: function_item
-              stopBy: end
-              has:
-                kind: parameter
-                all:
-                  - has:
-                      field: pattern
-                      pattern: $DIR
-                      stopBy: neighbor
-                  - has:
-                      field: type
-                      matches: repo-or-url-type
-                      stopBy: neighbor
-                stopBy: end
-          - follows:
-              matches: typed-repo-or-url-dir-let
-              stopBy: end
-          - inside:
-              matches: any-node
-              stopBy: end
-              follows:
-                matches: typed-repo-or-url-dir-let
-                stopBy: end
-      - not:
-          any:
-            - inside:
-                matches: untyped-dir-closure-binding
-                stopBy: end
-            - follows:
-                kind: let_declaration
-                stopBy: end
-                all:
-                  - has:
-                      field: pattern
-                      pattern: $DIR
-                      stopBy: neighbor
-                  - not:
-                      any:
-                        - has:
-                            field: type
-                            matches: repo-or-url-type
-                            stopBy: neighbor
-                        - has:
-                            field: value
-                            matches: repo-or-url-constructor-value
-                            stopBy: neighbor
-            - inside:
-                any:
-                  - kind: expression_statement
-                  - kind: let_declaration
-                stopBy: end
-                follows:
-                  kind: let_declaration
-                  stopBy: end
-                  all:
-                    - has:
-                        field: pattern
-                        pattern: $DIR
+                        pattern: $RECEIVER
                         stopBy: neighbor
                     - not:
                         any:

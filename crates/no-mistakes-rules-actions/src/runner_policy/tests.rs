@@ -409,3 +409,30 @@ fn restricted_labels_and_matrix_runner_resolution_preserve_case_semantics() {
         excluded_diag.findings
     );
 }
+
+#[test]
+fn scan_loaded_workflow_handles_empty_document_without_panicking() {
+    let opts = compile(Options {
+        allowed_labels: None,
+        required_jobs: BTreeMap::new(),
+        exact_label_jobs: BTreeMap::new(),
+        restricted_labels: BTreeMap::new(),
+        exclude_paths: Vec::new(),
+    })
+    .unwrap();
+    let empty_doc = Document::empty();
+    let scan = super::scan::scan_loaded_workflow(
+        ".github/workflows/empty.yml",
+        Ok(&empty_doc),
+        &opts,
+        Unanalyzable::Advise,
+        super::policy::RestrictedActionBudget::default(),
+        None,
+        None,
+    );
+    assert!(scan.unresolved_workflow);
+    assert_eq!(scan.diagnostics.advisories.len(), 1);
+    assert!(scan.diagnostics.advisories[0]
+        .message
+        .contains("workflow root is not a mapping."));
+}

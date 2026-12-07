@@ -89,8 +89,12 @@ fn scan_jobs(
     };
     let locations = WorkflowLocations::from_document(doc);
     out.jobs_line = locations.jobs_line;
-    let root_id = doc.roots()[0];
-    let Some(root_fields) = doc.mapping(root_id) else {
+    let Some((root_id, root_fields)) = doc
+        .roots()
+        .first()
+        .copied()
+        .and_then(|root_id| doc.mapping(root_id).map(|fields| (root_id, fields)))
+    else {
         out.report_workflow(rel, 1, "workflow root is not a mapping.", policy);
         return;
     };

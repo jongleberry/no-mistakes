@@ -9,6 +9,9 @@ const DEFAULT_SEVERITIES = {
   "nullish-disjunction": "error",
   "render-container-in-document": "error",
   "null-returning-query": "error",
+  "constructed-instanceof": "error",
+  "resolves-not-to-throw": "error",
+  "same-call": "advisory",
   "throwing-query": "advisory",
   unanalyzable: "advisory",
   "discarded-locator": "advisory",
@@ -33,6 +36,12 @@ const MESSAGES = {
   "render-container-in-document":
     "{{prefix}}Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
   "null-returning-query": "{{prefix}}'{{query}}' {{detail}}",
+  "constructed-instanceof":
+    "{{prefix}}Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+  "resolves-not-to-throw":
+    "{{prefix}}'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+  "same-call":
+    "{{prefix}}Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
   "throwing-query":
     "{{prefix}}Testing Library '{{query}}' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
   unanalyzable:

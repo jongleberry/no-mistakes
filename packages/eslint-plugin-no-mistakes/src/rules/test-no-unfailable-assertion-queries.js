@@ -195,4 +195,24 @@ function nullReturningQueryName(node, context) {
   );
 }
 
-module.exports = { isRenderContainer, nullReturningQueryName, throwingQueryName };
+function isUnanalyzableQueryOrContainer(assertion, query, queryMatcher, containerMatcher, context) {
+  if (
+    queryMatcher &&
+    ((!assertion.knownExpect && query) || throwingQueryName(assertion.actual, context, true))
+  ) {
+    return true;
+  }
+  return Boolean(
+    !assertion.asyncModifier &&
+    containerMatcher &&
+    ((!assertion.knownExpect && isRenderContainer(assertion.actual, context, false)) ||
+      isRenderContainer(assertion.actual, context, true)),
+  );
+}
+
+module.exports = {
+  isRenderContainer,
+  isUnanalyzableQueryOrContainer,
+  nullReturningQueryName,
+  throwingQueryName,
+};

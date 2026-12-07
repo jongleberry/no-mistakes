@@ -97,6 +97,242 @@
     "sourceType": "commonjs"
   },
   {
+    "file": "constructed-instanceof.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 77,
+        "endLine": 15,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 15,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 48,
+        "endLine": 16,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 16,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 51,
+        "endLine": 17,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 17,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 91,
+        "endLine": 18,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 18,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 74,
+        "endLine": 19,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 19,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 54,
+        "endLine": 20,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 20,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 59,
+        "endLine": 21,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 21,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 69,
+        "endLine": 24,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 24,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 34,
+        "endLine": 27,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 27,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 84,
+        "endLine": 29,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 29,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "constructed-instanceof (typed)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "constructed-instanceof.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 77,
+        "endLine": 15,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 15,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 48,
+        "endLine": 16,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 16,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 51,
+        "endLine": 17,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 17,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 91,
+        "endLine": 18,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 18,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 74,
+        "endLine": 19,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 19,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 54,
+        "endLine": 20,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 20,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 59,
+        "endLine": 21,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 21,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 69,
+        "endLine": 24,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 24,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 34,
+        "endLine": 27,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 27,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 84,
+        "endLine": 29,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/constructed-instanceof.test.ts",
+        "line": 29,
+        "message": "Assertion cannot fail: a freshly constructed instance always satisfies this instanceof check. Assert on behavior or values returned by the code under test instead.",
+        "messageId": "constructed-instanceof",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "constructed-instanceof (untyped)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
     "file": "defined-by-type.test.ts",
     "findings": [
       {
@@ -1860,11 +2096,363 @@
   },
   {
     "file": "same-value.test.ts",
-    "findings": [],
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 36,
+        "endLine": 56,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-value.test.ts",
+        "line": 56,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
     "name": "report advisory omits error-severity codes",
     "options": {
       "report": "advisory"
     },
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "resolves-not-to-throw.test.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 55,
+        "endLine": 9,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 9,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 60,
+        "endLine": 10,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 10,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 61,
+        "endLine": 11,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 11,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 47,
+        "endLine": 14,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 14,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 62,
+        "endLine": 15,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 15,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "resolves-not-to-throw (typed)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "resolves-not-to-throw.test.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 55,
+        "endLine": 9,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 9,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 60,
+        "endLine": 10,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 10,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 61,
+        "endLine": 11,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 11,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 47,
+        "endLine": 14,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 14,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 62,
+        "endLine": 15,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw.test.ts",
+        "line": 15,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "resolves-not-to-throw (untyped)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "same-call.test.ts",
+    "findings": [
+      {
+        "column": 3,
+        "endColumn": 52,
+        "endLine": 17,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 17,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 55,
+        "endLine": 18,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 18,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 61,
+        "endLine": 19,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 19,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 68,
+        "endLine": 20,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 20,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 61,
+        "endLine": 21,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 21,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 61,
+        "endLine": 22,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 22,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 46,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 23,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 54,
+        "endLine": 24,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 24,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 66,
+        "endLine": 25,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 25,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "same-call (typed)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "same-call.test.ts",
+    "findings": [
+      {
+        "column": 3,
+        "endColumn": 52,
+        "endLine": 17,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 17,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 55,
+        "endLine": 18,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 18,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 61,
+        "endLine": 19,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 19,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 68,
+        "endLine": 20,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 20,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 61,
+        "endLine": 21,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 21,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 61,
+        "endLine": 22,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 22,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 46,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 23,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 54,
+        "endLine": 24,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 24,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 66,
+        "endLine": 25,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-call.test.ts",
+        "line": 25,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "same-call (untyped)",
+    "options": null,
     "rule": "test-no-unfailable-assertion"
   },
   {
@@ -2010,6 +2598,17 @@
         "line": 34,
         "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
         "messageId": "same-value",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 36,
+        "endLine": 56,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-value.test.ts",
+        "line": 56,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
       }
@@ -2161,6 +2760,17 @@
         "line": 34,
         "message": "Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
         "messageId": "same-value",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 36,
+        "endLine": 56,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/same-value.test.ts",
+        "line": 56,
+        "message": "[advisory] Assertion compares the same call against itself. If verifying memoization, suppress with a reason; otherwise compare against an independent expected value.",
+        "messageId": "same-call",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
       }

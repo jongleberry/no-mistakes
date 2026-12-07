@@ -43,6 +43,7 @@ function hasOptionalChainInReceiver(node) {
   return current?.type === "ChainExpression";
 }
 
+<<<<<<< HEAD
 const NON_NULLISH_TYPES = new Set([
   "TemplateLiteral",
   "ArrayExpression",
@@ -61,6 +62,7 @@ function isUnshadowedGlobal(node, name, context) {
   );
 }
 
+<<<<<<< HEAD
 function nullishKind(node, context) {
   const current = resolveConstNoChain(node, context);
   if (!current) return null;

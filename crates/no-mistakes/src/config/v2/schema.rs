@@ -8,8 +8,10 @@ pub use crate::changes::config::{ChangeCategory, ChangeRule, ChangesConfig, IdRu
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 mod applications;
-mod postgres_column_checks;
-pub use postgres_column_checks::*;
+pub use no_mistakes_postgres_rules::column_check_constraints::{
+    PostgresColumnCheckAllowEntry, PostgresColumnCheckConstraintsOptions,
+    PostgresColumnCheckPredicate, PostgresColumnCheckRequirement,
+};
 mod effects;
 mod infra_config;
 pub mod loaded_path;

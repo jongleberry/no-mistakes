@@ -188,6 +188,8 @@ checks:
         - "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/**"
         - "test-cases/rules/postgres-array-columns/configs/{allow-character-varying,allow-coupon,allow-enum,allow-integer,allow-oauth,allow-smallint,catalog,custom-message,empty-never,issue-3030-invalid-kind,issue-3030-valid-column,stale-allow}.yml"
         - "test-cases/rules/postgres-array-columns/fixture/{accounts-display-name,audit-report-types,coupon-ids,coupon-ids-mixed-case,coupon-ids-nested,external-enum-domain-shadow,fail,fail-stale-allow,label-names,metric-buckets,oauth-redirect-uris,orders-note,orders-tag-names,orders-tags-and-coupons,pass,report-types,sensor-samples,weekday-enum}/**"
+        - "test-cases/rules/postgres-column-check-constraints/configs/{aliases,allow,ambiguous-allow,bad-glob,bad-mode,bad-predicate,bad-reason,bad-type,both-dotted-allow,catalog,custom,different-pattern,dotted-allow,duplicate-allow,duplicate-trailing-dot-allow,empty-pattern,empty-types,invalid-allow,mixed-case-allow,quoted-allow,stale-allow,trailing-dot-allow,wrong-case-allow}.yml"
+        - "test-cases/rules/postgres-column-check-constraints/fixture/{ambiguous-allow,disjunctions,dotted-allow,fail,mixed-case,pass,wrong-case-allow}/schema.json"
         - "test-cases/rules/postgres-column-naming/fixture/{pass,fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/**"
         - "test-cases/rules/postgres-duplicate-function-body/fixture/{fail,pass}/**"
@@ -215,10 +217,13 @@ checks:
       include:
         - "crates/no-mistakes-postgres-rules/**"
         - crates/no-mistakes/tests/postgres_rules_contract.rs
+        - "crates/no-mistakes/tests/postgres_rules_contract/**"
         - crates/no-mistakes/src/codebase/rules/postgres_array_columns.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_array_columns/**"
         - crates/no-mistakes/src/codebase/rules/postgres_bounded_statements.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/**"
+        - crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints/**"
         - crates/no-mistakes/src/codebase/rules/postgres_column_naming.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_column_naming/**"
         - crates/no-mistakes/src/codebase/rules/postgres_constraint_validate.rs
@@ -245,6 +250,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/simple_schema_rule.rs
         - "test-cases/rules/postgres-array-columns/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-bounded-statements/issue-3445/fixture/**"
+        - "test-cases/rules/postgres-column-check-constraints/configs/{allow,catalog,stale-allow}.yml"
+        - "test-cases/rules/postgres-column-check-constraints/fixture/fail/**"
         - "test-cases/rules/postgres-column-naming/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/fail-missing/**"
         - "test-cases/rules/postgres-duplicate-function-body/fixture/{fail,fail-stale-allow}/**"
@@ -589,6 +596,7 @@ checks:
         - crates/no-mistakes/tests/invocation_contract.rs
         - crates/no-mistakes/tests/postgres_engine_contract.rs
         - crates/no-mistakes/tests/postgres_rules_contract.rs
+        - "crates/no-mistakes/tests/postgres_rules_contract/**"
         - crates/no-mistakes/tests/postgres_sql_contract.rs
         - crates/no-mistakes/tests/quality_rules_contract.rs
         - crates/no-mistakes/tests/queue_rules_contract.rs

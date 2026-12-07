@@ -1,9 +1,9 @@
 use super::{Options, RULE_ID};
-use crate::codebase::postgres::{AllowEntry, AllowList};
-use crate::codebase::rules::path_filter::GlobMatcher;
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{AllowEntry, AllowList};
+use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 
-pub(in crate::codebase::rules) struct Compiled {
+pub struct Compiled {
     pub(super) requirements: Vec<Requirement>,
     pub(super) allow: AllowList,
     pub(super) message: Option<String>,
@@ -14,10 +14,7 @@ pub(super) struct Requirement {
     pub(super) types: Vec<&'static str>,
 }
 
-pub(in crate::codebase::rules) fn compile(
-    options: &Options,
-    message: Option<String>,
-) -> Result<Compiled> {
+pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
     let requirements = options.columns.iter().map(|requirement| {
         if requirement.pattern.trim().is_empty() || requirement.types.is_empty() {
             bail!("{RULE_ID} options.columns: pattern and types must be nonempty");

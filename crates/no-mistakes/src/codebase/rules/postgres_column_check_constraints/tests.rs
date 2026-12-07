@@ -43,20 +43,3 @@ fn standalone_validates_options_before_reading_the_catalog() {
         assert!(error.to_string().contains(expected), "{name}: {error}");
     }
 }
-
-#[test]
-fn typed_options_round_trip_the_saved_public_contract() {
-    let root = fixture().join("fixture/fail");
-    let config = load_v2_config(&root, Some(&fixture().join("configs/allow.yml"))).unwrap();
-    let options: Options = config.rule_applications(RULE_ID)[0]
-        .try_rule_options()
-        .unwrap();
-    let json = serde_json::to_value(&options).unwrap();
-    assert_eq!(json["schemaCatalogPath"], "schema.json");
-    assert_eq!(json["columns"][0]["require"], "non-negative");
-    assert_eq!(json["allow"][0]["column"], "metrics.missing_count");
-    assert_eq!(json["allow"][0]["reason"], "signed delta by design");
-    let restored: Options =
-        serde_yaml::from_str(&serde_yaml::to_string(&options).unwrap()).unwrap();
-    assert_eq!(serde_json::to_value(restored).unwrap(), json);
-}

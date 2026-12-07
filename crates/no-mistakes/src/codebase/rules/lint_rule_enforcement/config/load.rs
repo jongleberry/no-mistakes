@@ -15,7 +15,7 @@ pub(in crate::codebase::rules::lint_rule_enforcement) fn load(
     sources: &SourceStore,
 ) -> Result<StaticConfig> {
     let root = root.canonicalize()?;
-    let path = root.join(&options.config_file);
+    let path = crate::config::resolve(&root, &options.config_file);
     match options.linter.context("missing linter")? {
         Linter::Oxlint => {
             let mut config = StaticConfig::default();

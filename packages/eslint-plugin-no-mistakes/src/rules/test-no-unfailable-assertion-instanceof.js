@@ -107,7 +107,10 @@ function classChainHasUnsafeOverride(classNode, context) {
       continue;
     }
     const nextFn = localFunctionNode(sup, context);
-    return Boolean(nextFn && hasReplacementReturn(nextFn, context));
+    if (nextFn) {
+      return hasReplacementReturn(nextFn, context);
+    }
+    return !looksLikeErrorCtor(sup);
   }
   return false;
 }

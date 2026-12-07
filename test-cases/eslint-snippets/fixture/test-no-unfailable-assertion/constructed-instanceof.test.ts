@@ -64,3 +64,6 @@ expect(new (LegacyError as unknown as new () => unknown)()).toBeInstanceOf(Error
 expect(new User("Ada")).toBeInstanceOf(Error);
 expect(new CrawlerTimeoutError("https://example.com")).not.toBeInstanceOf(Error);
 expect(new CrawlerTimeoutError("https://example.com")).toBeInstanceOf(HttpError);
+declare function makeBase(): new () => object;
+class DynamicBaseChild extends makeBase() {}
+expect(new DynamicBaseChild()).toBeInstanceOf(DynamicBaseChild);

@@ -83,9 +83,6 @@ crates/no-mistakes/src/codebase/rules/github_actions_job_timeouts.rs 1
 crates/no-mistakes/src/codebase/rules/github_actions_step_timeouts.rs 1
 crates/no-mistakes/src/codebase/rules/github_actions_test_timeout_literals.rs 1
 crates/no-mistakes/src/codebase/rules/github_actions_workflow_script_paths/composites.rs 1
-crates/no-mistakes/src/codebase/rules/lint_rule_enforcement.rs 3
-crates/no-mistakes/src/codebase/rules/lint_rule_enforcement/config/load.rs 1
-crates/no-mistakes/src/codebase/rules/lint_rule_enforcement/prerequisites.rs 3
 crates/no-mistakes/src/codebase/rules/markdown_child_links/links.rs 1
 crates/no-mistakes/src/codebase/rules/markdown_reachability/baseline.rs 1
 crates/no-mistakes/src/codebase/rules/markdown_reachability/graph.rs 1

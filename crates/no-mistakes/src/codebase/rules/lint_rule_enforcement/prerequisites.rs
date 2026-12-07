@@ -99,15 +99,21 @@ pub fn coalesce(findings: &mut Vec<super::RuleFinding>) {
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[test]
 fn prerequisite_selection_returns_config_errors() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/lint-rule-enforcement/fixture");
-    let files = [root.join("src/clean.js")];
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/rules/lint-rule-enforcement/fixture",
+    );
+    let files = [no_mistakes_invocation::RepoPath::resolve_os_path(&root, "src/clean.js")];
     let sources = super::super::source_store_for_files(&files);
     for (file, message) in [
         ("invalid-options.yml", "unknown"),
         ("invalid-selector.yml", "unclosed"),
     ] {
-        let source = std::fs::read(root.join("configs/validation").join(file)).unwrap();
+        let source = std::fs::read(no_mistakes_invocation::RepoPath::resolve_os_path(
+            &root,
+            &format!("configs/validation/{file}"),
+        ))
+        .unwrap();
         let config = serde_yaml::from_slice(&source).unwrap();
         let error = covered_files(&root, &config, &files, "no-var", None, &sources).unwrap_err();
         assert!(format!("{error:#}").contains(message), "{file}: {error:#}");

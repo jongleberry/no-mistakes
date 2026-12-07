@@ -3,6 +3,7 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{ensure, Result};
+use no_mistakes_invocation::RepoPath;
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::{
@@ -65,7 +66,8 @@ fn relative_path(path: &Path) -> bool {
         && path
             .components()
             .all(|part| matches!(part, Component::CurDir | Component::Normal(_)))
-        && !path.to_string_lossy().contains(['\\', ':'])
+        && !path.as_os_str().as_encoded_bytes().contains(&b'\\')
+        && !path.as_os_str().as_encoded_bytes().contains(&b':')
 }
 
 pub(crate) fn required_files(
@@ -141,7 +143,7 @@ pub(crate) fn check_prepared(
                         Ok(config) => unproven(config, &file, id, &path, facts)?,
                         Err(_) => (1, "the selected lint configuration could not be proven statically"),
                     };
-                    let config_file = options.config_file.to_string_lossy().replace('\\', "/");
+                    let config_file = RepoPath::slash_portable_display(&options.config_file);
                     Some(RuleFinding {
                         rule: RULE_ID.into(),
                         file: file.clone(),

@@ -62,7 +62,8 @@ pub(crate) fn collect_playwright_routes(
     facts: Option<&dyn TsFactLookup>,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<Arc<Vec<routes::Route>>> {
-    let route_root = root.join(&settings.frontend_root);
+    let route_root =
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let compute_routes = || {
         let mut routes = routes::collect_routes_from_snapshot(&route_root, snapshot);
         let virtual_routes = crate::routes::rewrites::expand_rewrites(&settings.rewrites, &routes);

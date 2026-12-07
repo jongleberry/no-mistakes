@@ -18,7 +18,8 @@ pub(crate) fn finish_analysis(
     facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
     snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
 ) -> Result<Analysis> {
-    let route_root = root.join(&settings.frontend_root);
+    let route_root =
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let mut edges = test_analysis.edges;
     edges.extend(crate::playwright::integration_routes::edges(
         root,

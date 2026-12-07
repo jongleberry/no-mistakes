@@ -48,7 +48,11 @@ pub(crate) fn prepare_playwright_settings(
                 message: format!("{error:#}"),
                 roots: std::iter::once(&app.route_root)
                     .chain(&app.selector_roots)
-                    .map(|path| crate::codebase::ts_resolver::normalize_path(&root.join(path)))
+                    .map(|path| {
+                        crate::codebase::ts_resolver::normalize_path(
+                            &no_mistakes_invocation::RepoPath::resolve_os_path(root, path),
+                        )
+                    })
                     .collect(),
             }),
             Err(error) => return Err(error),

@@ -7,6 +7,7 @@ use crate::playwright::{
     config::{load_settings_from_visible, Settings},
     integration_routes,
 };
+use no_mistakes_invocation::RepoPath;
 use rayon::prelude::*;
 use std::{
     collections::HashSet,
@@ -67,7 +68,7 @@ fn collect_playwright_route_edges_for_settings(
     interner: &PathInterner,
 ) -> Vec<Edge> {
     let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
-    let frontend_root = root.join(&settings.frontend_root);
+    let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
     let compute_routes = || {
         let route_paths = snapshot.paths_for(&frontend_root);
         let mut routes = crate::routes::collect_routes_from_visible_paths(
@@ -179,8 +180,8 @@ fn collect_playwright_route_edges_for_settings(
         else {
             continue;
         };
-        let test_file = root.join(test_file.as_str());
-        let page_file = root.join(route_file.as_str());
+        let test_file = RepoPath::resolve_os_path(root, test_file.as_str());
+        let page_file = RepoPath::resolve_os_path(root, route_file.as_str());
         if !all_file_set.contains(&test_file) || !all_file_set.contains(&page_file) {
             continue;
         }

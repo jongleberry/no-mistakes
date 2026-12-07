@@ -67,7 +67,9 @@ pub(super) fn load_configs(
             Ok((config, errors)) => {
                 let config_name = config.name.clone();
                 loaded.push((
-                    crate::codebase::ts_resolver::normalize_path(&root.join(path)),
+                    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                        root, path,
+                    )),
                     config,
                 ));
                 failures.extend(
@@ -162,7 +164,7 @@ pub(super) fn selection_consumes(
 
 pub(super) fn normalize_settings(root: &Path, mut settings: config::Settings) -> config::Settings {
     for path in &mut settings.playwright_configs {
-        *path = crate::codebase::ts_resolver::normalize_path(&root.join(&*path));
+        *path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, path));
     }
     settings
 }

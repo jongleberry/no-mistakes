@@ -24,7 +24,12 @@ pub(crate) fn for_plan(
         .projects
         .values()
         .filter(|project| project.type_ == Some(ProjectType::Server))
-        .map(|project| normalize_path(&root.join(project.root.as_deref().unwrap_or("."))))
+        .map(|project| {
+            normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                root,
+                project.root.as_deref().unwrap_or("."),
+            ))
+        })
         .collect();
     let discovered_specs: HashSet<&Path> = discovered.tests.iter().map(PathBuf::as_path).collect();
     let backend_changes: Vec<_> = changed_files

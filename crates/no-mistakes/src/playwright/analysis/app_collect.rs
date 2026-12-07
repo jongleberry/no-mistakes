@@ -64,7 +64,7 @@ pub(crate) fn collect_selector_source_files_from_visible(
 ) -> Vec<PathBuf> {
     let mut source_files = BTreeSet::new();
     for selector_root in &settings.selector_roots {
-        let source_root = root.join(selector_root);
+        let source_root = no_mistakes_invocation::RepoPath::resolve_os_path(root, selector_root);
         if !source_root.exists() {
             continue;
         }

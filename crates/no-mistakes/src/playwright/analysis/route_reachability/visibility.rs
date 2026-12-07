@@ -2,6 +2,7 @@ use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -30,10 +31,10 @@ pub(super) fn collect(
     extend(&mut visible, &snapshot.paths_for(root));
     extend(
         &mut visible,
-        &snapshot.paths_for(&root.join(&settings.frontend_root)),
+        &snapshot.paths_for(&RepoPath::resolve_os_path(root, &settings.frontend_root)),
     );
     for selector_root in &settings.selector_roots {
-        extend(&mut visible, &snapshot.paths_for(&root.join(selector_root)));
+        extend(&mut visible, &snapshot.paths_for(&RepoPath::resolve_os_path(root, selector_root)));
     }
     visible
 }
@@ -87,7 +88,7 @@ pub(super) fn route_entry_files(
     route_file: &Path,
     visible: &crate::fx::PathSet,
 ) -> Vec<PathBuf> {
-    let frontend_root = normalize_path(&root.join(&settings.frontend_root));
+    let frontend_root = normalize_path(&RepoPath::resolve_os_path(root, &settings.frontend_root));
     let route_file = normalize_path(route_file);
     let mut files = visible
         .contains(&route_file)

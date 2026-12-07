@@ -2,6 +2,7 @@ use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::dependencies::graph::{DepGraph, Edge, EdgeKind, NodeId};
 use crate::codebase::playwright_hooks::PlaywrightSelectorEdgeInputs;
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use rayon::prelude::*;
 use std::{
     path::{Path, PathBuf},
@@ -115,8 +116,8 @@ pub(crate) fn selector_dep_edge(
         _ => return None,
     };
     Some((
-        NodeId::file_in(interner, root.join(test_file_rel)),
-        NodeId::file_in(interner, root.join(app_file_rel)),
+        NodeId::file_in(interner, RepoPath::resolve_os_path(root, test_file_rel)),
+        NodeId::file_in(interner, RepoPath::resolve_os_path(root, app_file_rel)),
         EdgeKind::Selector,
     ))
 }

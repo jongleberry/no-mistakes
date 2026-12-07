@@ -18,9 +18,8 @@ pub(super) fn record(
     statement: &Statement,
     positions: &mut Positions,
     out: &mut Vec<SqlTableSchemaEvent>,
-    namespace: &mut CreationNamespace,
+    namespace: &CreationNamespace,
 ) {
-    namespace.observe(statement);
     match statement {
         Statement::CreateTable(table) => {
             let source_order = positions.take("CREATE", &object_name_key(&table.name));

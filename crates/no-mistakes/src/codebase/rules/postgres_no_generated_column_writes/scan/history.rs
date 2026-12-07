@@ -1,7 +1,9 @@
 use super::super::catalog::LiveTables;
 use super::CompiledOptions;
-use crate::codebase::postgres::dml::GeneratedTableColumns;
+use crate::codebase::postgres::dml::{GeneratedTable, GeneratedTableColumns};
+use crate::codebase::postgres::idents::{relation_suffix_key, resolve_relation_key};
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlStatementFileFacts};
+use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct Catalogs {
@@ -11,6 +13,7 @@ pub(super) struct Catalogs {
     pub(super) known_tables: BTreeMap<String, bool>,
     pub(super) uncertain_tables: BTreeSet<String>,
     pub(super) known_visible: BTreeMap<String, String>,
+    pub(super) search_path: Option<SqlCreationNamespace>,
 }
 
 impl Catalogs {
@@ -52,6 +55,7 @@ impl Catalogs {
             known_tables,
             uncertain_tables,
             known_visible,
+            search_path: None,
         }
     }
 
@@ -66,11 +70,37 @@ impl Catalogs {
             .is_some_and(|key| self.uncertain_tables.contains(&key))
     }
 
+    pub(super) fn metadata<'a>(
+        &self,
+        catalog: &'a GeneratedTableColumns,
+        name: &str,
+    ) -> Option<&'a GeneratedTable> {
+        if let Some(path) = self.write_search_path(name) {
+            return catalog.get_exact(&self.scoped_target(name, path));
+        }
+        catalog.get(name)
+    }
+
+    fn write_search_path(&self, name: &str) -> Option<&SqlCreationNamespace> {
+        self.search_path
+            .as_ref()
+            .filter(|_| relation_suffix_key(name) == name)
+    }
+
+    fn scoped_target(&self, name: &str, path: &SqlCreationNamespace) -> String {
+        let temporary = format!("pg_temp.{name}");
+        if self.known_tables.contains_key(&temporary) {
+            return temporary;
+        }
+        path.schema(None)
+            .map_or_else(|| name.to_owned(), |schema| format!("{schema}.{name}"))
+    }
+
     fn relation_key(&self, name: &str) -> Option<String> {
-        let resolved = crate::codebase::postgres::idents::resolve_relation_key(
-            self.known_tables.keys().map(String::as_str),
-            name,
-        );
+        if let Some(path) = self.write_search_path(name) {
+            return Some(self.scoped_target(name, path));
+        }
+        let resolved = resolve_relation_key(self.known_tables.keys().map(String::as_str), name);
         if resolved
             .as_deref()
             .is_some_and(|key| key.starts_with("pg_temp."))
@@ -81,22 +111,30 @@ impl Catalogs {
     }
 }
 
-/// Number of this file's schema statements that run before a write on `line`.
-pub(super) fn events_before(file: &SqlSchemaFileFacts, line: usize, column: usize) -> usize {
-    file.table_events
+type SnapshotKey = (usize, Option<(usize, usize)>);
+
+pub(super) fn snapshot_key(file: &SqlSchemaFileFacts, line: usize, column: usize) -> SnapshotKey {
+    let events = file
+        .table_events
         .iter()
         .filter(|event| event.precedes_write(line, column))
-        .count()
+        .count();
+    let path_change = file.search_path_changes.range(..(line, column)).next_back();
+    (events, path_change.map(|(position, _)| *position))
 }
 
-/// Catalogs keyed by `events_before` for every distinct write position in one migration.
+pub(super) fn has_history(file: &SqlSchemaFileFacts) -> bool {
+    !file.table_events.is_empty() || !file.search_path_changes.is_empty()
+}
+
+/// Catalogs for each distinct schema and search path seen by a migration write.
 pub(super) fn snapshots(
     schema: &[&SqlSchemaFileFacts],
     file: &SqlSchemaFileFacts,
     statements: &[SqlStatementFileFacts],
     opts: &CompiledOptions,
     baseline: &LiveTables<'_>,
-) -> BTreeMap<usize, Catalogs> {
+) -> BTreeMap<SnapshotKey, Catalogs> {
     let mut out = BTreeMap::new();
     for (line, column) in statements.iter().flat_map(|statement| {
         statement
@@ -104,13 +142,20 @@ pub(super) fn snapshots(
             .iter()
             .map(|write| (write.line, write.column))
     }) {
-        out.entry(events_before(file, line, column))
-            .or_insert_with(|| {
-                let tables = super::super::catalog::tables_before(
-                    schema, &file.path, line, column, baseline,
-                );
-                Catalogs::build(&tables, opts)
+        let key = snapshot_key(file, line, column);
+        out.entry(key).or_insert_with(|| {
+            let tables =
+                super::super::catalog::tables_before(schema, &file.path, line, column, baseline);
+            let mut catalogs = Catalogs::build(&tables, opts);
+            catalogs.search_path = key.1.map(|position| {
+                let path = &file.search_path_changes[&position];
+                path.schema(tables.namespace.as_deref()).map_or_else(
+                    || path.clone(),
+                    |schema| SqlCreationNamespace::Single(schema.to_owned()),
+                )
             });
+            catalogs
+        });
     }
     out
 }

@@ -131,6 +131,9 @@ pub struct SqlSchemaFileFacts {
     pub table_events: Vec<SqlTableSchemaEvent>,
     /// Ordered schema-state replay events extracted during the shared schema-facts pass.
     pub schema_events: Vec<crate::schema_state::SqlSchemaEvent>,
+    /// Effective top-level search path changes keyed by their statement position.
+    pub search_path_changes:
+        std::collections::BTreeMap<(usize, usize), super::SqlCreationNamespace>,
     /// Distinguishes an empty execution projection from legacy hand-built facts.
     pub table_events_collected: bool,
     pub indexes: Vec<SqlCreateIndexMetadata>,

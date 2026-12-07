@@ -24,6 +24,7 @@ fn catalogs(order: Option<Vec<String>>, complete: bool) -> Catalogs {
         known_tables,
         uncertain_tables: Default::default(),
         known_visible: Default::default(),
+        search_path: None,
     }
 }
 

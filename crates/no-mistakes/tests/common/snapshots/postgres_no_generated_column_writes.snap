@@ -827,6 +827,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migration.sql",
+          "import": "public.path_switch.derived",
+          "line": 22,
+          "message": "migration.sql:22: do not write generated column `public.path_switch.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "SET search_path TO public; UPDATE path_switch SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "public.path_switch.derived",
+          "line": 28,
+          "message": "migration.sql:28: do not write generated column `public.path_switch.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE path_switch SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
           "line": 16,
           "message": "migration.sql:16: write to `path_choice` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
@@ -862,6 +880,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "migration.sql:8: do not write generated column `public.kept.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO public.kept VALUES (1, 2);",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "public.path_switch.derived",
+          "line": 22,
+          "message": "migration.sql:22: do not write generated column `public.path_switch.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "SET search_path TO public; UPDATE path_switch SET derived = 2 WHERE id = 1;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
+          "import": "public.path_switch.derived",
+          "line": 28,
+          "message": "migration.sql:28: do not write generated column `public.path_switch.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE path_switch SET derived = 2 WHERE id = 1;",
           "target": "derived"
         },
         {

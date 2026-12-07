@@ -14,3 +14,15 @@ CREATE TABLE audit.path_choice (id integer);
 SET search_path TO audit, public;
 CREATE TABLE IF NOT EXISTS path_choice (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
 INSERT INTO path_choice (id, derived) VALUES (1, 2);
+
+CREATE TABLE public.path_switch (id integer, derived integer GENERATED ALWAYS AS (id + 1) STORED);
+SET search_path TO audit;
+CREATE TABLE IF NOT EXISTS path_switch (id integer, derived integer);
+UPDATE path_switch SET derived = 2 WHERE id = 1;
+SET search_path TO public; UPDATE path_switch SET derived = 2 WHERE id = 1;
+UPDATE audit.path_switch SET derived = 2 WHERE id = 1;
+BEGIN;
+SET LOCAL search_path TO audit;
+UPDATE path_switch SET derived = 2 WHERE id = 1;
+COMMIT;
+UPDATE path_switch SET derived = 2 WHERE id = 1;

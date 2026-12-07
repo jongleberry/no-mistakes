@@ -28,9 +28,9 @@ pub(super) fn swift_projects_from_facts(
 ) -> Vec<ConfigProject> {
     let mut projects = Vec::new();
     for package in &config.tests.swift.packages {
-        let package_slash = package.trim_end_matches('/');
+        let package_slash = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
         let package_root = crate::codebase::ts_resolver::normalize_path(
-            &no_mistakes_invocation::RepoPath::resolve_os_path(root, package_slash),
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &package_slash),
         );
         let package_projects = facts
             .packages
@@ -130,20 +130,23 @@ fn swift_package_for_policy(
     policy: &TestProjectPolicy,
     packages: &[String],
 ) -> Option<String> {
-    let mut best: Option<&str> = None;
+    let mut best: Option<String> = None;
     for package in packages {
-        let package = package.trim_end_matches('/');
-        if !package_matches_policy(project_name, policy, package) {
+        let package = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
+        if !package_matches_policy(project_name, policy, &package) {
             continue;
         }
-        if best.is_none_or(|current| package.len() > current.len()) {
+        if best
+            .as_ref()
+            .is_none_or(|current| package.len() > current.len())
+        {
             best = Some(package);
         }
     }
-    best.map(str::to_string).or_else(|| {
+    best.or_else(|| {
         packages
             .first()
-            .map(|package| package.trim_end_matches('/').to_string())
+            .map(|package| crate::config::v2::schema::SwiftConfig::normalize_package_key(package))
     })
 }
 

@@ -30,8 +30,10 @@ pub(crate) fn analyze_swift_resolved_changes(
 ) -> SwiftResolvedAnalysis {
     let mut analysis = SwiftResolvedAnalysis::default();
     for package in &config.tests.swift.packages {
-        let package_root =
-            no_mistakes_invocation::RepoPath::resolve_os_path(root, package.trim_end_matches('/'));
+        let package_root = no_mistakes_invocation::RepoPath::resolve_os_path(
+            root,
+            package.trim_end_matches(['/', '\\']),
+        );
         let resolved = package_root.join("Package.resolved");
         if !changed_files.contains(&resolved) {
             continue;

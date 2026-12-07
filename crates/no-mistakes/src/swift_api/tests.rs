@@ -183,3 +183,21 @@ fn test_targets_use_declared_base_commands() {
         "swift test --package-path 'swift-clients/core' --filter '^ExampleCoreTests\\.'"
     );
 }
+
+#[test]
+fn rel_and_base_command_in_normalize_portable_swift_package_keys() {
+    let base = fixture();
+    let pkg = base.join("swift-clients").join("core");
+    assert_eq!(report().rel(&pkg), "swift-clients/core");
+
+    let mut commands = BTreeMap::new();
+    commands.insert(
+        r"swift-clients\core\".to_string(),
+        vec!["custom-swift".to_string(), "test".to_string()],
+    );
+    let expected = ["custom-swift".to_string(), "test".to_string()];
+    assert_eq!(
+        SwiftConfig::base_command_in(&commands, "swift-clients/core"),
+        Some(expected.as_slice())
+    );
+}

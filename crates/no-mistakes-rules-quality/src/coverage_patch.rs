@@ -5,7 +5,9 @@ use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod context;
 mod options;
+pub use context::PatchEvaluationContext;
 use options::describe_lines;
 pub use options::CoveragePatchRuleOptions;
 
@@ -95,30 +97,31 @@ impl PatchCoverage {
         excused: impl Fn(u32) -> bool,
     ) -> Option<Vec<RuleFinding>> {
         self.evaluate_with_reconciled(
+            PatchEvaluationContext {
+                file,
+                added,
+                min,
+                baseline,
+                message,
+                reconciled: &BTreeSet::new(),
+            },
+            excused,
+        )
+    }
+
+    pub fn evaluate_with_reconciled(
+        &self,
+        input: PatchEvaluationContext<'_>,
+        excused: impl Fn(u32) -> bool,
+    ) -> Option<Vec<RuleFinding>> {
+        let PatchEvaluationContext {
             file,
             added,
             min,
             baseline,
             message,
-            &BTreeSet::new(),
-            excused,
-        )
-    }
-
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "preserve evaluate signature alongside reconciled lines"
-    )]
-    pub fn evaluate_with_reconciled(
-        &self,
-        file: &str,
-        added: &BTreeSet<u32>,
-        min: u32,
-        baseline: &BaselineIndex,
-        message: Option<&str>,
-        reconciled: &BTreeSet<u32>,
-        excused: impl Fn(u32) -> bool,
-    ) -> Option<Vec<RuleFinding>> {
+            reconciled,
+        } = input;
         let record = self.report.files.get(file)?;
         let tally = |skip: &dyn Fn(u32) -> bool| {
             let (mut total, mut missed) = (0usize, Vec::new());

@@ -56,18 +56,36 @@ fn pool_factory_covers_fresh_existing_aliases_chains_generators_and_cycles() {
         (9, vec![ReturnExpr::Expr(ArgExpr::Unknown)]),
         (10, vec![ReturnExpr::Expr(ArgExpr::Call(32))]),
         (11, vec![ReturnExpr::Expr(local(0, "missingMod"))]),
+        (14, vec![ReturnExpr::Expr(local(0, "selfPool"))]),
+        (
+            15,
+            vec![
+                ReturnExpr::Expr(local(0, "shared")),
+                ReturnExpr::Expr(local(0, "alt")),
+            ],
+        ),
     ]);
 
     let project = ProjectProjection {
         files: vec![
             FileProjection {
                 path: "src/db.ts".to_owned(),
-                binding_constructs: vec![BindingConstruct {
-                    scope: 0,
-                    name: "pool".to_owned(),
-                    construct: pg_ctor(1),
-                }],
-                exports: vec![exp("pool", "pool", None, None)],
+                binding_constructs: vec![
+                    BindingConstruct {
+                        scope: 0,
+                        name: "pool".to_owned(),
+                        construct: pg_ctor(1),
+                    },
+                    BindingConstruct {
+                        scope: 0,
+                        name: "alt".to_owned(),
+                        construct: pg_ctor(2),
+                    },
+                ],
+                exports: vec![
+                    exp("pool", "pool", None, None),
+                    exp("alt", "alt", None, None),
+                ],
                 ..Default::default()
             },
             FileProjection {
@@ -81,6 +99,10 @@ fn pool_factory_covers_fresh_existing_aliases_chains_generators_and_cycles() {
                         "shared".to_owned(),
                         imp("./db", "pool", ImportKind::Named, Some(f_db)),
                     ),
+                    (
+                        "alt".to_owned(),
+                        imp("./db", "alt", ImportKind::Named, Some(f_db)),
+                    ),
                 ]),
                 binding_constructs: vec![BindingConstruct {
                     scope: 1,
@@ -88,6 +110,7 @@ fn pool_factory_covers_fresh_existing_aliases_chains_generators_and_cycles() {
                     construct: pg_ctor(20),
                 }],
                 local_aliases: vec![
+                    alias(0, "selfPool", ArgExpr::Call(33)),
                     alias(2, "aliasLocal", local(0, "shared")),
                     alias(2, "aliasCycle", local(2, "aliasCycle")),
                 ],
@@ -97,12 +120,13 @@ fn pool_factory_covers_fresh_existing_aliases_chains_generators_and_cycles() {
                     site(30, repo_target(f_factory, 1)),
                     site(31, CallTarget::Unknown),
                     site(32, repo_target(f_factory, 10)),
+                    site(33, repo_target(f_factory, 14)),
                 ],
                 ..Default::default()
             },
             FileProjection {
                 path: "src/caller.ts".to_owned(),
-                call_sites: (1..=13)
+                call_sites: (1..=15)
                     .map(|id| {
                         let t = if id == 13 {
                             CallTarget::Unknown
@@ -146,6 +170,8 @@ fn pool_factory_covers_fresh_existing_aliases_chains_generators_and_cycles() {
         (111, other),
         (112, other),
         (113, other),
+        (114, other),
+        (115, other),
     ] {
         assert_eq!(
             resolver.resolve_expr(f_caller, None, &ArgExpr::Call(offset)),

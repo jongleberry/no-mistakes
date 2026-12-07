@@ -18,7 +18,7 @@ pub(super) fn resolve_factory_call(
     let CallTarget::RepoCallable { callee, .. } = &site.target else {
         return None;
     };
-    match resolver.resolve_factory_return(*callee, &mut FxHashSet::default())? {
+    match resolver.resolve_factory_return(*callee)? {
         FactoryReturn::FreshPool => Some(PoolId {
             file: file_id,
             construct_offset: call_offset,
@@ -28,53 +28,49 @@ pub(super) fn resolve_factory_call(
 }
 
 impl PoolResolver<'_> {
-    fn resolve_factory_return(
-        &self,
-        callee: CallableKey,
-        visited: &mut FxHashSet<CallableKey>,
-    ) -> Option<FactoryReturn> {
-        if !visited.insert(callee) {
+    fn resolve_factory_return(&self, callee: CallableKey) -> Option<FactoryReturn> {
+        if !self.active_factories.borrow_mut().insert(callee) {
             return None;
         }
+        let result = self.resolve_factory_return_inner(callee);
+        self.active_factories.borrow_mut().remove(&callee);
+        result
+    }
+
+    fn resolve_factory_return_inner(&self, callee: CallableKey) -> Option<FactoryReturn> {
         let file = self.project.file(callee.file);
         if file.generator_callables.contains(&callee.callable_id) {
             return None;
         }
         let returns = file.callable_returns.get(&callee.callable_id)?;
+        let mut unified: Option<FactoryReturn> = None;
         for ret in returns {
-            match ret {
-                ReturnExpr::Construct(construct) => {
-                    if resolves_to_pool_ctor(
-                        self.project,
-                        self.options,
-                        callee.file,
-                        &construct.specifier,
-                        &construct.export_path,
-                        construct.target_file,
-                    ) {
-                        return Some(FactoryReturn::FreshPool);
-                    }
-                }
+            let resolved = match ret {
+                ReturnExpr::Construct(construct) => resolves_to_pool_ctor(
+                    self.project,
+                    self.options,
+                    callee.file,
+                    &construct.specifier,
+                    &construct.export_path,
+                    construct.target_file,
+                )
+                .then_some(FactoryReturn::FreshPool),
                 ReturnExpr::Expr(expr) => {
-                    if let Some(found) = self.resolve_return_expr(
-                        callee.file,
-                        expr,
-                        visited,
-                        &mut FxHashSet::default(),
-                    ) {
-                        return Some(found);
-                    }
+                    self.resolve_return_expr(callee.file, expr, &mut FxHashSet::default())
                 }
+            }?;
+            if unified.is_some_and(|prev| prev != resolved) {
+                return None;
             }
+            unified = Some(resolved);
         }
-        None
+        unified
     }
 
     fn resolve_return_expr(
         &self,
         file_id: FileId,
         expr: &ArgExpr,
-        visited_callables: &mut FxHashSet<CallableKey>,
         visited_locals: &mut FxHashSet<(usize, String)>,
     ) -> Option<FactoryReturn> {
         match expr {
@@ -99,12 +95,7 @@ impl PoolResolver<'_> {
                 }
                 if visited_locals.insert((*scope, name.clone())) {
                     if let Some(target) = self.aliases.get(&(file_id, *scope, name.as_str())) {
-                        return self.resolve_return_expr(
-                            file_id,
-                            target,
-                            visited_callables,
-                            visited_locals,
-                        );
+                        return self.resolve_return_expr(file_id, target, visited_locals);
                     }
                 }
                 None
@@ -114,7 +105,7 @@ impl PoolResolver<'_> {
                 let CallTarget::RepoCallable { callee, .. } = &site.target else {
                     return None;
                 };
-                self.resolve_factory_return(*callee, visited_callables)
+                self.resolve_factory_return(*callee)
             }
             ArgExpr::Member(_, _) => match self.resolve_expr(file_id, None, expr) {
                 ExprResolution::Pool(pool_id) => Some(FactoryReturn::ExistingPool(pool_id)),

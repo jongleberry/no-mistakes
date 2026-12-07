@@ -1,4 +1,4 @@
-use super::project_calls::project_call_sites;
+use super::project_calls::{project_arg_expr, project_call_sites};
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::dependencies::extract::{
     CallableId, InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
@@ -159,4 +159,10 @@ fn project_call_sites_handles_deferred_alternatives_and_callable_lookup_fallback
         }
     ));
     assert!(matches!(projected[0].callee_expr, ArgExpr::Local { .. }));
+    assert_eq!(
+        project_arg_expr(&ValueExpression::Awaited(Arc::new(ValueExpression::Call(
+            42, 50
+        )))),
+        ArgExpr::Call(42)
+    );
 }

@@ -35,6 +35,7 @@ async function validShapes(pool: any, cond: boolean, items: any[]) {
     } catch (e) {
         await b();
     } finally {
+        await beforeRelease();
         await c1.release();
     }
 
@@ -88,5 +89,9 @@ async function awaitedShapes(cond: boolean, items: any[]) {
 
     let facts = extract_held_client(source);
     assert_eq!(facts.checkouts.len(), 2);
+    let before_offset = source.find("beforeRelease()").unwrap() as u32;
+    let release_offset = source.find("await c1.release()").unwrap() as u32;
+    assert!(facts.checkouts[0].hold_end > before_offset);
+    assert!(facts.checkouts[0].hold_end <= release_offset);
     assert!(facts.awaited_calls.len() >= 10);
 }

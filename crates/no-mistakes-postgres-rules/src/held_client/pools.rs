@@ -1,4 +1,4 @@
-use super::model::{ArgExpr, CallSite, FileId, ImportKind, PoolId, ProjectProjection};
+use super::model::{ArgExpr, CallSite, CallableKey, FileId, ImportKind, PoolId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pool_ctor::resolves_to_pool_ctor;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -26,6 +26,7 @@ pub(super) struct PoolResolver<'a> {
     params: FxHashMap<(FileId, usize, &'a str), (u32, usize)>,
     pub(super) aliases: FxHashMap<(FileId, usize, &'a str), &'a ArgExpr>,
     pub(super) export_cache: RefCell<FxHashMap<(FileId, String), ExportResolution>>,
+    pub(super) active_factories: RefCell<FxHashSet<CallableKey>>,
 }
 
 impl<'a> PoolResolver<'a> {
@@ -73,6 +74,7 @@ impl<'a> PoolResolver<'a> {
             params,
             aliases,
             export_cache: RefCell::new(FxHashMap::default()),
+            active_factories: RefCell::new(FxHashSet::default()),
         }
     }
 

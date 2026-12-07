@@ -25,13 +25,8 @@ pub(super) fn awaited_connect_span(init: &Expression<'_>) -> Option<(u32, u32)> 
 pub(super) fn find_straight_line_release(rest: &[Statement<'_>], client_name: &str) -> Option<u32> {
     for stmt in rest {
         if let Statement::TryStatement(try_stmt) = stmt {
-            if finalizer_releases(try_stmt, client_name) {
-                return Some(
-                    try_stmt
-                        .handler
-                        .as_ref()
-                        .map_or(try_stmt.block.span.end, |h| h.body.span.end),
-                );
+            if let Some(release_start) = finalizer_release_offset(try_stmt, client_name) {
+                return Some(release_start);
             }
         }
         if is_release_stmt(stmt, client_name) {
@@ -50,11 +45,14 @@ pub(super) fn find_straight_line_release(rest: &[Statement<'_>], client_name: &s
     None
 }
 
-fn finalizer_releases(try_stmt: &TryStatement<'_>, client_name: &str) -> bool {
-    try_stmt
-        .finalizer
-        .as_ref()
-        .is_some_and(|fin| fin.body.iter().any(|s| is_release_stmt(s, client_name)))
+fn finalizer_release_offset(try_stmt: &TryStatement<'_>, client_name: &str) -> Option<u32> {
+    try_stmt.finalizer.as_ref()?.body.iter().find_map(|s| {
+        if is_release_stmt(s, client_name) {
+            Some(s.span().start)
+        } else {
+            None
+        }
+    })
 }
 
 fn is_release_stmt(stmt: &Statement<'_>, client_name: &str) -> bool {

@@ -83,6 +83,7 @@ pub(super) fn project_arg_expr(expr: &ValueExpression) -> ArgExpr {
         },
         ValueExpression::Callable(id) => ArgExpr::Callable(id.0),
         ValueExpression::Call(start, _) => ArgExpr::Call(*start),
+        ValueExpression::Awaited(inner) => project_arg_expr(inner),
         ValueExpression::Member(inner, prop) => {
             ArgExpr::Member(Box::new(project_arg_expr(inner)), prop.clone())
         }

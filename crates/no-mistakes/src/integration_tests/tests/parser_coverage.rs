@@ -41,8 +41,10 @@ mod vitest_exclusions;
 mod shared_project_arrays;
 
 fn coverage_files(prefix: &str, suffix: &str) -> Vec<String> {
-    let mut files: Vec<_> = std::fs::read_dir(fixture("coverage"))
-        .unwrap()
+    let root = fixture("coverage");
+    let mut files: Vec<_> = crate::codebase::ts_source::ignore_walk_builder(&root)
+        .max_depth(Some(1))
+        .build()
         .filter_map(|entry| {
             let entry = entry.unwrap();
             entry

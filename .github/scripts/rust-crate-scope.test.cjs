@@ -191,6 +191,10 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     withNapi("rust-actions-rules"),
   );
   check(
+    "test-cases/rules/github-actions-docker-host-ports/fixture/fail/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
     "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
     withNapi("rust-actions-rules"),
   );

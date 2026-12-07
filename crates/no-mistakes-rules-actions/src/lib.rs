@@ -8,6 +8,7 @@ pub mod checkout_credentials;
 #[doc(hidden)]
 pub mod command_lex;
 pub mod composite_step_schema;
+pub mod docker_host_ports;
 pub mod download_integrity;
 pub mod env_policy;
 pub mod job_lines;

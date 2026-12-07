@@ -1,6 +1,6 @@
 use super::commands;
 use super::Tok;
-use crate::codebase::command_lex::heredoc::{self as shell_heredoc, CarriageReturn, Document, Operator};
+use crate::command_lex::heredoc::{self as shell_heredoc, CarriageReturn, Document, Operator};
 
 impl<'a> Tok<'a> {
     pub(super) fn capture_backtick(&mut self) -> bool {
@@ -57,7 +57,10 @@ impl<'a> Tok<'a> {
                 shell_heredoc::DelimiterStyle::StripQuotes,
             );
             self.index += width;
-            self.pending_heredocs.push(Document { delimiter, strip_tabs });
+            self.pending_heredocs.push(Document {
+                delimiter,
+                strip_tabs,
+            });
         }
         true
     }

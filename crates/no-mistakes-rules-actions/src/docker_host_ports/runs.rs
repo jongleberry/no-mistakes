@@ -1,7 +1,7 @@
 use super::publish::publish_hits;
 use super::RULE_ID;
-use crate::codebase::rules::github_actions_script_expressions::{step_run_lines, StepRun};
-use crate::codebase::rules::github_actions_workflow_files::run_scripts::run_scripts;
+use crate::run_scripts::run_scripts;
+use crate::script_expressions::{step_run_lines, StepRun};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
 
@@ -13,12 +13,7 @@ struct Body {
     target: String,
 }
 
-pub(super) fn check_parsed(
-    rel: &str,
-    source: &str,
-    value: &Value,
-    action: bool,
-) -> Vec<RuleFinding> {
+pub fn check_parsed(rel: &str, source: &str, value: &Value, action: bool) -> Vec<RuleFinding> {
     let located = step_run_lines(source, action);
     let mut findings = Vec::new();
     if !action {

@@ -563,6 +563,13 @@ ceiling (`none`, `read`, `write` per scope, with omitted scopes capped at
 `none`) per workflow or `workflow#job`, resolving `read-all` and `write-all`
 per scope.
 
+For [`github-actions-secret-allowlist`](../rules/github-actions-secret-allowlist.md),
+`options.allowed` defaults to `{}` (reports nothing when empty) and maps
+workflow paths or `workflow#job` selectors to allowed secret names (`[]` allows
+none). `options.builtInExemptions` defaults to `["GITHUB_TOKEN"]`. Unlisted
+workflows stay unchecked; dynamic selectors and merges follow
+`options.unanalyzable`.
+
 For [`github-actions-job-timeouts`](../rules/github-actions-job-timeouts.md),
 `options.rejectJobAtOrAboveStepSum` defaults to `false`. Enable it to require a
 job timeout below the sum of at least two steps' supported literal timeout

@@ -1,0 +1,7 @@
+on: push
+jobs:
+  dynamic:
+    runs-on: ubuntu-latest
+    env:
+      D: ${{ secrets[inputs.name] }}
+      W: ${{ toJSON(secrets) }}

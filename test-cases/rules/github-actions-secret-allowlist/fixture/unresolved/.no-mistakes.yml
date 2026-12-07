@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: github-actions-secret-allowlist
+    scope: repository
+    options:
+      allowed:
+        ".github/workflows/uncertain.yml": []
+        ".github/workflows/malformed.yml": []

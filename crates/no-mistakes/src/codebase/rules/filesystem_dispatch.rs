@@ -16,11 +16,11 @@ use super::{
     github_actions_local_action_checkout, github_actions_max_inline_script_lines,
     github_actions_no_insta_snapshot_updates, github_actions_no_required_pr_path_filters,
     github_actions_pinned_hash, github_actions_reusable_workflow_permissions,
-    github_actions_script_expressions, github_actions_step_timeouts,
-    github_actions_test_timeout_literals, github_actions_vitest_project_selection,
-    integration_test_no_mocks, lint_rule_enforcement, lockfile_allowlist, markdown_child_links,
-    markdown_eval_tests, markdown_link_display_text, markdown_mermaid_validation,
-    markdown_reachability, markdown_structure_budget, nested_controls,
+    github_actions_script_expressions, github_actions_secret_allowlist,
+    github_actions_step_timeouts, github_actions_test_timeout_literals,
+    github_actions_vitest_project_selection, integration_test_no_mocks, lint_rule_enforcement,
+    lockfile_allowlist, markdown_child_links, markdown_eval_tests, markdown_link_display_text,
+    markdown_mermaid_validation, markdown_reachability, markdown_structure_budget, nested_controls,
     nextjs_redirect_destinations, no_empty_or_comments_only_files, no_git_identity_mutation,
     no_mistakes_config, no_raw_ephemeral_port, no_sparse_checkout, no_test_git_sha,
     package_json_export_target_prefix, package_json_nested_workspace_coverage,
@@ -149,6 +149,7 @@ pub(super) const GITHUB_ACTIONS_WORKFLOW_SCRIPT_PATHS: &str =
     github_actions_workflow_script_paths::RULE_ID;
 pub(super) const GITHUB_ACTIONS_SCRIPT_EXPRESSIONS: &str =
     github_actions_script_expressions::RULE_ID;
+pub(super) const GITHUB_ACTIONS_SECRET_ALLOWLIST: &str = github_actions_secret_allowlist::RULE_ID;
 pub(super) const GITHUB_ACTIONS_CHECKOUT_CREDENTIALS: &str =
     github_actions_checkout_credentials::RULE_ID;
 pub(super) const GITHUB_ACTIONS_DOCKER_HOST_PORTS: &str = github_actions_docker_host_ports::RULE_ID;

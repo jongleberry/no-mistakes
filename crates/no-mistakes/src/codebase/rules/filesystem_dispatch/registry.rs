@@ -28,6 +28,7 @@ macro_rules! filesystem_rules {
             GITHUB_ACTIONS_RUN_COMMAND_POLICY => github_actions_run_command_policy::check_with_files => "",
             GITHUB_ACTIONS_WORKFLOW_SCRIPT_PATHS => github_actions_workflow_script_paths::check_with_files => "",
             GITHUB_ACTIONS_SCRIPT_EXPRESSIONS => github_actions_script_expressions::check_with_files => "",
+            GITHUB_ACTIONS_SECRET_ALLOWLIST => github_actions_secret_allowlist::check_with_files => "",
             GITHUB_ACTIONS_CHECKOUT_CREDENTIALS => github_actions_checkout_credentials::check_with_files => "",
             GITHUB_ACTIONS_DOCKER_HOST_PORTS => github_actions_docker_host_ports::check_with_files => "",
             GITHUB_ACTIONS_NO_POLL_WAIT_JOB => no_poll_wait_job::check_with_files => "",

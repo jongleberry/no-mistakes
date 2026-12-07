@@ -68,6 +68,10 @@ const CHECKS: &[(&str, WorkflowCheck)] = &[
         rules::github_actions_job_permissions::diagnostics_with_files_and_sources,
     ),
     (
+        rules::github_actions_secret_allowlist::RULE_ID,
+        rules::github_actions_secret_allowlist::diagnostics_with_files_and_sources,
+    ),
+    (
         rules::github_actions_env_policy::RULE_ID,
         rules::github_actions_env_policy::diagnostics_with_files_and_sources,
     ),

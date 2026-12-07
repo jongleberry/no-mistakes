@@ -133,6 +133,15 @@ pub(super) fn run(
                 root, config, files, sources,
             )
         }
+        GITHUB_ACTIONS_SECRET_ALLOWLIST => {
+            github_actions_secret_allowlist::check_with_files_sources_and_deferred_suppression(
+                root,
+                config,
+                files,
+                sources,
+                defer_suppression,
+            )
+        }
         GITHUB_ACTIONS_CHECKOUT_CREDENTIALS => {
             github_actions_checkout_credentials::check_with_files_and_sources(
                 root, config, files, sources,

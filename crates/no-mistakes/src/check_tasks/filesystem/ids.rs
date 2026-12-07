@@ -24,6 +24,7 @@ pub(in super::super) const FILESYSTEM_RULE_IDS: &[&str] = &[
     rules::GITHUB_ACTIONS_TEST_TIMEOUT_LITERALS,
     rules::github_actions_pinned_hash::RULE_ID,
     rules::github_actions_script_expressions::RULE_ID,
+    rules::GITHUB_ACTIONS_SECRET_ALLOWLIST,
     rules::github_actions_checkout_credentials::RULE_ID,
     rules::github_actions_docker_host_ports::RULE_ID,
     rules::GITHUB_ACTIONS_NO_POLL_WAIT_JOB,

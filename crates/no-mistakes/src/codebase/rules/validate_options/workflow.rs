@@ -33,6 +33,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         decode::<rules::github_actions_local_action_checkout::Options>,
     ),
     (rules::github_actions_pinned_hash::RULE_ID, pinned_hash),
+    (
+        rules::github_actions_secret_allowlist::RULE_ID,
+        secret_allowlist,
+    ),
     (rules::github_actions_step_timeouts::RULE_ID, step_timeouts),
     (rules::test_correspondence::RULE_ID, |rule, _| {
         rules::test_correspondence::validate(rule)
@@ -125,4 +129,9 @@ fn step_timeouts(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
 fn job_permissions(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
     let options: rules::github_actions_job_permissions::Options = rule.strict_rule_options()?;
     rules::github_actions_job_permissions::validate_options(&options)
+}
+
+fn secret_allowlist(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
+    let options: rules::github_actions_secret_allowlist::Options = rule.strict_rule_options()?;
+    rules::github_actions_secret_allowlist::validate_options(&options)
 }

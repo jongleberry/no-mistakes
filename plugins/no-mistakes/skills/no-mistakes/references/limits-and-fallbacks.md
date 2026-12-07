@@ -113,6 +113,12 @@ permissions declaration even when every job declares one. The rule does not
 guess repository or organization defaults; unresolved permission declarations
 follow the shared `unanalyzable` policy.
 
+Use [`github-actions-secret-allowlist`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-secret-allowlist.md)
+to restrict `${{ secrets.* }}` references and `secrets: inherit` per workflow
+or `workflow#job`. Only YAML secret expressions (and local composite actions
+called by governed jobs) are checked; secrets read from an inherited process
+environment inside external scripts are out of scope.
+
 **Workaround:** `rg` for prose, comments, and file types with no graph domain.
 `importers` stays the fast TS/JS-only reverse static-import scan.
 

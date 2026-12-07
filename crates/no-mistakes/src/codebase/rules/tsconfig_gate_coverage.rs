@@ -75,7 +75,7 @@ pub(crate) fn check_with_prepared(
             let opts: Options = rule.try_rule_options()?;
             let paths = tracked
                 .iter()
-                .map(|candidate| root.join(candidate))
+                .map(|candidate| crate::config::resolve(root, Path::new(candidate)))
                 .collect::<Vec<_>>();
             let candidates = super::selected_rule_files_with_sources(
                 root,
@@ -137,7 +137,7 @@ pub fn prepare_project_source_inputs(
     let tracked = tracked_tsconfigs(root, tracked_paths);
     let config_paths = tracked
         .iter()
-        .map(|path| root.join(path))
+        .map(|path| crate::config::resolve(root, Path::new(path)))
         .collect::<Vec<_>>();
     let membership = crate::codebase::ts_resolver::TsConfigCatalog::project_source_membership(
         root,
@@ -149,7 +149,7 @@ pub fn prepare_project_source_inputs(
     tracked
         .into_iter()
         .map(|config| {
-            let absolute = crate::codebase::ts_resolver::normalize_path(&root.join(&config));
+            let absolute = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(&config)));
             let mut inputs = membership
                 .get(&absolute)
                 .into_iter()

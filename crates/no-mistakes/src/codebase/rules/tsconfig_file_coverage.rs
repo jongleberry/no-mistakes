@@ -149,7 +149,7 @@ fn compiled_path(kind: &str, path: &str, invalid: &mut Vec<(String, String)>) ->
 }
 
 pub(super) fn normalize_rel(path: &str) -> Option<String> {
-    let normalized = path.replace('\\', "/");
+    let normalized = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path));
     if crate::codebase::ts_source::is_portably_absolute_path(Path::new(path)) {
         return None;
     }

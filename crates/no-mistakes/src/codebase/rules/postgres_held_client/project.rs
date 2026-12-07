@@ -115,46 +115,46 @@ fn project_file(
     let star_reexports = tf
         .star_reexport_specifiers
         .iter()
-        .filter_map(|spec| resolve_spec(spec))
+        .filter_map(|s| resolve_spec(s))
         .collect();
-
-    let module_callables = tf
+    let mut module_callables: FxHashMap<String, u32> = tf
         .callable_bindings
         .iter()
-        .filter(|(scope, _, _)| *scope == 0)
+        .filter(|(s, _, _)| *s == 0)
         .map(|(_, name, id)| (name.clone(), id.0))
         .collect();
-
+    if let Some((id, _)) = tf.callable_scope_ids.iter().find(|(_, n)| n == "default") {
+        module_callables.entry("default".to_owned()).or_insert(id.0);
+    }
     let sites = graph.call_sites_in_file(file);
     let construct_sites: FxHashMap<u32, &ResolvedCallSite> = sites
         .iter()
-        .filter(|site| site.invocation == InvocationKind::Construct)
-        .map(|site| (site.offset, site))
+        .filter(|s| s.invocation == InvocationKind::Construct)
+        .map(|s| (s.offset, s))
         .collect();
-
-    let mut module_constructs = Vec::new();
-    for ((scope, name), &(start, _end)) in &flow.held_client.binding_constructs {
-        if *scope != 0 {
-            continue;
-        }
-        let Some(site) = construct_sites.get(&start) else {
-            continue;
-        };
-        if let ResolvedCallTarget::ModuleExport {
-            specifier,
-            export_path,
-            ..
-        } = &site.target
-        {
-            module_constructs.push(ModuleConstruct {
+    let module_constructs = flow
+        .held_client
+        .binding_constructs
+        .iter()
+        .filter(|((scope, _), _)| *scope == 0)
+        .filter_map(|((_, name), &(start, _))| {
+            let ResolvedCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                ..
+            } = &construct_sites.get(&start)?.target
+            else {
+                return None;
+            };
+            Some(ModuleConstruct {
                 name: name.clone(),
                 offset: start,
                 specifier: specifier.clone(),
                 export_path: export_path.clone(),
                 target_file: resolve_spec(specifier),
-            });
-        }
-    }
+            })
+        })
+        .collect();
 
     let parameters = flow
         .parameters

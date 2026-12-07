@@ -49,7 +49,25 @@ impl HelperResolver {
         site: &CallSite,
     ) -> Option<TransactionHelperSlots> {
         match &site.target {
-            CallTarget::RepoCallable { callee, .. } => self.repo_helpers.get(callee).copied(),
+            CallTarget::RepoCallable {
+                callee,
+                specifier,
+                export_path,
+                ..
+            } => {
+                if let Some(&slots) = self.repo_helpers.get(callee) {
+                    return Some(slots);
+                }
+                if let (Some(spec), Some(exp)) = (specifier.as_deref(), export_path.as_deref()) {
+                    if !is_relative_specifier(spec) {
+                        return self
+                            .package_helpers
+                            .get(&(spec.to_owned(), exp.to_owned()))
+                            .copied();
+                    }
+                }
+                None
+            }
             CallTarget::PackageExport {
                 specifier,
                 export_path,

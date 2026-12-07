@@ -1,6 +1,6 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
+use crate::codebase::dependencies::graph::{DepGraph, ImportTarget, TsFactLookup};
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
@@ -41,7 +41,7 @@ pub(crate) fn check(
         let selected_paths =
             super::selected_rule_files(&root, config, application, facts.graph_file_universe())?;
         if let Some(session) = session {
-            register_failed_helper_inputs(graph, &selected_paths, session);
+            register_failed_helper_inputs(graph, facts, &selected_paths, session);
         }
         let selected_ids: FxHashSet<_> = selected_paths
             .iter()
@@ -61,6 +61,7 @@ pub(crate) fn check(
 
 fn register_failed_helper_inputs(
     graph: &DepGraph,
+    facts: &CheckFactMap,
     selected: &[PathBuf],
     session: &AnalysisSession,
 ) {
@@ -79,9 +80,18 @@ fn register_failed_helper_inputs(
             failed.push(file);
             continue;
         }
-        if let Some(targets) = graph.import_targets.get(&file) {
-            for target in targets.values() {
-                if let ImportTarget::File(next) = target {
+        if let (Some(tf), Some(targets)) = (facts.get_ts_facts(&file), graph.import_targets.get(&file))
+        {
+            let runtime_specs = tf
+                .imported_bindings
+                .iter()
+                .chain(tf.value_flow.commonjs_imported_bindings.iter())
+                .filter(|b| !b.is_type_only)
+                .map(|b| b.specifier.as_str())
+                .chain(tf.exported_bindings.iter().filter_map(|e| e.specifier.as_deref()))
+                .chain(tf.star_reexport_specifiers.iter().map(String::as_str));
+            for spec in runtime_specs {
+                if let Some(ImportTarget::File(next)) = targets.get(spec) {
                     let norm = normalize_path(next);
                     if !visited.contains(&norm) {
                         queue.push_back(norm);

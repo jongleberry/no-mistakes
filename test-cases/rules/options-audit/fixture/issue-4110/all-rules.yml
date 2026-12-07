@@ -101,6 +101,7 @@ rules:
   - {rule: postgres-fk-index, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-generated-column-predicates, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-grouping-not-aggregation, scope: repository, options: {bogusOption: true}}
+  - {rule: postgres-held-client-imported-calls, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-idempotent-insert, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-identifier-length, scope: repository, options: {bogusOption: true}}
   - {rule: postgres-json-relation-ids, scope: repository, options: {bogusOption: true}}

@@ -1,4 +1,4 @@
-<!-- cspell:ignore functiondef viewdef constraintdef triggerdef -->
+<!-- cspell:ignore functiondef viewdef constraintdef triggerdef nextval -->
 
 ## Schema facts
 
@@ -107,5 +107,34 @@ scope filters that projection without another migration parse.
 migration facts. `postgres-conflict-ordering`, `postgres-lock-ordering`, and
 `postgres-no-generated-column-writes` consume
 the facts through `no-mistakes check`.
+
+### Static `SchemaState` replay
+
+`SchemaState::from_migration_files` and `SchemaState::from_named_files` replay
+the ordered `schema_events` and `unanalyzable_statements` from
+`SqlSchemaFileFacts::ddl_facts()` in number-aware `cmp_sql_rel` order
+(directory lexical, then first numeric run, so `2_x.sql` sorts before
+`10_x.sql`). Every replayed relation, column, constraint, index, sequence, and
+comment keeps its source `file` and 1-based `line` provenance.
+
+Each relation carries per-category coverage (`columns`, `constraints`,
+`indexes`, `triggers`, `partitions`, `rls`), where every category is `Proven`
+or `Unknown { reason, file, line }`. An opaque statement with a known target
+marks only that relation's affected categories `Unknown`; an opaque statement
+with an unknown target marks the affected categories `Unknown` for every
+relation defined before it. Later definitions can establish their own coverage.
+If a search-path change cannot be evaluated, replay skips statements whose
+object identities depend on that path until a definite assignment restores it.
+
+Common `pg_dump --schema-only` output parses as ordinary migrations: `SET` and
+`SELECT pg_catalog.set_config('search_path', ...)` search-path updates,
+`ALTER TABLE ONLY ... ADD CONSTRAINT`, `CREATE SEQUENCE` / `ALTER SEQUENCE ...
+OWNED BY` plus `nextval(...)` defaults, identity `SEQUENCE NAME` options,
+`COPY ... FROM stdin` data blocks skipped as data, `COMMENT ON`, and PostgreSQL
+17.6+/18 `\restrict` / `\unrestrict` directives. `SchemaCatalog::from_schema_state`
+adapts a `SchemaState` into `SchemaCatalog`. The adapter excludes facts
+from unknown categories where they could be used as proof. For example, an
+opaque constraint drop cannot leave a stale unique index available as evidence
+that a query returns at most one row.
 
 [PostgreSQL fact sources](../postgres-facts.md)

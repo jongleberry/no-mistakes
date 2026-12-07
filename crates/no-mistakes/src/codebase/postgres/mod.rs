@@ -135,6 +135,13 @@ pub use executor_warnings::{
     configure_executor_warnings, executor_config_warnings, ExecutorWarningScan,
 };
 mod verdict;
+pub use no_mistakes_postgres_sql::{
+    CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCheckConstraint, SchemaColumn,
+    SchemaCoverageCategory, SchemaForeignKey, SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex,
+    SchemaIndexKey, SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind,
+    SchemaSequence, SchemaState, SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaEvent,
+    SqlSchemaEventKind,
+};
 pub use schema::extract_create_table_metadata;
 pub use source::*;
 pub(crate) use sql_include_policy::{effective_sql_include, profile_sql_include};

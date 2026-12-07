@@ -20,6 +20,7 @@ test-instrumentation = []
 
 [dependencies]
 anyhow = "1"
+no-mistakes-invocation.workspace = true
 num_cpus = "1.16"
 rayon = "1.10"
 regex = "1"

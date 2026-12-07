@@ -225,6 +225,24 @@ policy. Valid sibling statements remain available to the catalog. A real
 and line suppressions apply; rewrite unsupported syntax into a supported static
 statement or suppress the specific diagnostic with a reason.
 
+`CREATE TABLE ... LIKE` statements also report an unanalyzable schema gap for
+this rule because static analysis cannot prove whether copied columns include
+generated columns, and they record copied-column debt when the native baseline
+ratchet is enabled for `postgres-generated-column-predicates`. For example:
+
+```sql
+CREATE TABLE archived_events (LIKE events INCLUDING ALL);
+```
+
+This reports target `CREATE TABLE LIKE` with the message
+``SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL)``.
+Under the implicit schema defaults it emits an advisory; explicit
+`options.unanalyzable: report` fails the check and `ignore` omits it. To fix
+it, declare the table's columns explicitly instead of copying them with `LIKE`,
+or suppress an intentional statement with
+`-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`
+(or `-- no-mistakes-unanalyzable: reason` for a baseline ratchet exemption).
+
 For schema parse failures, the implicit default advises for any statement that
 cannot be analyzed inside a recognized `DO`, PL/pgSQL function, or procedure body.
 This includes malformed body statements: an advisory means analysis is incomplete,

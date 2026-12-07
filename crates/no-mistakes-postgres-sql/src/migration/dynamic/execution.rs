@@ -9,16 +9,34 @@ mod tests;
 #[derive(Default)]
 pub(in crate::migration) struct Scope {
     blocks: Vec<&'static str>,
-    // A plain RETURN makes the remaining body non-definite, including after a branch closes.
+    // Unconditional RETURN makes the remaining body unreachable; conditional RETURN makes it conditional.
     execution_stopped: bool,
+    conditional_return: bool,
+    // Depth of an active RETURN inside an IF/CASE/EXCEPTION arm; later arms stay reachable.
+    returned_at: Option<usize>,
     // Block depth of an unconditional RAISE EXCEPTION; the rest of that block is
     // unreachable until its EXCEPTION handler (or the block end) is reached.
     raised_at: Option<usize>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::migration) enum ExecutionState {
+    Definite,
+    Conditional,
+    Unreachable,
+}
+
 impl Scope {
     pub(in crate::migration) fn advance(&mut self, code: &[&TokenWithSpan]) -> bool {
+        self.advance_state(code) == ExecutionState::Definite
+    }
+
+    pub(in crate::migration) fn advance_state(
+        &mut self,
+        code: &[&TokenWithSpan],
+    ) -> ExecutionState {
         let was_stopped = self.execution_stopped || self.raised_at.is_some();
+        let mut branch_stopped = self.returned_at.is_some();
         let mut at = 0;
         let mut pending_loop = false;
         while let Some(token) = code.get(at) {
@@ -27,7 +45,12 @@ impl Scope {
                     unquoted_word(next, "NEXT") || unquoted_word(next, "QUERY")
                 });
                 if !continues {
-                    self.execution_stopped = true;
+                    if self.blocks.iter().all(|kind| *kind == "BEGIN") {
+                        self.execution_stopped = true;
+                    } else {
+                        self.conditional_return = true;
+                        self.returned_at.get_or_insert(self.blocks.len());
+                    }
                 }
                 break;
             }
@@ -43,7 +66,14 @@ impl Scope {
             if starts_sql(token) {
                 break;
             }
-            if unquoted_word(token, "END") {
+            if ["ELSE", "ELSIF", "ELSEIF", "WHEN"]
+                .into_iter()
+                .any(|sibling| unquoted_word(token, sibling))
+                && self.returned_at == Some(self.blocks.len())
+            {
+                self.returned_at = None;
+                branch_stopped = false;
+            } else if unquoted_word(token, "END") {
                 let kind = code
                     .get(at + 1)
                     .and_then(|token| control(token))
@@ -55,6 +85,10 @@ impl Scope {
                         self.raised_at = None;
                         self.execution_stopped = true;
                     }
+                    if self.returned_at.is_some_and(|depth| position < depth) {
+                        self.returned_at = None;
+                        branch_stopped = false;
+                    }
                 }
                 at += usize::from(kind != "BEGIN");
             } else if unquoted_word(token, "FOR") || unquoted_word(token, "WHILE") {
@@ -63,14 +97,26 @@ impl Scope {
             } else if unquoted_word(token, "LOOP") && pending_loop {
                 pending_loop = false;
             } else if let Some(kind) = control(token) {
-                if kind == "EXCEPTION" && self.raised_at == Some(self.blocks.len()) {
-                    self.raised_at = None;
+                if kind == "EXCEPTION" {
+                    if self.raised_at == Some(self.blocks.len()) {
+                        self.raised_at = None;
+                    }
+                    if self.returned_at == Some(self.blocks.len()) {
+                        self.returned_at = None;
+                        branch_stopped = false;
+                    }
                 }
                 self.blocks.push(kind);
             }
             at += 1;
         }
-        !was_stopped && self.blocks.iter().all(|kind| *kind == "BEGIN")
+        if was_stopped || branch_stopped {
+            ExecutionState::Unreachable
+        } else if self.conditional_return || !self.blocks.iter().all(|kind| *kind == "BEGIN") {
+            ExecutionState::Conditional
+        } else {
+            ExecutionState::Definite
+        }
     }
 }
 

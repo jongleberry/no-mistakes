@@ -1,4 +1,5 @@
 mod helpers;
+pub(crate) use helpers::index_column_identifier;
 pub use helpers::{
     generated_function, generated_function_arg_columns, index_column_name, relation_name,
 };

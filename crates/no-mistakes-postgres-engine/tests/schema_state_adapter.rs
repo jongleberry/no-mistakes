@@ -1,0 +1,332 @@
+use no_mistakes_postgres_engine::{
+    CatalogCoverage, GeneratedKind, RelationKind, ResolvedArbiter, SchemaCatalog, SchemaState,
+};
+use no_mistakes_postgres_sql::extract_migration_facts;
+use std::path::{Path, PathBuf};
+
+fn fixture_dir(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/schema-state")
+        .join(name)
+}
+
+fn load_state(name: &str, rels: &[&str]) -> SchemaState {
+    let dir = fixture_dir(name);
+    let loaded: Vec<_> = rels
+        .iter()
+        .map(|rel| {
+            let text = std::fs::read_to_string(dir.join(rel)).unwrap();
+            let mut facts = extract_migration_facts(&text);
+            facts.set_path(PathBuf::from(rel));
+            ((*rel).to_string(), facts)
+        })
+        .collect();
+    let refs: Vec<(&str, &_)> = loaded.iter().map(|(p, f)| (p.as_str(), f)).collect();
+    SchemaState::from_named_files(&refs)
+}
+
+#[test]
+fn migration_order_snapshot_pins_number_aware_cmp_sql_rel() {
+    // Pass unpadded numeric filenames out of order so the snapshot pins cmp_sql_rel:
+    // 1_init.sql -> 2_add_columns.sql -> 10_indexes.sql -> sub/2_child.sql -> sub/10_child_fk.sql.
+    let state = load_state(
+        "ordered-migrations",
+        &[
+            "sub/10_child_fk.sql",
+            "10_indexes.sql",
+            "2_add_columns.sql",
+            "sub/2_child.sql",
+            "1_init.sql",
+        ],
+    );
+    let mut summary = serde_json::json!({
+        "migrationOrder": state.migration_order,
+        "relations": state.relations.iter().map(|((schema, name), rel)| {
+            serde_json::json!({
+                "schema": schema,
+                "name": name,
+                "provenance": rel.provenance,
+                "columns": rel.columns.iter().map(|c| serde_json::json!({
+                    "name": c.name,
+                    "dataType": c.data_type,
+                    "nullable": c.nullable,
+                    "provenance": c.provenance,
+                })).collect::<Vec<_>>(),
+                "indexes": rel.indexes.keys().collect::<Vec<_>>(),
+                "foreignKeys": rel.foreign_keys.keys().collect::<Vec<_>>(),
+            })
+        }).collect::<Vec<_>>(),
+    });
+    summary.sort_all_objects();
+    insta::assert_snapshot!(
+        "migration_order_number_aware",
+        serde_json::to_string_pretty(&summary).unwrap()
+    );
+}
+
+#[test]
+fn schema_state_adapts_into_schema_catalog() {
+    let state = load_state("pg-dump-baseline", &["schema.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("app_diff")).unwrap();
+    assert_eq!(catalog.coverage(), CatalogCoverage::Complete);
+    assert_eq!(catalog.declared_schema(), Some("app_diff"));
+
+    let accounts = catalog.table("accounts").unwrap();
+    assert_eq!(accounts.relation_kind, RelationKind::Table);
+    assert_eq!(accounts.comment.as_deref(), Some("Application accounts"));
+    assert_eq!(accounts.primary_key, Some(vec!["id".to_string()]));
+    assert_eq!(accounts.columns.len(), 8);
+    assert_eq!(accounts.columns[0].ordinal_position, 1);
+    assert_eq!(accounts.columns[0].data_type, "integer");
+    assert_eq!(accounts.columns[7].generated, Some(GeneratedKind::Stored));
+    assert_eq!(accounts.unique_constraints.len(), 1);
+    assert_eq!(accounts.check_constraints.len(), 1);
+
+    let orders = catalog.relation("app_diff.orders").unwrap();
+    assert_eq!(orders.columns[0].identity.as_deref(), Some("d"));
+    assert_eq!(orders.columns[4].name, "Order Note");
+    assert_eq!(orders.foreign_keys.len(), 1);
+    assert_eq!(orders.foreign_keys[0].referenced_table, "accounts");
+    assert_eq!(orders.foreign_keys[0].on_delete, "cascade");
+    assert_eq!(orders.indexes.len(), 4);
+
+    // Multi-schema projection with schema=None preserves schema qualification for non-public.
+    let multi = SchemaCatalog::from_schema_state(&state, None).unwrap();
+    assert!(multi.table("app_diff.accounts").is_some());
+    assert!(multi.table("app_diff.orders").is_some());
+
+    // Reserved keywords, mixed-case identifiers, partitions, and inheritance adapt cleanly.
+    let edges = load_state("edge-cases", &["02_types_and_alter_variants.sql"]);
+    let edge_catalog = SchemaCatalog::from_schema_state(&edges, Some("public")).unwrap();
+    let parent = edge_catalog.table("parent_part").unwrap();
+    assert_eq!(parent.relation_kind, RelationKind::PartitionedTable);
+    let child = edge_catalog.table("child_part").unwrap();
+    assert_eq!(child.partition_of.as_deref(), Some("parent_part"));
+    let inherited = edge_catalog.table("child_inherit").unwrap();
+    assert_eq!(inherited.inherited_from, vec!["type_showcase"]);
+    let quoted = edge_catalog.table("\"Order\"").unwrap();
+    assert_eq!(quoted.unique_constraints[0].columns, vec!["\"user\""]);
+    for key in [r#""left""#, "email"] {
+        let no_mistakes_postgres_engine::ResolvedArbiter::Exact(resolved) =
+            edge_catalog.resolve_columns("quote_keys", &[key.to_string()], None)
+        else {
+            panic!("expected matching index for quote_keys.{key}");
+        };
+        assert_eq!(resolved.keys[0].expression, key);
+    }
+    assert_eq!(edge_catalog.coverage(), CatalogCoverage::Partial);
+}
+
+#[test]
+fn adapter_resolves_partial_index_with_equivalent_predicate() {
+    let state = load_state("adapter-coverage", &["partial_index_predicate.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let target = ["email".to_string()];
+    let equivalent =
+        "(amount + 1)::bigint > (quota + 2) AND tenant_id = 7 AND (enabled OR visible)";
+    let ResolvedArbiter::Exact(index) =
+        catalog.resolve_columns("accounts", &target, Some(equivalent))
+    else {
+        panic!(
+            "expected partial index to resolve for the equivalent predicate: {:?}",
+            catalog.table("accounts").unwrap().indexes
+        );
+    };
+    assert_eq!(index.name, "accounts_active_email_key");
+
+    for different in [
+        "amount + 1::bigint > (quota + 2) AND tenant_id = 7 AND (enabled OR visible)",
+        "(amount + 1)::bigint > (quota + 2) AND tenant_id = 7 AND enabled OR visible",
+    ] {
+        assert_eq!(
+            catalog.resolve_columns("accounts", &target, Some(different)),
+            ResolvedArbiter::Unresolved,
+            "unexpected match for {different}"
+        );
+    }
+}
+
+#[test]
+fn adapter_preserves_generated_column_storage() {
+    let state = load_state("edge-cases", &["generated_storage.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    let table = catalog.table("generated_storage").unwrap();
+    let generated = table
+        .columns
+        .iter()
+        .map(|column| (column.name.as_str(), column.generated))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        generated,
+        [
+            ("input", None),
+            ("explicit_virtual", Some(GeneratedKind::Virtual)),
+            ("default_virtual", Some(GeneratedKind::Virtual)),
+            ("explicit_stored", Some(GeneratedKind::Stored)),
+            ("added_default", Some(GeneratedKind::Virtual)),
+        ]
+    );
+}
+
+#[test]
+fn adapter_marks_catalog_partial_when_schema_state_has_unknown_coverage() {
+    let known = load_state("coverage-poisoning", &["01_known_target.sql"]);
+    let known_catalog = SchemaCatalog::from_schema_state(&known, Some("public")).unwrap();
+    assert_eq!(known_catalog.coverage(), CatalogCoverage::Partial);
+
+    let unknown = load_state(
+        "coverage-poisoning",
+        &["01_known_target.sql", "02_unknown_target.sql"],
+    );
+    let unknown_catalog = SchemaCatalog::from_schema_state(&unknown, Some("public")).unwrap();
+    assert_eq!(unknown_catalog.coverage(), CatalogCoverage::Partial);
+
+    // Multi-schema (schema=None) foreign keys use the target table's catalog key.
+    let multi_state = load_state("edge-cases", &["03_review_regressions.sql"]);
+    let multi_catalog = SchemaCatalog::from_schema_state(&multi_state, None).unwrap();
+    let audit_orders = multi_catalog.table("audit.orders").unwrap();
+    assert_eq!(
+        audit_orders.foreign_keys[0].referenced_table,
+        "audit.accounts"
+    );
+    assert_eq!(
+        multi_catalog
+            .relation(&audit_orders.foreign_keys[0].referenced_table)
+            .unwrap()
+            .name,
+        "audit.accounts"
+    );
+
+    // Deferrable unique constraint adapts as non-immediate index (not usable as ON CONFLICT arbiter).
+    let defer_state = load_state("edge-cases", &["06_review_round2.sql"]);
+    let defer_catalog = SchemaCatalog::from_schema_state(&defer_state, Some("public")).unwrap();
+    let defer_tbl = defer_catalog.table("defer_tbl").unwrap();
+    let defer_idx = defer_tbl
+        .indexes
+        .iter()
+        .find(|idx| idx.name == "defer_tbl_code_key")
+        .unwrap();
+    assert!(!defer_idx.immediate);
+}
+
+#[test]
+fn round3_regressions_desc_nulls_fks_partitions_cascade_and_pg_temp() {
+    use no_mistakes_postgres_sql::SchemaCoverageCategory as Cat;
+    let state = load_state("edge-cases", &["07_review_round3.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+
+    // 1. DESC index defaults nulls_first to true; explicit NULLS LAST stays false.
+    let sort_rel = state.relation("public", "sort_tbl").unwrap();
+    let desc_key = &sort_rel.indexes["sort_tbl_desc_idx"].keys[0];
+    assert!(desc_key.descending && desc_key.nulls_first);
+    let desc_last_key = &sort_rel.indexes["sort_tbl_desc_last_idx"].keys[0];
+    assert!(desc_last_key.descending && !desc_last_key.nulls_first);
+    let no_mistakes_postgres_engine::ResolvedArbiter::Exact(resolved_desc) =
+        catalog.resolve_columns("sort_tbl", &["created_at".to_string()], None)
+    else {
+        panic!("expected exact canonical index for sort_tbl.created_at");
+    };
+    assert!(!resolved_desc.keys[0].ascending && resolved_desc.keys[0].nulls_first);
+    let no_mistakes_postgres_engine::ResolvedArbiter::Exact(resolved_last) =
+        catalog.resolve_columns("sort_tbl", &["updated_at".to_string()], None)
+    else {
+        panic!("expected exact canonical index for sort_tbl.updated_at");
+    };
+    assert!(!resolved_last.keys[0].ascending && !resolved_last.keys[0].nulls_first);
+
+    // 2. Unnamed foreign keys on the same column get distinct names.
+    let fk_multi = state.relation("public", "fk_multi").unwrap();
+    assert_eq!(fk_multi.foreign_keys.len(), 2);
+    assert!(fk_multi.foreign_keys.contains_key("fk_multi_pid_fkey"));
+    assert!(fk_multi.foreign_keys.contains_key("fk_multi_pid_fkey1"));
+
+    // 3. Partition inherits parent's unknown Triggers coverage; ordinary INHERITS does not.
+    assert!(!state
+        .coverage("public", "trig_part_child", Cat::Triggers)
+        .unwrap()
+        .is_proven());
+    assert!(state
+        .coverage("public", "trig_inh_child", Cat::Triggers)
+        .unwrap()
+        .is_proven());
+
+    // 4. DROP INDEX CASCADE marks referencing table's Constraints unknown.
+    assert!(!state
+        .coverage("public", "drop_idx_child", Cat::Constraints)
+        .unwrap()
+        .is_proven());
+
+    // 5. Explicit search_path (public, pg_temp) drops public.shadow_tbl, not temp.
+    assert!(state.relation("public", "shadow_tbl").is_none());
+
+    // 6. PRIMARY KEY USING INDEX marks Columns unknown.
+    assert!(!state
+        .coverage("public", "pk_using_idx", Cat::Columns)
+        .unwrap()
+        .is_proven());
+
+    // 7 & 8. Non-literal set_config scope and DROP SEQUENCE CASCADE mark coverage unknown.
+    let opaque = load_state("edge-cases", &["08_review_round3_opaque.sql"]);
+    assert!(opaque.relation("public", "after_nonlit_cfg").is_none());
+    assert!(opaque
+        .relation("wrong_nonlit", "after_nonlit_cfg")
+        .is_none());
+    assert!(!opaque
+        .coverage("public", "before_nonlit_cfg", Cat::Columns)
+        .unwrap()
+        .is_proven());
+    assert!(!opaque
+        .coverage("public", "seq_drop_tbl", Cat::Columns)
+        .unwrap()
+        .is_proven());
+}
+
+#[test]
+fn opaque_constraint_drop_cannot_prove_uniqueness() {
+    let state = load_state("coverage-poisoning", &["03_dropped_primary_key.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert_eq!(catalog.coverage(), CatalogCoverage::Partial);
+    let id = ["id".to_string()];
+    assert!(!catalog.columns_pin_one_row("stale_key", &id));
+    assert!(catalog.columns_pin_one_row("proven_key", &id));
+}
+
+#[test]
+fn unknown_partition_edges_do_not_hide_relations_or_prove_descendant_absence() {
+    let state = load_state("edge-cases", &["partition_coverage_edges.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert!(catalog
+        .logical_tables()
+        .any(|table| table.name == "detached_child"));
+    assert!(catalog
+        .table("detached_child")
+        .unwrap()
+        .partition_of
+        .is_none());
+    assert_eq!(catalog.has_descendants("partition_parent"), None);
+    assert_eq!(catalog.has_descendants("inheritance_parent"), None);
+    assert!(state.relation("public", "dropped_parent").is_none());
+    assert!(state.relation("public", "dropped_partition").is_none());
+
+    let proven_state = load_state("ordered-migrations", &["1_init.sql"]);
+    let proven = SchemaCatalog::from_schema_state(&proven_state, Some("public")).unwrap();
+    assert_eq!(proven.has_descendants("accounts"), Some(false));
+}
+
+#[test]
+fn adapter_preserves_always_identity_storage_code() {
+    let state = load_state("edge-cases", &["coverage_sequence_ownership.sql"]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("seq_scope")).unwrap();
+    let table = catalog.table("explicit_identity").unwrap();
+    assert_eq!(table.columns[0].name, "id");
+    assert_eq!(table.columns[0].identity.as_deref(), Some("a"));
+
+    let ordered = load_state(
+        "ordered-migrations",
+        &["1_init.sql", "sub/2_child.sql", "sub/10_child_fk.sql"],
+    );
+    let multi = SchemaCatalog::from_schema_state(&ordered, None).unwrap();
+    assert!(multi.table("public.accounts").is_some());
+    assert!(multi.table("accounts").is_none());
+    assert!(multi.relation("missing.accounts").is_none());
+}

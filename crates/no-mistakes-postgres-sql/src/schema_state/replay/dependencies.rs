@@ -1,0 +1,134 @@
+use crate::schema_state::{
+    SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlQualifiedName,
+};
+
+pub(super) fn invalidate_referencing_constraints(
+    state: &mut SchemaState,
+    dropped_owner: Option<(String, String)>,
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    match dropped_owner {
+        Some((owner_schema, owner_table)) => {
+            let affected: Vec<_> = state
+                .relations
+                .iter()
+                .filter(|(_, rel)| {
+                    rel.foreign_keys.values().any(|fk| {
+                        fk.referenced_schema == owner_schema && fk.referenced_table == owner_table
+                    })
+                })
+                .map(|((s, t), _)| SqlQualifiedName {
+                    schema: Some(s.clone()),
+                    name: t.clone(),
+                })
+                .collect();
+            for target in affected {
+                super::resolve::apply_opaque(
+                    state,
+                    Some(&target),
+                    &[SchemaCoverageCategory::Constraints],
+                    reason,
+                    provenance,
+                );
+            }
+        }
+        None => super::resolve::poison_all_defined(
+            state,
+            &[SchemaCoverageCategory::Constraints],
+            reason,
+            provenance,
+        ),
+    }
+}
+
+pub(super) fn remove_owned_sequences(
+    state: &mut SchemaState,
+    dropped_relations: &[(String, String)],
+) {
+    state.sequences.retain(|_, sequence| {
+        sequence.owned_by.as_ref().is_none_or(|(schema, table, _)| {
+            !dropped_relations
+                .iter()
+                .any(|(s, t)| s == schema && t == table)
+        })
+    });
+}
+
+pub(super) fn invalidate_expression_dependencies(
+    state: &mut SchemaState,
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    use SchemaCoverageCategory as Cat;
+    for rel in state.relations.values_mut() {
+        if rel
+            .columns
+            .iter()
+            .any(|col| col.default_expression.is_some() || col.generated_expression.is_some())
+        {
+            rel.coverage.mark_unknown(Cat::Columns, reason, provenance);
+        }
+        if !rel.check_constraints.is_empty() {
+            rel.coverage
+                .mark_unknown(Cat::Constraints, reason, provenance);
+        }
+        if rel.indexes.values().any(|index| {
+            index.predicate.is_some() || index.keys.iter().any(|key| key.column.is_none())
+        }) {
+            rel.coverage.mark_unknown(Cat::Indexes, reason, provenance);
+        }
+    }
+}
+
+pub(super) fn invalidate_partition_triggers(
+    state: &mut SchemaState,
+    root: &(String, String),
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    let descendants = super::resolve::descendant_closure(state, root.clone(), false);
+    for key in descendants
+        .dropped
+        .into_iter()
+        .skip(1)
+        .chain(descendants.uncertain)
+    {
+        if let Some(partition) = state.relations.get_mut(&key) {
+            partition
+                .coverage
+                .mark_unknown(SchemaCoverageCategory::Triggers, reason, provenance);
+        }
+    }
+}
+
+pub(super) fn mark_unknown_reference(
+    state: &mut crate::schema_state::SchemaState,
+    key: &(String, String),
+    provenance: &SchemaProvenance,
+) {
+    if let Some(relation) = state.relations.get_mut(key) {
+        relation.coverage.mark_unknown(
+            crate::schema_state::SchemaCoverageCategory::Constraints,
+            "foreign key target columns cannot be proven",
+            provenance,
+        );
+    }
+}
+
+pub(super) fn reference_columns(
+    state: &SchemaState,
+    name: &SqlQualifiedName,
+    explicit_columns: &[String],
+) -> Option<((String, String), Vec<String>)> {
+    let key = super::resolve::relation_key(state, name)?;
+    if !explicit_columns.is_empty() {
+        return Some((key, explicit_columns.to_vec()));
+    }
+    let relation = state.relations.get(&key)?;
+    if !relation.coverage.columns.is_proven() || !relation.coverage.constraints.is_proven() {
+        return None;
+    }
+    let columns = relation.primary_key.as_ref()?.columns.clone();
+    Some((key, columns))
+}

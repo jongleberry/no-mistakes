@@ -1,0 +1,17 @@
+CREATE TABLE before_invalid (id integer);
+ALTER SEQUENCE 42 OWNER TO CURRENT_USER;
+ALTER SEQUENCE missing_owner OWNER TO 42;
+ALTER SEQUENCE trailing_role OWNER TO CURRENT_USER trailing;
+ALTER SEQUENCE missing_column OWNED BY 42;
+ALTER SEQUENCE trailing_column OWNED BY NONE trailing;
+ALTER TABLE before_invalid ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME 42);
+ALTER TABLE before_invalid ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME);
+CREATE TABLE 42 (LIKE before_invalid INCLUDING ALL);
+CREATE TABLE misplaced_option (id integer INCLUDING ALL);
+CREATE TABLE malformed_like (LIKE 42 INCLUDING ALL);
+CREATE TABLE trailing_like_clause (LIKE before_invalid INCLUDING ALL DEFAULT);
+COMMENT ON FUNCTION 42(integer) IS 'invalid function';
+CREATE TRIGGER malformed_argument AFTER INSERT ON before_invalid EXECUTE FUNCTION audit('label' trailing);
+CREATE TRIGGER malformed_target AFTER INSERT ON 42 EXECUTE FUNCTION audit('label');
+ALTER TABLE before_invalid * ADD COLUMN;
+CREATE TABLE after_invalid (id integer);

@@ -91,11 +91,12 @@ pub(super) fn unrecoverable_chunk(
         .iter()
         .map(|token| token.token.to_string())
         .collect::<String>();
+    let valid_unsupported =
+        unsupported::valid(tokens) || ddl_metadata::valid(tokens) || ddl_foreign::valid(tokens);
     Some(SqlUnanalyzableStatement {
         head,
-        valid_unsupported: unsupported::valid(tokens)
-            || ddl_metadata::valid(tokens)
-            || ddl_foreign::valid(tokens),
+        valid_unsupported,
+        cascade_drop: valid_unsupported && source::is_cascade_drop(tokens),
         ..source_failure(
             &sql,
             line,
@@ -107,6 +108,7 @@ pub(super) fn unrecoverable_chunk(
         )
     })
 }
+
 /// Schema uncertainty belongs to the routine wrapper when its body cannot be lexed.
 /// Statement consumers retain the exact lexical child captured by fallback instead.
 pub(super) fn marker(

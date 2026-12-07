@@ -3,7 +3,6 @@
 use crate::parse::{normalize_copy_data_for_tokens, unicode::tokenize_raw_unicode};
 use crate::types::{SqlPolicyClause, SqlPolicyClauseUse, SqlSchemaFileFacts, SqlStatementKind};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
-use std::borrow::Cow;
 
 mod atomic;
 mod kinds;
@@ -82,36 +81,21 @@ pub(in super::super) fn record(sql: &str, facts: &mut SqlSchemaFileFacts) -> Pol
 fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) -> PolicySpans {
     let mut spans = PolicySpans::default();
     let normalized = normalize_copy_data_for_tokens(sql);
-    let tokens = tokenize_raw_unicode(sql);
+    let tokens = tokenize_raw_unicode(&normalized);
     for code in significant_chunks(&tokens) {
         let start = statement_start(&code, procedural);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
+        spans.record(statement, procedural);
         if let Some(kind) = new_kind(statement) {
             facts.statement_kinds.push(SqlStatementKind {
                 kind: kind.into(),
                 line: statement[0].span.start.line.max(1) as usize,
             });
         }
-        if matches!(normalized, Cow::Borrowed(_)) {
-            spans.record(statement, procedural);
-            facts.clause_uses.extend(extension_version(statement));
-        }
+        facts.clause_uses.extend(extension_version(statement));
         settings::collect(statement, &code, &mut facts.setting_uses);
     }
-    // Keep the historical statement and setting projections when COPY has data.
-    if let Cow::Owned(normalized) = normalized {
-        let tokens = tokenize_raw_unicode(&normalized);
-        for code in significant_chunks(&tokens) {
-            if let Some(start) = statement_start(&code, procedural) {
-                let statement = &code[start..];
-                spans.record(statement, procedural);
-                facts.clause_uses.extend(extension_version(statement));
-            }
-        }
-        atomic::record(&tokens, procedural, &mut facts.statement_kinds);
-    } else {
-        atomic::record(&tokens, procedural, &mut facts.statement_kinds);
-    }
+    atomic::record(&tokens, procedural, &mut facts.statement_kinds);
     spans
 }
 

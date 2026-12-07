@@ -1,5 +1,6 @@
 mod identity;
 mod named_arguments;
+mod pg_quote;
 #[doc(hidden)]
 use crate::erased_visit::VisitErased;
 pub use identity::{
@@ -7,6 +8,7 @@ pub use identity::{
     relation_suffix_key, relation_suffix_name, resolve_relation_key,
 };
 pub(crate) use named_arguments::{named_argument_labels, table_factor_named_argument_labels};
+pub use pg_quote::pg_quote_ident;
 use sqlparser::ast::{Expr, Visit, Visitor};
 use std::collections::HashSet;
 use std::ops::ControlFlow;

@@ -32,10 +32,12 @@ pub(super) fn generate_framework_plan(
         })
         .or_else(|| {
             if javascript_dependencies && lockfile_analysis.fallback_triggered {
-                lockfile_analysis
-                    .warnings
-                    .first()
-                    .map(|w| (w.message.clone(), root.join(&w.file)))
+                lockfile_analysis.warnings.first().map(|w| {
+                    (
+                        w.message.clone(),
+                        no_mistakes_invocation::RepoPath::resolve_os_path(root, &w.file),
+                    )
+                })
             } else {
                 None
             }
@@ -58,7 +60,12 @@ pub(super) fn generate_framework_plan(
                     .swift_resolved_analysis
                     .warnings
                     .first()
-                    .map(|warning| (warning.message.clone(), root.join(&warning.file)))
+                    .map(|warning| {
+                        (
+                            warning.message.clone(),
+                            no_mistakes_invocation::RepoPath::resolve_os_path(root, &warning.file),
+                        )
+                    })
             } else {
                 None
             }
@@ -72,7 +79,10 @@ pub(super) fn generate_framework_plan(
                         .warnings
                         .first()
                         .expect("fallback warning");
-                    (warning.message.clone(), root.join(&warning.file))
+                    (
+                        warning.message.clone(),
+                        no_mistakes_invocation::RepoPath::resolve_os_path(root, &warning.file),
+                    )
                 })
         })
         .or_else(|| {
@@ -84,7 +94,10 @@ pub(super) fn generate_framework_plan(
                         .warnings
                         .first()
                         .expect(".NET dependency fallback warning");
-                    (warning.message.clone(), root.join(&warning.file))
+                    (
+                        warning.message.clone(),
+                        no_mistakes_invocation::RepoPath::resolve_os_path(root, &warning.file),
+                    )
                 })
         });
     let discovered_tests = crate::tests::configured_plan::discover_framework_tests_from_prepared(

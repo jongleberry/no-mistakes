@@ -58,11 +58,7 @@ fn run_live_analysis(
 }
 
 fn relative_path_str(root: &Path, path: &Path) -> String {
-    let absolute = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        root.join(path)
-    };
+    let absolute = crate::config::resolve(root, path);
     let absolute_normalized = no_mistakes::codebase::ts_resolver::normalize_path(&absolute);
     no_mistakes::codebase::ts_source::relative_slash_path(root, &absolute_normalized)
 }

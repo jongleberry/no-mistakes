@@ -9,11 +9,7 @@ pub(super) fn catalog(
     sources: &Arc<SourceStore>,
 ) -> Arc<TsConfigCatalog> {
     Arc::new(if let Some(path) = tsconfig_path {
-        let path = if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            root.join(path)
-        };
+        let path = crate::config::resolve(root, path);
         TsConfigCatalog::forced(
             root,
             tsconfig.clone(),

@@ -68,10 +68,12 @@ impl PreparedTestPlanRequest {
                 file: diagnostic
                     .file
                     .or(diagnostic.config)
-                    .and_then(|path| path.strip_prefix(&self.root).ok().map(Path::to_path_buf))
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .replace('\\', "/"),
+                    .and_then(|path| {
+                        path.strip_prefix(&self.root)
+                            .ok()
+                            .map(no_mistakes_invocation::RepoPath::slash_os_display)
+                    })
+                    .unwrap_or_default(),
                 line: None,
             })
             .collect()

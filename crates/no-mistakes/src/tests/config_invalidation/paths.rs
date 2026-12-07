@@ -48,9 +48,11 @@ fn is_config_input(args: &PlanArgs, root: &Path, path: &Path) -> bool {
 
 pub(crate) fn automatic_input(root: &Path, path: &Path) -> bool {
     let path = normalize(root, path);
-    (path.starts_with(normalize(root, &root.join(".no-mistakes")))
-        && crate::config::v2::discover::classify_fragment(root, &path)
-            .map_or(true, |section| section.is_some()))
+    (path.starts_with(normalize(
+        root,
+        &no_mistakes_invocation::RepoPath::resolve_os_path(root, ".no-mistakes"),
+    )) && crate::config::v2::discover::classify_fragment(root, &path)
+        .map_or(true, |section| section.is_some()))
         || automatic_config_candidates(root)
             .iter()
             .any(|candidate| same_path(candidate, &path))

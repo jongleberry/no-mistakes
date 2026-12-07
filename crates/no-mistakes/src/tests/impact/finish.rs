@@ -40,7 +40,10 @@ pub(super) fn finish(
         );
         for test in &fallback.picked {
             selected_map
-                .entry(root.join(&test.test_file))
+                .entry(no_mistakes_invocation::RepoPath::resolve_os_path(
+                    root,
+                    &test.test_file,
+                ))
                 .and_modify(|existing| {
                     crate::tests::configured_plan_candidates::merge_selected(existing, test)
                 })

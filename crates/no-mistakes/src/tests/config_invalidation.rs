@@ -134,11 +134,7 @@ fn parse_comparison(
 }
 
 fn normalize(root: &Path, path: &Path) -> PathBuf {
-    let path = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        root.join(path)
-    };
+    let path = crate::config::resolve(root, path);
     no_mistakes::codebase::ts_resolver::normalize_path(&path)
 }
 

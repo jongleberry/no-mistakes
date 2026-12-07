@@ -87,7 +87,10 @@ fn generate_plan_with_prepared_inner(
 
     for candidate in &native_semantic_seeds.candidates {
         selected_map
-            .entry(root.join(&candidate.test_file))
+            .entry(no_mistakes_invocation::RepoPath::resolve_os_path(
+                root,
+                &candidate.test_file,
+            ))
             .and_modify(|existing| {
                 crate::tests::configured_plan_candidates::merge_selected(existing, candidate)
             })

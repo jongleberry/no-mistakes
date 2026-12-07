@@ -125,11 +125,7 @@ impl RevisionSources {
     }
 
     fn read_revision_state(&self, revision: &str, path: &Path) -> RevisionRead {
-        let relative = path
-            .strip_prefix(&self.git_root)
-            .unwrap_or(path)
-            .to_string_lossy()
-            .replace('\\', "/");
+        let relative = crate::codebase::ts_source::relative_slash_path(&self.git_root, path);
         let key = (revision.to_string(), relative.clone());
         let slot = if let Some(existing) = self.historical.get(&key) {
             Arc::clone(existing.value())

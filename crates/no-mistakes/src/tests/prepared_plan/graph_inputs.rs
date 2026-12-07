@@ -34,11 +34,7 @@ impl PreparedTestPlanInputs {
         );
         let preliminary_tsconfig_roots = tsconfig_candidate_roots.clone();
         let preliminary_tsconfig_catalog = Arc::new(if let Some(path) = args.tsconfig.as_deref() {
-            let path = if path.is_absolute() {
-                path.to_path_buf()
-            } else {
-                root.join(path)
-            };
+            let path = crate::config::resolve(root, path);
             no_mistakes::codebase::ts_resolver::TsConfigCatalog::forced(
                 root,
                 tsconfig.clone(),

@@ -52,6 +52,7 @@ const ALLOWED_STEPS = {
     "Resolve diff base",
     "Check timeout-policy browser paths",
     "Check docs-only paths",
+    "Install ast-grep",
     "Check Rust paths",
   ],
   "quality-source": [

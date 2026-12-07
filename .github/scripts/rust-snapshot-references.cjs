@@ -95,7 +95,7 @@ function check(referenceFile) {
   const crossCrate = [];
   for (const file of files) {
     const owners = selected
-      ? snapshotOwnersForPath(path.relative(workspace, file).split(path.sep).join("/"))
+      ? snapshotOwnersForPath(path.relative(workspace, file).split(path.sep).join("/"), workspace)
       : [];
     if (!owners.length) ordinary.push(file);
     else if (owners.some((owner) => selected.includes(owner))) crossCrate.push(file);

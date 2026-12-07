@@ -303,6 +303,20 @@ jobs:
           }
           NODE
 
+      - name: Restore ast-grep release zip
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ast-grep-zip-0.44.1-611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd
+          path: ${{ runner.temp }}/ast-grep-zip
+
+      - name: Install ast-grep
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$RUNNER_TEMP/validation-tools/.github/actions/install-ast-grep/install.sh"
+
       - name: Check Rust validation parity
         timeout-minutes: 2
         run: node --test "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.test.cjs"

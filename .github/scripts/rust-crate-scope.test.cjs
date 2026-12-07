@@ -11,7 +11,9 @@ const {
   expandReverseDeps,
   formatScopeOutputs,
   loadWorkspaceGraph,
+  ownersForPath,
   selectRustCrates,
+  snapshotOwnersForPath,
 } = require("./rust-crate-scope.cjs");
 const { triggersRust } = require("./rust-pr-scope.cjs");
 const { clippyArgs } = require("./rust-clippy-scope.cjs");
@@ -146,8 +148,21 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
 
 test("workspace inputs, shared fixtures, and unknown paths fail open to every crate", () => {
   const failOpenPaths =
-    "Cargo.toml Cargo.lock rust-toolchain.toml .cargo/config.toml .github/workflows/ci.yml .github/scripts/rust-crate-scope.cjs packages/no-mistakes/index.js docs/rules/example.md crates/AGENTS.md crates/no-mistakes/fixtures/ts-resolver/case/index.ts fixtures/check-runner/empty/file.ts test-cases/shared-unmapped/fixture.ts";
+    "Cargo.toml Cargo.lock rust-toolchain.toml .cargo/config.toml .github/workflows/ci.yml .github/scripts/rust-crate-scope.cjs .github/scripts/rust-path-owners.cjs packages/no-mistakes/index.js docs/rules/example.md crates/AGENTS.md crates/no-mistakes/fixtures/ts-resolver/case/index.ts fixtures/unmapped/embedded.txt test-cases/shared-unmapped/fixture.ts";
   for (const filePath of failOpenPaths.split(" ")) check(filePath, ALL, true);
+  check(
+    "fixtures/check-runner/empty/file.ts",
+    withNapi(
+      "rust-actions-rules",
+      "rust-complexity",
+      "rust-invocation",
+      "rust-lockfile",
+      "rust-postgres",
+      "rust-queues-rules",
+      "rust-rule-kernel",
+      "rust-ts-facts",
+    ),
+  );
 });
 
 test("a saved SQL fixture selects N-API without selecting upstream TypeScript suites", () => {
@@ -881,3 +896,158 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     assert.equal(lane.env.CARGO_TARGET_DIR, undefined);
   });
 }
+
+test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS and INSTA_SNAPSHOT_PATH_OWNERS lists", () => {
+  const scopeSource = readFileSync(path.join(__dirname, "rust-crate-scope.cjs"), "utf8");
+  assert.doesNotMatch(scopeSource, /\bEXTRA_PATH_OWNERS\b/);
+  assert.doesNotMatch(scopeSource, /\bINSTA_SNAPSHOT_PATH_OWNERS\b/);
+
+  const retiredSnapshotOwners = [
+    [
+      "crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_direct.snap",
+      ["no-mistakes-postgres-engine"],
+    ],
+    [
+      "crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_parameterized.snap",
+      ["no-mistakes-postgres-engine"],
+    ],
+  ];
+  for (const [snapshotPath, expectedOwners] of retiredSnapshotOwners) {
+    assert.deepEqual(snapshotOwnersForPath(snapshotPath, REPO_ROOT), expectedOwners, snapshotPath);
+  }
+
+  const retiredExtraOwners = [
+    ...retiredSnapshotOwners,
+    [".github/scripts/rust-markdown-inputs.txt", ["no-mistakes"]],
+    ["docs/cli/diagnostics.md", ["no-mistakes"]],
+    ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
+    ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
+    ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
+    [
+      "test-cases/rules/github-actions-checkout-credentials/fixture/3304-uses/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-action-timeout-pair/fixture/fail-step/.github/workflows/ci.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-cache-key-policy/fixture/broad-hash/.github/workflows/cache.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-env-policy/fixture/violations/.github/workflows/ci.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-job-timeouts/fixture/step-sum/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-no-insta-snapshot-updates/fixture/demo/.github/workflows/check.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-pinned-hash/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-step-timeouts/fixture/missing/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    ["test-cases/rules/shell-compatibility/fixture/check.yml", ["no-mistakes-rules-actions"]],
+    [
+      "fixtures/shell-compatibility/bash-region-coverage/declare-global-array.sh",
+      ["no-mistakes-rules-actions"],
+    ],
+    ["fixtures/lockfile/pnpm-parser/basic.yaml", ["no-mistakes-lockfile"]],
+    ["fixtures/rules/pnpm12-issue-1035/case/pnpm-lock.yaml", ["no-mistakes-lockfile"]],
+    ["fixtures/test-plan/pnpm-impact/pnpm-lock.yaml", ["no-mistakes-lockfile"]],
+    ["fixtures/test-plan/swift-resolved/fixture/Package.resolved", ["no-mistakes-lockfile"]],
+    ["test-cases/lockfile/npm/fixture/package-lock.json", ["no-mistakes-lockfile"]],
+    ["test-cases/keyed-diff/basic/fixture/before.json", ["no-mistakes-lockfile"]],
+    ["test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts", ["no-mistakes"]],
+    ["fixtures/invocation/deadline-json/unicode.json", ["no-mistakes-invocation"]],
+    ["fixtures/coverage/standard_records.lcov", ["no-mistakes-coverage"]],
+    ["fixtures/metrics/complexity/example.ts", ["no-mistakes-metrics", "no-mistakes-rule-kernel"]],
+    ["fixtures/metrics/crap/ceiling.rs", ["no-mistakes-rules-quality"]],
+    [
+      "fixtures/metrics/duplication/send.ts",
+      ["no-mistakes-metrics", "no-mistakes-rules-quality", "no-mistakes-ts-facts"],
+    ],
+    [
+      "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
+      ["no-mistakes-rules-quality", "no-mistakes"],
+    ],
+  ];
+
+  for (const [samplePath, expectedDirect] of retiredExtraOwners) {
+    const expectedSelected = [...expandReverseDeps(expectedDirect, graph)].sort();
+    const selection = select([samplePath]);
+    assert.equal(selection.all, false, samplePath);
+    assert.deepEqual([...selection.selectedCrates].sort(), expectedSelected, samplePath);
+  }
+});
+
+test("moving a rule, fixture, include_str!, #[path], and cross-crate snapshot to another crate needs no rust-crate-scope edit", () => {
+  const beforeRoot = path.join(__dirname, "fixtures/derived-owners/before");
+  const afterRoot = path.join(__dirname, "fixtures/derived-owners/after");
+  const beforeGraph = loadWorkspaceGraph(beforeRoot);
+  const afterGraph = loadWorkspaceGraph(afterRoot);
+
+  const ruleFixture = "test-cases/rules/sample-rule/fixture/case.yml";
+  const includedFile = "fixtures/sample-data/item.txt";
+  const sharedModule = "crates/crate-b/src/shared.rs";
+  const unreferenced = "test-cases/rules/unreferenced-rule/fixture/case.yml";
+
+  assert.deepEqual(ownersForPath(ruleFixture, beforeGraph), ["crate-a"]);
+  assert.deepEqual(ownersForPath(includedFile, beforeGraph), ["crate-a"]);
+  assert.deepEqual(ownersForPath(sharedModule, beforeGraph), ["crate-a", "crate-b"]);
+  assert.deepEqual(ownersForPath("crates/crate-b/tests/snapshots/moved_snap.snap", beforeGraph), [
+    "crate-a",
+  ]);
+  assert.deepEqual(
+    snapshotOwnersForPath("crates/crate-b/tests/snapshots/moved_snap.snap", beforeRoot),
+    ["crate-a"],
+  );
+  assert.equal(ownersForPath(unreferenced, beforeGraph), null);
+
+  assert.deepEqual(ownersForPath(ruleFixture, afterGraph), ["crate-b"]);
+  assert.deepEqual(ownersForPath(includedFile, afterGraph), ["crate-b"]);
+  assert.deepEqual(ownersForPath(sharedModule, afterGraph), ["crate-b"]);
+  assert.deepEqual(ownersForPath("crates/crate-a/tests/snapshots/moved_snap.snap", afterGraph), [
+    "crate-b",
+  ]);
+  assert.deepEqual(
+    snapshotOwnersForPath("crates/crate-a/tests/snapshots/moved_snap.snap", afterRoot),
+    ["crate-b"],
+  );
+  assert.equal(ownersForPath(unreferenced, afterGraph), null);
+
+  const unreferencedSelection = selectRustCrates([{ status: "M", path: unreferenced }], {
+    triggersRust: () => true,
+    graph: afterGraph,
+  });
+  assert.equal(unreferencedSelection.all, true);
+  assert.deepEqual([...unreferencedSelection.selectedCrates].sort(), ["crate-a", "crate-b"]);
+});

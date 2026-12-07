@@ -1,0 +1,27 @@
+name: Install ast-grep
+description: >
+  Restore the cached ast-grep 0.44.1 release zip or download it with checksum
+  verification, extract the binary to RUNNER_TEMP, and add it to PATH. Set
+  timeout-minutes on the caller.
+
+inputs:
+  gh-token:
+    description: GitHub token for authenticated release download
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Restore ast-grep release zip
+      continue-on-error: true
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: ast-grep-zip-0.44.1-611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd
+        path: ${{ runner.temp }}/ast-grep-zip
+
+    - name: Install ast-grep binary
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.gh-token }}
+      run: bash "${GITHUB_ACTION_PATH:?composite action path is required}/install.sh"

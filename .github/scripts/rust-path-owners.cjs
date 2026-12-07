@@ -1,0 +1,447 @@
+// Derive crate ownership of external fixtures, compile-time includes, #[path] modules,
+// and cross-crate insta snapshots by parsing Rust ASTs with ast-grep (tree-sitter-rust).
+
+const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+// Workspace-wide CI and config files must always fail open to all crates even when
+// a test reads them with include_str!.
+const WORKSPACE_WIDE_FILES = new Set([
+  ".github/coverage-patch.yml",
+  ".github/workflows/ci.yml",
+  ".github/workflows/release.yml",
+  ".no-mistakes.yml",
+  "Cargo.lock",
+  "Cargo.toml",
+]);
+
+const RUST_OWNER_RULES = `id: include-literal
+language: rust
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        field: macro
+        regex: "^(?:(?:std|core)::)?include(?:_str|_bytes)?$"
+    - has:
+        kind: token_tree
+        all:
+          - has:
+              kind: string_literal
+              pattern: $LIT
+          - not:
+              has:
+                kind: identifier
+---
+id: include-manifest-concat
+language: rust
+rule:
+  kind: string_literal
+  pattern: $LIT
+  not:
+    regex: '^"CARGO_MANIFEST_DIR"$'
+  inside:
+    kind: token_tree
+    all:
+      - has:
+          kind: string_literal
+          regex: '^"CARGO_MANIFEST_DIR"$'
+          stopBy: end
+      - inside:
+          kind: macro_invocation
+          has:
+            field: macro
+            regex: "^(?:(?:std|core)::)?include(?:_str|_bytes)?$"
+          stopBy: end
+---
+id: path-attr
+language: rust
+rule:
+  kind: attribute_item
+  has:
+    kind: attribute
+    all:
+      - has:
+          kind: identifier
+          regex: "^path$"
+      - has:
+          kind: string_literal
+          pattern: $VAL
+---
+id: insta-with-settings
+language: rust
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        field: macro
+        regex: "(?:^|::)with_settings$"
+    - has:
+        kind: identifier
+        regex: "^snapshot_path$"
+        stopBy: end
+---
+id: insta-prepend-false
+language: rust
+rule:
+  kind: boolean_literal
+  regex: "^false$"
+  follows:
+    regex: "^=>$"
+    follows:
+      kind: identifier
+      regex: "^prepend_module_to_snapshot$"
+  inside:
+    kind: macro_invocation
+    has:
+      field: macro
+      regex: "(?:^|::)with_settings$"
+    stopBy: end
+---
+id: insta-snapshot-path-manifest
+language: rust
+rule:
+  kind: string_literal
+  pattern: $FMT
+  not:
+    regex: '^"CARGO_MANIFEST_DIR"$'
+  inside:
+    kind: token_tree
+    all:
+      - has:
+          kind: string_literal
+          regex: '^"CARGO_MANIFEST_DIR"$'
+          stopBy: end
+      - inside:
+          kind: macro_invocation
+          all:
+            - has:
+                field: macro
+                regex: "(?:^|::)with_settings$"
+            - has:
+                kind: identifier
+                regex: "^snapshot_path$"
+                stopBy: end
+          stopBy: end
+---
+id: insta-snapshot-path-literal
+language: rust
+rule:
+  kind: string_literal
+  pattern: $REL
+  follows:
+    regex: "^=>$"
+    follows:
+      kind: identifier
+      regex: "^snapshot_path$"
+  inside:
+    kind: macro_invocation
+    has:
+      field: macro
+      regex: "(?:^|::)with_settings$"
+    stopBy: end
+---
+id: insta-assert-snapshot-name
+language: rust
+rule:
+  kind: string_literal
+  pattern: $NAME
+  nthChild: 1
+  inside:
+    kind: token_tree
+    follows:
+      regex: "^!$"
+      follows:
+        kind: identifier
+        regex: "^assert_(?:[a-z_]+_)?snapshot$"
+    inside:
+      kind: macro_invocation
+      has:
+        field: macro
+        regex: "(?:^|::)with_settings$"
+      stopBy: end
+---
+id: rule-id-const
+language: rust
+rule:
+  kind: const_item
+  all:
+    - has:
+        kind: visibility_modifier
+    - has:
+        field: name
+        regex: "^RULE_ID$"
+    - has:
+        field: value
+        kind: string_literal
+        pattern: $VAL
+---
+id: fixture-string
+language: rust
+rule:
+  kind: string_literal
+  regex: '^"(?:/?(?:\\.\\./)*)?(?:fixtures|test-cases)/'
+`;
+
+function unquoteRustString(raw) {
+  if (!raw) return null;
+  const trimmed = raw.startsWith('b"') || raw.startsWith('c"') ? raw.slice(1) : raw;
+  if (!trimmed.startsWith('"') || !trimmed.endsWith('"')) return null;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return trimmed.slice(1, -1);
+  }
+}
+
+function resolveRepoRelative(baseDir, rel) {
+  if (!rel) return null;
+  const cleaned = rel.startsWith("/") ? rel.slice(1) : rel;
+  const joined = path.posix.normalize(path.posix.join(baseDir, cleaned));
+  if (joined === "." || joined === ".." || joined.startsWith("../") || joined.startsWith("/")) {
+    return null;
+  }
+  return joined;
+}
+
+function isWorkspaceWide(filePath) {
+  return WORKSPACE_WIDE_FILES.has(filePath) || filePath.startsWith(".github/workflows/");
+}
+
+function isOutsideMember(resolved, member) {
+  return Boolean(resolved && resolved !== member.dir && !resolved.startsWith(`${member.dir}/`));
+}
+
+function addOwner(map, key, crate) {
+  let owners = map.get(key);
+  if (!owners) {
+    owners = new Set();
+    map.set(key, owners);
+  }
+  owners.add(crate);
+}
+
+function memberForFile(filePath, members) {
+  for (const member of members) {
+    if (filePath === member.dir || filePath.startsWith(`${member.dir}/`)) return member;
+  }
+  return null;
+}
+
+function isWithinRange(inner, outer) {
+  return (
+    inner.range.byteOffset.start >= outer.range.byteOffset.start &&
+    inner.range.byteOffset.end <= outer.range.byteOffset.end
+  );
+}
+
+const INSTA_BUCKETS = {
+  "insta-with-settings": "settings",
+  "insta-prepend-false": "prependFalse",
+  "insta-snapshot-path-manifest": "manifestPaths",
+  "insta-snapshot-path-literal": "literalPaths",
+  "insta-assert-snapshot-name": "names",
+};
+
+function groupInstaMatches(matches) {
+  const byFile = new Map();
+  for (const match of matches) {
+    const field = INSTA_BUCKETS[match.ruleId];
+    if (!field) continue;
+    const file = match.file.replace(/\\/g, "/");
+    let bucket = byFile.get(file);
+    if (!bucket) {
+      bucket = { settings: [], prependFalse: [], manifestPaths: [], literalPaths: [], names: [] };
+      byFile.set(file, bucket);
+    }
+    bucket[field].push(match);
+  }
+  return byFile;
+}
+
+function resolveInstaSnapshotDir(file, member, bucket, block) {
+  const manifestMatch = bucket.manifestPaths.find((entry) => isWithinRange(entry, block));
+  if (manifestMatch) {
+    const fmt = unquoteRustString(manifestMatch.metaVariables?.single?.FMT?.text);
+    const rel = fmt?.startsWith("{}") ? fmt.slice(2) : fmt;
+    return resolveRepoRelative(member.dir, rel);
+  }
+  const literalMatch = bucket.literalPaths.find((entry) => isWithinRange(entry, block));
+  if (!literalMatch) return null;
+  const rel = unquoteRustString(literalMatch.metaVariables?.single?.REL?.text);
+  return resolveRepoRelative(path.posix.dirname(file), rel);
+}
+
+function collectInstaSnapshots(matches, members, snapshotOwners) {
+  for (const [file, bucket] of groupInstaMatches(matches)) {
+    const member = memberForFile(file, members);
+    if (!member) continue;
+    for (const block of bucket.settings) {
+      if (!bucket.prependFalse.some((entry) => isWithinRange(entry, block))) continue;
+      const snapDir = resolveInstaSnapshotDir(file, member, bucket, block);
+      if (!isOutsideMember(snapDir, member)) continue;
+      for (const nameMatch of bucket.names) {
+        if (!isWithinRange(nameMatch, block)) continue;
+        const name = unquoteRustString(nameMatch.metaVariables?.single?.NAME?.text);
+        if (!name || /[\s/\\]/.test(name)) continue;
+        addOwner(snapshotOwners, path.posix.join(snapDir, `${name}.snap`), member.name);
+      }
+    }
+  }
+}
+
+function hasDisjointDescendant(prefix, closed, allEntries) {
+  for (const [other, otherCrates] of allEntries) {
+    if (other === prefix || !other.startsWith(prefix)) continue;
+    for (const otherCrate of otherCrates) {
+      if (!closed.has(otherCrate)) return true;
+    }
+  }
+  return false;
+}
+
+function pruneSharedContainers(exactOwners, prefixOwners, graph, expandReverseDeps) {
+  const allEntries = [...exactOwners.entries(), ...prefixOwners.entries()];
+  for (const [prefix, crates] of [...prefixOwners.entries()]) {
+    if (prefix.replace(/\/$/, "").split("/").length > 2) continue;
+    for (const crate of [...crates]) {
+      const closed = expandReverseDeps([crate], graph);
+      if (hasDisjointDescendant(prefix, closed, allEntries)) crates.delete(crate);
+    }
+    if (crates.size === 0) prefixOwners.delete(prefix);
+  }
+}
+
+function recordOwnerPath(ctx, resolved, crate, { compile = false } = {}) {
+  if (!resolved || isWorkspaceWide(resolved) || /[\s*$:<>|?]/.test(resolved)) return;
+  let stat = null;
+  try {
+    stat = fs.statSync(path.join(ctx.repoRoot, resolved));
+  } catch {
+    // Missing files are still recorded for compile-time includes so deletions trigger Clippy.
+  }
+  if (compile) {
+    addOwner(ctx.exactOwners, resolved, crate);
+    const target = memberForFile(resolved, ctx.members);
+    if (target) addOwner(ctx.exactOwners, resolved, target.name);
+  } else if (stat?.isDirectory() || resolved.endsWith("/")) {
+    addOwner(ctx.prefixOwners, resolved.endsWith("/") ? resolved : `${resolved}/`, crate);
+  } else if (stat?.isFile()) {
+    addOwner(ctx.exactOwners, resolved, crate);
+  } else {
+    return;
+  }
+  const ruleDir = /^(test-cases\/rules\/[^/]+)\//.exec(
+    resolved.endsWith("/") ? resolved : `${resolved}/`,
+  );
+  if (ruleDir) addOwner(ctx.prefixOwners, `${ruleDir[1]}/`, crate);
+}
+
+function recordFixtureString(ctx, file, member, text) {
+  const val = unquoteRustString(text);
+  if (!val) return;
+  const hasTemplate = val.includes("{");
+  const rawPrefix = val.split("{")[0];
+  const resolved =
+    rawPrefix.startsWith("/") || rawPrefix.startsWith("../")
+      ? resolveRepoRelative(member.dir, rawPrefix) ||
+        resolveRepoRelative(path.posix.dirname(file), rawPrefix)
+      : path.posix.normalize(rawPrefix);
+  if (!isOutsideMember(resolved, member)) return;
+  if (!resolved.startsWith("fixtures/") && !resolved.startsWith("test-cases/")) return;
+  if (resolved.replace(/\/$/, "").split("/").length < 2) return;
+  if (!hasTemplate) {
+    recordOwnerPath(ctx, resolved, member.name);
+    return;
+  }
+  const dir = resolved.endsWith("/") ? resolved : `${path.posix.dirname(resolved)}/`;
+  if (dir.replace(/\/$/, "").split("/").length >= 2) recordOwnerPath(ctx, dir, member.name);
+}
+
+function handleAstMatch(ctx, match) {
+  const file = match.file.replace(/\\/g, "/");
+  const member = memberForFile(file, ctx.members);
+  if (!member) return;
+
+  if (match.ruleId === "include-literal" || match.ruleId === "path-attr") {
+    const raw = match.metaVariables?.single?.LIT?.text ?? match.metaVariables?.single?.VAL?.text;
+    const resolved = resolveRepoRelative(path.posix.dirname(file), unquoteRustString(raw));
+    if (isOutsideMember(resolved, member)) {
+      recordOwnerPath(ctx, resolved, member.name, { compile: true });
+    }
+  } else if (match.ruleId === "include-manifest-concat") {
+    const lit = unquoteRustString(match.metaVariables?.single?.LIT?.text);
+    const resolved = resolveRepoRelative(member.dir, lit);
+    if (isOutsideMember(resolved, member)) {
+      recordOwnerPath(ctx, resolved, member.name, { compile: true });
+    }
+  } else if (match.ruleId === "rule-id-const") {
+    const val = unquoteRustString(match.metaVariables?.single?.VAL?.text);
+    if (val && /^[a-z0-9-]+$/.test(val)) {
+      addOwner(ctx.prefixOwners, `test-cases/rules/${val}/`, member.name);
+    }
+  } else if (match.ruleId === "fixture-string") {
+    recordFixtureString(ctx, file, member, match.text);
+  }
+}
+
+function derivePathOwners(repoRoot, graph, expandReverseDeps) {
+  const exactOwners = new Map();
+  const prefixOwners = new Map();
+  const snapshotOwners = new Map();
+  const memberDirs = graph.members
+    .map(({ dir }) => dir)
+    .filter((dir) => fs.existsSync(path.join(repoRoot, dir)));
+  if (memberDirs.length === 0) return { exactOwners, prefixOwners, snapshotOwners };
+
+  const stdout = execFileSync(
+    "ast-grep",
+    ["scan", "--inline-rules", RUST_OWNER_RULES, "--json=compact", ...memberDirs],
+    {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 30_000,
+    },
+  );
+  const matches = stdout.trim() ? JSON.parse(stdout) : [];
+  const ctx = { repoRoot, members: graph.members, exactOwners, prefixOwners };
+  for (const match of matches) handleAstMatch(ctx, match);
+  collectInstaSnapshots(matches, graph.members, snapshotOwners);
+  pruneSharedContainers(exactOwners, prefixOwners, graph, expandReverseDeps);
+  return { exactOwners, prefixOwners, snapshotOwners };
+}
+
+function snapshotOwnersFromIndex(index, filePath) {
+  const owners = index?.snapshotOwners?.get(filePath);
+  return owners ? [...owners].sort() : [];
+}
+
+function extraOwnersFromIndex(index, filePath) {
+  if (!index) return [];
+  const snapshot = index.snapshotOwners.get(filePath);
+  if (snapshot && snapshot.size > 0) return [...snapshot].sort();
+
+  const owners = new Set();
+  const exact = index.exactOwners.get(filePath);
+  if (exact) {
+    for (const crate of exact) owners.add(crate);
+  }
+  let slash = filePath.indexOf("/");
+  while (slash !== -1) {
+    const crates = index.prefixOwners.get(filePath.slice(0, slash + 1));
+    if (crates) {
+      for (const crate of crates) owners.add(crate);
+    }
+    slash = filePath.indexOf("/", slash + 1);
+  }
+  return [...owners].sort();
+}
+
+module.exports = {
+  derivePathOwners,
+  extraOwnersFromIndex,
+  snapshotOwnersFromIndex,
+};

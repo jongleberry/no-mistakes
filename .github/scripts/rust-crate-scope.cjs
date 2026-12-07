@@ -84,6 +84,7 @@ const EXTRA_PATH_OWNERS = [
   ["test-cases/rules/github-actions-step-timeouts/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-test-timeout-literals/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-vitest-project-selection/", ["no-mistakes-rules-actions"]],
+  ["test-cases/rules/github-actions-workflow-script-paths/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/shell-compatibility/", ["no-mistakes-rules-actions"]],
   ["fixtures/shell-compatibility/", ["no-mistakes-rules-actions"]],
   ["fixtures/lockfile/", ["no-mistakes-lockfile"]],

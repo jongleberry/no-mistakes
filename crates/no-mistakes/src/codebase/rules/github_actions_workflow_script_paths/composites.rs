@@ -1,6 +1,9 @@
-use super::scripts::{self, ScriptHit, ScriptHitKind, WorkingDir};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::FxHashSet;
+use no_mistakes_rules_actions::workflow_script_paths::{
+    scripts::{self, ScriptHit, ScriptHitKind, WorkingDir},
+    working_dir::parse_working_dir,
+};
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -157,7 +160,7 @@ fn unanalyzable_hit(token: &str, detail: &str) -> ScriptHit {
 fn step_working_dir(step: &Mapping) -> WorkingDir {
     match mapping_get(step, "working-directory") {
         None | Some(Value::Null) => WorkingDir::Known(String::new()),
-        Some(value) => super::workflow::parse_working_dir(value),
+        Some(value) => parse_working_dir(value),
     }
 }
 

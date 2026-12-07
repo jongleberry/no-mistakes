@@ -27,7 +27,10 @@ coverage for the same checkout. The merge base of `options.base` and `options.he
 (defaulting to `HEAD`) defines the older tree. When `options.head` is omitted,
 the current worktree supplies added and modified lines, including untracked
 source files; when `options.head` is set, the rule diffs that commit's tree
-against the merge base and ignores uncommitted worktree edits. When Git detects
+against the merge base so uncommitted worktree edits do not enter the
+changed-line diff (file discovery, disable directives, V8 shard
+reconciliation, and executable-line checks still read from the current
+checkout). When Git detects
 a rename, only edits in the renamed file count as changes. Deleted lines and changed lines without LCOV
 line entries are outside the denominator. When a scoped changed file has no
 LCOV record, the rule parses Rust (`.rs`), TypeScript/JavaScript
@@ -116,9 +119,12 @@ exceptions default to no allowances.
 
 - `base` is a Git revision available in the local checkout.
 - `head` is an optional Git revision whose tree is compared against the merge
-  base of `base` and `head`. When set, uncommitted worktree changes are ignored;
-  when omitted, `HEAD` selects the merge base and the current worktree supplies
-  added and modified lines.
+  base of `base` and `head`. When set, uncommitted worktree changes are
+  excluded from the changed-line diff while source-dependent checks (file
+  discovery, suppressions, V8 reconciliation, and missing-LCOV executable-line
+  parsing) still read from the checked-out worktree, so run against the
+  matching checkout; when omitted, `HEAD` selects the merge base and the
+  current worktree supplies added and modified lines.
 - `ignoreWhitespaceEol` is an optional boolean (default `false`) that excludes
   changes consisting only of trailing whitespace at the end of a line, matching
   `git diff --ignore-space-at-eol`. Leading indentation edits still count.

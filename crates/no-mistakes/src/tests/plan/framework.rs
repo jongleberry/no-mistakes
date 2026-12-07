@@ -41,16 +41,14 @@ pub(super) fn generate_framework_plan(
             }
         })
         .or_else(|| {
-            (javascript_dependencies && prepared.package_manifest_analysis.fallback_triggered).then(
-                || {
-                    let warning = prepared
+            javascript_dependencies
+                .then(|| {
+                    prepared
                         .package_manifest_analysis
-                        .warnings
-                        .first()
-                        .expect("package manifest fallback warning");
-                    (warning.message.clone(), root.join(&warning.file))
-                },
-            )
+                        .fallback_trigger()
+                        .cloned()
+                })
+                .flatten()
         })
         .or_else(|| {
             if framework == crate::tests::TestFramework::Swift

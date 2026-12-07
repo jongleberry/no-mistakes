@@ -233,7 +233,11 @@ fn malformed_and_baseline_less_manifests_warn_and_obey_fallback_policy() {
             None,
             "package-manifest-no-baseline",
         ),
-        (None, Some("HEAD"), "package-manifest-no-baseline"),
+        (
+            Some("dependencies.json"),
+            Some("missing-base-ref"),
+            "package-manifest-no-baseline",
+        ),
     ] {
         let targeted = plan(change, base, false);
         assert!(!targeted.fallback_triggered, "{targeted:#?}");
@@ -262,6 +266,26 @@ fn malformed_and_baseline_less_manifests_warn_and_obey_fallback_policy() {
             "{fallback:#?}"
         );
     }
+
+    let deleted_with_base = plan(None, Some("HEAD"), true);
+    assert!(
+        deleted_with_base.fallback_triggered,
+        "{deleted_with_base:#?}"
+    );
+    assert!(
+        !deleted_with_base
+            .warnings
+            .iter()
+            .any(|warning| warning.r#type == "package-manifest-no-baseline"),
+        "{deleted_with_base:#?}"
+    );
+    assert!(
+        serde_json::to_value(&deleted_with_base)
+            .unwrap()
+            .get("incomplete")
+            .is_none(),
+        "{deleted_with_base:#?}"
+    );
 }
 
 #[test]

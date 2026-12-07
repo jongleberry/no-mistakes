@@ -76,7 +76,10 @@ fn dependency_fallback_reason(
             &prepared.lockfile_analysis.warnings,
         ),
         (
-            js && prepared.package_manifest_analysis.fallback_triggered,
+            js && prepared
+                .package_manifest_analysis
+                .fallback_trigger()
+                .is_some(),
             &prepared.package_manifest_analysis.warnings,
         ),
         (

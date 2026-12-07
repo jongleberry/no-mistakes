@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 mod classify;
 use classify::{classify_change, PackageManifestChange};
+mod revisions;
+use revisions::{read_manifest_after, read_manifest_before};
 mod scope;
 
 #[derive(Clone, Default)]
@@ -16,12 +18,16 @@ pub(crate) struct PackageManifestAnalysis {
     /// can both depend on it while only one declaration changed.
     pub(crate) changed_packages: Vec<(String, String, PathBuf)>,
     pub(crate) warnings: Vec<Warning>,
-    pub(crate) fallback_triggered: bool,
+    fallback_trigger: Option<(String, PathBuf)>,
     broad_trigger_exclusions: HashSet<PathBuf>,
     handled_files: HashSet<PathBuf>,
 }
 
 impl PackageManifestAnalysis {
+    pub(crate) fn fallback_trigger(&self) -> Option<&(String, PathBuf)> {
+        self.fallback_trigger.as_ref()
+    }
+
     pub(crate) fn excludes_broad_trigger(&self, path: &Path) -> bool {
         self.broad_trigger_exclusions.contains(path)
     }
@@ -46,43 +52,31 @@ pub(crate) fn analyze_package_manifest_changes(
         .filter(|path| workspace_scope.contains(path))
     {
         let file = relative_path(root, manifest);
-        let Some(base) = revisions.base_name() else {
-            diagnose(
-                &mut analysis,
-                manifest,
-                &file,
-                "package-manifest-no-baseline",
-                format!("Could not determine old content of `{file}`. Provide `--base` to enable targeted package dependency analysis; full-suite selection requires global fallback opt-in."),
-            );
-            continue;
+        let (before, before_absent) = match read_manifest_before(revisions, manifest, &file) {
+            Ok(before) => before,
+            Err(message) => {
+                diagnose(
+                    &mut analysis,
+                    manifest,
+                    &file,
+                    "package-manifest-no-baseline",
+                    message,
+                );
+                continue;
+            }
         };
-        let Some(before) = revisions.read_base(manifest) else {
-            diagnose(
-                &mut analysis,
-                manifest,
-                &file,
-                "package-manifest-no-baseline",
-                format!("Could not read `{file}` at base ref `{base}`; full-suite selection requires global fallback opt-in"),
-            );
-            continue;
-        };
-        let after = revisions.read_after(manifest);
-        let Some(after) = after else {
-            let detail = if revisions.is_diff_only() {
-                "Could not determine new content in diff-only mode. Provide `--head` to enable targeted package dependency analysis"
-            } else {
-                "Could not read the requested head"
-            };
-            diagnose(
-                &mut analysis,
-                manifest,
-                &file,
-                "package-manifest-no-baseline",
-                format!(
-                    "{detail} for `{file}`; full-suite selection requires global fallback opt-in"
-                ),
-            );
-            continue;
+        let (after, after_absent) = match read_manifest_after(revisions, manifest, &file) {
+            Ok(after) => after,
+            Err(message) => {
+                diagnose(
+                    &mut analysis,
+                    manifest,
+                    &file,
+                    "package-manifest-no-baseline",
+                    message,
+                );
+                continue;
+            }
         };
         match classify_change(&before, &after) {
             Ok(PackageManifestChange::DependencyOnly(packages)) => {
@@ -98,7 +92,16 @@ pub(crate) fn analyze_package_manifest_changes(
                 analysis.broad_trigger_exclusions.insert(manifest.clone());
                 analysis.handled_files.insert(manifest.clone());
             }
-            Ok(PackageManifestChange::Broad) => {}
+            Ok(PackageManifestChange::Broad) => {
+                if (before_absent || after_absent) && analysis.fallback_trigger.is_none() {
+                    analysis.fallback_trigger = Some((
+                        format!(
+                            "Workspace manifest `{file}` was added or deleted; falling back to all tests"
+                        ),
+                        manifest.clone(),
+                    ));
+                }
+            }
             Err(()) => diagnose(
                 &mut analysis,
                 manifest,
@@ -122,13 +125,15 @@ fn diagnose(
         .broad_trigger_exclusions
         .insert(manifest.to_path_buf());
     analysis.handled_files.insert(manifest.to_path_buf());
+    if analysis.fallback_trigger.is_none() {
+        analysis.fallback_trigger = Some((message.clone(), manifest.to_path_buf()));
+    }
     analysis.warnings.push(Warning {
         r#type: r#type.to_string(),
         message,
         file: file.to_string(),
         line: None,
     });
-    analysis.fallback_triggered = true;
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

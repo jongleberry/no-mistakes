@@ -96,9 +96,12 @@ the existing `package-manifest-no-baseline`, `lockfile-no-baseline`,
 `Package.resolved` are different files with the same missing baseline, so they
 use `dependency-baseline-missing` rather than a second kind.
 `fallback_triggered: true` is not completeness: a scoped Vitest setup fallback
-can still select only its owning project. Diff-only mode, an explicit diff
-without `--head`, also needs `--head` before targeted comparison can read the
-new manifest, lockfile, or Swift or .NET dependency file.
+can still select only its owning project. Diff-only mode, an explicit diff without `--head`, also needs `--head` before
+targeted comparison can read the new manifest, lockfile, or Swift or .NET
+dependency file. When `--base` (and `--head`, when comparing revisions) resolves
+to a valid commit, a newly added or deleted workspace `package.json` compares
+against an empty manifest `{}` rather than emitting
+`package-manifest-no-baseline`.
 
 ```json
 "incomplete": [

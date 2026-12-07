@@ -1,5 +1,6 @@
 use crate::secret_references::{collect as collect_refs, SecretReference as SecretRef};
 use crate::yaml_document::Document;
+use granit_parser::ScalarStyle;
 use serde_yaml::Value;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -45,7 +46,7 @@ pub(super) fn visit(
             let line = node.and_then(|id| document.node_line(id)).unwrap_or(1);
             let mut refs = collect_refs(text, bare);
             if let Some(id) = node {
-                resolve_scalar_lines(document.resolved(id), line, bare, &mut refs);
+                resolve_scalar_lines(document.resolved(id), bare, &mut refs);
                 for item in refs {
                     out.refs.push(FoundRef {
                         name: item.name,
@@ -116,24 +117,28 @@ pub(super) fn visit(
     }
 }
 
-fn resolve_scalar_lines(
-    resolved: &crate::yaml_document::Node,
-    fallback_line: usize,
-    bare: bool,
-    refs: &mut [SecretRef],
-) {
-    let mut authored = resolved.raw.as_deref().map(|raw| collect_refs(raw, bare));
-    for item in refs {
-        if let Some(authored) = authored.as_mut() {
-            if let Some(pos) = authored.iter().position(|raw| same_secret(raw, item)) {
-                item.line_offset = clamp_line(resolved, authored.remove(pos).line_offset);
-            } else {
-                item.name = None;
-                item.line_offset = fallback_line;
-            }
-        } else {
-            item.line_offset = clamp_line(resolved, item.line_offset);
+fn resolve_scalar_lines(resolved: &crate::yaml_document::Node, bare: bool, refs: &mut [SecretRef]) {
+    if resolved.end_line <= resolved.line {
+        for item in refs {
+            item.line_offset = resolved.line;
         }
+        return;
+    }
+    let mut authored = resolved.raw.as_deref().map(|raw| {
+        let source = if resolved.scalar_style == Some(ScalarStyle::SingleQuoted) {
+            std::borrow::Cow::Owned(raw.replace("''", "'"))
+        } else {
+            std::borrow::Cow::Borrowed(raw)
+        };
+        collect_refs(&source, bare)
+    });
+    for item in refs {
+        let matched = authored.as_mut().and_then(|list| {
+            let pos = list.iter().position(|raw| same_secret(raw, item))?;
+            Some(list.remove(pos))
+        });
+        let offset = matched.map_or(item.line_offset, |raw| raw.line_offset);
+        item.line_offset = clamp_line(resolved, offset);
     }
 }
 

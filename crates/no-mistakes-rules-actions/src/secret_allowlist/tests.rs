@@ -255,7 +255,10 @@ fn edge_yaml_shapes_and_option_validation() {
 #[test]
 fn folded_scalars_escapes_and_mixed_case_composite() {
     let compiled = compile_options(&Options {
-        allowed: BTreeMap::from([(".github/workflows/ci.yml".to_owned(), vec![])]),
+        allowed: BTreeMap::from([(
+            ".github/workflows/ci.yml".to_owned(),
+            vec!["ALLOWED".to_owned()],
+        )]),
         built_in_exemptions: None,
     })
     .unwrap();
@@ -266,16 +269,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: ./.github/actions/mixed
+      - uses: ./.github/actions/missing
       - run: >-
           echo \"${{ secrets.FIRST }}\"
           echo \"${{ secrets.SECOND }}\"
       - run: \"${{ secrets.BAD\\u005fESC }}\"
+      - run: '${{ secrets[''ALLOWED''] }} ${{ secrets[''DISALLOWED''] }}'
+      - run: 'echo ok
+          ${{ secrets[''MULTI''] }}'
 ";
     let loader = |uses: &str| {
         match uses {
         "./.github/actions/mixed" => LocalAction::Found {
             rel: ".github/actions/mixed/action.yml".to_owned(),
             source: "runs:\n  using: Composite\n  steps:\n    - run: echo \"${{ secrets.MIXED }}\"\n      shell: bash\n".to_owned(),
+        },
+        "./.github/actions/missing" => LocalAction::Unresolved {
+            error: "missing".to_owned(),
         },
         _ => LocalAction::Missing,
     }
@@ -297,11 +307,24 @@ jobs:
         .iter()
         .find(|f| f.message.contains("SECOND"))
         .unwrap();
-    assert_eq!(first.line, 8);
-    assert_eq!(second.line, 9);
+    assert_eq!(first.line, 9);
+    assert_eq!(second.line, 10);
+    assert!(out.findings.iter().any(|f| f.message.contains("BAD_ESC")));
+    assert!(!out.findings.iter().any(|f| f.message.contains("`ALLOWED`")));
+    assert!(out
+        .findings
+        .iter()
+        .any(|f| f.message.contains("`DISALLOWED`")));
+    let multi = out
+        .findings
+        .iter()
+        .find(|f| f.message.contains("`MULTI`"))
+        .unwrap();
+    assert_eq!(multi.line, 14);
     assert!(out
         .findings
         .iter()
         .any(|f| f.file == ".github/actions/mixed/action.yml" && f.message.contains("MIXED")));
-    assert!(!out.advisories.is_empty());
+    assert_eq!(out.advisories.len(), 1);
+    assert_eq!(out.advisories[0].line, 7);
 }

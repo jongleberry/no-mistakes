@@ -1,4 +1,4 @@
-use super::composite::{check_local_action, CompositeCtx};
+use super::composite::{check_local_action, CallSite, CompositeCtx};
 use super::emit::{check_reusable_secrets, emit_walk_output, EmitCtx};
 use super::findings::unresolved;
 use super::scan::LocalAction;
@@ -73,7 +73,17 @@ pub(super) fn check_job(
         load_action: ctx.load_action,
     };
     let mut visited = BTreeSet::new();
-    for (uses, _) in out.step_uses {
-        check_local_action(&comp_ctx, &uses, &mut visited, 0, diagnostics);
+    for (uses, line) in out.step_uses {
+        check_local_action(
+            &comp_ctx,
+            CallSite {
+                file: ctx.rel,
+                line,
+                uses: &uses,
+            },
+            &mut visited,
+            0,
+            diagnostics,
+        );
     }
 }

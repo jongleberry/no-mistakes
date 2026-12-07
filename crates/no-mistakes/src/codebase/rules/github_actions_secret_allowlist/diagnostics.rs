@@ -74,12 +74,11 @@ fn load_local_action(root: &Path, sources: &SourceStore, uses: &str) -> LocalAct
     } else if let Ok(repo) = RepoPath::parse(dir) {
         Some(repo)
     } else {
-        return LocalAction::Unreadable {
-            rel: trimmed.to_owned(),
-            error: "invalid local action path".to_owned(),
+        return LocalAction::Unresolved {
+            error: format!("invalid local action path `{trimmed}`"),
         };
     };
-    for name in ["action.yml", "action.yaml"] {
+    for name in ["action.yml", "action.yaml", "Dockerfile"] {
         if let Ok(action_repo) = dir_repo
             .as_ref()
             .map_or_else(|| RepoPath::parse(name), |repo| repo.join(name))
@@ -87,6 +86,7 @@ fn load_local_action(root: &Path, sources: &SourceStore, uses: &str) -> LocalAct
             let candidate = action_repo.to_os_path(root);
             let rel = action_repo.into_string();
             match sources.read_path(&candidate) {
+                Ok(_) if name == "Dockerfile" => return LocalAction::Missing,
                 Ok(source) => {
                     return LocalAction::Found {
                         rel,
@@ -103,11 +103,7 @@ fn load_local_action(root: &Path, sources: &SourceStore, uses: &str) -> LocalAct
             }
         }
     }
-    let missing_rel = dir_repo
-        .and_then(|repo| repo.join("action.yml").ok())
-        .map_or_else(|| "action.yml".to_owned(), RepoPath::into_string);
-    LocalAction::Unreadable {
-        rel: missing_rel,
-        error: "missing local action manifest (`action.yml` or `action.yaml`)".to_owned(),
+    LocalAction::Unresolved {
+        error: format!("missing local action manifest for `{trimmed}`"),
     }
 }

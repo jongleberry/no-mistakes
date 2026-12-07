@@ -16,9 +16,15 @@ pub(super) struct CompositeCtx<'a> {
     pub(super) load_action: &'a dyn Fn(&str) -> LocalAction,
 }
 
+pub(super) struct CallSite<'a> {
+    pub(super) file: &'a str,
+    pub(super) line: usize,
+    pub(super) uses: &'a str,
+}
+
 pub(super) fn check_local_action(
     ctx: &CompositeCtx<'_>,
-    uses: &str,
+    call: CallSite<'_>,
     visited: &mut BTreeSet<String>,
     depth: usize,
     diagnostics: &mut AnalysisDiagnostics,
@@ -26,7 +32,7 @@ pub(super) fn check_local_action(
     if depth >= MAX_COMPOSITE_DEPTH {
         return;
     }
-    let (action_rel, source) = match (ctx.load_action)(uses) {
+    let (action_rel, source) = match (ctx.load_action)(call.uses) {
         LocalAction::Found { rel, source } => (rel, source),
         LocalAction::Unreadable { rel, error } => {
             diagnostics.unanalyzable(
@@ -37,6 +43,13 @@ pub(super) fn check_local_action(
                     ctx.target,
                     &format!("cannot read local action ({error})"),
                 ),
+            );
+            return;
+        }
+        LocalAction::Unresolved { error } => {
+            diagnostics.unanalyzable(
+                ctx.policy,
+                super::findings::unresolved(call.file, call.line, ctx.target, &error),
             );
             return;
         }
@@ -71,7 +84,17 @@ pub(super) fn check_local_action(
         &out,
         diagnostics,
     );
-    for (nested_uses, _) in out.step_uses {
-        check_local_action(ctx, &nested_uses, visited, depth + 1, diagnostics);
+    for (nested_uses, line) in out.step_uses {
+        check_local_action(
+            ctx,
+            CallSite {
+                file: &action_rel,
+                line,
+                uses: &nested_uses,
+            },
+            visited,
+            depth + 1,
+            diagnostics,
+        );
     }
 }

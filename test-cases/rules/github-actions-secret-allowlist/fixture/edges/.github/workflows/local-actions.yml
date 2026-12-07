@@ -5,6 +5,9 @@ jobs:
     steps:
       - uses: ./
       - uses: ./.github/actions/helper/
+      - uses: ./.github/actions/docker-only
+      # no-mistakes-disable-next-line github-actions-secret-allowlist
+      - uses: ./.github/actions/suppressed-missing
       - uses: ./.github/actions/missing
       - uses: ./../escape
       - run: >-

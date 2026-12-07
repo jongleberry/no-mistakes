@@ -10,6 +10,7 @@ use serde_yaml::Value;
 pub enum LocalAction {
     Found { rel: String, source: String },
     Unreadable { rel: String, error: String },
+    Unresolved { error: String },
     Missing,
 }
 

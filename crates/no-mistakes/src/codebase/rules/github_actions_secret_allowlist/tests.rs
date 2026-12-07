@@ -119,6 +119,10 @@ fn root_trailing_slash_missing_actions_and_folded_suppression() {
         .iter()
         .find(|f| f.message.contains("FOLDED_REPORTED"))
         .expect("second folded reference should remain reported");
-    assert_eq!(folded.line, 13);
+    assert_eq!(folded.line, 16);
     assert_eq!(out.advisories.len(), 2, "{:?}", out.advisories);
+    assert!(out
+        .advisories
+        .iter()
+        .all(|a| a.file == ".github/workflows/local-actions.yml"));
 }

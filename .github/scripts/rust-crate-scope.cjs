@@ -59,6 +59,7 @@ const EXTRA_PATH_OWNERS = [
   ["test-cases/rules/github-actions-action-input-policy/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-checkout-credentials/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-composite-step-schema/", ["no-mistakes-rules-actions"]],
+  ["test-cases/rules/github-actions-docker-host-ports/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-download-integrity/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-action-timeout-pair/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-cache-key-policy/", ["no-mistakes-rules-actions"]],

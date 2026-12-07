@@ -20,6 +20,7 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
     ["github-actions-cache-setup-policy", "fixture/workflows", "configs/report.yml"],
     ["github-actions-checkout-credentials", "fixture/3304-uses", null],
     ["github-actions-composite-step-schema", "fixture/fail", null],
+    ["github-actions-docker-host-ports", "fixture/fail", null],
     ["github-actions-download-integrity", "fixture/helpers", null],
     ["github-actions-env-policy", "fixture/violations", "configs/policy.yml"],
     ["github-actions-job-permissions", "fixture/fail", "configs/default.yml"],

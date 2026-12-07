@@ -20,7 +20,7 @@ pub(super) fn scan(
                         p.starts_with(if s.is_absolute() {
                             s.clone()
                         } else {
-                            root.join(s)
+                            crate::config::resolve(root, s)
                         })
                     }))
         })

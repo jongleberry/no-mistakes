@@ -28,7 +28,7 @@ pub(super) fn resolve_workspace(
     // Coverage still uses that file's own list, so an omitted directory is
     // not hidden behind the conflict.
     let owner = workspace_config_file(root, all_files);
-    let owner_path = crate::codebase::ts_resolver::normalize_path(&root.join(&owner));
+    let owner_path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(&owner)));
     let owner_in_scope = files
         .iter()
         .any(|candidate| crate::codebase::ts_resolver::normalize_path(candidate) == owner_path);

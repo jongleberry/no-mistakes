@@ -21,16 +21,20 @@ option:
 
 | Code                 | Default severity | Needs type info | What it catches                                                                                                         |
 | -------------------- | ---------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `defined-by-type`    | error            | yes             | `expect(x).toBeDefined()` or `.not.toBeUndefined()` when the type of `x` excludes `undefined`                           |
-| `same-value`         | error            | no              | `expect(<literal or const literal>)` against literals, or `expect(x).toBe/toEqual/toStrictEqual(x)`                     |
-| `truthy-by-type`     | error            | yes             | `expect(x).toBeTruthy()` or `.not.toBeFalsy()` when the type of `x` is always truthy                                    |
-| `throwing-query`     | advisory         | no              | `expect(getBy*(...))` / `getAllBy*` / `findBy*` / `findAllBy*` with `.toBeDefined()` / `.not.toBeUndefined()` / `.not.toBeNull()` / `.toBeTruthy()` / `.not.toBeFalsy()` |
-| `discarded-locator`  | advisory         | yes             | Expression statement creating a Playwright `Locator` or `FrameLocator` and discarding it                                |
-| `defined-then-deref` | advisory         | no              | `expect(x).toBeDefined()` followed in the same block by an assertion dereferencing `x!.` or `x?.`                       |
+| `defined-by-type`     | error            | yes             | `expect(x).toBeDefined()` or `.not.toBeUndefined()` when the type of `x` excludes `undefined`                           |
+| `same-value`          | error            | no              | `expect(<literal or const literal>)` against literals, or `expect(x).toBe/toEqual/toStrictEqual(x)`                     |
+| `truthy-by-type`      | error            | yes             | `expect(x).toBeTruthy()` or `.not.toBeFalsy()` when the type of `x` is always truthy                                    |
+| `non-negative-bound`  | error            | no              | `expect(x.length)` or `expect(x.size)` with `.toBeGreaterThanOrEqual(0)`, `.toBeGreaterThan(-1)`, `.not.toBeLessThan(0)`, or `.not.toBeLessThanOrEqual(-1)` |
+| `nullish-membership`  | error            | no              | `expect([..., null/undefined]).toContain(...)` or `.toContainEqual(...)` mixing nullish and concrete members            |
+| `nullish-disjunction` | error            | no              | `expect(x === undefined \|\| ...)` or `x == null` / `typeof x === "undefined"` disjunction asserted true/truthy         |
+| `throwing-query`      | advisory         | no              | `expect(getBy*(...))` / `getAllBy*` / `findBy*` / `findAllBy*` with `.toBeDefined()` / `.not.toBeUndefined()` / `.not.toBeNull()` / `.toBeTruthy()` / `.not.toBeFalsy()` |
+| `discarded-locator`   | advisory         | yes             | Expression statement creating a Playwright `Locator` or `FrameLocator` and discarding it                                |
+| `defined-then-deref`  | advisory         | no              | `expect(x).toBeDefined()` followed in the same block by an assertion dereferencing `x!.` or `x?.`                       |
 
 When TypeScript parser services (`parserOptions.projectService` or `project`)
 are unavailable, or `strictNullChecks` is disabled, the type-based codes are
 skipped rather than guessed. Shapes that do not need types (`same-value`,
+`non-negative-bound`, `nullish-membership`, `nullish-disjunction`,
 `throwing-query`, and `defined-then-deref`) still run in untyped ESLint and
 Oxlint configurations. Oxlint does **not** expose TypeScript parser services to
 JS plugins even when `--type-aware` is passed (see [Oxlint support](#oxlint-support)).
@@ -92,6 +96,62 @@ expect(items).toEqual([1, 2]);
 // Suppression:
 // no-mistakes-disable-next-line test-no-unfailable-assertion -- legacy assertion under migration
 expect(user).toBeTruthy();
+```
+
+#### `non-negative-bound`
+
+```ts
+// Disallowed: length and size are always >= 0
+expect(result.matches.length).toBeGreaterThanOrEqual(0);
+expect(items.size).not.toBeLessThan(0);
+
+// Allowed (near-miss): a positive bound or optional chain can fail
+expect(result.matches.length).toBeGreaterThanOrEqual(1);
+expect(result.matches?.length).toBeGreaterThanOrEqual(0);
+
+// Fix: assert a positive bound or exact count
+expect(result.matches.length).toBeGreaterThan(0);
+
+// Suppression:
+// no-mistakes-disable-next-line test-no-unfailable-assertion -- legacy contract check
+expect(result.matches.length).toBeGreaterThanOrEqual(0);
+```
+
+#### `nullish-membership`
+
+```ts
+// Disallowed: mixing null or undefined with concrete values lets missing results pass
+expect([bannedUser.id, null]).toContain(result.sourceUserId);
+
+// Allowed (near-miss): concrete options only, non-nullish literal target, or nullish-only absence check
+expect([bannedUser.id, otherUser.id]).toContain(result.sourceUserId);
+expect([first.name, second.name, null]).toContain("alice");
+expect([null, undefined]).toContain(result.sourceUserId);
+
+// Fix: assert the expected value directly
+expect(result.sourceUserId).toBe(bannedUser.id);
+
+// Suppression:
+// no-mistakes-disable-next-line test-no-unfailable-assertion -- transition allows null sourceUserId
+expect([bannedUser.id, null]).toContain(result.sourceUserId);
+```
+
+#### `nullish-disjunction`
+
+```ts
+// Disallowed: passes whenever x is undefined or null
+expect(x === undefined || typeof x === "object").toBe(true);
+
+// Allowed (near-miss): concrete alternatives, or checking only for null and undefined
+expect(x === "a" || x === "b").toBe(true);
+expect(x === undefined || x === null).toBe(true);
+
+// Fix: assert the expected value or require presence explicitly
+expect(typeof x).toBe("object");
+
+// Suppression:
+// no-mistakes-disable-next-line test-no-unfailable-assertion -- optional field in legacy payload
+expect(x === undefined || typeof x === "object").toBe(true);
 ```
 
 #### `throwing-query`
@@ -235,9 +295,11 @@ The rule is disabled by default in both presets.
   rule checks for direct imports and setup files.
 
 - `severities` maps any subset of the diagnostic codes (`defined-by-type`,
-  `same-value`, `truthy-by-type`, `throwing-query`, `unanalyzable`, `discarded-locator`,
+  `same-value`, `truthy-by-type`, `non-negative-bound`, `nullish-membership`,
+  `nullish-disjunction`, `throwing-query`, `unanalyzable`, `discarded-locator`,
   `defined-then-deref`) to `"error"`, `"advisory"`, or `"off"`. Defaults are
-  `"error"` for `defined-by-type`, `same-value`, and `truthy-by-type`, and
+  `"error"` for `defined-by-type`, `same-value`, `truthy-by-type`,
+  `non-negative-bound`, `nullish-membership`, and `nullish-disjunction`, and
   `"advisory"` for `throwing-query`, `unanalyzable`, `discarded-locator`, and
   `defined-then-deref`.
 - `report` defaults to `"all"`. Set it to `"error"` or `"advisory"` to emit
@@ -289,6 +351,7 @@ rules, not JS plugins). Because no TypeScript `Program` or `TypeChecker` is
 exposed to JS plugins:
 
 - **Active under Oxlint:** syntactic and binding-based codes (`same-value`,
+  `non-negative-bound`, `nullish-membership`, `nullish-disjunction`,
   `throwing-query`, `defined-then-deref`, and `unanalyzable`), plus the
   `throwing-query` autofix under `oxlint --fix` / `oxlint --type-aware --fix`.
 - **Inactive under Oxlint:** type-based codes (`defined-by-type`,

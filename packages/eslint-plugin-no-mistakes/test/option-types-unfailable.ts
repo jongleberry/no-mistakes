@@ -10,7 +10,13 @@ export const code: TestNoUnfailableAssertionCode = "throwing-query";
 export const severity: TestNoUnfailableAssertionSeverity = "error";
 export const report: TestNoUnfailableAssertionReport = "error";
 export const unfailableOptions: TestNoUnfailableAssertionOptions = {
-  severities: { [code]: severity, "defined-then-deref": "off" },
+  severities: {
+    [code]: severity,
+    "non-negative-bound": "off",
+    "nullish-membership": "off",
+    "nullish-disjunction": "off",
+    "defined-then-deref": "off",
+  },
   report,
   jestDomSetup: true,
 };

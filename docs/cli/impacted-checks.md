@@ -128,8 +128,8 @@ the test-plan finish step during `prepare` so the shared request can resolve
 `entrypoints` against the canonical graph lazily if a changed file needs
 reverse traversal. Its report contains only `generic` checks, an empty
 `warnings` array, and `fallback_triggered: false`. With timings enabled, its
-stable phases are `prepare`, `generic-checks`, and `total` (plus `graph` when
-reverse traversal runs).
+stable phases are `prepare`, `generic-checks` (which includes any lazy graph
+build for `entrypoints`), and `total`.
 
 `--timings` emits one deterministic diagnostics block after analysis. Stable
 phase names include `prepare`,

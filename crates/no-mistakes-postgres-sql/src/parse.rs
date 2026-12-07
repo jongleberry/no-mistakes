@@ -4,8 +4,9 @@ mod copy_data;
 mod ddl_compat;
 pub(crate) use ddl_compat::create_index_has_only;
 pub(crate) use ddl_compat::{
-    index_rename_if_exists, materialized_view_without_data, noninheritable_inline_not_null_columns,
-    normalize_inherited_alter_table, parse_index_attach, sequence_owner, table_like_copies,
+    comment_function_signature, index_rename_if_exists, materialized_view_without_data,
+    noninheritable_inline_not_null_columns, normalize_inherited_alter_table, parse_index_attach,
+    sequence_owner, table_like_copies,
 };
 mod derived_table;
 mod distinct_group;

@@ -7,6 +7,7 @@ use crate::types::SqlSchemaFileFacts;
 mod alter;
 mod apply_constraints;
 mod apply_table;
+mod auxiliary;
 mod columns;
 mod dependencies;
 mod dispatch;
@@ -87,6 +88,9 @@ fn apply_event<'a>(
             return;
         }
         ctx.record_ambiguous_create(&event.kind);
+        if let Kind::Auxiliary(event) = &event.kind {
+            auxiliary::invalidate_skipped_mutation(state, event, &provenance);
+        }
         resolve::apply_opaque(
             state,
             scope::qualified_alter_target(&event.kind),
@@ -97,6 +101,7 @@ fn apply_event<'a>(
         return;
     }
     match &event.kind {
+        Kind::Auxiliary(event) => auxiliary::apply(state, event, &provenance),
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(state, ctx),

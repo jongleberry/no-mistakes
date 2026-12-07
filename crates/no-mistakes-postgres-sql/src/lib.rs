@@ -71,10 +71,11 @@ pub use parse::{parse_postgres_expression, parse_postgres_sql, PostgresParseErro
 pub use schema::extract_create_table_metadata;
 pub use schema_state::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCheckConstraint, SchemaColumn,
-    SchemaCoverageCategory, SchemaForeignKey, SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex,
-    SchemaIndexKey, SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind,
-    SchemaSequence, SchemaState, SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaEvent,
-    SqlSchemaEventKind, SqlSchemaRenameIndex, SqlSchemaTableMutation,
+    SchemaCoverageCategory, SchemaEnum, SchemaForeignKey, SchemaFunction, SchemaFunctionKey,
+    SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex, SchemaIndexKey, SchemaPrimaryKey,
+    SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaSequence, SchemaState,
+    SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind,
+    SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use source::*;
 pub use sql_names::decoded_parts;

@@ -41,10 +41,12 @@ pub(super) fn apply(
     };
     match mutation {
         Mutation::SetColumnType {
-            column, data_type, ..
+            column,
+            data_type,
+            type_name,
         } => {
             let targets = mutation_targets(state, key, only);
-            columns::set_type(state, targets, column, data_type);
+            columns::set_type(state, targets, column, data_type, type_name.as_ref());
         }
         Mutation::DropColumns {
             columns, cascade, ..
@@ -100,6 +102,15 @@ pub(super) fn apply(
     }
 }
 
+pub(super) fn drop_column_cascade(
+    state: &mut SchemaState,
+    relation: &RelationKey,
+    column: &str,
+    provenance: &SchemaProvenance,
+) {
+    columns::drop_column(state, relation, column, false, true, provenance);
+}
+
 fn mutation_targets(state: &SchemaState, key: RelationKey, only: bool) -> Vec<RelationKey> {
     if only {
         vec![key]
@@ -124,6 +135,7 @@ pub(super) fn rename_relation(
         expressions::render_index(index, &new);
     }
     state.relations.insert(new.clone(), relation);
+    super::auxiliary::rename_relation_dependency(state, &old, &new);
     super::dependencies::invalidate_renamed_relation_expressions(state, old.clone(), provenance);
 
     for relation in state.relations.values_mut() {

@@ -1,0 +1,11 @@
+SET search_path TO public;
+CREATE TABLE IF NOT EXISTS public.external_policy_table (id integer);
+CREATE POLICY modeled_policy ON public.external_policy_table USING (id > 0);
+ALTER POLICY legacy_policy ON public.external_policy_table TO PUBLIC USING (id > 1);
+ALTER POLICY other_policy ON public.external_policy_table RENAME TO still_external;
+COMMENT ON POLICY still_external ON public.external_policy_table IS 'historical policy';
+COMMENT ON TRIGGER legacy_trigger ON public.external_policy_table IS 'historical trigger';
+COMMENT ON INDEX public.historical_index IS 'historical index';
+COMMENT ON SEQUENCE public.historical_comment_target IS 'historical sequence';
+CREATE SEQUENCE public.historical_sequence OWNED BY historical_owner_table.id;
+CREATE SEQUENCE public.modeled_sequence OWNED BY external_policy_table.id;

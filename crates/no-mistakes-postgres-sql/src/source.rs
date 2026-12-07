@@ -7,6 +7,7 @@ pub use batch_pool::record_global_rayon_threads;
 mod begin_atomic;
 #[doc(hidden)]
 pub use begin_atomic::conceal_body_keyword;
+pub(crate) use begin_atomic::conceal_nested_body_keywords;
 mod body;
 mod catalog_routines;
 #[doc(hidden)]
@@ -24,7 +25,7 @@ mod conditional_partial;
 mod conditional_source;
 mod constraint_spans;
 mod copy_stdin;
-mod ddl;
+pub(crate) mod ddl;
 mod diagnostics;
 mod dialect;
 pub(crate) use dialect::{dialect_for, ProceduralDialect};

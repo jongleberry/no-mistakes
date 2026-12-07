@@ -3,12 +3,19 @@ use crate::types::SqlSchemaFileFacts;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod auxiliary;
+pub(crate) mod call_arguments;
 mod events;
 pub(crate) mod extract;
 mod model;
 mod objects;
+mod oid_literals;
 mod pg_type;
+mod regclass;
 mod replay;
+
+pub use auxiliary::*;
+pub use events::auxiliary::*;
 
 pub use events::{
     SqlQualifiedName, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateIndex,
@@ -35,6 +42,10 @@ pub struct SchemaState {
     pub relations: BTreeMap<(String, String), SchemaRelation>,
     /// Live persistent sequences keyed by `(schema, name)`.
     pub sequences: BTreeMap<(String, String), SchemaSequence>,
+    #[serde(default)]
+    pub functions: BTreeMap<SchemaFunctionKey, SchemaFunction>,
+    #[serde(default)]
+    pub enums: BTreeMap<(String, String), SchemaEnum>,
     /// Opaque statements encountered during replay, in replay order.
     pub opaque_statements: Vec<OpaqueSchemaStatement>,
     #[doc(hidden)]

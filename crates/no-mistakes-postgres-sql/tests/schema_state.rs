@@ -43,12 +43,9 @@ fn migration_generated_columns_preserve_storage() {
     let loaded = load_sql_files(&fixture_dir("edge-cases"), &["generated_storage.sql"]);
     let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
     let relation = state.relation("public", "generated_storage").unwrap();
+    let actual: Vec<_> = relation.columns.iter().map(|c| c.generated).collect();
     assert_eq!(
-        relation
-            .columns
-            .iter()
-            .map(|column| column.generated)
-            .collect::<Vec<_>>(),
+        actual,
         vec![
             None,
             Some(Virtual),
@@ -482,10 +479,14 @@ fn review_regressions_replay_and_coverage() {
     assert!(state.relation("private", "secret_tbl").is_some());
 }
 
+#[path = "schema_state/auxiliary_replay.rs"]
+mod auxiliary_replay;
 #[path = "schema_state/coverage_dependencies.rs"]
 mod coverage_dependencies;
 #[path = "schema_state/coverage_extract.rs"]
 mod coverage_extract;
+#[path = "schema_state/coverage_paths.rs"]
+mod coverage_paths;
 #[path = "schema_state/coverage_scope.rs"]
 mod coverage_scope;
 #[path = "schema_state/review_regressions.rs"]

@@ -92,6 +92,7 @@ fn skip_treatment_tracks_composite_pk_fk_qualified_checks_and_partitions() {
     assert!(expr_skip.skipped().dropped_partition("part_expr_hit"));
 
     let mut snap = crate::catalog::from_state::snapshot_from_state(&expr_state, Some("public"));
+    let mut snap_expr = snap.clone();
     let table = snap.tables.get_mut("part_expr_hit").unwrap();
     table.check_constraints.insert(
         "bad".into(),
@@ -120,4 +121,24 @@ fn skip_treatment_tracks_composite_pk_fk_qualified_checks_and_partitions() {
     let applied = skipped_objects.apply(&mut snap);
     assert!(applied.dropped_check_for_column("part_expr_hit", "any"));
     assert!(applied.dropped_partition("part_expr_hit"));
+
+    assert!(crate::catalog::partition::parse_partition_key("RANGE ((1 +))").is_ok());
+    assert!(crate::catalog::parse_postgres_expression("(1 +)").is_none());
+    let expr_table = snap_expr.tables.get_mut("part_expr_hit").unwrap();
+    expr_table.check_constraints.insert(
+        "qualified".into(),
+        crate::catalog::snapshot::SnapshotCheck {
+            definition: "CHECK (part_expr_hit.id > 0 AND part_expr_hit.created_at IS NOT NULL)"
+                .into(),
+            validated: true,
+        },
+    );
+    expr_table.physical_partition = Some(crate::catalog::snapshot::SnapshotPartition {
+        key: "RANGE ((1 +))".into(),
+        default_only: None,
+    });
+    let applied_expr = skipped_objects.apply(&mut snap_expr);
+    assert!(applied_expr.dropped_check_for_column("part_expr_hit", "created_at"));
+    assert!(!applied_expr.dropped_check_for_column("part_expr_hit", "unrelated"));
+    assert!(applied_expr.dropped_partition("part_expr_hit"));
 }

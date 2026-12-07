@@ -60,7 +60,7 @@ pub(crate) fn first_untraceable_lockfile_dependency(
 
 pub(super) fn lockfile_seed_candidates(
     root: &Path,
-    lockfile_changed_packages: &[(String, String, Vec<PathBuf>)],
+    lockfile_changed_packages: &[crate::tests::prepared_plan::LockfileChangedPackage],
     workspace_map: &WorkspaceMap,
     graph: &DepGraph,
     all_test_set: &HashSet<PathBuf>,
@@ -70,8 +70,9 @@ pub(super) fn lockfile_seed_candidates(
         std::collections::BTreeMap::new();
     let mut untraceable_dependencies = std::collections::BTreeSet::new();
 
-    for (pkg_name, lockfile_rel, manifest_scope) in lockfile_changed_packages {
-        // External modules use Module(name); workspace packages use their entry file.
+    for change in lockfile_changed_packages {
+        let pkg_name = &change.package_name;
+        let lockfile_rel = &change.lockfile_rel;
         let start_node = {
             let module_node = NodeId::module(pkg_name.clone());
             if graph.has_reverse_node(&module_node) {
@@ -79,10 +80,12 @@ pub(super) fn lockfile_seed_candidates(
             } else if let Some(entry) = workspace_map.resolve_package(pkg_name) {
                 NodeId::file(entry.clone())
             } else {
-                untraceable_dependencies.insert(UntraceableLockfileDependency {
-                    package_name: pkg_name.clone(),
-                    lockfile: lockfile_rel.clone(),
-                });
+                if change.warn_if_untraceable {
+                    untraceable_dependencies.insert(UntraceableLockfileDependency {
+                        package_name: pkg_name.clone(),
+                        lockfile: lockfile_rel.clone(),
+                    });
+                }
                 continue;
             }
         };
@@ -90,7 +93,7 @@ pub(super) fn lockfile_seed_candidates(
         let start_nodes = package_scope::scoped_importer_start_nodes(
             graph,
             &start_node,
-            manifest_scope,
+            &change.manifest_scope,
             workspace_map,
         );
         let mut seeded_any_test = false;
@@ -130,7 +133,7 @@ pub(super) fn lockfile_seed_candidates(
                 insert_lockfile_candidate(&mut candidates_map, rel_test, lockfile_rel, path, edges);
             }
         }
-        if !seeded_any_test {
+        if !seeded_any_test && change.warn_if_untraceable {
             untraceable_dependencies.insert(UntraceableLockfileDependency {
                 package_name: pkg_name.clone(),
                 lockfile: lockfile_rel.clone(),

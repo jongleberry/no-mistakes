@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod graph;
 mod importer_changes;
-use graph::{changed_locator_closures, dependency_locator};
+use graph::{changed_locator_closures, dependency_locator, env_changed_package_names};
 use importer_changes::importer_change_names;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -19,6 +19,10 @@ struct PnpmLocator {
 #[doc(hidden)]
 pub struct PnpmLockfileImpact {
     pub names: Vec<String>,
+    /// Transitive package names covered by a direct importer dependency.
+    /// Probed as optional seeds so publicly hoisted direct imports still select
+    /// tests without emitting `package-dependency-untraceable` when unimported.
+    pub optional_names: Vec<String>,
     pub importer_paths: BTreeMap<String, Vec<String>>,
 }
 
@@ -94,15 +98,22 @@ pub fn plan_impact(
         }
     }
     names.extend(direct_importer_names);
+    let env_changed = env_changed_package_names(old, new);
 
     for name in changed {
-        if !covered_names.contains(&name) {
+        if !covered_names.contains(&name) || env_changed.contains(&name) {
             names.insert(name);
         }
     }
 
+    let optional_names = covered_names
+        .into_iter()
+        .filter(|name| !names.contains(name))
+        .collect();
+
     PnpmLockfileImpact {
         names: names.into_iter().collect(),
+        optional_names,
         importer_paths: paths
             .into_iter()
             .map(|(name, paths)| (name, paths.into_iter().collect()))

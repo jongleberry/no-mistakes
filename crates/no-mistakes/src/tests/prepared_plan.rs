@@ -49,6 +49,14 @@ pub(crate) struct PreparedTestPlanInputs {
     changes_input: Option<super::plan::changes::ChangesInput>,
 }
 
+#[derive(Clone, Debug)]
+pub(crate) struct LockfileChangedPackage {
+    pub(crate) package_name: String,
+    pub(crate) lockfile_rel: String,
+    pub(crate) manifest_scope: Vec<PathBuf>,
+    pub(crate) warn_if_untraceable: bool,
+}
+
 pub(crate) struct PreparedTestPlanRequest {
     args: PlanArgs,
     pub(crate) root: PathBuf,
@@ -66,7 +74,7 @@ pub(crate) struct PreparedTestPlanRequest {
     pub(crate) swift_resolved_analysis: SwiftResolvedAnalysis,
     pub(crate) swift_manifest_analysis: SwiftManifestAnalysis,
     pub(crate) dotnet_dependency_analysis: DotnetDependencyAnalysis,
-    pub(crate) lockfile_changed_packages: Vec<(String, String, Vec<PathBuf>)>,
+    pub(crate) lockfile_changed_packages: Vec<LockfileChangedPackage>,
     pub(crate) workspace_map: WorkspaceMap,
     graph_files: GraphFiles,
     graph_plan: GraphBuildPlan,

@@ -154,3 +154,33 @@ fn transitive_only_workspace_dependency_bump_warns_untraceable() {
         serde_json::to_string_pretty(&plan).unwrap()
     );
 }
+
+#[test]
+fn hoisted_transitive_child_still_selects_direct_importer_test_without_warning() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/pnpm-workspace-hoisted-child/fixture");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    git_init(&root);
+    git_commit_all(&root, "base");
+    std::fs::copy(
+        root.join("changes/pnpm-lock.yaml"),
+        root.join("pnpm-lock.yaml"),
+    )
+    .unwrap();
+    git_commit_all(&root, "bump hoisted child");
+
+    let plan = crate::tests::plan::generate_plan(&workspace_plan_args(root)).unwrap();
+
+    assert!(!plan.fallback_triggered, "{plan:#?}");
+    assert!(plan.warnings.is_empty(), "{plan:#?}");
+    let selected: Vec<_> = plan
+        .selected_tests
+        .iter()
+        .map(|test| test.test_file.as_str())
+        .collect();
+    assert_eq!(
+        selected,
+        vec!["app/src/hoisted.test.ts", "app/src/parent.test.ts"]
+    );
+}

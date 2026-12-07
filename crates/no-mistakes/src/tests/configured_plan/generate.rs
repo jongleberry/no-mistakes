@@ -6,7 +6,7 @@ pub(crate) struct ConfiguredPlanInputs<'a> {
     pub(crate) changed_files: &'a [PathBuf],
     pub(crate) deleted_files: &'a [PathBuf],
     pub(crate) diff_files: &'a [DiffFile],
-    pub(crate) lockfile_changed_packages: &'a [(String, String, Vec<PathBuf>)],
+    pub(crate) lockfile_changed_packages: &'a [crate::tests::prepared_plan::LockfileChangedPackage],
     pub(crate) workspace_map: &'a WorkspaceMap,
     pub(crate) forced_fallback: Option<(String, PathBuf)>,
     pub(crate) discovered_tests: &'a DiscoveredTests,

@@ -1,6 +1,6 @@
 use super::super::{
     changed_unmodeled_installation_sections, impact_importer_paths, impact_names, parse,
-    parse_importers, prepare_documents, PnpmValidationError,
+    parse_importers, plan_impact, prepare_documents, PnpmValidationError,
 };
 use crate::lockfile::{diff, ResolutionKind};
 use crate::pnpm_lock::parse_pnpm_lock;
@@ -432,4 +432,24 @@ fn schema_majors_five_through_nine_stay_supported() {
     let v6 = parse(&v12("v6"));
     assert_eq!(v6[0].name, "acme-sample");
     assert_eq!(v6[0].version, "4.17.21");
+}
+
+#[test]
+fn same_name_project_coverage_does_not_hide_env_document_update() {
+    let old = v12("overlap-env-project-old");
+    let new = v12("overlap-env-project-new");
+    let impact = plan_impact(&old, &new, changed(&old, &new));
+    assert_eq!(
+        impact.names,
+        vec!["parent".to_string(), "semver".to_string()],
+        "{impact:?}"
+    );
+    assert_eq!(
+        impact.importer_paths.get("parent"),
+        Some(&vec!["packages/app".to_string()])
+    );
+    assert!(
+        !impact.importer_paths.contains_key("semver"),
+        "env-document package change must stay unscoped: {impact:?}"
+    );
 }

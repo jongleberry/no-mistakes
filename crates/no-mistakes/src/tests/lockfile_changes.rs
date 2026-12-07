@@ -1,28 +1,19 @@
 use super::prepared_plan::revisions::RevisionSources;
 use super::Warning;
-use no_mistakes::codebase::lockfile::{self, LockfileDiff};
-use std::collections::BTreeMap;
+use no_mistakes::codebase::lockfile;
 use std::path::{Path, PathBuf};
 
 mod helpers;
 pub(super) use helpers::find_git_root;
+pub(crate) use helpers::LockfileAnalysis;
 use helpers::{push_validation_warning, record_lockfile_diff};
-
-#[derive(Clone)]
-pub(crate) struct LockfileAnalysis {
-    pub diff_by_lockfile: Vec<(PathBuf, LockfileDiff)>,
-    pub pnpm_importer_paths: BTreeMap<PathBuf, BTreeMap<String, Vec<String>>>,
-    pub warnings: Vec<Warning>,
-    pub fallback_triggered: bool,
-}
 
 pub(crate) fn analyze_lockfile_changes(
     root: &Path,
     all_files: &[PathBuf],
     revisions: &RevisionSources,
 ) -> LockfileAnalysis {
-    let mut diff_by_lockfile = Vec::new();
-    let mut pnpm_importer_paths = BTreeMap::new();
+    let mut analysis = LockfileAnalysis::default();
     let mut warnings = Vec::new();
     let mut fallback_triggered = false;
 
@@ -141,8 +132,7 @@ pub(crate) fn analyze_lockfile_changes(
                         &old,
                         &new_content,
                         &new_packages,
-                        &mut diff_by_lockfile,
-                        &mut pnpm_importer_paths,
+                        &mut analysis,
                     );
                 }
                 None => {
@@ -165,8 +155,7 @@ pub(crate) fn analyze_lockfile_changes(
                             "",
                             &new_content,
                             &new_packages,
-                            &mut diff_by_lockfile,
-                            &mut pnpm_importer_paths,
+                            &mut analysis,
                         );
                     }
                 }
@@ -187,10 +176,7 @@ pub(crate) fn analyze_lockfile_changes(
         }
     }
 
-    LockfileAnalysis {
-        diff_by_lockfile,
-        pnpm_importer_paths,
-        warnings,
-        fallback_triggered,
-    }
+    analysis.warnings = warnings;
+    analysis.fallback_triggered = fallback_triggered;
+    analysis
 }

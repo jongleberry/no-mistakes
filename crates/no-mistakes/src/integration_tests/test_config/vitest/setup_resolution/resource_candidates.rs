@@ -30,9 +30,11 @@ fn resolve(project_root: &Path, setup_path: &Path, path: ResourcePath) -> PathBu
         ResourcePathBase::AnalysisRoot => project_root,
         ResourcePathBase::SourceModule => setup_path.parent().unwrap_or(project_root),
     };
-    crate::codebase::ts_resolver::normalize_path(
-        &no_mistakes_invocation::RepoPath::resolve_os_path(base, &path.value),
-    )
+    let portable = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&path.value));
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        base,
+        Path::new(&portable),
+    ))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

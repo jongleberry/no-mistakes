@@ -35,7 +35,7 @@ pub(super) fn config_files(
             )
             .into_iter()
             .map(|raw| ConfigFile {
-                path: crate::codebase::ts_resolver::normalize_path(&root.join(raw)),
+                path: project_config::resolve_config_path(root, &raw),
                 runner: Runner::Vitest,
             }),
         );

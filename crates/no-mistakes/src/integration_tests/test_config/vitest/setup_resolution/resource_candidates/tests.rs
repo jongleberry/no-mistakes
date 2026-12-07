@@ -26,6 +26,13 @@ fn resource_candidates_follow_graph_path_bases() {
             },
             PathBuf::from("/tmp/absolute.json"),
         ),
+        (
+            ResourcePath {
+                value: "/repo/fixtures\\seed.json".to_string(),
+                base: ResourcePathBase::SourceModule,
+            },
+            PathBuf::from("/repo/fixtures/seed.json"),
+        ),
     ] {
         assert_eq!(resolve(root, setup, path), expected);
     }

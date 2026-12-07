@@ -163,8 +163,6 @@ crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/owned/env.rs 
 crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/owned/setups_gap.rs 4
 crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/config/discovery/visible.rs 3
 crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/config/project_setups.rs 1
-crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/config/rule_targets/projects.rs 1
-crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/config/runner_catalog.rs 1
 crates/no-mistakes/src/codebase/rules/test_reliability/scope.rs 2
 crates/no-mistakes/src/codebase/rules/tsconfig_alias_folder_mapping.rs 2
 crates/no-mistakes/src/codebase/rules/tsconfig_alias_folder_mapping/targets.rs 2

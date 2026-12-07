@@ -126,3 +126,46 @@ fn compatibility_runner_catalog_seeds_explicit_config_aliases() {
         );
     }
 }
+
+#[test]
+fn prepared_runner_facts_resolve_absolute_configs_under_canonical_root() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+            "../../test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-project-setups",
+        ),
+    );
+    let canonical_root = std::fs::canonicalize(&root).unwrap();
+    let mut config = crate::config::v2::load_v2_config(
+        &canonical_root,
+        Some(&canonical_root.join(".no-mistakes-shared-runner-path.yml")),
+    )
+    .unwrap();
+    let abs_config =
+        no_mistakes_invocation::RepoPath::slash_portable_display(&root.join("shared-runner.config.mts"));
+    config.tests.vitest.configs =
+        Some(crate::config::v2::schema::StringOrList::One(abs_config.clone()));
+    config.tests.playwright.configs =
+        Some(crate::config::v2::schema::StringOrList::One(abs_config));
+    let mut shared = facts(&canonical_root);
+    let sources = crate::codebase::rules::source_store_for_files(shared.files());
+    let catalog = Arc::new(TsConfigCatalog::forced(&canonical_root, Default::default(), None));
+    shared.integration_runner_configs = prepare_dynamic_configs(
+        &canonical_root,
+        &config,
+        shared.files(),
+        catalog,
+        sources,
+    )
+    .parse_all()
+    .unwrap()
+    .file_facts()
+    .clone();
+    let findings = check_with_facts(&canonical_root, &config, None, &shared).unwrap();
+    assert_eq!(
+        findings
+            .iter()
+            .map(|finding| finding.file.as_str())
+            .collect::<Vec<_>>(),
+        vec!["web/covered.test.mts"]
+    );
+}

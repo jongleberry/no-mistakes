@@ -2,6 +2,12 @@ use super::Framework;
 use crate::config::v2::schema::StringOrList;
 use std::path::{Path, PathBuf};
 
+pub(crate) fn resolve_config_path(root: &Path, raw: &str) -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(root, raw),
+    )
+}
+
 pub(crate) fn config_values_from_visible(
     root: &Path,
     framework: Framework,
@@ -64,9 +70,7 @@ pub(crate) fn discovered_config_paths(
     let mut paths = names
         .iter()
         .filter(|name| {
-            let candidate = crate::codebase::ts_resolver::normalize_path(
-                &no_mistakes_invocation::RepoPath::resolve_os_path(root, name),
-            );
+            let candidate = resolve_config_path(root, name);
             visible_paths
                 .iter()
                 .any(|path| crate::codebase::ts_resolver::normalize_path(path) == candidate)

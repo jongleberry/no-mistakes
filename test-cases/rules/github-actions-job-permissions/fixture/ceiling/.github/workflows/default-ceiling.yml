@@ -1,0 +1,36 @@
+on: push
+permissions: {}
+jobs:
+  read-contents:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+  empty-perms:
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+  lower-contents:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo lowered-in-config
+  write-actions:
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo too-broad
+  read-all-job:
+    permissions: read-all
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo too-broad-read-all
+  write-all-job:
+    permissions: write-all
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo too-broad-write-all

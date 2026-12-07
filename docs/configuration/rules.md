@@ -549,7 +549,11 @@ errors remain failures under every policy. See its
 For [`github-actions-job-permissions`](../rules/github-actions-job-permissions.md),
 `options.requireWorkflowPermissions` defaults to `false`. Enable it to
 require an explicit workflow-level permissions declaration, even when all
-jobs declare their own scopes.
+jobs declare their own scopes. Optional `options.defaultCeiling` (default: unset)
+and `options.ceilings` (default: `{}`) enforce a least-privilege permission
+ceiling (`none`, `read`, `write` per scope, with omitted scopes capped at
+`none`) per workflow or `workflow#job`, resolving `read-all` and `write-all`
+per scope.
 
 For [`github-actions-job-timeouts`](../rules/github-actions-job-timeouts.md),
 `options.rejectJobAtOrAboveStepSum` defaults to `false`. Enable it to require a
@@ -734,10 +738,12 @@ and ref obligations can produce separate rows; neither policy hides known
 credential failures. See the [ref contract](../rules/github-actions-checkout-credentials.md#pull_request_target-refs).
 
 [`github-actions-job-permissions`](../rules/github-actions-job-permissions.md)
-has no rule-specific options. It checks jobs inheriting explicit workflow-level
-writes; it does not assume repository permission defaults. Shared
-`options.unanalyzable` defaults to `report`, with `advise` and `ignore` available
-for unknown permission declarations. Known inherited writes remain findings.
+checks jobs inheriting explicit workflow-level writes and optional per-workflow
+or per-job permission ceilings (`options.defaultCeiling`, `options.ceilings`).
+Without configured ceilings, it does not assume repository permission defaults.
+Shared `options.unanalyzable` defaults to `report`, with `advise` and `ignore`
+available for unknown or missing permission declarations. Known inherited
+writes and ceiling violations remain findings.
 
 For [`github-actions-download-integrity`](../rules/github-actions-download-integrity.md),
 `options.trustedHosts` defaults to `localhost`, `127.0.0.1`, `api.github.com`,

@@ -17,6 +17,33 @@ pub(super) fn inherited(rel: &str, line: usize, job: &str, grants: &[String]) ->
     }
 }
 
+pub(super) fn exceeds_ceiling(
+    rel: &str,
+    line: usize,
+    job: &str,
+    inherited_from_workflow: bool,
+    violations: &[String],
+) -> RuleFinding {
+    let source = if inherited_from_workflow {
+        "inherits workflow permissions exceeding"
+    } else {
+        "declares permissions exceeding"
+    };
+    RuleFinding {
+        causes: Vec::new(),
+        rule: RULE_ID.to_owned(),
+        file: rel.to_owned(),
+        line,
+        message: format!(
+            "{rel}:{line}: job `{job}` {source} the configured permission ceiling ({}). Narrow the job permissions or raise the configured ceiling.",
+            violations.join(", ")
+        ),
+        import: None,
+        target: Some(job.to_owned()),
+        uncovered_lines: Vec::new(),
+    }
+}
+
 pub fn unresolved(rel: &str, line: usize, job: &str, reason: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),

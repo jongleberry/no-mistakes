@@ -1,0 +1,11 @@
+on: push
+permissions:
+  contents: read
+  packages: write
+jobs:
+  unlisted-job:
+    permissions:
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo only-checked-when-default-or-listed

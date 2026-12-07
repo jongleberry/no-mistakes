@@ -2,6 +2,198 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "ceiling-advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/file-suppressed.yml",
+          "line": 1,
+          "message": "directive for `github-actions-job-permissions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-file github-actions-job-permissions",
+          "target": "github-actions-job-permissions"
+        },
+        {
+          "file": ".github/workflows/suppressed.yml",
+          "line": 10,
+          "message": "directive for `github-actions-job-permissions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "permissions: # no-mistakes-disable-line github-actions-job-permissions",
+          "target": "github-actions-job-permissions"
+        },
+        {
+          "file": ".github/workflows/suppressed.yml",
+          "line": 5,
+          "message": "directive for `github-actions-job-permissions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-next-line github-actions-job-permissions",
+          "target": "github-actions-job-permissions"
+        },
+        {
+          "file": ".github/workflows/unspecified-perms.yml",
+          "line": 3,
+          "message": ".github/workflows/unspecified-perms.yml:3: cannot determine job permissions (job has no explicit workflow or job permissions to verify against ceiling). Use literal permission values and a mapping of jobs so inherited write access can be checked.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "unspecified:",
+          "target": "unspecified"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ceiling-default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/default-ceiling.yml",
+          "line": 16,
+          "message": ".github/workflows/default-ceiling.yml:16: job `lower-contents` declares permissions exceeding the configured permission ceiling (contents: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions:",
+          "target": "lower-contents"
+        },
+        {
+          "file": ".github/workflows/default-ceiling.yml",
+          "line": 22,
+          "message": ".github/workflows/default-ceiling.yml:22: job `write-actions` declares permissions exceeding the configured permission ceiling (actions: write (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions:",
+          "target": "write-actions"
+        },
+        {
+          "file": ".github/workflows/default-ceiling.yml",
+          "line": 28,
+          "message": ".github/workflows/default-ceiling.yml:28: job `read-all-job` declares permissions exceeding the configured permission ceiling (actions: read (ceiling: none), artifact-metadata: read (ceiling: none), attestations: read (ceiling: none), checks: read (ceiling: none), code-quality: read (ceiling: none), copilot-requests: read (ceiling: none), deployments: read (ceiling: none), discussions: read (ceiling: none), issues: read (ceiling: none), models: read (ceiling: none), packages: read (ceiling: none), pages: read (ceiling: none), pull-requests: read (ceiling: none), repository-projects: read (ceiling: none), security-events: read (ceiling: none), statuses: read (ceiling: none), vulnerability-alerts: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions: read-all",
+          "target": "read-all-job"
+        },
+        {
+          "file": ".github/workflows/default-ceiling.yml",
+          "line": 33,
+          "message": ".github/workflows/default-ceiling.yml:33: job `write-all-job` declares permissions exceeding the configured permission ceiling (actions: write (ceiling: none), artifact-metadata: write (ceiling: none), attestations: write (ceiling: none), checks: write (ceiling: none), code-quality: write (ceiling: none), contents: write (ceiling: read), copilot-requests: write (ceiling: none), deployments: write (ceiling: none), discussions: write (ceiling: none), id-token: write (ceiling: none), issues: write (ceiling: none), models: read (ceiling: none), packages: write (ceiling: none), pages: write (ceiling: none), pull-requests: write (ceiling: none), repository-projects: write (ceiling: none), security-events: write (ceiling: none), statuses: write (ceiling: none), vulnerability-alerts: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions: write-all",
+          "target": "write-all-job"
+        },
+        {
+          "file": ".github/workflows/inherited-ceiling.yml",
+          "line": 6,
+          "message": ".github/workflows/inherited-ceiling.yml:6: job `inherited-over` inherits workflow permissions exceeding the configured permission ceiling (actions: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "inherited-over:",
+          "target": "inherited-over"
+        },
+        {
+          "file": ".github/workflows/per-job-raise.yml",
+          "line": 12,
+          "message": ".github/workflows/per-job-raise.yml:12: job `shard-coverage-write` declares permissions exceeding the configured permission ceiling (actions: write (ceiling: read)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions:",
+          "target": "shard-coverage-write"
+        },
+        {
+          "file": ".github/workflows/per-job-raise.yml",
+          "line": 19,
+          "message": ".github/workflows/per-job-raise.yml:19: job `plain-shard` declares permissions exceeding the configured permission ceiling (actions: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions:",
+          "target": "plain-shard"
+        },
+        {
+          "file": ".github/workflows/suppressed.yml",
+          "line": 14,
+          "message": ".github/workflows/suppressed.yml:14: job `visible` declares permissions exceeding the configured permission ceiling (actions: write (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions:",
+          "target": "visible"
+        },
+        {
+          "file": ".github/workflows/unlisted.yml",
+          "line": 7,
+          "message": ".github/workflows/unlisted.yml:7: job `unlisted-job` declares permissions exceeding the configured permission ceiling (id-token: write (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions:",
+          "target": "unlisted-job"
+        },
+        {
+          "file": ".github/workflows/unspecified-perms.yml",
+          "line": 3,
+          "message": ".github/workflows/unspecified-perms.yml:3: cannot determine job permissions (job has no explicit workflow or job permissions to verify against ceiling). Use literal permission values and a mapping of jobs so inherited write access can be checked.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "unspecified:",
+          "target": "unspecified"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ceiling-scoped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/file-suppressed.yml",
+          "line": 1,
+          "message": "directive for `github-actions-job-permissions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-file github-actions-job-permissions",
+          "target": "github-actions-job-permissions"
+        },
+        {
+          "file": ".github/workflows/suppressed.yml",
+          "line": 10,
+          "message": "directive for `github-actions-job-permissions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "permissions: # no-mistakes-disable-line github-actions-job-permissions",
+          "target": "github-actions-job-permissions"
+        },
+        {
+          "file": ".github/workflows/suppressed.yml",
+          "line": 5,
+          "message": "directive for `github-actions-job-permissions` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-next-line github-actions-job-permissions",
+          "target": "github-actions-job-permissions"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/per-job-raise.yml",
+          "line": 12,
+          "message": ".github/workflows/per-job-raise.yml:12: job `shard-coverage-write` declares permissions exceeding the configured permission ceiling (actions: write (ceiling: read)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions:",
+          "target": "shard-coverage-write"
+        },
+        {
+          "file": ".github/workflows/per-job-raise.yml",
+          "line": 19,
+          "message": ".github/workflows/per-job-raise.yml:19: job `plain-shard` declares permissions exceeding the configured permission ceiling (actions: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "rule": "github-actions-job-permissions",
+          "sourceLine": "permissions:",
+          "target": "plain-shard"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "custom-message": {
     "exitCode": 1,
     "report": {

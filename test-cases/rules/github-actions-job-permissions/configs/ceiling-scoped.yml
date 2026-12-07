@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: github-actions-job-permissions
+    scope: repository
+    options:
+      ceilings:
+        ".github/workflows/per-job-raise.yml":
+          contents: read
+        ".github/workflows/per-job-raise.yml#shard-coverage":
+          actions: read
+        ".github/workflows/per-job-raise.yml#shard-coverage-write":
+          actions: read

@@ -1,0 +1,15 @@
+on: push
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inherited-over:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo inherits-actions-read
+  override-ok:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok

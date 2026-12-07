@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 
 mod diagnostics;
 
-pub(in crate::codebase::rules) use no_mistakes_rules_actions::job_permissions::Options;
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::job_permissions::{
+    validate_options, Options,
+};
 pub use no_mistakes_rules_actions::job_permissions::RULE_ID;
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {

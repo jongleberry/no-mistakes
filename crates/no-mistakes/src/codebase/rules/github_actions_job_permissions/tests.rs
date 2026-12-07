@@ -367,3 +367,69 @@ fn job_location_fallback_uses_the_job_or_jobs_declaration() {
     assert_eq!(locations.job_permissions_line("build"), 8);
     assert_eq!(locations.job_permissions_line("missing-job"), 7);
 }
+
+#[test]
+fn ceilings_enforce_default_per_job_raise_and_suppression() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/github-actions-job-permissions/fixture/ceiling"),
+    );
+    let cfg_dir = root.parent().unwrap().parent().unwrap().join("configs");
+    let default_cfg: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(cfg_dir.join("ceiling-default.yml")).unwrap())
+            .unwrap();
+    let findings = check(&root, &default_cfg).unwrap();
+    let by_file_target: Vec<_> = findings
+        .iter()
+        .map(|f| (f.file.as_str(), f.target.as_deref().unwrap_or("")))
+        .collect();
+    assert_eq!(
+        by_file_target,
+        [
+            (".github/workflows/default-ceiling.yml", "lower-contents"),
+            (".github/workflows/default-ceiling.yml", "write-actions"),
+            (".github/workflows/default-ceiling.yml", "read-all-job"),
+            (".github/workflows/default-ceiling.yml", "write-all-job"),
+            (".github/workflows/inherited-ceiling.yml", "inherited-over"),
+            (".github/workflows/per-job-raise.yml", "shard-coverage-write"),
+            (".github/workflows/per-job-raise.yml", "plain-shard"),
+            (".github/workflows/suppressed.yml", "visible"),
+            (".github/workflows/unlisted.yml", "unlisted-job"),
+            (".github/workflows/unspecified-perms.yml", "unspecified"),
+        ]
+    );
+
+    let scoped_cfg: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(cfg_dir.join("ceiling-scoped.yml")).unwrap())
+            .unwrap();
+    let scoped_findings = check(&root, &scoped_cfg).unwrap();
+    let scoped_targets: Vec<_> = scoped_findings
+        .iter()
+        .map(|f| (f.file.as_str(), f.target.as_deref().unwrap_or("")))
+        .collect();
+    assert_eq!(
+        scoped_targets,
+        [
+            (".github/workflows/per-job-raise.yml", "shard-coverage-write"),
+            (".github/workflows/per-job-raise.yml", "plain-shard"),
+        ]
+    );
+}
+
+#[test]
+fn invalid_ceiling_options_fail_validation() {
+    let (root, mut config, files) = fixture("pass");
+    let sources = source_store_for_files(&files);
+    for bad in [
+        "defaultCeiling:\n  bogus: read",
+        "ceilings:\n  ./.github/workflows/ci.yml:\n    contents: read",
+        "ceilings:\n  \".github/workflows/ci.yml#\":\n    contents: read",
+        "ceilings:\n  \".github/workflows/ci.yml\":\n    unknown: read",
+    ] {
+        config.rules[0].options = serde_yaml::from_str(bad).unwrap();
+        let err = diagnostics_with_files_and_sources(&root, &config, &files, &sources, true)
+            .err()
+            .expect("invalid ceiling options should fail");
+        assert!(err.to_string().contains("github-actions-job-permissions"), "{err}");
+    }
+}

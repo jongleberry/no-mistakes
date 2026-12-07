@@ -13,6 +13,16 @@ pub(super) struct Collector<'sql, 'positions, 'out, P> {
     narrowed: bool,
 }
 
+struct OrderedQuery<'a, 'positions, P: Projection> {
+    sql: &'a str,
+    query: &'a Query,
+    outer_ctes: &'a [String],
+    in_insert_select: bool,
+    in_exists: bool,
+    policy: Policy<'positions, P>,
+    outer_order: &'a [OrderByExpr],
+}
+
 pub fn collect_query_projected(
     sql: &str,
     query: &Query,
@@ -23,31 +33,29 @@ pub fn collect_query_projected(
     out: &mut Vec<SqlSelectFact>,
 ) {
     collect_ordered(
+        OrderedQuery {
+            sql,
+            query,
+            outer_ctes,
+            in_insert_select,
+            in_exists,
+            policy,
+            outer_order: &[],
+        },
+        out,
+    );
+}
+
+fn collect_ordered<P: Projection>(input: OrderedQuery<'_, '_, P>, out: &mut Vec<SqlSelectFact>) {
+    let OrderedQuery {
         sql,
         query,
         outer_ctes,
         in_insert_select,
         in_exists,
         policy,
-        &[],
-        out,
-    );
-}
-
-#[expect(
-    clippy::too_many_arguments,
-    reason = "mirrors collect_query_projected plus the enclosing order"
-)]
-fn collect_ordered(
-    sql: &str,
-    query: &Query,
-    outer_ctes: &[String],
-    in_insert_select: bool,
-    in_exists: bool,
-    policy: Policy<'_, impl Projection>,
-    outer_order: &[OrderByExpr],
-    out: &mut Vec<SqlSelectFact>,
-) {
+        outer_order,
+    } = input;
     policy.projection.inspect_query(query);
     let narrowed = policy.narrowed;
     let policy = policy.with_narrowed(false);
@@ -107,13 +115,15 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
                 self.push_select(select, ctes, in_insert_select, in_exists, order)
             }
             SetExpr::Query(query) => collect_ordered(
-                self.sql,
-                query,
-                ctes,
-                in_insert_select,
-                in_exists,
-                self.policy.with_narrowed(self.narrowed),
-                order,
+                OrderedQuery {
+                    sql: self.sql,
+                    query,
+                    outer_ctes: ctes,
+                    in_insert_select,
+                    in_exists,
+                    policy: self.policy.with_narrowed(self.narrowed),
+                    outer_order: order,
+                },
                 self.out,
             ),
             SetExpr::SetOperation {

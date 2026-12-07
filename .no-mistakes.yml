@@ -227,6 +227,9 @@ checks:
         - "test-cases/rules/postgres-column-check-constraints/configs/{aliases,allow,ambiguous-allow,bad-glob,bad-mode,bad-predicate,bad-reason,bad-type,both-dotted-allow,catalog,custom,different-pattern,dotted-allow,duplicate-allow,duplicate-trailing-dot-allow,empty-pattern,empty-types,invalid-allow,mixed-case-allow,quoted-allow,stale-allow,trailing-dot-allow,wrong-case-allow}.yml"
         - "test-cases/rules/postgres-column-check-constraints/fixture/{ambiguous-allow,disjunctions,dotted-allow,fail,mixed-case,pass,wrong-case-allow}/schema.json"
         - "test-cases/rules/postgres-column-naming/fixture/{pass,fail,fail-stale-allow}/**"
+        - fixtures/postgres/column-requires-trigger/schema.json
+        - "test-cases/rules/postgres-column-requires-trigger/configs/{after-insert,after-truncate,allow-column-list,allow-stale,empty,folded-names,instead-of,shared-function,touch,two-requirements}.yml"
+        - "test-cases/rules/postgres-column-requires-trigger/fixture/{fail,fail-stale-allow,pass}/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/**"
         - "test-cases/rules/postgres-duplicate-function-body/fixture/{fail,pass}/**"
         - "test-cases/rules/postgres-explicit-columns/fixture/fragment-review/fragments/**"
@@ -272,6 +275,8 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints/**"
         - crates/no-mistakes/src/codebase/rules/postgres_column_naming.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_column_naming/**"
+        - crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger/**"
         - crates/no-mistakes/src/codebase/rules/postgres_constraint_validate.rs
         - crates/no-mistakes/src/codebase/rules/postgres_duplicate_function_body.rs
         - crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs
@@ -307,6 +312,7 @@ checks:
         - "test-cases/rules/postgres-column-check-constraints/configs/{allow,catalog,stale-allow}.yml"
         - "test-cases/rules/postgres-column-check-constraints/fixture/fail/**"
         - "test-cases/rules/postgres-column-naming/fixture/{fail,fail-stale-allow}/**"
+        - "test-cases/rules/postgres-column-requires-trigger/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-constraint-validate/fixture/fail-missing/**"
         - "test-cases/rules/postgres-duplicate-function-body/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-explicit-columns/fixture/embedded/**"

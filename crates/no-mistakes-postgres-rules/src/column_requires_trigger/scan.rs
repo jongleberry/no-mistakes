@@ -1,11 +1,11 @@
 use super::{Compiled, Requirement, RULE_ID};
-use crate::codebase::postgres::{
+use no_mistakes_postgres_engine::{
     catalog_finding, CatalogObjectRef, CatalogTable, CatalogTrigger, SchemaCatalog, TriggerEvent,
     TriggerTiming,
 };
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
-pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
+pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for table in catalog.logical_tables() {
         for requirement in &compiled.requirements {
@@ -17,9 +17,12 @@ pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFindi
             ));
         }
     }
-    compiled
+    let mut findings = compiled
         .allow
-        .apply(&compiled.schema_catalog_path, findings)
+        .clone()
+        .apply(&compiled.schema_catalog_path, findings);
+    sort_findings(&mut findings);
+    findings
 }
 
 fn findings_for(

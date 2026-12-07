@@ -41,6 +41,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes-postgres-rules/src/bounded_statements/evaluate.rs",
         "crates/no-mistakes-postgres-rules/src/column_check_constraints/proof.rs",
         "crates/no-mistakes-postgres-rules/src/column_naming/scan.rs",
+        "crates/no-mistakes-postgres-rules/src/column_requires_trigger/scan.rs",
         "crates/no-mistakes-postgres-rules/src/duplicate_function_body/scan.rs",
         "crates/no-mistakes-postgres-rules/src/explicit_columns/fragment_ast.rs",
         "crates/no-mistakes-postgres-rules/src/finite_text_columns/scan.rs",
@@ -59,6 +60,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "test-cases/rules/postgres-column-check-constraints/fixture/fail/schema.json",
         "test-cases/rules/postgres-column-naming/fixture/fail/schema.json",
         "test-cases/rules/postgres-column-naming/fixture/fail-stale-allow/schema.json",
+        "test-cases/rules/postgres-column-requires-trigger/fixture/fail/schema.json",
         "test-cases/rules/postgres-duplicate-function-body/fixture/fail/schema.json",
         "test-cases/rules/postgres-relational-storage/configs/stale.yml",
         "test-cases/rules/postgres-relational-storage/fixture/stale/schema.json",
@@ -92,6 +94,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "test-cases/rules/postgres-status-with-lifecycle-timestamps/fixture/pass/schema.json",
         "test-cases/rules/postgres-table-shape/fixture/pass/schema.json",
         "test-cases/rules/postgres-column-naming/fixture/pass/schema.json",
+        "test-cases/rules/postgres-column-requires-trigger/fixture/pass/schema.json",
         "test-cases/rules/postgres-key-column-types/fixture/pass/schema.json",
         "test-cases/rules/postgres-materialized-view-shape/fixture/pass/schema.json",
         "test-cases/rules/postgres-polymorphic-target/fixture/pass/schema.json",
@@ -115,6 +118,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     );
     for file in [
         "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs",
+        "crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs",
@@ -132,6 +136,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     }
     for file in [
         "fixtures/postgres/object-naming/external-enum-scope/baseline.json",
+        "fixtures/postgres/column-requires-trigger/schema.json",
         "fixtures/postgres/finite-text/review-followups/schema.json",
         "fixtures/postgres/required-comments/schema.json",
         "fixtures/postgres/status-lifecycle/schema.json",

@@ -41,7 +41,10 @@ pub fn diagnostics_with_files_and_sources(
         for rule in config.rule_applications(RULE_ID) {
             let options: Options = rule.try_rule_options()?;
             options.validate()?;
-            let path = crate::codebase::ts_resolver::normalize_path(&root.join(&options.config));
+            let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root,
+                Path::new(&options.config),
+            ));
             let (selected, _) = super::selected_rule_files_with_roots(
                 root,
                 config,
@@ -68,7 +71,9 @@ pub fn diagnostics_with_files_and_sources(
             application.incomplete.extend(declarations.incomplete);
             application.incomplete.retain(|failure| {
                 !failure.file.as_ref().is_some_and(|file| {
-                    sources.read_path(&root.join(file)).is_ok_and(|source| {
+                    sources
+                        .read_path(&crate::config::resolve(root, file))
+                        .is_ok_and(|source| {
                         crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
                     })
                 })

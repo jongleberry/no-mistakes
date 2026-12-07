@@ -4,8 +4,8 @@ use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin
 use std::path::Path;
 
 fn parts(path: &Path) -> Vec<String> {
-    path.to_string_lossy()
-        .split(['/', '\\'])
+    no_mistakes_invocation::RepoPath::slash_portable_cow(path)
+        .split('/')
         .filter(|part| !part.is_empty() && *part != ".")
         .map(str::to_owned)
         .collect()

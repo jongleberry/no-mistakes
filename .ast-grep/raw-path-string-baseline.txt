@@ -117,14 +117,6 @@ crates/no-mistakes/src/codebase/rules/structured_config_policy/ancestor_override
 crates/no-mistakes/src/codebase/rules/structured_config_policy/equals_file.rs 1
 crates/no-mistakes/src/codebase/rules/swift_no_unguarded_darwin_import/packages/targets.rs 1
 crates/no-mistakes/src/codebase/rules/target_roots.rs 1
-crates/no-mistakes/src/codebase/rules/test_correspondence/baseline.rs 1
-crates/no-mistakes/src/codebase/rules/test_correspondence/layout/paths.rs 1
-crates/no-mistakes/src/codebase/rules/test_correspondence/profiles.rs 1
-crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/assets.rs 1
-crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/owned/env.rs 2
-crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/owned/setups_gap.rs 4
-crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/config/discovery/visible.rs 3
-crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/config/project_setups.rs 1
 crates/no-mistakes/src/codebase/rules/test_reliability/scope.rs 2
 crates/no-mistakes/src/codebase/rules/unconstructed_error_class/analysis.rs 1
 crates/no-mistakes/src/codebase/rules/validate_options/locations.rs 1
@@ -132,10 +124,6 @@ crates/no-mistakes/src/codebase/rules/version_pin_consistency/path.rs 1
 crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/closure.rs 3
 crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/include_source.rs 1
 crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/scan.rs 1
-crates/no-mistakes/src/codebase/rules/vitest_ci_path_coverage/workflow_filters/values.rs 1
-crates/no-mistakes/src/codebase/rules/vitest_default_excludes/options.rs 2
-crates/no-mistakes/src/codebase/rules/vitest_project_policy.rs 2
-crates/no-mistakes/src/codebase/rules/vitest_project_policy/options.rs 2
 crates/no-mistakes/src/codebase/rules/workflow_topology_policy/locations.rs 1
 crates/no-mistakes/src/codebase/rules/workflow_topology_policy/prepare.rs 1
 crates/no-mistakes/src/codebase/rules/workflow_topology_policy/secret_inventory/findings.rs 1

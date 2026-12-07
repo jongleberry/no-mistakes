@@ -113,7 +113,7 @@ pub(crate) fn collect_application_errors(
         .as_deref()
         .filter(|path| !options.required_globs.is_empty() && !path.trim().is_empty());
     if let Some(configured) = configured {
-        let path = normalize_path(&root.join(configured));
+        let path = normalize_path(&crate::config::resolve(root, Path::new(configured)));
         if filter.is_match(&path) && !crate::codebase::dependencies::extract::is_indexable(&path) {
             errors.insert(invalid(
                 "config",
@@ -140,7 +140,7 @@ fn select_application<'a>(
     let filter = RulePathFilter::new(root, config, rule)?;
     let config_file = options
         .config
-        .map(|config_path| normalize_path(&root.join(&config_path)))
+        .map(|config_path| normalize_path(&crate::config::resolve(root, Path::new(&config_path))))
         .filter(|path| filter.is_match(path));
     let mut seen = FxHashSet::default();
     let required_globs: Vec<String> = options

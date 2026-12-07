@@ -41,7 +41,10 @@ pub(super) fn source_target(relative: &Path) -> Option<PathBuf> {
         .next()
         .and_then(|target| target.to_str())
         .and_then(|target| {
-            super::super::profiles::test_target_stem(target)
-                .map(|stem| Path::new(stem).join(relative.strip_prefix(target).unwrap_or(relative)))
+            super::super::profiles::test_target_stem(target).map(|stem| {
+                let mut candidate = PathBuf::from(stem);
+                candidate.push(relative.strip_prefix(target).unwrap_or(relative));
+                candidate
+            })
         })
 }

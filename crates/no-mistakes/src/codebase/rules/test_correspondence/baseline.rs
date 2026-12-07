@@ -41,7 +41,7 @@ impl Baselines {
         universe: &[PathBuf],
         application: &mut AnalysisDiagnostics,
     ) -> Result<()> {
-        let path = normalize_path(&root.join(path));
+        let path = normalize_path(&crate::config::resolve(root, Path::new(path)));
         let loaded = match self.files.entry(path) {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => {

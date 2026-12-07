@@ -1,4 +1,4 @@
-use super::configured_plan_candidates::merge_selected;
+use super::configured_plan_candidates::{merge_selected, CandidateContext};
 use super::diff_parser::DiffFile;
 use super::plan::relative_path;
 use super::{
@@ -47,9 +47,14 @@ use finalize::{attach_targets, sorted_selected_tests, sorted_warnings};
 use group_selection::select_configured_groups;
 use group_selection_types::GroupSelectionInputs;
 use hints::build_coverage_hints_from_prepared;
-use lockfile_seeds::{apply_lockfile_seeds, lockfile_seed_candidates};
-use native_fallback::{native_fallback_selection, native_traceable_changed_files};
-use native_semantic_fallback::native_semantic_fallback_plan;
+use lockfile_seeds::{
+    apply_lockfile_seeds, lockfile_seed_candidates, LockfileSeedApplication, LockfileSeedSelection,
+};
+use native_fallback::{
+    native_fallback_selection, native_traceable_changed_files, NativeFallbackScope,
+    NativeFallbackSelectionInputs,
+};
+use native_semantic_fallback::{native_semantic_fallback_plan, NativeSemanticFallbackInputs};
 use native_semantic_seeds::native_semantic_seed_candidates;
 use targeted_triggers::{insert_synthesized_dependency_group, targeted_dependency_candidates};
 use vitest_setup_groups::{VitestSetupFallback, VitestSetupFallbackInputs, VitestSetupSelection};

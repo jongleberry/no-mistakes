@@ -1,3 +1,4 @@
+use super::HintScope;
 use super::{Confidence, ImpactReason, QueueIdent, SelectedTest};
 use crate::tests::plan::{impact_reason_label, path_confidence, relative_path};
 use no_mistakes::codebase::dependencies::graph::EdgeKind;
@@ -6,20 +7,19 @@ use no_mistakes::playwright::matcher;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Removed identifiers join their dependent tests against the shared selection scope and output map."
-)]
 pub(super) fn append_removed_id_candidates<K: std::hash::Hash + Eq + Clone>(
-    root: &Path,
-    all_test_set: &HashSet<PathBuf>,
-    test_filter: &TestFileFilter,
-    used: &HashSet<String>,
+    scope: HintScope<'_>,
     removed: &BTreeMap<PathBuf, Vec<K>>,
     dependents: &HashMap<K, Vec<PathBuf>>,
     edge: EdgeKind,
     selected: &mut BTreeMap<String, SelectedTest>,
 ) {
+    let HintScope {
+        root,
+        all_test_set,
+        test_filter,
+        used,
+    } = scope;
     let confidence = path_confidence(&[edge]);
     let via_label = impact_reason_label(edge).to_string();
     // Iterate the hint map directly so deleted source files (which are
@@ -55,24 +55,12 @@ pub(super) fn append_removed_id_candidates<K: std::hash::Hash + Eq + Clone>(
 /// the same as the route/HTTP variants without inlining `EdgeKind` choices
 /// at each call site.
 pub(super) fn append_queue_hint_candidates(
-    root: &Path,
-    all_test_set: &HashSet<PathBuf>,
-    test_filter: &TestFileFilter,
-    used: &HashSet<String>,
+    scope: HintScope<'_>,
     removed: &BTreeMap<PathBuf, Vec<QueueIdent>>,
     dependents: &HashMap<QueueIdent, Vec<PathBuf>>,
     selected: &mut BTreeMap<String, SelectedTest>,
 ) {
-    append_removed_id_candidates(
-        root,
-        all_test_set,
-        test_filter,
-        used,
-        removed,
-        dependents,
-        EdgeKind::QueueEnqueue,
-        selected,
-    );
+    append_removed_id_candidates(scope, removed, dependents, EdgeKind::QueueEnqueue, selected);
 }
 
 /// Route-specific variant that uses `matcher::matches` to line up parametric
@@ -80,14 +68,17 @@ pub(super) fn append_queue_hint_candidates(
 /// (`/users/123`). All other edge kinds key on exact-string identifiers and
 /// stay on the cheaper `HashMap::get` path in `append_removed_id_candidates`.
 pub(super) fn append_route_hint_candidates(
-    root: &Path,
-    all_test_set: &HashSet<PathBuf>,
-    test_filter: &TestFileFilter,
-    used: &HashSet<String>,
+    scope: HintScope<'_>,
     removed: &BTreeMap<PathBuf, Vec<String>>,
     dependents: &HashMap<String, Vec<PathBuf>>,
     selected: &mut BTreeMap<String, SelectedTest>,
 ) {
+    let HintScope {
+        root,
+        all_test_set,
+        test_filter,
+        used,
+    } = scope;
     let confidence = path_confidence(&[EdgeKind::RouteTest]);
     let via_label = impact_reason_label(EdgeKind::RouteTest).to_string();
     for (changed_path, patterns) in removed {

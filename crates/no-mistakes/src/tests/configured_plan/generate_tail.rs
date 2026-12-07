@@ -44,16 +44,16 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
     let mut fallback_reasons = selection.fallback_reasons;
     let lockfile_seeds_injected = selection.lockfile_seeds_injected;
     native_semantic_seeds.extend_warnings(&mut warnings, &mut warnings_seen);
-    if let Some(plan) = native_semantic_fallback_plan(
+    if let Some(plan) = native_semantic_fallback_plan(NativeSemanticFallbackInputs {
         root,
         all_tests,
-        &native_semantic_seeds,
-        global_config_fallback,
-        global_limit,
-        has_global_limit,
-        &warnings,
+        seeds: &native_semantic_seeds,
+        enabled: global_config_fallback,
+        limit: global_limit,
+        has_limit: has_global_limit,
+        warnings: &warnings,
         discovered_tests,
-    ) {
+    }) {
         return Ok(plan);
     }
 
@@ -99,16 +99,20 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             }
         } else {
             apply_lockfile_seeds(
-                root,
                 seed_result,
-                global_config_fallback,
-                all_tests,
-                global_limit,
-                has_global_limit,
-                &mut selected_map,
-                &mut used,
-                &mut group_results,
-                discovered_tests,
+                LockfileSeedApplication {
+                    root,
+                    global_config_fallback,
+                    all_tests,
+                    global_limit,
+                    has_global_limit,
+                    discovered_tests,
+                },
+                LockfileSeedSelection {
+                    selected_map: &mut selected_map,
+                    used: &mut used,
+                    group_results: &mut group_results,
+                },
             )?
         };
         if let Some(mut fallback) = fallback {
@@ -119,21 +123,23 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
     }
 
     if !all_tests.is_empty() {
-        if let Some((reason, picked)) = native_fallback_selection(
-            framework,
-            root,
-            config,
+        if let Some((reason, picked)) = native_fallback_selection(NativeFallbackSelectionInputs {
+            scope: NativeFallbackScope {
+                framework,
+                root,
+                config,
+                all_tests,
+                discovered: discovered_tests,
+                visible_paths: root_visible_paths,
+                allow_full_suite_fallback: global_config_fallback,
+            },
             changed_files,
             deleted_files,
-            &selected_map,
-            &native_traceable_changed_files,
-            &used,
-            all_tests,
-            discovered_tests,
-            root_visible_paths,
-            global_config_fallback,
-            remaining_global,
-        ) {
+            selected_map: &selected_map,
+            extra_traced_changed_files: &native_traceable_changed_files,
+            used: &used,
+            limit: remaining_global,
+        }) {
             for test in &picked {
                 used.insert(test.test_file.clone());
                 selected_map

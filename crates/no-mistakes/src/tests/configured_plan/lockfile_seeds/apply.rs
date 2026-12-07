@@ -1,24 +1,41 @@
 use super::*;
 
+pub(in crate::tests::configured_plan) struct LockfileSeedApplication<'a> {
+    pub(in crate::tests::configured_plan) root: &'a Path,
+    pub(in crate::tests::configured_plan) global_config_fallback: bool,
+    pub(in crate::tests::configured_plan) all_tests: &'a [PathBuf],
+    pub(in crate::tests::configured_plan) global_limit: usize,
+    pub(in crate::tests::configured_plan) has_global_limit: bool,
+    pub(in crate::tests::configured_plan) discovered_tests: &'a DiscoveredTests,
+}
+
+pub(in crate::tests::configured_plan) struct LockfileSeedSelection<'a> {
+    pub(in crate::tests::configured_plan) selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
+    pub(in crate::tests::configured_plan) used: &'a mut HashSet<String>,
+    pub(in crate::tests::configured_plan) group_results: &'a mut Vec<TestPlanGroupResult>,
+}
+
 /// Merge lockfile-seeded candidates into `selected_map` and `group_results`, or return
 /// a full-suite fallback plan when `global_config_fallback` is set and there are
 /// genuinely untraceable tooling deps.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Lockfile seeds update shared selection, deduplication, and group state under the same plan limits."
-)]
 pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
-    root: &Path,
     seed_result: LockfileSeedResult,
-    global_config_fallback: bool,
-    all_tests: &[PathBuf],
-    global_limit: usize,
-    has_global_limit: bool,
-    selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
-    used: &mut HashSet<String>,
-    group_results: &mut Vec<TestPlanGroupResult>,
-    discovered_tests: &DiscoveredTests,
+    application: LockfileSeedApplication<'_>,
+    selection: LockfileSeedSelection<'_>,
 ) -> Result<Option<TestPlan>> {
+    let LockfileSeedApplication {
+        root,
+        global_config_fallback,
+        all_tests,
+        global_limit,
+        has_global_limit,
+        discovered_tests,
+    } = application;
+    let LockfileSeedSelection {
+        selected_map,
+        used,
+        group_results,
+    } = selection;
     if !seed_result.untraceable_dependencies.is_empty() && global_config_fallback {
         let dependency = &seed_result.untraceable_dependencies[0];
         let changed_file = root.join(&dependency.lockfile);

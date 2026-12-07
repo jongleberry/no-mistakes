@@ -1,4 +1,6 @@
-use super::super::configured_plan_candidates::{group_candidates, merge_selected};
+use super::super::configured_plan_candidates::{
+    group_candidates, merge_selected, CandidateContext,
+};
 use super::super::TestPlanGroupResult;
 use super::coverage_support::reject_unsupported_coverage_group;
 use super::group_selection_types::{GroupSelectionInputs, GroupSelectionResult};
@@ -73,14 +75,16 @@ pub(super) fn select_configured_groups(
             group_candidates(
                 group.type_,
                 framework,
-                root,
-                changed_files,
-                graph,
-                all_tests,
-                all_test_set,
-                test_filter,
-                candidate_used.as_ref().unwrap_or(&used),
-                coverage_hints,
+                CandidateContext {
+                    root,
+                    changed_files,
+                    graph,
+                    all_tests,
+                    all_test_set,
+                    test_filter,
+                    used: candidate_used.as_ref().unwrap_or(&used),
+                    hints: coverage_hints,
+                },
                 &mut warnings,
                 &mut warnings_seen,
             )

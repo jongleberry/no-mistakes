@@ -1,17 +1,27 @@
-#[expect(
-    clippy::too_many_arguments,
-    reason = "The fallback request uses the selected policy and ordered trigger inputs."
-)]
-fn early_fallback_request<'a>(
-    args: &PlanArgs,
+struct EarlyFallbackInputs<'a> {
+    args: &'a PlanArgs,
     framework: TestFramework,
-    env: &no_mistakes::config::v2::schema::TestPlanEnvironment,
+    env: &'a no_mistakes::config::v2::schema::TestPlanEnvironment,
     global_config_fallback: bool,
     changed_files: &'a [PathBuf],
     forced_fallback: Option<&'a (String, PathBuf)>,
     dependency_fallback: Option<&'a (String, PathBuf)>,
-    (limit, has_limit): (usize, bool),
-) -> Option<FallbackRequest<'a>> {
+    limit: usize,
+    has_limit: bool,
+}
+
+fn early_fallback_request<'a>(inputs: EarlyFallbackInputs<'a>) -> Option<FallbackRequest<'a>> {
+    let EarlyFallbackInputs {
+        args,
+        framework,
+        env,
+        global_config_fallback,
+        changed_files,
+        forced_fallback,
+        dependency_fallback,
+        limit,
+        has_limit,
+    } = inputs;
     if let Some((reason, trigger_file)) = forced_fallback.filter(|_| global_config_fallback) {
         return Some(FallbackRequest {
             group_type: "global",

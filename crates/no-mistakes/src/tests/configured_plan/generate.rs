@@ -1,22 +1,37 @@
-#[expect(
-    clippy::too_many_arguments,
-    reason = "The plan entrypoint borrows prepared analysis alongside diff, workspace, discovery, and timing inputs."
-)]
+pub(crate) struct ConfiguredPlanInputs<'a> {
+    pub(crate) args: &'a PlanArgs,
+    pub(crate) framework: TestFramework,
+    pub(crate) root: &'a Path,
+    pub(crate) config: &'a NoMistakesConfig,
+    pub(crate) changed_files: &'a [PathBuf],
+    pub(crate) deleted_files: &'a [PathBuf],
+    pub(crate) diff_files: &'a [DiffFile],
+    pub(crate) lockfile_changed_packages: &'a [(String, String, Vec<PathBuf>)],
+    pub(crate) workspace_map: &'a WorkspaceMap,
+    pub(crate) forced_fallback: Option<(String, PathBuf)>,
+    pub(crate) discovered_tests: &'a DiscoveredTests,
+    pub(crate) prepared: &'a super::prepared_plan::PreparedTestPlanRequest,
+    pub(crate) timing: Option<&'a mut crate::impacted_checks::timing::TimingTracker>,
+}
+
 pub(crate) fn generate_configured_plan_with_prepared(
-    args: &PlanArgs,
-    framework: TestFramework,
-    root: &Path,
-    config: &NoMistakesConfig,
-    changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
-    diff_files: &[DiffFile],
-    lockfile_changed_packages: &[(String, String, Vec<PathBuf>)],
-    workspace_map: &WorkspaceMap,
-    forced_fallback: Option<(String, PathBuf)>,
-    discovered_tests: &DiscoveredTests,
-    prepared: &super::prepared_plan::PreparedTestPlanRequest,
-    timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
+    inputs: ConfiguredPlanInputs<'_>,
 ) -> Result<TestPlan> {
+    let ConfiguredPlanInputs {
+        args,
+        framework,
+        root,
+        config,
+        changed_files,
+        deleted_files,
+        diff_files,
+        lockfile_changed_packages,
+        workspace_map,
+        forced_fallback,
+        discovered_tests,
+        prepared,
+        timing,
+    } = inputs;
     let env = configured_environment(args, framework, config)?;
     let all_tests = discovered_tests.tests.clone();
     let vitest_setup_warnings =
@@ -36,16 +51,17 @@ pub(crate) fn generate_configured_plan_with_prepared(
     )?;
 
     let global_config_fallback = effective_global_config_fallback(&env, args);
-    if let Some(request) = early_fallback_request(
+    if let Some(request) = early_fallback_request(EarlyFallbackInputs {
         args,
         framework,
-        &env,
+        env: &env,
         global_config_fallback,
         changed_files,
-        forced_fallback.as_ref(),
-        dependency_triggers.fallback.as_ref(),
-        (global_limit, has_global_limit),
-    ) {
+        forced_fallback: forced_fallback.as_ref(),
+        dependency_fallback: dependency_triggers.fallback.as_ref(),
+        limit: global_limit,
+        has_limit: has_global_limit,
+    }) {
         let mut plan = fallback_plan(root, &all_tests, request);
         plan.warnings.extend(vitest_setup_warnings);
         attach_targets(&mut plan, root, discovered_tests);
@@ -74,15 +90,19 @@ pub(crate) fn generate_configured_plan_with_prepared(
     }
     warnings.extend(vitest_setup_warnings);
     let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
+    let native_traceable_used = HashSet::new();
     let native_traceable_changed_files = native_traceable_changed_files(
         framework,
-        root,
-        changed_files,
-        graph,
-        &all_tests,
-        &all_test_set,
-        &test_filter,
-        &coverage_hints,
+        CandidateContext {
+            root,
+            changed_files,
+            graph,
+            all_tests: &all_tests,
+            all_test_set: &all_test_set,
+            test_filter: &test_filter,
+            used: &native_traceable_used,
+            hints: &coverage_hints,
+        },
     );
     let lockfile_seed_result = if lockfile_changed_packages.is_empty() {
         None

@@ -3,7 +3,6 @@ use super::{
     push_resource_diagnostics, Confidence, ImpactReason, SelectedTest, Warning, WarningKey,
 };
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
-use no_mistakes::codebase::test_filter::TestFileFilter;
 use no_mistakes::config::v2::schema::TestPlanGroupType;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -15,6 +14,37 @@ use hint_emit::{
 };
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+#[derive(Clone, Copy)]
+pub(super) struct CandidateContext<'a> {
+    pub(super) root: &'a Path,
+    pub(super) changed_files: &'a [PathBuf],
+    pub(super) graph: &'a DepGraph,
+    pub(super) all_tests: &'a [PathBuf],
+    pub(super) all_test_set: &'a HashSet<PathBuf>,
+    pub(super) test_filter: &'a no_mistakes::codebase::test_filter::TestFileFilter,
+    pub(super) used: &'a HashSet<String>,
+    pub(super) hints: &'a CoverageHints,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct HintScope<'a> {
+    pub(super) root: &'a Path,
+    pub(super) all_test_set: &'a HashSet<PathBuf>,
+    pub(super) test_filter: &'a no_mistakes::codebase::test_filter::TestFileFilter,
+    pub(super) used: &'a HashSet<String>,
+}
+
+impl<'a> CandidateContext<'a> {
+    pub(super) fn hint_scope(&self) -> HintScope<'a> {
+        HintScope {
+            root: self.root,
+            all_test_set: self.all_test_set,
+            test_filter: self.test_filter,
+            used: self.used,
+        }
+    }
+}
+
 /// `(binding, kind, name)` triple shared with the hint pipeline. Re-exported
 /// here so the public field types stay readable instead of expanding to the
 /// full 3-tuple.
@@ -63,59 +93,36 @@ impl CoverageHints {
             && self.removed_http_paths.is_empty()
     }
 }
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Shares graph, test scope, and warning state."
-)]
 pub(super) fn group_candidates(
     group: TestPlanGroupType,
     framework: super::args::TestFramework,
-    root: &Path,
-    changed_files: &[PathBuf],
-    graph: &DepGraph,
-    all_tests: &[PathBuf],
-    all_test_set: &HashSet<PathBuf>,
-    test_filter: &TestFileFilter,
-    used: &HashSet<String>,
-    hints: &CoverageHints,
+    context: CandidateContext<'_>,
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
 ) -> Vec<SelectedTest> {
     match group {
-        TestPlanGroupType::Direct => direct_candidates(
-            root,
-            changed_files,
-            graph,
-            all_test_set,
-            used,
-            warnings,
-            warnings_seen,
-        ),
-        TestPlanGroupType::Coverage | TestPlanGroupType::Dependencies => graph_candidates(
-            group,
-            framework,
-            root,
-            changed_files,
-            graph,
-            all_test_set,
-            test_filter,
-            used,
-            hints,
-            warnings,
-            warnings_seen,
-        ),
-        TestPlanGroupType::Sample => sample_candidates(root, all_tests, used),
+        TestPlanGroupType::Direct => direct_candidates(context, warnings, warnings_seen),
+        TestPlanGroupType::Coverage | TestPlanGroupType::Dependencies => {
+            graph_candidates(group, framework, context, warnings, warnings_seen)
+        }
+        TestPlanGroupType::Sample => {
+            sample_candidates(context.root, context.all_tests, context.used)
+        }
     }
 }
 fn direct_candidates(
-    root: &Path,
-    changed_files: &[PathBuf],
-    graph: &DepGraph,
-    all_test_set: &HashSet<PathBuf>,
-    used: &HashSet<String>,
+    context: CandidateContext<'_>,
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
 ) -> Vec<SelectedTest> {
+    let CandidateContext {
+        root,
+        changed_files,
+        graph,
+        all_test_set,
+        used,
+        ..
+    } = context;
     let mut self_selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     let mut hop_selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     for changed in changed_files {
@@ -214,23 +221,22 @@ fn is_direct_owner_edge(kind: EdgeKind) -> bool {
             | EdgeKind::TestOf
     )
 }
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Shares scope, hints, and warning state."
-)]
 fn graph_candidates(
     group: TestPlanGroupType,
     framework: super::args::TestFramework,
-    root: &Path,
-    changed_files: &[PathBuf],
-    graph: &DepGraph,
-    all_test_set: &HashSet<PathBuf>,
-    test_filter: &TestFileFilter,
-    used: &HashSet<String>,
-    hints: &CoverageHints,
+    context: CandidateContext<'_>,
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
 ) -> Vec<SelectedTest> {
+    let CandidateContext {
+        root,
+        changed_files,
+        graph,
+        all_test_set,
+        used,
+        hints,
+        ..
+    } = context;
     let mut selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     for changed in changed_files {
         if all_test_set.contains(changed) {
@@ -282,38 +288,26 @@ fn graph_candidates(
     }
     if group == TestPlanGroupType::Coverage && !hints.is_empty() {
         append_removed_id_candidates(
-            root,
-            all_test_set,
-            test_filter,
-            used,
+            context.hint_scope(),
             &hints.removed_selectors,
             &hints.selector_dependents,
             EdgeKind::Selector,
             &mut selected,
         );
         append_route_hint_candidates(
-            root,
-            all_test_set,
-            test_filter,
-            used,
+            context.hint_scope(),
             &hints.removed_route_paths,
             &hints.route_path_dependents,
             &mut selected,
         );
         append_queue_hint_candidates(
-            root,
-            all_test_set,
-            test_filter,
-            used,
+            context.hint_scope(),
             &hints.removed_queue_jobs,
             &hints.queue_job_dependents,
             &mut selected,
         );
         append_removed_id_candidates(
-            root,
-            all_test_set,
-            test_filter,
-            used,
+            context.hint_scope(),
             &hints.removed_http_paths,
             &hints.http_path_dependents,
             EdgeKind::HttpCall,

@@ -4,6 +4,7 @@ use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
+#[derive(Clone, Copy)]
 pub(super) struct VitestSetupFallbackInputs<'a> {
     pub(super) framework: TestFramework,
     pub(super) root: &'a Path,
@@ -87,28 +88,12 @@ impl<'a> VitestSetupFallback<'a> {
         dependency_group: Option<(usize, usize)>,
         remaining_global: usize,
     ) -> Option<usize> {
-        let VitestSetupSelection {
-            used,
-            selected_map,
-            group_results,
-            fallback_reasons,
-        } = selection;
         super::vitest_setup_fallback::apply_selection(
-            self.inputs.framework,
-            self.inputs.root,
-            self.inputs.changed_files,
-            self.inputs.deleted_files,
-            self.inputs.projects,
-            self.inputs.discovered,
-            used,
-            selected_map,
-            group_results,
-            fallback_reasons,
+            &self.inputs,
+            selection,
             &mut self.diagnostics,
             dependency_group,
             remaining_global,
-            self.inputs.has_global_limit,
-            self.inputs.all_test_count,
         )
     }
 }

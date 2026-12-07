@@ -46,6 +46,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes-postgres-rules/src/finite_text_columns/scan.rs",
         "crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs",
         "crates/no-mistakes-postgres-rules/src/key_column_types/scan.rs",
+        "crates/no-mistakes-postgres-rules/src/materialized_view_shape/scan.rs",
         "crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
@@ -64,6 +65,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "test-cases/rules/postgres-no-add-column/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-identifier-length/fixture/fail/migrations/long.sql",
         "test-cases/rules/postgres-key-column-types/fixture/fail/schema.json",
+        "test-cases/rules/postgres-materialized-view-shape/fixture/fail/schema.json",
         "test-cases/rules/postgres-redundant-index/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-table-shape/fixture/fail/schema.json",
     ] {
@@ -83,6 +85,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "test-cases/rules/postgres-table-shape/fixture/pass/schema.json",
         "test-cases/rules/postgres-column-naming/fixture/pass/schema.json",
         "test-cases/rules/postgres-key-column-types/fixture/pass/schema.json",
+        "test-cases/rules/postgres-materialized-view-shape/fixture/pass/schema.json",
         "test-cases/rules/postgres-array-columns/fixture/pass/schema.json",
         "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/schema.json",
         "test-cases/rules/postgres-finite-text-columns/fixture/pass/schema.json",
@@ -104,6 +107,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
     for file in [
         "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs",
+        "crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs",
     ] {
         assert_eq!(
             cargo_checks(file),

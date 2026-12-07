@@ -409,3 +409,37 @@ fn prepared_array_columns_dispatch_preserves_findings_and_stale_allow() {
         "{stale:?}"
     );
 }
+
+#[test]
+fn prepared_materialized_view_shape_dispatch_preserves_findings_and_view_paths() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-materialized-view-shape");
+    let fail = run_filesystem_rules(
+        &base.join("fixture/fail"),
+        Some(&base.join("configs/default.yml")),
+    )
+    .unwrap();
+    assert!(
+        fail.iter().any(|finding| {
+            finding.rule == "postgres-materialized-view-shape"
+                && finding.target.as_deref() == Some("materialized-view:bad_unbounded")
+        }),
+        "{fail:?}"
+    );
+
+    let view_paths = run_filesystem_rules(
+        &base.join("fixture/view-read-path"),
+        Some(&base.join("configs/advisory.yml")),
+    )
+    .unwrap();
+    assert_eq!(
+        view_paths
+            .iter()
+            .filter(|finding| finding.rule == "postgres-materialized-view-shape")
+            .count(),
+        5
+    );
+    assert!(view_paths.iter().any(|finding| finding
+        .message
+        .contains("records via view wrapper_view -> view some_view;")));
+}

@@ -48,7 +48,7 @@ fn emit_route_edges(
 fn route_file_allowed(root: &Path, path: &Path, options: &GraphConfigOptions) -> bool {
     options.project_route_globset.as_ref().is_none_or(|gs| {
         let rel = path.strip_prefix(root).unwrap_or(path);
-        gs.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(rel))
+        gs.is_match(no_mistakes_invocation::RepoPath::slash_os_display(rel))
     })
 }
 

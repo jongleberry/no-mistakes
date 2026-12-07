@@ -1,15 +1,16 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
 #
 # New parsers must enter through the request-scoped AST gateway. The exact
-# allowlist contains that single gateway plus legacy, source-string-only
+# allowlist contains the parser adapter at
+# crates/no-mistakes-ts-facts/src/ast.rs plus legacy, source-string-only
 # extractors that do not discover or read files; migrating one removes its entry.
 id: no-direct-oxc-parser
 language: rust
 severity: error
 message: >-
-  Direct OXC Parser construction outside an approved parser adapter. Route
-  file analysis through AnalysisSession/ast so parses and failures participate
-  in one-pass accounting.
+  Direct OXC Parser construction outside the no-mistakes-ts-facts parser
+  adapter or an approved source-string extractor. Route file analysis through
+  AnalysisSession/ast so parses and failures participate in one-pass accounting.
 rule:
   any:
     - pattern: Parser::new($ALLOCATOR, $SOURCE, $SOURCE_TYPE)
@@ -36,7 +37,6 @@ ignores:
   - "crates/no-mistakes-postgres-engine/src/**/*_tests.rs"
   - "crates/no-mistakes-postgres-engine/src/**/tests.rs"
   - "crates/no-mistakes-postgres-engine/src/**/test_support.rs"
-  - "crates/no-mistakes/src/ast.rs"
   - "crates/no-mistakes-ts-facts/src/ast.rs"
   - "crates/no-mistakes/src/codebase/dependencies/extract.rs"
   - "crates/no-mistakes-ts-facts/src/extract/mod.rs"

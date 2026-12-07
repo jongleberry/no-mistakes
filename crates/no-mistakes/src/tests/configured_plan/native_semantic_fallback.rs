@@ -4,20 +4,30 @@ use super::{attach_targets, TestPlan, Warning};
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use std::path::{Path, PathBuf};
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Native fallback preserves discovered target metadata, existing warnings, and explicit suite limits."
-)]
+pub(super) struct NativeSemanticFallbackInputs<'a> {
+    pub(super) root: &'a Path,
+    pub(super) all_tests: &'a [PathBuf],
+    pub(super) seeds: &'a NativeSemanticSeedResult,
+    pub(super) enabled: bool,
+    pub(super) limit: usize,
+    pub(super) has_limit: bool,
+    pub(super) warnings: &'a [Warning],
+    pub(super) discovered_tests: &'a DiscoveredTests,
+}
+
 pub(super) fn native_semantic_fallback_plan(
-    root: &Path,
-    all_tests: &[PathBuf],
-    seeds: &NativeSemanticSeedResult,
-    enabled: bool,
-    limit: usize,
-    has_limit: bool,
-    warnings: &[Warning],
-    discovered_tests: &DiscoveredTests,
+    inputs: NativeSemanticFallbackInputs<'_>,
 ) -> Option<TestPlan> {
+    let NativeSemanticFallbackInputs {
+        root,
+        all_tests,
+        seeds,
+        enabled,
+        limit,
+        has_limit,
+        warnings,
+        discovered_tests,
+    } = inputs;
     if !enabled {
         return None;
     }

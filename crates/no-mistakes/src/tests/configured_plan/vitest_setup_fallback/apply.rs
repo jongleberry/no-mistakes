@@ -1,27 +1,32 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::*;
+use crate::tests::configured_plan::vitest_setup_groups::{
+    VitestSetupFallbackInputs, VitestSetupSelection,
+};
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Setup fallback merges project-scoped candidates into the existing bounded selection and group state."
-)]
 pub(in crate::tests::configured_plan) fn apply_selection(
-    framework: TestFramework,
-    root: &Path,
-    changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
-    projects: Option<&[ConfigProject]>,
-    discovered: &DiscoveredTests,
-    used: &mut HashSet<String>,
-    selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
-    group_results: &mut Vec<TestPlanGroupResult>,
-    fallback_reasons: &mut Vec<String>,
+    inputs: &VitestSetupFallbackInputs<'_>,
+    selection_state: VitestSetupSelection<'_>,
     diagnostics: &mut Vec<Warning>,
     dependency_group: Option<(usize, usize)>,
     remaining_global: usize,
-    has_global_limit: bool,
-    all_test_count: usize,
 ) -> Option<usize> {
+    let VitestSetupFallbackInputs {
+        framework,
+        root,
+        changed_files,
+        deleted_files,
+        projects,
+        discovered,
+        has_global_limit,
+        all_test_count,
+    } = *inputs;
+    let VitestSetupSelection {
+        used,
+        selected_map,
+        group_results,
+        fallback_reasons,
+    } = selection_state;
     if framework != TestFramework::Vitest || all_test_count == 0 {
         return None;
     }

@@ -191,7 +191,7 @@ pub(super) use merge::merge_lockfile_seed_candidates;
 
 #[path = "lockfile_seeds/apply.rs"]
 mod apply;
-pub(super) use apply::apply_lockfile_seeds;
+pub(super) use apply::{apply_lockfile_seeds, LockfileSeedApplication, LockfileSeedSelection};
 
 #[path = "lockfile_seeds/package_scope.rs"]
 mod package_scope;

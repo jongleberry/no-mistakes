@@ -1,5 +1,8 @@
 use super::*;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
+use crate::tests::configured_plan::vitest_setup_groups::{
+    VitestSetupFallbackInputs, VitestSetupSelection,
+};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use std::collections::BTreeMap;
 
@@ -401,22 +404,29 @@ fn apply_selection_creates_dependencies_group_and_merges_existing_entry() {
     let mut fallback_reasons = Vec::new();
     let mut diagnostics = Vec::new();
 
-    let picked = apply_selection(
-        TestFramework::Vitest,
+    let projects = [project(Some("unit"), setup(None))];
+    let discovered_tests = discovered();
+    let inputs = VitestSetupFallbackInputs {
+        framework: TestFramework::Vitest,
         root,
-        &[root.join("config/setup.ts")],
-        &[],
-        Some(&[project(Some("unit"), setup(None))]),
-        &discovered(),
-        &mut used,
-        &mut selected_map,
-        &mut group_results,
-        &mut fallback_reasons,
+        changed_files: &[root.join("config/setup.ts")],
+        deleted_files: &[],
+        projects: Some(&projects),
+        discovered: &discovered_tests,
+        has_global_limit: true,
+        all_test_count: 2,
+    };
+    let picked = apply_selection(
+        &inputs,
+        VitestSetupSelection {
+            used: &mut used,
+            selected_map: &mut selected_map,
+            group_results: &mut group_results,
+            fallback_reasons: &mut fallback_reasons,
+        },
         &mut diagnostics,
         None,
         5,
-        true,
-        2,
     );
 
     assert_eq!(picked, Some(1));

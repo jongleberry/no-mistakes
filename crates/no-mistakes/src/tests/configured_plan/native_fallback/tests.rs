@@ -17,38 +17,42 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
     let changed = vec![root.join("src/App.cs")];
     let visible = no_mistakes::codebase::ts_source::discover_visible_paths(&root);
 
-    let disabled = native_fallback_selection(
-        TestFramework::Dotnet,
-        &root,
-        &NoMistakesConfig::default(),
-        &changed,
-        &[],
-        &BTreeMap::new(),
-        &HashSet::new(),
-        &HashSet::new(),
-        &all_tests,
-        &discovered,
-        &visible,
-        false,
-        10,
-    );
+    let disabled = native_fallback_selection(NativeFallbackSelectionInputs {
+        scope: NativeFallbackScope {
+            framework: TestFramework::Dotnet,
+            root: &root,
+            config: &NoMistakesConfig::default(),
+            all_tests: &all_tests,
+            discovered: &discovered,
+            visible_paths: &visible,
+            allow_full_suite_fallback: false,
+        },
+        changed_files: &changed,
+        deleted_files: &[],
+        selected_map: &BTreeMap::new(),
+        extra_traced_changed_files: &HashSet::new(),
+        used: &HashSet::new(),
+        limit: 10,
+    });
     assert!(disabled.is_none());
 
-    let (_, enabled) = native_fallback_selection(
-        TestFramework::Dotnet,
-        &root,
-        &NoMistakesConfig::default(),
-        &changed,
-        &[],
-        &BTreeMap::new(),
-        &HashSet::new(),
-        &HashSet::new(),
-        &all_tests,
-        &discovered,
-        &visible,
-        true,
-        10,
-    )
+    let (_, enabled) = native_fallback_selection(NativeFallbackSelectionInputs {
+        scope: NativeFallbackScope {
+            framework: TestFramework::Dotnet,
+            root: &root,
+            config: &NoMistakesConfig::default(),
+            all_tests: &all_tests,
+            discovered: &discovered,
+            visible_paths: &visible,
+            allow_full_suite_fallback: true,
+        },
+        changed_files: &changed,
+        deleted_files: &[],
+        selected_map: &BTreeMap::new(),
+        extra_traced_changed_files: &HashSet::new(),
+        used: &HashSet::new(),
+        limit: 10,
+    })
     .expect("explicit opt-in should permit the full-suite native fallback");
     assert_eq!(enabled.len(), 1);
     assert_eq!(enabled[0].test_file, "Tests/App.Tests/ServiceTests.cs");
@@ -199,21 +203,23 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
     );
     let used = HashSet::from([relative_path(root, &test)]);
 
-    assert!(native_fallback_selection(
-        TestFramework::Swift,
-        root,
-        &NoMistakesConfig::default(),
-        &[root.join("Package.swift")],
-        &[],
-        &selected_map,
-        &HashSet::new(),
-        &used,
-        &all_tests,
-        &discovered,
-        &[],
-        false,
-        10,
-    )
+    assert!(native_fallback_selection(NativeFallbackSelectionInputs {
+        scope: NativeFallbackScope {
+            framework: TestFramework::Swift,
+            root,
+            config: &NoMistakesConfig::default(),
+            all_tests: &all_tests,
+            discovered: &discovered,
+            visible_paths: &[],
+            allow_full_suite_fallback: false,
+        },
+        changed_files: &[root.join("Package.swift")],
+        deleted_files: &[],
+        selected_map: &selected_map,
+        extra_traced_changed_files: &HashSet::new(),
+        used: &used,
+        limit: 10,
+    })
     .is_none());
 }
 

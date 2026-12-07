@@ -1,12 +1,10 @@
 use super::environment::framework_name;
 use super::relative_path;
 use crate::tests::configured_plan_candidates::{
-    group_candidates, merge_selected, selected_from_paths, stable_take, CoverageHints,
+    group_candidates, merge_selected, selected_from_paths, stable_take, CandidateContext,
 };
 use crate::tests::{SelectedTest, TestFramework, Warning};
-use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
-use no_mistakes::codebase::test_filter::TestFileFilter;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
 use no_mistakes::config::v2::schema::TestPlanGroupType;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -21,19 +19,31 @@ use dotnet::{
 mod path;
 use path::normalize_config_path;
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Native traceability combines prepared graph reachability with framework discovery and coverage hints."
-)]
+#[derive(Clone, Copy)]
+pub(super) struct NativeFallbackScope<'a> {
+    pub(super) framework: TestFramework,
+    pub(super) root: &'a Path,
+    pub(super) config: &'a NoMistakesConfig,
+    pub(super) all_tests: &'a [PathBuf],
+    pub(super) discovered: &'a DiscoveredTests,
+    pub(super) visible_paths: &'a [PathBuf],
+    pub(super) allow_full_suite_fallback: bool,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct NativeFallbackSelectionInputs<'a> {
+    pub(super) scope: NativeFallbackScope<'a>,
+    pub(super) changed_files: &'a [PathBuf],
+    pub(super) deleted_files: &'a [PathBuf],
+    pub(super) selected_map: &'a BTreeMap<PathBuf, SelectedTest>,
+    pub(super) extra_traced_changed_files: &'a HashSet<String>,
+    pub(super) used: &'a HashSet<String>,
+    pub(super) limit: usize,
+}
+
 pub(super) fn native_traceable_changed_files(
     framework: TestFramework,
-    root: &Path,
-    changed_files: &[PathBuf],
-    graph: &DepGraph,
-    all_tests: &[PathBuf],
-    all_test_set: &HashSet<PathBuf>,
-    test_filter: &TestFileFilter,
-    coverage_hints: &CoverageHints,
+    context: CandidateContext<'_>,
 ) -> HashSet<String> {
     if !super::native_fallback_lang::is_native_framework(framework) {
         return HashSet::new();
@@ -43,14 +53,7 @@ pub(super) fn native_traceable_changed_files(
     group_candidates(
         TestPlanGroupType::Dependencies,
         framework,
-        root,
-        changed_files,
-        graph,
-        all_tests,
-        all_test_set,
-        test_filter,
-        &HashSet::new(),
-        coverage_hints,
+        context,
         &mut warnings,
         &mut warnings_seen,
     )
@@ -59,25 +62,24 @@ pub(super) fn native_traceable_changed_files(
     .collect()
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Fallback selection shares changed/deleted inputs, prior selections, discovery scope, and explicit limits."
-)]
 pub(super) fn native_fallback_selection(
-    framework: TestFramework,
-    root: &Path,
-    config: &NoMistakesConfig,
-    changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
-    selected_map: &BTreeMap<PathBuf, SelectedTest>,
-    extra_traced_changed_files: &HashSet<String>,
-    used: &HashSet<String>,
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    visible_paths: &[PathBuf],
-    allow_full_suite_fallback: bool,
-    limit: usize,
+    inputs: NativeFallbackSelectionInputs<'_>,
 ) -> Option<(String, Vec<SelectedTest>)> {
+    let NativeFallbackSelectionInputs {
+        scope,
+        changed_files,
+        deleted_files,
+        selected_map,
+        extra_traced_changed_files,
+        used,
+        limit,
+    } = inputs;
+    let NativeFallbackScope {
+        framework,
+        root,
+        config,
+        ..
+    } = scope;
     let triggers = untraced_native_changes(
         framework,
         root,
@@ -93,16 +95,7 @@ pub(super) fn native_fallback_selection(
 
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
     for trigger_file in &triggers {
-        let fallback_tests = native_fallback_tests(
-            framework,
-            root,
-            config,
-            trigger_file,
-            all_tests,
-            discovered,
-            visible_paths,
-            allow_full_suite_fallback,
-        );
+        let fallback_tests = native_fallback_tests(scope, trigger_file);
         for candidate in selected_from_paths(
             root,
             &fallback_tests,
@@ -172,20 +165,19 @@ pub(super) fn untraced_native_changes(
     triggers.into_iter().collect()
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Framework-specific fallback keeps the selected catalog and explicit full-suite opt-in together."
-)]
 pub(super) fn native_fallback_tests(
-    framework: TestFramework,
-    root: &Path,
-    config: &NoMistakesConfig,
+    scope: NativeFallbackScope<'_>,
     trigger_file: &Path,
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    visible_paths: &[PathBuf],
-    allow_full_suite_fallback: bool,
 ) -> Vec<PathBuf> {
+    let NativeFallbackScope {
+        framework,
+        root,
+        config,
+        all_tests,
+        discovered,
+        visible_paths,
+        allow_full_suite_fallback,
+    } = scope;
     let scoped = match framework {
         TestFramework::Swift => {
             swift_manifest_fallback_tests(root, trigger_file, all_tests, discovered)

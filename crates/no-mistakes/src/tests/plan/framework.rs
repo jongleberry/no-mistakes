@@ -91,23 +91,25 @@ pub(super) fn generate_framework_plan(
         args, framework, prepared,
     )?;
     let mut plan = crate::tests::configured_plan::generate_configured_plan_with_prepared(
-        args,
-        framework,
-        root,
-        config,
-        &changed_files,
-        deleted_files,
-        &collected.diff_files,
-        if javascript_dependencies {
-            &prepared.lockfile_changed_packages
-        } else {
-            &[]
+        crate::tests::configured_plan::ConfiguredPlanInputs {
+            args,
+            framework,
+            root,
+            config,
+            changed_files: &changed_files,
+            deleted_files,
+            diff_files: &collected.diff_files,
+            lockfile_changed_packages: if javascript_dependencies {
+                &prepared.lockfile_changed_packages
+            } else {
+                &[]
+            },
+            workspace_map: &prepared.workspace_map,
+            forced_fallback,
+            discovered_tests: &discovered_tests,
+            prepared,
+            timing,
         },
-        &prepared.workspace_map,
-        forced_fallback,
-        &discovered_tests,
-        prepared,
-        timing,
     )?;
     let mut warning_keys: HashSet<WarningKey> = plan.warnings.iter().map(warning_key).collect();
     let dependency_warnings = javascript_dependencies

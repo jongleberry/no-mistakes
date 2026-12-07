@@ -50,11 +50,9 @@ fn record_empty_glob(
         .map(|(path, local)| (path.to_path_buf(), Some(local)))
         .unwrap_or_else(|| {
             (
-                config
-                    .loaded_config_path
-                    .0
-                    .clone()
-                    .unwrap_or_else(|| root.join(".no-mistakes.yml")),
+                config.loaded_config_path.0.clone().unwrap_or_else(|| {
+                    no_mistakes_invocation::RepoPath::resolve_os_path(root, ".no-mistakes.yml")
+                }),
                 None,
             )
         });

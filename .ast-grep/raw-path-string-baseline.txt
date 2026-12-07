@@ -193,14 +193,7 @@ crates/no-mistakes/src/codebase/ts_resolver/declarations/type_entries.rs 1
 crates/no-mistakes/src/codebase/unique_exports/nextjs.rs 1
 crates/no-mistakes/src/codebase/unique_exports/remix.rs 1
 crates/no-mistakes/src/codebase/unique_exports/with_facts/helpers.rs 2
-crates/no-mistakes/src/effects_query.rs 1
-crates/no-mistakes/src/effects_query/prepared.rs 1
-crates/no-mistakes/src/fetches/pipeline/run.rs 2
-crates/no-mistakes/src/fetches/pipeline/target.rs 1
-crates/no-mistakes/src/flow_query.rs 3
 crates/no-mistakes/src/flow_query_config.rs 1
-crates/no-mistakes/src/flow_query_tests/vitest_setup.rs 2
-crates/no-mistakes/src/flow_query_traverse.rs 3
 crates/no-mistakes/src/impacted_checks/frameworks.rs 1
 crates/no-mistakes/src/impacted_checks/generate/prepare.rs 2
 crates/no-mistakes/src/integration_tests/project_config.rs 2
@@ -219,11 +212,7 @@ crates/no-mistakes/src/integration_tests/test_config/vitest/setup_resolution.rs 
 crates/no-mistakes/src/integration_tests/test_config/vitest/setup_resolution/resource_candidates.rs 1
 crates/no-mistakes/src/playwright/analysis/route_reachability/visibility.rs 3
 crates/no-mistakes/src/postgres_lock_inventory.rs 1
-crates/no-mistakes/src/queue/globs.rs 1
-crates/no-mistakes/src/queue/lang.rs 1
 crates/no-mistakes/src/registry_extension_query.rs 1
-crates/no-mistakes/src/rsc_callers_query.rs 1
-crates/no-mistakes/src/rsc_callers_query/prepare.rs 1
 crates/no-mistakes/src/tests/changed_files.rs 4
 crates/no-mistakes/src/tests/changed_files/diff_inputs.rs 2
 crates/no-mistakes/src/tests/changed_files/paths.rs 1

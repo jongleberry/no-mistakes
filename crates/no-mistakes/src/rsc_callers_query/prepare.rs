@@ -11,11 +11,7 @@ pub fn run(
 ) -> Result<RscCallersReport> {
     let root = normalize_path(root);
     let root = root.canonicalize().unwrap_or(root);
-    let component_abs = if component.is_absolute() {
-        component.to_path_buf()
-    } else {
-        root.join(component)
-    };
+    let component_abs = crate::config::resolve(&root, component);
     if !component_abs.is_file() {
         anyhow::bail!("component file not found: {}", component_abs.display());
     }

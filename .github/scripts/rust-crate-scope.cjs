@@ -165,21 +165,20 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
   if (typeof triggersRust !== "function") throw new Error("Expected triggersRust predicate");
   if (changes.length === 0)
     return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
-  const inputs = changes.filter(({ path: filePath }) => triggersRust(filePath));
-  if (inputs.length === 0) {
-    return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
-  }
 
+  let inputs;
   let workspaceGraph = graph;
-  if (!workspaceGraph) {
-    try {
-      workspaceGraph = getCachedGraph(repoRoot);
-    } catch (error) {
-      console.error(
-        `Could not load the Cargo workspace graph; selecting all crates: ${error.stderr?.trim() || error.message}`,
-      );
-      return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
+  try {
+    inputs = changes.filter(({ path: filePath }) => triggersRust(filePath));
+    if (inputs.length === 0) {
+      return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
     }
+    if (!workspaceGraph) workspaceGraph = getCachedGraph(repoRoot);
+  } catch (error) {
+    console.error(
+      `Could not load the Cargo workspace graph; selecting all crates: ${error.stderr?.trim() || error.message}`,
+    );
+    return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
   }
 
   const direct = new Set();

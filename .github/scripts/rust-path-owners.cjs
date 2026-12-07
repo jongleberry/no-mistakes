@@ -301,15 +301,120 @@ function hasDisjointDescendant(prefix, closed, allEntries) {
   return false;
 }
 
-function pruneSharedContainers(exactOwners, prefixOwners, graph, expandReverseDeps) {
+function pruneSharedContainers(exactOwners, prefixOwners, dynamicBases, graph, expandReverseDeps) {
   const allEntries = [...exactOwners.entries(), ...prefixOwners.entries()];
   for (const [prefix, crates] of [...prefixOwners.entries()]) {
     if (prefix.replace(/\/$/, "").split("/").length > 2) continue;
     for (const crate of [...crates]) {
       const closed = expandReverseDeps([crate], graph);
-      if (hasDisjointDescendant(prefix, closed, allEntries)) crates.delete(crate);
+      if (hasDisjointDescendant(prefix, closed, allEntries)) {
+        crates.delete(crate);
+        addOwner(dynamicBases, prefix, crate);
+      }
     }
     if (crates.size === 0) prefixOwners.delete(prefix);
+  }
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function childSegmentForBase(base, entryPath) {
+  const rest = entryPath.slice(base.length).replace(/\/$/, "");
+  if (!rest) return null;
+  const segment = rest.split("/")[0];
+  return segment && !/[\s*$:<>|?{}]/.test(segment) ? segment : null;
+}
+
+function collectDynamicCandidates(
+  dynamicBases,
+  exactOwners,
+  prefixOwners,
+  graph,
+  expandReverseDeps,
+) {
+  const byCrate = new Map();
+  const entries = [
+    ...[...exactOwners.entries()].map(([p, crates]) => [p, crates, exactOwners]),
+    ...[...prefixOwners.entries()].map(([p, crates]) => [p, crates, prefixOwners]),
+  ];
+  for (const [base, baseCrates] of dynamicBases) {
+    for (const [entryPath, owners, targetMap] of entries) {
+      if (entryPath === base || !entryPath.startsWith(base)) continue;
+      const segment = childSegmentForBase(base, entryPath);
+      if (!segment) continue;
+      const closed = expandReverseDeps(owners, graph);
+      for (const crate of baseCrates) {
+        if (closed.has(crate)) continue;
+        let segMap = byCrate.get(crate);
+        if (!segMap) {
+          segMap = new Map();
+          byCrate.set(crate, segMap);
+        }
+        let targets = segMap.get(segment);
+        if (!targets) {
+          targets = [];
+          segMap.set(segment, targets);
+        }
+        targets.push([targetMap, entryPath]);
+      }
+    }
+  }
+  return byCrate;
+}
+
+function attributeDynamicContainerChildren(
+  repoRoot,
+  dynamicBases,
+  exactOwners,
+  prefixOwners,
+  graph,
+  expandReverseDeps,
+) {
+  const byCrate = collectDynamicCandidates(
+    dynamicBases,
+    exactOwners,
+    prefixOwners,
+    graph,
+    expandReverseDeps,
+  );
+  if (byCrate.size === 0) return;
+
+  const memberByName = new Map(graph.members.map((member) => [member.name, member]));
+  const dirs = [];
+  const segments = new Set();
+  for (const [crate, segMap] of byCrate) {
+    const member = memberByName.get(crate);
+    if (!member || !fs.existsSync(path.join(repoRoot, member.dir))) continue;
+    dirs.push(member.dir);
+    for (const seg of segMap.keys()) segments.add(seg);
+  }
+  if (dirs.length === 0 || segments.size === 0) return;
+
+  const pattern = `^"(?:${[...segments].sort().map(escapeRegex).join("|")})(?:/|")`;
+  const rule = `id: dynamic-fixture-child\nlanguage: rust\nrule:\n  kind: string_literal\n  regex: '${pattern}'\n`;
+  const stdout = execFileSync(
+    "ast-grep",
+    ["scan", "--inline-rules", rule, "--json=compact", ...dirs],
+    {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 30_000,
+    },
+  );
+  const matches = stdout.trim() ? JSON.parse(stdout) : [];
+  for (const match of matches) {
+    const member = memberForFile(match.file.replace(/\\/g, "/"), graph.members);
+    const segMap = member && byCrate.get(member.name);
+    if (!segMap) continue;
+    const val = unquoteRustString(match.text);
+    const segment = val?.split("/")[0];
+    const targets = segment && segMap.get(segment);
+    if (!targets) continue;
+    for (const [targetMap, entryPath] of targets) addOwner(targetMap, entryPath, member.name);
   }
 }
 
@@ -390,6 +495,7 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps) {
   const exactOwners = new Map();
   const prefixOwners = new Map();
   const snapshotOwners = new Map();
+  const dynamicBases = new Map();
   const memberDirs = graph.members
     .map(({ dir }) => dir)
     .filter((dir) => fs.existsSync(path.join(repoRoot, dir)));
@@ -410,7 +516,15 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps) {
   const ctx = { repoRoot, members: graph.members, exactOwners, prefixOwners };
   for (const match of matches) handleAstMatch(ctx, match);
   collectInstaSnapshots(matches, graph.members, snapshotOwners);
-  pruneSharedContainers(exactOwners, prefixOwners, graph, expandReverseDeps);
+  pruneSharedContainers(exactOwners, prefixOwners, dynamicBases, graph, expandReverseDeps);
+  attributeDynamicContainerChildren(
+    repoRoot,
+    dynamicBases,
+    exactOwners,
+    prefixOwners,
+    graph,
+    expandReverseDeps,
+  );
   return { exactOwners, prefixOwners, snapshotOwners };
 }
 

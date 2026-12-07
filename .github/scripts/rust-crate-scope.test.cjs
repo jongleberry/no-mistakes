@@ -1051,3 +1051,38 @@ test("moving a rule, fixture, include_str!, #[path], and cross-crate snapshot to
   assert.equal(unreferencedSelection.all, true);
   assert.deepEqual([...unreferencedSelection.selectedCrates].sort(), ["crate-a", "crate-b"]);
 });
+
+test("workspace member globs fail open even when triggersRust inspects derived owners", () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const path = require("node:path");
+       const { extraOwnersForPath, formatScopeOutputs, selectRustCrates } = require("./rust-crate-scope.cjs");
+       const globRoot = path.join(__dirname, "fixtures/workspace-glob");
+       const selection = selectRustCrates([{ path: "README.md" }], {
+         triggersRust: (filePath) => extraOwnersForPath(filePath, globRoot).length > 0,
+         repoRoot: globRoot,
+       });
+       process.stdout.write(formatScopeOutputs(selection));`,
+    ],
+    { cwd: __dirname, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
+  assert.match(result.stderr, /glob member unsupported: crates\/\*/);
+});
+
+test("pruned shared containers still attribute child fixtures loaded via container-rooted helpers", () => {
+  const workspaceResolve =
+    "test-cases/codebase-analysis/workspace-resolve-check/fixture/packages/app/alias.mts";
+  assert.deepEqual(ownersForPath(workspaceResolve, graph), ["no-mistakes", "no-mistakes-napi"]);
+  const selection = select([workspaceResolve]);
+  assert.equal(selection.all, false);
+  assert.deepEqual([...selection.selectedCrates].sort(), ["no-mistakes", "no-mistakes-napi"]);
+  assert.deepEqual(
+    ownersForPath("fixtures/performance/postgres-annotations/src/entry-00.mts", graph),
+    ["no-mistakes-napi"],
+  );
+});

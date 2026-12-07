@@ -95,6 +95,12 @@ fn requirement_modes_shared_functions_allowlists_and_folded_names_behave_as_conf
     let shared = run_with_config(&root, &config_path("shared-function"));
     assert!(shared
         .iter()
+        .any(|finding| finding.target.as_deref() == Some("table:ghosts")));
+    assert!(shared
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("table:import_rows")));
+    assert!(shared
+        .iter()
         .all(|finding| finding.target.as_deref() != Some("table:orders")));
 
     let two = run_with_config(&root, &config_path("two-requirements"));
@@ -105,6 +111,12 @@ fn requirement_modes_shared_functions_allowlists_and_folded_names_behave_as_conf
     }));
 
     let allow_col_list = run_with_config(&root, &config_path("allow-column-list"));
+    assert!(allow_col_list
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("table:import_rows")));
+    assert!(allow_col_list
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("table:ghosts")));
     assert!(allow_col_list
         .iter()
         .all(|finding| finding.target.as_deref() != Some("table:partial_orders")));

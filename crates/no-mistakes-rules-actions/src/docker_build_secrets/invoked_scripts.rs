@@ -5,7 +5,15 @@ use super::ActionScriptRef;
 use crate::workflow_script_paths::scripts::resolve_rel_path;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::{Mapping, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+const MAX_INVOKED_SCRIPT_VISITS: usize = 64;
+
+#[derive(Default)]
+pub(super) struct ScriptScanState {
+    visited: BTreeSet<(String, String)>,
+    scanned: BTreeMap<String, Vec<String>>,
+}
 
 pub(super) struct RunDefaults<'a> {
     pub(super) shell: Option<&'a str>,
@@ -78,7 +86,7 @@ pub(super) fn scan_invoked_tokens(
     policy: Unanalyzable,
     options: &CompiledOptions,
     load_script: &dyn Fn(&str) -> ActionScriptRef,
-    checked_scripts: &mut BTreeSet<String>,
+    state: &mut ScriptScanState,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let base = match workdir {
@@ -89,39 +97,58 @@ pub(super) fn scan_invoked_tokens(
         },
         None => String::new(),
     };
+    let mut queue = VecDeque::new();
     for token in tokens {
-        let Some(path) = resolve_rel_path(&base, token) else {
-            continue;
-        };
-        if !checked_scripts.insert(path.clone()) {
+        if let Some(path) = resolve_rel_path(&base, token) {
+            queue.push_back(path);
+        }
+    }
+    let mut visits = 0usize;
+    while let Some(path) = queue.pop_front() {
+        if !state.visited.insert((base.clone(), path.clone())) {
             continue;
         }
-        match load_script(&path) {
-            ActionScriptRef::Found(src) => {
-                let nested = check_script_into(&path, &src, 1, None, policy, options, diagnostics);
-                // Keep the caller's working directory because POSIX shell does not cd to callee dir.
-                scan_invoked_tokens(
-                    &nested,
-                    workdir,
-                    policy,
-                    options,
-                    load_script,
-                    checked_scripts,
-                    diagnostics,
-                );
+        if visits >= MAX_INVOKED_SCRIPT_VISITS {
+            diagnostics.unanalyzable(
+                policy,
+                unresolved(
+                    &path,
+                    1,
+                    "unanalyzable",
+                    "invoked script traversal limit reached",
+                ),
+            );
+            break;
+        }
+        visits += 1;
+        let nested = if let Some(cached) = state.scanned.get(&path) {
+            cached.clone()
+        } else {
+            let discovered = match load_script(&path) {
+                ActionScriptRef::Found(src) => {
+                    check_script_into(&path, &src, 1, None, policy, options, diagnostics)
+                }
+                ActionScriptRef::Unreadable(error) => {
+                    diagnostics.unanalyzable(
+                        policy,
+                        unresolved(
+                            &path,
+                            1,
+                            "unanalyzable",
+                            &format!("cannot read script ({error})"),
+                        ),
+                    );
+                    Vec::new()
+                }
+                ActionScriptRef::Missing => Vec::new(),
+            };
+            state.scanned.insert(path, discovered.clone());
+            discovered
+        };
+        for next_token in nested {
+            if let Some(next_path) = resolve_rel_path(&base, &next_token) {
+                queue.push_back(next_path);
             }
-            ActionScriptRef::Unreadable(error) => {
-                diagnostics.unanalyzable(
-                    policy,
-                    unresolved(
-                        &path,
-                        1,
-                        "unanalyzable",
-                        &format!("cannot read script ({error})"),
-                    ),
-                );
-            }
-            ActionScriptRef::Missing => {}
         }
     }
 }

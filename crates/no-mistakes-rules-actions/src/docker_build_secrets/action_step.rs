@@ -2,14 +2,13 @@ use super::build_push::inspect_build_push_step;
 use super::findings::unresolved;
 use super::invoked_scripts::{
     effective_job_defaults, is_posix_shell, mapping_get, run_defaults, scan_invoked_tokens,
-    RunDefaults,
+    RunDefaults, ScriptScanState,
 };
 use super::options::CompiledOptions;
 use super::shell_build::check_script_into;
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::Value;
-use std::collections::BTreeSet;
 
 pub enum ActionScriptRef {
     Found(String),
@@ -31,7 +30,7 @@ struct YamlScan<'a> {
     policy: Unanalyzable,
     options: &'a CompiledOptions,
     load_script: &'a dyn Fn(&str) -> ActionScriptRef,
-    checked_scripts: BTreeSet<String>,
+    script_state: ScriptScanState,
     diagnostics: AnalysisDiagnostics,
 }
 
@@ -73,7 +72,7 @@ pub fn check_workflow_yaml(
         policy,
         options,
         load_script,
-        checked_scripts: BTreeSet::new(),
+        script_state: ScriptScanState::default(),
         diagnostics: AnalysisDiagnostics::default(),
     };
     if action {
@@ -185,7 +184,7 @@ fn check_steps(
                 state.policy,
                 state.options,
                 state.load_script,
-                &mut state.checked_scripts,
+                &mut state.script_state,
                 &mut state.diagnostics,
             );
         }

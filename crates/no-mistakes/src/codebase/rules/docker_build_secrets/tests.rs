@@ -84,6 +84,7 @@ fn invalid_options_fail_validation() {
         "dockerfileGlobs: [\"\"]",
     ] {
         config.rules[0].options = serde_yaml::from_str(bad).unwrap();
+        assert!(super::validate_rule(&config.rules[0]).is_err(), "{bad}");
         let err = diagnostics_with_files_and_sources(&root, &config, &files, &sources, true)
             .err()
             .expect("invalid options must fail");
@@ -93,4 +94,13 @@ fn invalid_options_fail_validation() {
     let edge_findings = raw("actions-edge");
     assert_eq!(edge_findings.len(), 1, "{edge_findings:?}");
     assert_eq!(edge_findings[0].file, "actions/custom/action.yml");
+
+    let (fail_root, mut fail_config, fail_files) = fixture("fail");
+    assert!(super::validate_rule(&fail_config.rules[0]).is_ok());
+    fail_config.rules[0].exclude = vec!["scripts/build.sh".to_owned()];
+    let fail_sources = source_store_for_files(&fail_files);
+    let filtered =
+        super::check_with_files_and_sources(&fail_root, &fail_config, &fail_files, &fail_sources)
+            .unwrap();
+    assert!(!filtered.iter().any(|f| f.file == "scripts/build.sh"));
 }

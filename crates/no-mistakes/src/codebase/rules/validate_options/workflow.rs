@@ -5,10 +5,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::container_image_policy::RULE_ID, |rule, _| {
         rules::container_image_policy::validate_rule(rule)
     }),
-    (
-        rules::docker_build_secrets::RULE_ID,
-        decode::<rules::docker_build_secrets::Options>,
-    ),
+    (rules::docker_build_secrets::RULE_ID, |rule, _| {
+        rules::docker_build_secrets::validate_rule(rule)
+    }),
     (
         rules::github_actions_reusable_workflow_permissions::RULE_ID,
         decode::<rules::github_actions_reusable_workflow_permissions::Options>,

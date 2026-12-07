@@ -10,6 +10,13 @@ mod diagnostics;
 pub(in crate::codebase::rules) use no_mistakes_rules_actions::docker_build_secrets::Options;
 pub use no_mistakes_rules_actions::docker_build_secrets::RULE_ID;
 
+pub(in crate::codebase::rules) fn validate_rule(
+    rule: &crate::config::v2::schema::RuleDef,
+) -> Result<()> {
+    let options: Options = rule.strict_rule_options()?;
+    no_mistakes_rules_actions::docker_build_secrets::validate_options(&options)
+}
+
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     super::check_sourced_standalone(root, config, check_with_files)
 }

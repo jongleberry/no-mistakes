@@ -44,8 +44,12 @@ fn is_secrets_keyword(b: &[u8], idx: usize) -> bool {
     let matches_kw = b
         .get(idx..idx + 7)
         .is_some_and(|w| w.eq_ignore_ascii_case(b"secrets"));
-    let left_ok = idx == 0
-        || !(b[idx - 1].is_ascii_alphanumeric() || matches!(b[idx - 1], b'_' | b'.' | b'-'));
+    let left_ok = (idx == 0
+        || !(b[idx - 1].is_ascii_alphanumeric() || matches!(b[idx - 1], b'_' | b'.' | b'-')))
+        && b[..idx]
+            .iter()
+            .rfind(|c| !c.is_ascii_whitespace())
+            .is_none_or(|&prev| prev != b'.');
     let right_ok = !b
         .get(idx + 7)
         .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(*c, b'_' | b'-'));

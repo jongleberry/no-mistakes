@@ -3,24 +3,63 @@ pub(super) fn skip_wrappers<'a>(mut words: &'a [(&'a str, usize)]) -> &'a [(&'a 
         let Some(&(head, _)) = words.first() else {
             return words;
         };
-        match unquote(head) {
-            "env" => {
-                words = &words[1..];
-                while words.first().is_some_and(|(w, _)| {
-                    w.starts_with('-') || (w.contains('=') && !w.starts_with('='))
-                }) {
-                    words = &words[1..];
-                }
-            }
-            "sudo" | "command" | "time" | "noglob" => {
-                words = &words[1..];
-                while words.first().is_some_and(|(w, _)| w.starts_with('-')) {
-                    words = &words[1..];
-                }
-            }
+        words = match unquote(head) {
+            "env" => consume_wrapper_args(
+                &words[1..],
+                &["-u", "--unset", "-C", "--chdir", "-S", "--split-string"],
+                true,
+            ),
+            "sudo" => consume_wrapper_args(
+                &words[1..],
+                &[
+                    "-u",
+                    "--user",
+                    "-g",
+                    "--group",
+                    "-C",
+                    "--close-from",
+                    "-h",
+                    "--host",
+                    "-p",
+                    "--prompt",
+                    "-r",
+                    "--role",
+                    "-t",
+                    "--type",
+                    "-T",
+                    "--command-timeout",
+                    "-U",
+                    "--other-user",
+                ],
+                false,
+            ),
+            "command" | "time" | "noglob" => consume_wrapper_args(&words[1..], &[], false),
             _ => return words,
+        };
+    }
+}
+
+fn consume_wrapper_args<'a>(
+    mut words: &'a [(&'a str, usize)],
+    value_flags: &[&str],
+    allow_assignments: bool,
+) -> &'a [(&'a str, usize)] {
+    while let Some(&(raw, _)) = words.first() {
+        let word = unquote(raw);
+        if word == "--" {
+            return &words[1..];
+        }
+        if value_flags.contains(&word) {
+            words = &words[words.len().min(2)..];
+        } else if word.starts_with('-')
+            || (allow_assignments && word.contains('=') && !word.starts_with('='))
+        {
+            words = &words[1..];
+        } else {
+            return words;
         }
     }
+    words
 }
 
 pub(super) fn docker_build_args<'a>(
@@ -72,7 +111,11 @@ pub(super) fn invoked_script_token<'a>(words: &'a [(&'a str, usize)]) -> Option<
     let &(cmd, _) = words.first()?;
     let cmd_clean = unquote(cmd);
     let base = cmd_clean.rsplit('/').next().unwrap_or(cmd_clean);
-    if matches!(base, "bash" | "sh" | "zsh" | "dash" | "ash" | "ksh") {
+    if matches!(
+        base,
+        "bash" | "sh" | "zsh" | "dash" | "ash" | "ksh" | "source"
+    ) || cmd_clean == "."
+    {
         let candidate = words
             .iter()
             .skip(1)
@@ -83,6 +126,32 @@ pub(super) fn invoked_script_token<'a>(words: &'a [(&'a str, usize)]) -> Option<
     (cmd_clean.starts_with("./") || cmd_clean.ends_with(".sh"))
         .then_some(cmd_clean)
         .filter(|path| !path.contains('$'))
+}
+
+pub(super) fn valid_build_arg_name(spec: &str) -> String {
+    let raw_name = spec.split_once('=').map_or(spec, |(name, _)| name);
+    let candidate = unquote_shell_key(raw_name);
+    let trimmed = candidate.trim();
+    if super::options::is_valid_env_name(trimmed) {
+        trimmed.to_owned()
+    } else {
+        String::new()
+    }
+}
+
+fn unquote_shell_key(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut quote = None;
+    for ch in raw.chars() {
+        if quote.is_none() && matches!(ch, '\'' | '"') {
+            quote = Some(ch);
+        } else if quote == Some(ch) {
+            quote = None;
+        } else {
+            out.push(ch);
+        }
+    }
+    out
 }
 
 pub(super) fn unquote(word: &str) -> &str {

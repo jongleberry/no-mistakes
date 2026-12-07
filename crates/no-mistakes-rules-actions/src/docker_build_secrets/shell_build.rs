@@ -1,7 +1,9 @@
 use super::findings::{cli_build_arg_message, finding, unresolved};
-use super::options::{is_valid_env_name, CompiledOptions};
+use super::options::CompiledOptions;
 use super::secret_expr::{evaluate_secret_value, mask_github_expressions};
-use super::shell_args::{docker_build_args, invoked_script_token, skip_wrappers, unquote};
+use super::shell_args::{
+    docker_build_args, invoked_script_token, skip_wrappers, unquote, valid_build_arg_name,
+};
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use tree_sitter::{Node, Parser};
 
@@ -131,9 +133,9 @@ fn inspect_command(
             };
             (*next_raw, 2)
         } else if let Some(after) = unquoted.strip_prefix("--build-arg=") {
-            let eq_raw = raw.find("--build-arg=").map_or(after, |pos| {
-                raw[pos + "--build-arg=".len()..].trim_matches(['"', '\''])
-            });
+            let eq_raw = raw
+                .split_once("--build-arg=")
+                .map_or(after, |(_, rest)| rest);
             (eq_raw, 1)
         } else {
             index += 1;
@@ -162,24 +164,17 @@ fn report_cli_build_arg(
     options: &CompiledOptions,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
-    let cleaned = unquote(spec);
-    let (raw_name, _) = cleaned.split_once('=').unwrap_or((cleaned, ""));
-    let candidate = unquote(raw_name).trim();
-    let arg_name = if is_valid_env_name(candidate) {
-        candidate
-    } else {
-        ""
-    };
-    let (hit, _) = evaluate_secret_value(cleaned, arg_name, options);
+    let arg_name = valid_build_arg_name(spec);
+    let (hit, _) = evaluate_secret_value(spec, &arg_name, options);
     let Some(secret_name) = hit else {
         return;
     };
     let target = fixed_target.unwrap_or(if arg_name.is_empty() {
         "docker"
     } else {
-        arg_name
+        &arg_name
     });
-    let msg = cli_build_arg_message(rel, line, subcommand, arg_name, secret_name.as_deref());
+    let msg = cli_build_arg_message(rel, line, subcommand, &arg_name, secret_name.as_deref());
     diagnostics.findings.push(finding(rel, line, target, msg));
 }
 

@@ -27,6 +27,8 @@ pub(super) fn run(
             continue;
         }
         let explicit_df_globs = rule.options.get("dockerfileGlobs").is_some();
+        let app_exclude =
+            rules::path_filter::GlobMatcher::new(&rule.exclude, "docker-build-secrets exclude")?;
         let selected = rules::selected_rule_files(root, config, rule, files)?;
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
         let per_file: Vec<_> = selected
@@ -38,6 +40,7 @@ pub(super) fn run(
                     sources,
                     policy,
                     explicit_df_globs,
+                    &app_exclude,
                     &compiled,
                 )
             })
@@ -66,6 +69,7 @@ fn check_path(
     sources: &SourceStore,
     policy: Unanalyzable,
     explicit_df_globs: bool,
+    app_exclude: &rules::path_filter::GlobMatcher,
     options: &CompiledOptions,
 ) -> Option<AnalysisDiagnostics> {
     let rel = relative_slash_path(root, path);
@@ -88,7 +92,9 @@ fn check_path(
             policy,
             options,
             &|script_rel| {
-                if options.exclude_paths.is_match(script_rel) {
+                if options.exclude_paths.is_match(script_rel)
+                    || (!app_exclude.is_empty() && app_exclude.is_match(script_rel))
+                {
                     ActionScriptRef::Missing
                 } else {
                     load_repo_script(root, sources, script_rel)
@@ -140,7 +146,10 @@ fn load_repo_script(root: &Path, sources: &SourceStore, script_rel: &str) -> Act
         return ActionScriptRef::Missing;
     }
     let candidate = repo_path.to_os_path(root);
-    let Some(validated) = sources.validated_regular_path(root, &candidate) else {
+    let Some(validated) = sources
+        .validated_regular_path(root, &candidate)
+        .filter(|path| sources.workflow_in_root(root, path).unwrap_or(false))
+    else {
         return ActionScriptRef::Missing;
     };
     match sources.read_path(&validated) {

@@ -408,19 +408,79 @@ jobs:
         ..Options::default()
     })
     .unwrap();
-    let comma_and_quoted_key = check_shell_source(
+    let comma_and_quoted = check_shell_source(
         "scripts/exprs.sh",
-        "docker build --build-arg A=\"${{ inputs['secrets'] }}\" --build-arg B=\"${{ format('{0},{1}', secrets.API_SECRET, secrets.OTHER) }}\" .",
+        "docker build --build-arg A=\"${{ inputs['secrets'] }}\" --build-arg B=\"${{ inputs. secrets }}\" --build-arg C=\"${{ format('{0},{1}', secrets.API_SECRET, secrets.OTHER) }}\" .",
         Unanalyzable::Report,
         &expr_opts,
     );
     assert_eq!(
-        comma_and_quoted_key.findings.len(),
+        comma_and_quoted.findings.len(),
         1,
         "{:?}",
-        comma_and_quoted_key.findings
+        comma_and_quoted.findings
     );
-    assert!(comma_and_quoted_key.findings[0]
-        .message
-        .contains("API_SECRET"));
+    assert!(comma_and_quoted.findings[0].message.contains("API_SECRET"));
+    let default_ws = check_shell_source(
+        "scripts/ws.sh",
+        "docker build --build-arg X=\"${{ inputs. secrets }}\" .",
+        Unanalyzable::Report,
+        &compile_options(&Options::default()).unwrap(),
+    );
+    assert!(default_ws.findings.is_empty());
+
+    let wrapper_wf = "on: push\njobs:\n  wrap:\n    runs-on: ubuntu-latest\n    steps:\n      - run: env -u FOO -C /tmp -- docker build --build-arg=\"API_SECRET\"=\"1\" .\n      - run: sudo -u root docker build --build-arg 'API'_'SECRET'=1 .\n      - working-directory: dir_miss\n        run: ../wrap.sh\n      - working-directory: dir_hit\n        run: |\n          source ../wrap.sh\n          . ../wrap.sh\n";
+    let wrapper_loader = |path: &str| match path {
+        "wrap.sh" => ActionScriptRef::Found(
+            "docker build --build-arg API_SECRET=1 .\n./leaf.sh\n".to_owned(),
+        ),
+        "dir_hit/leaf.sh" => {
+            ActionScriptRef::Found("docker build --build-arg API_SECRET=1 .\n".to_owned())
+        }
+        _ => ActionScriptRef::Missing,
+    };
+    let wrapper_out = check_workflow_yaml(
+        ".github/workflows/wrap.yml",
+        wrapper_wf,
+        false,
+        Unanalyzable::Report,
+        &opts,
+        &wrapper_loader,
+    );
+    assert_eq!(wrapper_out.findings.len(), 4, "{:?}", wrapper_out.findings);
+    assert_eq!(
+        wrapper_out
+            .findings
+            .iter()
+            .filter(|f| f.file == "wrap.sh")
+            .count(),
+        1
+    );
+    assert!(wrapper_out
+        .findings
+        .iter()
+        .any(|f| f.file == "dir_hit/leaf.sh"));
+
+    let chain_wf =
+        "on: push\njobs:\n  deep:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ./s0.sh\n";
+    let chain_loader = |path: &str| {
+        let idx: usize = path
+            .strip_prefix('s')
+            .and_then(|s| s.strip_suffix(".sh"))
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(99);
+        ActionScriptRef::Found(format!("./s{}.sh\n", idx + 1))
+    };
+    let chain_out = check_workflow_yaml(
+        ".github/workflows/deep.yml",
+        chain_wf,
+        false,
+        Unanalyzable::Report,
+        &opts,
+        &chain_loader,
+    );
+    assert!(chain_out
+        .findings
+        .iter()
+        .any(|f| f.message.contains("traversal limit")));
 }

@@ -74,13 +74,15 @@ jobs:
             NODE_ENV=production
           secrets: |
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
-      - run: docker build --build-arg NODE_ENV=production --secret id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN .
+      - env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: docker build --build-arg NODE_ENV=production --secret id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN .
 ```
 
 ```dockerfile
 FROM node:22
 ARG NODE_ENV=production
-RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN cat /run/secrets/SENTRY_AUTH_TOKEN
+RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN test -s /run/secrets/SENTRY_AUTH_TOKEN
 ```
 
 ## Counterexample
@@ -106,15 +108,19 @@ jobs:
 
 Replace leaked build arguments with BuildKit secret mounts:
 
-- In CLI commands, replace `--build-arg NAME=...` with
-  `--secret id=NAME,env=NAME`.
+- In CLI commands, bind `NAME: ${{ secrets.NAME }}` in the step's `env:` and
+  replace `--build-arg NAME=...` with `--secret id=NAME,env=NAME`.
 - On `docker/build-push-action`, move the entry from `with.build-args` to
-  `with.secrets`.
+  `with.secrets` (and bind `env:` too when the step itself needs the secret).
 - In Dockerfiles, remove `ARG NAME` / `ENV NAME` and read `/run/secrets/NAME`
   inside `RUN --mount=type=secret,id=NAME`.
 
 ## Analysis and uncertainty
 
+Direct workflow and shell script inspection covers POSIX shells only (non-POSIX
+shells such as `pwsh` are skipped). Only configured `options.secretNames` are
+reported in Dockerfiles and in CLI arguments that do not use `${{ secrets.* }}`;
+unlisted names without a `${{ secrets.* }}` expression are not reported.
 Malformed YAML, syntax errors in shell scripts or Dockerfiles, unsupported
 Dockerfile `escape` directives, unreadable workflow/script/Dockerfile files, and
 unclosed `${{` expressions follow the shared `options.unanalyzable` policy

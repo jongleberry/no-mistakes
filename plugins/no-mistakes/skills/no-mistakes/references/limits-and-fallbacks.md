@@ -233,8 +233,11 @@ follow `options.unanalyzable`.
 Use [`docker-build-secrets`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/docker-build-secrets.md)
 to report secrets reaching Docker image layers through `build-args:`,
 `--build-arg`, or Dockerfile `ARG`/`ENV`. Secret files copied into an image via
-`COPY` are out of scope; Dockerfiles are checked only for configured
-`options.secretNames`.
+`COPY` are out of scope. Direct workflow and script inspection covers POSIX
+shells only (non-POSIX shells such as `pwsh` may be skipped). Only configured
+`options.secretNames` are matched in Dockerfiles and plain `--build-arg` names;
+unlisted names such as `TOKEN` without a `${{ secrets.* }}` expression are
+not reported.
 
 Use [`github-actions-reusable-workflow-permissions`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-reusable-workflow-permissions.md)
 to compare local reusable workflow requests against the grant on each calling

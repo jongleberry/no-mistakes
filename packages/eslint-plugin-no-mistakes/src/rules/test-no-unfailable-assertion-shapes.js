@@ -6,7 +6,9 @@ const { canonicalPath, samePath } = require("./test-no-unfailable-assertion-asse
 const {
   hasOptionalChainInReceiver,
   hasPriorReference,
+  isKnownNonNullish,
   isNullishValue,
+  nullishKind,
   resolveConstNoChain,
   unwrapNoChain,
 } = require("./test-no-unfailable-assertion-ast");
@@ -70,17 +72,21 @@ function isNullishMembership(assertion, context) {
   if (hasPriorReference(unwrapNoChain(assertion.actual), context)) return false;
   const actualNode = resolveConstNoChain(assertion.actual, context);
   if (actualNode?.type !== "ArrayExpression") return false;
-  let hasNullish = false;
+  const expectedArg = assertion.matcherArgs[0];
+  if (isKnownNonNullish(expectedArg, context)) return false;
+  let hasNull = false;
+  let hasUndefined = false;
   let hasNonNullish = false;
   for (const element of actualNode.elements) {
     if (!element || element.type === "SpreadElement") return false;
-    if (isNullishValue(element, context)) {
-      hasNullish = true;
-    } else {
-      hasNonNullish = true;
-    }
+    const kind = nullishKind(element, context);
+    if (kind === "null") hasNull = true;
+    else if (kind === "undefined") hasUndefined = true;
+    else hasNonNullish = true;
   }
-  return hasNullish && hasNonNullish;
+  if (!hasNonNullish || (!hasNull && !hasUndefined)) return false;
+  const argKind = nullishKind(expectedArg, context);
+  return !argKind || (argKind === "null" ? hasNull : hasUndefined);
 }
 
 function isTruthyBooleanAssertion(assertion, context) {

@@ -41,15 +41,42 @@ function hasOptionalChainInReceiver(node) {
   return current?.type === "ChainExpression";
 }
 
+const NON_NULLISH_TYPES = new Set([
+  "TemplateLiteral",
+  "ArrayExpression",
+  "ObjectExpression",
+  "NewExpression",
+  "ArrowFunctionExpression",
+  "FunctionExpression",
+  "ClassExpression",
+]);
+
+function isUnshadowedGlobal(node, name, context) {
+  return (
+    node?.type === "Identifier" &&
+    node.name === name &&
+    !resolveVariable(node, context)?.defs.length
+  );
+}
+
+function nullishKind(node, context) {
+  const current = resolveConstNoChain(node, context);
+  if (!current) return null;
+  if (current.type === "Literal") return current.value === null ? "null" : null;
+  if (current.type === "UnaryExpression" && current.operator === "void") return "undefined";
+  return isUnshadowedGlobal(current, "undefined", context) ? "undefined" : null;
+}
+
 function isNullishValue(node, context) {
+  return nullishKind(node, context) !== null;
+}
+
+function isKnownNonNullish(node, context) {
   const current = resolveConstNoChain(node, context);
   if (!current) return false;
-  if (current.type === "Literal") return current.value === null;
-  if (current.type === "UnaryExpression" && current.operator === "void") return true;
-  if (current.type === "Identifier" && current.name === "undefined") {
-    return !resolveVariable(current, context)?.defs.length;
-  }
-  return false;
+  if (current.type === "Literal") return current.value !== null;
+  if (current.type === "UnaryExpression") return current.operator !== "void";
+  return NON_NULLISH_TYPES.has(current.type);
 }
 
 function hasPriorReference(node, context) {
@@ -65,7 +92,10 @@ function hasPriorReference(node, context) {
 module.exports = {
   hasOptionalChainInReceiver,
   hasPriorReference,
+  isKnownNonNullish,
   isNullishValue,
+  isUnshadowedGlobal,
+  nullishKind,
   resolveConstNoChain,
   unwrapNoChain,
 };

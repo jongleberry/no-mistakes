@@ -144,7 +144,7 @@ describe(rule, () => {
     );
     expect(byName["nullish-membership (typed)"]).toEqual(byName["nullish-membership (untyped)"]);
     expect(byName["nullish-membership (typed)"].map((f) => f.messageId)).toEqual(
-      Array(5).fill("nullish-membership"),
+      Array(6).fill("nullish-membership"),
     );
     expect(byName["nullish-disjunction (typed)"]).toEqual(byName["nullish-disjunction (untyped)"]);
     expect(byName["nullish-disjunction (typed)"].map((f) => f.messageId)).toEqual(
@@ -354,7 +354,7 @@ describe(rule, () => {
     const countFor = (name) => diagnostics.filter((item) => item.file.endsWith(name)).length;
     expect(countFor("same-value.test.ts")).toBe(13);
     expect(countFor("non-negative-bound.test.ts")).toBe(9);
-    expect(countFor("nullish-membership.test.ts")).toBe(5);
+    expect(countFor("nullish-membership.test.ts")).toBe(6);
     expect(countFor("nullish-disjunction.test.ts")).toBe(8);
     expect(countFor("throwing-query.test.ts")).toBe(28);
     expect(countFor("local-helpers.test.ts")).toBe(15);

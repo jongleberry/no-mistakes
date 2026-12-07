@@ -123,8 +123,9 @@ expect(result.matches.length).toBeGreaterThanOrEqual(0);
 // Disallowed: mixing null or undefined with concrete values lets missing results pass
 expect([bannedUser.id, null]).toContain(result.sourceUserId);
 
-// Allowed (near-miss): concrete options only, or nullish-only absence check
+// Allowed (near-miss): concrete options only, non-nullish literal target, or nullish-only absence check
 expect([bannedUser.id, otherUser.id]).toContain(result.sourceUserId);
+expect([first.name, second.name, null]).toContain("alice");
 expect([null, undefined]).toContain(result.sourceUserId);
 
 // Fix: assert the expected value directly

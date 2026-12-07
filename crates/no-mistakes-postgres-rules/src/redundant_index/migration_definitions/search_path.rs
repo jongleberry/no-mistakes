@@ -41,12 +41,12 @@ impl SearchPath {
             self.known = false;
         } else {
             self.file_local = None;
+            // A session-level change applies at once; commit keeps it and rollback restores
+            // the transaction's original path.
             if let Some(transaction) = &mut self.transaction {
                 transaction.session_override = Some(default);
-                self.known = false;
-            } else {
-                self.known = default;
             }
+            self.known = default;
         }
     }
 

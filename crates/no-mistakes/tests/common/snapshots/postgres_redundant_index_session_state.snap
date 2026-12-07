@@ -109,6 +109,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS items_uncommitted_idx ON public.items (id);",
           "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0008.sql",
+          "line": 1,
+          "message": "index \"public\".\"resets_idx\" was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS resets_idx ON public.resets (id);",
+          "target": "repeated-migration-definition"
         }
       ],
       "warnings": []
@@ -129,6 +137,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "index \"public\".\"scratch_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0008.sql",
+          "line": 1,
+          "message": "index \"public\".\"resets_idx\" was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS resets_idx ON public.resets (id);",
           "target": "repeated-migration-definition"
         }
       ],
@@ -158,6 +174,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "index \"public\".\"items_uncommitted_idx\" was already created in migrations/0005.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS items_uncommitted_idx ON public.items (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0008.sql",
+          "line": 1,
+          "message": "index \"public\".\"resets_idx\" was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS resets_idx ON public.resets (id);",
           "target": "repeated-migration-definition"
         }
       ],

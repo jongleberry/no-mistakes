@@ -93,15 +93,15 @@ fn postgres_redundant_index_session_state_check_json_snapshot() {
     );
     assert_eq!(
         lines(&report, "session-runner-boundaries"),
-        [at("0006.sql", 2)]
+        [at("0006.sql", 2), at("0008.sql", 1)]
     );
     assert_eq!(
         lines(&report, "session-runner-boundaries-session-per-file"),
-        [at("0004.sql", 1)]
+        [at("0004.sql", 1), at("0008.sql", 1)]
     );
     assert_eq!(
         lines(&report, "session-runner-boundaries-transaction-per-file"),
-        [at("0004.sql", 1), at("0006.sql", 2)]
+        [at("0004.sql", 1), at("0006.sql", 2), at("0008.sql", 1)]
     );
     assert_eq!(
         lines(&report, "session-drop-table-scope"),

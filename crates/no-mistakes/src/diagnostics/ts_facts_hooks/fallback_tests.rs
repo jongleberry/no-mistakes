@@ -5,7 +5,7 @@ use crate::codebase::check_facts::{
 };
 use crate::diagnostics::hot_files::FilePass;
 use crate::diagnostics::InvocationObserver;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 #[test]
@@ -57,10 +57,15 @@ fn assert_fallback(name: &str) {
     assert_eq!(work.source_reads.get(&path), Some(&1), "{work:?}");
     assert_eq!(work.parse_attempts.get(&path), Some(&1), "{work:?}");
     let rows = observer.hot_file_snapshot();
+    let expected_suffix = format!("/{name}");
     for pass in [FilePass::ValueFlowExtract, FilePass::ValueFlowFinalize] {
         assert!(
-            rows.iter()
-                .any(|row| row.pass == pass && row.path == path.to_string_lossy()),
+            rows.iter().any(|row| {
+                row.pass == pass
+                    && Path::new(&row.path) == path
+                    && row.path.ends_with(&expected_suffix)
+                    && !row.path.contains('\\')
+            }),
             "{name}: missing {pass:?}: {rows:?}"
         );
     }

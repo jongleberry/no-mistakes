@@ -46,7 +46,7 @@ fn real_file_work_times_fit_the_parallel_phase_wall_budget() {
     let inputs = ["types.d.ts", "value.ts", "view.tsx"].map(|name| {
         let path = fixture.path().join(name);
         let source = std::fs::read_to_string(&path).unwrap();
-        (path, source)
+        (name, path, source)
     });
     for jobs in [1, 4] {
         let observer = InvocationObserver::new(true);
@@ -60,7 +60,7 @@ fn real_file_work_times_fit_the_parallel_phase_wall_budget() {
                     crate::diagnostics::with_observer(Some(observer.clone()), || {
                         let paths = inputs
                             .iter()
-                            .map(|(path, _)| path.clone())
+                            .map(|(_, path, _)| path.clone())
                             .collect::<Vec<_>>();
                         let facts =
                             crate::codebase::ts_source::facts::collect_ts_facts_with_context(
@@ -81,11 +81,16 @@ fn real_file_work_times_fit_the_parallel_phase_wall_budget() {
             .filter(|row| row.pass == FilePass::Parse)
             .collect::<Vec<_>>();
         assert_eq!(rows.len(), inputs.len());
-        for (path, source) in &inputs {
+        for (name, path, source) in &inputs {
             assert_eq!(counts.get(path), Some(&1));
+            let expected_suffix = format!("/{name}");
             let row = rows
                 .iter()
-                .find(|row| row.path == path.to_string_lossy())
+                .find(|row| {
+                    Path::new(&row.path) == path
+                        && row.path.ends_with(&expected_suffix)
+                        && !row.path.contains('\\')
+                })
                 .unwrap();
             assert_eq!(row.units, source.len() as u64);
             assert!(row.duration_ms > 0.0);

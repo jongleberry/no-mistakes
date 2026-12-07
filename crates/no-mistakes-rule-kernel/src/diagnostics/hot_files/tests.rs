@@ -251,7 +251,10 @@ fn control_characters_cannot_split_or_restyle_hot_file_rows() {
         text.contains("src/line\\nnext\\r\\t\\u{1b}[31m.ts"),
         "{text:?}"
     );
-    assert_eq!(observer.hot_file_snapshot()[0].path, path.to_string_lossy());
+    assert_eq!(
+        observer.hot_file_snapshot()[0].path,
+        "src/line\nnext\r\t\x1b[31m.ts"
+    );
 }
 #[test]
 fn unicode_line_separators_are_escaped_without_changing_ordinary_unicode_paths() {
@@ -263,5 +266,8 @@ fn unicode_line_separators_are_escaped_without_changing_ordinary_unicode_paths()
         text.contains("src/café\\u{2028}next\\u{2029}.ts"),
         "{text:?}"
     );
-    assert_eq!(observer.hot_file_snapshot()[0].path, path.to_string_lossy());
+    assert_eq!(
+        observer.hot_file_snapshot()[0].path,
+        "src/café\u{2028}next\u{2029}.ts"
+    );
 }

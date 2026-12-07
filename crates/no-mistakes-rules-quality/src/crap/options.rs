@@ -1,7 +1,9 @@
 use super::RULE_ID;
 use crate::complexity::{CompiledComplexityOptions, ComplexityRuleOptions, FolderThreshold};
 use anyhow::{ensure, Result};
-use no_mistakes_rule_kernel::baseline::{relative_baseline_path, BaselineEntry, BaselineIndex};
+use no_mistakes_rule_kernel::baseline::{
+    relative_baseline_slash_path, BaselineEntry, BaselineIndex,
+};
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -63,10 +65,7 @@ impl CompiledCrapOptions {
             CrapScope::File { paths } => CrapScope::File {
                 paths: paths
                     .iter()
-                    .map(|p| {
-                        relative_baseline_path(RULE_ID, "options.scope.paths", p)
-                            .map(|p| p.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"))
-                    })
+                    .map(|p| relative_baseline_slash_path(RULE_ID, "options.scope.paths", p))
                     .collect::<Result<_>>()?,
             },
             CrapScope::Diff { base } => {
@@ -89,10 +88,7 @@ impl CompiledCrapOptions {
         let mut lcov_files = raw
             .lcov_files
             .iter()
-            .map(|p| {
-                relative_baseline_path(RULE_ID, "options.lcovFiles", p)
-                    .map(|p| p.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"))
-            })
+            .map(|p| relative_baseline_slash_path(RULE_ID, "options.lcovFiles", p))
             .collect::<Result<Vec<_>>>()?;
         lcov_files.sort();
         lcov_files.dedup();

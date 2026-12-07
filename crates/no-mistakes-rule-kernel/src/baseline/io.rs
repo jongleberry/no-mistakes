@@ -31,6 +31,12 @@ pub fn relative_baseline_path(rule_id: &str, field: &str, raw: &str) -> Result<P
     Ok(normalized)
 }
 
+/// Validates and normalizes a repository-relative `/` path string for a baseline file or entry.
+pub fn relative_baseline_slash_path(rule_id: &str, field: &str, raw: &str) -> Result<String> {
+    let path = relative_baseline_path(rule_id, field, raw)?;
+    Ok(no_mistakes_invocation::RepoPath::slash_os_display(&path))
+}
+
 /// Validates and normalizes a repository-relative slash glob pattern.
 pub fn relative_glob_path(rule_id: &str, field: &str, raw: &str) -> Result<String> {
     relative_baseline_path(rule_id, field, raw)?;
@@ -75,8 +81,8 @@ pub fn read_baseline_with<T>(
     sources: &impl RuleSources,
     parse: impl FnOnce(&str) -> Result<T>,
 ) -> Result<T> {
-    let rel = relative_baseline_path(rule_id, "baselineFile", file)?;
-    let path = root.join(rel);
+    let rel = relative_baseline_slash_path(rule_id, "baselineFile", file)?;
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, &rel);
     let canonical_root = root.canonicalize().context("resolve repository root")?;
     let context = || format!("read {rule_id} baseline `{file}`");
     for ancestor in path.ancestors().take_while(|p| *p != root) {

@@ -1,6 +1,7 @@
 use no_mistakes_rule_kernel::baseline::{
-    parse_baseline_json, read_baseline_file, relative_baseline_path, validate_entry, BaselineEntry,
-    BaselineFile, BaselineIndex, BaselineSource, InvalidBaseline, BASELINE_VERSION,
+    parse_baseline_json, read_baseline_file, relative_baseline_path, relative_baseline_slash_path,
+    validate_entry, BaselineEntry, BaselineFile, BaselineIndex, BaselineSource, InvalidBaseline,
+    BASELINE_VERSION,
 };
 use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::path::{Path, PathBuf};
@@ -38,6 +39,10 @@ fn relative_baseline_path_accepts_relative_and_rejects_unsafe_paths() {
         relative_baseline_path("complexity", "baselineFile", "./a/b.json").unwrap(),
         PathBuf::from("a/b.json")
     );
+    assert_eq!(
+        relative_baseline_slash_path("complexity", "baselineFile", "./a/b.json").unwrap(),
+        "a/b.json"
+    );
     for bad in [
         "",
         "  ",
@@ -50,6 +55,10 @@ fn relative_baseline_path_accepts_relative_and_rejects_unsafe_paths() {
         assert!(
             relative_baseline_path("complexity", "baselineFile", bad).is_err(),
             "expected error for {bad:?}"
+        );
+        assert!(
+            relative_baseline_slash_path("complexity", "baselineFile", bad).is_err(),
+            "expected slash error for {bad:?}"
         );
     }
 }

@@ -102,7 +102,7 @@ impl InvocationObserver {
             .flatten()
             .map(|entry| super::report::HotFileDiagnostic {
                 pass: entry.pass,
-                path: entry.path.to_string_lossy().into_owned(),
+                path: no_mistakes_invocation::RepoPath::slash_os_display(&entry.path),
                 duration_ms: entry.duration.as_secs_f64() * 1000.0,
                 units: entry.units,
             })

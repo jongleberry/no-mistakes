@@ -40,11 +40,7 @@ fn matches(pattern: Option<&Result<GlobSet, globset::Error>>, path: &str) -> boo
 fn select(path: &Path, root: &Path, projects: &[ProjectWaitScopes]) -> (String, Option<usize>) {
     let path = no_mistakes_ts_analysis::ts_resolver::normalize_path(path);
     let root = no_mistakes_ts_analysis::ts_resolver::normalize_path(root);
-    let relative = path
-        .strip_prefix(&root)
-        .unwrap_or(&path)
-        .to_string_lossy()
-        .replace('\\', "/");
+    let relative = no_mistakes_rule_kernel::paths::relative_slash_path(&root, &path);
     let project = projects
         .iter()
         .enumerate()

@@ -43,3 +43,21 @@ fn runner_scope_audit_omits_outside_workflow_symlink_from_baseline_paths() {
     assert!(prepared.baseline_paths.is_empty());
     assert_eq!(sources.physical_read_count(), 0);
 }
+
+#[test]
+fn ratchet_baseline_paths_exclude_unreadable_files_with_read_failures() {
+    let root = super::tests::root();
+    let unreadable = root.join("missing.sql");
+    let readable = root.join("source.sql");
+    let files = vec![unreadable.clone(), readable.clone()];
+    let config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(
+        "baselineRatchet: .no-mistakes-baseline.json\nrules:\n  - rule: postgres-no-offset\n    enabled: false\n    scope: repository\n    include: ['*.sql']\n",
+    )
+    .unwrap();
+    let sources = source_store_for_files(&files);
+    let prepared =
+        super::PreparedDisableDirectives::prepare(&root, &config, &files, &sources).unwrap();
+    assert_eq!(prepared.read_failures.len(), 1);
+    assert!(!prepared.baseline_paths.contains(&unreadable));
+    assert!(prepared.baseline_paths.contains(&readable));
+}

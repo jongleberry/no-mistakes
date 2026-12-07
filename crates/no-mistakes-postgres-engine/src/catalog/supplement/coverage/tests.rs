@@ -279,3 +279,15 @@ fn observed_invalid_primary_key_clears_static_uniqueness() {
     let sql = result.project(CatalogTreatment::Sql).unwrap();
     assert!(!sql.columns_pin_one_row("accounts", &["id".into()]));
 }
+
+#[test]
+fn static_primary_key_deduplicates_observed_unique_key() {
+    let root = fixture_root();
+    let name = "static-pk-dedup.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let result =
+        supplement_from_file(&state, None, &root, "static-pk-dedup-db.json", &FsSources).unwrap();
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    assert_eq!(sql.unique_keys("accounts"), [vec!["id".to_string()]]);
+}

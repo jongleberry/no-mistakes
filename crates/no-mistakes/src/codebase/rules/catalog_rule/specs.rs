@@ -90,7 +90,10 @@ pub(crate) fn catalog_rule_spec(rule_id: &str) -> CatalogRuleSpec {
         .unwrap_or(DEFAULT_SPEC)
 }
 
-const fn spec(rule_id: &'static str, coverage: CatalogCoverageRequirement) -> CatalogRuleSpec {
+pub(super) const fn spec(
+    rule_id: &'static str,
+    coverage: CatalogCoverageRequirement,
+) -> CatalogRuleSpec {
     CatalogRuleSpec {
         rule_id,
         coverage,
@@ -101,7 +104,7 @@ const fn spec(rule_id: &'static str, coverage: CatalogCoverageRequirement) -> Ca
     }
 }
 
-const fn db_spec(
+pub(super) const fn db_spec(
     rule_id: &'static str,
     coverage: CatalogCoverageRequirement,
     requires_database_indexes: bool,

@@ -1,4 +1,4 @@
-use super::specs::CATALOG_RULE_SPECS;
+use super::specs::{db_spec, spec, CATALOG_RULE_SPECS};
 use super::*;
 use crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS;
 use std::collections::BTreeSet;
@@ -26,4 +26,11 @@ fn catalog_rule_spec_exposes_offline_and_unknown_defaults() {
         (catalog_rule_spec(&rule.rule).prepare_offline)(&mut rule, &cloned),
         OfflineOutcome::Skip
     );
+    let constructed = spec("custom-rule", CatalogCoverageRequirement::Ordering);
+    assert_eq!(constructed.rule_id, "custom-rule");
+    assert_eq!(constructed.coverage, CatalogCoverageRequirement::Ordering);
+    assert!(!constructed.requires_database);
+    let constructed_db = db_spec("custom-db", CatalogCoverageRequirement::Complete, true);
+    assert!(constructed_db.requires_database);
+    assert!(constructed_db.requires_database_indexes);
 }

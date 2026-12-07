@@ -1049,12 +1049,35 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
   ];
 
+  const targetedCases = [];
   for (const [samplePath, expectedDirect] of retiredExtraOwners) {
     const expectedSelected = [...expandReverseDeps(expectedDirect, graph)].sort();
+    targetedCases.push([samplePath, expectedSelected]);
     const selection = select([samplePath]);
     assert.equal(selection.all, false, samplePath);
     assert.deepEqual([...selection.selectedCrates].sort(), expectedSelected, samplePath);
   }
+
+  const targeted = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const assert = require("node:assert/strict");
+       const { expandReverseDeps, getGraphForPaths, ownersForPath } = require("./rust-crate-scope.cjs");
+       const cases = ${JSON.stringify(targetedCases)};
+       for (let start = 0; start < cases.length; start += 8) {
+         const chunk = cases.slice(start, start + 8);
+         const targetedGraph = getGraphForPaths(${JSON.stringify(REPO_ROOT)}, chunk.map(([samplePath]) => samplePath));
+         for (const [samplePath, expected] of chunk) {
+           const owners = ownersForPath(samplePath, targetedGraph);
+           assert.ok(owners, samplePath);
+           assert.deepEqual([...expandReverseDeps(owners, targetedGraph)].sort(), expected, samplePath);
+         }
+       }`,
+    ],
+    { cwd: __dirname, encoding: "utf8" },
+  );
+  assert.equal(targeted.status, 0, targeted.stderr);
 });
 
 test("moving a rule, fixture, include_str!, #[path], and cross-crate snapshot to another crate needs no rust-crate-scope edit", () => {

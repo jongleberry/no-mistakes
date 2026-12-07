@@ -20,4 +20,5 @@ pub mod redundant_index;
 pub mod relational_storage;
 pub mod require_fk_on_delete;
 pub mod require_named_constraints;
+pub mod status_with_lifecycle_timestamps;
 pub mod table_shape;

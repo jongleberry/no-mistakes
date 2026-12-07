@@ -1,32 +1,11 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::{require_catalog_path, AllowEntry, AllowList};
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Result};
-use serde::Deserialize;
+use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-mod scan;
-
-pub const RULE_ID: &str = "postgres-status-with-lifecycle-timestamps";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    schema_catalog_path: String,
-    status_columns: Vec<String>,
-    lifecycle_verbs: Vec<String>,
-    min_lifecycle_columns: Option<i64>,
-    allow: Vec<AllowEntry>,
-}
-
-pub(crate) struct Compiled {
-    schema_catalog_path: String,
-    status_columns: Vec<String>,
-    lifecycle_verbs: Vec<String>,
-    min_lifecycle_columns: usize,
-    allow: AllowList,
-    message: Option<String>,
-}
+pub use no_mistakes_postgres_rules::status_with_lifecycle_timestamps::{
+    compile_options, evaluate, Compiled, Options, RULE_ID,
+};
 
 super::prepared_rule_entrypoints!(super::check_prepared_schema_rule, compile_applications);
 
@@ -45,7 +24,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             continue;
         }
         let catalog = facts.postgres_schema_catalog(&compiled.schema_catalog_path)?;
-        findings.extend(scan::scan(compiled, catalog));
+        findings.extend(evaluate(&compiled, catalog));
     }
     super::sort_findings(&mut findings);
     Ok(findings)
@@ -57,41 +36,6 @@ fn compile_applications(config: &NoMistakesConfig) -> Result<Vec<Compiled>> {
         .into_iter()
         .map(|rule| compile_options(&rule.try_rule_options()?, rule.message.clone()))
         .collect()
-}
-
-pub(in crate::codebase::rules) fn compile_options(opts: &Options, message: Option<String>) -> Result<Compiled> {
-    require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
-    let min_lifecycle_columns =
-        usize::try_from(opts.min_lifecycle_columns.unwrap_or(2)).unwrap_or(0);
-    if min_lifecycle_columns < 1 {
-        bail!("{RULE_ID} option minLifecycleColumns: must be at least 1");
-    }
-    Ok(Compiled {
-        schema_catalog_path: opts.schema_catalog_path.clone(),
-        status_columns: compile_words("statusColumns", &opts.status_columns, true)?,
-        lifecycle_verbs: compile_words("lifecycleVerbs", &opts.lifecycle_verbs, false)?,
-        min_lifecycle_columns,
-        allow: AllowList::compile(RULE_ID, opts.allow.clone())?,
-        message,
-    })
-}
-
-fn compile_words(option: &str, words: &[String], required: bool) -> Result<Vec<String>> {
-    if required && words.is_empty() {
-        bail!("{RULE_ID} option {option}: must not be empty");
-    }
-    let mut compiled = Vec::new();
-    for word in words {
-        let word = word.trim();
-        if word.is_empty() {
-            bail!("{RULE_ID} option {option}: empty string");
-        }
-        if compiled.iter().any(|existing: &String| existing == word) {
-            bail!("{RULE_ID} option {option}: duplicate entry {word}");
-        }
-        compiled.push(word.to_string());
-    }
-    Ok(compiled)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

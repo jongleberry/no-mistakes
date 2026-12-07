@@ -126,7 +126,7 @@ fn lazy_import_walk(
             })
             .while_some()
             .collect();
-        expanded.sort_by(|left, right| cmp_node_sort_keys(&left.node, &right.node));
+        expanded.sort_by_cached_key(|entry| cached_node_sort_key(&entry.node));
 
         let next_depth = depth + 1;
         let mut next_frontier = Vec::new();

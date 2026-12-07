@@ -95,10 +95,21 @@ impl RepoPath {
         }
     }
 
+    /// Borrow a UTF-8 path with no `\` separators, or allocate with `\` replaced by `/`.
+    #[must_use]
+    pub fn slash_portable_cow(path: &Path) -> std::borrow::Cow<'_, str> {
+        match path.to_string_lossy() {
+            std::borrow::Cow::Borrowed(text) if !text.contains('\\') => {
+                std::borrow::Cow::Borrowed(text)
+            }
+            text => std::borrow::Cow::Owned(text.replace('\\', "/")),
+        }
+    }
+
     /// Render a portable-syntax path with `/` separators on every host.
     #[must_use]
     pub fn slash_portable_display(path: &Path) -> String {
-        path.to_string_lossy().replace('\\', "/")
+        Self::slash_portable_cow(path).into_owned()
     }
 }
 

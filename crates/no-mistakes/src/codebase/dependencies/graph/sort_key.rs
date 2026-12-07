@@ -13,19 +13,16 @@ impl NodeSortKey {
         name: Option<Arc<str>>,
         step: Option<usize>,
     ) -> Self {
-        // Match `node_sort_key` / `cmp_node_sort_keys`: valid UTF-8 is a
-        // borrowed slice; invalid sequences use the same U+FFFD replacement
-        // as `Path::to_string_lossy` so canonical ordinals stay stable.
-        let path_lossy;
+        // Match `node_sort_key` / `cmp_node_sort_keys` via `RepoPath::slash_portable_cow`:
+        // clean UTF-8 paths borrow without allocating, while backslashes and invalid
+        // sequences allocate once to normalize `\` to `/` and preserve U+FFFD order.
+        let path_display;
         let path_bytes: &[u8] = match path.as_ref() {
             None => b"",
-            Some(path) => match path.to_str() {
-                Some(s) => s.as_bytes(),
-                None => {
-                    path_lossy = path.to_string_lossy().into_owned();
-                    path_lossy.as_bytes()
-                }
-            },
+            Some(path) => {
+                path_display = no_mistakes_invocation::RepoPath::slash_portable_cow(path);
+                path_display.as_bytes()
+            }
         };
         let mid_bytes = mid.as_bytes();
         let name_bytes = name.as_deref().map(str::as_bytes).unwrap_or(b"");
@@ -47,7 +44,58 @@ impl NodeSortKey {
     }
 }
 
+fn write_step_suffix(step: usize, buf: &mut [u8; 32]) -> &str {
+    const PREFIX: &[u8] = b"/step:";
+    buf[..PREFIX.len()].copy_from_slice(PREFIX);
+    let digit_len = write_decimal(step, &mut buf[PREFIX.len()..]);
+    std::str::from_utf8(&buf[..PREFIX.len() + digit_len]).expect("step suffix is ASCII")
+}
+
+fn write_decimal(mut value: usize, buf: &mut [u8]) -> usize {
+    let mut digits = [0u8; 20];
+    let mut start = digits.len();
+    loop {
+        start -= 1;
+        digits[start] = b'0' + (value % 10) as u8;
+        value /= 10;
+        if value == 0 {
+            break;
+        }
+    }
+    let written = &digits[start..];
+    buf[..written.len()].copy_from_slice(written);
+    written.len()
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "Tested helper for cmp_node_sort_keys.")
+)]
+fn cmp_concatenated(
+    left: &[std::borrow::Cow<'_, str>; 4],
+    right: &[std::borrow::Cow<'_, str>; 4],
+) -> std::cmp::Ordering {
+    cmp_concatenated_bytes(
+        &[
+            left[0].as_bytes(),
+            left[1].as_bytes(),
+            left[2].as_bytes(),
+            left[3].as_bytes(),
+        ],
+        &[
+            right[0].as_bytes(),
+            right[1].as_bytes(),
+            right[2].as_bytes(),
+            right[3].as_bytes(),
+        ],
+    )
+}
+
 /// Byte-identical to concatenating the slices, then `memcmp`.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "Tested helper for cmp_node_sort_keys.")
+)]
 fn cmp_concatenated_bytes(left: &[&[u8]], right: &[&[u8]]) -> std::cmp::Ordering {
     let mut left_i = 0;
     let mut right_i = 0;

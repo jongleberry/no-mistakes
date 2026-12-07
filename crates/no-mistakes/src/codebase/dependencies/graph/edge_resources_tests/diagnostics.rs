@@ -3,12 +3,13 @@ use crate::codebase::ts_resources::{
     ResourceCall, ResourceCallKind, ResourceDiagnostic, ResourceDiagnosticKind, ResourcePath,
     ResourcePathBase,
 };
+use no_mistakes_invocation::RepoPath;
 
 #[test]
 fn resource_edges_keep_dynamic_diagnostics_but_never_invent_untracked_targets() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("consumer.ts");
-    let untracked = root.join("resources/not-tracked.txt");
+    let consumer = RepoPath::resolve_os_path(&root, "consumer.ts");
+    let untracked = RepoPath::resolve_os_path(&root, "resources/not-tracked.txt");
     let facts = TsFactMap::from([(
         consumer.clone(),
         TsFileFacts {
@@ -60,7 +61,7 @@ fn resource_edges_keep_dynamic_diagnostics_but_never_invent_untracked_targets() 
 #[test]
 fn resource_edges_keep_reachable_dynamic_diagnostics_without_literal_calls() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("diagnostic-reachability.ts");
+    let consumer = RepoPath::resolve_os_path(&root, "diagnostic-reachability.ts");
     let facts = collect_ts_facts(
         std::slice::from_ref(&consumer),
         TsFactPlan {
@@ -105,8 +106,8 @@ fn resource_edges_keep_reachable_dynamic_diagnostics_without_literal_calls() {
 #[test]
 fn module_relative_resource_paths_resolve_against_the_consumer_directory() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("resource-impact"));
-    let consumer = root.join("nested/consumer.ts");
-    let page = root.join("resources/page.txt");
+    let consumer = RepoPath::resolve_os_path(&root, "nested/consumer.ts");
+    let page = RepoPath::resolve_os_path(&root, "resources/page.txt");
     let facts = TsFactMap::from([(
         consumer.clone(),
         TsFileFacts {

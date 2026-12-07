@@ -406,3 +406,23 @@ fn cli_target_resolution_preserves_symlinked_parent_traversal() {
     assert!(candidate.exists());
     assert_eq!(candidate.canonicalize().unwrap(), symlink_target);
 }
+
+#[test]
+fn slash_portable_cow_borrows_clean_utf8_and_allocates_for_backslashes() {
+    let borrowed = RepoPath::slash_portable_cow(Path::new("src/app.ts"));
+    assert!(matches!(borrowed, std::borrow::Cow::Borrowed("src/app.ts")));
+
+    let owned = RepoPath::slash_portable_cow(Path::new(r"src\app.ts"));
+    assert!(matches!(owned, std::borrow::Cow::Owned(ref text) if text == "src/app.ts"));
+
+    #[cfg(unix)]
+    {
+        use std::ffi::OsString;
+        use std::os::unix::ffi::OsStringExt;
+
+        let path = PathBuf::from(OsString::from_vec(vec![b'a', b'\\', 0x80]));
+        let cow = RepoPath::slash_portable_cow(&path);
+        assert!(matches!(cow, std::borrow::Cow::Owned(_)));
+        assert_eq!(cow.as_ref(), RepoPath::slash_portable_display(&path));
+    }
+}

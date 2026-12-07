@@ -54,15 +54,6 @@ crates/no-mistakes/src/codebase/ci_workflows/local_actions.rs 2
 crates/no-mistakes/src/codebase/ci_workflows/secret_facts.rs 1
 crates/no-mistakes/src/codebase/config.rs 1
 crates/no-mistakes/src/codebase/config/project.rs 1
-crates/no-mistakes/src/codebase/dependencies/graph/edge_resource_resolution.rs 6
-crates/no-mistakes/src/codebase/dependencies/graph/edge_resources_tests/diagnostics.rs 5
-crates/no-mistakes/src/codebase/dependencies/graph/edge_resources_tests/reachability.rs 9
-crates/no-mistakes/src/codebase/dependencies/graph/edge_resources_tests/resolution.rs 8
-crates/no-mistakes/src/codebase/dependencies/graph/edge_resources_tests/resolution_globs.rs 2
-crates/no-mistakes/src/codebase/dependencies/graph/rust_test_facts/manifests.rs 1
-crates/no-mistakes/src/codebase/dependencies/graph/rust_test_facts/manifests/targets.rs 5
-crates/no-mistakes/src/codebase/dependencies/graph/sort.rs 7
-crates/no-mistakes/src/codebase/dependencies/graph/sort_key.rs 1
 crates/no-mistakes/src/codebase/import_usages/paths.rs 2
 crates/no-mistakes/src/codebase/postgres/check_analysis/map/postgres_catalog.rs 1
 crates/no-mistakes/src/codebase/postgres/check_analysis/map/sql_locations.rs 1

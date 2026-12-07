@@ -18,9 +18,11 @@ fn resource_resolution_key(
                 .unwrap_or(root.to_path_buf());
             let pattern = match call.path.base {
                 ResourcePathBase::AnalysisRoot => normalize_glob_pattern(&call.path.value),
-                ResourcePathBase::SourceModule => resolve_resource_path(root, consumer, &call.path)
-                    .to_string_lossy()
-                    .replace('\\', "/"),
+                ResourcePathBase::SourceModule => {
+                    no_mistakes_invocation::RepoPath::slash_portable_display(&resolve_resource_path(
+                        root, consumer, &call.path,
+                    ))
+                }
             };
             ResourceResolutionKey::Glob { cwd, pattern }
         }
@@ -28,7 +30,7 @@ fn resource_resolution_key(
 }
 
 fn resolve_resource_path(root: &Path, consumer: &Path, path: &ResourcePath) -> PathBuf {
-    let raw = path.value.replace('\\', "/");
+    let raw = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&path.value));
     let candidate = PathBuf::from(raw);
     let base = match path.base {
         ResourcePathBase::AnalysisRoot => root,
@@ -43,7 +45,7 @@ fn resolve_resource_path(root: &Path, consumer: &Path, path: &ResourcePath) -> P
 }
 
 fn normalize_glob_pattern(pattern: &str) -> String {
-    let mut normalized = pattern.replace('\\', "/");
+    let mut normalized = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(pattern));
     while let Some(stripped) = normalized.strip_prefix("./") {
         normalized = stripped.to_string();
     }
@@ -89,7 +91,9 @@ fn glob_targets(candidates: &[PathBuf], cwd: &Path, pattern: &str) -> Vec<PathBu
             } else {
                 candidate.strip_prefix(cwd).ok()
             };
-            target.is_some_and(|path| matcher.is_match(path.to_string_lossy().replace('\\', "/")))
+            target.is_some_and(|path| {
+                matcher.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(path))
+            })
         })
         .cloned()
         .collect()

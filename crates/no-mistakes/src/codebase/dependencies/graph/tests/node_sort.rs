@@ -192,3 +192,74 @@ fn adjacency_sort_tie_breaks_lossy_path_collisions_by_node_id() {
         vec![(left, EdgeKind::Import), (right, EdgeKind::Import)]
     );
 }
+
+#[test]
+fn portable_slash_sort_keys_preserve_node_order() {
+    let backslash = NodeId::file(r"repo\a.ts");
+    let forward = NodeId::file("repo/a.ts");
+    let after_slash = NodeId::file("repo0.ts");
+    let expected = [
+        NodeId::file("/repo/a.ts"),
+        NodeId::workflow_job("/repo/a.ts", "build"),
+        NodeId::workflow_step("/repo/a.ts", "build", 10),
+        NodeId::workflow_step("/repo/a.ts", "build", 2),
+        NodeId::trpc_procedure("/repo/a.ts", "user.get"),
+        NodeId::symbol("/repo/a.ts", "z"),
+        NodeId::file("/repo/source#job"),
+        NodeId::Module("other".into()),
+        NodeId::Module("pkg".into()),
+    ];
+    let mut reversed = expected.to_vec();
+    reversed.reverse();
+    let mut via_cached = reversed.clone();
+    via_cached.sort_by_cached_key(cached_node_sort_key);
+    let mut via_cmp = reversed;
+    via_cmp.sort_by(cmp_node_sort_keys);
+    assert_eq!(via_cached, expected);
+    assert_eq!(via_cmp, expected);
+    assert_eq!(node_sort_key(&backslash), "repo/a.ts");
+    assert_eq!(
+        cached_node_sort_key(&backslash),
+        cached_node_sort_key(&forward)
+    );
+    assert_eq!(
+        cmp_node_sort_keys(&backslash, &after_slash),
+        std::cmp::Ordering::Less
+    );
+}
+
+#[test]
+fn node_sort_parts_borrows_clean_utf8_and_precomputed_edge_order_matches() {
+    let nodes = [
+        NodeId::file("/repo/a.ts"),
+        NodeId::symbol("/repo/a.ts", "sym"),
+        NodeId::queue_job("/repo/q.ts", "job"),
+        NodeId::workflow_job("/repo/w.yml", "build"),
+        NodeId::workflow_step("/repo/w.yml", "build", 2),
+        NodeId::trpc_procedure("/repo/trpc.ts", "user.get"),
+    ];
+    let mut buf = [0u8; 32];
+    for node in &nodes {
+        let parts = node_sort_parts(node, &mut buf);
+        assert!(
+            matches!(parts[0], std::borrow::Cow::Borrowed(_)),
+            "expected borrowed sort key part for clean UTF-8 node {node:?}"
+        );
+    }
+
+    let pairs = vec![
+        (NodeId::file("repo0.ts"), EdgeKind::Import),
+        (NodeId::file(r"repo\b.ts"), EdgeKind::Selector),
+        (NodeId::file(r"repo\a.ts"), EdgeKind::WorkflowStep),
+        (NodeId::file("repo/a.ts"), EdgeKind::Import),
+    ];
+    let mut precomputed = pairs.clone();
+    precomputed.sort_by_cached_key(|(node, kind)| (cached_node_sort_key(node), kind.sort_key()));
+    let mut oracle = pairs;
+    oracle.sort_by(|(left_node, left_kind), (right_node, right_kind)| {
+        node_sort_key(left_node)
+            .cmp(&node_sort_key(right_node))
+            .then_with(|| left_kind.sort_key().cmp(&right_kind.sort_key()))
+    });
+    assert_eq!(precomputed, oracle);
+}

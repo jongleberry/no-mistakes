@@ -70,7 +70,6 @@ function parseWindowsProcesses(stdout) {
 function listProcesses(options = {}) {
   const platform = options.platform ?? process.platform;
   const run = options.spawnSync ?? spawnSync;
-  const warn = options.warn ?? console.warn;
   const spawnOptions = { encoding: "utf8", timeout: 10_000, maxBuffer: 16 * 1024 * 1024 };
   if (platform === "win32") {
     const result = run(
@@ -83,15 +82,17 @@ function listProcesses(options = {}) {
       spawnOptions,
     );
     if (result.error || result.status !== 0) {
-      warn(`Unable to inspect Windows processes before cache cleanup: ${result.error?.message || result.stderr || result.status}`);
-      return [];
+      throw new Error(
+        `Unable to inspect Windows processes before cache cleanup: ${result.error?.message || result.stderr || result.status}`,
+      );
     }
     return parseWindowsProcesses(result.stdout);
   }
   const result = run("ps", ["-eww", "-o", "pid=,args="], spawnOptions);
   if (result.error || result.status !== 0) {
-    warn(`Unable to inspect Unix processes before cache cleanup: ${result.error?.message || result.stderr || result.status}`);
-    return [];
+    throw new Error(
+      `Unable to inspect Unix processes before cache cleanup: ${result.error?.message || result.stderr || result.status}`,
+    );
   }
   return parseUnixProcesses(result.stdout);
 }
@@ -121,19 +122,33 @@ function terminateProcess(pid, options = {}) {
   }
 }
 
+async function scanExtractorsWithRetry(workspace, runnerTemp, deadline, options) {
+  const now = options.now ?? (() => performance.now());
+  const wait = options.delay ?? delay;
+  const pollMs = options.pollMs ?? POLL_INTERVAL_MS;
+  while (true) {
+    try {
+      return findExtractors(workspace, runnerTemp, options);
+    } catch (error) {
+      if (now() >= deadline) throw error;
+      await wait(pollMs);
+    }
+  }
+}
+
 async function stopExtractors(workspace, runnerTemp, options = {}) {
   const now = options.now ?? (() => performance.now());
   const wait = options.delay ?? delay;
   const log = options.log ?? console.log;
   const timeoutMs = options.timeoutMs ?? STOP_TIMEOUT_MS;
   const pollMs = options.pollMs ?? POLL_INTERVAL_MS;
-  const signalled = findExtractors(workspace, runnerTemp, options);
+  const deadline = now() + timeoutMs;
+  const signalled = await scanExtractorsWithRetry(workspace, runnerTemp, deadline, options);
   for (const pid of signalled) terminateProcess(pid, options);
 
-  const deadline = now() + timeoutMs;
   let active = signalled;
   while (active.length > 0) {
-    const running = new Set(findExtractors(workspace, runnerTemp, options));
+    const running = new Set(await scanExtractorsWithRetry(workspace, runnerTemp, deadline, options));
     active = active.filter((pid) => running.has(pid));
     if (active.length === 0) break;
     if (now() >= deadline)

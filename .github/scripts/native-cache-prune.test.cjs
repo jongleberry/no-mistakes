@@ -19,6 +19,22 @@ const { readWorkflow } = require("./workflow-contract.cjs");
 const root = path.resolve(__dirname, "../..");
 const hasCargo = spawnSync("cargo", ["--version"], { encoding: "utf8" }).status === 0;
 
+test("both native jobs prune stale target/debug artifacts only before main cache saves", () => {
+  const { jobs } = readWorkflow(path.join(root, ".github/workflows/ci.yml"));
+  for (const jobName of ["native-api-tests", "native-api-tests-macos"]) {
+    const steps = jobs[jobName].steps;
+    const build = steps.find((step) => step.name === "Build native CLI and N-API addon");
+    const save = steps.find((step) => step.name === "Save verified workspace artifacts");
+    assert.ok(build && save, jobName);
+    assert.ok(steps.indexOf(build) < steps.indexOf(save), jobName);
+    assert.match(
+      build.run,
+      /if \[\[ "\$COLD_BUILD" != true && "\$GITHUB_REF" == refs\/heads\/main && "\$NATIVE_RUST_CACHE_HIT" != true \]\]; then\s+node \.github\/scripts\/native-cache-prune\.cjs prune target target\/native-build-diagnostics\s+node \.github\/scripts\/cargo-cache-inputs\.cjs capture/,
+      jobName,
+    );
+  }
+});
+
 function writeFixtureFile(filePath, content = "x") {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, content);

@@ -44,12 +44,9 @@ test("both native workspace cache restore steps are non-fatal, bounded, and clea
       assert.equal(cleanup.name, "Discard incomplete native cache restore", jobName);
       assert.equal(cleanup.run, "node .github/scripts/native-cache-discard.cjs", jobName);
       assert.equal(cleanup["timeout-minutes"], 2, jobName);
-      assert.match(cleanup.if, /!cancelled\(\)/, jobName);
-      assert.match(cleanup.if, /steps\.native-workspace-cache\.outcome != 'skipped'/, jobName);
-      assert.match(cleanup.if, /steps\.native-workspace-cache\.outcome != 'success' \|\|/, jobName);
-      assert.match(
-        cleanup.if,
-        /!steps\.native-workspace-cache\.outputs\.cache-matched-key/,
+      assert.equal(
+        cleanup.if.replace(/\s+/g, " ").trim(),
+        "${{ !cancelled() && steps.native-workspace-cache.outcome != 'skipped' && (steps.native-workspace-cache.outcome != 'success' || !steps.native-workspace-cache.outputs.cache-matched-key) }}",
         jobName,
       );
 
@@ -59,9 +56,9 @@ test("both native workspace cache restore steps are non-fatal, bounded, and clea
         steps.indexOf(cleanup) < steps.indexOf(build),
         `${jobName}: incomplete cache must be discarded before building`,
       );
-      assert.doesNotMatch(
+      assert.equal(
         build.if,
-        /native-workspace-cache/,
+        "${{ steps.build-artifact-source.outputs.reuse != 'true' }}",
         `${jobName}: build must still run cold when cache restore fails or times out`,
       );
       assert.match(
@@ -162,24 +159,77 @@ test("process parsers and platform adapters handle Unix and Windows outputs and 
     [{ pid: 42, commandLine: "tar.exe -xf a" }],
   );
 
-  const warnings = [];
-  assert.deepEqual(
-    listProcesses({
+  assert.throws(
+    () =>
+      listProcesses({
+        platform: "darwin",
+        spawnSync: () => ({ status: 1, stderr: "ps failed" }),
+      }),
+    /Unable to inspect Unix processes/,
+  );
+  assert.throws(
+    () =>
+      listProcesses({
+        platform: "win32",
+        spawnSync: () => ({ status: null, error: new Error("missing powershell") }),
+      }),
+    /Unable to inspect Windows processes/,
+  );
+
+  // Transient scan failures are retried without dropping tracked PIDs; persistent failures abort discard before deleting files.
+  const unixCmd =
+    "/opt/homebrew/bin/gtar -xf /Users/runner/work/_temp/e37862c8-13b3-4b86-9a69-c49577f5dbd0/cache.tzst -P -C /Users/runner/work/no-mistakes/no-mistakes";
+  let retryScans = 0;
+  let retryKilled = [];
+  const retryStopped = await stopExtractors(
+    "/Users/runner/work/no-mistakes/no-mistakes",
+    "/Users/runner/work/_temp",
+    {
       platform: "darwin",
-      spawnSync: () => ({ status: 1, stderr: "ps failed" }),
-      warn: (msg) => warnings.push(msg),
-    }),
-    [],
+      selfPid: 1,
+      timeoutMs: 1000,
+      pollMs: 1,
+      delay: async () => {},
+      log: () => {},
+      kill: (pid) => retryKilled.push(pid),
+      spawnSync: () => {
+        retryScans += 1;
+        if (retryScans === 1) return { status: 1, stderr: "transient initial ps failure" };
+        if (retryScans === 2) return { status: 0, stdout: ` 888 ${unixCmd}\n` };
+        if (retryScans === 3) return { status: 1, stderr: "transient exit-poll ps failure" };
+        return { status: 0, stdout: "" };
+      },
+    },
   );
-  assert.deepEqual(
-    listProcesses({
-      platform: "win32",
-      spawnSync: () => ({ status: null, error: new Error("missing powershell") }),
-      warn: (msg) => warnings.push(msg),
-    }),
-    [],
+  assert.deepEqual(retryStopped, [888]);
+  assert.deepEqual(retryKilled, [888]);
+
+  let failTicks = 0;
+  let rmCalled = false;
+  await assert.rejects(
+    discard(
+      {
+        GITHUB_WORKSPACE: "/Users/runner/work/no-mistakes/no-mistakes",
+        RUNNER_TEMP: "/Users/runner/work/_temp",
+      },
+      {
+        platform: "darwin",
+        timeoutMs: 100,
+        pollMs: 1,
+        now: () => {
+          failTicks += 60;
+          return failTicks;
+        },
+        delay: async () => {},
+        rmSync: () => {
+          rmCalled = true;
+        },
+        spawnSync: () => ({ status: 1, stderr: "persistent ps failure" }),
+      },
+    ),
+    /Unable to inspect Unix processes/,
   );
-  assert.equal(warnings.length, 2);
+  assert.equal(rmCalled, false, "discard must not delete paths when process inspection fails");
 
   // Simulated Windows extractor termination with taskkill and exit wait.
   const winCmd =
@@ -207,8 +257,6 @@ test("process parsers and platform adapters handle Unix and Windows outputs and 
   assert.match(logs[0], /PID 900/);
 
   // Unix ESRCH is ignored; non-ESRCH rethrows; stuck extractor times out with PID list.
-  const unixCmd =
-    "/opt/homebrew/bin/gtar -xf /Users/runner/work/_temp/e37862c8-13b3-4b86-9a69-c49577f5dbd0/cache.tzst -P -C /Users/runner/work/no-mistakes/no-mistakes";
   let unixScans = 0;
   await stopExtractors("/Users/runner/work/no-mistakes/no-mistakes", "/Users/runner/work/_temp", {
     platform: "darwin",

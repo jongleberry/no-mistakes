@@ -1,11 +1,19 @@
 use super::{rows, statements::CatalogInvalidations, Output, Site};
 use crate::codebase::{
+    check_facts::SqlFactContext,
     postgres::{
         statements::lock_writes::{LockWriteFacts, StatementLockCheck},
-        CatalogCoverage, SchemaCatalog,
+        CatalogCoverage, EmbeddedSqlCall, SchemaCatalog, SqlStatementFileFacts,
     },
 };
-use std::collections::BTreeSet;
+use no_mistakes_postgres_rules::lock_written_rows_only::annotation::{
+    single_query_lock_callers, statement_claims_stale_lock, CallerSite, ANNOTATION_CLAIMS_LOCK,
+    ANNOTATION_CLAIMS_LOCK_MESSAGE,
+};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 
 use super::super::{policy::Mode, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY};
 
@@ -103,4 +111,54 @@ fn proves_returning(catalog: &SchemaCatalog, relation: &str, outputs: &[String])
                     ) && table.columns.iter().all(|column| &column.name != output)
                 })
         })
+}
+
+pub(super) fn annotations(
+    out: &mut Output<'_>,
+    site: &Site<'_>,
+    versions: &[&SqlStatementFileFacts],
+    callers: Option<&BTreeSet<u32>>,
+) {
+    let Some(callers) = callers else {
+        return;
+    };
+    let owner_claim = callers.contains(&site.call.execution_range.0);
+    for version in versions {
+        if statement_claims_stale_lock(site.call, version, owner_claim) {
+            out.emit(
+                site,
+                ANNOTATION_CLAIMS_LOCK,
+                None,
+                None,
+                ANNOTATION_CLAIMS_LOCK_MESSAGE,
+            );
+        }
+    }
+}
+
+pub(super) fn named_callers(
+    facts: &dyn SqlFactContext,
+    path: &Path,
+    embedded: &[EmbeddedSqlCall],
+    grouped: &BTreeMap<usize, Vec<&SqlStatementFileFacts>>,
+) -> BTreeSet<u32> {
+    let Some(file) = facts.prepared().ts.get(path) else {
+        return BTreeSet::new();
+    };
+    let sites = file.ts.call_owners.iter().map(|site| CallerSite {
+        call_offset: site.call_offset,
+        caller_name: site.caller.as_str(),
+        caller_offset: site.caller_offset,
+        direct: site.direct,
+    });
+    let calls = embedded.iter().enumerate().map(|(index, call)| {
+        let has_lock = grouped.get(&index).is_some_and(|versions| {
+            !versions.is_empty()
+                && versions
+                    .iter()
+                    .all(|version| version.lock_writes.has_executed_lock)
+        });
+        (call.execution_range.0, has_lock)
+    });
+    single_query_lock_callers(sites, calls)
 }

@@ -1,8 +1,10 @@
-use super::TsFactPlan;
+use super::{CallOwnerFact, TsFactPlan};
 use crate::codebase::ts_http_calls::{export_default_allows_http, record_http_call, HttpCall};
 use crate::codebase::ts_source::facts::call_sites::{record_call_site, CallSiteFact};
 use crate::codebase::ts_trpc::{finish_trpc_calls, procedure_path_from_call, TrpcCallFact};
-use oxc_ast::ast::{CallExpression, ExportDefaultDeclaration, Function, Program};
+use oxc_ast::ast::{
+    ArrowFunctionExpression, CallExpression, ExportDefaultDeclaration, Function, Program,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
@@ -11,6 +13,7 @@ pub(super) struct FusedDomainCalls {
     pub http_calls: Vec<HttpCall>,
     pub trpc_calls: Vec<TrpcCallFact>,
     pub call_sites: Vec<CallSiteFact>,
+    pub call_owners: Vec<CallOwnerFact>,
 }
 
 pub(super) fn collect_fused_domain_calls(
@@ -45,7 +48,7 @@ struct DomainCallVisitor<'a, 'b> {
     collect_http: bool,
     collect_trpc: bool,
     collect_call_sites: bool,
-    call_site_scope: Vec<&'a str>,
+    call_site_scope: Vec<Option<(&'a str, u32)>>,
     hits: FusedDomainCalls,
 }
 
@@ -65,12 +68,21 @@ impl DomainCallVisitor<'_, '_> {
             }
         }
         if self.collect_call_sites {
+            let nearest = self.call_site_scope.iter().rev().flatten().next().copied();
             record_call_site(
                 self.source,
-                self.call_site_scope.last().copied(),
+                nearest.map(|(name, _)| name),
                 call,
                 &mut self.hits.call_sites,
             );
+            if let Some((caller, caller_offset)) = nearest {
+                self.hits.call_owners.push(CallOwnerFact {
+                    call_offset: call.span.start,
+                    caller: caller.to_string(),
+                    caller_offset,
+                    direct: self.call_site_scope.last().copied().flatten().is_some(),
+                });
+            }
         }
     }
 }
@@ -82,12 +94,25 @@ impl<'a> Visit<'a> for DomainCallVisitor<'a, '_> {
     }
 
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
-        let name = function.id.as_ref().map(|id| id.name.as_str());
-        if let Some(name) = name.filter(|_| self.collect_call_sites) {
-            self.call_site_scope.push(name);
+        let entry = function
+            .id
+            .as_ref()
+            .map(|id| (id.name.as_str(), function.span.start));
+        if self.collect_call_sites {
+            self.call_site_scope.push(entry);
         }
         walk::walk_function(self, function, flags);
-        if name.is_some() && self.collect_call_sites {
+        if self.collect_call_sites {
+            self.call_site_scope.pop();
+        }
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        if self.collect_call_sites {
+            self.call_site_scope.push(None);
+        }
+        walk::walk_arrow_function_expression(self, arrow);
+        if self.collect_call_sites {
             self.call_site_scope.pop();
         }
     }

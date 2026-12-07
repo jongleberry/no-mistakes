@@ -37,6 +37,14 @@ pub struct BackendRouteFact {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallOwnerFact {
+    pub call_offset: u32,
+    pub caller: String,
+    pub caller_offset: u32,
+    pub direct: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EffectCallFact {
     /// Source byte identifying the canonical effect occurrence.
     pub offset: u32,

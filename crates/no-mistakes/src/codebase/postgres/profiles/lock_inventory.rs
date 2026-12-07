@@ -17,10 +17,22 @@ pub(crate) fn helper_call_site_files(
     files: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
     let mut selected = Vec::new();
-    for rule_id in ["postgres-lock-inventory", "postgres-lock-reason"] {
+    for rule_id in [
+        "postgres-lock-inventory",
+        "postgres-lock-reason",
+        "postgres-lock-written-rows-only",
+    ] {
         for rule in config.rule_applications(rule_id) {
             let options: Options = rule.try_rule_options()?;
-            if options.helpers.is_empty() {
+            let needs_owner = rule_id == "postgres-lock-written-rows-only"
+                && matches!(
+                    rule.options
+                        .get("checks")
+                        .and_then(|checks| checks.get("annotation-claims-lock"))
+                        .and_then(serde_yaml::Value::as_str),
+                    Some("advise" | "fail")
+                );
+            if options.helpers.is_empty() && !needs_owner {
                 continue;
             }
             let paths = crate::codebase::rules::RuleGlobFilter::new(

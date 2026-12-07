@@ -80,3 +80,30 @@ fn validates_accounting_options() {
         assert!(compile(&options).is_err(), "{yaml}");
     }
 }
+#[test]
+fn annotation_claims_lock_runs_via_standalone_check_with_files() {
+    let root = fixture("annotation-claims-lock");
+    let config: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
+    let findings = check_with_files(
+        &root,
+        &config,
+        &[root.join("src/query.ts"), root.join("src/helper.ts")],
+    )
+    .unwrap();
+    let mut lines: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            (
+                finding.file.as_str(),
+                finding.line,
+                finding.target.as_deref(),
+            )
+        })
+        .collect();
+    lines.sort_unstable();
+    assert!(lines.contains(&("src/query.ts", 16, Some("annotation-claims-lock"))));
+    assert!(lines.contains(&("src/helper.ts", 5, Some("annotation-claims-lock"))));
+    assert!(lines.contains(&("src/query.ts", 79, Some("annotation-claims-lock"))));
+}

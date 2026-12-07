@@ -255,3 +255,41 @@ fn trpc_facts_follow_router_globs_and_call_plan() {
     );
     assert!(skipped_calls[&client].trpc_calls.is_empty());
 }
+
+#[test]
+fn call_owners_track_immediate_named_functions_including_computed_calls() {
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-lock-written-rows-only/fixture/annotation-claims-lock/src/query.ts",
+    );
+    let source = std::fs::read_to_string(&file).unwrap();
+    let computed_offset = source
+        .find("tx[`query`](\"SELECT 1\")")
+        .expect("computed query call present in fixture") as u32;
+    let facts = collect_ts_facts(
+        std::slice::from_ref(&file),
+        TsFactPlan {
+            call_sites: true,
+            ..TsFactPlan::default()
+        },
+    );
+    let file_facts = &facts[&file];
+    let arrow_call = file_facts
+        .call_sites
+        .iter()
+        .find(|site| site.caller.as_deref() == Some("lockFactory"))
+        .expect("nearest-named caller preserved for nested arrow callback");
+    assert!(
+        file_facts.call_owners.iter().any(|owner| {
+            owner.call_offset == arrow_call.offset
+                && owner.caller == "lockFactory"
+                && !owner.direct
+        }),
+        "nested arrow callback must keep caller with direct=false"
+    );
+    assert!(
+        file_facts.call_owners.iter().any(|owner| {
+            owner.call_offset == computed_offset && owner.caller == "lockComputed" && owner.direct
+        }),
+        "computed template member call must retain direct named owner at exact call offset"
+    );
+}

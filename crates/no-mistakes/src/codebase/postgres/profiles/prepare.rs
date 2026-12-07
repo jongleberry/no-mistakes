@@ -141,10 +141,12 @@ fn lock_helper_paths(
     config: &NoMistakesConfig,
     rule_ids: &[&str],
 ) -> Result<Vec<PathBuf>> {
-    if rule_ids
-        .iter()
-        .any(|id| matches!(*id, "postgres-lock-inventory" | "postgres-lock-reason"))
-    {
+    if rule_ids.iter().any(|id| {
+        matches!(
+            *id,
+            "postgres-lock-inventory" | "postgres-lock-reason" | "postgres-lock-written-rows-only"
+        )
+    }) {
         super::helper_call_site_files(root, config, files)
     } else {
         Ok(Vec::new())

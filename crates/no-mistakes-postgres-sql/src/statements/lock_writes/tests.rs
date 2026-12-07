@@ -78,6 +78,36 @@ fn cte_lock_scopes_do_not_leak_into_following_statements() {
 }
 
 #[test]
+fn has_executed_lock_skips_prepared_unused_ctes_and_zero_limits() {
+    let expected = [
+        true, true, true, true, false, false, false, false, false, true, true, false, false, false,
+        true, false, true, true, true, true,
+    ];
+    let sql = fixture("executed-locks.sql");
+    let prepared = crate::parse::PreparedSql::new(&sql);
+    let parsed = prepared.parse().unwrap();
+    assert_eq!(parsed.len(), expected.len());
+    for (index, statement) in parsed.iter().enumerate() {
+        let legacy = collect::<false>(
+            std::slice::from_ref(statement),
+            None,
+            false,
+            None,
+            prepared.tokens(),
+        );
+        let advanced = collect::<true>(
+            std::slice::from_ref(statement),
+            None,
+            false,
+            None,
+            prepared.tokens(),
+        );
+        assert_eq!(legacy.has_executed_lock, expected[index], "index {index}");
+        assert_eq!(advanced.has_executed_lock, expected[index], "index {index}");
+    }
+}
+
+#[test]
 fn ambiguous_delete_targets_do_not_supply_trigger_evidence() {
     let statements = statements("trigger-write-boundaries.sql");
     let deletion = collect::<true>(&statements[..1], None, false, None, &[]);

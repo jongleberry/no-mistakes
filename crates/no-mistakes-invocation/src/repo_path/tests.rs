@@ -426,3 +426,31 @@ fn slash_portable_cow_borrows_clean_utf8_and_allocates_for_backslashes() {
         assert_eq!(cow.as_ref(), RepoPath::slash_portable_display(&path));
     }
 }
+
+#[test]
+fn expand_native_dir_placeholder_preserves_verbatim_windows_prefixes_and_no_match() {
+    assert_eq!(
+        RepoPath::expand_native_dir_placeholder(
+            "src/app.ts",
+            "${configDir}",
+            Path::new(r"\\?\C:\repo")
+        ),
+        "src/app.ts"
+    );
+    assert_eq!(
+        RepoPath::expand_native_dir_placeholder(
+            "${configDir}/src/*",
+            "${configDir}",
+            Path::new(r"\\?\C:\repo")
+        ),
+        r"\\?\C:\repo/src/*"
+    );
+    assert_eq!(
+        RepoPath::expand_native_dir_placeholder(
+            "${configDir}/src/*",
+            "${configDir}",
+            Path::new("/repo/app")
+        ),
+        "/repo/app/src/*"
+    );
+}

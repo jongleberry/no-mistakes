@@ -111,6 +111,16 @@ impl RepoPath {
     pub fn slash_portable_display(path: &Path) -> String {
         Self::slash_portable_cow(path).into_owned()
     }
+
+    /// Replace `placeholder` in `template` with `dir`'s native OS path string,
+    /// preserving host separators and Windows verbatim prefixes (`\\?\`).
+    #[must_use]
+    pub fn expand_native_dir_placeholder(template: &str, placeholder: &str, dir: &Path) -> String {
+        if !template.contains(placeholder) {
+            return template.to_string();
+        }
+        template.replace(placeholder, &dir.to_string_lossy())
+    }
 }
 
 pub(super) fn lexical_relative_from_strings(

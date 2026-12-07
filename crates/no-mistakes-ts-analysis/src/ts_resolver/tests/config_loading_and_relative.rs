@@ -324,3 +324,41 @@ fn type_config_inherited_expands_config_dir_extends() {
             .expect("inherited type config should load");
     assert_eq!(inherited.names.expect("names should inherit").0, ["node"]);
 }
+
+#[test]
+fn canonicalized_config_dir_base_url_resolves_imports() {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let fixture_rel = manifest_dir
+        .join("..")
+        .join("..")
+        .join("fixtures")
+        .join("tsconfig")
+        .join("symlink-workspace")
+        .join("real");
+    let canonical_base = fixture_rel
+        .canonicalize()
+        .expect("symlink-workspace real fixture should exist");
+    let entry = canonical_base.join("src").join("entry.ts");
+    let value_ts = canonical_base.join("src").join("value.ts");
+    let visible_paths = vec![
+        canonical_base.join("tsconfig.json"),
+        canonical_base.join("tsconfig.base.json"),
+        entry.clone(),
+        value_ts.clone(),
+    ];
+    let catalog = TsConfigCatalog::from_visible(
+        &canonical_base,
+        std::slice::from_ref(&canonical_base),
+        &visible_paths,
+    );
+    let resolver = ScopedImportResolver::unbounded(&catalog);
+
+    assert_eq!(
+        resolver.resolve("src/value", &entry),
+        Some(normalize_path(&value_ts))
+    );
+    assert_eq!(
+        resolver.resolve("@linked/value", &entry),
+        Some(normalize_path(&value_ts))
+    );
+}

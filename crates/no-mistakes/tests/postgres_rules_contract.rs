@@ -443,3 +443,29 @@ fn prepared_materialized_view_shape_dispatch_preserves_findings_and_view_paths()
         .message
         .contains("records via view wrapper_view -> view some_view;")));
 }
+
+#[test]
+fn prepared_status_with_lifecycle_timestamps_dispatch_preserves_findings_and_stale_allow() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-status-with-lifecycle-timestamps/fixture");
+    let fail = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
+    assert!(
+        fail.iter().any(|finding| {
+            finding.rule == "postgres-status-with-lifecycle-timestamps"
+                && finding.target.as_deref() == Some("table:deliveries")
+        }),
+        "{fail:?}"
+    );
+
+    let stale = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
+    assert!(
+        stale.iter().any(|finding| {
+            finding.rule == "postgres-status-with-lifecycle-timestamps"
+                && finding.target.as_deref() == Some("table:missing")
+                && finding.message.contains(
+                    "stale postgres-status-with-lifecycle-timestamps allow entry: table:missing",
+                )
+        }),
+        "{stale:?}"
+    );
+}

@@ -1,24 +1,27 @@
 use super::{Compiled, RULE_ID};
-use crate::codebase::postgres::{
+use no_mistakes_postgres_engine::{
     catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog,
 };
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 const ADVICE: &str = "keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table";
 
-pub(super) fn scan(compiled: Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
+pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
     if compiled.lifecycle_verbs.is_empty() {
         return Vec::new();
     }
     let mut findings = Vec::new();
     for table in catalog.logical_tables() {
-        if let Some(finding) = table_finding(&compiled, table) {
+        if let Some(finding) = table_finding(compiled, table) {
             findings.push(finding);
         }
     }
-    compiled
+    let mut findings = compiled
         .allow
-        .apply(&compiled.schema_catalog_path, findings)
+        .clone()
+        .apply(&compiled.schema_catalog_path, findings);
+    sort_findings(&mut findings);
+    findings
 }
 
 fn table_finding(compiled: &Compiled, table: &CatalogTable) -> Option<RuleFinding> {
@@ -73,7 +76,7 @@ fn is_lifecycle(column: &CatalogColumn, verbs: &[String]) -> bool {
     })
 }
 
-fn is_scalar_timestamp(data_type: &str) -> bool {
+pub(super) fn is_scalar_timestamp(data_type: &str) -> bool {
     let data_type = data_type.trim().to_ascii_lowercase();
     if is_array(&data_type) {
         return false;

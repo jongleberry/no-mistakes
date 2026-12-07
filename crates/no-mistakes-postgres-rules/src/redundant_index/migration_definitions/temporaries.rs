@@ -11,7 +11,8 @@ pub(super) struct Temporaries {
 
 impl Temporaries {
     pub(super) fn create(&mut self, name: &str, on_commit_drop: bool) {
-        self.names.insert(name.to_owned(), on_commit_drop);
+        // A repeated `CREATE TEMP TABLE IF NOT EXISTS` keeps the first table's policy.
+        self.names.entry(name.to_owned()).or_insert(on_commit_drop);
     }
 
     pub(super) fn contains(&self, name: &str) -> bool {
@@ -36,7 +37,10 @@ impl Temporaries {
         self.names.retain(|_, on_commit_drop| !*on_commit_drop);
     }
 
+    /// Opaque statements may have created, dropped, or renamed any temporary relation, so
+    /// names recorded before them are no longer certain either.
     pub(super) fn forget(&mut self) {
+        self.names.clear();
         self.unknown = true;
     }
 }

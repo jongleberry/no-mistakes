@@ -157,14 +157,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "migrations/0002.sql",
-          "line": 4,
-          "message": "index \"public\".\"opaque_child_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
-          "rule": "postgres-redundant-index",
-          "sourceLine": "CREATE INDEX opaque_child_idx ON public.opaque_child (id);",
-          "target": "repeated-migration-definition"
-        },
-        {
-          "file": "migrations/0002.sql",
           "line": 5,
           "message": "index \"public\".\"detached_child_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",

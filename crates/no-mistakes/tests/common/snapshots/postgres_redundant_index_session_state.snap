@@ -93,6 +93,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "session-review-regressions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0006.sql",
+          "line": 1,
+          "message": "index \"public\".\"oc_i\" was already created in migrations/0005.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS oc_i ON public.oc (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0012.sql",
+          "line": 1,
+          "message": "index \"public\".\"sc_i\" was already created in migrations/0011.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS sc_i ON public.sc (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0021.sql",
+          "line": 1,
+          "message": "index \"public\".\"cd_i\" was already created in migrations/0020.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS cd_i ON public.cd (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "session-runner-boundaries": {
     "exitCode": 1,
     "report": {

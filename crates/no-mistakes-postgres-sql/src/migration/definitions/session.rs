@@ -27,9 +27,9 @@ pub(super) fn record(statement: &Statement, out: &mut Vec<Event>) -> bool {
         Statement::Discard { object_type } => match object_type {
             DiscardObject::ALL => {
                 out.push(reset_search_path());
-                Event::DiscardTemporary
+                Event::DiscardTemporary { all: true }
             }
-            DiscardObject::TEMP => Event::DiscardTemporary,
+            DiscardObject::TEMP => Event::DiscardTemporary { all: false },
             _ => return false,
         },
         Statement::StartTransaction { .. } => Event::TransactionStart,

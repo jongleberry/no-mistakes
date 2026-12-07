@@ -32,7 +32,12 @@ pub(super) fn apply<'a>(
         Event::Savepoint(name) => session.savepoint(name),
         Event::RollbackToSavepoint(name) => session.rollback_to(name),
         Event::ReleaseSavepoint(name) => session.release(name),
-        Event::DiscardTemporary => session.temporaries = Temporaries::default(),
+        Event::DiscardTemporary { all } => {
+            session.temporaries = Temporaries::default();
+            if *all {
+                session.discard_all();
+            }
+        }
         Event::Reset => {
             session.live().clear();
             session.parents = TableParents::unknown();

@@ -64,7 +64,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         Statement::Drop {
             object_type: ObjectType::Table,
             names,
-            cascade: false,
+            cascade,
             ..
         } => {
             out.extend(names.iter().map(|name| {
@@ -73,6 +73,9 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
                     qualified: name.0.len() == 2,
                 })
             }));
+            if *cascade {
+                out.push(Event::Reset);
+            }
         }
         Statement::AlterFunction(_) => out.push(Event::ResetFunctions),
         Statement::AlterIndex { .. } => out.push(Event::ResetIndexes),
@@ -113,11 +116,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         } => out.push(Event::ResetDefinitions),
         Statement::Drop {
             object_type:
-                ObjectType::Schema
-                | ObjectType::Table
-                | ObjectType::MaterializedView
-                | ObjectType::Type
-                | ObjectType::View,
+                ObjectType::Schema | ObjectType::MaterializedView | ObjectType::Type | ObjectType::View,
             ..
         }
         | Statement::AlterSchema(_)

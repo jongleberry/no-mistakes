@@ -93,8 +93,11 @@ impl<'a> Session<'a> {
     ) {
         match self.resolve(table, qualified) {
             Relation::Permanent => self.parents.update(table, parent, add, partition),
-            Relation::Temporary | Relation::MaybeTemporary => self.parents.mark_unknown(table),
-            Relation::Unresolved => {}
+            // On an unknown path the parent may be in any schema, so the child's ancestry
+            // is unknown rather than unchanged.
+            Relation::Temporary | Relation::MaybeTemporary | Relation::Unresolved => {
+                self.parents.mark_unknown(table)
+            }
         }
     }
 
@@ -148,6 +151,12 @@ impl<'a> Session<'a> {
                 self.parents.mark_unknown(table);
                 if let Effect::RenameTable(new) = effect {
                     self.parents.mark_unknown(new);
+                }
+            }
+            (Relation::Unresolved, Effect::RenameTable(_)) => {
+                // The rename may have moved a temporary table off this name.
+                if self.temporaries.contains(&table[1]) {
+                    self.temporaries.forget();
                 }
             }
             (Relation::Temporary | Relation::Unresolved, _) => {}

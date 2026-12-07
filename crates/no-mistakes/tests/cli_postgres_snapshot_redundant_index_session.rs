@@ -65,6 +65,7 @@ fn postgres_redundant_index_session_state_check_json_snapshot() {
             fixture("session-drop-table-scope"),
             fixture("session-temporary-discard"),
             fixture("session-edge-statements"),
+            fixture("session-review-regressions"),
             fixture("repeated-incomplete-inheritance"),
             with_config(
                 "repeated-incomplete-inheritance-per-file",
@@ -114,6 +115,12 @@ fn postgres_redundant_index_session_state_check_json_snapshot() {
     assert_eq!(
         lines(&report, "session-edge-statements"),
         [at("0005.sql", 2), at("0005.sql", 3)]
+    );
+    // Unresolved ancestry and renames, repeated temporary policies, unknown savepoints,
+    // DISCARD after incomplete files, and cascading temporary drops.
+    assert_eq!(
+        lines(&report, "session-review-regressions"),
+        [at("0006.sql", 1), at("0012.sql", 1), at("0021.sql", 1)]
     );
     // An incomplete file may hide a temporary table, so a shared session stops
     // comparing indexes on unqualified tables; a per-file session resumes after it.

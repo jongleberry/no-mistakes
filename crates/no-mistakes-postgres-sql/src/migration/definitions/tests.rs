@@ -424,13 +424,13 @@ fn savepoints_and_discard_become_session_events() {
             [
                 Event::Savepoint(created),
                 Event::ReleaseSavepoint(released),
-                Event::DiscardTemporary,
+                Event::DiscardTemporary { all: false },
                 Event::SearchPath {
                     default: true,
                     assignment: false,
                     local: false
                 },
-                Event::DiscardTemporary,
+                Event::DiscardTemporary { all: true },
             ] if created == "Setup" && released == "setup"
         ),
         "{events:?}"

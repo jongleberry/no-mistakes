@@ -1,0 +1,1 @@
+CREATE FUNCTION public.g() RETURNS integer LANGUAGE sql AS 'SELECT 2';

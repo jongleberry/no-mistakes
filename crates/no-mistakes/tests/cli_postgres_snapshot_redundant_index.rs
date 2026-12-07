@@ -417,11 +417,9 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
     };
     assert_eq!(
         lines("repeated-transactional-inheritance"),
-        [
-            ("migrations/0002.sql", 4),
-            ("migrations/0002.sql", 5),
-            ("migrations/0002.sql", 8),
-        ]
+        // `opaque_child` inherits an unqualified parent while the path is unknown, so its
+        // ancestry is unknown and the parent column drop forgets its index.
+        [("migrations/0002.sql", 5), ("migrations/0002.sql", 8)]
     );
     assert_eq!(
         lines("repeated-partition-and-inheritance"),

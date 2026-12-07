@@ -100,6 +100,7 @@ impl<'a> Session<'a> {
         let Some(open) = &mut self.transactions.open else {
             if self.transactions.unknown {
                 self.forget_state();
+                self.search_path.invalidate();
             }
             return;
         };
@@ -110,7 +111,10 @@ impl<'a> Session<'a> {
         });
         match snapshot {
             Some(snapshot) => self.restore(snapshot, true),
-            None => self.forget_state(),
+            None => {
+                self.forget_state();
+                self.search_path.invalidate();
+            }
         }
     }
 
@@ -123,6 +127,13 @@ impl<'a> Session<'a> {
             if let Some(at) = savepoints.iter().rposition(|(saved, _)| saved == name) {
                 savepoints.truncate(at);
             }
+        }
+    }
+
+    /// `DISCARD ALL` cannot run inside a transaction block, so none is open after it.
+    pub(super) fn discard_all(&mut self) {
+        if self.transactions.open.is_none() {
+            self.transactions.unknown = false;
         }
     }
 

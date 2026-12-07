@@ -14,3 +14,4 @@ RELEASE SAVEPOINT kept;
 CREATE INDEX audit_missing_idx ON public.audit (id);
 ROLLBACK TO SAVEPOINT missing;
 COMMIT;
+RESET search_path;

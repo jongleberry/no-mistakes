@@ -35,6 +35,7 @@ pub(super) fn scan(
         for event in &file.definition_events {
             findings.extend(events::apply(&mut session, &analysis, rel, event));
         }
+        file_analysis::FileAnalysis::finish(file, &mut session);
         session.finish_file(opts.migration_runner);
     }
     findings

@@ -1,0 +1,2 @@
+DISCARD TEMP;
+CREATE INDEX broken_index ON ;

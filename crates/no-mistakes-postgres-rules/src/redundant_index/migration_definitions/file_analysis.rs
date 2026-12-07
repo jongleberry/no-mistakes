@@ -28,6 +28,13 @@ impl FileAnalysis {
         analysis
     }
 
+    /// Unparsed statements may follow a `DISCARD TEMP` in the same file.
+    pub(super) fn finish(file: &SqlSchemaFileFacts, session: &mut Session<'_>) {
+        if !file.unanalyzable_statements.is_empty() {
+            session.temporaries.forget();
+        }
+    }
+
     fn classify(file: &SqlSchemaFileFacts) -> Self {
         let settings = file
             .setting_uses

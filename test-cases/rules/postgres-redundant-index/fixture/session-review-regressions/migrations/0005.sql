@@ -1,0 +1,7 @@
+DISCARD TEMP;
+CREATE TABLE public.oc (id integer);
+BEGIN;
+CREATE TEMP TABLE oc (id integer) ON COMMIT DROP;
+CREATE TEMP TABLE IF NOT EXISTS oc (id integer);
+COMMIT;
+CREATE INDEX oc_i ON oc (id);

@@ -191,3 +191,36 @@ fn swift_configured_project_with_backslash_replaces_normalized_fallback() {
         vec!["clients/core/Tests/AppTests/AppTests.swift"]
     );
 }
+
+#[test]
+fn distinct_normalized_swift_aliases_coexist_without_overwriting() {
+    let mut config = NoMistakesConfig::default();
+    config.tests.swift.packages = vec![r"clients\core".to_string()];
+    config.tests.swift.projects.insert(
+        "suites/unit".to_string(),
+        TestProjectPolicy {
+            include: vec!["custom-unit/**/*.swift".to_string()],
+            ..Default::default()
+        },
+    );
+    config.tests.swift.projects.insert(
+        r"suites\unit".to_string(),
+        TestProjectPolicy {
+            include: vec!["custom-extra/**/*.swift".to_string()],
+            ..Default::default()
+        },
+    );
+    let projects = super::super::swift_projects::swift_projects_from_facts(
+        Path::new("/repo"),
+        &config,
+        &crate::codebase::swift::SwiftFactMap::default(),
+    );
+    let policies: Vec<_> = projects
+        .iter()
+        .filter_map(|p| p.policy_name.as_deref())
+        .collect();
+    assert!(policies.contains(&"clients/core"));
+    assert!(policies.contains(&"suites/unit"));
+    assert!(policies.contains(&r"suites\unit"));
+    assert_eq!(projects.len(), 3);
+}

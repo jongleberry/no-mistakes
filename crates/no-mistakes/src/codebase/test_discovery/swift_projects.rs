@@ -97,17 +97,21 @@ fn apply_configured_projects(
         {
             let normalized_name =
                 crate::config::v2::schema::SwiftConfig::normalize_package_key(name);
-            projects.retain(|candidate| {
-                candidate
-                    .policy_name
-                    .as_deref()
-                    .map(crate::config::v2::schema::SwiftConfig::normalize_package_key)
-                    .as_deref()
-                    != Some(normalized_name.as_str())
-            });
+            projects.retain(|candidate| retains_candidate(candidate, name, &normalized_name));
             projects.push(project);
         }
     }
+}
+
+fn retains_candidate(candidate: &ConfigProject, name: &str, normalized_name: &str) -> bool {
+    if candidate.scope.is_none() {
+        // Explicit YAML aliases are distinct keys even when their paths normalize alike.
+        return true;
+    }
+    if candidate.runner_project_arg.is_none() {
+        return candidate.policy_name.as_deref() != Some(normalized_name);
+    }
+    candidate.policy_name.as_deref() != Some(name)
 }
 
 fn configured_swift_project(

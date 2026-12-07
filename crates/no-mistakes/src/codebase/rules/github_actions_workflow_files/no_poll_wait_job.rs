@@ -1,25 +1,15 @@
 use crate::codebase::rules;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::file_diagnostics::{self, InputUncertainty};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::no_poll_wait_job::{
+    compile, Options,
+};
+pub use no_mistakes_rules_actions::no_poll_wait_job::RULE_ID;
 use std::path::{Path, PathBuf};
-
-mod loops;
-mod runs;
-
-pub const RULE_ID: &str = "github-actions-no-poll-wait-job";
-
-/// Polling findings require configured commands. Input diagnostics apply to every selected file.
-#[derive(Debug, Default, Deserialize)]
-#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    poll_commands: Vec<String>,
-    ignore_for_loops: bool,
-}
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -58,7 +48,14 @@ pub fn diagnostics_with_files_and_sources(
             RULE_ID,
             &super::gha_kind,
             &|rel, source, value, action| {
-                runs::check_parsed(rel, source, value, action, &polls, opts.ignore_for_loops)
+                no_mistakes_rules_actions::no_poll_wait_job::check_parsed(
+                    rel,
+                    source,
+                    value,
+                    action,
+                    &polls,
+                    opts.ignore_for_loops,
+                )
             },
         );
         if !defer_suppression {
@@ -76,19 +73,6 @@ pub fn diagnostics_with_files_and_sources(
         )?);
     }
     Ok(file_diagnostics::sorted(output))
-}
-
-pub(in crate::codebase::rules) fn compile(opts: &Options) -> Result<Vec<Vec<String>>> {
-    opts.poll_commands
-        .iter()
-        .map(|command| {
-            let words: Vec<String> = command.split_whitespace().map(str::to_string).collect();
-            if words.is_empty() {
-                anyhow::bail!("{RULE_ID} pollCommands entries must name a command");
-            }
-            Ok(words)
-        })
-        .collect()
 }
 
 #[cfg(test)]

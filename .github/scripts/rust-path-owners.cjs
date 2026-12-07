@@ -701,9 +701,12 @@ function recordBareRootCandidate(ctx, entry, rawCandidate, categoriesByRoot) {
     matched.push(target);
   }
   if (matched.length === 0) return;
-  const existing =
-    matched.length > 1 ? matched.filter((p) => fs.existsSync(path.join(ctx.repoRoot, p))) : [];
-  for (const target of existing.length > 0 ? existing : matched) {
+  const existing = matched.filter((p) => fs.existsSync(path.join(ctx.repoRoot, p)));
+  if (existing.length === 0) {
+    for (const target of matched) addOwner(ctx.deferredBareOwners, target, entry.member.name);
+    return;
+  }
+  for (const target of existing) {
     recordOwnerPath(ctx, target, entry.member.name);
   }
 }
@@ -807,11 +810,17 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     exactOwners,
     prefixOwners,
     bareRootFiles: new Map(),
+    deferredBareOwners: new Map(),
   };
   for (const match of matches) handleAstMatch(ctx, match);
   resolveBareFixtureRoots(ctx);
   collectInstaSnapshots(matches, graph.members, snapshotOwners);
   pruneSharedContainers(exactOwners, prefixOwners, dynamicBases, graph, expandReverseDeps);
+  for (const [target, crates] of ctx.deferredBareOwners) {
+    for (const crate of crates) {
+      addOwner(target.endsWith("/") ? prefixOwners : exactOwners, target, crate);
+    }
+  }
   return {
     repoRoot,
     graph,

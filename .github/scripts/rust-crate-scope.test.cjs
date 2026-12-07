@@ -930,6 +930,7 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ["docs/cli/diagnostics.md", ["no-mistakes"]],
     ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
     ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
+    ["fixtures/queries/legacy-target-symbols/commonjs.cts", ["no-mistakes"]],
     ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
     [
       "test-cases/rules/github-actions-action-input-policy/fixture/violations/.github/workflows/widgets.yml",

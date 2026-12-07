@@ -11,6 +11,7 @@ pub mod download_integrity;
 pub mod env_policy;
 pub mod job_lines;
 pub mod job_timeouts;
+pub mod local_action_checkout;
 pub mod max_inline_script_lines;
 pub mod no_insta_snapshot_updates;
 pub mod no_poll_wait_job;

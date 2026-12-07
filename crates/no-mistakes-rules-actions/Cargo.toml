@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 anyhow = "1"
 granit-parser = "=2.2.0"
+no-mistakes-invocation.workspace = true
 no-mistakes-rule-kernel.workspace = true
 globset = "0.4"
 regex = "1"

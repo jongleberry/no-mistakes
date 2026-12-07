@@ -1,11 +1,11 @@
-use super::scan::check_source;
-use super::scan::unresolved;
 use super::{Options, RULE_ID};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::{self};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rules_actions::download_integrity::gha_kind;
+use no_mistakes_rules_actions::local_action_checkout::{check_source, unresolved};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -46,7 +46,7 @@ fn check_file(
     defer_suppression: bool,
 ) -> AnalysisDiagnostics {
     let rel = relative_slash_path(root, path);
-    if rules::github_actions_workflow_files::gha_kind(&rel) != Some(false) {
+    if gha_kind(&rel) != Some(false) {
         return AnalysisDiagnostics::default();
     }
     match sources.read_path(path) {

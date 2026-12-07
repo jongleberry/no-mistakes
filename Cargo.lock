@@ -1696,6 +1696,7 @@ dependencies = [
  "anyhow",
  "globset",
  "granit-parser",
+ "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "regex",
  "rustc-hash",

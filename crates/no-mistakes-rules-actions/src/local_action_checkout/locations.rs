@@ -1,4 +1,4 @@
-use crate::codebase::rules::github_actions_workflow_files::job_lines::document::Document;
+use crate::yaml_document::Document;
 use std::collections::BTreeMap;
 
 pub(super) fn collect(source: &str) -> BTreeMap<String, BTreeMap<usize, usize>> {

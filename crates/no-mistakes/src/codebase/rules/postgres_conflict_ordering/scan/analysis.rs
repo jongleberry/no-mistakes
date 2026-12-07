@@ -1,4 +1,3 @@
-use super::super::RULE_ID;
 use super::substitute::substitute_target_columns;
 use crate::codebase::postgres::{
     analyze_conflict_inserts_with_binds, order_prefix_matches, CanonicalIndex, CanonicalOrderKey,
@@ -8,6 +7,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod order;
 mod sql;
+pub(super) use order::finding;
 pub(super) use sql::{contains_insert_conflict, sql_statements};
 pub(super) fn findings_for_sql(
     file: &str,
@@ -55,7 +55,11 @@ pub(super) fn findings_for_inserts(
     inserts
         .iter()
         .enumerate()
-        .filter(|(_, insert)| insert.source.multi_row && !order::pins_one_row(insert, catalog))
+        .filter(|(_, insert)| {
+            insert.source.multi_row
+                && !catalog.has_skipped_table(&insert.table)
+                && !order::pins_one_row(insert, catalog)
+        })
         .filter_map(|(index, insert)| {
             finding_for_insert(file, line, insert.clone(), catalog).map(|finding| (index, finding))
         })
@@ -183,18 +187,6 @@ fn expected_source_order(
         .collect()
 }
 
-pub(super) fn finding(file: &str, line: usize, target: &str, message: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.to_string(),
-        line,
-        message: message.to_string(),
-        import: None,
-        target: Some(target.to_string()),
-    }
-}
 #[cfg(test)]
 mod order_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

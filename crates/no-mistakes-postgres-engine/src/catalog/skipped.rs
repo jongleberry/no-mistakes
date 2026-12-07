@@ -59,3 +59,24 @@ impl SkippedCatalogObjects {
             .contains(&normalize_table_name(table))
     }
 }
+
+impl super::SchemaCatalog {
+    pub fn has_skipped_table(&self, name: &str) -> bool {
+        if self.skipped.tables.is_empty() {
+            return false;
+        }
+        let normalized = normalize_table_name(name);
+        if self.skipped.tables.contains(&normalized) {
+            return true;
+        }
+        let (qualifier, bare) = super::names::split_name(name);
+        if let Some(qualifier) = qualifier {
+            return self.schema.as_deref() == Some(qualifier.as_str())
+                && self.skipped.tables.contains(&bare);
+        }
+        self.skipped
+            .tables
+            .iter()
+            .any(|key| super::names::split_name(key).1 == bare)
+    }
+}

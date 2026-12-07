@@ -145,7 +145,6 @@ pub(super) fn merge(
         .collect();
     sql.search_path_evidence = source.search_path_evidence;
     sql.current_database = source.current_database;
-    let initial_observed_untargeted = coverage.initial_observed_untargeted.clone();
     let mut result = CatalogSupplement {
         conflicts,
         reference,
@@ -178,7 +177,6 @@ pub(super) fn merge(
         .all(|key| observed_index_tables.contains(key));
     let sql_schema = result.sql.schema.clone();
     super::coverage_state::SupplementCoverage::finish_opaque(
-        &initial_observed_untargeted,
         state,
         &mut result,
         sql_schema.as_deref(),

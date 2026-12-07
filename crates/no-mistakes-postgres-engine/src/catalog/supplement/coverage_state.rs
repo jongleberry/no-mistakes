@@ -12,27 +12,24 @@ pub(super) struct SupplementCoverage {
     pub(super) skip_complete: BTreeSet<Category>,
     pub(super) uncatalogued_tables: BTreeSet<String>,
     pub(super) observed_untargeted: BTreeSet<Category>,
-    pub(super) initial_observed_untargeted: BTreeSet<Category>,
 }
 
 impl SupplementCoverage {
     pub(super) fn new(observed: &Snapshot, replay_schema: Option<&str>) -> Self {
-        let initial_observed_untargeted = coverage::observed_untargeted(observed, replay_schema);
         Self {
             complete: BTreeSet::from(Category::ALL),
             observed_complete: BTreeSet::from(Category::ALL),
             skip_complete: BTreeSet::from(Category::ALL),
             uncatalogued_tables: BTreeSet::new(),
-            observed_untargeted: initial_observed_untargeted.clone(),
-            initial_observed_untargeted,
+            observed_untargeted: coverage::observed_untargeted(observed, replay_schema),
         }
     }
 
     pub(super) fn record_out_of_scope(&mut self, relation: &SchemaRelation) {
         self.observed_complete
-            .retain(|category| coverage::replay(relation, *category));
+            .retain(|category| relation.coverage.category(*category).is_proven());
         self.skip_complete
-            .retain(|category| coverage::replay(relation, *category));
+            .retain(|category| relation.coverage.category(*category).is_proven());
     }
 
     pub(super) fn record_in_scope(
@@ -80,7 +77,6 @@ impl SupplementCoverage {
     }
 
     pub(super) fn finish_opaque(
-        initial_observed_untargeted: &BTreeSet<Category>,
         state: &SchemaState,
         supplement: &mut CatalogSupplement,
         sql_schema: Option<&str>,
@@ -92,22 +88,14 @@ impl SupplementCoverage {
             if !supplement.resolves_statement(statement) {
                 remove_categories(&mut supplement.complete_categories, statement);
             }
-            if !resolves_with_excluded(
-                initial_observed_untargeted,
-                statement,
-                supplement,
-                sql_schema,
-                |key| supplement.uncatalogued_tables.contains(key),
-            ) {
+            if !resolves_with_excluded(statement, supplement, sql_schema, |key| {
+                supplement.uncatalogued_tables.contains(key)
+            }) {
                 remove_categories(&mut supplement.observed_complete_categories, statement);
             }
-            if !resolves_with_excluded(
-                initial_observed_untargeted,
-                statement,
-                supplement,
-                sql_schema,
-                |key| supplement.skipped_objects.contains_table(key),
-            ) {
+            if !resolves_with_excluded(statement, supplement, sql_schema, |key| {
+                supplement.skipped_objects.contains_table(key)
+            }) {
                 remove_categories(&mut supplement.skip_complete_categories, statement);
             }
         }
@@ -115,7 +103,6 @@ impl SupplementCoverage {
 }
 
 fn resolves_with_excluded(
-    initial_observed_untargeted: &BTreeSet<Category>,
     statement: &OpaqueSchemaStatement,
     supplement: &CatalogSupplement,
     sql_schema: Option<&str>,
@@ -126,10 +113,7 @@ fn resolves_with_excluded(
             is_excluded(&format_relation_key(schema, name, sql_schema))
                 || supplement.resolves_statement(statement)
         }
-        None => statement
-            .categories
-            .iter()
-            .all(|category| initial_observed_untargeted.contains(category)),
+        None => supplement.resolves_statement(statement),
     }
 }
 

@@ -1,8 +1,10 @@
 //! `ORDER BY` normalization: select aliases, positional references and constant keys.
+use super::super::super::RULE_ID;
 use crate::codebase::postgres::{
     expression_is_constant, normalize_catalog_identifier, parse_postgres_expression,
     CanonicalOrderKey, SchemaCatalog, SqlConflictInsertFact, SqlInsertSourceShape,
 };
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use sqlparser::ast::Expr;
 use std::collections::BTreeSet;
 
@@ -164,4 +166,17 @@ pub(super) fn display_keys(keys: &[CanonicalOrderKey]) -> String {
         })
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+pub(in super::super) fn finding(file: &str, line: usize, target: &str, message: &str) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: file.to_string(),
+        line,
+        message: message.to_string(),
+        import: None,
+        target: Some(target.to_string()),
+    }
 }

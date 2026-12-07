@@ -106,6 +106,7 @@ fn varchar_char_and_numeric_defaults_strip_unmodified_base_casts() {
             country char(2) NOT NULL DEFAULT 'us',
             amount numeric(10, 2) NOT NULL DEFAULT '1.23',
             tags varchar(20)[] NOT NULL DEFAULT '{}',
+            char_trunc char(2) NOT NULL DEFAULT 'us'::char,
             trunc_drift varchar(20) NOT NULL DEFAULT 'pending',
             type_drift varchar(20) NOT NULL DEFAULT 'pending',
             val_drift varchar(20) NOT NULL DEFAULT 'pending',
@@ -126,10 +127,11 @@ fn varchar_char_and_numeric_defaults_strip_unmodified_base_casts() {
                 "country": col("character(2)", "'us'::bpchar", 3),
                 "amount": col("numeric(10,2)", "'1.23'::numeric", 4),
                 "tags": col("character varying(20)[]", "'{}'::text[]", 5),
-                "trunc_drift": col("character varying(20)", "'pending'::character varying(10)", 6),
-                "type_drift": col("character varying(20)", "'pending'::text", 7),
-                "val_drift": col("character varying(20)", "'active'::character varying", 8),
-                "custom": col("\"CustomType\"", "'a'::\"CustomType\"", 9)
+                "char_trunc": col("character(2)", "'us'::bpchar", 6),
+                "trunc_drift": col("character varying(20)", "'pending'::character varying(10)", 7),
+                "type_drift": col("character varying(20)", "'pending'::text", 8),
+                "val_drift": col("character varying(20)", "'active'::character varying", 9),
+                "custom": col("\"CustomType\"", "'a'::\"CustomType\"", 10)
             } } }
         }),
     )
@@ -139,6 +141,7 @@ fn varchar_char_and_numeric_defaults_strip_unmodified_base_casts() {
         objects,
         [
             "column:public.defaults.tags",
+            "column:public.defaults.char_trunc",
             "column:public.defaults.trunc_drift",
             "column:public.defaults.type_drift",
             "column:public.defaults.val_drift",

@@ -40,10 +40,12 @@ fn untyped_default_literal(value: &str, column_type: &str) -> Option<Expr> {
 fn default_cast_matches_column(cast_type: &str, column_type: &str) -> bool {
     let base = strip_type_modifier(column_type).to_ascii_lowercase();
     let cast = cast_type.trim().to_ascii_lowercase();
+    if matches!(cast.as_str(), "char" | "character") {
+        return false;
+    }
     cast == base
         || (cast == "varchar" && base == "character varying")
-        || (matches!(cast.as_str(), "bpchar" | "char" | "character")
-            && matches!(base.as_str(), "character" | "bpchar"))
+        || (cast == "bpchar" && base == "character")
 }
 
 fn strip_type_modifier(column_type: &str) -> &str {

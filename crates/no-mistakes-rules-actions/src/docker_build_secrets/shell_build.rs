@@ -1,9 +1,8 @@
 use super::findings::unresolved;
 use super::options::CompiledOptions;
 use super::secret_expr::mask_github_expressions;
-use super::shell_args::{docker_build_args, skip_wrappers, unquote};
-use super::shell_docker::scan_docker_build_args;
-use super::shell_invoke::{handle_shell_invocation, parse_cd_target, DirState, InvokedScript};
+use super::shell_invoke::{DirState, InvokedScript};
+use super::shell_walk::ShellWalker;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use tree_sitter::{Node, Parser};
 
@@ -100,66 +99,14 @@ pub(super) fn check_script_with_dir(
         return;
     }
     let mut dir = initial_dir;
-    walk_node(ctx, script, root, &mut dir, depth, diagnostics, invoked);
-}
-
-fn walk_node(
-    ctx: &ShellScanCtx<'_>,
-    script: &str,
-    node: Node<'_>,
-    dir: &mut DirState,
-    depth: usize,
-    diagnostics: &mut AnalysisDiagnostics,
-    invoked: &mut Vec<InvokedScript>,
-) {
-    let mut sub_dir;
-    let active_dir = if matches!(node.kind(), "subshell" | "command_substitution") {
-        sub_dir = dir.clone();
-        &mut sub_dir
-    } else {
-        if node.kind() == "command" {
-            inspect_command(ctx, script, node, dir, depth, diagnostics, invoked);
-        }
-        dir
-    };
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        walk_node(ctx, script, child, active_dir, depth, diagnostics, invoked);
+    ShellWalker {
+        ctx,
+        script,
+        depth,
+        diagnostics,
+        invoked,
     }
-}
-
-fn inspect_command(
-    ctx: &ShellScanCtx<'_>,
-    script: &str,
-    node: Node<'_>,
-    dir: &mut DirState,
-    depth: usize,
-    diagnostics: &mut AnalysisDiagnostics,
-    invoked: &mut Vec<InvokedScript>,
-) {
-    let mut words = Vec::new();
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        if !matches!(child.kind(), "variable_assignment" | "file_redirect") {
-            words.push((&script[child.byte_range()], child.start_position().row));
-        }
-    }
-    if let Some(target) = parse_cd_target(&words) {
-        *dir = dir.clone().step(target);
-        return;
-    }
-    let (words, cmd_dir) = skip_wrappers(&words, dir.clone());
-    let Some(&(cmd, cmd_row)) = words.first() else {
-        return;
-    };
-    let cmd_base = unquote(cmd).rsplit('/').next().unwrap_or(cmd);
-    if cmd_base != "docker" {
-        handle_shell_invocation(ctx, words, cmd_dir, cmd_row, depth, diagnostics, invoked);
-        return;
-    }
-    if let Some((subcommand, args)) = docker_build_args(&words[1..]) {
-        scan_docker_build_args(ctx, subcommand, args, diagnostics);
-    }
+    .walk(root, &mut dir);
 }
 
 fn first_error_row(node: Node<'_>) -> Option<usize> {

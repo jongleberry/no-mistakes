@@ -68,10 +68,10 @@ fn consume_wrapper_args<'a>(
             *dir = dir.clone().step(target);
             words = &words[words.len().min(2)..];
         } else if !after_double_dash && track_chdir && word.starts_with("--chdir=") {
-            *dir = dir.clone().step(&word["--chdir=".len()..]);
+            *dir = dir.clone().step(unquote(&word["--chdir=".len()..]));
             words = &words[1..];
         } else if !after_double_dash && track_chdir && word.starts_with("-C") && word.len() > 2 {
-            *dir = dir.clone().step(&word[2..]);
+            *dir = dir.clone().step(unquote(&word[2..]));
             words = &words[1..];
         } else if !after_double_dash && value_flags.contains(&word) {
             words = &words[words.len().min(2)..];

@@ -16,6 +16,14 @@ impl DirState {
         Self::Relative(String::new())
     }
 
+    pub(super) fn join(self, other: Self) -> Self {
+        if self == other {
+            self
+        } else {
+            Self::Unknown
+        }
+    }
+
     pub(super) fn step(self, dir: &str) -> Self {
         let Self::Relative(base) = self else {
             return Self::Unknown;

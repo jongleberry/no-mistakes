@@ -212,3 +212,93 @@ jobs:
         .count();
     assert_eq!(unknown_count, 7, "{:?}", out.findings);
 }
+
+#[test]
+fn quoted_chdir_functions_pipelines_and_control_flow_scope_cd() {
+    let opts = token_options();
+    let wf = "\
+on: push
+jobs:
+  flow:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          env --chdir=\"app\" ./q1.sh
+          env -C\"app2\" ./q2.sh
+          prepare() { cd app; }
+          ./root_after_fn.sh
+          cd app | ./pipe_root.sh
+          ./after_pipe.sh
+          if true; then echo ok; fi
+          ./after_nocd_if.sh
+          if true; then cd app; ./in_then.sh; fi
+          ./after_if.sh
+      - run: |
+          if true; then cd app; ./in_then2.sh; else ./in_else.sh; fi
+      - run: |
+          if true; then cd app; elif false; then cd app; else cd app; fi
+          ./same_dir.sh
+      - run: |
+          case x in a) cd app; ./in_case.sh;; esac
+          ./after_case.sh
+      - run: |
+          for x in a; do cd app; ./in_loop.sh; done
+          ./after_loop.sh
+      - run: |
+          cd scripts && ./and_ok.sh
+          ./after_and.sh
+      - run: |
+          cd app || ./or_fallback.sh
+          ./after_or.sh
+";
+    let loader = |path: &str| match path {
+        "app/q1.sh" | "app2/q2.sh" | "root_after_fn.sh" | "pipe_root.sh" | "after_pipe.sh"
+        | "after_nocd_if.sh" | "app/in_then.sh" | "app/in_then2.sh" | "in_else.sh"
+        | "app/same_dir.sh" | "app/in_case.sh" | "app/in_loop.sh" | "scripts/and_ok.sh"
+        | "or_fallback.sh" => {
+            ActionScriptRef::Found("docker build --build-arg TOKEN=1 .\n".to_owned())
+        }
+        _ => ActionScriptRef::Missing,
+    };
+    let out = check_workflow_yaml(
+        ".github/workflows/ci.yml",
+        wf,
+        false,
+        Unanalyzable::Report,
+        &opts,
+        &loader,
+    );
+    let hit_files: Vec<_> = out
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("passes secret `TOKEN`"))
+        .map(|f| f.file.as_str())
+        .collect();
+    for expected in [
+        "app/q1.sh",
+        "app2/q2.sh",
+        "root_after_fn.sh",
+        "pipe_root.sh",
+        "after_pipe.sh",
+        "after_nocd_if.sh",
+        "app/in_then.sh",
+        "app/in_then2.sh",
+        "in_else.sh",
+        "app/same_dir.sh",
+        "app/in_case.sh",
+        "app/in_loop.sh",
+        "scripts/and_ok.sh",
+        "or_fallback.sh",
+    ] {
+        assert!(
+            hit_files.contains(&expected),
+            "missing {expected}: {hit_files:?}"
+        );
+    }
+    let unknown_count = out
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("cannot resolve script path"))
+        .count();
+    assert_eq!(unknown_count, 5, "{:?}", out.findings);
+}

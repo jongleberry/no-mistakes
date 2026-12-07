@@ -11,7 +11,12 @@ pub(super) fn compiler_version(
     // Stop at the first present/failed manifest; invalid nearer metadata must
     // never select an unrelated ancestor compiler. Missing manifests may ascend.
     consumer_root.ancestors()
-        .map(|directory| sources.parse_json_path(&directory.join("node_modules/typescript/package.json")))
+        .map(|directory| {
+            sources.parse_json_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                directory,
+                "node_modules/typescript/package.json",
+            ))
+        })
         .find(|result| !matches!(result, Err(JsonLoadError::Io(error)) if error.kind() == ErrorKind::NotFound))
         .and_then(Result::ok)
         .and_then(|manifest| {

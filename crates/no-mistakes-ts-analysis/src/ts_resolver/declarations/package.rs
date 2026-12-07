@@ -1,4 +1,5 @@
 use crate::source_access::{JsonLoadError, SourceAccess};
+use no_mistakes_invocation::RepoPath;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
@@ -73,7 +74,7 @@ fn entry(
     sources: &dyn SourceAccess,
 ) -> Result<Option<PathBuf>, ()> {
     // parse_json_path shares both the read_path result and JSON parse slot.
-    let manifest = match sources.parse_json_path(&root.join("package.json")) {
+    let manifest = match sources.parse_json_path(&RepoPath::resolve_os_path(root, "package.json")) {
         Ok(manifest) => manifest,
         Err(JsonLoadError::Io(error)) if error.kind() == ErrorKind::NotFound => {
             return default_entry(root, subpath, sources);
@@ -139,11 +140,8 @@ fn default_entry(
     subpath: &str,
     sources: &dyn SourceAccess,
 ) -> Result<Option<PathBuf>, ()> {
-    let target = if subpath.is_empty() {
-        root.join("index")
-    } else {
-        root.join(subpath)
-    };
+    let entry = if subpath.is_empty() { "index" } else { subpath };
+    let target = RepoPath::resolve_os_path(root, entry);
     paths::declaration(&target, sources)
 }
 
@@ -160,7 +158,7 @@ fn contained(root: &Path, target: &str, export: bool) -> Result<PathBuf, ()> {
     }) {
         return Err(());
     }
-    Ok(root.join(path))
+    Ok(RepoPath::resolve_os_path(root, target))
 }
 
 fn package_name(specifier: &str) -> Option<(String, String, String)> {

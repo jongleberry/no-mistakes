@@ -41,7 +41,7 @@ impl<'a> ImportResolver<'a> {
         }
 
         if let ImportResolutionPolicy::QueueCompatibility { root } = self.policy {
-            return self.try_path(&root.join(specifier));
+            return self.try_path(&RepoPath::resolve_os_path(root, specifier));
         }
 
         None
@@ -72,10 +72,10 @@ impl<'a> ImportResolver<'a> {
         if self.path_is_file(&base) {
             return Some(base);
         }
-        let path = base.to_string_lossy();
-
         for extension in EXTENSIONS {
-            let candidate = PathBuf::from(format!("{path}{extension}"));
+            let mut candidate = base.as_os_str().to_os_string();
+            candidate.push(extension);
+            let candidate = PathBuf::from(candidate);
             if self.path_exists(&candidate) {
                 return Some(candidate);
             }
@@ -126,11 +126,10 @@ impl<'a> ImportResolver<'a> {
     /// literal-file check.
     fn try_emitted_source(&self, base: &Path) -> Option<PathBuf> {
         let extension = base.extension().and_then(|extension| extension.to_str())?;
-        let stem = self.stem_str(base, extension);
         emitted_source_candidates(extension)
             .iter()
             .find_map(|extension| {
-                let candidate = PathBuf::from(format!("{stem}{extension}"));
+                let candidate = base.with_extension(extension.trim_start_matches('.'));
                 self.path_exists(&candidate).then_some(candidate)
             })
     }
@@ -140,18 +139,12 @@ impl<'a> ImportResolver<'a> {
     /// literal file was found, so the literal always wins over these fallbacks.
     fn try_emitted_fallback(&self, base: &Path) -> Option<PathBuf> {
         let extension = base.extension().and_then(|extension| extension.to_str())?;
-        let stem = self.stem_str(base, extension);
         emitted_fallback_candidates(extension)
             .iter()
             .find_map(|extension| {
-                let candidate = PathBuf::from(format!("{stem}{extension}"));
+                let candidate = base.with_extension(extension.trim_start_matches('.'));
                 self.path_exists(&candidate).then_some(candidate)
             })
-    }
-
-    fn stem_str(&self, base: &Path, extension: &str) -> String {
-        let path = base.to_string_lossy();
-        path[..path.len() - extension.len() - 1].to_string()
     }
 
     fn path_exists(&self, path: &Path) -> bool {

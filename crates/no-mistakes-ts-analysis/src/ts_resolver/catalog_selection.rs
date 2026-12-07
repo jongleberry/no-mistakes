@@ -125,7 +125,7 @@ impl ConfigMatcher {
 
 impl GlobRule {
     fn new(base: &Path, value: &str) -> Option<Self> {
-        let value = value.replace('\\', "/");
+        let value = RepoPath::slash_portable_display(Path::new(value));
         let value = value.trim_start_matches("./");
         let absolute = Path::new(value).is_absolute();
         let allow_parent = value.split('/').any(|component| component == "..");

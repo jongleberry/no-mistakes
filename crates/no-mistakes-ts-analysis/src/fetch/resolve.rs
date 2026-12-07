@@ -54,10 +54,7 @@ fn is_visible_file(path: &Path, visible_files: Option<&crate::fx::PathSet>) -> b
 }
 
 pub fn relative_string(root: &Path, path: &Path) -> String {
-    path.strip_prefix(root)
-        .unwrap_or(path)
-        .to_string_lossy()
-        .replace('\\', "/")
+    no_mistakes_invocation::RepoPath::relative_os_display(root, path)
 }
 
 pub fn is_client_route_file(path: &Path) -> anyhow::Result<bool> {

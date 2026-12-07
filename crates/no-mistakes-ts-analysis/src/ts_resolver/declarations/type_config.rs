@@ -31,7 +31,10 @@ pub fn inherited(
         type_roots: None,
     };
     for extend in extends_list(&value) {
-        let extend = extend.replace("${configDir}", &dir.to_string_lossy());
+        let extend = extend.replace(
+            "${configDir}",
+            &no_mistakes_invocation::RepoPath::slash_os_display(&dir),
+        );
         if !extend.starts_with('.') && !Path::new(&extend).is_absolute() {
             continue;
         }

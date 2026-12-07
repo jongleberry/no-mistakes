@@ -30,6 +30,7 @@ export async function sameCallCases() {
 
   // Near-misses (allowed)
   expect(getItem(0)).toBe(getItem(1));
+  expect(getItem(-0)).toBe(getItem(0));
   expect(stripe.getClient(regionA)).toBe(stripe.getClient(regionB));
   expect(getStripeClient()).not.toBe(getStripeClient());
   expect(getStripeClient()).toBe(otherClient());

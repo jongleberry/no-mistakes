@@ -66,18 +66,48 @@ function hasOwnReplacementReturn(classNode, context) {
   return ctor?.value ? hasReplacementReturn(ctor.value, context) : false;
 }
 
+function isSymbolHasInstanceKey(node, context) {
+  const key = unwrapNoChain(node);
+  return (
+    key?.type === "MemberExpression" &&
+    isUnshadowedGlobal(unwrapNoChain(key.object), "Symbol", context) &&
+    memberName(key) === "hasInstance"
+  );
+}
+
+function hasOwnCustomHasInstance(classNode, context) {
+  return Boolean(
+    classNode.body?.body?.some(
+      (el) =>
+        el.static &&
+        el.computed &&
+        (el.type === "MethodDefinition" || el.type === "PropertyDefinition") &&
+        isSymbolHasInstanceKey(el.key, context),
+    ),
+  );
+}
+
 function sameClassOrPath(left, right, context) {
   return left === right || samePath(canonicalPath(left, context), canonicalPath(right, context));
 }
 
-function classChainHasReplacement(classNode, context) {
+function classChainHasUnsafeOverride(classNode, context) {
   const seen = new Set();
-  for (let cur = classNode; cur && !seen.has(cur);) {
+  let cur = classNode;
+  while (cur && !seen.has(cur)) {
     seen.add(cur);
-    if (hasOwnReplacementReturn(cur, context)) return true;
-    cur = cur.superClass
-      ? localClassNode(resolveConstNoChain(cur.superClass, context), context)
-      : null;
+    if (hasOwnReplacementReturn(cur, context) || hasOwnCustomHasInstance(cur, context)) {
+      return true;
+    }
+    if (!cur.superClass) return false;
+    const sup = resolveConstNoChain(cur.superClass, context);
+    const nextClass = localClassNode(sup, context);
+    if (nextClass) {
+      cur = nextClass;
+      continue;
+    }
+    const nextFn = localFunctionNode(sup, context);
+    return Boolean(nextFn && hasReplacementReturn(nextFn, context));
   }
   return false;
 }
@@ -93,7 +123,9 @@ function classExtendsMatch(classNode, expected, context) {
     if (!sup) return false;
     if (sameClassOrPath(sup, expected, context)) {
       const next = localClassNode(sup, context);
-      return !next || !classChainHasReplacement(next, context);
+      if (next) return !classChainHasUnsafeOverride(next, context);
+      const nextFn = localFunctionNode(sup, context);
+      return !nextFn || !hasReplacementReturn(nextFn, context);
     }
     const nextLocal = localClassNode(sup, context);
     if (nextLocal) {
@@ -123,8 +155,9 @@ function isConstructedInstanceof(assertion, context) {
   if (!ctor || !expected) return false;
   const classNode = localClassNode(ctor, context);
   if (classNode) {
-    if (sameClassOrPath(ctor, expected, context))
-      return !classChainHasReplacement(classNode, context);
+    if (sameClassOrPath(ctor, expected, context)) {
+      return !classChainHasUnsafeOverride(classNode, context);
+    }
     return classExtendsMatch(classNode, expected, context);
   }
   const fnNode = localFunctionNode(ctor, context);

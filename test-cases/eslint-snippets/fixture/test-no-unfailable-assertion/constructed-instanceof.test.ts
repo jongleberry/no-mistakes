@@ -16,8 +16,17 @@ class ReplacementFactory {
   }
 }
 class SubReplacementFactory extends ReplacementFactory {}
+function FnReplacementFactory() {
+  return { ok: true };
+}
+class SubFnReplacementFactory extends (FnReplacementFactory as unknown as new () => object) {}
 function LegacyError() {}
 const Widget = class {};
+const CustomInstanceWidget = class {
+  static [Symbol.hasInstance]() {
+    return false;
+  }
+};
 
 // Positive cases (constructed-instanceof)
 expect(new CrawlerTimeoutError("https://example.com")).toBeInstanceOf(Error);
@@ -48,6 +57,9 @@ expect(new PlainError()).toBeInstanceOf(Error);
 expect(new ChildPlainError()).toBeInstanceOf(Error);
 expect(new ReplacementFactory()).toBeInstanceOf(ReplacementFactory);
 expect(new SubReplacementFactory()).toBeInstanceOf(SubReplacementFactory);
+expect(new SubFnReplacementFactory()).toBeInstanceOf(SubFnReplacementFactory);
+expect(new SubFnReplacementFactory()).toBeInstanceOf(FnReplacementFactory);
+expect(new CustomInstanceWidget()).toBeInstanceOf(CustomInstanceWidget);
 expect(new (LegacyError as unknown as new () => unknown)()).toBeInstanceOf(Error);
 expect(new User("Ada")).toBeInstanceOf(Error);
 expect(new CrawlerTimeoutError("https://example.com")).not.toBeInstanceOf(Error);

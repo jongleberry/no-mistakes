@@ -43,7 +43,6 @@ function hasOptionalChainInReceiver(node) {
   return current?.type === "ChainExpression";
 }
 
-<<<<<<< HEAD
 const NON_NULLISH_TYPES = new Set([
   "TemplateLiteral",
   "ArrayExpression",
@@ -62,7 +61,6 @@ function isUnshadowedGlobal(node, name, context) {
   );
 }
 
-<<<<<<< HEAD
 function nullishKind(node, context) {
   const current = resolveConstNoChain(node, context);
   if (!current) return null;
@@ -119,7 +117,8 @@ function primitiveLiteralKey(node, context) {
   if (cur.type === "UnaryExpression") {
     if ((cur.operator === "-" || cur.operator === "+") && cur.argument?.type === "Literal") {
       if (typeof cur.argument.value === "number") {
-        return `number:${cur.operator === "-" ? -cur.argument.value : cur.argument.value}`;
+        const num = cur.operator === "-" ? -cur.argument.value : cur.argument.value;
+        return `number:${Object.is(num, -0) ? "-0" : String(num)}`;
       }
       if (typeof cur.argument.bigint === "string" && cur.operator === "-") {
         return `bigint:-${cur.argument.bigint}`;

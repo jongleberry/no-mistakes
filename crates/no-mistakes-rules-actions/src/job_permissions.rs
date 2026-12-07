@@ -1,19 +1,14 @@
-//! `github-actions-job-permissions` workflow permission inheritance evaluation.
+//! `github-actions-job-permissions` workflow permission inheritance and ceiling evaluation.
 
-use serde::Deserialize;
-
+pub mod ceiling;
 mod findings;
+mod job;
 mod permissions;
 mod scan;
 
 pub const RULE_ID: &str = "github-actions-job-permissions";
 
-#[derive(Default, Deserialize)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub struct Options {
-    pub require_workflow_permissions: bool,
-}
-
+pub use ceiling::{validate_options, Options, PermissionLevel};
 pub use findings::unresolved;
 pub use scan::check_source;
 

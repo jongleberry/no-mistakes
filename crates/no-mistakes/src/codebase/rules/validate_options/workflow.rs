@@ -22,7 +22,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     ),
     (
         rules::github_actions_job_permissions::RULE_ID,
-        decode::<rules::github_actions_job_permissions::Options>,
+        job_permissions,
     ),
     (rules::github_actions_job_timeouts::RULE_ID, job_timeouts),
     (
@@ -117,4 +117,9 @@ fn job_timeouts(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
 fn step_timeouts(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
     let options: rules::github_actions_step_timeouts::Options = rule.strict_rule_options()?;
     rules::github_actions_step_timeouts::validation::validate_minutes(&options)
+}
+
+fn job_permissions(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
+    let options: rules::github_actions_job_permissions::Options = rule.strict_rule_options()?;
+    rules::github_actions_job_permissions::validate_options(&options)
 }

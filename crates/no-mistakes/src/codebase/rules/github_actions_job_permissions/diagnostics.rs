@@ -5,7 +5,7 @@ use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rules_actions::download_integrity::gha_kind;
-use no_mistakes_rules_actions::job_permissions::{check_source, unresolved};
+use no_mistakes_rules_actions::job_permissions::{check_source, unresolved, validate_options};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -19,6 +19,7 @@ pub(super) fn run(
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
+        validate_options(&options)?;
         let selected = rules::selected_rule_files(root, config, rule, files)?;
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
         let per_file: Vec<_> = selected
@@ -60,7 +61,7 @@ fn check_file(
         return AnalysisDiagnostics::default();
     }
     match sources.read_path(path) {
-        Ok(source) => check_source(&rel, &source, policy, options.require_workflow_permissions),
+        Ok(source) => check_source(&rel, &source, policy, options),
         Err(error) => {
             let mut diagnostics = AnalysisDiagnostics::default();
             let finding = rules::github_actions_workflow_files::unreadable_finding(

@@ -1,0 +1,24 @@
+on: push
+permissions: {}
+jobs:
+  shard-coverage:
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok-raised
+  shard-coverage-write:
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo exceeds-raise
+  plain-shard:
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo exceeds-default

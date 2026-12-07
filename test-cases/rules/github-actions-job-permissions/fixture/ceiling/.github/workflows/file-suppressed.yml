@@ -1,0 +1,8 @@
+# no-mistakes-disable-file github-actions-job-permissions
+on: push
+permissions: {}
+jobs:
+  ignored:
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest

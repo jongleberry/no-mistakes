@@ -1,0 +1,6 @@
+on: push
+jobs:
+  unspecified:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo no-permissions-block

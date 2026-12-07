@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: github-actions-job-permissions
+    scope: repository
+    options:
+      unanalyzable: advise
+      ceilings:
+        ".github/workflows/unspecified-perms.yml":
+          contents: read

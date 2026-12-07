@@ -49,10 +49,15 @@ fn github_actions_job_permissions_is_in_the_public_rule_inventory() {
     assert_eq!(rule, "github-actions-job-permissions");
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
     let root = repo_root();
-    assert!(
-        read(&root.join(format!("docs/rules/{rule}.md"))).contains("requireWorkflowPermissions")
-    );
-    assert!(read(&root.join("docs/configuration/rules.md")).contains("requireWorkflowPermissions"));
+    let doc = read(&root.join(format!("docs/rules/{rule}.md")));
+    let config_doc = read(&root.join("docs/configuration/rules.md"));
+    for option in ["requireWorkflowPermissions", "defaultCeiling", "ceilings"] {
+        assert!(doc.contains(option), "missing {option} in rule doc");
+        assert!(
+            config_doc.contains(option),
+            "missing {option} in config doc"
+        );
+    }
 }
 
 #[test]

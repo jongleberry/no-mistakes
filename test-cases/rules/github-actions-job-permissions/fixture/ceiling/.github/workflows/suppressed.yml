@@ -1,0 +1,16 @@
+on: push
+permissions: {}
+jobs:
+  next-line:
+    # no-mistakes-disable-next-line github-actions-job-permissions
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+  same-line:
+    permissions: # no-mistakes-disable-line github-actions-job-permissions
+      actions: write
+    runs-on: ubuntu-latest
+  visible:
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest

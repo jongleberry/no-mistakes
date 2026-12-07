@@ -1,5 +1,6 @@
-use super::findings::{inherited, missing_workflow, unresolved};
-use super::permissions;
+use super::findings::{missing_workflow, unresolved};
+use super::job::{check_job, JobCtx};
+use super::{permissions, Options};
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::Value;
 
@@ -7,7 +8,7 @@ pub fn check_source(
     rel: &str,
     source: &str,
     policy: Unanalyzable,
-    require_workflow_permissions: bool,
+    options: &Options,
 ) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
     let locations = crate::job_lines::collect(source);
@@ -48,7 +49,10 @@ pub fn check_source(
             ),
         );
     }
-    if require_workflow_permissions && root_permission.is_none() && !root.contains_key(key("<<")) {
+    if options.require_workflow_permissions
+        && root_permission.is_none()
+        && !root.contains_key(key("<<"))
+    {
         diagnostics
             .findings
             .push(missing_workflow(rel, locations.jobs_line()));
@@ -88,6 +92,15 @@ pub fn check_source(
             ),
         );
     }
+    let ctx = JobCtx {
+        rel,
+        has_root_permission: root_permission.is_some(),
+        has_root_merge: root.contains_key(key("<<")),
+        summary: &summary,
+        locations: &locations,
+        policy,
+        options,
+    };
     for (job_key, job_value) in jobs {
         if job_key.as_str() == Some("<<") {
             diagnostics.unanalyzable(
@@ -113,40 +126,7 @@ pub fn check_source(
             );
             continue;
         };
-        let line = locations.line(job_id);
-        let Some(job) = job_value.as_mapping() else {
-            diagnostics.unanalyzable(
-                policy,
-                unresolved(rel, line, job_id, "job definition is not a mapping"),
-            );
-            continue;
-        };
-        if let Some(own) = job.get(key("permissions")) {
-            if permissions::inspect(own).unresolved {
-                diagnostics.unanalyzable(
-                    policy,
-                    unresolved(
-                        rel,
-                        locations.job_permissions_line(job_id),
-                        job_id,
-                        "job permissions are not fully static",
-                    ),
-                );
-            }
-            continue;
-        }
-        if job.contains_key(key("<<")) {
-            diagnostics.unanalyzable(
-                policy,
-                unresolved(rel, line, job_id, "job merge may supply permissions"),
-            );
-            continue;
-        }
-        if !summary.writes.is_empty() {
-            diagnostics
-                .findings
-                .push(inherited(rel, line, job_id, &summary.writes));
-        }
+        check_job(&ctx, job_id, job_value, &mut diagnostics);
     }
     diagnostics
 }

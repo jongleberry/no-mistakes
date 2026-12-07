@@ -59,5 +59,13 @@ fn github_actions_job_permissions_json_matches_snapshot() {
         required,
         rules_path(RULE, "configs", "require-workflow.yml"),
     ));
+    let ceiling = rules_path(RULE, "fixture", "ceiling");
+    for (label, cfg) in [
+        ("ceiling-default", "ceiling-default.yml"),
+        ("ceiling-scoped", "ceiling-scoped.yml"),
+        ("ceiling-advise", "ceiling-advise.yml"),
+    ] {
+        cases.push((label, ceiling.clone(), rules_path(RULE, "configs", cfg)));
+    }
     assert_saved_fixture("github_actions_job_permissions", &cases);
 }

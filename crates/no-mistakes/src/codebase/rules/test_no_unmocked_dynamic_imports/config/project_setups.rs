@@ -34,7 +34,9 @@ pub(in super::super) fn explicit_project_setup_data(
         let mut setup_files = Vec::new();
         for setup in &project.setup_files {
             let relative = Path::new(setup);
-            let path = crate::codebase::ts_resolver::normalize_path(&root.join(relative));
+            let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root, relative,
+            ));
             anyhow::ensure!(
                 visible_files.contains(&path),
                 "tests.vitest.projects.{name}.setup_files path {setup:?} is missing from the analysis file inventory"

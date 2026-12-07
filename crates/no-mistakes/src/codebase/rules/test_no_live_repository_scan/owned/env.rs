@@ -113,14 +113,7 @@ pub(in super::super) fn json_configs_poison(root: &Path, config: &NoMistakesConf
         .map(StringOrList::values)
         .unwrap_or_default()
         .into_iter()
-        .map(|value| {
-            let path = PathBuf::from(value);
-            if path.is_absolute() {
-                path
-            } else {
-                root.join(path)
-            }
-        })
+        .map(|value| crate::config::resolve(root, Path::new(&value)))
         .collect::<Vec<_>>();
     for name in [
         "vitest.workspace.json",
@@ -128,7 +121,7 @@ pub(in super::super) fn json_configs_poison(root: &Path, config: &NoMistakesConf
         "vitest.projects.json",
         "vitest.projects.jsonc",
     ] {
-        paths.push(root.join(name));
+        paths.push(crate::config::resolve(root, Path::new(name)));
     }
     paths.into_iter().any(|path| json_file_poisons(&path))
 }

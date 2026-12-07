@@ -39,11 +39,11 @@ fn discovered_configs_from_visible(root: &Path, visible_files: &[PathBuf]) -> Ve
     ]
     .into_iter()
     .map(|path| ConfigFile {
-        path: root.join(path),
+        path: crate::config::resolve(root, Path::new(path)),
         runner: Runner::Vitest,
     })
     .chain(jest_config_names().into_iter().map(|path| ConfigFile {
-        path: root.join(path),
+        path: crate::config::resolve(root, Path::new(path)),
         runner: Runner::Jest,
     }));
     normalize_configs(
@@ -120,7 +120,10 @@ fn expand_config_patterns_from_visible(
                 }
             }
         } else {
-            let path = crate::codebase::ts_resolver::normalize_path(&root.join(pattern));
+            let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root,
+                Path::new(&pattern),
+            ));
             if path.is_file() {
                 configs.push(ConfigFile { path, runner });
             }

@@ -126,7 +126,7 @@ impl Language {
             Self::Csharp => (&tests.dotnet.solutions, true),
         };
         let mut roots: Vec<_> = entries.iter().map(|entry| {
-            let path = root.join(entry);
+            let path = crate::config::resolve(root, Path::new(entry));
             let directory = if is_manifest { path.parent().unwrap_or(&path) } else { &path };
             normalize_path(directory)
         }).collect();

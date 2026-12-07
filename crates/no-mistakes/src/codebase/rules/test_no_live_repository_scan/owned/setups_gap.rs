@@ -68,7 +68,7 @@ pub(super) fn select(
         let file = configs
             .into_iter()
             .next()
-            .unwrap_or_else(|| normalize_path(&root.join("vitest.config.ts")));
+            .unwrap_or_else(|| normalize_path(&crate::config::resolve(root, Path::new("vitest.config.ts"))));
         return Err(SetupGap::Unreadable(file));
     }
     Ok(selected)
@@ -121,11 +121,12 @@ fn declared_config(root: &Path, project: &ConfigProject) -> Option<PathBuf> {
     project
         .config
         .as_ref()
-        .map(|path| normalize_path(&root.join(path)))
+        .map(|path| normalize_path(&crate::config::resolve(root, Path::new(path))))
 }
 
 fn project_config(root: &Path, project: &ConfigProject) -> PathBuf {
-    declared_config(root, project).unwrap_or_else(|| normalize_path(&root.join("vitest.config.ts")))
+    declared_config(root, project)
+        .unwrap_or_else(|| normalize_path(&crate::config::resolve(root, Path::new("vitest.config.ts"))))
 }
 
 fn config_from_error(error: &anyhow::Error, root: &Path) -> PathBuf {
@@ -133,7 +134,7 @@ fn config_from_error(error: &anyhow::Error, root: &Path) -> PathBuf {
         .downcast_ref::<CheckInputFailure>()
         .and_then(|failure| failure.file.clone())
         .map(|file| normalize_path(&file))
-        .unwrap_or_else(|| normalize_path(&root.join("vitest.config.ts")))
+        .unwrap_or_else(|| normalize_path(&crate::config::resolve(root, Path::new("vitest.config.ts"))))
 }
 
 #[cfg(test)]

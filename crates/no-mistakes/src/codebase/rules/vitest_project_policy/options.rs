@@ -58,7 +58,10 @@ impl Options {
         let mut paths = BTreeSet::from([config.to_path_buf()]);
         let mut patterns = Vec::new();
         for helper in &self.helpers {
-            let path = crate::codebase::ts_resolver::normalize_path(&root.join(helper));
+            let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root,
+                Path::new(helper),
+            ));
             if path.exists() || !helper.contains(['*', '?', '[', '{']) {
                 paths.insert(path);
             } else {
@@ -74,7 +77,11 @@ impl Options {
 
     pub(in crate::codebase::rules) fn validate_for_config_load(&self, root: &Path) -> Result<()> {
         self.validate()?;
-        self.source_paths(root, &root.join(&self.config), &[])?;
+        self.source_paths(
+            root,
+            &crate::config::resolve(root, Path::new(&self.config)),
+            &[],
+        )?;
         Ok(())
     }
 

@@ -42,24 +42,65 @@ mod shared_project_arrays;
 
 fn coverage_files(prefix: &str, suffix: &str) -> Vec<String> {
     let root = fixture("coverage");
-    let mut command = std::process::Command::new("git");
-    command
-        .current_dir(&root)
-        .args(["ls-files", "-z", "--cached", "--", "."]);
-    let output = crate::invocation::command_output(&mut command).unwrap();
-    assert!(
-        output.status.success(),
-        "git ls-files must enumerate the checked-in parser coverage fixtures"
-    );
-    let mut files: Vec<_> = output
-        .stdout
-        .split(|byte| *byte == 0)
-        .map(|path| std::str::from_utf8(path).expect("parser fixture names are UTF-8"))
+    let mut files: Vec<_> = git_coverage_files(&root)
+        .unwrap_or_else(|| walk_coverage_files(&root))
+        .into_iter()
         .filter(|name| name.starts_with(prefix) && name.ends_with(suffix))
-        .map(str::to_owned)
         .collect();
     files.sort();
     files
+}
+
+fn git_coverage_files(root: &Path) -> Option<Vec<String>> {
+    let mut command = std::process::Command::new("git");
+    command
+        .current_dir(root)
+        .args(["ls-files", "-z", "--cached", "--", "."]);
+    let output = crate::invocation::command_output(&mut command).ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    Some(
+        output
+            .stdout
+            .split(|byte| *byte == 0)
+            .filter(|path| !path.is_empty())
+            .map(|path| {
+                std::str::from_utf8(path)
+                    .expect("parser fixture names are UTF-8")
+                    .to_owned()
+            })
+            .collect(),
+    )
+}
+
+fn walk_coverage_files(root: &Path) -> Vec<String> {
+    crate::codebase::ts_source::ignore_walk_builder(root)
+        .max_depth(Some(1))
+        .build()
+        .filter_map(|entry| {
+            let entry = entry.unwrap();
+            entry.file_type().unwrap().is_file().then(|| {
+                entry
+                    .file_name()
+                    .to_str()
+                    .expect("parser fixture names are UTF-8")
+                    .to_owned()
+            })
+        })
+        .collect()
+}
+
+#[test]
+fn coverage_file_fallback_lists_saved_fixtures_without_a_git_index() {
+    let copied = crate::test_support::materialize_saved_fixture(&fixture("coverage"));
+    let files = walk_coverage_files(copied.path());
+    assert!(
+        files
+            .iter()
+            .any(|name| name == "vitest.invalid-project.mts"),
+        "source-archive fallback must enumerate tracked parser fixtures"
+    );
 }
 
 #[test]

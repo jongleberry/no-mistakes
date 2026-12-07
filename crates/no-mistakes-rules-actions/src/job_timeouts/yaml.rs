@@ -1,5 +1,5 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use super::RULE_ID;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
 
 pub(super) fn timeout_minutes(value: &Value) -> Option<u64> {
@@ -18,7 +18,7 @@ pub(super) fn step_label(step: &serde_yaml::Mapping, index: usize) -> String {
         .unwrap_or_else(|| format!("step #{}", index + 1))
 }
 
-pub(super) fn mapping_string(step: &serde_yaml::Mapping, key: &str) -> Option<String> {
+fn mapping_string(step: &serde_yaml::Mapping, key: &str) -> Option<String> {
     step.get(Value::String(key.to_string()))
         .and_then(Value::as_str)
         .map(str::trim)

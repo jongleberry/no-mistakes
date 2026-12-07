@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
-pub(crate) use crate::codebase::yaml_document as document;
+pub use crate::yaml_document as document;
 use document::Document;
 
-pub(crate) struct Locations {
+pub struct Locations {
     lines: BTreeMap<String, usize>,
     job_permissions: BTreeMap<String, usize>,
     declaration: usize,
@@ -11,33 +11,33 @@ pub(crate) struct Locations {
 }
 
 impl Locations {
-    pub(crate) fn line(&self, job: &str) -> usize {
+    pub fn line(&self, job: &str) -> usize {
         self.lines.get(job).copied().unwrap_or(self.declaration)
     }
 
-    pub(crate) fn permissions_line(&self) -> usize {
+    pub fn permissions_line(&self) -> usize {
         self.permissions
     }
 
-    pub(crate) fn job_permissions_line(&self, job: &str) -> usize {
+    pub fn job_permissions_line(&self, job: &str) -> usize {
         self.job_permissions
             .get(job)
             .copied()
             .unwrap_or_else(|| self.line(job))
     }
 
-    pub(crate) fn jobs_line(&self) -> usize {
+    pub fn jobs_line(&self) -> usize {
         self.declaration
     }
 }
 
 // Supplemental source locations share the already-read workflow text. The primary
 // serde_yaml value remains authoritative for job/timeout semantics.
-pub(crate) fn collect(source: &str) -> Locations {
+pub fn collect(source: &str) -> Locations {
     collect_from_document(Document::parse(source).as_ref())
 }
 
-pub(crate) fn collect_from_document(document: Option<&Document>) -> Locations {
+pub fn collect_from_document(document: Option<&Document>) -> Locations {
     let mut locations = Locations {
         lines: BTreeMap::new(),
         job_permissions: BTreeMap::new(),
@@ -79,3 +79,6 @@ pub(crate) fn collect_from_document(document: Option<&Document>) -> Locations {
     }
     locations
 }
+
+#[cfg(test)]
+mod tests;

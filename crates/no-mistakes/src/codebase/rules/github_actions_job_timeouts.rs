@@ -1,49 +1,18 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::ts_source::{
+    has_disable_file_comment, relative_slash_path, SourceStore,
+};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub(crate) use no_mistakes_rules_actions::job_timeouts::Options;
+use no_mistakes_rules_actions::job_timeouts::{check_parsed, compile_options, CompiledOptions};
+pub(super) use no_mistakes_rules_actions::job_timeouts::DEFAULT_INCLUDE;
+pub use no_mistakes_rules_actions::job_timeouts::RULE_ID;
 use rayon::prelude::*;
-use serde::Deserialize;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 mod effort;
-use super::github_actions_workflow_files::job_lines;
 pub(super) use effort::partner_scope;
-mod scan;
-mod step_comparison;
-mod step_sum;
-mod yaml;
-
-pub const RULE_ID: &str = "github-actions-job-timeouts";
-
-pub(super) const DEFAULT_INCLUDE: &[&str] =
-    &[".github/workflows/**/*.yml", ".github/workflows/**/*.yaml"];
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) include: Vec<String>,
-    pub(crate) max_minutes: Option<u64>,
-    pub(crate) reject_step_exceeding_job: bool,
-    pub(crate) reject_job_at_or_above_step_sum: bool,
-    pub(crate) allow: Vec<AllowEntry>,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct AllowEntry {
-    pub(crate) job: String,
-    pub(crate) max_minutes: Option<u64>,
-}
-
-struct CompiledOptions {
-    defer_suppression: bool,
-    max_minutes: Option<u64>,
-    reject_step_exceeding_job: bool,
-    reject_job_at_or_above_step_sum: bool,
-    allow: BTreeMap<String, Option<u64>>,
-    partner_cap: Option<u64>,
-}
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -57,7 +26,7 @@ pub(crate) fn check_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
     check_with_files_and_sources_deferred(root, config, all_files, sources, false)
 }
@@ -66,7 +35,7 @@ pub fn check_with_files_and_sources_deferred(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
     super::run_rule_applications(config, RULE_ID, |rule| {
@@ -102,41 +71,58 @@ pub fn check_with_files_and_sources_deferred(
                 (file, entry.job.clone())
             }),
         );
-        let mut compiled = compile_options(raw);
-        compiled.defer_suppression = defer_suppression;
-        compiled.partner_cap = partner_cap;
+        let compiled = compile_options(raw, partner_cap);
         let files = matcher.select(&selected);
-        let mut findings = scan_files(root, &compiled, &files, sources);
+        let mut findings = scan_files(root, &compiled, &files, sources, defer_suppression);
         findings.extend(missing);
         Ok(findings)
     })
-}
-
-fn compile_options(opts: Options) -> CompiledOptions {
-    CompiledOptions {
-        defer_suppression: false,
-        max_minutes: opts.max_minutes,
-        partner_cap: None,
-        reject_step_exceeding_job: opts.reject_step_exceeding_job,
-        reject_job_at_or_above_step_sum: opts.reject_job_at_or_above_step_sum,
-        allow: opts
-            .allow
-            .into_iter()
-            .map(|entry| (entry.job, entry.max_minutes))
-            .collect(),
-    }
 }
 
 fn scan_files(
     root: &Path,
     opts: &CompiledOptions,
     files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
+    defer_suppression: bool,
 ) -> Vec<RuleFinding> {
     files
         .par_iter()
-        .flat_map(|path| scan::check_file(root, path, opts, sources))
+        .flat_map(|path| check_file(root, path, opts, sources, defer_suppression))
         .collect()
+}
+
+fn check_file(
+    root: &Path,
+    path: &Path,
+    opts: &CompiledOptions,
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> Vec<RuleFinding> {
+    let rel = relative_slash_path(root, path);
+    let Some(source) = super::read_language_source(sources, path) else {
+        return Vec::new();
+    };
+    if !defer_suppression && has_disable_file_comment(&source, RULE_ID) {
+        return Vec::new();
+    }
+    let mut findings = match sources.parse_loaded_yaml(path, &source, false) {
+        Ok(value) => check_parsed(&rel, &source, &value, opts),
+        Err(err) => vec![RuleFinding {
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+            rule: RULE_ID.to_string(),
+            file: rel.clone(),
+            line: err.line(),
+            message: format!("{rel}: invalid YAML ({err})"),
+            import: None,
+            target: None,
+        }],
+    };
+    if !defer_suppression {
+        super::suppress_rule_findings_for_path(sources, path, &mut findings);
+    }
+    findings
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

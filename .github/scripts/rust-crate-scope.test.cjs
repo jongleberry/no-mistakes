@@ -931,6 +931,7 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
     ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
     ["fixtures/queries/legacy-target-symbols/commonjs.cts", ["no-mistakes"]],
+    ["test-cases/docs/identifier-inventory/fixture/ignored.md", ["no-mistakes"]],
     ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
     [
       "test-cases/rules/github-actions-action-input-policy/fixture/violations/.github/workflows/widgets.yml",
@@ -1300,6 +1301,12 @@ test("bare fixtures/test-cases root joins with relative literals still select th
     "no-mistakes-postgres-sql",
   ]);
   assert.equal(select([sqlLocationPath]).jobs["rust-postgres"], true);
+
+  const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
+  const cliDocsFixture = runScopeCli([], `M\0${docsFixturePath}\0`);
+  assert.equal(cliDocsFixture.status, 0, cliDocsFixture.stderr);
+  assert.match(cliDocsFixture.stdout, /^rust-napi=true$/m);
+  assert.match(cliDocsFixture.stdout, /^rust-postgres=false$/m);
 
   const bareRoot = path.join(__dirname, "fixtures/bare-root-fixture");
   const bareGraph = loadWorkspaceGraph(bareRoot);

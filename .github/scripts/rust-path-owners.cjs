@@ -577,6 +577,48 @@ function findCandidateRustFiles(repoRoot, memberDirs, targetPaths) {
   }
 }
 
+function bareRootCategoriesForPaths(targetPaths) {
+  const categories = new Set();
+  for (const filePath of targetPaths ?? []) {
+    if (!filePath.startsWith("fixtures/") && !filePath.startsWith("test-cases/")) continue;
+    const category = filePath.split("/")[1];
+    if (category) categories.add(category);
+  }
+  return [...categories].sort();
+}
+
+function findBareRootCandidateFiles(repoRoot, crateDirs, targetPaths, candidateFiles) {
+  const categories = bareRootCategoriesForPaths(targetPaths);
+  if (categories.length === 0 || crateDirs.length === 0) return candidateFiles ?? [];
+  const args = [
+    "grep",
+    "--untracked",
+    "-z",
+    "-l",
+    "-F",
+    ...categories.flatMap((category) => ["-e", category]),
+    "--",
+    ...crateDirs.map((dir) => `:(glob)${dir}/**/*.rs`),
+  ];
+  try {
+    const stdout = execFileSync("git", args, {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 15_000,
+    });
+    const files = stdout
+      .split("\0")
+      .filter(Boolean)
+      .map((file) => file.replace(/\\/g, "/"));
+    return [...new Set([...(candidateFiles ?? []), ...files])];
+  } catch (error) {
+    if (error.status === 1) return candidateFiles ?? [];
+    return candidateFiles ?? [];
+  }
+}
+
 function recordOwnerPath(ctx, resolved, crate, { compile = false } = {}) {
   if (!resolved || isWorkspaceWide(resolved) || /[\s*$:<>|?]/.test(resolved)) return;
   let stat = null;
@@ -730,7 +772,12 @@ function resolveBareFixtureRoots(ctx) {
   const byCrate = groupBareFixtureRootsByCrate(ctx.bareRootFiles);
   const crateDirs = new Map([...byCrate.values()].map(({ member }) => [member.name, member.dir]));
   const targets = ctx.candidateFiles
-    ? ctx.candidateFiles.filter((file) => {
+    ? findBareRootCandidateFiles(
+        ctx.repoRoot,
+        [...crateDirs.values()],
+        ctx.targetPaths,
+        ctx.candidateFiles,
+      ).filter((file) => {
         const member = memberForFile(file, ctx.members);
         return member && crateDirs.has(member.name);
       })
@@ -818,6 +865,7 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     prefixOwners,
     bareRootFiles: new Map(),
     candidateFiles,
+    targetPaths,
     deferredBareOwners: new Map(),
   };
   for (const match of matches) handleAstMatch(ctx, match);

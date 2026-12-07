@@ -2,13 +2,7 @@ use super::policy;
 use super::{check_with_files, scan, Options, RULE_ID};
 use crate::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde_yaml::Value;
 use std::path::PathBuf;
-
-#[path = "tests/allowlist.rs"]
-mod allowlist;
-#[path = "tests/calls.rs"]
-mod calls;
 
 fn rule_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -35,10 +29,10 @@ fn run_case(case: &str, config: &str) -> Vec<RuleFinding> {
     check_with_files(&root, &load_config(config), &[file]).unwrap()
 }
 
-fn parsed(source: &str, options: &str) -> Vec<RuleFinding> {
-    let opts = policy::compile(serde_yaml::from_str(options).unwrap()).unwrap();
-    let value: Value = serde_yaml::from_str(source).unwrap();
-    scan::check_parsed("widgets.yml", source, &value, &opts)
+fn run_file(case: &str, relative: &str) -> Vec<RuleFinding> {
+    let root = rule_root().join("fixture").join(case);
+    let file = root.join(relative);
+    check_with_files(&root, &load_config("policy.yml"), &[file]).unwrap()
 }
 
 const POLICY: &str = r#"
@@ -129,258 +123,6 @@ fn deferred_suppression_keeps_a_disabled_file_finding() {
 }
 
 #[test]
-fn families_ignore_refs_and_reject_expressions() {
-    assert_eq!(
-        policy::family_of("example/publish-widget@v1/"),
-        Some("example/publish-widget".to_string())
-    );
-    assert_eq!(
-        policy::family_of("docker://orders:1"),
-        Some("docker://orders:1".to_string())
-    );
-    assert_eq!(policy::family_of(" ${{ matrix.widget }} "), None);
-    assert_eq!(policy::family_of(" @v1"), None);
-}
-
-#[test]
-fn config_rejects_contradictions_and_non_scalars() {
-    let both = r#"
-actions:
-  - uses: example/publish-widget
-    ban: [keep-days]
-    require:
-      keep-days: 1
-"#;
-    let conflict = r#"
-actions:
-  - uses: example/publish-widget
-    require:
-      keep-days: 1
-  - uses: example/publish-widget@v1
-    require:
-      keep-days: 2
-"#;
-    let nested = r#"
-actions:
-  - uses: example/publish-widget
-    require:
-      keep-days:
-        days: 1
-"#;
-    let dynamic = "actions:\n  - uses: ${{ matrix.widget }}\n";
-    let blank = "actions:\n  - uses: \"   \"\n    require:\n      keep-days: 1\n";
-    let empty_key = "actions:\n  - uses: example/publish-widget\n    require:\n      \"\": 1\n";
-    let ban_after_require = r#"
-actions:
-  - uses: example/publish-widget
-    require:
-      keep-days: 1
-  - uses: example/publish-widget@v1
-    ban: [keep-days]
-"#;
-    for yaml in [
-        both,
-        conflict,
-        nested,
-        dynamic,
-        blank,
-        empty_key,
-        ban_after_require,
-    ] {
-        let error = policy::compile(serde_yaml::from_str(yaml).unwrap())
-            .unwrap_err()
-            .to_string();
-        assert!(error.contains(RULE_ID), "{error}");
-    }
-
-    let multiple = r#"
-actions:
-  - uses: "${{ matrix.widget }}"
-  - uses: example/publish-widget
-    allowedInputs: [name]
-    ban: [name]
-    require:
-      format: json
-"#;
-    let error = policy::compile(serde_yaml::from_str(multiple).unwrap())
-        .unwrap_err()
-        .to_string();
-    let lines: Vec<_> = error.lines().collect();
-    assert_eq!(lines.len(), 3, "{error}");
-    let mut sorted = lines.clone();
-    sorted.sort();
-    assert_eq!(lines, sorted, "{error}");
-    assert!(error.contains("options.actions[].uses"), "{error}");
-    assert!(error.contains("options.actions[].ban"), "{error}");
-    assert!(error.contains("options.actions[].require"), "{error}");
-}
-
-#[test]
-fn repeated_require_and_blank_ban_entries_merge() {
-    let yaml = r#"
-actions:
-  - uses: example/publish-widget
-    ban: ["", overwrite, overwrite]
-    require:
-      keep-days: 1
-  - uses: example/publish-widget/
-    require:
-      keep-days: 1
-"#;
-    let compiled = policy::compile(serde_yaml::from_str(yaml).unwrap()).unwrap();
-    assert_eq!(compiled.actions.len(), 1);
-    let source = "jobs:\n  build:\n    steps:\n      - uses: example/publish-widget@v9\n";
-    let findings = parsed(source, yaml);
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    assert!(findings[0]
-        .message
-        .contains("without required input `keep-days`"));
-}
-
-#[test]
-fn non_literal_inputs_and_unstructured_steps_are_judged() {
-    let source = r#"
-jobs:
-  build:
-    steps:
-      - uses: example/publish-widget@v1
-        with:
-          keep-days: [1]
-          replace: true
-      - not-a-step
-  other: plain
-"#;
-    let findings = parsed(source, POLICY);
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    assert!(findings[0].message.contains("non-literal"), "{findings:?}");
-}
-
-#[test]
-fn null_blank_and_unstructured_workflow_shapes_stay_precise() {
-    let options = r#"
-actions:
-  - uses: example/publish-widget
-    require:
-      keep-days: ""
-      replace: true
-  - uses: example/ship-items
-    ban: [overwrite]
-"#;
-    let source = r#"
-jobs:
-  1:
-    steps:
-      - uses: example/publish-widget@v1
-        with:
-          keep-days: 9
-          replace: false
-  build:
-    runs-on: ubuntu-latest
-  pack:
-    steps:
-      - run: echo items
-      - name: "   "
-        id: widget-step
-        uses: example/publish-widget@v1
-        with: "nope"
-      - id: ship-step
-        uses: example/ship-items@v1
-        with:
-          overwrite: null
-          name: items
-      - uses: example/publish-widget@v1
-        with:
-          keep-days:
-            - 1
-          replace: true
-"#;
-    let findings = parsed(source, options);
-    assert_eq!(findings.len(), 3, "{findings:?}");
-    assert!(findings.iter().any(|finding| {
-        finding.message.contains("widget-step") && finding.message.contains("to \"\"")
-    }));
-    assert!(findings.iter().any(|finding| {
-        finding.message.contains("widget-step") && finding.message.contains("replace")
-    }));
-    assert!(findings
-        .iter()
-        .any(|finding| finding.message.contains("non-literal")));
-    assert!(findings
-        .iter()
-        .all(|finding| !finding.message.contains("overwrite")));
-}
-
-#[test]
-fn absent_jobs_and_unknown_job_lines_stay_inert() {
-    assert!(parsed("name: Widgets\n", POLICY).is_empty());
-    assert_eq!(
-        super::lines::input_line("name: Widgets\n", "build", 0, "uses"),
-        1
-    );
-    assert_eq!(
-        super::lines::input_line(
-            "jobs:\n  build:\n    runs-on: ubuntu-latest\n",
-            "build",
-            0,
-            "uses"
-        ),
-        1
-    );
-    let aliases = "\
-defs:
-  j: &j
-    uses: example/reuse@v1
-    with:
-      keep-days: 1
-  s: &s
-    - uses: example/publish@v1
-  step: &step
-    uses: example/publish@v1
-jobs:
-  aliased: *j
-  flow_with:
-    steps:
-      - uses: example/publish@v1
-        with: { keep-days: 1 }
-      - *step
-  aliased_steps:
-    steps: *s
-  direct:
-    uses: example/reuse@v1
-";
-    assert_eq!(super::lines::job_input_line("jobs: [", "direct", "k"), 1);
-    assert_eq!(
-        super::lines::job_input_line(aliases, "aliased", "keep-days"),
-        11
-    );
-    assert_eq!(
-        super::lines::job_input_line(aliases, "direct", "keep-days"),
-        20
-    );
-    assert_eq!(
-        super::lines::input_line(aliases, "flow_with", 0, "keep-days"),
-        14
-    );
-    assert_eq!(
-        super::lines::input_line(aliases, "flow_with", 1, "keep-days"),
-        16
-    );
-    assert_eq!(
-        super::lines::input_line(aliases, "aliased_steps", 0, "keep-days"),
-        1
-    );
-    assert_eq!(
-        super::lines::input_line(
-            "runs:\n  using: composite\n  steps:\n    - uses: a/b@v1\n      with:\n        k: 1\n",
-            "(composite)",
-            0,
-            "k"
-        ),
-        6
-    );
-}
-
-#[test]
 fn empty_file_list_is_silent() {
     let (root, _) = workflow("violations");
     assert!(check_with_files(&root, &load_config("policy.yml"), &[])
@@ -425,37 +167,55 @@ rules:
 }
 
 #[test]
-fn aliased_composite_runs_use_the_fallback_location() {
-    let source = include_str!(
-        "../../../../../../test-cases/rules/github-actions-action-input-policy/fixture/aliased-composite.yml"
-    );
-    assert_eq!(
-        super::lines::input_line(source, "(composite)", 0, "keep-days"),
-        1
-    );
-}
-
-#[test]
-fn falls_back_when_step_input_locations_are_missing() {
-    let empty = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/codebase-analysis/yaml/empty-workflow.yml"
-    ));
-    let malformed = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/github-actions-pinned-hash/fixture/malformed/.github/workflows/malformed.yml"
-    ));
-    let workflow = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/codebase-analysis/yaml/workflow-location-fallbacks.yml"
-    ));
-    for (source, job, step, line) in [
-        (empty, "build", 0, 1),
-        (malformed, "build", 0, 1),
-        (workflow, "missing", 0, 1),
-        (workflow, "build", 4, 1),
-        (workflow, "build", 0, 8),
-    ] {
-        assert_eq!(super::lines::input_line(source, job, step, "path"), line);
-    }
+fn saved_call_fixtures_report_composite_reusable_and_merge_shapes() {
+    let composite = run_file("composite", ".github/actions/publish-widget/action.yml");
+    assert_eq!(composite.len(), 1, "{composite:?}");
+    assert!(composite[0]
+        .message
+        .contains("composite step \"publish widgets\""));
+    let reusable = run_file("reusable", ".github/workflows/widgets.yml");
+    assert_eq!(reusable.len(), 2, "{reusable:?}");
+    assert!(reusable.iter().any(|finding| {
+        finding.message.contains("job \"publish\" calls") && finding.message.contains("30")
+    }));
+    assert!(reusable.iter().any(|finding| {
+        finding.message.contains("job \"pack\" calls")
+            && finding
+                .message
+                .contains("without required input `keep-days`")
+    }));
+    let merged = run_file("merge-keys", ".github/workflows/widgets.yml");
+    assert_eq!(merged.len(), 4, "{merged:?}");
+    assert!(merged.iter().any(|finding| {
+        finding.line == 13
+            && finding.message.contains("publish nested inputs")
+            && finding
+                .message
+                .contains("without required input `keep-days`")
+    }));
+    assert!(merged.iter().any(|finding| {
+        finding.line == 13
+            && finding.message.contains("publish nested inputs")
+            && finding.message.contains("without required input `replace`")
+    }));
+    assert!(merged.iter().any(|finding| {
+        finding.line == 24
+            && finding.message.contains("publish sibling lifetime")
+            && finding.message.contains("30")
+    }));
+    assert!(merged.iter().any(|finding| {
+        finding.line == 19
+            && finding.message.contains("publish sibling lifetime")
+            && finding.message.contains("without required input `replace`")
+    }));
+    assert!(merged
+        .iter()
+        .all(|finding| !finding.message.contains("banned input")));
+    let order = run_file("merge-keys", ".github/workflows/sequence.yml");
+    assert_eq!(order.len(), 2, "{order:?}");
+    assert!(order.iter().all(|finding| {
+        finding.line == 8
+            && finding.message.contains("publish sequence")
+            && finding.message.contains("without required input")
+    }));
 }

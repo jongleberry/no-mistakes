@@ -1,95 +1,106 @@
-use super::super::policy;
-use super::super::check_with_files;
+use super::super::policy::compile;
+use super::check_parsed;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use super::{load_config, parsed, rule_root, POLICY};
 use serde_yaml::Value;
 
-fn run_file(case: &str, relative: &str) -> Vec<RuleFinding> {
-    let root = rule_root().join("fixture").join(case);
-    let file = root.join(relative);
-    check_with_files(&root, &load_config("policy.yml"), &[file]).unwrap()
-}
-
-#[test]
-fn remote_families_fold_owner_and_repo_only() {
-    assert_eq!(
-        policy::family_of("Example/Publish-Widget@V1"),
-        Some("example/publish-widget".to_string())
-    );
-    assert_eq!(
-        policy::family_of("Example/Publish-Widget/Restore"),
-        Some("example/publish-widget/Restore".to_string())
-    );
-    assert_eq!(policy::family_of("Widget"), Some("Widget".to_string()));
-    assert_eq!(
-        policy::family_of("./.github/actions/Publish-Widget"),
-        Some("./.github/actions/Publish-Widget".to_string())
-    );
-    assert_eq!(
-        policy::family_of("/opt/actions/Publish-Widget"),
-        Some("/opt/actions/Publish-Widget".to_string())
-    );
-    assert_eq!(
-        policy::family_of("docker://Orders:1"),
-        Some("docker://Orders:1".to_string())
-    );
-}
-
-#[test]
-fn case_variants_merge_and_subpaths_stay_distinct() {
-    let merged = r#"
+const POLICY: &str = r#"
 actions:
-  - uses: Example/Publish-Widget
-    require:
-      keep-days: 1
   - uses: example/publish-widget@v1
     require:
       keep-days: 1
+      replace: true
 "#;
-    let compiled = policy::compile(serde_yaml::from_str(merged).unwrap()).unwrap();
-    assert_eq!(compiled.actions.len(), 1);
-    assert_eq!(compiled.actions[0].name, "example/publish-widget");
-    let conflict = r#"
-actions:
-  - uses: Example/Publish-Widget
-    require:
-      keep-days: 1
-  - uses: example/publish-widget@v1
-    require:
-      keep-days: 2
-"#;
-    let error = policy::compile(serde_yaml::from_str(conflict).unwrap())
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("keep-days"), "{error}");
+
+fn parsed(source: &str, options: &str) -> Vec<RuleFinding> {
+    let opts = compile(serde_yaml::from_str(options).unwrap()).unwrap();
+    let value: Value = serde_yaml::from_str(source).unwrap();
+    check_parsed("widgets.yml", source, &value, &opts)
+}
+
+fn messages(source: &str) -> Vec<String> {
+    parsed(source, POLICY)
+        .into_iter()
+        .map(|finding| finding.message)
+        .collect()
+}
+
+fn misses_required(source: &str, key: &str) -> bool {
+    messages(source)
+        .iter()
+        .any(|message| message.contains(&format!("without required input `{key}`")))
+}
+
+#[test]
+fn non_literal_inputs_and_unstructured_steps_are_judged() {
     let source = r#"
 jobs:
   build:
     steps:
       - uses: example/publish-widget@v1
-      - uses: example/publish-widget/restore@v1
         with:
-          keep-days: 30
-      - uses: Example/Publish-Widget/Restore@v1
+          keep-days: [1]
+          replace: true
+      - not-a-step
+  other: plain
 "#;
+    let findings = parsed(source, POLICY);
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(findings[0].message.contains("non-literal"), "{findings:?}");
+}
+
+#[test]
+fn null_blank_and_unstructured_workflow_shapes_stay_precise() {
     let options = r#"
 actions:
-  - uses: Example/Publish-Widget
+  - uses: example/publish-widget
     require:
-      keep-days: 1
-  - uses: example/publish-widget/Restore
-    require:
-      keep-days: 1
+      keep-days: ""
+      replace: true
+  - uses: example/ship-items
+    ban: [overwrite]
+"#;
+    let source = r#"
+jobs:
+  1:
+    steps:
+      - uses: example/publish-widget@v1
+        with:
+          keep-days: 9
+          replace: false
+  build:
+    runs-on: ubuntu-latest
+  pack:
+    steps:
+      - run: echo items
+      - name: "   "
+        id: widget-step
+        uses: example/publish-widget@v1
+        with: "nope"
+      - id: ship-step
+        uses: example/ship-items@v1
+        with:
+          overwrite: null
+          name: items
+      - uses: example/publish-widget@v1
+        with:
+          keep-days:
+            - 1
+          replace: true
 "#;
     let findings = parsed(source, options);
-    assert_eq!(findings.len(), 2, "{findings:?}");
+    assert_eq!(findings.len(), 3, "{findings:?}");
     assert!(findings.iter().any(|finding| {
-        finding.message.contains("calls `example/publish-widget`")
-            && !finding.message.contains("Restore")
+        finding.message.contains("widget-step") && finding.message.contains("to \"\"")
+    }));
+    assert!(findings.iter().any(|finding| {
+        finding.message.contains("widget-step") && finding.message.contains("replace")
     }));
     assert!(findings
         .iter()
-        .any(|finding| finding.message.contains("example/publish-widget/Restore")));
+        .any(|finding| finding.message.contains("non-literal")));
+    assert!(findings
+        .iter()
+        .all(|finding| !finding.message.contains("overwrite")));
 }
 
 #[test]
@@ -177,47 +188,6 @@ jobs:
     assert!(findings.iter().any(|finding| {
         finding.message.contains("step \"ship items\"") && finding.message.contains("overwrite")
     }));
-}
-
-#[test]
-fn reusable_input_lines_prefer_the_key_then_the_job() {
-    let source = r#"
-jobs:
-  publish:
-
-    uses: example/publish-widget@v1
-  ship:
-    runs-on: ubuntu-latest
-"#;
-    assert_eq!(
-        super::super::lines::job_input_line(source, "publish", "keep-days"),
-        5
-    );
-    assert_eq!(
-        super::super::lines::job_input_line(source, "ship", "keep-days"),
-        6
-    );
-    assert_eq!(
-        super::super::lines::job_input_line(source, "missing", "uses"),
-        1
-    );
-    assert_eq!(
-        super::super::lines::job_input_line("name: Widgets\n", "build", "keep-days"),
-        1
-    );
-}
-
-fn messages(source: &str) -> Vec<String> {
-    parsed(source, POLICY)
-        .into_iter()
-        .map(|finding| finding.message)
-        .collect()
-}
-
-fn misses_required(source: &str, key: &str) -> bool {
-    messages(source)
-        .iter()
-        .any(|message| message.contains(&format!("without required input `{key}`")))
 }
 
 #[test]
@@ -349,60 +319,6 @@ jobs:
             overwrite: true
 "#;
     assert!(parsed(source, options).is_empty(), "{source}");
-}
-
-#[test]
-fn saved_call_fixtures_report_composite_reusable_and_merge_shapes() {
-    let composite = run_file("composite", ".github/actions/publish-widget/action.yml");
-    assert_eq!(composite.len(), 1, "{composite:?}");
-    assert!(composite[0]
-        .message
-        .contains("composite step \"publish widgets\""));
-    let reusable = run_file("reusable", ".github/workflows/widgets.yml");
-    assert_eq!(reusable.len(), 2, "{reusable:?}");
-    assert!(reusable.iter().any(|finding| {
-        finding.message.contains("job \"publish\" calls") && finding.message.contains("30")
-    }));
-    assert!(reusable.iter().any(|finding| {
-        finding.message.contains("job \"pack\" calls")
-            && finding
-                .message
-                .contains("without required input `keep-days`")
-    }));
-    let merged = run_file("merge-keys", ".github/workflows/widgets.yml");
-    assert_eq!(merged.len(), 4, "{merged:?}");
-    assert!(merged.iter().any(|finding| {
-        finding.line == 13
-            && finding.message.contains("publish nested inputs")
-            && finding
-                .message
-                .contains("without required input `keep-days`")
-    }));
-    assert!(merged.iter().any(|finding| {
-        finding.line == 13
-            && finding.message.contains("publish nested inputs")
-            && finding.message.contains("without required input `replace`")
-    }));
-    assert!(merged.iter().any(|finding| {
-        finding.line == 24
-            && finding.message.contains("publish sibling lifetime")
-            && finding.message.contains("30")
-    }));
-    assert!(merged.iter().any(|finding| {
-        finding.line == 19
-            && finding.message.contains("publish sibling lifetime")
-            && finding.message.contains("without required input `replace`")
-    }));
-    assert!(merged
-        .iter()
-        .all(|finding| !finding.message.contains("banned input")));
-    let order = run_file("merge-keys", ".github/workflows/sequence.yml");
-    assert_eq!(order.len(), 2, "{order:?}");
-    assert!(order.iter().all(|finding| {
-        finding.line == 8
-            && finding.message.contains("publish sequence")
-            && finding.message.contains("without required input")
-    }));
 }
 
 #[test]

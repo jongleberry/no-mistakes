@@ -1,19 +1,13 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub(super) use no_mistakes_rules_actions::action_input_policy::policy;
+pub use no_mistakes_rules_actions::action_input_policy::RULE_ID;
+pub(crate) use no_mistakes_rules_actions::action_input_policy::Options;
 use rayon::prelude::*;
-use serde::Deserialize;
-use serde_yaml::Value;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-mod lines;
-mod message;
-pub(super) mod policy;
-mod scalar;
 mod scan;
-
-pub const RULE_ID: &str = "github-actions-action-input-policy";
 
 const DEFAULT_INCLUDE: &[&str] = &[
     ".github/workflows/**/*.yml",
@@ -21,27 +15,6 @@ const DEFAULT_INCLUDE: &[&str] = &[
     ".github/actions/**/action.yml",
     ".github/actions/**/action.yaml",
 ];
-
-#[derive(Deserialize, Default)]
-#[serde(default, deny_unknown_fields)]
-pub(crate) struct Options {
-    pub(crate) include: Vec<String>,
-    pub(crate) actions: Vec<ActionSpec>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ActionSpec {
-    pub(crate) uses: String,
-    #[serde(default)]
-    pub(crate) require: BTreeMap<String, Value>,
-    #[serde(default)]
-    pub(crate) ban: Vec<String>,
-    #[serde(default, rename = "allowedInputs")]
-    pub(crate) allowed_inputs: Option<Vec<String>>,
-    #[serde(default, rename = "requiredPresent")]
-    pub(crate) required_present: Vec<String>,
-}
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -58,7 +31,14 @@ pub(crate) fn collect_config_errors(
     config: &NoMistakesConfig,
     errors: &mut Vec<String>,
 ) {
-    super::validate_options::collect_config_errors(root, config_path, config, RULE_ID, collect_application_errors, errors);
+    super::validate_options::collect_config_errors(
+        root,
+        config_path,
+        config,
+        RULE_ID,
+        collect_application_errors,
+        errors,
+    );
 }
 
 pub(super) fn collect_application_errors(

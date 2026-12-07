@@ -1,4 +1,16 @@
-use super::{parsed, policy, RULE_ID};
+use super::super::super::scan::check_parsed;
+use super::super::super::{ActionSpec, RULE_ID};
+use super::super::{compile, Family};
+use super::{judge, merge, validate};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use serde_yaml::Value;
+use std::collections::BTreeSet;
+
+fn parsed(source: &str, options: &str) -> Vec<RuleFinding> {
+    let opts = compile(serde_yaml::from_str(options).unwrap()).unwrap();
+    let value: Value = serde_yaml::from_str(source).unwrap();
+    check_parsed("widgets.yml", source, &value, &opts)
+}
 
 const OPTIONS: &str = r#"
 actions:
@@ -13,6 +25,29 @@ const STEP: &str = "jobs:\n  build:\n    steps:\n      - uses: example/publish-w
 
 #[test]
 fn allowlists_and_required_present_merge_per_family() {
+    let mut family = Family {
+        name: "example/publish-widget".to_string(),
+        require: Default::default(),
+        invalid_require_keys: Vec::new(),
+        ban: Vec::new(),
+        allowed: None,
+        require_present: Vec::new(),
+    };
+    let spec = ActionSpec {
+        uses: "example/publish-widget".to_string(),
+        require: Default::default(),
+        ban: Vec::new(),
+        allowed_inputs: Some(vec!["name".to_string()]),
+        required_present: vec!["name".to_string()],
+    };
+    merge(&mut family, &spec);
+    let mut errors = BTreeSet::new();
+    validate(&family, &mut errors);
+    assert!(errors.is_empty());
+    let mut faults = Vec::new();
+    judge(None, &family, &mut faults);
+    assert_eq!(faults.len(), 1);
+
     let silent = format!("{STEP}        with:\n          name: a\n          path: b\n");
     assert!(parsed(&silent, OPTIONS).is_empty());
     let extra = format!("{STEP}        with:\n          name: a\n          other: b\n");
@@ -44,7 +79,7 @@ fn config_rejects_allowlist_contradictions() {
         "actions:\n  - uses: a/b\n    requiredPresent: [y]\n    require:\n      y: 1\n",
     ];
     for yaml in cases {
-        let error = policy::compile(serde_yaml::from_str(yaml).unwrap())
+        let error = compile(serde_yaml::from_str(yaml).unwrap())
             .unwrap_err()
             .to_string();
         assert!(error.contains(RULE_ID), "{error}");

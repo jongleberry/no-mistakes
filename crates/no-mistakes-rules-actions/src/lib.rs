@@ -1,5 +1,6 @@
 //! GitHub Actions rule evaluation on caller-provided workflow and shell inputs.
 
+pub mod action_input_policy;
 pub mod action_timeout_pair;
 pub mod cache_key_policy;
 pub mod checkout_credentials;

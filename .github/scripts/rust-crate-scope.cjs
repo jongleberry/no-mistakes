@@ -56,6 +56,7 @@ const EXTRA_PATH_OWNERS = [
   ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
   ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
   ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
+  ["test-cases/rules/github-actions-action-input-policy/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-checkout-credentials/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-composite-step-schema/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-download-integrity/", ["no-mistakes-rules-actions"]],

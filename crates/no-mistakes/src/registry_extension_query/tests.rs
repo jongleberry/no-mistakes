@@ -178,6 +178,15 @@ fn collects_default_and_namespace_imports() {
 }
 
 #[test]
+fn container_object_keeps_method_entries() {
+    let report = report("container-methods.ts");
+    assert_eq!(report.pattern_kind, "container-object");
+    assert_eq!(report.entries.len(), 2);
+    assert!(report.entries[0].call_shape.starts_with("alpha()"));
+    assert_eq!(report.entries[0].entry_import, None);
+}
+
+#[test]
 fn container_object_skips_spread() {
     let report = report("container-spread.ts");
     assert_eq!(report.pattern_kind, "container-object");

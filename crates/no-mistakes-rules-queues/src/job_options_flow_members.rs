@@ -96,10 +96,11 @@ impl<'ast> Reader<'_, 'ast> {
                 }
                 ObjectPropertyKind::MethodProperty(property) => {
                     match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
-                        Some("queueName" | "name" | "children") | None => {
-                            members = FlowMembers::UNKNOWN;
-                        }
+                        Some("queueName") => members.queue_name = Member::Unknown,
+                        Some("name") => members.job = Member::Unknown,
+                        Some("children") => members.children = Member::Unknown,
                         Some(_) => {}
+                        None => members = FlowMembers::UNKNOWN,
                     }
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {

@@ -17,18 +17,23 @@ impl<'a> Projector<'a, '_> {
             return self.object_shape(expression, depth + 1).0.remove(key);
         }
         let mut value = None;
-        for property in object
-            .properties
-            .iter()
-            .filter_map(ObjectPropertyKind::as_property)
-        {
-            if property.key.is_computed() {
+        for property in &object.properties {
+            let (property_key, data_value) = match property {
+                ObjectPropertyKind::ObjectProperty(property) => {
+                    (&property.key, Some(&property.value))
+                }
+                ObjectPropertyKind::MethodProperty(property) => (&property.key, None),
+                ObjectPropertyKind::SpreadProperty(_) => continue,
+            };
+            if property_key.is_computed() {
                 return None;
             }
-            if crate::ast::property_key_name(&property.key).as_deref() == Some(key) {
-                value = Some(&property.value);
+            if crate::ast::property_key_name(property_key).as_deref() == Some(key) {
+                value = Some(data_value);
             }
         }
-        value.map(|value| self.origin(value, depth + 1))
+        value.map(|value| {
+            value.map_or_else(PathOrigin::unknown, |value| self.origin(value, depth + 1))
+        })
     }
 }

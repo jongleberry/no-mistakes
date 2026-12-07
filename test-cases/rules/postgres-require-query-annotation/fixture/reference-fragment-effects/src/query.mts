@@ -42,3 +42,16 @@ function objectKeyEffect() {
 }
 const keyed = { [objectKeyEffect()]: selectedFragment };
 write(sql`${keyed[0]}`); // object-property fragment candidate
+
+let methodQuery = "SELECT 0";
+const computedMethodHandlers = {
+  [(methodQuery = "SELECT 9", "run")]() {},
+};
+write(methodQuery); // computed-method key assignment
+
+const methodHandlers = {
+  run() {
+    write("SELECT 10"); // object-method body effect
+  },
+};
+methodHandlers.run();

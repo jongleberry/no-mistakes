@@ -109,7 +109,11 @@ impl<'a> Visit<'a> for BodyCollector<'a, '_> {
                     oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop) => {
                         Some(self.entry_from_property(prop))
                     }
-                    oxc_ast::ast::ObjectPropertyKind::MethodProperty(_) => None,
+                    oxc_ast::ast::ObjectPropertyKind::MethodProperty(prop) => Some(RegistryEntry {
+                        line: byte_offset_to_line(self.source, prop.span.start as usize) as usize,
+                        entry_import: None,
+                        call_shape: slice(self.source, prop.span.start, prop.span.end),
+                    }),
                     oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_) => None,
                 })
                 .collect();

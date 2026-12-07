@@ -17,3 +17,19 @@ flow.add({
   queueName: "items",
   children: [{ queueName: "items", name: "known-child", opts: {} }],
 });
+
+flow.add({
+  name: "unrelated-method-parent",
+  opts: { priority: 1 },
+  queueName: "items",
+  get unrelated() { return "unrelated"; },
+  children: [{ queueName: "items", name: "unrelated-child", opts: {} }],
+});
+
+flow.add({
+  name: "accessor-parent",
+  opts: { priority: 1 },
+  queueName: "items",
+  get name() { return "dynamic-parent"; },
+  children: [{ queueName: "items", name: "accessor-child", opts: {} }],
+});

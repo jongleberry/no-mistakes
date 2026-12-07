@@ -1,0 +1,50 @@
+use super::{object_literal_property, LiteralProperty};
+use oxc_allocator::Allocator;
+use oxc_ast::ast::{Declaration, Expression, Statement};
+use oxc_span::SourceType;
+
+fn check(name: &str, target: &str, found: bool) {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/value-flow-callback-bindings/fixture/object-methods.ts"
+    ));
+    let allocator = Allocator::default();
+    let parsed = oxc_parser::Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    for statement in &parsed.program.body {
+        let Statement::ExportDeclaration(export) = statement else {
+            continue;
+        };
+        let Declaration::VariableDeclaration(declaration) = &export.declaration else {
+            continue;
+        };
+        for declarator in &declaration.declarations {
+            let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &declarator.id else {
+                continue;
+            };
+            if id.name != name {
+                continue;
+            }
+            let Some(init) = declarator.init.as_ref() else {
+                panic!("missing initializer for {name}")
+            };
+            let Expression::ObjectExpression(object) = init.get_inner_expression() else {
+                panic!("initializer for {name} is not an object")
+            };
+            let state = object_literal_property(object, target);
+            assert_eq!(matches!(state, LiteralProperty::Found(_)), found, "{name}");
+            return;
+        }
+    }
+    panic!("missing object {name}");
+}
+
+#[test]
+fn unrelated_object_methods_do_not_invalidate_destructured_callbacks() {
+    check("unrelated", "cb", true);
+}
+
+#[test]
+fn matching_object_methods_invalidate_destructured_callbacks() {
+    check("matching", "cb", false);
+}

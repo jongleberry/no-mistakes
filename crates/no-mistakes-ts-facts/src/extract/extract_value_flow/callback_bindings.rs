@@ -132,8 +132,11 @@ fn object_literal_property<'a>(
                     state = LiteralProperty::Unresolved;
                 }
             }
-            ObjectPropertyKind::MethodProperty(_) => {
-                state = LiteralProperty::Unresolved;
+            ObjectPropertyKind::MethodProperty(property) => {
+                let key = write_targets::property_key(&property.key);
+                if key.as_deref() == Some(target) || key.is_none() {
+                    state = LiteralProperty::Unresolved;
+                }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Expression::ObjectExpression(inner) =
@@ -151,3 +154,7 @@ fn object_literal_property<'a>(
     }
     state
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "callback_bindings_tests.rs"]
+mod tests;

@@ -284,6 +284,10 @@ fn array_from_uses_the_last_literal_length_only() {
         &[OVER_FROM],
     );
     expect(
+        "const rows = Array.from({ length: 1001, get 0() { return 'first'; } });",
+        &[OVER_FROM],
+    );
+    expect(
         "const rows = Array.from({ length: 1001, [0]: 1 });",
         &[OVER_FROM],
     );

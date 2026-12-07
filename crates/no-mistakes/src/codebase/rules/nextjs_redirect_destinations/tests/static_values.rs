@@ -97,3 +97,15 @@ fn unknown_rewrite_groups_are_incomplete() {
     assert_eq!(findings.len(), 1);
     assert!(findings[0].message.contains("extraction is incomplete"));
 }
+
+#[test]
+fn accessor_overrides_invalidate_spread_destinations_without_checking_stale_defaults() {
+    let findings = run("static-object-accessor", OPTIONS);
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(!findings[0].message.contains("missing-route"));
+    assert!(
+        findings[0].message.contains("extracted no string destinations")
+            || findings[0].message.contains("extraction is incomplete"),
+        "{findings:?}"
+    );
+}

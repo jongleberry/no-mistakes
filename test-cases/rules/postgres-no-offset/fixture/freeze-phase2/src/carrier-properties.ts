@@ -40,3 +40,11 @@ const assertedFields = {
 const assertedAlias = unconfigured() as QueryExecutor satisfies unknown; // NON_SQL
 assertedAlias(dynamicSql); // ADVISE_ASSERTED_ALIAS
 read("SELECT 1"); // CLEAR_LITERAL
+
+// Accessors are not callable method implementations; the getter return stays opaque.
+const accessorCarrier = {
+  run: query,
+  get run() { return unconfigured() as QueryExecutor; },
+  set run(value: unknown) {},
+}; // NON_SQL
+accessorCarrier.run(dynamicSql); // ADVISE_ACCESSOR_RECEIVER

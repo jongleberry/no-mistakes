@@ -1,5 +1,7 @@
 use super::*;
-use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    ArrayExpression, ArrayExpressionElement, ObjectExpression, ObjectMethodKind, ObjectPropertyKind,
+};
 pub(super) fn object(object: &ObjectExpression<'_>) -> Node {
     Node::Object(
         object
@@ -85,7 +87,9 @@ pub(super) fn methods(tracker: &mut Tracker, object: &ObjectExpression<'_>) {
             ObjectPropertyKind::MethodProperty(property) => {
                 let key = (span(object.span), property_key(&property.key).unwrap());
                 tracker.methods.remove(&key);
-                tracker.methods.insert(key, span(property.value.span));
+                if property.kind == ObjectMethodKind::Method {
+                    tracker.methods.insert(key, span(property.value.span));
+                }
             }
             ObjectPropertyKind::SpreadProperty(_) => {}
         }

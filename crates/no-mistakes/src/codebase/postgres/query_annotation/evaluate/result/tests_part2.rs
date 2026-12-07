@@ -10,6 +10,7 @@ fn effect_references_preserve_callbacks_mutations_and_single_operand_evaluation(
         ("interpolation mutation effect", "SELECT 5"),
         ("dynamic-index operand effect", "SELECT 6"),
         ("computed-object key effect", "SELECT 7"),
+        ("object-method body effect", "SELECT 10"),
     ] {
         assert!(
             matches!(event(&values, marker), Value::Prefix(sql, true, _) if crate::codebase::postgres::embedded::publish_placeholders_with_positions(sql.clone()).0 == text),
@@ -23,6 +24,10 @@ fn effect_references_preserve_callbacks_mutations_and_single_operand_evaluation(
             1
         );
     }
+    assert!(matches!(
+        event(&values, "computed-method key assignment"),
+        Value::Unknown
+    ));
     assert!(matches!(
         event(&values, "object builder escape"),
         Value::Unknown
@@ -40,7 +45,7 @@ fn effect_references_preserve_callbacks_mutations_and_single_operand_evaluation(
             1
         );
     }
-    assert_eq!(values.len(), 11);
+    assert_eq!(values.len(), 13);
 }
 
 #[test]

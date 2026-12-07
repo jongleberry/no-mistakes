@@ -88,8 +88,13 @@ impl Evaluator {
                         ),
                     );
                 }
-                ObjectPropertyKind::MethodProperty(_) => {
+                ObjectPropertyKind::MethodProperty(property) => {
                     complete = false;
+                    if !property.key.is_computed() {
+                        if let Some(key) = static_property_key_name(&property.key) {
+                            properties.insert(key.to_string(), (Value::Unknown, property.span.start));
+                        }
+                    }
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     if self.literals_only {

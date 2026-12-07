@@ -1,5 +1,7 @@
 use super::super::{CheckCommand, CheckKind};
+use super::entrypoints::EntrypointReachability;
 use crate::config::v2::schema::{CheckFileArgs, NoMistakesConfig};
+use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use crate::tests::Warning;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
@@ -10,7 +12,9 @@ pub(in crate::tests::impacted_checks) fn generic_checks(
     changed_files: &[String],
     missing: &BTreeSet<String>,
     skip_always: bool,
+    request: Option<&PreparedTestPlanRequest>,
 ) -> Result<Vec<CheckCommand>> {
+    let mut reachability = EntrypointReachability::new(request, missing);
     let mut out = Vec::new();
     for def in &config.checks.commands {
         if skip_always && def.always {
@@ -18,17 +22,28 @@ pub(in crate::tests::impacted_checks) fn generic_checks(
         }
         let include = build_globset(&def.include)?;
         let exclude = build_globset(&def.exclude)?;
-        let matched: Vec<String> = if def.always {
+        let entrypoints = build_globset(&def.entrypoints)?;
+        let matched = if def.always {
             changed_files.to_vec()
         } else {
-            changed_files
-                .iter()
-                .filter(|file| {
-                    include.as_ref().is_some_and(|set| set.is_match(file))
-                        && exclude.as_ref().is_none_or(|set| !set.is_match(file))
-                })
-                .cloned()
-                .collect()
+            let mut matched = Vec::new();
+            for file in changed_files {
+                if exclude.as_ref().is_some_and(|set| set.is_match(file)) {
+                    continue;
+                }
+                let included = include.as_ref().is_some_and(|set| set.is_match(file));
+                let via_entrypoint = if included {
+                    false
+                } else if let Some(set) = entrypoints.as_ref() {
+                    reachability.matches_entrypoint(file, set)?
+                } else {
+                    false
+                };
+                if included || via_entrypoint {
+                    matched.push(file.clone());
+                }
+            }
+            matched
         };
         if matched.is_empty() && !def.always {
             continue;

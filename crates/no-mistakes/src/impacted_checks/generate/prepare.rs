@@ -16,21 +16,21 @@ pub(super) struct PreparedImpactedChecks {
 
 enum PreparedRequest {
     GenericOnly(Box<PreparedTestPlanInputs>),
-    Frameworks(Box<PreparedTestPlanRequest>),
+    Prepared(Box<PreparedTestPlanRequest>),
 }
 
 impl PreparedImpactedChecks {
     pub(super) fn config(&self) -> &NoMistakesConfig {
         match &self.request {
             PreparedRequest::GenericOnly(inputs) => &inputs.config,
-            PreparedRequest::Frameworks(prepared) => &prepared.config,
+            PreparedRequest::Prepared(prepared) => &prepared.config,
         }
     }
 
-    pub(super) fn framework_request(&self) -> Option<&PreparedTestPlanRequest> {
+    pub(super) fn prepared_request(&self) -> Option<&PreparedTestPlanRequest> {
         match &self.request {
             PreparedRequest::GenericOnly(_) => None,
-            PreparedRequest::Frameworks(prepared) => Some(prepared),
+            PreparedRequest::Prepared(prepared) => Some(prepared),
         }
     }
 
@@ -40,7 +40,7 @@ impl PreparedImpactedChecks {
                 framework_discoveries: 0,
                 graph_builds: 0,
             },
-            PreparedRequest::Frameworks(prepared) => super::PlanStats {
+            PreparedRequest::Prepared(prepared) => super::PlanStats {
                 framework_discoveries: prepared.framework_discovery_count(),
                 graph_builds: prepared.graph_build_count(),
             },
@@ -72,10 +72,17 @@ pub(super) fn prepare_impacted_checks(args: &ImpactedChecksArgs) -> Result<Prepa
         .filter(|file| !file.exists())
         .map(|file| relative_slash(&inputs.root, file))
         .collect();
-    let request = if args.generic_only || frameworks.is_empty() {
+    let has_entrypoints = !changed_files.is_empty()
+        && inputs
+            .config
+            .checks
+            .commands
+            .iter()
+            .any(|def| !def.entrypoints.is_empty() && !(args.skip_always && def.always));
+    let request = if (args.generic_only || frameworks.is_empty()) && !has_entrypoints {
         PreparedRequest::GenericOnly(Box::new(inputs))
     } else {
-        PreparedRequest::Frameworks(Box::new(inputs.finish()?))
+        PreparedRequest::Prepared(Box::new(inputs.finish()?))
     };
 
     Ok(PreparedImpactedChecks {

@@ -1,0 +1,18 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["scripts/**/*.test.mts"]
+checks:
+  commands:
+    - name: explain-shard-a
+      entrypoints: ["scripts/explain/shard-a.mts"]
+      include: ["db/migrations/**"]
+      exclude: ["src/ignored.mts"]
+      command: ["node", "scripts/explain/run.mts", "--shard", "a"]
+      fileArgs: none
+    - name: explain-shard-b
+      entrypoints: ["scripts/explain/shard-b.mts"]
+      include: ["db/migrations/**"]
+      command: ["node", "scripts/explain/run.mts", "--shard", "b"]
+      fileArgs: none

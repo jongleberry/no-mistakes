@@ -25,16 +25,30 @@ checks:
 | Key | Default | Description |
 | --- | --- | --- |
 | `name` | `""` | Stable identifier used for reporting and dedupe. |
-| `include` | `[]` | File globs (relative to root) that trigger the command. |
+| `include` | `[]` | File globs (relative to root) that trigger the command directly. |
 | `exclude` | `[]` | File globs that suppress the command. |
+| `entrypoints` | `[]` | Repo-relative file paths or globs whose transitive code/resource dependencies trigger the command (excluding `vitest-setup` and workflow edges). |
 | `command` | `[]` | Command tokens, e.g. `[pnpm, exec, eslint]`. |
 | `fileArgs` | `append` | `append` adds each matched file as a trailing argument; `none` runs the command once regardless of which files matched. |
-| `always` | `false` | Run a whole-project command even with no changed files. It requires `fileArgs: none` and empty `include` and `exclude` lists. |
+| `always` | `false` | Run a whole-project command even with no changed files. It requires `fileArgs: none` and empty `include`, `exclude`, and `entrypoints` lists. |
 | `supersedes` | `[]` | Other selected commands covered by this command. Both entries use `fileArgs: none`. |
 
-A command is emitted only when at least one changed file matches `include` and
-is not excluded, unless it sets `always: true`. Always commands receive the
+A command is emitted when at least one changed file matches `include` or
+reaches an `entrypoints` path or glob through the dependency graph and is not
+excluded, unless it sets `always: true`. Always commands receive the
 normalized changed-file list in their result metadata, including an empty list.
+Use `entrypoints` for custom verification shards or non-test runner scripts that
+should run whenever any imported module or tracked resource changes:
+
+```yaml
+checks:
+  commands:
+    - name: explain-shard-a
+      entrypoints: ["scripts/explain/shard-a.mts"]
+      include: ["db/migrations/**"]
+      command: ["node", "scripts/explain/run.mts", "--shard", "a"]
+      fileArgs: none
+```
 Use `fileArgs: none` for whole-project checks (typecheck, format-check) and
 `fileArgs: append` for per-file linters.
 Every `command` must start with a non-blank executable token.

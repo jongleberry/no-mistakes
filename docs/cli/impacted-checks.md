@@ -78,15 +78,20 @@ Changed files may also be passed as positional arguments.
   command-line cap). Runner ownership is preserved, so a Vitest-owned
   `.test.*` path is never rewritten into a Playwright command merely because
   Playwright generic discovery could match its filename.
-- Each `checks.commands` entry whose `include` globs match a changed file
-  produces a `generic` check. `fileArgs: append` adds the matched files as
+- Each `checks.commands` entry whose `include` globs match a changed file, or
+  whose `entrypoints` paths or globs match or transitively depend on a changed
+  file (excluding `vitest-setup` and workflow edges), produces a `generic`
+  check. When `entrypoints` are configured, `impacted-checks` lazily builds
+  and reuses the session's canonical dependency graph only if a non-excluded
+  changed file did not already match `include` or the `entrypoints` glob
+  directly. `fileArgs: append` adds the matched files as
   trailing arguments; `fileArgs: none` runs the command once. A whole-project
   entry can list other whole-project check names in `supersedes`. When both
   entries are selected, only the superseding check is returned and its files include
   those from the covered check. Each covered name can have one superseding
   entry. A covered entry omits `supersedes`. An `always: true`
   command runs even when no files changed and must use `fileArgs: none` without
-  include/exclude globs.
+  `include`, `exclude`, or `entrypoints` globs.
 - Identical command arguments produce one check with the union of their files.
   The first configured entry that covers another selected check supplies the
   name. If a framework selected the same command, its kind remains `test`.
@@ -115,11 +120,16 @@ human-readable `message`. The field is omitted from reports with checks. The
 CLI is silent by default; `--diagnose-empty` opts into the exact stderr note
 `note[<code>]: <message>`. This never changes stdout or the exit status.
 
-`--generic-only` still collects and normalizes changed files, but bypasses all
-configured test frameworks and the test-plan finish step. Its report contains
-only `generic` checks, an empty `warnings` array, and `fallback_triggered: false`.
-With timings enabled, its stable phases are `prepare`, `generic-checks`, and
-`total`.
+`--generic-only` still collects and normalizes changed files, while bypassing
+all configured test frameworks. When no `checks.commands` entry configures
+`entrypoints` (or no files changed), it also bypasses the test-plan finish
+step. When `entrypoints` are configured and at least one file changed, it runs
+the test-plan finish step during `prepare` so the shared request can resolve
+`entrypoints` against the canonical graph lazily if a changed file needs
+reverse traversal. Its report contains only `generic` checks, an empty
+`warnings` array, and `fallback_triggered: false`. With timings enabled, its
+stable phases are `prepare`, `generic-checks` (which includes any lazy graph
+build for `entrypoints`), and `total`.
 
 `--timings` emits one deterministic diagnostics block after analysis. Stable
 phase names include `prepare`,

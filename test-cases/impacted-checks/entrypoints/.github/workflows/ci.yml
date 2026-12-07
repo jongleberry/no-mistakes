@@ -1,0 +1,9 @@
+name: Explain Shards
+on:
+  push:
+    branches: [main]
+jobs:
+  explain:
+    runs-on: ubuntu-latest
+    steps:
+      - run: node scripts/explain/shard-a.mts

@@ -53,4 +53,13 @@ impl DepGraph {
     pub(crate) fn import_target(&self, importer: &Path, specifier: &str) -> Option<&ImportTarget> {
         self.import_targets.get(importer)?.get(specifier)
     }
+
+    pub fn unresolved_imports(&self) -> impl Iterator<Item = (&Path, &str)> {
+        self.import_targets.iter().flat_map(|(importer, targets)| {
+            targets.iter().filter_map(move |(specifier, target)| {
+                matches!(target, ImportTarget::Unresolved)
+                    .then_some((importer.as_path(), specifier.as_str()))
+            })
+        })
+    }
 }

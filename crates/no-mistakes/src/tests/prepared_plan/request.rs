@@ -119,6 +119,27 @@ impl PreparedTestPlanRequest {
         self.graph.get().is_some()
     }
 
+    pub(crate) fn deleted_import_dependents(&self, deleted: &Path) -> Result<Vec<PathBuf>> {
+        let graph = self.graph()?;
+        let target = no_mistakes::codebase::ts_resolver::normalize_path(deleted);
+        let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(None);
+        let resolver = no_mistakes::codebase::ts_resolver::ScopedImportResolver::new_in_session(
+            &self.tsconfig_catalog,
+            &self.graph_files,
+            session.as_ref(),
+        );
+        let mut importers = std::collections::BTreeSet::new();
+        for (importer, specifier) in graph.unresolved_imports() {
+            if resolver
+                .resolution_candidates(specifier, importer)
+                .contains(&target)
+            {
+                importers.insert(importer.to_path_buf());
+            }
+        }
+        Ok(importers.into_iter().collect())
+    }
+
     pub(crate) fn graph_build_count(&self) -> usize {
         self.graph_builds.load(Ordering::Relaxed)
     }

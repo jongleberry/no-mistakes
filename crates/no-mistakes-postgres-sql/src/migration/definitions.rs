@@ -2,11 +2,12 @@ use crate::idents::{ident_key, is_temporary_schema};
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
 use sqlparser::ast::{
     AlterTypeOperation, AlterViewOperation, CreateFunction, DropBehavior, DropFunction, ObjectName,
-    ObjectType, OnCommit, ReferentialAction, Statement,
+    OnCommit, Statement,
 };
 
 mod alter_table;
 mod barriers;
+mod drops;
 mod session;
 mod signature;
 pub(super) use barriers::Barriers;
@@ -54,50 +55,14 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             record_create_function(function, line, out);
         }
         Statement::DropFunction(drop) => record_drop_function(drop, out),
-        Statement::Drop {
-            object_type: ObjectType::Index,
-            names,
-            ..
-        } => out.extend(names.iter().map(|name| {
-            qualified_name(name).map_or(Event::Reset, |name| Event::DropIndex(name.into()))
-        })),
-        Statement::Drop {
-            object_type: ObjectType::Table,
-            names,
-            cascade,
-            ..
-        } => {
-            out.extend(names.iter().map(|name| {
-                qualified_name(name).map_or(Event::Reset, |table| Event::DropTable {
-                    table,
-                    qualified: name.0.len() == 2,
-                })
-            }));
-            if *cascade {
-                out.push(Event::Reset);
-            }
-        }
+        Statement::Drop { .. }
+        | Statement::DropExtension(_)
+        | Statement::DropDomain(_)
+        | Statement::DropOperator(_)
+        | Statement::DropOperatorClass(_)
+        | Statement::DropOperatorFamily(_) => drops::record(statement, out),
         Statement::AlterFunction(_) => out.push(Event::ResetFunctions),
         Statement::AlterIndex { .. } => out.push(Event::ResetIndexes),
-        Statement::DropExtension(drop)
-            if drop.cascade_or_restrict == Some(ReferentialAction::Cascade) =>
-        {
-            out.push(Event::Reset);
-        }
-        Statement::DropDomain(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
-            out.push(Event::Reset);
-        }
-        Statement::DropOperator(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
-            out.push(Event::Reset);
-        }
-        Statement::DropOperatorClass(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
-            out.push(Event::Reset);
-        }
-        Statement::DropOperatorFamily(drop)
-            if drop.drop_behavior == Some(DropBehavior::Cascade) =>
-        {
-            out.push(Event::Reset);
-        }
         Statement::AlterType(alter) if matches!(alter.operation, AlterTypeOperation::Rename(_)) => {
             out.push(Event::ResetDefinitions);
         }
@@ -109,19 +74,9 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         {
             out.push(Event::ResetDefinitions);
         }
-        Statement::Drop {
-            object_type: ObjectType::View | ObjectType::MaterializedView | ObjectType::Type,
-            cascade: false,
-            ..
-        } => out.push(Event::ResetDefinitions),
-        Statement::Drop {
-            object_type:
-                ObjectType::Schema | ObjectType::MaterializedView | ObjectType::Type | ObjectType::View,
-            ..
+        Statement::AlterSchema(_) | Statement::Execute { .. } | Statement::Call(_) => {
+            out.push(Event::Reset)
         }
-        | Statement::AlterSchema(_)
-        | Statement::Execute { .. }
-        | Statement::Call(_) => out.push(Event::Reset),
         _ => {}
     }
 }

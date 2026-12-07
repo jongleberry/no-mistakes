@@ -15,12 +15,16 @@ mod summaries;
 mod tests;
 
 #[cfg(test)]
-#[path = "held_client/tests_resolution.rs"]
-mod tests_resolution;
+#[path = "held_client/pool_ctor_tests.rs"]
+mod pool_ctor_tests;
 
 #[cfg(test)]
-#[path = "held_client/tests_pool_resolver.rs"]
-mod tests_pool_resolver;
+#[path = "held_client/helpers_tests.rs"]
+mod helpers_tests;
+
+#[cfg(test)]
+#[path = "held_client/pools_tests.rs"]
+mod pools_tests;
 
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHashSet;

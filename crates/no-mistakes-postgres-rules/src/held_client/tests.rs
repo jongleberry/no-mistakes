@@ -1,10 +1,53 @@
 use super::model::{
     ArgExpr, CallSite, CallTarget, CallableKey, ExportBinding, FileId, FileProjection,
-    ImportBinding, ImportKind, ModuleConstruct, ParamDecl, ProjectProjection,
+    ImportBinding, ImportKind, LocalAlias, ModuleConstruct, ParamDecl, ProjectProjection,
 };
 use super::options::{compile_options, Options, TransactionHelperOption};
 use super::{check, RULE_ID, TARGET_HELD_POOL_QUERY};
 use rustc_hash::{FxHashMap, FxHashSet};
+
+pub(super) fn test_exp(
+    exported: &str,
+    local: &str,
+    reexport_file: Option<FileId>,
+    spec: Option<&str>,
+) -> ExportBinding {
+    ExportBinding {
+        exported: exported.to_owned(),
+        local: local.to_owned(),
+        reexport_file,
+        reexport_specifier: spec.map(str::to_owned),
+    }
+}
+
+pub(super) fn test_imp(
+    spec: &str,
+    imported: &str,
+    kind: ImportKind,
+    target_file: Option<FileId>,
+) -> ImportBinding {
+    ImportBinding {
+        specifier: spec.to_owned(),
+        imported: imported.to_owned(),
+        kind,
+        target_file,
+    }
+}
+
+pub(super) fn test_local(scope: usize, name: &str) -> ArgExpr {
+    ArgExpr::Local {
+        scope,
+        name: name.to_owned(),
+    }
+}
+
+pub(super) fn test_alias(scope: usize, name: &str, target: ArgExpr) -> LocalAlias {
+    LocalAlias {
+        scope,
+        name: name.to_owned(),
+        target,
+    }
+}
 
 fn helper_opt(
     module: &str,

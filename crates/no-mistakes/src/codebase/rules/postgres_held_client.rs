@@ -14,7 +14,9 @@ mod project;
 mod project_bound;
 mod project_calls;
 #[cfg(test)]
-mod tests;
+mod project_bound_tests;
+#[cfg(test)]
+mod project_calls_tests;
 
 pub use no_mistakes_postgres_rules::held_client::RULE_ID;
 

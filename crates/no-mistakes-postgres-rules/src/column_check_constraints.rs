@@ -1,5 +1,14 @@
 use serde::{Deserialize, Serialize};
 
+mod compile;
+mod proof;
+mod scan;
+
+pub use compile::{compile, Compiled};
+pub use scan::evaluate;
+
+pub const RULE_ID: &str = "postgres-column-check-constraints";
+
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct PostgresColumnCheckConstraintsOptions {
@@ -7,6 +16,8 @@ pub struct PostgresColumnCheckConstraintsOptions {
     pub columns: Vec<PostgresColumnCheckRequirement>,
     pub allow: Vec<PostgresColumnCheckAllowEntry>,
 }
+
+pub type Options = PostgresColumnCheckConstraintsOptions;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -28,3 +39,6 @@ pub struct PostgresColumnCheckAllowEntry {
     pub column: String,
     pub reason: String,
 }
+
+#[cfg(test)]
+mod tests;

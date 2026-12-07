@@ -15,7 +15,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (
         rules::postgres_column_check_constraints::RULE_ID,
         |rule, _| {
-            rules::postgres_column_check_constraints::compile::compile(
+            rules::postgres_column_check_constraints::compile(
                 &rule.strict_rule_options()?,
                 rule.message.clone(),
             )

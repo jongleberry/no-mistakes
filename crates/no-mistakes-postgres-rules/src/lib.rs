@@ -2,6 +2,7 @@
 
 pub mod array_columns;
 pub mod bounded_statements;
+pub mod column_check_constraints;
 pub mod column_naming;
 pub mod constraint_validate;
 pub mod duplicate_function_body;

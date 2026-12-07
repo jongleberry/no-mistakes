@@ -1,4 +1,4 @@
-use crate::codebase::postgres::idents::ident_key;
+use no_mistakes_postgres_sql::idents::ident_key;
 use sqlparser::ast::{BinaryOperator, Expr, TableConstraint, UnaryOperator, Value};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;

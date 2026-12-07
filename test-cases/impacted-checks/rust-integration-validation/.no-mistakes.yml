@@ -21,6 +21,7 @@ checks:
         - crates/no-mistakes/tests/invocation_contract.rs
         - crates/no-mistakes/tests/postgres_engine_contract.rs
         - crates/no-mistakes/tests/postgres_rules_contract.rs
+        - "crates/no-mistakes/tests/postgres_rules_contract/**"
         - crates/no-mistakes/tests/postgres_sql_contract.rs
         - crates/no-mistakes/tests/quality_rules_contract.rs
         - crates/no-mistakes/tests/queue_rules_contract.rs

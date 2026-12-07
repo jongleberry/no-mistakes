@@ -8,13 +8,13 @@ use no_mistakes_postgres_sql::SchemaCoverageCategory;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
-pub(super) struct SkippedObjects {
+pub(in super::super) struct SkippedObjects {
     tables: BTreeSet<String>,
     columns: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl SkippedObjects {
-    pub(super) fn record(&mut self, key: &str, conflicts: &[CatalogConflict]) {
+    pub(in super::super) fn record(&mut self, key: &str, conflicts: &[CatalogConflict]) {
         let mut columns = BTreeSet::new();
         for conflict in conflicts {
             let Some(name) = column_name(conflict) else {
@@ -26,7 +26,7 @@ impl SkippedObjects {
         self.columns.insert(key.to_string(), columns);
     }
 
-    pub(super) fn apply(&self, snapshot: &mut Snapshot) -> SkippedCatalogObjects {
+    pub(in super::super) fn apply(&self, snapshot: &mut Snapshot) -> SkippedCatalogObjects {
         let mut skipped = SkippedCatalogObjects::default();
         if self.tables.is_empty() && self.columns.is_empty() {
             return skipped;

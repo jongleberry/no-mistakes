@@ -80,3 +80,41 @@ fn rejects_unknown_unanalyzable_sql() {
 
 #[path = "variant_merged_tests.rs"]
 mod variant_merged_tests;
+
+#[test]
+fn dropped_partition_skip_avoids_missing_key_finding() {
+    use no_mistakes_postgres_engine::catalog::supplement::{supplement_from_value, CatalogTreatment};
+    use no_mistakes_postgres_engine::SchemaState;
+    use no_mistakes_postgres_sql::extract_migration_facts;
+
+    let sql = "CREATE TABLE events (id bigint) PARTITION BY RANGE (id);";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let supplement = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "coverage": "complete",
+            "formatVersion": 2,
+            "schema": "public",
+            "tables": {
+                "events": {
+                    "relationKind": "partitioned table",
+                    "columns": {"id": {"dataType": "integer", "nullable": true, "ordinalPosition": 1}},
+                    "physicalPartition": {"key": "RANGE (id)"}
+                }
+            }
+        }),
+    )
+    .unwrap();
+    let catalog = supplement.project(CatalogTreatment::Skip).unwrap();
+    assert!(catalog.skipped().dropped_partition("events"));
+    let compiled = compile_options(&Options {
+        schema_catalog_path: "schema.json".into(),
+        partition_keys: "require".into(),
+        ..Default::default()
+    })
+    .unwrap();
+    let findings = scan::catalog::catalog_findings("schema.json", &catalog, &compiled);
+    assert!(findings.is_empty(), "{findings:#?}");
+}

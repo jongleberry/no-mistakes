@@ -80,29 +80,30 @@ fn canonicalize_function<'a>(
     }
     let mut cloned = func.clone();
     if let FunctionArguments::List(FunctionArgumentList { args, .. }) = &mut cloned.args {
-        let mut any_string = false;
-        let mut new_args = Vec::with_capacity(args.len());
-        for arg in args.iter() {
-            let next = match arg {
-                FunctionArg::Unnamed(FunctionArgExpr::Expr(e)) => {
-                    let canon = canonicalize(e, column_type);
-                    any_string |= is_matching_string_expr(&canon, column_type);
-                    FunctionArg::Unnamed(FunctionArgExpr::Expr(canon))
-                }
-                other => other.clone(),
-            };
-            new_args.push(next);
-        }
-        if any_string {
-            for arg in &mut new_args {
-                if let FunctionArg::Unnamed(FunctionArgExpr::Expr(e)) = arg {
-                    *e = strip_unqualified_string_literal_cast(e.clone());
-                }
-            }
-        }
-        *args = new_args;
+        canonicalize_fn_args(args, column_type);
     }
     Expr::Function(cloned)
+}
+
+fn canonicalize_fn_args<'a>(
+    args: &mut [FunctionArg],
+    column_type: &impl Fn(&str) -> Option<&'a str>,
+) {
+    let mut any_string = false;
+    for arg in args.iter_mut() {
+        if let FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) = arg {
+            let canon = canonicalize(expr, column_type);
+            any_string |= is_matching_string_expr(&canon, column_type);
+            *expr = canon;
+        }
+    }
+    if any_string {
+        for arg in args {
+            if let FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) = arg {
+                *expr = strip_unqualified_string_literal_cast(expr.clone());
+            }
+        }
+    }
 }
 
 fn canonicalize_membership<'a>(

@@ -7,7 +7,7 @@ use crate::codebase::postgres::{
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
-pub(super) fn catalog_findings(
+pub(in super::super) fn catalog_findings(
     path: &str,
     catalog: &SchemaCatalog,
     opts: &CompiledOptions,

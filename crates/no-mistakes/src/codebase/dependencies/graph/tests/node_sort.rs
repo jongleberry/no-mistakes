@@ -1,5 +1,163 @@
 use super::super::*;
 
+/// Historical formatted sort key. Test oracle for `cached_node_sort_key`.
+pub(super) fn node_sort_key(n: &NodeId) -> String {
+    use no_mistakes_invocation::RepoPath;
+    match n {
+        NodeId::File(p) => RepoPath::slash_portable_display(p),
+        NodeId::Symbol { file, symbol, .. } => {
+            format!("{}#{symbol}", RepoPath::slash_portable_display(file))
+        }
+        NodeId::Module(specifier) => format!("module:{specifier}"),
+        NodeId::QueueJob { queue_file, job } => {
+            format!("{}#{job}", RepoPath::slash_portable_display(queue_file))
+        }
+        NodeId::WorkflowJob { workflow_file, job } => {
+            format!(
+                "{}#job:{job}",
+                RepoPath::slash_portable_display(workflow_file)
+            )
+        }
+        NodeId::WorkflowStep {
+            workflow_file,
+            job,
+            step,
+        } => format!(
+            "{}#job:{job}/step:{step}",
+            RepoPath::slash_portable_display(workflow_file)
+        ),
+        NodeId::TrpcProcedure {
+            router_file,
+            procedure,
+        } => format!(
+            "{}#procedure:{procedure}",
+            RepoPath::slash_portable_display(router_file)
+        ),
+    }
+}
+
+pub(super) fn cmp_node_sort_keys(left: &NodeId, right: &NodeId) -> std::cmp::Ordering {
+    let mut left_step = [0u8; 32];
+    let mut right_step = [0u8; 32];
+    cmp_concatenated(
+        &node_sort_parts(left, &mut left_step),
+        &node_sort_parts(right, &mut right_step),
+    )
+}
+
+pub(super) fn node_sort_parts<'a>(
+    n: &'a NodeId,
+    step_buf: &'a mut [u8; 32],
+) -> [std::borrow::Cow<'a, str>; 4] {
+    use no_mistakes_invocation::RepoPath;
+    use std::borrow::Cow;
+    match n {
+        NodeId::File(path) => [
+            RepoPath::slash_portable_cow(path),
+            "".into(),
+            "".into(),
+            "".into(),
+        ],
+        NodeId::Symbol { file, symbol, .. } => [
+            RepoPath::slash_portable_cow(file),
+            "#".into(),
+            Cow::Borrowed(symbol.as_ref()),
+            "".into(),
+        ],
+        NodeId::Module(specifier) => [
+            "module:".into(),
+            Cow::Borrowed(specifier.as_ref()),
+            "".into(),
+            "".into(),
+        ],
+        NodeId::QueueJob { queue_file, job } => [
+            RepoPath::slash_portable_cow(queue_file),
+            "#".into(),
+            Cow::Borrowed(job.as_ref()),
+            "".into(),
+        ],
+        NodeId::WorkflowJob { workflow_file, job } => [
+            RepoPath::slash_portable_cow(workflow_file),
+            "#job:".into(),
+            Cow::Borrowed(job.as_ref()),
+            "".into(),
+        ],
+        NodeId::WorkflowStep {
+            workflow_file,
+            job,
+            step,
+        } => [
+            RepoPath::slash_portable_cow(workflow_file),
+            "#job:".into(),
+            Cow::Borrowed(job.as_ref()),
+            Cow::Borrowed(write_step_suffix(*step, step_buf)),
+        ],
+        NodeId::TrpcProcedure {
+            router_file,
+            procedure,
+        } => [
+            RepoPath::slash_portable_cow(router_file),
+            "#procedure:".into(),
+            Cow::Borrowed(procedure.as_ref()),
+            "".into(),
+        ],
+    }
+}
+
+fn cmp_concatenated(
+    left: &[std::borrow::Cow<'_, str>; 4],
+    right: &[std::borrow::Cow<'_, str>; 4],
+) -> std::cmp::Ordering {
+    cmp_concatenated_bytes(
+        &[
+            left[0].as_bytes(),
+            left[1].as_bytes(),
+            left[2].as_bytes(),
+            left[3].as_bytes(),
+        ],
+        &[
+            right[0].as_bytes(),
+            right[1].as_bytes(),
+            right[2].as_bytes(),
+            right[3].as_bytes(),
+        ],
+    )
+}
+
+/// Byte-identical to concatenating the slices, then `memcmp`.
+pub(super) fn cmp_concatenated_bytes(left: &[&[u8]], right: &[&[u8]]) -> std::cmp::Ordering {
+    let mut left_i = 0;
+    let mut right_i = 0;
+    let mut left_off = 0;
+    let mut right_off = 0;
+    loop {
+        while left_i < left.len() && left_off >= left[left_i].len() {
+            left_i += 1;
+            left_off = 0;
+        }
+        while right_i < right.len() && right_off >= right[right_i].len() {
+            right_i += 1;
+            right_off = 0;
+        }
+        match (left_i < left.len(), right_i < right.len()) {
+            (false, false) => return std::cmp::Ordering::Equal,
+            (false, true) => return std::cmp::Ordering::Less,
+            (true, false) => return std::cmp::Ordering::Greater,
+            (true, true) => {
+                let left_rest = &left[left_i][left_off..];
+                let right_rest = &right[right_i][right_off..];
+                let n = left_rest.len().min(right_rest.len());
+                let order = left_rest[..n].cmp(&right_rest[..n]);
+                if order != std::cmp::Ordering::Equal {
+                    return order;
+                }
+                left_off += n;
+                right_off += n;
+            }
+        }
+    }
+}
+
 fn node_sort_table() -> [NodeId; 13] {
     [
         NodeId::file("/repo/a.ts"),

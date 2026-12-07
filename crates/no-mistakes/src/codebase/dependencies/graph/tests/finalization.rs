@@ -1,5 +1,6 @@
 use super::super::test_support;
 use super::super::*;
+use super::node_sort::node_sort_key;
 use std::path::PathBuf;
 
 #[test]

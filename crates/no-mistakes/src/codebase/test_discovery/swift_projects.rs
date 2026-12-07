@@ -130,10 +130,12 @@ fn swift_package_for_policy(
     policy: &TestProjectPolicy,
     packages: &[String],
 ) -> Option<String> {
+    let normalized_project =
+        crate::config::v2::schema::SwiftConfig::normalize_package_key(project_name);
     let mut best: Option<String> = None;
     for package in packages {
         let package = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
-        if !package_matches_policy(project_name, policy, &package) {
+        if !package_matches_policy(&normalized_project, policy, &package) {
             continue;
         }
         if best

@@ -332,6 +332,13 @@ fn swift_project_policy_keeps_a_package_named_by_the_project_key() {
         "clients/core/Tests/**",
     );
     assert_eq!(longer.as_deref(), Some("clients/core"));
+
+    let backslash = named_policy_package(
+        vec!["clients/ui".to_string(), r"clients\core".to_string()],
+        r"clients\core",
+        "./clients/core/Tests/**/*.swift",
+    );
+    assert_eq!(backslash.as_deref(), Some("clients/core"));
 }
 
 fn named_policy_package(packages: Vec<String>, name: &str, include: &str) -> Option<String> {

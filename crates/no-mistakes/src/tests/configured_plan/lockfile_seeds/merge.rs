@@ -9,7 +9,9 @@ pub(in crate::tests::configured_plan) fn merge_lockfile_seed_candidates(
 ) {
     for seed in seeds {
         if used.contains(&seed.test_file) {
-            if let Some(existing) = selected.get_mut(&root.join(&seed.test_file)) {
+            if let Some(existing) =
+                selected.get_mut(&crate::config::resolve(root, Path::new(&seed.test_file)))
+            {
                 merge_selected(existing, seed);
                 existing.targets.clear();
             }

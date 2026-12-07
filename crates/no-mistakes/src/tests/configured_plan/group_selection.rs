@@ -140,7 +140,10 @@ pub(super) fn select_configured_groups(
         for test in &picked {
             used.insert(test.test_file.clone());
             selected_map
-                .entry(root.join(&test.test_file))
+                .entry(crate::config::resolve(
+                    root,
+                    std::path::Path::new(&test.test_file),
+                ))
                 .and_modify(|entry| merge_selected(entry, test))
                 .or_insert_with(|| test.clone());
         }

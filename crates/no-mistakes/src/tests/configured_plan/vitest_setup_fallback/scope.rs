@@ -57,7 +57,7 @@ pub(super) fn trigger_paths(
     let scope = project
         .scope
         .as_deref()
-        .map(|scope| normalize(&root.join(scope)))
+        .map(|scope| normalize(&crate::config::resolve(root, Path::new(scope))))
         .unwrap_or_else(|| normalize(&setup.resolution_base));
     let mut triggered = BTreeSet::new();
     for changed in changed_files.iter().chain(deleted_files) {
@@ -169,7 +169,7 @@ fn config_absolute_path(
     project
         .config
         .as_deref()
-        .map(|config| normalize(&root.join(config)))
+        .map(|config| normalize(&crate::config::resolve(root, Path::new(config))))
         .unwrap_or_else(|| normalize(&setup.declaration_path))
 }
 

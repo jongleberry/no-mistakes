@@ -32,7 +32,7 @@ pub(super) fn native_semantic_fallback_plan(
         return None;
     }
     let file = seeds.first_untraceable()?;
-    let changed_file = root.join(file);
+    let changed_file = crate::config::resolve(root, Path::new(file));
     let mut plan = fallback_plan(
         root,
         all_tests,

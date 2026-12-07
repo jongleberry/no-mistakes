@@ -1,10 +1,12 @@
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync, statSync } = require("node:fs");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const { test } = require("node:test");
+const { Linter } = require("eslint");
 const { parse } = require("yaml");
 const { linuxFiles, platformFiles } = require("./native-api-files.cjs");
+const { cliFixture, cliInvocation } = require("./smoke-tests.cjs");
 const { isNativeInput, isRustInput, isRustSourceInput } = require("./rust-input-scope.cjs");
 
 const repoRoot = path.resolve(__dirname, "../..");
@@ -65,6 +67,167 @@ function matches(node, literal) {
   return true;
 }
 const guardFlags = (repoPath) => matches(rule.utils["unscoped-input"], `"${repoPath}"`);
+
+const linter = new Linter();
+
+function fixtureReference(value) {
+  const normalized = value.replaceAll("\\", "/");
+  const starts = ["fixtures/", "test-cases/"]
+    .map((prefix) => normalized.indexOf(prefix))
+    .filter((index) => index >= 0);
+  if (starts.length === 0) return undefined;
+  return path.posix.normalize(normalized.slice(Math.min(...starts))).replace(/\/$/, "");
+}
+
+function isPathCall(node) {
+  const callee = node.callee;
+  const name =
+    callee.type === "Identifier"
+      ? callee.name
+      : callee.type === "MemberExpression" &&
+          !callee.computed &&
+          callee.property.type === "Identifier"
+        ? callee.property.name
+        : "";
+  return name === "join" || name === "resolve";
+}
+
+function staticPathValue(node, constants, seen = new Set()) {
+  if (!node) return undefined;
+  if (node.type === "Literal" && typeof node.value === "string") return node.value;
+  if (node.type === "TemplateLiteral" && node.expressions.length === 0)
+    return node.quasis[0].value.cooked;
+  if (node.type === "Identifier" && constants.has(node.name) && !seen.has(node.name)) {
+    const next = new Set(seen);
+    next.add(node.name);
+    return staticPathValue(constants.get(node.name), constants, next);
+  }
+  if (node.type === "CallExpression" && isPathCall(node)) {
+    const parts = [];
+    for (let index = node.arguments.length - 1; index >= 0; index--) {
+      const part = staticPathValue(node.arguments[index], constants, seen);
+      if (part === undefined) break;
+      parts.unshift(part);
+    }
+    if (parts.length > 0) return parts.join("/");
+  }
+  return undefined;
+}
+
+function resolveLocalModule(file, specifier) {
+  if (!specifier.startsWith("./") && !specifier.startsWith("../")) return undefined;
+  const base = path.resolve(path.dirname(file), specifier);
+  for (const candidate of [
+    base,
+    `${base}.js`,
+    `${base}.cjs`,
+    `${base}.mjs`,
+    path.join(base, "index.js"),
+    path.join(base, "index.cjs"),
+    path.join(base, "index.mjs"),
+  ]) {
+    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+  }
+  return undefined;
+}
+
+function scanJsFixtureReferences(file) {
+  const constants = new Map();
+  const dependencies = new Set();
+  const references = new Set();
+  const addValue = (value) => {
+    const reference = value === undefined ? undefined : fixtureReference(value);
+    if (reference) references.add(reference);
+  };
+  const addDependency = (specifier) => {
+    if (typeof specifier !== "string") return;
+    const resolved = resolveLocalModule(file, specifier);
+    if (resolved) dependencies.add(resolved);
+  };
+  const capture = {
+    create() {
+      const dependency = (node) => {
+        if (node.source) addDependency(node.source.value);
+      };
+      return {
+        VariableDeclarator(node) {
+          if (node.id.type === "Identifier" && node.init) constants.set(node.id.name, node.init);
+        },
+        Literal(node) {
+          if (typeof node.value === "string") addValue(node.value);
+        },
+        CallExpression(node) {
+          addValue(staticPathValue(node, constants));
+          if (
+            node.callee.type === "Identifier" &&
+            node.callee.name === "require" &&
+            node.arguments[0]?.type === "Literal"
+          ) {
+            addDependency(node.arguments[0].value);
+          }
+        },
+        ImportDeclaration: dependency,
+        ExportAllDeclaration: dependency,
+        ExportNamedDeclaration: dependency,
+        ImportExpression: dependency,
+      };
+    },
+  };
+  const messages = linter.verify(
+    readFileSync(file, "utf8"),
+    {
+      languageOptions: {
+        ecmaVersion: "latest",
+        sourceType: file.endsWith(".mjs") ? "module" : "commonjs",
+      },
+      plugins: { capture: { rules: { capture } } },
+      rules: { "capture/capture": "error" },
+    },
+    file,
+  );
+  assert.deepEqual(messages, [], file);
+  return { dependencies, references };
+}
+
+function scanRustFixtureReferences(file, references, seen) {
+  if (seen.has(file)) return;
+  seen.add(file);
+  const source = readFileSync(file, "utf8");
+  for (const match of source.matchAll(/"([^"\n]*(?:fixtures|test-cases)\/[^"\n]*)"/g)) {
+    const reference = fixtureReference(match[1]);
+    if (reference) references.add(reference);
+  }
+  for (const match of source.matchAll(
+    /saved_fixture::materialize\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)/g,
+  )) {
+    references.add(`fixtures/${match[1]}/${match[2]}`);
+  }
+  for (const match of source.matchAll(/#\[path\s*=\s*"([^"]+)"\]/g)) {
+    scanRustFixtureReferences(path.resolve(path.dirname(file), match[1]), references, seen);
+  }
+}
+
+function nativeFixtureReferences() {
+  const references = new Set();
+  const scannedJs = new Set();
+  const visitJs = (file) => {
+    if (scannedJs.has(file)) return;
+    scannedJs.add(file);
+    const scan = scanJsFixtureReferences(file);
+    for (const reference of scan.references) references.add(reference);
+    for (const dependency of scan.dependencies) visitJs(dependency);
+  };
+  for (const file of [
+    ".github/scripts/native-api-files.cjs",
+    ".github/scripts/smoke.cjs",
+    ".github/scripts/smoke-tests.cjs",
+    ...platformFiles,
+  ]) {
+    visitJs(path.resolve(repoRoot, file));
+  }
+  scanRustFixtureReferences(path.resolve(repoRoot, cliInvocation), references, new Set());
+  return [...references].sort();
+}
 
 // spawnSync truncates stdout at 1 MiB by default, which cut the list mid-path and made
 // the guard comparison depend on where the cut landed (a bare `fixtures` prefix).
@@ -128,6 +291,17 @@ for (const file of INPUTS) {
 
 test("every native API test file is a Rust input", () => {
   for (const file of [...platformFiles, ...linuxFiles]) assert.equal(isRustInput(file), true, file);
+});
+
+test("native smoke and platform API fixture references are native inputs", () => {
+  const references = nativeFixtureReferences();
+  assert.ok(references.includes(cliFixture), "the smoke CLI fixture reference must be discovered");
+  const uncovered = references.filter(
+    (reference) =>
+      !isNativeInput(reference) &&
+      !isNativeInput(`${reference}/__no_mistakes_native_input_probe__`),
+  );
+  assert.deepEqual(uncovered, []);
 });
 
 test("rust-pr-scope skips Rust and every crate job for JS dependency and Vitest config diffs", () => {
@@ -204,6 +378,7 @@ test("isNativeInput selects platform, N-API, packaging, and native CI inputs onl
     "fixtures/test-plan/test-runner-selector-grouping/package.json",
     "fixtures/tsconfig/paths-precedence/tsconfig.json",
     "fixtures/codebase/dependencies/bounded-import-closure/src/entry.ts",
+    "test-cases/codebase-analysis/check-configured-only/fixture/src/a.ts",
     "test-cases/integration-tests/declared-deadlines/fixture/review.yml",
     "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
     "test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-excluded-roots/src/index.ts",

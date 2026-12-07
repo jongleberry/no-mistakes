@@ -59,6 +59,7 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "fixtures/test-plan/test-runner-selector-grouping/",
   "fixtures/tsconfig/paths-precedence/",
   "fixtures/codebase/dependencies/bounded-import-closure/",
+  "test-cases/codebase-analysis/check-configured-only/fixture/",
   "test-cases/integration-tests/declared-deadlines/fixture/",
   "test-cases/rules/github-actions-download-integrity/",
   "test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-excluded-roots/",

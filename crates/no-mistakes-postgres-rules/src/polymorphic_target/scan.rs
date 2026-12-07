@@ -1,6 +1,6 @@
 use super::{Compiled, RULE_ID};
 use no_mistakes_postgres_engine::{
-    catalog_finding, AllowList, CatalogObjectRef, CatalogTable, SchemaCatalog,
+    catalog_finding, mark_used, AllowList, CatalogObjectRef, CatalogTable, SchemaCatalog,
 };
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::BTreeSet;
@@ -76,7 +76,7 @@ fn table_findings(
             table: table.name.clone(),
             column: column.name.clone(),
         };
-        if mark_suppressed(used, allow.matching_objects([&id_ref, &type_ref])) {
+        if mark_used(used, allow.matching_objects([&id_ref, &type_ref])) {
             continue;
         }
         let object = CatalogObjectRef::Table(table.name.clone());
@@ -91,15 +91,4 @@ fn table_findings(
         finding.line = catalog.table_line(&table.name);
         findings.push(finding);
     }
-}
-
-fn mark_suppressed(used: &mut [bool], matches: impl Iterator<Item = bool>) -> bool {
-    let mut suppressed = false;
-    for (flag, matched) in used.iter_mut().zip(matches) {
-        if matched {
-            *flag = true;
-            suppressed = true;
-        }
-    }
-    suppressed
 }

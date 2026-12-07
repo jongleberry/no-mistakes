@@ -1,5 +1,5 @@
 mod allow;
-pub use allow::canonical_key;
+pub use allow::{canonical_key, mark_used};
 mod table_key;
 use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::finding::RuleFinding;

@@ -23,7 +23,7 @@ pub mod verdict;
 pub mod view_bounds;
 
 pub use catalog::{
-    canonical_key, catalog_finding, expression_matches, order_prefix_matches,
+    canonical_key, catalog_finding, expression_matches, mark_used, order_prefix_matches,
     parse_postgres_expression, require_catalog_path, AllowEntry, AllowList, CanonicalIndex,
     CanonicalOrderKey, CatalogCheck, CatalogColumn, CatalogCoverage, CatalogEnum,
     CatalogForeignKey, CatalogFunction, CatalogIndexInfo, CatalogIndexKey, CatalogObjectRef,

@@ -136,7 +136,7 @@ impl AllowList {
     }
 }
 
-fn mark_used(used: &mut [bool], matches: impl Iterator<Item = bool>) -> bool {
+pub fn mark_used(used: &mut [bool], matches: impl Iterator<Item = bool>) -> bool {
     let mut matched = false;
     for (used, entry_matches) in used.iter_mut().zip(matches) {
         if entry_matches {

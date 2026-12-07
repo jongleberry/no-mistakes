@@ -78,3 +78,17 @@ fn descriptors_follow_directories_and_ignore_workflow_files() {
     assert!(descriptor_relatives(".github/workflows/reusable.yml").is_empty());
     assert!(descriptor_relatives(".github/workflows/reusable.yaml").is_empty());
 }
+
+#[test]
+fn action_descriptors_match_portable_backslash_local_use_keys() {
+    let descriptors = action_descriptors(
+        Path::new("/repo"),
+        [PathBuf::from(r"/repo/actions/a\b/action.yml")],
+    );
+    let key = &descriptor_relatives(&local_use_relative(r"./actions/a\b").unwrap())[0];
+    assert_eq!(key, "actions/a/b/action.yml");
+    assert_eq!(
+        descriptors.get(key),
+        Some(&PathBuf::from(r"/repo/actions/a\b/action.yml"))
+    );
+}

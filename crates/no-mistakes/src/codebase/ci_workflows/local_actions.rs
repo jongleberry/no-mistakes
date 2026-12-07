@@ -61,7 +61,9 @@ fn action_descriptors(
         if name != "action.yml" && name != "action.yaml" {
             continue;
         }
-        let relative = crate::codebase::ci_graph::relative_slash(root, &path);
+        let relative = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(
+            &crate::codebase::ci_graph::relative_slash(root, &path),
+        ));
         descriptors.insert(relative, path);
     }
     descriptors

@@ -95,7 +95,16 @@ fn apply_configured_projects(
         if let Some(project) =
             configured_swift_project(root, name, policy, &config.tests.swift.packages)
         {
-            projects.retain(|candidate| candidate.policy_name.as_deref() != Some(name));
+            let normalized_name =
+                crate::config::v2::schema::SwiftConfig::normalize_package_key(name);
+            projects.retain(|candidate| {
+                candidate
+                    .policy_name
+                    .as_deref()
+                    .map(crate::config::v2::schema::SwiftConfig::normalize_package_key)
+                    .as_deref()
+                    != Some(normalized_name.as_str())
+            });
             projects.push(project);
         }
     }

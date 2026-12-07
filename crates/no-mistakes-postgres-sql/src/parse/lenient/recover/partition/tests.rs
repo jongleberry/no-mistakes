@@ -1,4 +1,4 @@
-use super::{partition_label, tokens};
+use super::super::tests::{partition_label, tokens};
 
 #[test]
 fn recovers_only_structurally_valid_partition_bounds() {
@@ -54,7 +54,7 @@ fn generic_partition_fallback_requires_a_name_and_complete_bounds() {
         for (control, accepted) in controls {
             let statement = sql.lines().find(|line| line.contains(control)).unwrap();
             let chunk = tokens(statement.trim_end_matches(';'));
-            let recovered = super::super::partition::recover_partition_change(&chunk, None, true);
+            let recovered = super::recover_partition_change(&chunk, None, true);
             if *accepted {
                 assert!(recovered.is_some_and(|(_, named)| named), "{statement}");
             } else {
@@ -67,5 +67,5 @@ fn generic_partition_fallback_requires_a_name_and_complete_bounds() {
         "/../../fixtures/postgres-facts/source/ddl-compat/partition-attach-invalid-child.sql"
     ));
     let chunk = tokens(invalid_child.trim().trim_end_matches(';'));
-    assert!(super::super::partition::recover_partition_change(&chunk, None, true).is_none());
+    assert!(super::recover_partition_change(&chunk, None, true).is_none());
 }

@@ -3,8 +3,6 @@ use super::schema::{recover as recover_schema_ddl, start_in};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer};
 
-mod partition_tests;
-
 fn schema_ddl_start(tokens: &[Token]) -> Option<usize> {
     start_in(tokens, false, false)
 }
@@ -32,7 +30,7 @@ fn recovers_only_complete_postgres_partition_transitions() {
     assert!(super::partition::recover_partition_change(&tokens(ordinary), None, true).is_none());
 }
 
-fn partition_label(statement: &sqlparser::ast::Statement) -> &'static str {
+pub(super) fn partition_label(statement: &sqlparser::ast::Statement) -> &'static str {
     let sqlparser::ast::Statement::AlterTable(table) = statement else {
         return "Other";
     };
@@ -46,7 +44,7 @@ fn partition_label(statement: &sqlparser::ast::Statement) -> &'static str {
     }
 }
 
-fn tokens(sql: &str) -> Vec<Token> {
+pub(super) fn tokens(sql: &str) -> Vec<Token> {
     Tokenizer::new(&PostgreSqlDialect {}, sql)
         .tokenize()
         .expect("tokenize")

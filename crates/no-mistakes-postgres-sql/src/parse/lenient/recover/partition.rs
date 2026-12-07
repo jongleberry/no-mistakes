@@ -172,3 +172,6 @@ fn bound_expressions(parser: &mut Parser, allow_sentinels: bool) -> Option<usize
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

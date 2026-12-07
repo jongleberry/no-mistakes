@@ -85,7 +85,7 @@ fn new_seeds_respect_existing_dependencies_group_budget() {
     let mut groups = vec![TestPlanGroupResult {
         r#type: "dependencies".to_string(),
         selected: vec!["existing.test.ts".to_string()],
-        remaining: 2,
+        remaining: 0,
         limit: Some(2),
     }];
 

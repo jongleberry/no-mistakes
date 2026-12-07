@@ -20,6 +20,7 @@ fn reconciles_omitted_imported_property_only_with_strict_ast_and_shard_dominance
         root.join("untaken.mts"),
         root.join("non-imported.mts"),
         root.join("edge-cases.mts"),
+        root.join("semantic-scope-forms.mts"),
         root.join("default-fn.mts"),
         root.join("default-expr.mts"),
         root.join("imports-only.mts"),
@@ -35,6 +36,7 @@ fn reconciles_omitted_imported_property_only_with_strict_ast_and_shard_dominance
           SF:non-imported.mts\nDA:4,1\nDA:7,1\nend_of_record\n\
           SF:edge-cases.mts\nDA:6,1\nDA:11,1\nDA:16,1\nDA:22,1\nDA:24,1\nDA:30,5\nDA:37,3\n\
           DA:45,2\nDA:51,2\nDA:57,1\nDA:61,1\nDA:65,1\nDA:72,1\nDA:81,1\nDA:88,1\nDA:96,1\nDA:111,1\nend_of_record\n\
+          SF:semantic-scope-forms.mts\nDA:9,1\nDA:18,1\nDA:28,1\nDA:35,1\nDA:42,1\nend_of_record\n\
           SF:default-fn.mts\nDA:6,1\nend_of_record\n\
           SF:default-expr.mts\nDA:5,1\nend_of_record\n\
           SF:imports-only.mts\nDA:10,1\nend_of_record\n",
@@ -45,6 +47,7 @@ fn reconciles_omitted_imported_property_only_with_strict_ast_and_shard_dominance
           SF:non-imported.mts\nDA:4,0\nDA:5,0\nDA:6,0\nDA:7,0\nend_of_record\n\
           SF:edge-cases.mts\nDA:4,0\nDA:5,0\nDA:10,0\nDA:15,0\nDA:20,0\nDA:28,0\nDA:35,0\n\
           DA:44,0\nDA:50,0\nDA:56,0\nDA:60,0\nDA:64,0\nDA:71,0\nDA:76,0\nDA:80,0\nDA:86,0\nDA:95,0\nDA:104,0\nend_of_record\n\
+          SF:semantic-scope-forms.mts\nDA:8,0\nDA:17,0\nDA:27,0\nDA:34,0\nDA:41,0\nend_of_record\n\
           SF:default-fn.mts\nDA:3,0\nend_of_record\n\
           SF:default-expr.mts\nDA:3,0\nend_of_record\n\
           SF:imports-only.mts\nDA:6,0\nDA:7,0\nend_of_record\n\
@@ -89,6 +92,16 @@ fn reconciles_omitted_imported_property_only_with_strict_ast_and_shard_dominance
             &sources
         ),
         BTreeSet::from([4, 5, 20, 95, 104])
+    );
+    assert_eq!(
+        reconciled_lines(
+            root,
+            "semantic-scope-forms.mts",
+            &BTreeSet::from([8, 9, 17, 18, 27, 28, 34, 35, 41, 42]),
+            &coverage,
+            &sources
+        ),
+        BTreeSet::from([41])
     );
     assert!(reconciled_lines(
         root,

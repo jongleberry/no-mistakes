@@ -461,6 +461,13 @@ with a zero-based `callbackArgument`, and under `beginTransactions` for
 scoped handles. Declare the independently durable APIs under `publishers`. See
 [the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/queue-no-enqueue-in-transaction.md).
 
+Enable `postgres-held-client-imported-calls` in `check` to report imported
+repository helpers that query or connect on a held node-postgres pool inside a
+configured transaction callback. Declare transaction callbacks under
+`transactionHelpers` (`module`, `export`, `poolArgument`, `callbackArgument`)
+and optional `extraModules`. See
+[the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-held-client-imported-calls.md).
+
 For `vite-optimize-deps-nested-imports`, set required `configFiles` and `packages`.
 Optional `includeSources` reads a static `parent > child` array from a named export,
 including an `as const` or `satisfies` wrapper and `export { name }` of a top-level

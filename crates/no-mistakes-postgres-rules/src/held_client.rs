@@ -1,0 +1,56 @@
+//! Cross-module PostgreSQL held-client analysis over plain-data call projections.
+
+pub mod model;
+pub mod options;
+
+mod analyze;
+mod helpers;
+mod pool_ctor;
+mod pool_exports;
+mod pools;
+mod summaries;
+
+#[cfg(test)]
+#[path = "held_client/tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "held_client/pool_ctor_tests.rs"]
+mod pool_ctor_tests;
+
+#[cfg(test)]
+#[path = "held_client/helpers_tests.rs"]
+mod helpers_tests;
+
+#[cfg(test)]
+#[path = "held_client/pools_tests.rs"]
+mod pools_tests;
+
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use rustc_hash::FxHashSet;
+
+pub const RULE_ID: &str = "postgres-held-client-imported-calls";
+pub const TARGET_HELD_POOL_QUERY: &str = "held-pool-query";
+
+pub fn check(
+    project: &model::ProjectProjection,
+    compiled: &options::CompiledOptions,
+    selected_files: &FxHashSet<model::FileId>,
+    custom_message: Option<&str>,
+) -> Vec<RuleFinding> {
+    if compiled.transaction_helpers.is_empty() || selected_files.is_empty() {
+        return Vec::new();
+    }
+    let pool_resolver = pools::PoolResolver::build(project, compiled);
+    let mut summary_index = summaries::SummaryIndex::build(project, &pool_resolver);
+    let mut findings = analyze::collect_findings(
+        project,
+        compiled,
+        &pool_resolver,
+        &mut summary_index,
+        selected_files,
+        custom_message,
+    );
+    findings.sort();
+    findings
+}

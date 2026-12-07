@@ -1,0 +1,123 @@
+use rustc_hash::{FxHashMap, FxHashSet};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct FileId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct CallableKey {
+    pub file: FileId,
+    pub callable_id: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PoolId {
+    pub file: FileId,
+    pub construct_offset: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ArgExpr {
+    Local { scope: usize, name: String },
+    Callable(u32),
+    Member(Box<ArgExpr>, String),
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImportKind {
+    Named,
+    Default,
+    Namespace,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportBinding {
+    pub target_file: Option<FileId>,
+    pub specifier: String,
+    pub imported: String,
+    pub kind: ImportKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportBinding {
+    pub exported: String,
+    pub local: String,
+    pub reexport_file: Option<FileId>,
+    pub reexport_specifier: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModuleConstruct {
+    pub name: String,
+    pub offset: u32,
+    pub specifier: String,
+    pub export_path: String,
+    pub target_file: Option<FileId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParamDecl {
+    pub owner: u32,
+    pub index: usize,
+    pub scope: usize,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalAlias {
+    pub scope: usize,
+    pub name: String,
+    pub target: ArgExpr,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CallTarget {
+    RepoCallable {
+        callee: CallableKey,
+        specifier: Option<String>,
+        export_path: Option<String>,
+        target_export: Option<String>,
+    },
+    PackageExport {
+        specifier: String,
+        export_path: String,
+    },
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallSite {
+    pub caller_id: Option<u32>,
+    pub line: u32,
+    pub offset: u32,
+    pub source_callee: String,
+    pub callee_expr: ArgExpr,
+    pub arguments: Vec<ArgExpr>,
+    pub spread_at: Option<usize>,
+    pub target: CallTarget,
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct FileProjection {
+    pub path: String,
+    pub imports: FxHashMap<String, ImportBinding>,
+    pub exports: Vec<ExportBinding>,
+    pub star_reexports: Vec<FileId>,
+    pub module_callables: FxHashMap<String, u32>,
+    pub module_constructs: Vec<ModuleConstruct>,
+    pub parameters: Vec<ParamDecl>,
+    pub local_aliases: Vec<LocalAlias>,
+    pub generator_callables: FxHashSet<u32>,
+    pub call_sites: Vec<CallSite>,
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct ProjectProjection {
+    pub files: Vec<FileProjection>,
+}
+
+impl ProjectProjection {
+    pub fn file(&self, id: FileId) -> &FileProjection {
+        &self.files[id.0 as usize]
+    }
+}

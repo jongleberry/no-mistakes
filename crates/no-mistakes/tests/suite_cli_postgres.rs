@@ -56,3 +56,6 @@ mod cli_postgres_rust_sqlx;
 
 #[path = "cli_postgres_snapshot_generated_column_writes_legacy.rs"]
 mod cli_postgres_snapshot_generated_column_writes_legacy;
+
+#[path = "cli_postgres_held_client_imported_calls.rs"]
+mod cli_postgres_held_client_imported_calls;

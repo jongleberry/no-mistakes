@@ -198,6 +198,13 @@ The exported `QueueNoEnqueueInTransactionOptions`,
 `QueueNoEnqueueInTransactionPublisher` describe the YAML rule options, including
 optional `unanalyzable` (`report`, `advise`, or `ignore`).
 
+Configured [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
+runs through asynchronous `check({ root, config })` and `analyzeProject()` check
+reports using the same `RuleFinding` (`target: "held-pool-query"`) as CLI
+`check`. The exported `PostgresHeldClientImportedCallsOptions` and
+`PostgresHeldClientImportedCallsTransactionHelper` describe its YAML rule
+options.
+
 `query-reached-per-item` accepts `exemptCappedCursorPageReads` and `languages`
 in the rule's YAML `options`, selected by `check({ root, config })` or an
 `analyzeProject()` check report. `exemptCappedCursorPageReads` defaults to

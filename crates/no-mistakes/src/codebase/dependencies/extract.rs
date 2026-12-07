@@ -17,6 +17,7 @@ pub(crate) fn extract_import_facts_with_forwarders(
         identifier_provenance: plan.identifier_provenance,
         call_eligibility: plan.call_eligibility,
         scoped_transaction_handles: plan.scoped_transaction_handles,
+        held_client_facts: plan.held_client_facts,
     };
     extract_import_facts_with_demands_and_forwarders(program, source, demands, forwarders)
 }

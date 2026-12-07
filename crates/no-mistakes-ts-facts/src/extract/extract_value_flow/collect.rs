@@ -69,6 +69,7 @@ impl ImportCollector {
                 self.note_literal_catalog_binding(&declarator.id, init, declarator.span.start);
                 self.note_sql_placeholder_binding(&declarator.id, init, declarator.span.start);
                 self.note_builtin_const_binding(&declarator.id, init);
+                self.note_held_client_binding(&declarator.id, init);
             }
         } else if immutable {
             self.note_ambient_builtin_const_binding(declarator);
@@ -194,7 +195,6 @@ impl ImportCollector {
         }
     }
 }
-
 include!("callable_assignment_initializers.rs");
 #[path = "for_of_calls.rs"]
 mod for_of_calls;

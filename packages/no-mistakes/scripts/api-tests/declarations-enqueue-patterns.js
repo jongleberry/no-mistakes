@@ -50,6 +50,15 @@ test("transaction enqueue option types compile from the public package root", ()
   );
 });
 
+test("postgres held-client option types compile from the public package root", () => {
+  assertPublicNodeNextFixtureCompiles(
+    "fixtures",
+    "node-api",
+    "postgres-held-client-imported-calls-types",
+    "public.mts",
+  );
+});
+
 test("queue wait kinds compile when imported from the package root", { timeout: 20_000 }, () => {
   assertPublicNodeNextFixtureCompiles("fixtures", "node-api", "queue-wait-kinds", "public.mts");
   assert.match(

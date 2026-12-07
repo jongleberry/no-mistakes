@@ -16,6 +16,7 @@ pub(super) const POSTGRES_RULES: &[&str] = &[
     "postgres-fk-index",
     "postgres-generated-column-predicates",
     "postgres-grouping-not-aggregation",
+    "postgres-held-client-imported-calls",
     "postgres-idempotent-insert",
     "postgres-identifier-length",
     "postgres-json-relation-ids",

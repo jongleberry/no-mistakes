@@ -57,6 +57,9 @@ include!("extract_collector.rs");
 include!("extract_visit_effects.rs");
 include!("extract_visit_tail.rs");
 include!("extract_visit_type_and_expression_methods.rs");
+#[path = "extract_held_client.rs"]
+mod extract_held_client;
+pub use extract_held_client::HeldClientFacts;
 #[path = "extract_scoped_handles.rs"]
 mod extract_scoped_handles;
 pub use extract_scoped_handles::{ScopedHandle, ScopedHandles};

@@ -11,6 +11,7 @@ pub mod finite_text_columns;
 pub mod fk_index;
 pub mod function_name;
 pub mod grouping_not_aggregation;
+pub mod held_client;
 pub mod identifier_length;
 pub mod key_column_types;
 pub mod lock_written_rows_only;

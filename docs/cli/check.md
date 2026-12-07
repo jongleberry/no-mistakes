@@ -58,6 +58,12 @@ to report an independently durable queue publish in a configured transaction
 callback or while a scoped transaction handle is live.
 `check --format json` reports the publish location under `rules`.
 
+Configure [`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)
+to report imported repository helpers that query or connect on a held
+node-postgres pool inside a configured transaction callback.
+`check --format json` reports each call site under `rules` with target
+`held-pool-query`.
+
 Configure [`postgres-explain-write-rollback`](../rules/postgres-explain-write-rollback.md)
 to flag write plans that can persist in explicitly selected standalone SQL scripts.
 Configure [`postgres-lock-reason`](../rules/postgres-lock-reason.md) to require

@@ -255,8 +255,9 @@ helper return and release its client before starting the awaited external call.
 
 The rule is best effort on the single file it is linting and silently skips
 constructs it cannot definitively judge. An import from a module that is not
-external stays quiet, even when that helper would call Redis (cross-file checks
-belong in the Rust `check` per #5862). A missing annotation on a parameter in
+external stays quiet, even when that helper would call Redis (for cross-module
+analysis, enable the Rust `check` rule
+[`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)). A missing annotation on a parameter in
 this file, a computed member of an unknown receiver, and a destructured method
 are skipped silently without noise.
 

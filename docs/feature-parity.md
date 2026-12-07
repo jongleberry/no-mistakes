@@ -148,6 +148,12 @@ callbacks or while scoped transaction handles are live. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
 call identity, transaction scope, and suppression.
 
+TS/JS [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
+reports calls to imported repository helpers that query or connect on a held
+node-postgres pool inside a configured transaction callback. Rust, CLI `check`,
+async Node `check()`, and `analyzeProject()` check reports share the same
+pool identity, callable summaries, and suppression.
+
 Statically named top-level `const` CommonJS namespace, destructured, and member
 bindings use the same canonical imported-call projection. Shadowed bindings stay
 separate, and unsupported loads retain the

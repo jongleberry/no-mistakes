@@ -179,6 +179,7 @@ pub struct ValueFlowFacts {
     pub calls: Vec<ValueCall>,
     pub callbacks: CallbackFacts,
     pub scoped_handles: super::extract_scoped_handles::ScopedHandles,
+    pub held_client: super::extract_held_client::HeldClientFacts,
     pub deferred_calls: FxHashSet<u32>,
     pub type_exports: Vec<ExportedBinding>,
     pub type_shapes: FxHashMap<String, ValueType>,

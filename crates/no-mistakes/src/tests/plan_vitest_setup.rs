@@ -1,6 +1,6 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::*;
-use crate::tests::{configured_plan, configured_plan_candidates, prepared_plan, TestFramework};
+use crate::tests::{configured_plan, prepared_plan, TestFramework};
 
 /// Apply Vitest's conservative setup handling after ordinary union tracing so
 /// exact graph candidates retain their established priority.
@@ -46,15 +46,7 @@ pub(super) fn apply_union_fallback(
         return Ok(None);
     };
     for test in fallback.picked {
-        selected_map
-            .entry(no_mistakes_invocation::RepoPath::resolve_os_path(
-                root,
-                &test.test_file,
-            ))
-            .and_modify(|existing| {
-                configured_plan_candidates::merge_selected(existing, &test);
-            })
-            .or_insert(test);
+        merge_selected_by_test_file(root, selected_map, &test);
     }
     warnings.extend(fallback.diagnostics);
     Ok(Some(fallback.reason))

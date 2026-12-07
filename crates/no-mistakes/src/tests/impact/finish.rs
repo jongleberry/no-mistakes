@@ -39,15 +39,7 @@ pub(super) fn finish(
                 .filter(|warning| warnings_seen.insert(warning_key(warning))),
         );
         for test in &fallback.picked {
-            selected_map
-                .entry(no_mistakes_invocation::RepoPath::resolve_os_path(
-                    root,
-                    &test.test_file,
-                ))
-                .and_modify(|existing| {
-                    crate::tests::configured_plan_candidates::merge_selected(existing, test)
-                })
-                .or_insert_with(|| test.clone());
+            crate::tests::plan::merge_selected_by_test_file(root, &mut selected_map, test);
         }
     }
 

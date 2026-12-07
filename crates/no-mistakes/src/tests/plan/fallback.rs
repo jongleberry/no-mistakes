@@ -98,7 +98,7 @@ fn warning_trigger(
             warnings.first().map(|warning| {
                 (
                     warning.message.clone(),
-                    no_mistakes_invocation::RepoPath::resolve_os_path(root, &warning.file),
+                    crate::config::resolve(root, Path::new(&warning.file)),
                 )
             })
         })

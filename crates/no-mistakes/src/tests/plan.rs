@@ -86,15 +86,7 @@ fn generate_plan_with_prepared_inner(
     );
 
     for candidate in &native_semantic_seeds.candidates {
-        selected_map
-            .entry(no_mistakes_invocation::RepoPath::resolve_os_path(
-                root,
-                &candidate.test_file,
-            ))
-            .and_modify(|existing| {
-                crate::tests::configured_plan_candidates::merge_selected(existing, candidate)
-            })
-            .or_insert_with(|| candidate.clone());
+        merge_selected_by_test_file(root, &mut selected_map, candidate);
     }
 
     if let Some(fallback_plan) = dependency_seeds::trace_and_fallback(
@@ -168,6 +160,23 @@ fn generate_plan_with_prepared_inner(
         fallback_reason: vitest_fallback_reason,
         ..Default::default()
     })
+}
+
+/// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.
+pub(crate) fn merge_selected_by_test_file(
+    root: &Path,
+    selected_map: &mut HashMap<PathBuf, SelectedTest>,
+    candidate: &SelectedTest,
+) {
+    selected_map
+        .entry(crate::config::resolve(
+            root,
+            Path::new(&candidate.test_file),
+        ))
+        .and_modify(|existing| {
+            crate::tests::configured_plan_candidates::merge_selected(existing, candidate)
+        })
+        .or_insert_with(|| candidate.clone());
 }
 
 include!("plan_bfs.rs");

@@ -35,7 +35,7 @@ pub(super) fn generate_framework_plan(
                 lockfile_analysis.warnings.first().map(|w| {
                     (
                         w.message.clone(),
-                        no_mistakes_invocation::RepoPath::resolve_os_path(root, &w.file),
+                        crate::config::resolve(root, Path::new(&w.file)),
                     )
                 })
             } else {
@@ -63,7 +63,7 @@ pub(super) fn generate_framework_plan(
                     .map(|warning| {
                         (
                             warning.message.clone(),
-                            no_mistakes_invocation::RepoPath::resolve_os_path(root, &warning.file),
+                            crate::config::resolve(root, Path::new(&warning.file)),
                         )
                     })
             } else {
@@ -81,7 +81,7 @@ pub(super) fn generate_framework_plan(
                         .expect("fallback warning");
                     (
                         warning.message.clone(),
-                        no_mistakes_invocation::RepoPath::resolve_os_path(root, &warning.file),
+                        crate::config::resolve(root, Path::new(&warning.file)),
                     )
                 })
         })
@@ -96,7 +96,7 @@ pub(super) fn generate_framework_plan(
                         .expect(".NET dependency fallback warning");
                     (
                         warning.message.clone(),
-                        no_mistakes_invocation::RepoPath::resolve_os_path(root, &warning.file),
+                        crate::config::resolve(root, Path::new(&warning.file)),
                     )
                 })
         });

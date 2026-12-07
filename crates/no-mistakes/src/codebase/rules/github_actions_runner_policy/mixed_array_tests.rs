@@ -1,4 +1,4 @@
-use super::{RULE_ID, diagnostics_with_files_and_sources};
+use super::{diagnostics_with_files_and_sources, RULE_ID};
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::sync::Arc;
@@ -7,8 +7,8 @@ fn scan_fixture(name: &str, config_file: &str) -> AnalysisDiagnostics {
     let root = crate::test_support::rule_fixture_root(RULE_ID).join(name);
     let files = vec![root.join(".github/workflows/ci.yml")];
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
-    let config = serde_yaml::from_str(&std::fs::read_to_string(root.join(config_file)).unwrap())
-        .unwrap();
+    let config =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(config_file)).unwrap()).unwrap();
     diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap()
 }
 
@@ -38,13 +38,17 @@ fn mixed_matrix_arrays_remain_blocking_for_direct_and_wrapped_runs_on_under_igno
     assert_eq!(targets("disallowed runner label"), known_jobs);
 }
 
-
 #[test]
 fn mapped_runner_labels_report_extra_field_uncertainty() {
     let diagnostics = scan_fixture("mixed-array-wrappers", "config-advise.yml");
     assert_eq!(diagnostics.advisories.len(), 1);
-    assert_eq!(diagnostics.advisories[0].target.as_deref(), Some("scalar-wrapped"));
-    assert!(diagnostics.advisories[0].message.contains("`runs-on` uses a mapping"));
+    assert_eq!(
+        diagnostics.advisories[0].target.as_deref(),
+        Some("scalar-wrapped")
+    );
+    assert!(diagnostics.advisories[0]
+        .message
+        .contains("`runs-on` uses a mapping"));
     assert!(diagnostics.findings.iter().any(|finding| {
         finding.target.as_deref() == Some("scalar-wrapped")
             && finding.message.contains("disallowed runner label")

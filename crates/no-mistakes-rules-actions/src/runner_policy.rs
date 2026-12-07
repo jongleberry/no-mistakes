@@ -1,3 +1,4 @@
+pub mod aggregate;
 pub mod locations;
 pub mod matrix;
 pub mod matrix_expand;

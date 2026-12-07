@@ -35,31 +35,21 @@ fn diagnostics_with_coverage_tracks_excluded_workflow_deferral_for_bare_required
         "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      allowedLabels:\n        - fleet-small\n        - fleet-large\n        - fleet-gpu\n      requiredJobs:\n        deploy: fleet-large\n      excludePaths:\n        - .github/workflows/excluded.yml\n",
     )
     .unwrap();
-    let (_, excluded_covered) = diagnostics_with_coverage(
-        &root,
-        &unselected_config,
-        &files,
-        &sources,
-        false,
-    )
-    .unwrap();
+    let (_, excluded_covered) =
+        diagnostics_with_coverage(&root, &unselected_config, &files, &sources, false).unwrap();
     assert!(!excluded_covered);
 
     let local_root = crate::test_support::rule_fixture_root(RULE_ID).join("symlink-root");
     let local = local_root.join(".github/workflows/local.yml");
-    let local_sources =
-        SourceStore::new(Arc::new(FileInventory::from_paths(std::slice::from_ref(&local))));
+    let local_sources = SourceStore::new(Arc::new(FileInventory::from_paths(
+        std::slice::from_ref(&local),
+    )));
     let full_config: NoMistakesConfig = serde_yaml::from_str(
         "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      allowedLabels:\n        - fleet\n      requiredJobs:\n        deploy: fleet\n",
     )
     .unwrap();
-    let (_, full_covered) = diagnostics_with_coverage(
-        &local_root,
-        &full_config,
-        &[local],
-        &local_sources,
-        false,
-    )
-    .unwrap();
+    let (_, full_covered) =
+        diagnostics_with_coverage(&local_root, &full_config, &[local], &local_sources, false)
+            .unwrap();
     assert!(full_covered);
 }

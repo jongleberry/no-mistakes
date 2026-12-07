@@ -20,16 +20,17 @@ pub(super) fn classify_suppression(
     advisory: bool,
 ) -> Option<SuppressedFinding> {
     let mut candidate = vec![finding];
-    let mut suppressed = suppress_domain_findings_with_sources(root, &mut candidate, sources, |item| {
-        SuppressionTarget {
-            domain: "filesystem",
-            rule: &item.rule,
-            file: &item.file,
-            line: Some(item.line),
-            reason: &item.message,
-            identity: None,
-        }
-    });
+    let mut suppressed =
+        suppress_domain_findings_with_sources(root, &mut candidate, sources, |item| {
+            SuppressionTarget {
+                domain: "filesystem",
+                rule: &item.rule,
+                file: &item.file,
+                line: Some(item.line),
+                reason: &item.message,
+                identity: None,
+            }
+        });
     suppressed.pop().map(|mut record| {
         record.native_advisory = advisory;
         record
@@ -99,7 +100,8 @@ fn scan_workflow_with_budget_and_message(
     (restricted_action_budget, message_override): (RestrictedActionBudget, Option<&str>),
 ) -> WorkflowScan {
     let loaded = workflow_yaml::load(root, path, sources);
-    let suppress = |item: &RuleFinding, advisory: bool| classify_suppression(root, sources, item, advisory);
+    let suppress =
+        |item: &RuleFinding, advisory: bool| classify_suppression(root, sources, item, advisory);
     scan_loaded_workflow(
         rel,
         loaded.as_deref().map_err(|err| err.as_ref()),

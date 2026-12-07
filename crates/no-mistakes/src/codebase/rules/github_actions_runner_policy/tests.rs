@@ -38,7 +38,10 @@ fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
         serde_json::json!({ "excludePaths": ["[unclosed"] }),
         serde_json::json!({ "unknownField": true }),
     ] {
-        assert!(validate_rule(&rule_def(invalid.clone())).is_err(), "{invalid}");
+        assert!(
+            validate_rule(&rule_def(invalid.clone())).is_err(),
+            "{invalid}"
+        );
     }
     for conflict in [
         serde_json::json!({ "requiredJobs": { ".github/workflows/ci.yml:build": "fleet-large", "ci.yml:build": "fleet-small" } }),
@@ -47,7 +50,10 @@ fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
         serde_json::json!({ "restrictedLabels": { " fleet-small": { "disallowServices": true }, "fleet-small": {} } }),
         serde_json::json!({ "restrictedLabels": { "FLEET-SMALL": { "disallowServices": true }, "fleet-small": {} } }),
     ] {
-        assert!(validate_rule(&rule_def(conflict.clone())).is_err(), "{conflict}");
+        assert!(
+            validate_rule(&rule_def(conflict.clone())).is_err(),
+            "{conflict}"
+        );
     }
     assert!(validate_rule(&rule_def(serde_json::json!({ "requiredJobs": { ".github/workflows/ci.yml:build": "fleet-small", "ci.yml:build": "fleet-small" } }))).is_ok());
 }
@@ -97,8 +103,10 @@ rules:
         let diag =
             diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
         assert!(
-            diag.findings.iter().all(|f| !(f.target.as_deref() == Some("dynamic-runner")
-                && (f.message.contains("was not found") || f.message.contains("expects")))),
+            diag.findings
+                .iter()
+                .all(|f| !(f.target.as_deref() == Some("dynamic-runner")
+                    && (f.message.contains("was not found") || f.message.contains("expects")))),
             "unexpected blocking summary finding under {mode}: {:?}",
             diag.findings
         );
@@ -117,7 +125,10 @@ rules:
             );
         } else {
             assert!(diag.advisories.is_empty());
-            assert!(diag.findings.iter().all(|f| f.target.as_deref() != Some("dynamic-runner")));
+            assert!(diag
+                .findings
+                .iter()
+                .all(|f| f.target.as_deref() != Some("dynamic-runner")));
         }
     }
 }
@@ -131,15 +142,24 @@ fn array_runner_and_root_merge_respect_required_jobs_and_unanalyzable_policy() {
         "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      requiredJobs:\n        array-runner: fleet-small\n",
     )
     .unwrap();
-    let arr_diag = diagnostics_with_files_and_sources(&root, &arr_cfg, &ci, &sources, false).unwrap();
+    let arr_diag =
+        diagnostics_with_files_and_sources(&root, &arr_cfg, &ci, &sources, false).unwrap();
     assert!(
-        arr_diag.findings.iter().any(|f| {
-            f.target.as_deref() == Some("array-runner") && f.line == 21
-        }),
+        arr_diag
+            .findings
+            .iter()
+            .any(|f| { f.target.as_deref() == Some("array-runner") && f.line == 21 }),
         "expected a finding on the array declaration: {:?}",
         arr_diag.findings
     );
-    assert!(arr_diag.findings.iter().all(|f| !f.message.contains("was not found")), "{:?}", arr_diag.findings);
+    assert!(
+        arr_diag
+            .findings
+            .iter()
+            .all(|f| !f.message.contains("was not found")),
+        "{:?}",
+        arr_diag.findings
+    );
 
     let rm_root = crate::test_support::rule_fixture_root(RULE_ID).join("root-merge");
     let rm_ci = vec![rm_root.join(".github/workflows/ci.yml")];
@@ -148,13 +168,23 @@ fn array_runner_and_root_merge_respect_required_jobs_and_unanalyzable_policy() {
         "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      unanalyzable: report\n      requiredJobs:\n        ci.yml:build: fleet-small\n",
     )
     .unwrap();
-    let rm_rep_diag = diagnostics_with_files_and_sources(&rm_root, &rm_rep, &rm_ci, &rm_src, false).unwrap();
+    let rm_rep_diag =
+        diagnostics_with_files_and_sources(&rm_root, &rm_rep, &rm_ci, &rm_src, false).unwrap();
     assert_eq!(rm_rep_diag.findings.len(), 1, "{:?}", rm_rep_diag.findings);
-    assert!(rm_rep_diag.findings[0].message.contains("YAML merge key"), "{:?}", rm_rep_diag.findings);
+    assert!(
+        rm_rep_diag.findings[0].message.contains("YAML merge key"),
+        "{:?}",
+        rm_rep_diag.findings
+    );
     let rm_ign: NoMistakesConfig = serde_yaml::from_str(
         "rules:\n  - rule: github-actions-runner-policy\n    scope: repository\n    options:\n      unanalyzable: ignore\n      requiredJobs:\n        ci.yml:build: fleet-small\n",
     )
     .unwrap();
-    let rm_ign_diag = diagnostics_with_files_and_sources(&rm_root, &rm_ign, &rm_ci, &rm_src, false).unwrap();
-    assert!(rm_ign_diag.findings.is_empty(), "{:?}", rm_ign_diag.findings);
+    let rm_ign_diag =
+        diagnostics_with_files_and_sources(&rm_root, &rm_ign, &rm_ci, &rm_src, false).unwrap();
+    assert!(
+        rm_ign_diag.findings.is_empty(),
+        "{:?}",
+        rm_ign_diag.findings
+    );
 }

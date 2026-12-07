@@ -65,18 +65,17 @@ impl super::SchemaCatalog {
         if self.skipped.tables.is_empty() {
             return false;
         }
-        let normalized = normalize_table_name(name);
-        if self.skipped.tables.contains(&normalized) {
-            return true;
-        }
         let (qualifier, bare) = super::names::split_name(name);
-        if let Some(qualifier) = qualifier {
-            return self.schema.as_deref() == Some(qualifier.as_str())
-                && self.skipped.tables.contains(&bare);
+        if qualifier.is_none() && self.relation(name).is_some() {
+            return false;
         }
-        self.skipped
-            .tables
-            .iter()
-            .any(|key| super::names::split_name(key).1 == bare)
+        self.skipped.tables.iter().any(|key| {
+            let (key_schema, key_bare) = super::names::split_key(key);
+            key_bare == bare
+                && match qualifier.as_deref() {
+                    Some(q) => key_schema.as_deref().or(self.schema.as_deref()) == Some(q),
+                    None => true,
+                }
+        })
     }
 }

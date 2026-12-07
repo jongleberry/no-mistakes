@@ -57,7 +57,8 @@ pub(super) fn findings_for_inserts(
         .enumerate()
         .filter(|(_, insert)| {
             insert.source.multi_row
-                && !catalog.has_skipped_table(&insert.table)
+                && (matches!(insert.target, SqlConflictTarget::Targetless)
+                    || !catalog.has_skipped_table(&insert.table))
                 && !order::pins_one_row(insert, catalog)
         })
         .filter_map(|(index, insert)| {

@@ -20,7 +20,7 @@ fn project_observed_and_skip_stay_complete_across_uncatalogued_tables() {
         .project_observed()
         .is_none());
 
-    let sql = "CREATE TABLE accounts (id integer PRIMARY KEY); CREATE TABLE invoices (id integer); CREATE TABLE opaque AS SELECT id FROM invoices;";
+    let sql = r#"CREATE TABLE accounts (id integer PRIMARY KEY); CREATE TABLE invoices (id integer); CREATE TABLE "Invoices" (id integer); CREATE TABLE "invoice.items" (id integer); CREATE TABLE opaque AS SELECT id FROM invoices;"#;
     let state = SchemaState::from_named_files(&[("01.sql", &extract_migration_facts(sql))]);
     let res = m(&state, exact_snap.clone());
     assert!(!res
@@ -33,9 +33,26 @@ fn project_observed_and_skip_stay_complete_across_uncatalogued_tables() {
     assert!(
         observed.has_skipped_table("invoices") && observed.has_skipped_table("public.invoices")
     );
+    assert!(observed.has_skipped_table("\"Invoices\""));
+    assert!(
+        observed.has_skipped_table("public.\"invoice.items\"")
+            && observed.has_skipped_table("\"invoice.items\"")
+    );
+    assert!(!observed.has_skipped_table("audit.\"invoice.items\""));
     assert!(
         !observed.has_skipped_table("audit.invoices") && !observed.has_skipped_table("accounts")
     );
+    let quoted_only_sql =
+        r#"CREATE TABLE accounts (id integer PRIMARY KEY); CREATE TABLE "Invoices" (id integer);"#;
+    let quoted_only = m(
+        &SchemaState::from_named_files(&[("01.sql", &extract_migration_facts(quoted_only_sql))]),
+        exact_snap.clone(),
+    )
+    .project_observed()
+    .unwrap()
+    .unwrap();
+    assert!(quoted_only.has_skipped_table("\"Invoices\""));
+    assert!(!quoted_only.has_skipped_table("invoices"));
     assert!(res.has_complete_observed_category(SchemaCoverageCategory::Columns));
     assert!(res.has_complete_observed_index_state());
     assert_eq!(

@@ -55,6 +55,10 @@ fn git_coverage_files(root: &Path) -> Option<Vec<String>> {
     let mut command = std::process::Command::new("git");
     command
         .current_dir(root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
         .args(["ls-files", "-z", "--cached", "--", "."]);
     let output = crate::invocation::command_output(&mut command).ok()?;
     if !output.status.success() {

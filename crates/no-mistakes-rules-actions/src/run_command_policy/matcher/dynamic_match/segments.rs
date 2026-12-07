@@ -1,4 +1,4 @@
-use crate::codebase::rules::github_actions_download_integrity::words::expansion_char_end;
+use crate::download_integrity::words::expansion_char_end;
 
 pub(super) fn split_dynamic_segments(text: &str) -> Vec<&str> {
     let mut parts = Vec::new();
@@ -37,10 +37,8 @@ fn dynamic_span_end(
     let next = *bytes.get(start + 1)?;
     if next == b'{' && bytes.get(start + 2) == Some(&b'{') {
         return Some(
-            crate::codebase::rules::github_actions_workflow_files::interpolated_expression_end(
-                &text[start + 3..],
-            )
-            .map_or(bytes.len(), |offset| start + 5 + offset),
+            crate::script_expressions::interpolated_expression_end(&text[start + 3..])
+                .map_or(bytes.len(), |offset| start + 5 + offset),
         );
     }
     if next == b'{' || next == b'(' {

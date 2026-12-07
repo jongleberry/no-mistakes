@@ -1,8 +1,6 @@
 use super::{scan_nested_body, unanalyzable, Hit};
-use crate::codebase::rules::github_actions_download_integrity::words::{Command, Word};
-use crate::codebase::rules::github_actions_run_command_policy::{
-    matcher, options::CompiledOptions,
-};
+use crate::download_integrity::words::{Command, Word};
+use crate::run_command_policy::{matcher, options::CompiledOptions};
 
 pub(super) fn try_scan_shell_c(
     name: &str,

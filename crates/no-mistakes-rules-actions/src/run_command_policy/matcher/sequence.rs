@@ -2,7 +2,7 @@ use super::args::ArgMatch;
 use super::dynamic_match::{
     dynamic_word_could_match_literal, is_expanded_word, possible_terminator,
 };
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::download_integrity::words::Word;
 
 pub(super) fn match_token_sequence_masked(
     words: &[&Word],

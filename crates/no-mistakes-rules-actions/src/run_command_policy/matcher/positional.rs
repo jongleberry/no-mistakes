@@ -3,7 +3,7 @@ use super::dynamic_match::{
     could_be_value_flag, dynamic_word_could_match_literal, is_expanded_word, possible_terminator,
 };
 use super::sequence::match_token_sequence_masked;
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::download_integrity::words::Word;
 
 mod paths;
 

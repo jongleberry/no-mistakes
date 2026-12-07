@@ -21,6 +21,7 @@ pub mod no_poll_wait_job;
 pub mod no_required_pr_path_filters;
 pub mod pinned_hash;
 pub mod pr_diff_range;
+pub mod run_command_policy;
 pub mod run_scripts;
 pub mod script_expressions;
 pub mod script_line;

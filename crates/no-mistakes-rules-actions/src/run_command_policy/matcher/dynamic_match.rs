@@ -1,6 +1,6 @@
 mod segments;
 use super::is_dynamic_word;
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::download_integrity::words::Word;
 use segments::split_dynamic_segments;
 
 pub(super) fn could_be_value_flag(

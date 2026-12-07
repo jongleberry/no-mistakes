@@ -6,12 +6,8 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::{Path, PathBuf};
 
 mod diagnostics;
-mod judge;
-mod matcher;
-pub(in crate::codebase::rules) mod options;
-mod runs;
-
-pub const RULE_ID: &str = "github-actions-run-command-policy";
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::run_command_policy::options;
+pub use no_mistakes_rules_actions::run_command_policy::RULE_ID;
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     rules::check_sourced_standalone(root, config, check_with_files)

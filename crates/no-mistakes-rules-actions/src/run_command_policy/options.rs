@@ -6,54 +6,60 @@ mod compile;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) commands: Vec<CommandPolicyOption>,
-    pub(crate) include: Vec<String>,
-    pub(crate) shell_files: Vec<String>,
+pub struct Options {
+    pub commands: Vec<CommandPolicyOption>,
+    pub include: Vec<String>,
+    pub shell_files: Vec<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct CommandPolicyOption {
-    pub(crate) command: Vec<String>,
-    pub(crate) value_flags: Vec<String>,
-    pub(crate) when_any_args: Vec<ArgOption>,
-    pub(crate) unless_any_args: Vec<ArgOption>,
-    pub(crate) require_args: Vec<ArgOption>,
-    pub(crate) require_any_args: Vec<ArgOption>,
-    pub(crate) forbid_arg_patterns: Vec<ForbiddenPatternOption>,
-    pub(crate) message: Option<String>,
+pub struct CommandPolicyOption {
+    pub command: Vec<String>,
+    pub value_flags: Vec<String>,
+    pub when_any_args: Vec<ArgOption>,
+    pub unless_any_args: Vec<ArgOption>,
+    pub require_args: Vec<ArgOption>,
+    pub require_any_args: Vec<ArgOption>,
+    pub forbid_arg_patterns: Vec<ForbiddenPatternOption>,
+    pub message: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
-pub(crate) enum ArgOption {
+pub enum ArgOption {
     Single(String),
     Sequence(Vec<String>),
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct ForbiddenPatternOption {
-    pub(crate) pattern: String,
+pub struct ForbiddenPatternOption {
+    pub pattern: String,
     #[serde(default)]
-    pub(crate) scope: ArgScope,
+    pub scope: ArgScope,
     #[serde(default)]
-    pub(crate) message: Option<String>,
+    pub message: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum ArgScope {
+pub enum ArgScope {
     #[default]
     Any,
     Positional,
 }
 
-pub(in crate::codebase::rules) struct CompiledOptions {
-    pub(super) commands: Vec<CompiledPolicy>,
-    pub(super) include: Vec<String>,
-    pub(super) shell_files: Vec<String>,
+pub struct CompiledOptions {
+    pub(crate) commands: Vec<CompiledPolicy>,
+    pub include: Vec<String>,
+    pub shell_files: Vec<String>,
+}
+
+impl CompiledOptions {
+    pub fn has_commands(&self) -> bool {
+        !self.commands.is_empty()
+    }
 }
 
 pub(crate) struct CompiledPolicy {
@@ -80,6 +86,9 @@ pub(crate) struct CompiledForbiddenPattern {
     pub(crate) message: Option<String>,
 }
 
-pub(in crate::codebase::rules) fn compile(options: Options) -> Result<CompiledOptions> {
+pub fn compile(options: Options) -> Result<CompiledOptions> {
     compile::compile(options)
 }
+
+#[cfg(test)]
+pub(crate) mod tests;

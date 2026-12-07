@@ -1,6 +1,6 @@
 use super::matcher::{self, MatchOutcome};
 use super::options::CompiledOptions;
-use crate::codebase::rules::github_actions_download_integrity::words::{self, Word};
+use crate::download_integrity::words::{self, Word};
 
 mod dynamic;
 mod shell_c;
@@ -188,3 +188,6 @@ fn syntax_abstention(parsed: &words::Parse) -> Option<&'static str> {
         .unterminated_substitution
         .then_some("an unterminated shell expansion")
 }
+
+#[cfg(test)]
+mod tests;

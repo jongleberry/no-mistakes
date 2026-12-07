@@ -1,61 +1,42 @@
 use super::options::Compiled;
 use super::RULE_ID;
-use crate::codebase::rules::{github_actions_workflow_files as workflows};
+use crate::download_integrity::gha_kind;
+use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use serde_yaml::Value;
-use std::path::Path;
-use workflows::job_lines::document::Document;
 
 mod location;
 mod step;
-use location::{field, finding, line, StepLocation};
+use location::{field, line, StepLocation};
 
-pub(super) fn file(
-    root: &Path,
-    path: &Path,
-    sources: &SourceStore,
+pub use location::finding;
+
+/// Returns `Some(is_composite)` when `rel` should be inspected for `options`.
+pub fn target_kind(rel: &str, options: &Compiled) -> Option<bool> {
+    let composite = gha_kind(rel).or_else(|| {
+        matches!(rel.rsplit('/').next(), Some("action.yml" | "action.yaml")).then_some(true)
+    })?;
+    if composite && options.caches.is_empty() {
+        return None;
+    }
+    Some(composite)
+}
+
+pub fn check_parsed(
+    rel: &str,
+    source: &str,
+    value: &Value,
+    composite_file: bool,
     options: &Compiled,
 ) -> Vec<RuleFinding> {
-    let rel = relative_slash_path(root, path);
-    let kind = workflows::gha_kind(&rel).or_else(|| {
-        matches!(rel.rsplit('/').next(), Some("action.yml" | "action.yaml")).then_some(true)
-    });
-    let Some(composite_file) = kind else {
-        return Vec::new();
-    };
-    if composite_file && options.caches.is_empty() {
-        return Vec::new();
-    }
-    let source = match sources.read_path(path) {
-        Ok(source) => source,
-        Err(error) => {
-            return workflows::unreadable_finding(&error, true, |line| {
-                finding(&rel, line, "unanalyzable", "cannot read YAML source")
-            })
-            .into_iter()
-            .collect()
-        }
-    };
-    let value = match sources.parse_yaml_path(path) {
-        Ok(value) => value,
-        Err(error) => {
-            return vec![finding(
-                &rel,
-                1,
-                "unanalyzable",
-                &format!("cannot parse Actions YAML ({error})"),
-            )]
-        }
-    };
-    let document = Document::parse(&source);
+    let document = Document::parse(source);
     let document = document.as_ref();
     if composite_file {
-        return composite(&rel, &value, document, options);
+        return composite(rel, value, document, options);
     }
     let Some(jobs) = value.get("jobs").and_then(Value::as_mapping) else {
         return vec![finding(
-            &rel,
+            rel,
             1,
             "unanalyzable",
             "workflow jobs must be a mapping",
@@ -67,14 +48,14 @@ pub(super) fn file(
         let job_node = key.as_str().and_then(|key| field(document, jobs_node, key));
         if !job.is_mapping() {
             findings.push(finding(
-                &rel,
+                rel,
                 line(document, job_node),
                 "unanalyzable",
                 "workflow job must be a mapping",
             ));
         } else if let Some(steps) = job.get("steps") {
             scan_steps(
-                &rel,
+                rel,
                 steps,
                 document,
                 field(document, job_node, "steps"),
@@ -174,3 +155,6 @@ fn scan_steps(
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

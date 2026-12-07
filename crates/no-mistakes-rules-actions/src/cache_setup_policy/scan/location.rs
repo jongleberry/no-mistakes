@@ -35,7 +35,7 @@ impl StepLocation<'_> {
     }
 }
 
-pub(super) fn finding(rel: &str, line: usize, target: &str, detail: &str) -> RuleFinding {
+pub fn finding(rel: &str, line: usize, target: &str, detail: &str) -> RuleFinding {
     RuleFinding {
         rule: RULE_ID.to_owned(),
         file: rel.to_owned(),

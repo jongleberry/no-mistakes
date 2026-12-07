@@ -3,6 +3,7 @@
 pub mod action_input_policy;
 pub mod action_timeout_pair;
 pub mod cache_key_policy;
+pub mod cache_setup_policy;
 pub mod checkout_credentials;
 #[doc(hidden)]
 pub mod command_lex;

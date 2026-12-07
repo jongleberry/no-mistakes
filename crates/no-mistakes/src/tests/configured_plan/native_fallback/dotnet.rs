@@ -9,7 +9,10 @@ use std::path::{Path, PathBuf};
 pub(super) fn is_configured_solution(root: &Path, config: &NoMistakesConfig, rel: &str) -> bool {
     rel.ends_with(".sln")
         && config.tests.dotnet.solutions.iter().any(|solution| {
-            slash_path(&relative_path(root, &root.join(slash_path(solution)))) == rel
+            slash_path(&relative_path(
+                root,
+                &crate::config::resolve(root, Path::new(&slash_path(solution))),
+            )) == rel
         })
 }
 
@@ -28,7 +31,10 @@ pub(super) fn explicit_test_projects(root: &Path, config: &NoMistakesConfig) -> 
         .values()
         .filter(|project| project.test)
         .map(|project| {
-            no_mistakes::codebase::ts_resolver::normalize_path(&root.join(&project.project))
+            no_mistakes::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                &root,
+                Path::new(&project.project),
+            ))
         })
         .collect()
 }
@@ -53,7 +59,10 @@ pub(super) fn project_fallback_tests(
     visible_paths: &[PathBuf],
 ) -> Vec<PathBuf> {
     let rel = relative_path(root, trigger_file);
-    let trigger = no_mistakes::codebase::ts_resolver::normalize_path(&root.join(&rel));
+    let trigger = no_mistakes::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        root,
+        Path::new(&rel),
+    ));
     let configured = no_mistakes::codebase::dotnet::configured_projects(root, &config.tests.dotnet);
     let facts =
         no_mistakes::codebase::dotnet::collect_dotnet_facts(root, visible_paths, &configured);
@@ -109,11 +118,7 @@ pub(super) fn solution_fallback_tests(
         return Vec::new();
     }
 
-    let solution_path = if trigger_file.is_absolute() {
-        trigger_file.to_path_buf()
-    } else {
-        root.join(trigger_file)
-    };
+    let solution_path = crate::config::resolve(root, trigger_file);
     let Ok(source) = std::fs::read_to_string(&solution_path) else {
         return Vec::new();
     };
@@ -133,7 +138,10 @@ fn parse_solution_projects(root: &Path, solution_dir: &Path, source: &str) -> Ve
     re.captures_iter(source)
         .filter_map(|cap| {
             let project_path = no_mistakes::codebase::ts_resolver::normalize_path(
-                &solution_dir.join(PathBuf::from(cap.get(2)?.as_str().replace('\\', "/"))),
+                &no_mistakes_invocation::RepoPath::resolve_os_path(
+                    solution_dir,
+                    cap.get(2)?.as_str(),
+                ),
             );
             Some(relative_path(root, &project_path))
         })

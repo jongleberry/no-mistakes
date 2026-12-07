@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 pub(super) fn attach_targets(plan: &mut TestPlan, root: &Path, discovered: &DiscoveredTests) {
     for test in &mut plan.selected_tests {
         if test.targets.is_empty() {
-            let path = root.join(&test.test_file);
+            let path = crate::config::resolve(root, Path::new(&test.test_file));
             if let Some(targets) = discovered.targets_by_path.get(&path) {
                 test.targets = targets.clone();
             }

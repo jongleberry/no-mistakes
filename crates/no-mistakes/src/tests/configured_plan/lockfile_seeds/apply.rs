@@ -38,7 +38,7 @@ pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
     } = selection;
     if !seed_result.untraceable_dependencies.is_empty() && global_config_fallback {
         let dependency = &seed_result.untraceable_dependencies[0];
-        let changed_file = root.join(&dependency.lockfile);
+        let changed_file = crate::config::resolve(root, Path::new(&dependency.lockfile));
         let msg = format!(
             "`{}` changed transitive dependency `{}`; falling back to full test suite",
             dependency.lockfile, dependency.package_name,
@@ -71,7 +71,9 @@ pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
     let mut added = Vec::new();
     for test in &seed_result.candidates {
         if used.contains(&test.test_file) {
-            if let Some(existing) = selected_map.get_mut(&root.join(&test.test_file)) {
+            if let Some(existing) =
+                selected_map.get_mut(&crate::config::resolve(root, Path::new(&test.test_file)))
+            {
                 merge_selected(existing, test);
                 existing.targets.clear();
             }
@@ -82,7 +84,7 @@ pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
         }
         if used.insert(test.test_file.clone()) {
             selected_map
-                .entry(root.join(&test.test_file))
+                .entry(crate::config::resolve(root, Path::new(&test.test_file)))
                 .and_modify(|entry| merge_selected(entry, test))
                 .or_insert_with(|| test.clone());
             added.push(test.test_file.clone());

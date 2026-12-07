@@ -85,7 +85,10 @@ impl TargetedOverlapRecovery {
             .iter()
             .filter(|candidate| used.contains(&candidate.test_file))
         {
-            if let Some(existing) = selected.get_mut(&root.join(&candidate.test_file)) {
+            if let Some(existing) = selected.get_mut(&crate::config::resolve(
+                root,
+                Path::new(&candidate.test_file),
+            )) {
                 merge_selected(existing, candidate);
                 // An independent later group owns this test too, so keep
                 // every discovered runner target when finalizing it.
@@ -164,7 +167,10 @@ pub(super) fn merge_targeted_candidates(
 ) {
     for targeted_test in targeted {
         if used.contains(&targeted_test.test_file) {
-            if let Some(existing) = selected_map.get_mut(&root.join(&targeted_test.test_file)) {
+            if let Some(existing) = selected_map.get_mut(&crate::config::resolve(
+                root,
+                Path::new(&targeted_test.test_file),
+            )) {
                 // An independent group selected this test, so its execution is
                 // not restricted to the configured-trigger target subset.
                 let mut reasons_only = targeted_test.clone();

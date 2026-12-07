@@ -1,0 +1,115 @@
+use crate::catalog::from_state::{format_relation_key, snapshot_from_state};
+use crate::catalog::names::split_name;
+use crate::catalog::snapshot::{Snapshot, SnapshotIndex};
+use crate::catalog::CatalogCoverage;
+use no_mistakes_postgres_sql::{
+    OpaqueSchemaStatement, SchemaCoverageCategory as Category, SchemaRelation, SchemaState,
+};
+use std::collections::BTreeSet;
+
+pub(super) fn opaque_in_scope(
+    statement: &OpaqueSchemaStatement,
+    output_schema: Option<&str>,
+) -> bool {
+    output_schema
+        .is_none_or(|selected| statement.target.as_ref().is_none_or(|(s, _)| s == selected))
+}
+
+pub(super) fn level(categories: &BTreeSet<Category>) -> CatalogCoverage {
+    if categories.len() == Category::ALL.len() {
+        CatalogCoverage::Complete
+    } else {
+        CatalogCoverage::Partial
+    }
+}
+
+pub(super) fn replay(relation: &SchemaRelation, category: Category) -> bool {
+    category != Category::Rls && relation.coverage.category(category).is_proven()
+}
+
+pub(super) fn database(
+    state: &SchemaState,
+    sql: &Snapshot,
+    observed: &Snapshot,
+    scope: Option<&str>,
+) -> BTreeSet<Category> {
+    let mut complete = BTreeSet::from(Category::ALL);
+    for table in observed.tables.values() {
+        if table.columns.is_none() {
+            complete.remove(&Category::Columns);
+        }
+        if table.row_security.is_none() {
+            complete.remove(&Category::Rls);
+        }
+    }
+    for ((schema, name), relation) in &state.relations {
+        if scope.is_some_and(|scope| schema != scope)
+            && sql
+                .tables
+                .contains_key(&format_relation_key(schema, name, sql.schema.as_deref()))
+        {
+            complete.retain(|category| replay(relation, *category));
+        }
+    }
+    for statement in &state.opaque_statements {
+        let covered = match &statement.target {
+            Some((target_schema, _)) => !scope.is_some_and(|scope| target_schema != scope),
+            None => !(sql.schema.is_none() && scope.is_some()),
+        };
+        if opaque_in_scope(statement, sql.schema.as_deref()) && !covered {
+            for category in &statement.categories {
+                complete.remove(category);
+            }
+        }
+    }
+    complete
+}
+
+pub(super) fn observed_untargeted(
+    observed: &Snapshot,
+    replay_schema: Option<&str>,
+) -> BTreeSet<Category> {
+    if replay_schema.is_none() && observed.schema.is_some() {
+        return BTreeSet::new();
+    }
+    let mut categories = BTreeSet::from(Category::ALL);
+    for table in observed.tables.values() {
+        if table.columns.is_none() {
+            categories.remove(&Category::Columns);
+        }
+        if table.row_security.is_none() {
+            categories.remove(&Category::Rls);
+        }
+    }
+    categories
+}
+
+pub(super) fn output_key(
+    key: &str,
+    observed_schema: Option<&str>,
+    replay_schema: Option<&str>,
+) -> String {
+    if replay_schema.is_none() {
+        if let Some(schema) = observed_schema {
+            let (qualified, name) = split_name(key);
+            return format_relation_key(qualified.as_deref().unwrap_or(schema), &name, None);
+        }
+    }
+    key.to_owned()
+}
+
+pub(super) fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snapshot {
+    let mut snapshot = snapshot_from_state(state, schema);
+    for table in snapshot.tables.values_mut() {
+        for index in table.indexes.values_mut() {
+            withhold_index_state(index);
+        }
+    }
+    snapshot
+}
+
+pub(super) fn withhold_index_state(index: &mut SnapshotIndex) {
+    index.valid = false;
+    index.ready = false;
+    index.live = Some(false);
+}

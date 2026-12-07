@@ -2,7 +2,7 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
-  "project_catalog_with_opt_in": {
+  "project_catalog_with_unresolved_migrations": {
     "exitCode": 1,
     "report": {
       "advisories": [],

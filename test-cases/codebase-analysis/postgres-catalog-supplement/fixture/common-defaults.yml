@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude: [common-defaults.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: require-pk
+          tablePattern: ^typed_defaults$
+          primaryKeyTypes: [integer]

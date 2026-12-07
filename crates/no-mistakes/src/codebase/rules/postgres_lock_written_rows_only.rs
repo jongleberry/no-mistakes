@@ -106,7 +106,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
             compiled.schema_catalog_path = compiled
                 .schema_catalog_path
-                .filter(|path| filter.is_match(Path::new(path)));
+                .filter(|path| facts.catalog_matches_path(path, |path| filter.is_match(path)));
             compiled.allow_audit = Some(super::allow_audit::AllowAudit::new(
                 root,
                 config,

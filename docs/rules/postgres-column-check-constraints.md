@@ -24,9 +24,13 @@ rules:
           require: non-negative
 ```
 
-`schemaCatalogPath` is optional: without a configured catalog the rule reports
-nothing. A configured unreadable or incomplete catalog retains the standard
-catalog error. Rule `include` and `exclude` select the catalog file.
+`schemaCatalogPath` is optional: migration SQL alone does not activate this
+catalog check. A saved catalog or live database supplies its catalog input; with
+neither configured, the rule reports nothing. A configured unreadable or
+incomplete catalog retains the standard catalog error. Rule `include` and
+`exclude` select the catalog file. See the shared
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+for input selection and skip behavior.
 Project-targeted rules inherit
 `schemaCatalogPath` from the project PostgreSQL scope.
 

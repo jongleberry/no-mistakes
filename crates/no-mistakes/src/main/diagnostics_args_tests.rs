@@ -10,6 +10,9 @@ fn check_sql_verdict_flag_is_explicit_opt_in() {
     assert!(matches!(requested.command, Command::Check(args) if args.include_sql_verdicts));
 }
 
+#[path = "diagnostics_args_tests/postgres_catalog.rs"]
+mod postgres_catalog;
+
 fn leaf_paths(command: &clap::Command) -> Vec<Vec<String>> {
     fn visit(command: &clap::Command, prefix: &mut Vec<String>, out: &mut Vec<Vec<String>>) {
         let subcommands = command.get_subcommands().collect::<Vec<_>>();
@@ -157,18 +160,6 @@ fn every_cli_leaf_accepts_the_millisecond_invocation_budget() {
             assert_eq!(error.kind(), ErrorKind::DisplayHelp, "{argv:?}: {error}");
         }
     }
-}
-
-#[test]
-fn check_effort_is_optional_and_accepts_only_implemented_levels() {
-    use no_mistakes::config::v2::Effort;
-    let default = Cli::try_parse_from(["no-mistakes", "check"]).unwrap();
-    assert!(matches!(default.command, Command::Check(args) if args.effort.is_none()));
-    for (value, expected) in [("low", Effort::Low), ("max", Effort::Max)] {
-        let parsed = Cli::try_parse_from(["no-mistakes", "check", "--effort", value]).unwrap();
-        assert!(matches!(parsed.command, Command::Check(args) if args.effort == Some(expected)));
-    }
-    assert!(Cli::try_parse_from(["no-mistakes", "check", "--effort", "medium"]).is_err());
 }
 
 #[path = "diagnostics_args_tests/check_selectors.rs"]

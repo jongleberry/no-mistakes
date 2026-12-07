@@ -1,0 +1,62 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "columns": {
+        "name": {"dataType": "text", "nullable": true, "ordinalPosition": 1},
+        "code": {"dataType": "character varying(16)", "nullable": true, "ordinalPosition": 2},
+        "status": {"dataType": "character varying(16)", "nullable": true, "ordinalPosition": 3},
+        "label": {"dataType": "integer", "nullable": true, "ordinalPosition": 4},
+        "tags": {"dataType": "character varying(16)[]", "nullable": true, "ordinalPosition": 5}
+      },
+      "checkConstraints": {
+        "name_non_empty": {
+          "definition": "CHECK ((name <> ''::text))",
+          "validated": true
+        },
+        "code_non_empty": {
+          "definition": "CHECK (((code)::text <> ''::text))",
+          "validated": true
+        },
+        "status_allowed": {
+          "definition": "CHECK (((status)::text = ANY ((ARRAY['open'::character varying, 'closed'::character varying])::text[])))",
+          "validated": true
+        },
+        "local_non_empty": {
+          "definition": "CHECK ((name <> ''::text)) NO INHERIT",
+          "validated": true
+        },
+        "no_inherit_drift": {
+          "definition": "CHECK ((name <> ''::text))",
+          "validated": true
+        },
+        "type_changed_non_empty": {
+          "definition": "CHECK ((label <> ''::text))",
+          "validated": true
+        },
+        "grouping_drift": {
+          "definition": "CHECK (((name <> ''::text) OR ((code)::text <> ''::text AND (status)::text <> ''::text)))",
+          "validated": true
+        },
+        "array_cast_drift": {
+          "definition": "CHECK ((tags <> ''::text))",
+          "validated": true
+        },
+        "custom_fn_drift": {
+          "definition": "CHECK (validate_code((code)::text))",
+          "validated": true
+        },
+        "custom_fn_parens": {
+          "definition": "CHECK (validate_code(code))",
+          "validated": true
+        },
+        "null_group_drift": {
+          "definition": "CHECK (validate_bool(name <> '' OR code <> '' IS NULL))",
+          "validated": true
+        }
+      }
+    }
+  }
+}

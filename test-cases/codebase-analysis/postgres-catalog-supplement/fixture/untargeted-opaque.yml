@@ -1,0 +1,11 @@
+postgresCatalog:
+  sqlInclude: [untargeted-opaque.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: untargeted-opaque.json
+      shapes:
+        - name: items-pk
+          tablePattern: ^items$
+          primaryKeyTypes: [integer]

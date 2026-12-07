@@ -1,5 +1,5 @@
 use crate::codebase::check_facts::SqlFactContext;
-mod catalog;
+pub(in super::super) mod catalog;
 mod check;
 mod columns;
 mod probes;

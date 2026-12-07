@@ -53,12 +53,14 @@ impl SharedCheckContext {
         dependency_graph: Option<
             &std::sync::Arc<no_mistakes::codebase::dependencies::graph::DepGraph>,
         >,
-        _session: std::sync::Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
         include_suppressed: bool,
         include_runner_config_deadlines: bool,
         include_sql_verdicts: bool,
+        catalog_options: no_mistakes::check_runner::AnalysisOptions,
     ) -> Result<no_mistakes::check_runner::CheckResults> {
-        use no_mistakes::check_parallel::{run_domain_checks, DomainCheckInputs};
+        use no_mistakes::check_parallel::{
+            catalog_checks_requested, run_domain_checks_with_catalogs, DomainCheckInputs,
+        };
         use no_mistakes::check_ratchet::{BaselineCoverage, BaselineRun};
         use no_mistakes::check_runner::{results, CheckResults};
         let session = self.session.clone();
@@ -98,6 +100,7 @@ impl SharedCheckContext {
             && !self.filesystem_rules_enabled
             && !self.playwright_rules_enabled
             && !self.graph_rules_enabled
+            && !catalog_checks_requested(config, &catalog_options)
             && !config.audits_disable_directives()
             && self.disable_directives.is_empty()
             && !baseline_checks_enabled
@@ -120,7 +123,7 @@ impl SharedCheckContext {
         let facts = isolated_facts.as_ref().or(scoped_facts.as_ref()).unwrap_or(facts);
         let baseline_facts = baseline.as_ref().map(|_| facts.with_fresh_baseline_sql_gaps());
         let facts = baseline_facts.as_ref().unwrap_or(facts);
-        let domain_checks = run_domain_checks(DomainCheckInputs {
+        let domain_checks = run_domain_checks_with_catalogs(DomainCheckInputs {
             session: session.clone(),
             root: &self.root,
             config_path: &self.config_path,
@@ -151,8 +154,9 @@ impl SharedCheckContext {
             defer_suppression: include_suppressed
                 || config.audits_disable_directives()
                 || baseline.is_some(),
-        });
-        let completed = results::retain_domain_checks(&session, domain_checks);
+        }, &catalog_options)?;
+        let report_outcomes = session.scoped_checks();
+        let completed = results::retain_domain_checks(&report_outcomes, domain_checks);
         let mut results = results::finalize_domain_checks(results::FinalizeInput {
             root: &self.root,
             facts,
@@ -172,6 +176,9 @@ impl SharedCheckContext {
             include_sql_verdicts,
         })?;
         results.incomplete.extend(session.check_failures());
+        results.incomplete.extend(report_outcomes.check_failures());
+        results.incomplete.sort();
+        results.incomplete.dedup();
         if let Some(baseline) = baseline {
             let mut coverage = baseline.coverage(
                 config, &self.plan, &self.fs_files, &session, &self.disable_directives,

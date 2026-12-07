@@ -1,0 +1,7 @@
+postgresCatalog:
+  sqlInclude: [materialized-conflict.sql]
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      schemaCatalogPath: materialized-conflict.json

@@ -2,6 +2,7 @@ struct SharedCheckPreparationOptions<'a> {
     config_path: Option<&'a Path>,
     tsconfig_path: Option<&'a Path>,
     deadlines: bool,
+    live_catalog: bool,
     effort: Option<no_mistakes::config::v2::Effort>,
     selection: no_mistakes::codebase::rules::rule_selectors::RuleSelection,
 }
@@ -27,6 +28,10 @@ fn requested_check_preparation<'a>(
         config_path,
         tsconfig_path: options.tsconfig.as_deref().map(Path::new),
         deadlines: requested_deadline_evidence(options)?,
+        live_catalog: options.reports.iter().any(|request| {
+            request.report_type == "check"
+                && request.options.get("connectionEnv").is_some_and(serde_json::Value::is_string)
+        }),
         effort: requested_check_effort(options)?,
         selection,
     })

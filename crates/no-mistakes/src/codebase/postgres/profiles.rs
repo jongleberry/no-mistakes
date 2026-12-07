@@ -123,11 +123,9 @@ pub fn configured_schema_catalog_paths(
                 &options.schema_catalog_path
             };
             if !opted_out && !path.is_empty() {
-                paths.push(
-                    super::catalog::normalize_catalog_path(path)?
-                        .to_string_lossy()
-                        .into_owned(),
-                );
+                paths.push(no_mistakes_invocation::RepoPath::slash_os_display(
+                    &super::catalog::normalize_catalog_path(path)?,
+                ));
             }
         }
     }
@@ -165,13 +163,13 @@ pub(crate) fn load_schema_catalogs(
     root: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
     paths: &[String],
-) -> std::collections::BTreeMap<String, Result<Arc<super::SchemaCatalog>, Arc<str>>> {
+) -> std::collections::BTreeMap<String, Result<Arc<super::SchemaCatalog>, Arc<anyhow::Error>>> {
     paths
         .iter()
         .map(|path| {
             let catalog = super::SchemaCatalog::load(root, path, sources)
                 .map(Arc::new)
-                .map_err(|error| Arc::<str>::from(error.to_string()));
+                .map_err(Arc::new);
             (path.clone(), catalog)
         })
         .collect()

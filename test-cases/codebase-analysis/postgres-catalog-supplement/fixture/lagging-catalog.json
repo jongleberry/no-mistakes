@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
+      }
+    }
+  }
+}

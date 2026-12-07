@@ -38,3 +38,6 @@ impl Options {
 fn default_column_types() -> Vec<String> {
     vec!["text".to_string(), "character varying".to_string()]
 }
+
+#[cfg(test)]
+mod tests;

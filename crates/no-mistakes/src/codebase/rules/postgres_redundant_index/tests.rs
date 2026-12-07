@@ -16,6 +16,41 @@ fn option_defaults_use_schema_sql_include() {
 }
 
 #[test]
+fn partial_index_advice_uses_the_origin_of_a_catalog_projection() {
+    use crate::codebase::postgres::{SchemaCatalog, SqlVerdictStatus};
+    use std::sync::Arc;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-redundant-index/fixture/narrower-partial-twins");
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("schema.json")]);
+    let catalog = Arc::new(SchemaCatalog::load(&root, "schema.json", sources.as_ref()).unwrap());
+    let key = ".no-mistakes/catalog-projections/0.json";
+    let options = compile_options(&Options::default());
+
+    for (origin, expected) in [(Some("schema.json"), "schema.json"), (None, "<postgres-schema>")] {
+        let facts = CheckFactMap::default().with_catalog_projections(
+            &Default::default(),
+            &BTreeMap::from([(key.into(), origin.map(str::to_owned))]),
+            BTreeMap::from([(key.into(), catalog.clone())]),
+        );
+        let findings = twins::Context {
+            root: &root,
+            files: &[],
+            sources: &sources,
+            facts: &facts,
+            options: &options,
+        }
+        .advise(key, &catalog)
+        .unwrap();
+        assert!(findings.is_empty());
+        let verdicts = facts.sql_verdicts();
+        for status in [SqlVerdictStatus::Abstain, SqlVerdictStatus::Violation] {
+            assert!(verdicts.iter().any(|verdict| verdict.file == expected && verdict.status == status));
+        }
+    }
+}
+
+#[test]
 fn source_overlay_without_table_identity_cannot_use_the_allow_list() {
     use crate::codebase::postgres::extract_schema_facts;
     use crate::codebase::ts_source::FileInventory;
@@ -100,14 +135,9 @@ fn detect_repeated_definitions_rejects_schema_catalog_mode() {
         ..Default::default()
     };
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
-    let error = check_with_files_sources_and_facts(
-        &root,
-        &config,
-        &[],
-        &sources,
-        &CheckFactMap::default(),
-    )
-    .unwrap_err();
+    let error =
+        check_with_files_sources_and_facts(&root, &config, &[], &sources, &CheckFactMap::default())
+            .unwrap_err();
     assert!(
         error
             .to_string()

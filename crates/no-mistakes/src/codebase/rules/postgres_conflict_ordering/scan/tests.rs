@@ -101,3 +101,80 @@ fn exact_missing_prepared_conflict_locations_return_an_error() {
     );
     assert!(message.contains("query.ts:7"), "{message}");
 }
+
+#[test]
+fn abstains_on_skipped_tables_while_keeping_unresolved_arbiter_for_catalogued_tables() {
+    let lag_facts = crate::codebase::postgres::extract_migration_facts(
+        "CREATE TABLE accounts (id integer PRIMARY KEY); CREATE TABLE invoices (id integer PRIMARY KEY);",
+    );
+    let lag_state =
+        no_mistakes_postgres_sql::SchemaState::from_named_files(&[("01.sql", &lag_facts)]);
+    let cat_json = serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "schema": "public",
+        "tables": {
+            "accounts": {
+                "relationKind": "table",
+                "primaryKey": { "name": "accounts_pkey", "columns": ["id"] },
+                "columns": {
+                    "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
+                },
+                "indexes": {
+                    "accounts_pkey": {
+                        "keys": [{ "expression": "id", "column": "id" }],
+                        "unique": true,
+                        "primary": true,
+                        "constraintBacked": true,
+                        "accessMethod": "btree",
+                        "valid": true,
+                        "ready": true,
+                        "live": true
+                    }
+                }
+            }
+        }
+    });
+    let sup = no_mistakes_postgres_engine::catalog::supplement::supplement_from_value(
+        &lag_state,
+        Some("public"),
+        cat_json,
+    )
+    .unwrap();
+    let catalog = sup.project_observed().unwrap().unwrap();
+    assert!(catalog.has_skipped_table("invoices"));
+
+    let skipped_sql = "INSERT INTO invoices (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT (id) DO NOTHING";
+    assert!(super::analysis::findings_for_sql("query.ts", 1, skipped_sql, &catalog, true).is_empty());
+
+    let commented_cols = "INSERT INTO invoices (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON /* c */ CONFLICT /* /* nested */ comment */ (id) DO NOTHING";
+    assert!(
+        super::analysis::findings_for_sql("query.ts", 1, commented_cols, &catalog, true).is_empty()
+    );
+
+    let commented_constraint = "INSERT INTO invoices (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT -- line comment\n ON /* c */ CONSTRAINT invoices_pkey DO NOTHING";
+    assert!(
+        super::analysis::findings_for_sql("query.ts", 1, commented_constraint, &catalog, true)
+            .is_empty()
+    );
+
+    let targetless_sql = "INSERT INTO invoices (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT DO NOTHING";
+    let targetless = super::analysis::findings_for_sql("query.ts", 1, targetless_sql, &catalog, true);
+    assert_eq!(targetless.len(), 1);
+    assert_eq!(targetless[0].target.as_deref(), Some("targetless-arbiter"));
+
+    let bad_sql = "INSERT INTO accounts (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT (missing_col) DO NOTHING";
+    let findings = super::analysis::findings_for_sql("query.ts", 2, bad_sql, &catalog, true);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unresolved-arbiter"));
+
+    let commented_valid = "INSERT INTO accounts (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON /* upsert */ CONFLICT (id /* primary key, not external ID ) */) DO NOTHING";
+    let commented_findings =
+        super::analysis::findings_for_sql("query.ts", 3, commented_valid, &catalog, true);
+    assert!(commented_findings.is_empty(), "{commented_findings:?}");
+
+    let line_commented_valid = "INSERT INTO accounts (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT (id -- comment, with ) parens\n) DO NOTHING";
+    let line_findings =
+        super::analysis::findings_for_sql("query.ts", 4, line_commented_valid, &catalog, true);
+    assert!(line_findings.is_empty(), "{line_findings:?}");
+}

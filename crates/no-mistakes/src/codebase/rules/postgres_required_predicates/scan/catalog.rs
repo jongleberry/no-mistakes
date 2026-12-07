@@ -7,7 +7,7 @@ use crate::codebase::postgres::{
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
-pub(super) fn catalog_findings(
+pub(in super::super) fn catalog_findings(
     path: &str,
     catalog: &SchemaCatalog,
     opts: &CompiledOptions,
@@ -24,6 +24,9 @@ pub(super) fn catalog_findings(
         }
         let object = CatalogObjectRef::Table(table.name.clone());
         let Some(key) = &table.partition_key else {
+            if catalog.skipped().dropped_partition(&table.name) {
+                continue;
+            }
             findings.push(catalog_finding(
                 RULE_ID,
                 path,

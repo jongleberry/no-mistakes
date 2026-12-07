@@ -1,0 +1,92 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "lifecycle": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: table:public.deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "target": "table:public.deliveries"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "saved_lifecycle": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lifecycle-catalog.json",
+          "line": 1,
+          "message": "lifecycle-catalog.json: table:deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "{",
+          "target": "table:deliveries"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stale_lifecycle": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lifecycle-stale.json",
+          "line": 1,
+          "message": "lifecycle-stale.json: constraint:job_keys.job_keys_pkey: primary key uses integer column id; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "{",
+          "target": "constraint:job_keys.job_keys_pkey"
+        },
+        {
+          "file": "lifecycle-stale.json",
+          "line": 1,
+          "message": "lifecycle-stale.json: table:deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "{",
+          "target": "table:deliveries"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict table:public.deliveries (relationKind), lifecycle.sql:1: migration value \"table\", catalog value null",
+        "PostgreSQL catalog conflict table:public.job_keys (relationKind), lifecycle-stale.sql:1: migration value \"table\", catalog value null"
+      ]
+    }
+  },
+  "unknown_table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-column-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  }
+}

@@ -152,7 +152,20 @@ fn application_errors(
                         rule.rule
                     )
                 })?;
-            validate(rule, &ValidationContext { root, config })?;
+            let context = ValidationContext { root, config };
+            if let Err(error) = validate(rule, &context) {
+                if !error.is::<no_mistakes_postgres_engine::catalog::MissingCatalogPath>()
+                    || !crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS
+                        .contains(&rule.rule.as_str())
+                    || !crate::codebase::postgres::has_migration_scope(config, rule)
+                {
+                    return Err(error);
+                }
+                let mut supplied = rule.clone();
+                supplied.options["schemaCatalogPath"] =
+                    serde_yaml::Value::String("<schema-catalog>".into());
+                validate(&supplied, &context)?;
+            }
             crate::codebase::postgres::validate_embedded_sql_rule_options(rule)?;
             if rule.options.get("reportUnmatchedExecutorNames").is_some() {
                 rule.try_rule_options::<super::postgres_unmatched_executors::Options>()?;

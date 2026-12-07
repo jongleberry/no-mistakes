@@ -2,6 +2,59 @@
 
 ## Generated schema catalogs
 
+### Optional schema supplements
+
+Schema preparation replays the configured migration SQL. A live database passed
+with `check --connection-env <NAME>` or a saved `schemaCatalogPath` provides
+additional evidence for categories that remain unknown. Known migration facts
+retain their source provenance when a supplement disagrees with them.
+
+The live input generates a catalog in-process for the request. A saved catalog
+must match the format expected by the installed no-mistakes version. An older
+format causes a fatal error that names the file and gives the command to
+regenerate it. The diagnostic shows the catalog path and escaped schema name
+separately, and uses the fixed template
+`no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`.
+Inspect the displayed schema name and path and single-quote both arguments for
+your shell (escaping any embedded `'`) so spaces or special shell characters
+such as `$(...)` are not interpreted by the shell.
+Set `DATABASE_URL` to the database whose schema you want to capture before
+running the command. Invalid catalogs also fail to load.
+[Catalog generation](../cli/postgres-catalog.md)
+
+Rule-level `include` and `exclude` filters select saved catalog paths before
+they are loaded. A catalog path excluded by an application is not prepared for
+that rule, so a missing or malformed excluded file does not abort unrelated
+checks.
+
+Conflicts name the object, migration file and line, and supplied catalog value.
+`check --catalog-conflicts warn` is the default. `error` fails a check with
+conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.
+
+| Treatment | Rule behavior for a conflicted object |
+| --- | --- |
+| `skip` | Skip the object and retain the conflict diagnostic. |
+| `both` | Judge each source and tag findings with their source. |
+| `sql` (default) | Keep judging proven migration facts. |
+| `database` | Judge the supplied database or saved catalog facts. |
+
+Known, justified conflicts can use `postgresCatalog.allow` entries with an exact
+object ref and a required reason. Allowed conflicts remain listed with that
+reason. The report marks unmatched entries as stale. The treatment option applies
+to allowed conflicts and conflicts permitted by `warn`. See
+[configuration](../configuration/README.md#postgresql-catalog-supplements).
+
+Checks skip work that requires unavailable database facts. Each affected check
+emits one warning naming the input that would enable it. This includes index validity and readiness or row-security
+state that cannot be proved from the selected SQL. A supplement can resolve only
+facts included in its coverage. Generated catalogs exclude extension-owned
+objects. [Catalog contents and exclusions](../cli/postgres-catalog.md#what-the-catalog-leaves-out)
+
+Use `postgres catalog` or async `generatePostgresCatalog()` to inspect database
+metadata or save a supplement. `check --connection-env` uses the catalog directly.
+
+### Generated catalog facts
+
 [`postgres catalog`](../cli/postgres.md) generates the tool-owned JSON directly from
 PostgreSQL, without an application snapshot producer. Complete coverage is accepted
 by every catalog check. Explicit ordering coverage is accepted by conflict/lock

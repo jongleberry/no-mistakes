@@ -50,6 +50,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                     columns_checked
                         && catalog.coverage()
                             == crate::codebase::postgres::CatalogCoverage::Complete
+                        && catalog.skipped().is_empty()
                 },
                 |index| selectors[index].clone(),
             ));

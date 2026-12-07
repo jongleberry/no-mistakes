@@ -51,6 +51,7 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
         views: views(snapshot.views),
         view_fallback: Default::default(),
         locations: Default::default(),
+        skipped: Default::default(),
     })
 }
 
@@ -121,7 +122,10 @@ fn model_table(
         omitted_partition_leaves: table.omitted_partition_leaves,
         inherited_from: table.inherited_from.clone(),
         comment: table.comment.clone(),
-        columns: columns::columns(path, name, &table.columns)?,
+        columns: table.columns.as_ref().map_or_else(
+            || Ok(Vec::new()),
+            |columns| columns::columns(path, name, columns),
+        )?,
         primary_key: table.primary_key.as_ref().map(|key| key.columns.clone()),
         foreign_keys: objects::foreign_keys(table),
         check_constraints: objects::checks(table),

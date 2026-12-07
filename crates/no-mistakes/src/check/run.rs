@@ -13,13 +13,20 @@ pub(super) fn run_selected_checks(
         include_sql_verdicts: args.include_sql_verdicts,
         only: args.only.clone(),
         skip: args.skip.clone(),
+        connection_env: args.connection_env.clone(),
+        catalog_conflicts: args.catalog_conflicts,
+        catalog_conflict_treatment: args.catalog_conflict_treatment,
     };
-    let selects_rules = !options.only.is_empty() || !options.skip.is_empty();
+    let has_overrides = !options.only.is_empty()
+        || !options.skip.is_empty()
+        || options.connection_env.is_some()
+        || options.catalog_conflicts.is_some()
+        || options.catalog_conflict_treatment.is_some();
     match (
         args.write_baseline,
         args.effort,
         args.include_sql_verdicts,
-        selects_rules,
+        has_overrides,
     ) {
         (true, _, _, _) => {
             check_runner::write_baseline(root, config, tsconfig, suppressed, deadlines, options)

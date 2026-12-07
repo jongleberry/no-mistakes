@@ -291,13 +291,25 @@ For Python PostgreSQL statement checks, configure the driver import, select
 `executorNames: [execute]`, and include the intended Python sources. See the
 [Python executor configuration](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/rules.md#python-psycopg-executors).
 
-For the schema catalog that PostgreSQL rules read through `schemaCatalogPath`, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; complete catalogs include view output columns and types. Use `--coverage ordering` only with `postgres-conflict-ordering`, `postgres-lock-ordering`, `postgres-lock-written-rows-only`, and `postgres-no-generated-column-writes`. Other catalog rules reject an ordering catalog, so use the default complete coverage for them. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
+PostgreSQL schema preparation starts from configured migration SQL. Use
+`no-mistakes check --root . --connection-env DATABASE_URL --format json` to
+supplement unknown facts from a live database without writing a catalog file.
+The async equivalent is `check({ root, connectionEnv: "DATABASE_URL" })`.
+`--catalog-conflicts warn|error` (`catalogConflicts`) defaults to `warn`;
+`--catalog-conflict-treatment skip|both|sql|database`
+(`catalogConflictTreatment`) defaults to `sql` and preserves proven migration
+facts. Inspect named skip warnings when database-only facts are unavailable. An incompatible saved catalog is an
+error: regenerate it with the installed version. See
+[schema supplements](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+For a saved supplement or human inspection, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; complete catalogs include view output columns and types. Use `--coverage ordering` only with `postgres-conflict-ordering`, `postgres-lock-ordering`, `postgres-lock-written-rows-only`, and `postgres-no-generated-column-writes`. Other catalog rules reject an ordering catalog, so use the default complete coverage for them. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
 
 To enforce primary-key and foreign-key column types, configure the
-`postgres-key-column-types` rule with a nonempty `allowedTypes` list and
-`schemaCatalogPath`. Add `allowEnumTypes: true` only when enum keys are
-intentional. Exceptions use reasoned allow entries for the exact
-`constraint:<table>.<constraint>` target; stale targets are reported.
+`postgres-key-column-types` rule with a nonempty `allowedTypes` list and supply
+live evidence (`--connection-env` / `connectionEnv`) or `schemaCatalogPath`. Add
+`allowEnumTypes: true` only when enum keys are intentional. Exceptions use
+reasoned allow entries for the exact `constraint:<table>.<constraint>` target;
+stale targets are reported.
 
 When SQL searches schemas before `pg_temp`, request their complete relation-name
 inventories explicitly with repeated `--search-path-schema` options. Include
@@ -458,22 +470,23 @@ Optional `ignorePackages` skips uncovered imports of those package names. A chai
 `a > b > c` is checked one step at a time. See the
 [rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/vite-optimize-deps-nested-imports.md).
 
-Use `postgres-column-check-constraints` with a catalog path and explicit column
-globs, integer types, and `require: non-negative` to check schema lower bounds.
-Use application-level `severity: advisory` for adoption; the default error
-severity enforces failures. Exceptions
-need an exact `table.column` and reason. See
+Use `postgres-column-check-constraints` with live evidence or a catalog path
+and explicit column globs, integer types, and `require: non-negative` to check
+schema lower bounds. Use application-level `severity: advisory` for adoption;
+the default error severity enforces failures. Exceptions need an exact
+`table.column` and reason. See
 [the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-column-check-constraints.md).
 
-Use `postgres-polymorphic-target` with a catalog path to flag `<x>_type` /
-`<x>_id` (or configured `typeSuffix` / `idSuffix`) column pairs whose id column
-lacks a foreign key. Exceptions need an exact `table.column` and reason. See
+Use `postgres-polymorphic-target` with live evidence or a catalog path to flag
+`<x>_type` / `<x>_id` (or configured `typeSuffix` / `idSuffix`) column pairs
+whose id column lacks a foreign key. Exceptions need an exact `table.column`
+and reason. See
 [the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-polymorphic-target.md).
 
-Use `postgres-relational-storage` with a catalog path to flag unknown column
-types, `uuid[]` columns, UUID or encoded-id columns without a foreign key, and
-`json` / `jsonb` columns that have not been reviewed. Exceptions need an exact
-`column:<table>.<column>` object and a reason. See
+Use `postgres-relational-storage` with live evidence or a catalog path to flag
+unknown column types, `uuid[]` columns, UUID or encoded-id columns without a
+foreign key, and `json` / `jsonb` columns that have not been reviewed.
+Exceptions need an exact `column:<table>.<column>` object and a reason. See
 [the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-relational-storage.md).
 
 Use `postgres-materialized-view-shape` to require refresh and read indexes and

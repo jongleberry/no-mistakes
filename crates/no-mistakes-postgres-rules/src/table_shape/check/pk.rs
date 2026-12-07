@@ -19,6 +19,9 @@ pub(super) fn check_primary_key(
         .as_ref()
         .filter(|columns| !columns.is_empty())
     else {
+        if catalog.skipped().dropped_primary_key(&table.name) {
+            return;
+        }
         findings.push(report(
             path,
             object,

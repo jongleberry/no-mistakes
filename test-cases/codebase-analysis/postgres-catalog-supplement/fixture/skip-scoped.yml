@@ -1,0 +1,19 @@
+postgresCatalog:
+  sqlInclude: [skip-scoped.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: skip-scoped.json
+      shapes:
+        - name: require-pk
+          tablePattern: ^(accounts|orders)$
+          primaryKeyTypes: [integer, bigint]
+  - rule: postgres-column-check-constraints
+    scope: repository
+    options:
+      schemaCatalogPath: skip-scoped.json
+      columns:
+        - pattern: '*_count'
+          types: [bigint]
+          require: non-negative

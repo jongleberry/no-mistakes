@@ -19,9 +19,9 @@ pub(super) fn check_shape(
     super::scan::check_comment(findings, path, table, shape, &object);
     for column in &shape.columns {
         if column.name.is_some() {
-            check_named(findings, path, table, shape, &object, column);
+            check_named(findings, path, table, shape, catalog, &object, column);
         } else {
-            check_pattern(findings, path, table, shape, &object, column);
+            check_pattern(findings, path, table, shape, catalog, &object, column);
         }
     }
     for forbidden in &shape.forbidden {
@@ -63,11 +63,15 @@ fn check_named(
     path: &str,
     table: &CatalogTable,
     shape: &Shape,
+    catalog: &SchemaCatalog,
     object: &CatalogObjectRef,
     required: &RequiredColumn,
 ) {
     let name = required.name.as_deref().unwrap_or_default();
     let Some(column) = table.columns.iter().find(|column| column.name == name) else {
+        if catalog.skipped().has_column(&table.name, name) {
+            return;
+        }
         findings.push(report(
             path,
             object,
@@ -90,31 +94,9 @@ fn check_named(
             ));
         }
     }
-    push_nullable(findings, path, object, shape, name, required, column);
-    keys::push_foreign_key(findings, path, table, object, shape, name, required);
-}
-
-fn push_nullable(
-    findings: &mut Vec<RuleFinding>,
-    path: &str,
-    object: &CatalogObjectRef,
-    shape: &Shape,
-    name: &str,
-    required: &RequiredColumn,
-    column: &CatalogColumn,
-) {
-    match required.nullable {
-        Some(false) if column.nullable => findings.push(report(
-            path,
-            object,
-            &shape_text(shape, &format!("column {name} must be NOT NULL")),
-        )),
-        Some(true) if !column.nullable => findings.push(report(
-            path,
-            object,
-            &shape_text(shape, &format!("column {name} must be nullable")),
-        )),
-        _ => {}
+    keys::push_nullable(findings, path, object, shape, name, required, column);
+    if !catalog.skipped().dropped_foreign_key(&table.name, name) {
+        keys::push_foreign_key(findings, path, table, object, shape, name, required);
     }
 }
 
@@ -123,6 +105,7 @@ fn check_pattern(
     path: &str,
     table: &CatalogTable,
     shape: &Shape,
+    catalog: &SchemaCatalog,
     object: &CatalogObjectRef,
     required: &RequiredColumn,
 ) {
@@ -133,6 +116,21 @@ fn check_pattern(
         pattern.is_match(&column.name) && column_properties_match(table, column, required)
     });
     if !matched {
+        let skipped = catalog
+            .skipped()
+            .columns(&table.name)
+            .is_some_and(|cols| cols.iter().any(|col| pattern.is_match(col)));
+        let dropped_fk = required.foreign_key.is_some()
+            && table.columns.iter().any(|column| {
+                pattern.is_match(&column.name)
+                    && column_scalar_properties_match(column, required)
+                    && catalog
+                        .skipped()
+                        .dropped_foreign_key(&table.name, &column.name)
+            });
+        if skipped || dropped_fk {
+            return;
+        }
         findings.push(report(
             path,
             object,
@@ -148,11 +146,7 @@ fn check_pattern(
     }
 }
 
-fn column_properties_match(
-    table: &CatalogTable,
-    column: &CatalogColumn,
-    required: &RequiredColumn,
-) -> bool {
+fn column_scalar_properties_match(column: &CatalogColumn, required: &RequiredColumn) -> bool {
     if required
         .data_type
         .as_ref()
@@ -164,6 +158,17 @@ fn column_properties_match(
         .nullable
         .is_some_and(|nullable| column.nullable != nullable)
     {
+        return false;
+    }
+    true
+}
+
+fn column_properties_match(
+    table: &CatalogTable,
+    column: &CatalogColumn,
+    required: &RequiredColumn,
+) -> bool {
+    if !column_scalar_properties_match(column, required) {
         return false;
     }
     match required.foreign_key {

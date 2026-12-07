@@ -1,12 +1,14 @@
 use super::model::{PartitionKey, PartitionKeyElement, PartitionStrategy};
 
 #[derive(Debug)]
-pub(super) enum PartitionParseError {
+pub(in crate::catalog) enum PartitionParseError {
     Strategy(String),
     Syntax,
 }
 
-pub(super) fn parse_partition_key(raw: &str) -> Result<PartitionKey, PartitionParseError> {
+pub(in crate::catalog) fn parse_partition_key(
+    raw: &str,
+) -> Result<PartitionKey, PartitionParseError> {
     let raw = raw.trim();
     let split_at = raw
         .find(|character: char| character.is_whitespace() || character == '(')

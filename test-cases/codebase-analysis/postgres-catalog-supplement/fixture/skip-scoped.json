@@ -1,0 +1,60 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "total_count": { "dataType": "bigint", "nullable": true, "ordinalPosition": 2 },
+        "joint_count": { "dataType": "bigint", "nullable": true, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "accounts_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "immediate": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "descending": false,
+              "nullsFirst": false,
+              "orderingSupported": true
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX accounts_pkey ON public.accounts USING btree (id)"
+        }
+      },
+      "checkConstraints": {
+        "accounts_total_count_check": {
+          "definition": "CHECK ((total_count >= 0))",
+          "validated": true
+        },
+        "accounts_joint_count_check": {
+          "definition": "CHECK (((joint_count >= 0) AND (id > 0)))",
+          "validated": true
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": false
+    },
+    "orders": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 1 },
+        "bad_count": { "dataType": "bigint", "nullable": true, "ordinalPosition": 2 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": false
+    }
+  }
+}

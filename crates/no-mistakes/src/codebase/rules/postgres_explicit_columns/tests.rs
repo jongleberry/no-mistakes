@@ -35,7 +35,7 @@ fn prepared_catalog_errors_when_the_fact_entry_is_broken_or_missing() {
     let mut broken = CheckFactMap::default();
     broken.postgres_catalogs_mut().insert(
         "missing/schema.json".to_string(),
-        Err(Arc::<str>::from("catalog broke")),
+        Err(Arc::new(anyhow::anyhow!("catalog broke"))),
     );
     let yaml = "sqlInclude: [\"sql/**/*.sql\"]\nschemaCatalogPath: missing/schema.json\n";
     let error = check_with_files_sources_and_facts(

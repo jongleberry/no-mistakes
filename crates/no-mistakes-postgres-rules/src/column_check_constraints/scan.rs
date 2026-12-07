@@ -49,7 +49,12 @@ fn table_findings(
         .collect();
     selected
         .into_iter()
-        .filter(|column| !proven.contains(&column.name))
+        .filter(|column| {
+            !proven.contains(&column.name)
+                && !catalog
+                    .skipped()
+                    .dropped_check_for_column(&table.name, &column.name)
+        })
         .map(|column| {
             let object = CatalogObjectRef::Column {
                 table: table.name.clone(),

@@ -1,0 +1,10 @@
+version: 2
+postgresCatalog:
+  sqlInclude: [missing/*.sql]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedShapes: [vacuous-not-null-or]

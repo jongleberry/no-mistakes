@@ -51,7 +51,7 @@ fn column_texts(
     let reserved_hit = !reserved.is_empty();
     texts.extend(reserved);
     if !reserved_hit {
-        texts.extend(require_text(column, table, compiled));
+        texts.extend(require_text(column, table, catalog, compiled));
     }
     texts
 }

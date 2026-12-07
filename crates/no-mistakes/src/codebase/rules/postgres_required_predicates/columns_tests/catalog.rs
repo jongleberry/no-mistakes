@@ -46,7 +46,7 @@ fn prepared_catalog_is_used_instead_of_loading_a_missing_file() {
     let mut failed = facts;
     failed.postgres_catalogs_mut().insert(
         "missing/schema.json".to_string(),
-        Err(Arc::<str>::from("catalog failed")),
+        Err(Arc::new(anyhow::anyhow!("catalog failed"))),
     );
     let recorded = check_with_files_sources_and_facts(
         &root,

@@ -1,0 +1,16 @@
+postgresCatalog:
+  sqlInclude: [lagging-01-accounts.sql, lagging-02-uncatalogued.sql, lagging-03-opaque.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: lagging-catalog.json
+      shapes:
+        - name: require-pk
+          tablePattern: ^accounts$
+          primaryKeyTypes: [integer]
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      schemaCatalogPath: lagging-catalog.json
+      objects: [table]

@@ -1,0 +1,27 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "columns": {
+        "label": {"dataType": "text", "nullable": true, "ordinalPosition": 1},
+        "short_label": {"dataType": "character varying(2)", "nullable": true, "ordinalPosition": 2}
+      },
+      "checkConstraints": {
+        "changed_cast": {
+          "definition": "CHECK ((label = ANY (ARRAY['ab'::varchar(2), 'cd'::varchar(2)])))",
+          "validated": true
+        },
+        "changed_literals": {
+          "definition": "CHECK ((label = ANY (ARRAY['open'::text, 'archived'::text])))",
+          "validated": true
+        },
+        "non_text_membership": {
+          "definition": "CHECK ((short_label = ANY (ARRAY['ab'::text, 'cd'::text])))",
+          "validated": true
+        }
+      }
+    }
+  }
+}

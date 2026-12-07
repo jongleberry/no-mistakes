@@ -55,6 +55,15 @@ pub(crate) struct CheckArgs {
     /// Create the configured check baseline or prune stale entries.
     #[arg(long)]
     pub(crate) write_baseline: bool,
+    /// Read supplemental PostgreSQL schema from this environment variable.
+    #[arg(long, global = true)]
+    pub(crate) connection_env: Option<String>,
+    /// Severity for conflicting catalog definitions.
+    #[arg(long, value_enum, global = true)]
+    pub(crate) catalog_conflicts: Option<check_runner::CatalogConflicts>,
+    /// Which definitions to use when catalog facts conflict.
+    #[arg(long, value_enum, global = true)]
+    pub(crate) catalog_conflict_treatment: Option<check_runner::CatalogConflictTreatment>,
     /// Legacy programmatic timing switch. CLI timing flags are root-global.
     #[arg(skip)]
     timings: bool,

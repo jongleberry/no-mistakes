@@ -1,0 +1,74 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "entries": {
+      "relationKind": "table",
+      "comment": "database table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "identity": "d",
+          "ordinalPosition": 1
+        },
+        "amount": {
+          "dataType": "integer",
+          "nullable": true,
+          "defaultExpression": "2",
+          "comment": "database column",
+          "ordinalPosition": 3
+        },
+        "doubled": {
+          "dataType": "integer",
+          "nullable": true,
+          "generated": "virtual",
+          "generatedExpression": "amount * 3",
+          "ordinalPosition": 2
+        },
+        "added": {
+          "dataType": "text",
+          "nullable": true,
+          "ordinalPosition": 4
+        }
+      },
+      "triggers": {
+        "entries_audit": {
+          "definition": "CREATE TRIGGER entries_audit AFTER INSERT ON public.entries FOR EACH ROW EXECUTE FUNCTION audit_entries()"
+        }
+      }
+    },
+    "events": {
+      "relationKind": "partitioned table",
+      "hasDescendants": true,
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false },
+      "columns": { "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 } }
+    },
+    "detached_events": {
+      "relationKind": "table",
+      "hasDescendants": false,
+      "columns": { "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 } }
+    },
+    "database_only": { "relationKind": "table" },
+    "copied_entries": {
+      "relationKind": "table",
+      "columns": { "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 } },
+      "indexes": {
+        "copied_entries_id_idx": {
+          "accessMethod": "btree",
+          "immediate": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+          "definition": "CREATE INDEX copied_entries_id_idx ON public.copied_entries USING btree (id)"
+        }
+      }
+    }
+  },
+  "views": {
+    "current_entries": { "definition": "SELECT id FROM public.entries" },
+    "cached_entries": { "materialized": true, "definition": "SELECT id FROM public.entries" }
+  }
+}

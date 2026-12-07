@@ -49,7 +49,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         let catalog_path = options.schema_catalog_path();
         let ignore_patterns = options.plural_ignore_patterns();
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        if !filter.is_match(Path::new(catalog_path)) {
+        if !facts.catalog_matches_path(catalog_path, |path| filter.is_match(path)) {
             continue;
         }
         let catalog = facts.postgres_schema_catalog(catalog_path)?;
@@ -61,13 +61,17 @@ pub(crate) fn check_with_files_sources_and_facts(
             "plural.ignorePatterns",
             ignore_patterns.len(),
         );
-        let evaluation = evaluate(catalog, &compiled, catalog_path);
+        let evaluation = evaluate(catalog, &compiled, facts.catalog_report_path(catalog_path));
         audit
             .usage
             .suppress(evaluation.used_plural_ignore_patterns.into_iter());
         findings.extend(evaluation.findings);
         findings.extend(audit.finish(
-            |_| options.plural_enabled() && catalog.coverage() == CatalogCoverage::Complete,
+            |_| {
+                options.plural_enabled()
+                    && catalog.coverage() == CatalogCoverage::Complete
+                    && catalog.skipped().is_empty()
+            },
             |index| ignore_patterns[index].clone(),
         ));
     }

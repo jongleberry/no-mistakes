@@ -1,0 +1,22 @@
+projects:
+  accounts:
+    root: .
+    postgres:
+      sqlInclude: [01_accounts.sql]
+      schemaCatalogPath: missing-catalog.json
+      executors:
+        importSpecifier: "@example/db"
+        executorNames: []
+rules:
+  - rule: postgres-column-naming
+    projects: [accounts]
+    exclude: [missing-catalog.json]
+    options:
+      forbiddenColumnNames:
+        - pattern: "[A-Z]"
+          hint: Use snake case.
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      sqlInclude: [excluded-catalog-query.sql]

@@ -12,6 +12,11 @@ pub(in crate::schema_state::replay) fn drop_table(
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
+        if let Some(schema) = table.schema.as_ref().filter(|schema| *schema != "pg_temp") {
+            state
+                .dropped_tables
+                .insert((schema.clone(), table.name.clone()), provenance.clone());
+        }
         if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
             resolve::apply_opaque(
                 state,
@@ -46,7 +51,7 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
     } else {
         Vec::new()
     };
-    let sequences = remove_dropped_tables(state, descendants.dropped.clone());
+    let sequences = remove_dropped_tables(state, descendants.dropped.clone(), provenance);
     for (us, ut) in descendants.uncertain {
         let target = SqlQualifiedName {
             schema: Some(us),
@@ -93,9 +98,15 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
 fn remove_dropped_tables(
     state: &mut SchemaState,
     dropped: Vec<(String, String)>,
+    provenance: &SchemaProvenance,
 ) -> Vec<(String, String)> {
     for rel_key in &dropped {
         state.relations.remove(rel_key);
+        if rel_key.0 != "pg_temp" {
+            state
+                .dropped_tables
+                .insert(rel_key.clone(), provenance.clone());
+        }
     }
     dependencies::remove_owned_sequences(state, &dropped)
 }

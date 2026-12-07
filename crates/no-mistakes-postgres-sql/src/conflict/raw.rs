@@ -21,7 +21,7 @@ pub(super) fn raw_conflicts(sql: &str) -> Result<Vec<RawConflict>> {
             start = on + 2;
             continue;
         };
-        if !sql[on + 2..conflict].trim().is_empty() {
+        if skip_whitespace(sql, on + 2) != conflict {
             start = on + 2;
             continue;
         }

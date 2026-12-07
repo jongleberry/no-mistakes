@@ -16,6 +16,7 @@ pub(super) struct Seen {
     pub(super) data_type: String,
     pub(super) candidate: bool,
     pub(super) ignored: bool,
+    pub(super) complete_values: bool,
     pub(super) values: Vec<String>,
 }
 
@@ -112,10 +113,9 @@ type PeerIndex = BTreeMap<Vec<String>, Vec<(String, String)>>;
 
 fn peer_index(seen: &[Seen]) -> PeerIndex {
     let mut index: PeerIndex = BTreeMap::new();
-    for item in seen
-        .iter()
-        .filter(|item| item.candidate && !item.ignored && !item.values.is_empty())
-    {
+    for item in seen.iter().filter(|item| {
+        item.candidate && !item.ignored && item.complete_values && !item.values.is_empty()
+    }) {
         let mut key = item.values.clone();
         key.sort();
         key.dedup();
@@ -131,6 +131,9 @@ fn peer_index(seen: &[Seen]) -> PeerIndex {
 }
 
 fn peers_for(index: &PeerIndex, item: &Seen) -> Vec<String> {
+    if !item.complete_values {
+        return Vec::new();
+    }
     let mut key = item.values.clone();
     key.sort();
     key.dedup();

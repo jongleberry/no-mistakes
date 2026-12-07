@@ -1,0 +1,167 @@
+use super::snapshot::Snapshot;
+use super::{build, load, CatalogCoverage, SchemaCatalog};
+use anyhow::Result;
+use coverage::{static_snapshot, withhold_index_state};
+use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaState};
+use no_mistakes_ts_analysis::source_access::SourceAccess;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+mod columns;
+mod constraints;
+mod coverage;
+mod coverage_state;
+mod drops;
+mod indexes;
+mod merge;
+mod partitions;
+mod queries;
+mod skip;
+mod table;
+mod triggers;
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct CatalogConflict {
+    pub object: String,
+    pub relation: String,
+    pub category: Option<SchemaCoverageCategory>,
+    pub migration: no_mistakes_postgres_sql::SchemaProvenance,
+    pub field: &'static str,
+    pub migration_value: serde_json::Value,
+    pub catalog_value: serde_json::Value,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CatalogTreatment {
+    Sql,
+    Database,
+    Skip,
+}
+
+pub struct CatalogSupplement {
+    pub conflicts: Vec<CatalogConflict>,
+    reference: String,
+    sql: Snapshot,
+    database_conflicts: Snapshot,
+    skipped_objects: skip::SkippedObjects,
+    resolved: BTreeMap<(String, String), BTreeSet<SchemaCoverageCategory>>,
+    observed_untargeted: BTreeSet<SchemaCoverageCategory>,
+    locations: super::locations::CatalogLocations,
+    complete_categories: BTreeSet<SchemaCoverageCategory>,
+    observed_complete_categories: BTreeSet<SchemaCoverageCategory>,
+    skip_complete_categories: BTreeSet<SchemaCoverageCategory>,
+    uncatalogued_tables: BTreeSet<String>,
+    database_complete_categories: BTreeSet<SchemaCoverageCategory>,
+    database_index_tables: BTreeSet<String>,
+    complete_database_projection_index_state: bool,
+}
+
+impl CatalogSupplement {
+    pub fn project(&self, treatment: CatalogTreatment) -> Result<SchemaCatalog> {
+        let mut snapshot = match treatment {
+            CatalogTreatment::Sql | CatalogTreatment::Skip => self.sql.clone(),
+            CatalogTreatment::Database => self.database_conflicts.clone(),
+        };
+        let skipped = if treatment == CatalogTreatment::Skip {
+            let skipped = self.skipped_objects.apply(&mut snapshot);
+            snapshot.coverage = coverage::level(&self.skip_complete_categories);
+            skipped
+        } else {
+            Default::default()
+        };
+        let mut catalog = build::from_snapshot(&self.reference, snapshot)?;
+        catalog.locations = self.locations.clone();
+        catalog.skipped = skipped;
+        Ok(catalog)
+    }
+
+    pub fn project_observed(&self) -> Option<Result<SchemaCatalog>> {
+        if self.uncatalogued_tables.is_empty() {
+            return None;
+        }
+        let mut snapshot = self.sql.clone();
+        let skipped = skip::SkippedObjects::from_tables(self.uncatalogued_tables.clone())
+            .apply(&mut snapshot);
+        snapshot.coverage = coverage::level(&self.observed_complete_categories);
+        Some(
+            build::from_snapshot(&self.reference, snapshot).map(|mut catalog| {
+                catalog.locations = self.locations.clone();
+                catalog.skipped = skipped;
+                catalog
+            }),
+        )
+    }
+}
+
+pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
+    build::from_snapshot("<static-schema>", static_snapshot(state, schema))
+}
+
+pub fn supplement_from_file(
+    state: &SchemaState,
+    schema: Option<&str>,
+    root: &Path,
+    raw_path: &str,
+    sources: &dyn SourceAccess,
+) -> Result<CatalogSupplement> {
+    let (path, source, locations) = load::read_snapshot(root, raw_path, sources)?;
+    let observed_schema = source.schema.clone();
+    merge::merge(
+        state,
+        schema.or(observed_schema.as_deref()),
+        path.display().to_string(),
+        source,
+        locations,
+    )
+}
+
+pub enum SavedCatalogProjection {
+    Standalone(Box<SchemaCatalog>),
+    Supplement(Box<CatalogSupplement>),
+}
+
+/// Load ordering evidence directly and reconcile complete catalogs with migration evidence.
+pub fn load_saved_projection(
+    state: &SchemaState,
+    schema: Option<&str>,
+    root: &Path,
+    raw_path: &str,
+    sources: &dyn SourceAccess,
+) -> Result<SavedCatalogProjection> {
+    let (path, source, locations) = load::read_snapshot(root, raw_path, sources)?;
+    let reference = path.display().to_string();
+    if source.coverage == CatalogCoverage::Ordering
+        || (state.relations.is_empty()
+            && state.dropped_tables.is_empty()
+            && state.opaque_statements.is_empty())
+    {
+        let mut catalog = build::from_snapshot(&reference, source)?;
+        catalog.locations = locations;
+        return Ok(SavedCatalogProjection::Standalone(Box::new(catalog)));
+    }
+    let observed_schema = source.schema.clone();
+    let supplement = merge::merge(
+        state,
+        schema.or(observed_schema.as_deref()),
+        reference,
+        source,
+        locations,
+    )?;
+    Ok(SavedCatalogProjection::Supplement(Box::new(supplement)))
+}
+
+pub fn supplement_from_value(
+    state: &SchemaState,
+    schema: Option<&str>,
+    value: serde_json::Value,
+) -> Result<CatalogSupplement> {
+    let reference = "<database>";
+    let source = load::parse_snapshot(reference, value, false)?;
+    merge::merge(state, schema, reference.into(), source, Default::default())
+}
+#[cfg(test)]
+mod projection_tests;
+#[cfg(test)]
+mod reconciliation_tests;
+#[cfg(test)]
+mod tests;

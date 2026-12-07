@@ -1,6 +1,6 @@
 use super::SchemaCatalog;
 
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogRowSecurity {
     pub enabled: bool,
@@ -8,7 +8,7 @@ pub struct CatalogRowSecurity {
     pub policies: std::collections::BTreeMap<String, PolicyCommand>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PolicyCommand {
     All,

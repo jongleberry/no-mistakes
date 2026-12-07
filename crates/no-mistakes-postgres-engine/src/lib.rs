@@ -29,7 +29,7 @@ pub use catalog::{
     CatalogForeignKey, CatalogFunction, CatalogIndexInfo, CatalogIndexKey, CatalogObjectRef,
     CatalogRowSecurity, CatalogTable, CatalogTrigger, CatalogUnique, CatalogView, GeneratedKind,
     PartitionKey, PartitionKeyElement, PartitionStrategy, PolicyCommand, RelationKind,
-    ResolvedArbiter, SchemaCatalog, TriggerEvent, TriggerTiming,
+    ResolvedArbiter, SchemaCatalog, SkippedCatalogObjects, TriggerEvent, TriggerTiming,
 };
 pub use embedded::{
     executed_query_text, executor_bindings, extract_embedded_sql_from_program,

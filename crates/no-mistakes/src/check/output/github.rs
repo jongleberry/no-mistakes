@@ -42,10 +42,10 @@ pub(in crate::check) fn print(results: &CheckResults) {
 pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
     let mut out = Vec::new();
     for failure in &results.incomplete {
-        let file = failure
-            .file
-            .as_deref()
-            .map_or(String::new(), |file| file.to_string_lossy().into_owned());
+        let file = failure.file.as_deref().map_or(
+            String::new(),
+            no_mistakes_invocation::RepoPath::slash_os_display,
+        );
         out.push(annotation(
             "error",
             &file,

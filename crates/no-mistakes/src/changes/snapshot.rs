@@ -72,11 +72,11 @@ impl Snapshot {
         let mut links = BTreeSet::new();
         for path in inventory.paths().iter() {
             let relative = path.strip_prefix(&root).expect("walk stays within root");
-            let Some(name) = relative.to_str() else {
+            if relative.to_str().is_none() {
                 reasons.push(format!("non-UTF-8 {side} path {relative:?}"));
                 continue;
-            };
-            let name = name.replace(std::path::MAIN_SEPARATOR, "/");
+            }
+            let name = no_mistakes_invocation::RepoPath::slash_os_display(relative);
             let id = inventory
                 .id_for_normalized_path(path)
                 .expect("discovered path has a file ID");

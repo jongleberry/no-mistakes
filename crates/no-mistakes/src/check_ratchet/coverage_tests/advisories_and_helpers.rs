@@ -76,11 +76,15 @@ fn advisory_source_and_offset_helpers_handle_missing_and_invalid_inputs() {
 
 #[test]
 fn suppressed_advisory_without_line_omits_line_and_ignores_first_line_source() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/check-baseline/low-const-init-initial");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/check-baseline/low-const-init-initial",
+    );
     let config = NoMistakesConfig::default();
     let facts = crate::codebase::check_facts::CheckFactMap::default();
-    let sources = crate::codebase::rules::source_store_for_files(&[root.join("src/queries.ts")]);
+    let sources = crate::codebase::rules::source_store_for_files(&[
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, "src/queries.ts"),
+    ]);
     let suppressed_none = SuppressedFinding {
         native_advisory: false,
         domain: "advisories".to_string(),
@@ -125,7 +129,7 @@ fn suppressed_advisory_without_line_omits_line_and_ignores_first_line_source() {
 #[test]
 fn sql_fingerprints_take_falls_back_to_line_digest_when_absent_from_queue() {
     let root = Path::new("/repo");
-    let sql_path = root.join("db/query.sql");
+    let sql_path = no_mistakes_invocation::RepoPath::resolve_os_path(root, "db/query.sql");
     let sql = "SELECT * FROM orders;\n";
     let sources = crate::codebase::rules::source_store_for_files(&[]);
     let mut prepared = crate::codebase::postgres::prepared::PreparedPostgresFacts::default();

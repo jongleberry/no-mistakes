@@ -82,7 +82,7 @@ pub(super) fn catalogs(
                 paths
                     .entry(id.to_string())
                     .or_default()
-                    .insert(root.join(catalog));
+                    .insert(crate::config::resolve(root, &catalog));
             }
         }
     }

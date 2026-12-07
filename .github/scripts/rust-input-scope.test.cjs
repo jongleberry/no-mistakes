@@ -410,6 +410,7 @@ test("no-platform-cfg-outside-platform-crate keeps src/tests production files in
     "crates/no-mistakes/src/tests/plan.rs",
     "crates/no-mistakes/src/diagnostics/memory.rs",
     "crates/no-mistakes-napi/src/filesystem.rs",
+    "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs",
   ]) {
     assert.equal(inScope(production), true, production);
   }
@@ -417,7 +418,6 @@ test("no-platform-cfg-outside-platform-crate keeps src/tests production files in
     "crates/no-mistakes-invocation/src/platform/fs/unix.rs",
     "crates/no-mistakes/src/tests/args/tests.rs",
     "crates/no-mistakes/src/tests/why_tests.rs",
-    "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs",
     "crates/no-mistakes/src/tests/configured_plan/tests/changed_test_policy.rs",
     "crates/no-mistakes-napi/src/tests/check.rs",
   ]) {

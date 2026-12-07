@@ -206,7 +206,6 @@ ignores:
   # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
   - "crates/*/src/?*/**/tests/**"
   - "crates/no-mistakes-napi/src/tests/**"
-  - "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs"
   - "crates/*/src/**/*_tests.rs"
   - "crates/*/src/**/tests_*.rs"
   - "crates/*/src/**/tests.rs"

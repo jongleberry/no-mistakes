@@ -19,10 +19,9 @@ pub fn evaluate(
         .map(|view| (view.name.as_str(), OnceLock::new()))
         .collect();
     let views: Vec<_> = catalog.views().filter(|view| view.materialized).collect();
-    let mut findings_by_view: Vec<(usize, Vec<RuleFinding>)> = views
+    let findings_by_view: Vec<Vec<RuleFinding>> = views
         .par_iter()
-        .enumerate()
-        .map(|(index, view)| {
+        .map(|view| {
             let mut messages = index_problems(view, compiled.additional);
             expand(
                 &view.name,
@@ -32,7 +31,7 @@ pub fn evaluate(
                 &mut Vec::new(),
                 &mut messages,
             );
-            let findings = messages
+            messages
                 .into_iter()
                 .map(|message| {
                     catalog_finding(
@@ -42,15 +41,10 @@ pub fn evaluate(
                         &message,
                     )
                 })
-                .collect();
-            (index, findings)
+                .collect()
         })
         .collect();
-    findings_by_view.sort_by_key(|(index, _)| *index);
-    let findings = findings_by_view
-        .into_iter()
-        .flat_map(|(_, findings)| findings)
-        .collect();
+    let findings = findings_by_view.into_iter().flatten().collect();
     let mut findings = compiled.allow.clone().apply(&compiled.path, findings);
     if views.iter().any(|view| view.indexes.is_none()) {
         findings.push(RuleFinding {

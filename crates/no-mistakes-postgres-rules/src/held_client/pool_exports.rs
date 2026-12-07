@@ -12,7 +12,7 @@ impl<'a> PoolResolver<'a> {
         if !visited.insert((file_id, name.to_owned())) {
             return (ExportResolution::Missing, true);
         }
-        if let Some(&pool_id) = self.direct_pools.get(&(file_id, name)) {
+        if let Some(&pool_id) = self.direct_pools.get(&(file_id, 0, name)) {
             return (ExportResolution::Found(pool_id), false);
         }
         if let Some(import) = self.project.file(file_id).imports.get(name) {
@@ -23,14 +23,18 @@ impl<'a> PoolResolver<'a> {
                 return self.resolve_export(target_file, &import.imported, visited);
             }
         }
-        if let Some(ArgExpr::Local {
-            scope: 0,
-            name: target,
-        }) = self.aliases.get(&(file_id, 0, name))
-        {
-            return self.resolve_module_binding(file_id, target, visited);
+        match self.aliases.get(&(file_id, 0, name)) {
+            Some(ArgExpr::Local {
+                scope: 0,
+                name: target,
+            }) => self.resolve_module_binding(file_id, target, visited),
+            Some(ArgExpr::Call(call_offset)) => (
+                self.resolve_factory_call(file_id, *call_offset)
+                    .map_or(ExportResolution::Missing, ExportResolution::Found),
+                false,
+            ),
+            _ => (ExportResolution::Missing, false),
         }
-        (ExportResolution::Missing, false)
     }
 
     pub(super) fn resolve_export(

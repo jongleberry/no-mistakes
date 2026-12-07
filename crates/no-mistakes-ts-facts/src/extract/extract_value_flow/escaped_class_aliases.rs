@@ -58,6 +58,7 @@ impl ImportCollector {
             });
         self.value_flow.returns.push((owner, value));
         if let Some(argument) = &statement.argument {
+            self.note_held_client_return(argument);
             self.note_generated_identifier_return(argument);
             self.note_callback_escape(statement.span, statement.span.start, argument);
         }

@@ -1,0 +1,6 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    options:
+      externalModules:
+        - "@example/metrics"

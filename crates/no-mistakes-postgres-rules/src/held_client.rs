@@ -4,9 +4,12 @@ pub mod model;
 pub mod options;
 
 mod analyze;
+mod external;
 mod helpers;
+mod holds;
 mod pool_ctor;
 mod pool_exports;
+mod pool_factory;
 mod pools;
 mod summaries;
 
@@ -31,6 +34,7 @@ use rustc_hash::FxHashSet;
 
 pub const RULE_ID: &str = "postgres-held-client-imported-calls";
 pub const TARGET_HELD_POOL_QUERY: &str = "held-pool-query";
+pub const TARGET_EXTERNAL_CALL: &str = "external-call";
 
 pub fn check(
     project: &model::ProjectProjection,
@@ -38,11 +42,11 @@ pub fn check(
     selected_files: &FxHashSet<model::FileId>,
     custom_message: Option<&str>,
 ) -> Vec<RuleFinding> {
-    if compiled.transaction_helpers.is_empty() || selected_files.is_empty() {
+    if selected_files.is_empty() {
         return Vec::new();
     }
     let pool_resolver = pools::PoolResolver::build(project, compiled);
-    let mut summary_index = summaries::SummaryIndex::build(project, &pool_resolver);
+    let mut summary_index = summaries::SummaryIndex::build(project, compiled, &pool_resolver);
     let mut findings = analyze::collect_findings(
         project,
         compiled,

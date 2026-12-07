@@ -1,14 +1,16 @@
 use super::helpers::HelperResolver;
-use super::model::{ArgExpr, CallTarget, FileId, PoolId, ProjectProjection};
+use super::holds::{active_held_pools, collect_held_callbacks, collect_held_checkouts};
+use super::model::{CallSite, CallTarget, FileId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
 use super::summaries::SummaryIndex;
-use super::{RULE_ID, TARGET_HELD_POOL_QUERY};
+use super::{RULE_ID, TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 const MSG_PASSED_POOL: &str = "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.";
 const MSG_CLOSURE_POOL: &str = "Imported helper queries or connects on the held pool through a closure while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.";
+const MSG_EXTERNAL_CALL: &str = "Imported helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.";
 
 pub(super) fn collect_findings(
     project: &ProjectProjection,
@@ -26,17 +28,16 @@ pub(super) fn collect_findings(
     for file_id in ordered_files {
         let file = project.file(file_id);
         let held_callbacks = collect_held_callbacks(project, &helpers, pools, file_id);
-        if held_callbacks.is_empty() {
+        let held_checkouts = collect_held_checkouts(project, pools, file_id);
+        if held_callbacks.is_empty() && held_checkouts.is_empty() {
             continue;
         }
-        let mut reported_offsets = FxHashSet::default();
+        let mut reported = FxHashSet::default();
         for site in &file.call_sites {
-            let Some(caller_id) = site.caller_id else {
+            let held_pools = active_held_pools(site, &held_callbacks, &held_checkouts);
+            if held_pools.is_empty() {
                 continue;
-            };
-            let Some(held_pools) = held_callbacks.get(&caller_id) else {
-                continue;
-            };
+            }
             let CallTarget::RepoCallable { callee, .. } = &site.target else {
                 continue;
             };
@@ -44,11 +45,11 @@ pub(super) fn collect_findings(
                 continue;
             }
             let summary = summaries.summarize(*callee);
-            let reason = held_pools.iter().find_map(|&held_pool| {
+            let pool_reason = held_pools.iter().find_map(|&held_pool| {
                 let passes_held = summary.queried_params.iter().any(|&param_idx| {
                     site.spread_at.is_none_or(|spread| param_idx < spread)
                         && site.arguments.get(param_idx).is_some_and(|arg| {
-                            pools.resolve_expr(file_id, Some(caller_id), arg)
+                            pools.resolve_expr(file_id, site.caller_id, arg)
                                 == ExprResolution::Pool(held_pool)
                         })
                 });
@@ -60,59 +61,51 @@ pub(super) fn collect_findings(
                     None
                 }
             });
-            if let Some(body) = reason {
-                if reported_offsets.insert(site.offset) {
-                    let message = custom_message
-                        .map_or_else(|| body.to_owned(), |prefix| format!("{prefix}: {body}"));
-                    findings.push(RuleFinding {
-                        rule: RULE_ID.to_owned(),
-                        file: file.path.clone(),
-                        line: site.line as usize,
-                        message,
-                        import: Some(site.source_callee.clone()),
-                        target: Some(TARGET_HELD_POOL_QUERY.to_owned()),
-                        causes: Vec::new(),
-                        uncovered_lines: Vec::new(),
-                    });
+            if let Some(body) = pool_reason {
+                if reported.insert((site.offset, TARGET_HELD_POOL_QUERY)) {
+                    findings.push(make_finding(
+                        &file.path,
+                        site,
+                        TARGET_HELD_POOL_QUERY,
+                        body,
+                        custom_message,
+                    ));
                 }
+            }
+            if site.awaited
+                && summary.has_external_call
+                && reported.insert((site.offset, TARGET_EXTERNAL_CALL))
+            {
+                findings.push(make_finding(
+                    &file.path,
+                    site,
+                    TARGET_EXTERNAL_CALL,
+                    MSG_EXTERNAL_CALL,
+                    custom_message,
+                ));
             }
         }
     }
     findings
 }
 
-fn collect_held_callbacks(
-    project: &ProjectProjection,
-    helpers: &HelperResolver,
-    pools: &PoolResolver<'_>,
-    file_id: FileId,
-) -> FxHashMap<u32, FxHashSet<PoolId>> {
-    let file = project.file(file_id);
-    let mut held: FxHashMap<u32, FxHashSet<PoolId>> = FxHashMap::default();
-    for site in &file.call_sites {
-        let Some(slots) = helpers.resolve(project, file_id, site) else {
-            continue;
-        };
-        if site
-            .spread_at
-            .is_some_and(|s| s <= slots.callback_argument || s <= slots.pool_argument)
-        {
-            continue;
-        }
-        let Some(ArgExpr::Callable(callback_id)) = site.arguments.get(slots.callback_argument)
-        else {
-            continue;
-        };
-        if file.generator_callables.contains(callback_id) {
-            continue;
-        }
-        let Some(pool_arg) = site.arguments.get(slots.pool_argument) else {
-            continue;
-        };
-        if let ExprResolution::Pool(pool_id) = pools.resolve_expr(file_id, site.caller_id, pool_arg)
-        {
-            held.entry(*callback_id).or_default().insert(pool_id);
-        }
+fn make_finding(
+    file_path: &str,
+    site: &CallSite,
+    target: &str,
+    body: &str,
+    custom_message: Option<&str>,
+) -> RuleFinding {
+    let message =
+        custom_message.map_or_else(|| body.to_owned(), |prefix| format!("{prefix}: {body}"));
+    RuleFinding {
+        rule: RULE_ID.to_owned(),
+        file: file_path.to_owned(),
+        line: site.line as usize,
+        message,
+        import: Some(site.source_callee.clone()),
+        target: Some(target.to_owned()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
     }
-    held
 }

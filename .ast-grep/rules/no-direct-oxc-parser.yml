@@ -38,6 +38,3 @@ ignores:
   - "crates/no-mistakes-postgres-engine/src/**/test_support.rs"
   - "crates/no-mistakes/src/ast.rs"
   - "crates/no-mistakes-ts-facts/src/ast.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_routes/refs/types.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_symbols/types.rs"
-  - "crates/no-mistakes-ts-analysis/src/server_routes_extract/extract/shape.rs"

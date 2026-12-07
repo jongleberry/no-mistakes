@@ -129,7 +129,7 @@ impl ProjectConfig {
         inferred_roots: &mut InferredRoots,
     ) -> Option<PathBuf> {
         match self.root.as_deref() {
-            Some(root) => Some(workspace_root.join(root)),
+            Some(root) => Some(crate::config::resolve(workspace_root, Path::new(root))),
             None if self.type_ == Some(ProjectType::Nextjs) => {
                 inferred_roots.nextjs_root(workspace_root)
             }

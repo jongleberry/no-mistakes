@@ -2,7 +2,7 @@ use super::{fingerprint, BaselineSite};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::{RuleFinding, SuppressedFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::NoMistakesConfig;
+use crate::config::{resolve, v2::NoMistakesConfig};
 use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
 use std::{
     collections::{BTreeMap, VecDeque},
@@ -61,7 +61,7 @@ impl SqlFingerprints {
             return Some(digest);
         }
         let locate = crate::codebase::postgres_analysis::hooks().ratchet_sql_line_digest;
-        let statement = locate(&root.join(file), facts, line, span, offset)?;
+        let statement = locate(&resolve(root, Path::new(file)), facts, line, span, offset)?;
         let detail = without_helper_lines(detail(file, Some(line), message));
         Some(fingerprint([statement.as_str(), detail.as_ref()]))
     }
@@ -107,7 +107,7 @@ pub fn sites(
     }) {
         let line = finding.line.map(|line| line.max(1));
         let file = relative_slash_path(root, Path::new(&finding.file));
-        let source_path = root.join(&finding.source_file);
+        let source_path = resolve(root, Path::new(&finding.source_file));
         let track_quotes =
             !no_mistakes_rule_kernel::suppression::markdown_prose(&finding.source_file);
         let reason = sources

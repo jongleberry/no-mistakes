@@ -14,11 +14,7 @@ pub(crate) fn resolve_target_file(root: &Path, target: &str) -> Result<PathBuf> 
         anyhow::bail!("target path cannot be empty");
     }
 
-    let candidate = if Path::new(trimmed).is_absolute() {
-        Path::new(trimmed).to_path_buf()
-    } else {
-        root.join(trimmed)
-    };
+    let candidate = no_mistakes::config::resolve(root, Path::new(trimmed));
     if !candidate.is_file() {
         anyhow::bail!("target path is not a file: {}", candidate.display());
     }

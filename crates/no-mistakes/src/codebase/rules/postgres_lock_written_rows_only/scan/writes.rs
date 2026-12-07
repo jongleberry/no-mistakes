@@ -1,13 +1,49 @@
-use super::rows::compare_keys;
+use super::{rows::compare_keys, triggers};
 use crate::codebase::postgres::{
     idents::relation_suffix_key,
     statements::lock_writes::{LockWriteFacts, RowAccess},
-    EmbeddedSqlCall,
+    EmbeddedSqlCall, EmbeddedSqlFileFacts, SqlStatementFileFacts,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
 type WriteRef<'a> = (&'a RowAccess, &'a EmbeddedSqlCall);
 type TransactionWrites<'a> = BTreeMap<u32, BTreeMap<&'a str, Vec<WriteRef<'a>>>>;
+
+pub(super) fn collect<'a>(
+    embedded: &'a EmbeddedSqlFileFacts,
+    grouped: &BTreeMap<usize, Vec<&'a SqlStatementFileFacts>>,
+    trigger_disabled: &BTreeSet<u32>,
+    triggers: &triggers::Triggers<'_>,
+) -> (Writes<'a>, BTreeMap<u32, BTreeSet<String>>) {
+    let mut writes = Writes::default();
+    let mut trigger_relations: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
+    for (index, call) in embedded.calls.iter().enumerate() {
+        let Some(id) = call.transaction_id.or(call.caller_transaction_id) else {
+            continue;
+        };
+        let Some(versions) = grouped.get(&index) else {
+            continue;
+        };
+        if versions.len() == 1
+            && call.execution_unconditional
+            && (call.executor_transaction_known || call.execution_awaited)
+            && (call.execution_awaited
+                || !embedded
+                    .transaction_callbacks
+                    .parents
+                    .contains_key(&call.execution_scope))
+        {
+            if call.executor_transaction_known && !trigger_disabled.contains(&id) {
+                trigger_relations
+                    .entry(id)
+                    .or_default()
+                    .extend(triggers.relations(&versions[0].lock_writes.trigger_writes));
+            }
+            writes.insert(id, &versions[0].lock_writes, call);
+        }
+    }
+    (writes, trigger_relations)
+}
 #[derive(Default)]
 pub(super) struct Writes<'a> {
     relations: TransactionWrites<'a>,
@@ -15,7 +51,12 @@ pub(super) struct Writes<'a> {
     suffixes: BTreeMap<u32, BTreeMap<&'a str, BTreeSet<&'a str>>>,
 }
 impl<'a> Writes<'a> {
-    pub fn insert(&mut self, transaction: u32, facts: &'a LockWriteFacts, call: &'a EmbeddedSqlCall) {
+    pub fn insert(
+        &mut self,
+        transaction: u32,
+        facts: &'a LockWriteFacts,
+        call: &'a EmbeddedSqlCall,
+    ) {
         for write in &facts.writes {
             self.insert_write(transaction, write, call);
         }
@@ -47,9 +88,12 @@ impl<'a> Writes<'a> {
             .filter(|_| lock.has_predicate);
         let mut unknown = false;
         for (write, write_call) in candidates.into_iter().flatten() {
-            if lock.key.as_ref().zip(write.key.as_ref()).is_some_and(
-                |((lock_column, _), (write_column, _))| lock_column != write_column,
-            ) {
+            if lock
+                .key
+                .as_ref()
+                .zip(write.key.as_ref())
+                .is_some_and(|((lock_column, _), (write_column, _))| lock_column != write_column)
+            {
                 continue;
             }
             match compare_keys(lock, call, write, write_call) {

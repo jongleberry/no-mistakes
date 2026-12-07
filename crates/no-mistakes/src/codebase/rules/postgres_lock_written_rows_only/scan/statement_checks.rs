@@ -110,20 +110,26 @@ fn proves_returning(catalog: &SchemaCatalog, relation: &str, outputs: &[String])
         })
 }
 
-pub(super) fn annotation(
+pub(super) fn annotations(
     out: &mut Output<'_>,
     site: &Site<'_>,
-    statement: &SqlStatementFileFacts,
-    owner_claim: bool,
+    versions: &[&SqlStatementFileFacts],
+    callers: Option<&BTreeSet<u32>>,
 ) {
-    if statement_claims_stale_lock(site.call, statement, owner_claim) {
-        out.emit(
-            site,
-            ANNOTATION_CLAIMS_LOCK,
-            None,
-            None,
-            ANNOTATION_CLAIMS_LOCK_MESSAGE,
-        );
+    let Some(callers) = callers else {
+        return;
+    };
+    let owner_claim = callers.contains(&site.call.execution_range.0);
+    for version in versions {
+        if statement_claims_stale_lock(site.call, version, owner_claim) {
+            out.emit(
+                site,
+                ANNOTATION_CLAIMS_LOCK,
+                None,
+                None,
+                ANNOTATION_CLAIMS_LOCK_MESSAGE,
+            );
+        }
     }
 }
 

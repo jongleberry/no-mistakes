@@ -77,13 +77,6 @@ crates/no-mistakes/src/codebase/rules/github_actions_job_timeouts.rs 1
 crates/no-mistakes/src/codebase/rules/github_actions_step_timeouts.rs 1
 crates/no-mistakes/src/codebase/rules/github_actions_test_timeout_literals.rs 1
 crates/no-mistakes/src/codebase/rules/github_actions_workflow_script_paths/composites.rs 1
-crates/no-mistakes/src/codebase/rules/markdown_child_links/links.rs 1
-crates/no-mistakes/src/codebase/rules/markdown_reachability/baseline.rs 1
-crates/no-mistakes/src/codebase/rules/markdown_reachability/graph.rs 1
-crates/no-mistakes/src/codebase/rules/markdown_reachability/scope_partition.rs 1
-crates/no-mistakes/src/codebase/rules/markdown_scope.rs 1
-crates/no-mistakes/src/codebase/rules/markdown_scope/lexical.rs 2
-crates/no-mistakes/src/codebase/rules/markdown_structure_budget.rs 1
 crates/no-mistakes/src/codebase/rules/nextjs_redirect_destinations/config.rs 4
 crates/no-mistakes/src/codebase/rules/no_git_identity_mutation/audit.rs 1
 crates/no-mistakes/src/codebase/rules/no_raw_ephemeral_port.rs 2

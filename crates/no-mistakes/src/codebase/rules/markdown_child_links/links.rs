@@ -76,5 +76,5 @@ pub(super) fn normalize_inside(root: &Path, path: &Path) -> Option<PathBuf> {
             _ => return None,
         }
     }
-    Some(root.join(relative))
+    Some(crate::config::resolve(root, &relative))
 }

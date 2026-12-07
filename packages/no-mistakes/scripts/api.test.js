@@ -1169,9 +1169,11 @@ test("ImpactedChecksOptions publicly exports environment and skipAlways", () => 
   );
 });
 
-test("coverage-patch options publicly export stripPrefixes", () => {
+test("coverage-patch options publicly export head, ignoreWhitespaceEol, and stripPrefixes", () => {
   const declaration = readFileSync(join(packageRoot, "coverage-patch-types.d.ts"), "utf8");
   assert.match(declaration, /export interface CoveragePatchRuleOptions \{/);
+  assert.match(declaration, /head\?: string;/);
+  assert.match(declaration, /ignoreWhitespaceEol\?: boolean;/);
   assert.match(declaration, /stripPrefixes\?: string\[\];/);
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),

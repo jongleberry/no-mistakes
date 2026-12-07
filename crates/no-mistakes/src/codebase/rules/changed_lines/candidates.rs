@@ -77,6 +77,48 @@ pub(super) fn collect_candidate_paths(
     })
 }
 
+pub(super) fn collect_tree_candidate_paths(
+    repo: &Repository,
+    merge_base: &Tree<'_>,
+    head_tree: &Tree<'_>,
+    selected: &BTreeSet<PathBuf>,
+) -> Result<CandidatePaths> {
+    let mut tree_opts = DiffOptions::new();
+    tree_opts.disable_pathspec_match(true);
+    let tree_diff = repo.diff_tree_to_tree(Some(merge_base), Some(head_tree), Some(&mut tree_opts))?;
+
+    let mut selected_candidates = BTreeSet::new();
+    let mut deleted_candidates = BTreeSet::new();
+    let mut has_added_in_selected = false;
+
+    for delta in tree_diff.deltas() {
+        record_delta(
+            &delta,
+            selected,
+            &mut selected_candidates,
+            &mut deleted_candidates,
+            &mut has_added_in_selected,
+        );
+    }
+
+    if selected_candidates.is_empty() {
+        return Ok(CandidatePaths {
+            diff_paths: BTreeSet::new(),
+            has_added_in_selected: false,
+        });
+    }
+
+    let mut diff_paths = selected_candidates;
+    if has_added_in_selected {
+        diff_paths.extend(deleted_candidates);
+    }
+
+    Ok(CandidatePaths {
+        diff_paths,
+        has_added_in_selected,
+    })
+}
+
 fn record_delta(
     delta: &DiffDelta<'_>,
     selected: &BTreeSet<PathBuf>,

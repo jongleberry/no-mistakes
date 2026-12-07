@@ -1,4 +1,4 @@
-use super::super::changed_lines::{changed_lines_cached, ChangedLines};
+use super::super::changed_lines::{changed_lines_cached, ChangedLines, ChangedLinesSpec};
 use crate::codebase::analysis_session::AnalysisSession;
 use anyhow::Result;
 use no_mistakes_metrics::FunctionComplexity;
@@ -23,9 +23,13 @@ impl Selection {
         Ok(match scope {
             CrapScope::Project => Self::Project,
             CrapScope::File { paths } => Self::Files(paths.iter().map(PathBuf::from).collect()),
-            CrapScope::Diff { base } => {
-                Self::Diff(changed_lines_cached(session, root, base, paths, "CRAP")?)
-            }
+            CrapScope::Diff { base } => Self::Diff(changed_lines_cached(
+                session,
+                root,
+                ChangedLinesSpec::worktree(base),
+                paths,
+                "CRAP",
+            )?),
         })
     }
 

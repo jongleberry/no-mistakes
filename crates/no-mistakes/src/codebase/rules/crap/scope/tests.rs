@@ -7,7 +7,12 @@ fn changed_lines(
     base: &str,
     paths: &[PathBuf],
 ) -> Result<BTreeMap<String, ChangedLines>> {
-    crate::codebase::rules::changed_lines::changed_lines(root, base, paths, "CRAP")
+    crate::codebase::rules::changed_lines::changed_lines(
+        root,
+        ChangedLinesSpec::worktree(base),
+        paths,
+        "CRAP",
+    )
 }
 
 #[test]

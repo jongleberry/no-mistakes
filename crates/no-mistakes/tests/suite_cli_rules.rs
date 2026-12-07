@@ -341,6 +341,8 @@ mod cli_snapshot_coverage_patch;
 mod cli_snapshot_coverage_patch_lcov_globs;
 #[path = "cli_snapshot_coverage_patch_native.rs"]
 mod cli_snapshot_coverage_patch_native;
+#[path = "cli_snapshot_coverage_patch_range_and_eol.rs"]
+mod cli_snapshot_coverage_patch_range_and_eol;
 #[path = "cli_snapshot_coverage_patch_strip_prefixes.rs"]
 mod cli_snapshot_coverage_patch_strip_prefixes;
 #[path = "cli_snapshot_coverage_patch_v8_reconcile.rs"]

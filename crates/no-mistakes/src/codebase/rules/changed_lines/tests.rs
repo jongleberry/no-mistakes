@@ -321,6 +321,19 @@ fn supports_head_commit_range_eol_ignore_renames_and_cache_isolation() {
     .unwrap();
     assert!(eol_ignored.is_empty());
 
+    let untouched_in_head_range = changed_lines(
+        root,
+        ChangedLinesSpec {
+            base: "HEAD~1",
+            head: Some("HEAD"),
+            ignore_whitespace_eol: false,
+        },
+        &[root.join("src").join("feature.mts")],
+        "coverage-patch",
+    )
+    .unwrap();
+    assert!(untouched_in_head_range.is_empty());
+
     // Worktree mode with ignore_whitespace_eol skips trailing whitespace too, but detects leading indent edits.
     std::fs::copy(
         suite.join("commit-2").join("src").join("ws.mts"),

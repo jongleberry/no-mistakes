@@ -1,5 +1,6 @@
-use crate::catalog::from_state::format_relation_key;
-use crate::catalog::snapshot::Snapshot;
+use crate::catalog::from_state::{format_relation_key, snapshot_from_state};
+use crate::catalog::names::split_name;
+use crate::catalog::snapshot::{Snapshot, SnapshotIndex};
 use crate::catalog::CatalogCoverage;
 use no_mistakes_postgres_sql::{
     OpaqueSchemaStatement, SchemaCoverageCategory as Category, SchemaRelation, SchemaState,
@@ -51,16 +52,64 @@ pub(super) fn database(
         }
     }
     for statement in &state.opaque_statements {
-        if opaque_in_scope(statement, sql.schema.as_deref())
-            && statement
-                .target
-                .as_ref()
-                .is_none_or(|(schema, _)| scope.is_some_and(|scope| schema != scope))
-        {
+        let covered = match &statement.target {
+            Some((target_schema, _)) => !scope.is_some_and(|scope| target_schema != scope),
+            None => !(sql.schema.is_none() && scope.is_some()),
+        };
+        if opaque_in_scope(statement, sql.schema.as_deref()) && !covered {
             for category in &statement.categories {
                 complete.remove(category);
             }
         }
     }
     complete
+}
+
+pub(super) fn observed_untargeted(
+    observed: &Snapshot,
+    replay_schema: Option<&str>,
+) -> BTreeSet<Category> {
+    if replay_schema.is_none() && observed.schema.is_some() {
+        return BTreeSet::new();
+    }
+    let mut categories = BTreeSet::from(Category::ALL);
+    for table in observed.tables.values() {
+        if table.columns.is_none() {
+            categories.remove(&Category::Columns);
+        }
+        if table.row_security.is_none() {
+            categories.remove(&Category::Rls);
+        }
+    }
+    categories
+}
+
+pub(super) fn output_key(
+    key: &str,
+    observed_schema: Option<&str>,
+    replay_schema: Option<&str>,
+) -> String {
+    if replay_schema.is_none() {
+        if let Some(schema) = observed_schema {
+            let (qualified, name) = split_name(key);
+            return format_relation_key(qualified.as_deref().unwrap_or(schema), &name, None);
+        }
+    }
+    key.to_owned()
+}
+
+pub(super) fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snapshot {
+    let mut snapshot = snapshot_from_state(state, schema);
+    for table in snapshot.tables.values_mut() {
+        for index in table.indexes.values_mut() {
+            withhold_index_state(index);
+        }
+    }
+    snapshot
+}
+
+pub(super) fn withhold_index_state(index: &mut SnapshotIndex) {
+    index.valid = false;
+    index.ready = false;
+    index.live = Some(false);
 }

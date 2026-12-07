@@ -51,6 +51,7 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
         views: views(snapshot.views),
         view_fallback: Default::default(),
         locations: Default::default(),
+        skipped: Default::default(),
     })
 }
 

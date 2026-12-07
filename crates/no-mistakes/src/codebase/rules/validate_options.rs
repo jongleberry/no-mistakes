@@ -157,6 +157,7 @@ fn application_errors(
                 if !error.is::<no_mistakes_postgres_engine::catalog::MissingCatalogPath>()
                     || !crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS
                         .contains(&rule.rule.as_str())
+                    || !crate::codebase::postgres::has_migration_scope(config, rule)
                 {
                     return Err(error);
                 }

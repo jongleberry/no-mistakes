@@ -1,7 +1,33 @@
 use super::super::compile::{RequiredColumn, Shape};
 use super::super::scan::{report, shape_text};
-use no_mistakes_postgres_engine::{CatalogForeignKey, CatalogObjectRef, CatalogTable};
+use no_mistakes_postgres_engine::{
+    CatalogColumn, CatalogForeignKey, CatalogObjectRef, CatalogTable,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+
+pub(super) fn push_nullable(
+    findings: &mut Vec<RuleFinding>,
+    path: &str,
+    object: &CatalogObjectRef,
+    shape: &Shape,
+    name: &str,
+    required: &RequiredColumn,
+    column: &CatalogColumn,
+) {
+    match required.nullable {
+        Some(false) if column.nullable => findings.push(report(
+            path,
+            object,
+            &shape_text(shape, &format!("column {name} must be NOT NULL")),
+        )),
+        Some(true) if !column.nullable => findings.push(report(
+            path,
+            object,
+            &shape_text(shape, &format!("column {name} must be nullable")),
+        )),
+        _ => {}
+    }
+}
 
 pub(super) fn push_foreign_key(
     findings: &mut Vec<RuleFinding>,

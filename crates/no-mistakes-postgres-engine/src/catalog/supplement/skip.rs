@@ -1,7 +1,9 @@
+mod exprs;
+
 use super::CatalogConflict;
-use crate::catalog::names::decoded_parts;
+use crate::catalog::names::{decoded_parts, normalize_table_name};
+use crate::catalog::skipped::SkippedCatalogObjects;
 use crate::catalog::snapshot::{Snapshot, SnapshotTable};
-use crate::catalog::CatalogCoverage;
 use no_mistakes_postgres_sql::SchemaCoverageCategory;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,27 +26,41 @@ impl SkippedObjects {
         self.columns.insert(key.to_string(), columns);
     }
 
-    pub(super) fn apply(&self, snapshot: &mut Snapshot) {
+    pub(super) fn apply(&self, snapshot: &mut Snapshot) -> SkippedCatalogObjects {
+        let mut skipped = SkippedCatalogObjects::default();
         if self.tables.is_empty() && self.columns.is_empty() {
-            return;
+            return skipped;
         }
-        snapshot.coverage = CatalogCoverage::Partial;
         for key in &self.tables {
+            skipped.tables.insert(normalize_table_name(key));
             snapshot.tables.remove(key);
             snapshot.views.remove(key);
         }
         for (key, table) in &mut snapshot.tables {
+            let norm_key = normalize_table_name(key);
             if let Some(columns) = self.columns.get(key) {
-                remove_columns(table, columns);
+                remove_columns(&norm_key, table, columns, &mut skipped);
             }
+            let dropped_fks = skipped
+                .dropped_foreign_key_columns
+                .entry(norm_key.clone())
+                .or_default();
             table.foreign_keys.retain(|_, foreign_key| {
-                !self.tables.contains(&foreign_key.referenced_table)
-                    && !self
-                        .columns
-                        .get(&foreign_key.referenced_table)
-                        .is_some_and(|columns| intersects(columns, &foreign_key.referenced_columns))
+                let keep =
+                    !self.tables.contains(&foreign_key.referenced_table)
+                        && !self.columns.get(&foreign_key.referenced_table).is_some_and(
+                            |columns| intersects(columns, &foreign_key.referenced_columns),
+                        );
+                if !keep {
+                    dropped_fks.extend(foreign_key.columns.iter().cloned());
+                }
+                keep
             });
+            if dropped_fks.is_empty() {
+                skipped.dropped_foreign_key_columns.remove(&norm_key);
+            }
         }
+        skipped
     }
 }
 
@@ -60,7 +76,17 @@ fn column_name(conflict: &CatalogConflict) -> Option<String> {
     decoded_parts(name).pop()
 }
 
-fn remove_columns(table: &mut SnapshotTable, columns: &BTreeSet<String>) {
+fn remove_columns(
+    norm_key: &str,
+    table: &mut SnapshotTable,
+    columns: &BTreeSet<String>,
+    skipped: &mut SkippedCatalogObjects,
+) {
+    skipped
+        .columns
+        .entry(norm_key.to_string())
+        .or_default()
+        .extend(columns.iter().cloned());
     if let Some(inventory) = &mut table.columns {
         inventory.retain(|name, _| !columns.contains(name));
     }
@@ -74,7 +100,18 @@ fn remove_columns(table: &mut SnapshotTable, columns: &BTreeSet<String>) {
             && !intersects(columns, &index.include_columns)
     });
     if !table.indexes.values().any(|index| index.primary) {
-        table.primary_key = None;
+        if let Some(primary_key) = table.primary_key.take() {
+            skipped.dropped_primary_keys.insert(norm_key.to_string());
+            let dropped_pk_cols = skipped
+                .dropped_primary_key_columns
+                .entry(norm_key.to_string())
+                .or_default();
+            for column in primary_key.columns {
+                if !columns.contains(&column) {
+                    dropped_pk_cols.insert(column);
+                }
+            }
+        }
     }
     table.unique_constraints.retain(|_, key| {
         !key.columns.iter().any(|name| {
@@ -83,12 +120,50 @@ fn remove_columns(table: &mut SnapshotTable, columns: &BTreeSet<String>) {
                 .is_some_and(|name| columns.contains(name))
         })
     });
-    table
-        .foreign_keys
-        .retain(|_, key| !intersects(columns, &key.columns));
-    // Expressions and predicates can reference a disputed column without a plain column key.
-    table.check_constraints.clear();
-    table.physical_partition = None;
+    let dropped_fks = skipped
+        .dropped_foreign_key_columns
+        .entry(norm_key.to_string())
+        .or_default();
+    table.foreign_keys.retain(|_, key| {
+        let keep = !intersects(columns, &key.columns);
+        if !keep {
+            for col in &key.columns {
+                if !columns.contains(col) {
+                    dropped_fks.insert(col.clone());
+                }
+            }
+        }
+        keep
+    });
+    let dropped_checks = skipped
+        .dropped_check_columns
+        .entry(norm_key.to_string())
+        .or_default();
+    table.check_constraints.retain(|_, check| {
+        let Some(referenced) = exprs::check_referenced_columns(&check.definition) else {
+            skipped.dropped_all_checks.insert(norm_key.to_string());
+            return false;
+        };
+        if referenced.iter().any(|col| columns.contains(col)) {
+            for col in referenced {
+                if !columns.contains(&col) {
+                    dropped_checks.insert(col);
+                }
+            }
+            return false;
+        }
+        true
+    });
+    if dropped_checks.is_empty() {
+        skipped.dropped_check_columns.remove(norm_key);
+    }
+    if table
+        .physical_partition
+        .as_ref()
+        .is_some_and(|partition| exprs::partition_references_skipped(partition, columns))
+    {
+        table.physical_partition = None;
+    }
 }
 
 fn intersects(columns: &BTreeSet<String>, candidates: &[String]) -> bool {

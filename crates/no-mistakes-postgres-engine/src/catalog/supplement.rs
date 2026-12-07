@@ -1,7 +1,8 @@
-use super::from_state::{format_relation_key, snapshot_from_state};
+use super::from_state::format_relation_key;
 use super::snapshot::Snapshot;
 use super::{build, load, CatalogCoverage, SchemaCatalog};
 use anyhow::Result;
+use coverage::{static_snapshot, withhold_index_state};
 use no_mistakes_postgres_sql::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaState};
 use no_mistakes_ts_analysis::source_access::SourceAccess;
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,6 +44,7 @@ pub struct CatalogSupplement {
     database_conflicts: Snapshot,
     skipped_objects: skip::SkippedObjects,
     resolved: BTreeMap<(String, String), BTreeSet<SchemaCoverageCategory>>,
+    observed_untargeted: BTreeSet<SchemaCoverageCategory>,
     locations: super::locations::CatalogLocations,
     complete_categories: BTreeSet<SchemaCoverageCategory>,
     database_complete_categories: BTreeSet<SchemaCoverageCategory>,
@@ -56,11 +58,14 @@ impl CatalogSupplement {
             CatalogTreatment::Sql | CatalogTreatment::Skip => self.sql.clone(),
             CatalogTreatment::Database => self.database_conflicts.clone(),
         };
-        if treatment == CatalogTreatment::Skip {
-            self.skipped_objects.apply(&mut snapshot);
-        }
+        let skipped = if treatment == CatalogTreatment::Skip {
+            self.skipped_objects.apply(&mut snapshot)
+        } else {
+            Default::default()
+        };
         let mut catalog = build::from_snapshot(&self.reference, snapshot)?;
         catalog.locations = self.locations.clone();
+        catalog.skipped = skipped;
         Ok(catalog)
     }
 
@@ -98,35 +103,23 @@ impl CatalogSupplement {
     }
 
     pub fn resolves_statement(&self, statement: &OpaqueSchemaStatement) -> bool {
-        statement.target.as_ref().is_some_and(|target| {
-            self.resolved.get(target).is_some_and(|categories| {
+        match &statement.target {
+            Some(target) => self.resolved.get(target).is_some_and(|categories| {
                 statement
                     .categories
                     .iter()
                     .all(|category| categories.contains(category))
-            })
-        })
+            }),
+            None => statement
+                .categories
+                .iter()
+                .all(|category| self.observed_untargeted.contains(category)),
+        }
     }
 }
 
 pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
     build::from_snapshot("<static-schema>", static_snapshot(state, schema))
-}
-
-fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snapshot {
-    let mut snapshot = snapshot_from_state(state, schema);
-    for table in snapshot.tables.values_mut() {
-        for index in table.indexes.values_mut() {
-            withhold_index_state(index);
-        }
-    }
-    snapshot
-}
-
-fn withhold_index_state(index: &mut super::snapshot::SnapshotIndex) {
-    index.valid = false;
-    index.ready = false;
-    index.live = Some(false);
 }
 
 pub fn supplement_from_file(

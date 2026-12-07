@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "opaque": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "untargeted-opaque.json",
+          "line": 1,
+          "message": "untargeted-opaque.json: table:items: (shape items-pk) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:items"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

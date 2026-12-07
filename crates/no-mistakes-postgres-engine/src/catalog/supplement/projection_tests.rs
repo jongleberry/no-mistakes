@@ -26,7 +26,7 @@ fn skip_column_drift_retains_independent_columns_and_keys() {
     .unwrap();
     assert_eq!(result.conflicts.len(), 1);
     let skip = result.project(CatalogTreatment::Skip).unwrap();
-    assert_eq!(skip.coverage(), crate::CatalogCoverage::Partial);
+    assert_eq!(skip.coverage(), crate::CatalogCoverage::Complete);
     let table = skip.table("entries").unwrap();
     assert_eq!(table.columns.len(), 1);
     assert_eq!(table.columns[0].name, "email");

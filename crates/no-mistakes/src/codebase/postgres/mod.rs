@@ -197,6 +197,6 @@ pub(crate) use prepared::supports_non_ts_sql;
 mod catalog_checks;
 #[doc(hidden)]
 pub use catalog_checks::{
-    catalog_checks, configure_catalog_supplement_plan, CatalogCheckInputs, CatalogCheckProjection,
-    CatalogCheckRequest,
+    catalog_checks, configure_catalog_supplement_plan, has_migration_scope, CatalogCheckInputs,
+    CatalogCheckProjection, CatalogCheckRequest,
 };

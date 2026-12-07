@@ -38,6 +38,8 @@ mod resolve;
 mod row_security;
 mod scalar_functions;
 mod search_path;
+mod skipped;
+pub use skipped::SkippedCatalogObjects;
 mod snapshot;
 pub mod supplement;
 mod table_scope;
@@ -98,11 +100,16 @@ pub struct SchemaCatalog {
     views: BTreeMap<String, CatalogView>,
     view_fallback: std::sync::OnceLock<fallback::RelationFallback>,
     locations: locations::CatalogLocations,
+    skipped: SkippedCatalogObjects,
 }
 
 impl SchemaCatalog {
     pub fn coverage(&self) -> CatalogCoverage {
         self.coverage
+    }
+
+    pub fn skipped(&self) -> &SkippedCatalogObjects {
+        &self.skipped
     }
 
     /// Exact connected database name, when explicitly supplied by the catalog producer.

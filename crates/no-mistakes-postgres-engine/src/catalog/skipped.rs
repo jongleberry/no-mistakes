@@ -1,0 +1,51 @@
+use super::names::normalize_table_name;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Objects or derived properties omitted by `CatalogTreatment::Skip` conflict resolution.
+#[derive(Debug, Default, Clone)]
+pub struct SkippedCatalogObjects {
+    pub(super) tables: BTreeSet<String>,
+    pub(super) columns: BTreeMap<String, BTreeSet<String>>,
+    pub(super) dropped_primary_keys: BTreeSet<String>,
+    pub(super) dropped_primary_key_columns: BTreeMap<String, BTreeSet<String>>,
+    pub(super) dropped_foreign_key_columns: BTreeMap<String, BTreeSet<String>>,
+    pub(super) dropped_check_columns: BTreeMap<String, BTreeSet<String>>,
+    pub(super) dropped_all_checks: BTreeSet<String>,
+}
+
+impl SkippedCatalogObjects {
+    pub fn has_column(&self, table: &str, column: &str) -> bool {
+        self.columns(table)
+            .is_some_and(|columns| columns.contains(column))
+    }
+
+    pub fn columns(&self, table: &str) -> Option<&BTreeSet<String>> {
+        self.columns.get(&normalize_table_name(table))
+    }
+
+    pub fn dropped_primary_key(&self, table: &str) -> bool {
+        self.dropped_primary_keys
+            .contains(&normalize_table_name(table))
+    }
+
+    pub fn dropped_primary_key_column(&self, table: &str, column: &str) -> bool {
+        self.dropped_primary_key_columns
+            .get(&normalize_table_name(table))
+            .is_some_and(|columns| columns.contains(column))
+    }
+
+    pub fn dropped_foreign_key(&self, table: &str, column: &str) -> bool {
+        self.dropped_foreign_key_columns
+            .get(&normalize_table_name(table))
+            .is_some_and(|columns| columns.contains(column))
+    }
+
+    pub fn dropped_check_for_column(&self, table: &str, column: &str) -> bool {
+        let key = normalize_table_name(table);
+        self.dropped_all_checks.contains(&key)
+            || self
+                .dropped_check_columns
+                .get(&key)
+                .is_some_and(|columns| columns.contains(column))
+    }
+}

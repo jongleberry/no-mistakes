@@ -22,8 +22,8 @@ use project::ProjectInput;
 mod scope;
 mod state;
 use report::Reports;
-pub use scope::configure_catalog_supplement_plan;
 use scope::{applications, projection_scope, requires_database, RuleInput};
+pub use scope::{configure_catalog_supplement_plan, has_migration_scope};
 
 mod inputs;
 pub use inputs::{CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest};

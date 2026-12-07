@@ -18,7 +18,14 @@ pub(super) fn collect(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<Seen>
             .filter_map(|check| super::parse::expression(&check.definition))
             .collect();
         for column in &table.columns {
-            if !compiled.type_matches(&column.data_type) {
+            if !compiled.type_matches(&column.data_type)
+                || catalog
+                    .skipped()
+                    .dropped_check_for_column(&table.name, &column.name)
+                || catalog
+                    .skipped()
+                    .dropped_foreign_key(&table.name, &column.name)
+            {
                 continue;
             }
             seen.push(Seen {

@@ -45,7 +45,8 @@ fn raw_columns(compiled: &Compiled, catalog: &SchemaCatalog) -> BTreeMap<String,
             ) else {
                 continue;
             };
-            if matches!(policy, Policy::Identifier(_)) && identifier_exempt(table, column) {
+            if matches!(policy, Policy::Identifier(_)) && identifier_exempt(catalog, table, column)
+            {
                 continue;
             }
             raw.insert(
@@ -62,10 +63,20 @@ fn raw_columns(compiled: &Compiled, catalog: &SchemaCatalog) -> BTreeMap<String,
     raw
 }
 
-fn identifier_exempt(table: &CatalogTable, column: &CatalogColumn) -> bool {
+fn identifier_exempt(
+    catalog: &SchemaCatalog,
+    table: &CatalogTable,
+    column: &CatalogColumn,
+) -> bool {
     alias::is_identity(&column.identity)
         || alias::is_primary_key(table, &column.name)
         || alias::is_foreign_key(table, &column.name)
+        || catalog
+            .skipped()
+            .dropped_foreign_key(&table.name, &column.name)
+        || catalog
+            .skipped()
+            .dropped_primary_key_column(&table.name, &column.name)
 }
 
 fn shaped_aliases(

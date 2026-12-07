@@ -347,18 +347,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "missing_path": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": [
-        "Skipped postgres-relational-storage: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-      ]
-    }
+    "exitCode": 2,
+    "stderr": "error: ../../configs/missing-path.yml:4: postgres-relational-storage option schemaCatalogPath: required\n"
   },
   "next_line_disable": {
     "exitCode": 1,

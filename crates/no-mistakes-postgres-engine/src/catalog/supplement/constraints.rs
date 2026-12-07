@@ -120,26 +120,39 @@ fn check_matches(
     relation: &SchemaRelation,
     candidate: &SnapshotTable,
 ) -> bool {
-    let left = check_expression(left);
-    let right = check_expression(right);
-    normalize_expression(left) == normalize_expression(right)
+    let (left_expr, left_no_inherit) = split_check_definition(left);
+    let (right_expr, right_no_inherit) = split_check_definition(right);
+    if left_no_inherit != right_no_inherit {
+        return false;
+    }
+    normalize_expression(left_expr) == normalize_expression(right_expr)
         || (relation.coverage.columns.is_proven()
-            && membership::matches(left, right, |name| {
-                relation
-                    .columns
-                    .iter()
-                    .any(|column| column.name == name && column.data_type == "text")
-                    && candidate
-                        .columns
-                        .as_ref()
-                        .and_then(|columns| columns.get(name))
-                        .is_some_and(|column| column.data_type == "text")
+            && membership::matches(left_expr, right_expr, |name| {
+                let migration = relation.columns.iter().find(|column| column.name == name)?;
+                let catalog = candidate.columns.as_ref()?.get(name)?;
+                super::columns::equivalent_type(&migration.data_type, &catalog.data_type)
+                    .then_some(migration.data_type.as_str())
             }))
 }
 
-fn check_expression(definition: &str) -> &str {
-    let definition = definition.strip_suffix(" NOT VALID").unwrap_or(definition);
-    definition.strip_prefix("CHECK ").unwrap_or(definition)
+pub(super) fn split_check_definition(definition: &str) -> (&str, bool) {
+    let definition = definition.trim();
+    let definition = definition
+        .strip_suffix(" NOT VALID")
+        .unwrap_or(definition)
+        .trim_end();
+    let (definition, no_inherit) = match definition.strip_suffix(" NO INHERIT") {
+        Some(rest) => (rest.trim_end(), true),
+        None => (definition, false),
+    };
+    let definition = definition
+        .strip_suffix(" NOT VALID")
+        .unwrap_or(definition)
+        .trim_end();
+    (
+        definition.strip_prefix("CHECK ").unwrap_or(definition),
+        no_inherit,
+    )
 }
 
 fn foreign_key_matches(left: &SnapshotForeignKey, right: &SnapshotForeignKey) -> bool {

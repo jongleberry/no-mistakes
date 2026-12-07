@@ -192,17 +192,13 @@ fn embedded_statement_start_directives_cover_later_relation_lines() {
 }
 
 #[test]
-fn ordering_only_errors_and_missing_catalog_warns_and_skips() {
+fn an_ordering_only_catalog_and_a_missing_catalog_path_are_errors() {
     let ordering = check("ordering.yml");
     assert!(!ordering.status.success());
     assert!(String::from_utf8_lossy(&ordering.stderr).contains("ordering-only coverage"));
     let missing = check("no-catalog.yml");
-    assert!(missing.status.success(), "{missing:?}");
-    let report: serde_json::Value = serde_json::from_slice(&missing.stdout).unwrap();
-    assert_eq!(report["rules"], serde_json::json!([]));
-    let warnings = report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 1);
-    assert!(warnings[0].as_str().unwrap().contains("Skipped postgres-bounded-statements"));
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("schemaCatalogPath: required"));
 }
 
 #[test]

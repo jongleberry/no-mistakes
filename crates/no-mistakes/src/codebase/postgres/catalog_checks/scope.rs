@@ -168,3 +168,8 @@ pub(super) fn requires_database_indexes(rule: &str) -> bool {
         "postgres-conflict-ordering" | "postgres-lock-ordering" | "postgres-redundant-index"
     )
 }
+
+pub fn has_migration_scope(config: &NoMistakesConfig, rule: &RuleDef) -> bool {
+    let input: RuleInput = rule.try_rule_options().unwrap_or_default();
+    !migration_scope(config, rule, &input).is_empty()
+}

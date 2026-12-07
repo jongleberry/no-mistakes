@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: items-pk
+          tablePattern: ^items$
+          primaryKeyTypes: [uuid]

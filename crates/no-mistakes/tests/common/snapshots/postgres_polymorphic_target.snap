@@ -274,18 +274,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "missing_path": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": [
-        "Skipped postgres-polymorphic-target: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-      ]
-    }
+    "exitCode": 2,
+    "stderr": "error: ../../configs/missing-path.yml:2: postgres-polymorphic-target option schemaCatalogPath: required\n"
   },
   "mixed_case": {
     "exitCode": 1,

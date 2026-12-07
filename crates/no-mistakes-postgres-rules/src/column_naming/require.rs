@@ -6,10 +6,16 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(super) fn require_text(
     column: &CatalogColumn,
     table: &CatalogTable,
+    catalog: &SchemaCatalog,
     compiled: &Compiled,
 ) -> Option<String> {
     let require = compiled.require.as_ref()?;
-    if column.generated.is_some() || !lists_type(&require.types, &column.data_type) {
+    if column.generated.is_some()
+        || !lists_type(&require.types, &column.data_type)
+        || catalog
+            .skipped()
+            .dropped_foreign_key(&table.name, &column.name)
+    {
         return None;
     }
     if !require.pattern.is_match(&column.name) {
@@ -78,6 +84,9 @@ fn exempt_matches(
                     && require.pattern.is_match(&column.name)
                     && pattern.is_match(&column.name)
                     && !in_foreign_key(table, &column.name)
+                    && !catalog
+                        .skipped()
+                        .dropped_foreign_key(&table.name, &column.name)
             })
     })
 }

@@ -136,7 +136,7 @@ pub(super) fn merge(
     }
 }
 
-fn equivalent_type(left: &str, right: &str) -> bool {
+pub(super) fn equivalent_type(left: &str, right: &str) -> bool {
     left == right
         || (left == "bigint" && right == "pg_catalog.int8")
         || (right == "bigint" && left == "pg_catalog.int8")

@@ -320,3 +320,73 @@ fn postgres_supplement_catalog_free_rewrites_warn() {
         .unwrap()
         .contains("Skipped postgres-json-relation-ids")));
 }
+
+#[test]
+fn postgres_supplement_untargeted_opaque_keeps_complete_catalog_rules() {
+    let root = fixture();
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_untargeted_opaque",
+        &[("opaque", root.clone(), root.join("untargeted-opaque.yml"))],
+        &[],
+        &[],
+    );
+    let opaque = &reports["opaque"];
+    assert_eq!(opaque["exitCode"], 1);
+    let rules = opaque["report"]["rules"].as_array().unwrap();
+    assert!(rules.iter().any(|finding| {
+        finding["rule"] == "postgres-table-shape" && finding["target"] == "table:items"
+    }));
+}
+
+#[test]
+fn postgres_supplement_requires_schema_catalog_path_without_migration_scope() {
+    let root = fixture();
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("missing-schema-catalog.yml"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("schemaCatalogPath") && !stderr.contains("unknown field"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn postgres_supplement_skip_scopes_to_conflicting_objects() {
+    let root = fixture();
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_skip_scoped",
+        &[("skip_scoped", root.clone(), root.join("skip-scoped.yml"))],
+        &[],
+        &["--catalog-conflict-treatment", "skip"],
+    );
+    let result = &reports["skip_scoped"];
+    assert_eq!(result["exitCode"], 1);
+    let rules = result["report"]["rules"].as_array().unwrap();
+    assert!(rules.iter().any(|finding| {
+        finding["rule"] == "postgres-table-shape" && finding["target"] == "table:orders"
+    }));
+    assert!(rules.iter().any(|finding| {
+        finding["rule"] == "postgres-column-check-constraints"
+            && finding["target"] == "column:orders.bad_count"
+    }));
+    assert!(
+        !rules.iter().any(|finding| finding["target"]
+            .as_str()
+            .unwrap_or("")
+            .contains("accounts")),
+        "{rules:?}"
+    );
+    let warnings = result["report"]["warnings"].as_array().unwrap();
+    assert!(warnings.iter().any(|warning| {
+        warning
+            .as_str()
+            .unwrap_or("")
+            .contains("column:public.accounts.id")
+    }));
+}

@@ -1,91 +1,183 @@
-use crate::catalog::parse_postgres_expression;
+use crate::catalog::{normalize_expression, parse_postgres_expression};
 use no_mistakes_postgres_sql::idents::ident_key;
-use sqlparser::ast::{BinaryOperator, CastKind, DataType, Expr, InTarget, Value};
+use sqlparser::ast::{
+    ArrayElemTypeDef, BinaryOperator, CastKind, DataType, Expr, FunctionArg, FunctionArgExpr,
+    FunctionArgumentList, FunctionArguments, Ident, InTarget,
+};
 
-pub(super) fn matches(left: &str, right: &str, is_text_column: impl FnOnce(&str) -> bool) -> bool {
+mod casts;
+use casts::{
+    in_list_literal, is_matching_string_expr, is_text_type, literal_expr, matching_string_column,
+    strip_unqualified_string_literal_cast, text_cast_literal, unnest, unwrap_varchar_cast,
+    varchar_cast_literal,
+};
+
+pub(super) fn matches<'a>(
+    left: &str,
+    right: &str,
+    column_type: impl Fn(&str) -> Option<&'a str>,
+) -> bool {
     let (Some(left), Some(right)) = (
         parse_postgres_expression(left),
         parse_postgres_expression(right),
     ) else {
         return false;
     };
-    let inputs = if matches!(unnest(&left), Expr::In { .. }) {
-        (&left, &right)
-    } else {
-        (&right, &left)
-    };
-    let (Some((column, values)), Some((other_column, other_values))) =
-        (text_in_list(inputs.0), text_any_array(inputs.1))
-    else {
-        return false;
-    };
-    column == other_column && values == other_values && is_text_column(&column)
+    let left_canon = canonicalize(&left, &column_type);
+    let right_canon = canonicalize(&right, &column_type);
+    normalize_expression(&left_canon.to_string()) == normalize_expression(&right_canon.to_string())
 }
 
-fn text_in_list(expression: &Expr) -> Option<(String, Vec<String>)> {
-    let Expr::In {
-        expr,
-        target: InTarget::List(list),
-        negated: false,
-        global: false,
-    } = unnest(expression)
-    else {
-        return None;
-    };
-    let Expr::Identifier(column) = unnest(expr) else {
-        return None;
-    };
-    let values = list.iter().map(string_literal).collect::<Option<_>>()?;
-    Some((ident_key(column), values))
-}
-
-fn text_any_array(expression: &Expr) -> Option<(String, Vec<String>)> {
-    let Expr::AnyOp {
-        left,
-        compare_op: BinaryOperator::Eq,
-        right,
-        ..
-    } = unnest(expression)
-    else {
-        return None;
-    };
-    let (Expr::Identifier(column), Expr::Array(array)) = (unnest(left), unnest(right)) else {
-        return None;
-    };
-    let values = array
-        .elem
-        .iter()
-        .map(text_cast_literal)
-        .collect::<Option<_>>()?;
-    Some((ident_key(column), values))
-}
-
-fn text_cast_literal(expression: &Expr) -> Option<String> {
-    let Expr::Cast {
-        kind: CastKind::Cast | CastKind::DoubleColon,
-        expr,
-        data_type: DataType::Text,
-        format: None,
-    } = unnest(expression)
-    else {
-        return None;
-    };
-    string_literal(expr)
-}
-
-fn string_literal(expression: &Expr) -> Option<String> {
-    let Expr::Value(value) = unnest(expression) else {
-        return None;
-    };
-    let Value::SingleQuotedString(value) = &value.value else {
-        return None;
-    };
-    Some(value.clone())
-}
-
-fn unnest(mut expression: &Expr) -> &Expr {
-    while let Expr::Nested(inner) = expression {
-        expression = inner;
+fn canonicalize<'a>(expr: &Expr, column_type: &impl Fn(&str) -> Option<&'a str>) -> Expr {
+    let expr = unnest(expr);
+    if let Some(in_expr) = canonicalize_membership(expr, column_type) {
+        return in_expr;
     }
-    expression
+    if let Some(col_expr) = unwrap_varchar_cast(expr, column_type) {
+        return col_expr;
+    }
+    match expr {
+        Expr::BinaryOp { left, op, right } => {
+            let mut left = canonicalize(left, column_type);
+            let mut right = canonicalize(right, column_type);
+            let left_str = is_matching_string_expr(&left, column_type);
+            let right_str = is_matching_string_expr(&right, column_type);
+            if left_str {
+                right = strip_unqualified_string_literal_cast(right);
+            }
+            if right_str {
+                left = strip_unqualified_string_literal_cast(left);
+            }
+            Expr::BinaryOp {
+                left: Box::new(left),
+                op: op.clone(),
+                right: Box::new(right),
+            }
+        }
+        Expr::UnaryOp { op, expr } => Expr::UnaryOp {
+            op: *op,
+            expr: Box::new(canonicalize(expr, column_type)),
+        },
+        Expr::IsNull(inner) => Expr::IsNull(Box::new(canonicalize(inner, column_type))),
+        Expr::IsNotNull(inner) => Expr::IsNotNull(Box::new(canonicalize(inner, column_type))),
+        Expr::Function(func) => canonicalize_function(func, column_type),
+        other => other.clone(),
+    }
+}
+
+fn canonicalize_function<'a>(
+    func: &sqlparser::ast::Function,
+    column_type: &impl Fn(&str) -> Option<&'a str>,
+) -> Expr {
+    let mut cloned = func.clone();
+    if let FunctionArguments::List(FunctionArgumentList { args, .. }) = &mut cloned.args {
+        let mut any_string = false;
+        let mut new_args = Vec::with_capacity(args.len());
+        for arg in args.iter() {
+            let next = match arg {
+                FunctionArg::Unnamed(FunctionArgExpr::Expr(e)) => {
+                    let canon = canonicalize(e, column_type);
+                    any_string |= is_matching_string_expr(&canon, column_type);
+                    FunctionArg::Unnamed(FunctionArgExpr::Expr(canon))
+                }
+                other => other.clone(),
+            };
+            new_args.push(next);
+        }
+        if any_string {
+            for arg in &mut new_args {
+                if let FunctionArg::Unnamed(FunctionArgExpr::Expr(e)) = arg {
+                    *e = strip_unqualified_string_literal_cast(e.clone());
+                }
+            }
+        }
+        *args = new_args;
+    }
+    Expr::Function(cloned)
+}
+
+fn canonicalize_membership<'a>(
+    expr: &Expr,
+    column_type: &impl Fn(&str) -> Option<&'a str>,
+) -> Option<Expr> {
+    let (col_ident, values, negated) = match expr {
+        Expr::In {
+            expr,
+            target: InTarget::List(list),
+            negated,
+            global: false,
+        } => {
+            let (col_ident, ty) = matching_string_column(expr, column_type)?;
+            let values = list
+                .iter()
+                .map(|item| in_list_literal(item, ty))
+                .collect::<Option<Vec<_>>>()?;
+            (col_ident, values, *negated)
+        }
+        Expr::AnyOp {
+            left,
+            compare_op: BinaryOperator::Eq,
+            right,
+            ..
+        } => parse_quantified(left, right, false, column_type)?,
+        Expr::AllOp {
+            left,
+            compare_op: BinaryOperator::NotEq,
+            right,
+            ..
+        } => parse_quantified(left, right, true, column_type)?,
+        _ => return None,
+    };
+    Some(Expr::In {
+        expr: Box::new(Expr::Identifier(col_ident)),
+        target: InTarget::List(values.into_iter().map(literal_expr).collect()),
+        negated,
+        global: false,
+    })
+}
+
+fn parse_quantified<'a>(
+    left: &Expr,
+    right: &Expr,
+    negated: bool,
+    column_type: &impl Fn(&str) -> Option<&'a str>,
+) -> Option<(Ident, Vec<String>, bool)> {
+    if let Expr::Identifier(col) = unnest(left) {
+        let ty = column_type(&ident_key(col))?;
+        if is_text_type(ty) {
+            let Expr::Array(array) = unnest(right) else {
+                return None;
+            };
+            let values = array
+                .elem
+                .iter()
+                .map(text_cast_literal)
+                .collect::<Option<_>>()?;
+            return Some((col.clone(), values, negated));
+        }
+    }
+    if let Some(Expr::Identifier(col)) = unwrap_varchar_cast(left, column_type) {
+        let Expr::Cast {
+            kind: CastKind::Cast | CastKind::DoubleColon,
+            expr: array_expr,
+            data_type: DataType::Array(ArrayElemTypeDef::SquareBracket(elem, None)),
+            format: None,
+        } = unnest(right)
+        else {
+            return None;
+        };
+        if !matches!(elem.as_ref(), DataType::Text) {
+            return None;
+        }
+        let Expr::Array(array) = unnest(array_expr) else {
+            return None;
+        };
+        let values = array
+            .elem
+            .iter()
+            .map(varchar_cast_literal)
+            .collect::<Option<_>>()?;
+        return Some((col, values, negated));
+    }
+    None
 }

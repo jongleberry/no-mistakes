@@ -1,3 +1,5 @@
+postgresCatalog:
+  sqlInclude: [missing/*.sql]
 rules:
   - rule: postgres-required-predicates
     scope: repository

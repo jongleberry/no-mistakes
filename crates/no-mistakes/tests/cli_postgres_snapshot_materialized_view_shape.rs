@@ -163,6 +163,7 @@ fn materialized_view_invalid_options_fail_with_actionable_errors() {
     for (options, field) in [
         ("invalid-reason.yml", "reason"),
         ("invalid-min.yml", "minAdditionalIndexes"),
+        ("missing-catalog.yml", "schemaCatalogPath"),
         ("invalid-window-name.yml", "windowFunctions"),
         ("invalid-window-target.yml", "windowFunctions"),
         ("duplicate-base-allow.yml", "allowBaseTables"),
@@ -391,12 +392,4 @@ fn materialized_view_lookup_windows_preserve_unbounded_controls() {
     let empty = run("lookup-windows", "empty.yml");
     assert!(off.status.success());
     assert_eq!(off.stdout, empty.stdout);
-}
-
-#[test]
-fn materialized_view_rule_warns_when_catalog_is_missing() {
-    let output = run("fail", "missing-catalog.yml");
-    assert!(output.status.success(), "{output:?}");
-    assert!(String::from_utf8_lossy(&output.stderr)
-        .contains("Skipped postgres-materialized-view-shape"));
 }

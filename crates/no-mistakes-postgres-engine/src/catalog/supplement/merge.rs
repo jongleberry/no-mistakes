@@ -1,3 +1,4 @@
+use super::coverage::output_key;
 use super::CatalogSupplement;
 use crate::catalog::{build, from_state::format_relation_key, snapshot::Snapshot, CatalogCoverage};
 use anyhow::{ensure, Result};
@@ -67,6 +68,7 @@ pub(super) fn merge(
     let mut resolved = BTreeMap::new();
     let mut database_index_tables = BTreeSet::new();
     let mut complete_categories = BTreeSet::from(SchemaCoverageCategory::ALL);
+    let mut observed_untargeted = super::coverage::observed_untargeted(&source, schema);
     let database_complete_categories =
         super::coverage::database(state, &sql, &source, scope.as_deref());
     for ((schema, name), relation) in &state.relations {
@@ -92,6 +94,9 @@ pub(super) fn merge(
             &mut conflicts,
         );
         if !omitted_partition_leaf {
+            if candidate.is_none() && view.is_none() {
+                observed_untargeted.clear();
+            }
             complete_categories.retain(|category| {
                 if candidate.is_none() && view.is_none() {
                     super::coverage::replay(relation, *category)
@@ -153,6 +158,7 @@ pub(super) fn merge(
         sql,
         skipped_objects,
         resolved,
+        observed_untargeted,
         locations,
         complete_categories,
         database_complete_categories,
@@ -185,14 +191,4 @@ pub(super) fn merge(
     result.database_conflicts.coverage =
         super::coverage::level(&result.database_complete_categories);
     Ok(result)
-}
-
-fn output_key(key: &str, observed_schema: Option<&str>, replay_schema: Option<&str>) -> String {
-    if replay_schema.is_none() {
-        if let Some(schema) = observed_schema {
-            let (qualified, name) = crate::catalog::names::split_name(key);
-            return format_relation_key(qualified.as_deref().unwrap_or(schema), &name, None);
-        }
-    }
-    key.to_owned()
 }

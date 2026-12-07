@@ -1,20 +1,14 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 mod diagnostics;
-mod locations;
-mod scan;
 
-pub const RULE_ID: &str = "github-actions-local-action-checkout";
-
-#[derive(Default, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub(in crate::codebase::rules) struct Options {}
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::local_action_checkout::Options;
+pub use no_mistakes_rules_actions::local_action_checkout::RULE_ID;
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     super::check_sourced_standalone(root, config, check_with_files)

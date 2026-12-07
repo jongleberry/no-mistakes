@@ -92,20 +92,23 @@ function isPathCall(node) {
   return name === "join" || name === "resolve";
 }
 
-function staticPathValue(node, constants, seen = new Set()) {
+function staticPathValue(node, resolveBinding, seen = new Set()) {
   if (!node) return undefined;
   if (node.type === "Literal" && typeof node.value === "string") return node.value;
   if (node.type === "TemplateLiteral" && node.expressions.length === 0)
     return node.quasis[0].value.cooked;
-  if (node.type === "Identifier" && constants.has(node.name) && !seen.has(node.name)) {
-    const next = new Set(seen);
-    next.add(node.name);
-    return staticPathValue(constants.get(node.name), constants, next);
+  if (node.type === "Identifier") {
+    const init = resolveBinding(node);
+    if (init && !seen.has(init)) {
+      const next = new Set(seen);
+      next.add(init);
+      return staticPathValue(init, resolveBinding, next);
+    }
   }
   if (node.type === "CallExpression" && isPathCall(node)) {
     const parts = [];
     for (let index = node.arguments.length - 1; index >= 0; index--) {
-      const part = staticPathValue(node.arguments[index], constants, seen);
+      const part = staticPathValue(node.arguments[index], resolveBinding, seen);
       if (part === undefined) break;
       parts.unshift(part);
     }
@@ -132,7 +135,6 @@ function resolveLocalModule(file, specifier) {
 }
 
 function scanJsFixtureReferences(file) {
-  const constants = new Map();
   const dependencies = new Set();
   const references = new Set();
   const addValue = (value) => {
@@ -145,19 +147,34 @@ function scanJsFixtureReferences(file) {
     if (resolved) dependencies.add(resolved);
   };
   const capture = {
-    create() {
+    create(context) {
+      const sourceCode = context.sourceCode;
+      const resolveBinding = (node) => {
+        for (let scope = sourceCode.getScope(node); scope; scope = scope.upper) {
+          const variable = scope.variables.find((candidate) => candidate.name === node.name);
+          if (!variable) continue;
+          const definition = variable.defs.find(
+            (candidate) => candidate.node.type === "VariableDeclarator",
+          );
+          return definition?.node.init;
+        }
+        return undefined;
+      };
       const dependency = (node) => {
         if (node.source) addDependency(node.source.value);
       };
+      const pathOperand = (node) =>
+        node.parent?.type === "CallExpression" && isPathCall(node.parent);
       return {
-        VariableDeclarator(node) {
-          if (node.id.type === "Identifier" && node.init) constants.set(node.id.name, node.init);
-        },
         Literal(node) {
-          if (typeof node.value === "string") addValue(node.value);
+          if (typeof node.value === "string" && !pathOperand(node)) addValue(node.value);
+        },
+        TemplateLiteral(node) {
+          if (node.expressions.length === 0 && !pathOperand(node))
+            addValue(node.quasis[0].value.cooked);
         },
         CallExpression(node) {
-          addValue(staticPathValue(node, constants));
+          addValue(staticPathValue(node, resolveBinding));
           if (
             node.callee.type === "Identifier" &&
             node.callee.name === "require" &&
@@ -189,6 +206,17 @@ function scanJsFixtureReferences(file) {
   return { dependencies, references };
 }
 
+function resolveRustModule(file, name) {
+  const directory = path.dirname(file);
+  const stem = path.basename(file, ".rs");
+  for (const base of [directory, path.join(directory, stem)]) {
+    for (const candidate of [path.join(base, `${name}.rs`), path.join(base, name, "mod.rs")]) {
+      if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+    }
+  }
+  return undefined;
+}
+
 function scanRustFixtureReferences(file, references, seen) {
   if (seen.has(file)) return;
   seen.add(file);
@@ -198,12 +226,18 @@ function scanRustFixtureReferences(file, references, seen) {
     if (reference) references.add(reference);
   }
   for (const match of source.matchAll(
-    /saved_fixture::materialize\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)/g,
+    /(?:saved_fixture::)?materialize\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,?\s*\)/g,
   )) {
     references.add(`fixtures/${match[1]}/${match[2]}`);
   }
-  for (const match of source.matchAll(/#\[path\s*=\s*"([^"]+)"\]/g)) {
+  for (const match of source.matchAll(/#\[\s*path\s*=\s*"([^"]+)"\s*\]/g)) {
     scanRustFixtureReferences(path.resolve(path.dirname(file), match[1]), references, seen);
+  }
+  for (const match of source.matchAll(
+    /(?:^|\n)\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;/g,
+  )) {
+    const moduleFile = resolveRustModule(file, match[1]);
+    if (moduleFile) scanRustFixtureReferences(moduleFile, references, seen);
   }
 }
 
@@ -225,7 +259,10 @@ function nativeFixtureReferences() {
   ]) {
     visitJs(path.resolve(repoRoot, file));
   }
-  scanRustFixtureReferences(path.resolve(repoRoot, cliInvocation), references, new Set());
+  const scannedRust = new Set();
+  for (const file of ["crates/no-mistakes-invocation/tests/cli_smoke.rs", cliInvocation]) {
+    scanRustFixtureReferences(path.resolve(repoRoot, file), references, scannedRust);
+  }
   return [...references].sort();
 }
 
@@ -296,11 +333,11 @@ test("every native API test file is a Rust input", () => {
 test("native smoke and platform API fixture references are native inputs", () => {
   const references = nativeFixtureReferences();
   assert.ok(references.includes(cliFixture), "the smoke CLI fixture reference must be discovered");
-  const uncovered = references.filter(
-    (reference) =>
-      !isNativeInput(reference) &&
-      !isNativeInput(`${reference}/__no_mistakes_native_input_probe__`),
-  );
+  const uncovered = references.filter((reference) => {
+    if (isNativeInput(reference)) return false;
+    const probe = `${reference}/__no_mistakes_native_input_probe__`;
+    return !isNativeInput(probe) || !isNativeInput(`${probe}.md`);
+  });
   assert.deepEqual(uncovered, []);
 });
 

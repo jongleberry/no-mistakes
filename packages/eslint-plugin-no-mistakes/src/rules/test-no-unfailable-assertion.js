@@ -27,6 +27,7 @@ const {
   isDefinedCheck,
   isThrowingQueryMatcher,
   isTruthyCheck,
+  nullQueryMessageData,
 } = require("./test-no-unfailable-assertion-meta");
 const { findValueShapeDiagnostic } = require("./test-no-unfailable-assertion-shapes");
 const oxlint = require("./test-no-unfailable-assertion-oxlint");
@@ -138,7 +139,7 @@ function createVisitor(context, onMissingTypeServices) {
           if (type && !excludesUndefined(type, typeCtx.checker, typeCtx.ts)) return;
         }
         reportedAssertions.add(node);
-        report(node, "null-returning-query", { query: nullQuery });
+        report(node, "null-returning-query", nullQueryMessageData(nullQuery));
         return;
       }
 

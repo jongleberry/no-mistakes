@@ -127,7 +127,7 @@
         "endLine": 29,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
         "line": 29,
-        "message": "'queryByText' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'queryByText' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -138,7 +138,7 @@
         "endLine": 30,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
         "line": 30,
-        "message": "'querySelector' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -190,7 +190,7 @@
         "endLine": 29,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
         "line": 29,
-        "message": "'queryByText' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'queryByText' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -201,7 +201,7 @@
         "endLine": 30,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
         "line": 30,
-        "message": "'querySelector' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1028,7 +1028,7 @@
         "endLine": 11,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 11,
-        "message": "'querySelector' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1039,7 +1039,7 @@
         "endLine": 12,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 12,
-        "message": "'querySelector' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1050,7 +1050,7 @@
         "endLine": 13,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 13,
-        "message": "'querySelectorAll' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelectorAll' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1061,7 +1061,7 @@
         "endLine": 14,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 14,
-        "message": "'getElementById' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'getElementById' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1072,7 +1072,7 @@
         "endLine": 15,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 15,
-        "message": "'getElementsByClassName' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'getElementsByClassName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1083,7 +1083,7 @@
         "endLine": 16,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 16,
-        "message": "'getElementsByTagName' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'getElementsByTagName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1094,7 +1094,7 @@
         "endLine": 17,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 17,
-        "message": "'getElementsByName' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'getElementsByName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1105,7 +1105,7 @@
         "endLine": 20,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 20,
-        "message": "'querySelector' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1116,7 +1116,7 @@
         "endLine": 22,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 22,
-        "message": "'queryByText' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'queryByText' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1127,7 +1127,7 @@
         "endLine": 23,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 23,
-        "message": "'queryAllByText' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'queryAllByText' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1146,7 +1146,7 @@
         "endLine": 11,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 11,
-        "message": "'querySelector' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1157,7 +1157,7 @@
         "endLine": 12,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 12,
-        "message": "'querySelector' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1168,7 +1168,7 @@
         "endLine": 13,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 13,
-        "message": "'querySelectorAll' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelectorAll' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1179,7 +1179,7 @@
         "endLine": 14,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 14,
-        "message": "'getElementById' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'getElementById' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1190,7 +1190,7 @@
         "endLine": 15,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 15,
-        "message": "'getElementsByClassName' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'getElementsByClassName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1201,7 +1201,7 @@
         "endLine": 16,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 16,
-        "message": "'getElementsByTagName' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'getElementsByTagName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1212,7 +1212,7 @@
         "endLine": 17,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 17,
-        "message": "'getElementsByName' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'getElementsByName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1223,7 +1223,7 @@
         "endLine": 20,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 20,
-        "message": "'querySelector' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1234,7 +1234,7 @@
         "endLine": 22,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 22,
-        "message": "'queryByText' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'queryByText' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
@@ -1245,7 +1245,7 @@
         "endLine": 23,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
         "line": 23,
-        "message": "'queryAllByText' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "message": "'queryAllByText' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
         "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2

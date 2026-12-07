@@ -42,7 +42,9 @@ skipped rather than guessed. Shapes that do not need types (`same-value`,
 Oxlint configurations. Oxlint does **not** expose TypeScript parser services to
 JS plugins even when `--type-aware` is passed (see [Oxlint support](#oxlint-support)).
 Types containing `any` or `unknown` are never reported by
-`defined-by-type` or `truthy-by-type`. Without `noUncheckedIndexedAccess`,
+`defined-by-type` or `truthy-by-type`. Likewise, under typed ESLint with
+`strictNullChecks`, `null-returning-query` stays quiet when the inferred return
+type is `any`, `unknown`, or admits `undefined`. Without `noUncheckedIndexedAccess`,
 computed element lookups on arrays, tuples, or index-signature objects (such as
 `items[i]` or `record[key]`) are skipped by `defined-by-type` and
 `truthy-by-type` because they can evaluate to `undefined` at runtime. Single-file
@@ -180,18 +182,24 @@ expect(container).toBeInTheDocument();
 #### `null-returning-query`
 
 ```ts
-// Disallowed: DOM lookup methods and queryBy* return null or a collection, never undefined
+// Disallowed: single-element lookups return null, and collection lookups return arrays/collections (never undefined)
 expect(document.querySelector("img")).toBeDefined();
 expect(screen.queryByText("Save")).not.toBeUndefined();
+expect(screen.queryAllByText("Save")).not.toBeUndefined();
 
-// Allowed (near-miss): checking for null, using optional chaining, or Array.prototype.find
+// Allowed (near-miss): checking for null on single-element queries, checking length on collections, optional chaining, or Array.prototype.find
 expect(document.querySelector("img")).not.toBeNull();
+expect(screen.queryAllByText("Save")).toHaveLength(1);
 expect(rootEl?.querySelector("img")).toBeDefined();
 expect(items.find((item) => item.id === 1)).toBeDefined();
 
-// Fix: assert non-nullability or concrete content
+// Note: under typed ESLint with `strictNullChecks`, `null-returning-query` stays quiet
+// when the inferred result type is `any`, `unknown`, or admits `undefined`.
+
+// Fix: assert non-nullability on single-element queries, or length / concrete items on collection queries
 expect(document.querySelector("img")).not.toBeNull();
 expect(screen.queryByText("Save")).toBeInTheDocument();
+expect(screen.queryAllByText("Save")).toHaveLength(1);
 
 // Suppression:
 // no-mistakes-disable-next-line test-no-unfailable-assertion -- legacy DOM query smoke check

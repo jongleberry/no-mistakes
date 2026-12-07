@@ -32,8 +32,7 @@ const MESSAGES = {
     "{{prefix}}Assertion disjunction passes whenever the checked value is nullish. Assert the concrete expected value or branch explicitly instead.",
   "render-container-in-document":
     "{{prefix}}Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
-  "null-returning-query":
-    "{{prefix}}'{{query}}' returns null or a collection (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+  "null-returning-query": "{{prefix}}'{{query}}' {{detail}}",
   "throwing-query":
     "{{prefix}}Testing Library '{{query}}' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
   unanalyzable:
@@ -93,10 +92,34 @@ function isThrowingQueryMatcher(assertion) {
   );
 }
 
+function isCollectionQuery(query) {
+  return (
+    query === "querySelectorAll" ||
+    query.startsWith("getElementsBy") ||
+    query.startsWith("queryAllBy")
+  );
+}
+
+function nullQueryMessageData(query) {
+  if (isCollectionQuery(query)) {
+    return {
+      query,
+      detail:
+        "always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+    };
+  }
+  return {
+    query,
+    detail:
+      "returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+  };
+}
+
 module.exports = {
   DEFAULT_SEVERITIES,
   RULE_META,
   isDefinedCheck,
   isThrowingQueryMatcher,
   isTruthyCheck,
+  nullQueryMessageData,
 };

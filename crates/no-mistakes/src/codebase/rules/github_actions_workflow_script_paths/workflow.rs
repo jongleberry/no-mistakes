@@ -1,15 +1,14 @@
 use super::composites;
 use super::diagnostics::RunCtx;
-use super::emit::{emit_hits, finding, EmitCtx, Origin};
-use super::reusable;
-use super::scripts::{self, WorkingDir};
-use super::triggers;
-pub(super) use super::working_dir::parse_working_dir;
 use crate::codebase::rules::{
     analysis_policy::AnalysisDiagnostics,
     github_actions_script_expressions::{step_run_lines, StepRun},
     github_actions_workflow_files::{run_scripts::scalar_name, step_lines},
 };
+use no_mistakes_rules_actions::workflow_script_paths::emit::{emit_hits, finding, EmitCtx, Origin};
+use no_mistakes_rules_actions::workflow_script_paths::scripts::WorkingDir;
+use no_mistakes_rules_actions::workflow_script_paths::working_dir::parse_working_dir;
+use no_mistakes_rules_actions::workflow_script_paths::{reusable, scripts, triggers};
 use serde_yaml::{Mapping, Value};
 use std::path::Path;
 
@@ -72,7 +71,8 @@ pub(super) fn check_source(
         let job_id = scalar_name(id);
         let job_dir = defaults_working_dir(job, wf_dir.clone());
         let Some(steps) = mapping_get(job_map, "steps").and_then(Value::as_sequence) else {
-            reusable::report_local_workflow_call(ctx, rel, trimmed, &job_id, job_map, &mut diag);
+            let ua = ctx.unanalyzable;
+            reusable::report_local_workflow_call(ua, rel, trimmed, &job_id, job_map, &mut diag);
             continue;
         };
         let job_ctx = JobStepCtx {
@@ -166,8 +166,8 @@ fn check_step(
                 diag,
             );
         } else if uses.trim().starts_with("./") {
-            let (run, rel) = (ctx.run, ctx.emit.rel);
-            reusable::report_local_uses_outside_repo(run, rel, uses_line, &place, uses, diag);
+            let (ua, rel) = (ctx.run.unanalyzable, ctx.emit.rel);
+            reusable::report_local_uses_outside_repo(ua, rel, uses_line, &place, uses, diag);
         }
     }
 }

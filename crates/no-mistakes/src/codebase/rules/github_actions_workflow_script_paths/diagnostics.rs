@@ -1,5 +1,3 @@
-use super::emit::finding;
-use super::options::{self, CompiledOptions, Options};
 use super::workflow;
 use super::RULE_ID;
 use crate::codebase::rules::{
@@ -11,6 +9,10 @@ use crate::codebase::rules::{
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rules_actions::workflow_script_paths::{
+    emit::finding,
+    options::{self, CompiledOptions, Options},
+};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 

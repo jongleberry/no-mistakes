@@ -125,6 +125,8 @@ jobs:
   call-expr:
     uses: ./.github/workflows/sub.yml
     secrets: ${{ inputs.s }}
+  call-none:
+    uses: ./.github/workflows/sub.yml
   comp:
     runs-on: ubuntu-latest
     steps:
@@ -201,7 +203,7 @@ fn edge_yaml_shapes_and_option_validation() {
         "- item\n",
         "on: push\n",
         "jobs: []\n",
-        "<<: *x\njobs:\n  <<: *j\n  1: {}\n  a: scalar\n",
+        "x-root: &r\n  k: v\n123: bad\n<<: *r\njobs:\n  <<: *r\n  1: {}\n  a: scalar\n",
     ] {
         let out = check_source(
             ".github/workflows/ci.yml",
@@ -212,6 +214,23 @@ fn edge_yaml_shapes_and_option_validation() {
         );
         assert!(!out.findings.is_empty(), "{bad_wf:?}");
     }
+
+    let job_only = compile_options(&Options {
+        allowed: BTreeMap::from([(".github/workflows/ci.yml#only".to_owned(), vec![])]),
+        built_in_exemptions: None,
+    })
+    .unwrap();
+    let job_only_out = check_source(
+        ".github/workflows/ci.yml",
+        "x-root: &r\n  k: v\n<<: *r\njobs:\n  other:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ${{ secrets.IGNORED }}\n",
+        Unanalyzable::Report,
+        &job_only,
+        &none_action,
+    );
+    assert!(job_only_out
+        .findings
+        .iter()
+        .any(|f| f.message.contains("workflow merge")));
 
     assert!(validate_options(&Options {
         allowed: BTreeMap::from([(

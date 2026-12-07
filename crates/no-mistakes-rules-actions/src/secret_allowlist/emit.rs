@@ -107,15 +107,7 @@ pub(super) fn parse_yaml(
         }
     };
     let Some(document) = Document::parse_with_scalars(source) else {
-        diagnostics.unanalyzable(
-            policy,
-            unresolved(
-                rel,
-                1,
-                "unanalyzable",
-                "could not prepare YAML source locations",
-            ),
-        );
+        diagnostics.unanalyzable(policy, unresolved(rel, 1, "unanalyzable", "invalid YAML"));
         return None;
     };
     Some((value, document))

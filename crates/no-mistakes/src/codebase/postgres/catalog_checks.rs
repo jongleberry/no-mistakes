@@ -22,7 +22,7 @@ use project::ProjectInput;
 mod scope;
 mod state;
 use report::Reports;
-use scope::{applications, projection_scope, requires_database, RuleInput};
+use scope::{applications, projection_scope, RuleInput};
 pub use scope::{configure_catalog_supplement_plan, has_migration_scope};
 
 mod inputs;
@@ -93,9 +93,10 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
     let mut changed = false;
     for (index, rule) in applications(config) {
         let options: RuleInput = rule.try_rule_options()?;
+        let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
         if !options.uses_catalog(&rule.rule, live.is_some()) {
-            if bind::missing_lock_rewrite_evidence(rule) {
-                reports.warnings.insert(bind::LOCK_EVIDENCE_WARNING.into());
+            if let Some(warning) = (spec.warning_without_catalog)(rule) {
+                reports.warnings.insert(warning.into());
             }
             continue;
         }
@@ -107,7 +108,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             continue;
         };
         changed = true;
-        if live.is_none() && scope.path.is_empty() && requires_database(&rule.rule) {
+        if live.is_none() && scope.path.is_empty() && spec.requires_database {
             effective.rules[index].enabled = false;
             reports.skipped(&rule.rule);
             continue;
@@ -122,7 +123,6 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             &mut effective.rules[index],
             &mut alternate.rules[index],
             rule,
-            &options,
             selected.as_deref(),
             &mut projections,
             &mut reports,
@@ -156,7 +156,14 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
 }
 
 fn bind_catalog(rule: &mut RuleDef, key: &str) {
+    debug_assert!(!key.is_empty());
     rule.options["schemaCatalogPath"] = serde_yaml::Value::String(key.into());
+}
+
+fn unbind_catalog(rule: &mut RuleDef) {
+    if let Some(options) = rule.options.as_mapping_mut() {
+        options.remove("schemaCatalogPath");
+    }
 }
 
 #[cfg(test)]

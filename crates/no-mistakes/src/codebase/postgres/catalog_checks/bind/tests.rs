@@ -1,11 +1,12 @@
 use super::super::{scope::RuleInput, Projections, Reports};
-use super::{apply_projection, LOCK_EVIDENCE_WARNING};
+use super::apply_projection;
+use crate::codebase::rules::catalog_rule::LOCK_EVIDENCE_WARNING;
 use crate::config::v2::schema::RuleDef;
 
 #[test]
-fn apply_projection_warns_for_lock_rewrite_and_clears_required_predicates_catalog_path() {
+fn apply_projection_warns_for_lock_rewrite_and_unbinds_catalog_for_offline_rules() {
     let lock_rule: RuleDef = serde_yaml::from_str(
-        "rule: postgres-lock-written-rows-only\noptions:\n  checks:\n    redundant-subquery-lock: error\n",
+        "rule: postgres-lock-written-rows-only\noptions:\n  schemaCatalogPath: saved.json\n  checks:\n    redundant-subquery-lock: error\n",
     )
     .unwrap();
     let mut lock_eff = lock_rule.clone();
@@ -16,37 +17,49 @@ fn apply_projection_warns_for_lock_rewrite_and_clears_required_predicates_catalo
         &mut lock_eff,
         &mut lock_alt,
         &lock_rule,
-        &RuleInput::default(),
         None,
         &mut projections,
         &mut reports,
     );
+    assert!(lock_eff.enabled);
+    assert!(lock_eff.options.get("schemaCatalogPath").is_none());
     assert!(reports.warnings.contains(LOCK_EVIDENCE_WARNING));
 
     let pred_rule: RuleDef = serde_yaml::from_str(
-        "rule: postgres-required-predicates\noptions:\n  schemaCatalogPath: saved.json\n",
+        "rule: postgres-required-predicates\noptions:\n  schemaCatalogPath: saved.json\n  partitionKeys: allow\n",
     )
     .unwrap();
     let mut pred_eff = pred_rule.clone();
     let mut pred_alt = pred_rule.clone();
-    let options: RuleInput =
-        serde_yaml::from_str("schemaCatalogPath: saved.json\npartitionKeys: allow\n").unwrap();
     apply_projection(
         &mut pred_eff,
         &mut pred_alt,
         &pred_rule,
-        &options,
         None,
         &mut projections,
         &mut reports,
     );
-    assert_eq!(
-        pred_eff.options["schemaCatalogPath"],
-        serde_yaml::Value::String(String::new())
-    );
+    assert!(pred_eff.enabled);
+    assert!(pred_eff.options.get("schemaCatalogPath").is_none());
     assert!(reports.warnings.contains(
         "postgres-required-predicates used explicit requirements because PostgreSQL catalog evidence is unavailable"
     ));
+
+    let req_pred: RuleDef = serde_yaml::from_str(
+        "rule: postgres-required-predicates\noptions:\n  schemaCatalogPath: saved.json\n  partitionKeys: require\n",
+    )
+    .unwrap();
+    let mut req_eff = req_pred.clone();
+    let mut req_alt = req_pred.clone();
+    apply_projection(
+        &mut req_eff,
+        &mut req_alt,
+        &req_pred,
+        None,
+        &mut projections,
+        &mut reports,
+    );
+    assert!(!req_eff.enabled);
 }
 
 #[test]
@@ -59,35 +72,30 @@ fn apply_projection_keeps_catalog_independent_json_relation_ids_and_scope_uses_u
     let mut alt = json_rule.clone();
     let mut projections = Projections::default();
     let mut reports = Reports::default();
-    let options: RuleInput = serde_yaml::from_str("schemaCatalogPath: saved.json\n").unwrap();
     apply_projection(
         &mut eff,
         &mut alt,
         &json_rule,
-        &options,
         None,
         &mut projections,
         &mut reports,
     );
     assert!(eff.enabled);
-    assert_eq!(
-        eff.options["schemaCatalogPath"],
-        serde_yaml::Value::String(String::new())
-    );
+    assert!(eff.options.get("schemaCatalogPath").is_none());
     assert!(reports.warnings.contains(
         "postgres-json-relation-ids used static key checks because PostgreSQL catalog evidence is unavailable"
     ));
 
-    let mapped_options: RuleInput =
-        serde_yaml::from_str("schemaCatalogPath: saved.json\nfingerprintNamePattern: '^fp_'\n")
-            .unwrap();
-    let mut mapped_eff = json_rule.clone();
-    let mut mapped_alt = json_rule.clone();
+    let mapped_json: RuleDef = serde_yaml::from_str(
+        "rule: postgres-json-relation-ids\noptions:\n  schemaCatalogPath: saved.json\n  fingerprintNamePattern: '^fp_'\n",
+    )
+    .unwrap();
+    let mut mapped_eff = mapped_json.clone();
+    let mut mapped_alt = mapped_json.clone();
     apply_projection(
         &mut mapped_eff,
         &mut mapped_alt,
-        &json_rule,
-        &mapped_options,
+        &mapped_json,
         None,
         &mut projections,
         &mut reports,
@@ -116,21 +124,16 @@ fn apply_projection_keeps_sql_only_lock_ordering_and_downgrades_partition_keys_w
     let mut lock_alt = lock_rule.clone();
     let mut projections = Projections::default();
     let mut reports = Reports::default();
-    let lock_options: RuleInput = serde_yaml::from_str("schemaCatalogPath: saved.json\n").unwrap();
     apply_projection(
         &mut lock_eff,
         &mut lock_alt,
         &lock_rule,
-        &lock_options,
         None,
         &mut projections,
         &mut reports,
     );
     assert!(lock_eff.enabled);
-    assert_eq!(
-        lock_eff.options["schemaCatalogPath"],
-        serde_yaml::Value::String(String::new())
-    );
+    assert!(lock_eff.options.get("schemaCatalogPath").is_none());
     assert!(reports.warnings.contains(
         "postgres-lock-ordering skipped canonical-key ordering checks because PostgreSQL index evidence is unavailable; keeping SQL-only lock ordering checks"
     ));
@@ -139,14 +142,12 @@ fn apply_projection_keeps_sql_only_lock_ordering_and_downgrades_partition_keys_w
         "rule: postgres-required-predicates\noptions:\n  executorNames: []\n  schemaCatalogPath: saved.json\n  partitionKeys: require\n  relations:\n    - table: deliveries\n      requireColumns: [tenant_id]\n",
     )
     .unwrap();
-    let pred_with_relations_opts: RuleInput = pred_with_relations.try_rule_options().unwrap();
     let mut pred_eff = pred_with_relations.clone();
     let mut pred_alt = pred_with_relations.clone();
     apply_projection(
         &mut pred_eff,
         &mut pred_alt,
         &pred_with_relations,
-        &pred_with_relations_opts,
         None,
         &mut projections,
         &mut reports,
@@ -156,10 +157,7 @@ fn apply_projection_keeps_sql_only_lock_ordering_and_downgrades_partition_keys_w
         pred_eff.options["partitionKeys"],
         serde_yaml::Value::String("off".into())
     );
-    assert_eq!(
-        pred_eff.options["schemaCatalogPath"],
-        serde_yaml::Value::String(String::new())
-    );
+    assert!(pred_eff.options.get("schemaCatalogPath").is_none());
     assert!(reports.warnings.contains(
         "postgres-required-predicates skipped partitionKeys checks and used explicit requirements because PostgreSQL catalog evidence is unavailable"
     ));
@@ -168,14 +166,12 @@ fn apply_projection_keeps_sql_only_lock_ordering_and_downgrades_partition_keys_w
         "rule: postgres-required-predicates\noptions:\n  executorNames: []\n  schemaCatalogPath: saved.json\n  partitionKeys: require\n",
     )
     .unwrap();
-    let pred_empty_opts: RuleInput = pred_empty.try_rule_options().unwrap();
     let mut empty_eff = pred_empty.clone();
     let mut empty_alt = pred_empty.clone();
     apply_projection(
         &mut empty_eff,
         &mut empty_alt,
         &pred_empty,
-        &pred_empty_opts,
         None,
         &mut projections,
         &mut reports,
@@ -185,4 +181,73 @@ fn apply_projection_keeps_sql_only_lock_ordering_and_downgrades_partition_keys_w
         .warnings
         .iter()
         .any(|warning| { warning.starts_with("Skipped postgres-required-predicates:") }));
+}
+
+#[test]
+fn apply_projection_handles_sql_shape_policy_lock_without_rewrites_and_catalog_required_rules() {
+    let shape_rule: RuleDef = serde_yaml::from_str(
+        "rule: postgres-sql-shape-policy\noptions:\n  schemaCatalogPath: saved.json\n  bannedShapes: [union-arm-per-item, disjoint-target-or]\n",
+    )
+    .unwrap();
+    let mut shape_eff = shape_rule.clone();
+    let mut shape_alt = shape_rule.clone();
+    let mut projections = Projections::default();
+    let mut reports = Reports::default();
+    apply_projection(
+        &mut shape_eff,
+        &mut shape_alt,
+        &shape_rule,
+        None,
+        &mut projections,
+        &mut reports,
+    );
+    assert!(shape_eff.enabled);
+    assert!(shape_eff.options.get("schemaCatalogPath").is_none());
+    assert_eq!(
+        shape_eff.options["bannedShapes"],
+        serde_yaml::from_str::<serde_yaml::Value>("[union-arm-per-item]").unwrap()
+    );
+    assert!(reports.warnings.contains(
+        "postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable"
+    ));
+
+    let quiet_lock: RuleDef = serde_yaml::from_str(
+        "rule: postgres-lock-written-rows-only\noptions:\n  schemaCatalogPath: saved.json\n",
+    )
+    .unwrap();
+    let mut lock_eff = quiet_lock.clone();
+    let mut lock_alt = quiet_lock.clone();
+    let mut lock_reports = Reports::default();
+    apply_projection(
+        &mut lock_eff,
+        &mut lock_alt,
+        &quiet_lock,
+        None,
+        &mut projections,
+        &mut lock_reports,
+    );
+    assert!(lock_eff.enabled);
+    assert!(lock_eff.options.get("schemaCatalogPath").is_none());
+    assert!(lock_reports.warnings.is_empty());
+
+    let table_rule: RuleDef = serde_yaml::from_str(
+        "rule: postgres-table-shape\noptions:\n  schemaCatalogPath: saved.json\n",
+    )
+    .unwrap();
+    let mut table_eff = table_rule.clone();
+    let mut table_alt = table_rule.clone();
+    let mut table_reports = Reports::default();
+    apply_projection(
+        &mut table_eff,
+        &mut table_alt,
+        &table_rule,
+        None,
+        &mut projections,
+        &mut table_reports,
+    );
+    assert!(!table_eff.enabled);
+    assert!(table_reports
+        .warnings
+        .iter()
+        .any(|warning| warning.contains("Skipped postgres-table-shape:")));
 }

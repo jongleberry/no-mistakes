@@ -3,10 +3,16 @@
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 A table, column, view, or materialized view is reported when its schema
-comment is missing or shorter than `minLength`. With only `schemaCatalogPath`
-set, the rule checks tables and partitioned tables and ignores columns and
-views. `schemaCatalogPath` is required; enabling the rule without it is a
-configuration error.
+comment is missing or shorter than `minLength`. `schemaCatalogPath` or a live
+connection (`check --connection-env <NAME>` or the Node API `connectionEnv`)
+supplies the catalog evidence (and supplements migration SQL); with a
+migration scope (`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`)
+and no catalog, the rule runs on sufficient migration evidence or skips with
+a warning; with neither a catalog nor a migration scope, omitting
+`schemaCatalogPath` is a configuration error (exit 2). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+With only `schemaCatalogPath` set, the rule checks tables and partitioned tables
+and ignores columns and views.
 
 ```yaml
 rules:
@@ -50,7 +56,10 @@ when a pattern selected it.
 
 ## Options and defaults
 
-`schemaCatalogPath` is required and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md). `objects` defaults to `[table]`. An empty
+`schemaCatalogPath` is optional when a live connection or migration scope is
+configured, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
+(with neither a catalog nor a migration scope, omitting it is a configuration
+error, exit 2). `objects` defaults to `[table]`. An empty
 list, an unknown value, or a duplicate value is a configuration error.
 `columnNamePatterns` and `exemptColumnNamePatterns` default to `[]`. An
 invalid regex is a configuration error. `minLength` defaults to `1` and must

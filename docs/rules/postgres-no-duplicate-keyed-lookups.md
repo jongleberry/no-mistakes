@@ -17,8 +17,14 @@ for additional columns from an already-fetched relation.
 
 ## Optional whole-row view reads
 
-Configure a complete `schemaCatalogPath` or explicit `views.plain` and
-`views.materialized` lists to check plain view joins and scalar subqueries.
+Configure a complete `schemaCatalogPath`, a live connection
+(`check --connection-env <NAME>` or the Node API `connectionEnv`), or explicit
+`views.plain` and `views.materialized` lists to check plain view joins and
+scalar subqueries (with a migration scope via `postgresCatalog.sqlInclude` and
+no catalog or explicit `views`, the check skips with a warning; with neither a
+catalog nor explicit `views` nor a migration scope, omitting `schemaCatalogPath`
+is a configuration error, exit 2; see the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)).
 The catalog takes precedence over the lists. An unqualified entry or SQL
 reference matches the same view in the catalog's declared schema, or in
 `public` when there is no declared schema. Qualified names retain their schema

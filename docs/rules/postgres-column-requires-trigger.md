@@ -5,8 +5,12 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configurat
 A column that must be maintained by a trigger is reported when that trigger is
 missing, fires only for `UPDATE OF` a column list, or is left behind after the
 column is dropped. With an empty `requirements` list the rule reports nothing.
-`schemaCatalogPath` is required; enabling the rule without it is a
-configuration error.
+`schemaCatalogPath` or a live connection (`check --connection-env <NAME>` or
+the Node API `connectionEnv`) supplies the catalog evidence; with a migration
+scope (`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no
+catalog, the rule skips with a warning; with neither a catalog nor a migration
+scope, omitting `schemaCatalogPath` is a configuration error (exit 2). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
 ```yaml
 rules:
@@ -55,7 +59,12 @@ Findings use the object ref `table:<name>`.
 The loader rejects unknown keys in `requirements` entries. Use `forEachRow` to
 configure trigger granularity.
 
-`schemaCatalogPath` is required and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md). `requirements` defaults to `[]`, and with that
+`schemaCatalogPath` is optional when a live connection (`--connection-env`) or
+migration scope (`postgresCatalog.sqlInclude` or project `sqlInclude`) is
+configured, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
+(with only a migration scope and no catalog, the rule skips with a warning; with
+neither a catalog nor a migration scope, omitting `schemaCatalogPath` is a
+configuration error). `requirements` defaults to `[]`, and with that
 default the rule reports nothing. Each requirement's `column` and `function`
 are required and non-empty. `timing` defaults to `before` (`before`, `after`,
 or `instead-of`). `events` defaults to `[update]` and must be a non-empty list
@@ -64,8 +73,8 @@ of `insert`, `update`, `delete`, or `truncate`. `forEachRow` defaults to
 `include`, `exclude`, and `projects` apply to the schema catalog path. An
 application whose filters miss that path reports nothing for it.
 
-An unknown timing or event, an empty required string, a missing
-`schemaCatalogPath`, `truncate` combined with `forEachRow: true`, an allow
+An unknown timing or event, an empty required string, omitting
+`schemaCatalogPath` without a migration scope, `truncate` combined with `forEachRow: true`, an allow
 entry with an empty reason, an invalid object ref, or a duplicate allow object
 fails configuration.
 

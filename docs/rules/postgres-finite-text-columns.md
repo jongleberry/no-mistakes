@@ -8,11 +8,19 @@ set belongs in an enum type or a foreign key to a lookup table. PostgreSQL
 stores `IN (...)` as `= ANY (ARRAY[...])`, and the schema snapshot keeps that
 form.
 
-The rule reads columns, foreign keys, and check definitions from the shared
-schema catalog. It does not parse migration SQL. With only `schemaCatalogPath`
+The rule reads schema facts from configured migration SQL and an optional
+saved catalog (`schemaCatalogPath`) or live connection (`check --connection-env <NAME>`
+or the Node API `connectionEnv`). With a migration scope (`postgresCatalog.sqlInclude`
+or project PostgreSQL `sqlInclude`) and no catalog, it runs when migration replay
+supplies sufficient evidence and otherwise skips with a warning; with neither a
+catalog nor a migration scope, omitting `schemaCatalogPath` is a configuration
+error (exit 2). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+With only `schemaCatalogPath`
 set, it reports pinned `text` and `character varying` columns. Name-only
 findings stay off until `namePatterns` is set. An empty options object is a
-configuration error because `schemaCatalogPath` has no default.
+configuration error when no migration scope is configured because
+`schemaCatalogPath` has no default.
 
 ```yaml
 rules:
@@ -65,7 +73,10 @@ both pinned and name-matched gets only the literal finding.
 
 ## Options and defaults
 
-`schemaCatalogPath` is required and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md). `columnTypes` defaults to `["text", "character varying"]`; an empty list is a configuration error. Comparison with `data_type` is case-insensitive. The unbounded `character varying` candidate also matches valid positive typmods such as `character varying(32)` and `varchar(32)`. `namePatterns` defaults to `[]`, which turns the name check off. `skipGeneratedColumns` defaults to `false`. `ignoreTablePatterns` defaults to `[]`. An invalid regex is a configuration error. `allow` defaults to `[]`. An empty reason, a duplicate object, or an object ref that is not `column:<table>.<column>` is a configuration error. Rule-level `include`/`exclude` filters apply to the catalog path. A non-empty `message` replaces the default text for policy findings; stale allow-entry diagnostics retain their specific text.
+`schemaCatalogPath` is optional when a live connection or migration scope is
+configured, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
+(with neither a catalog nor a migration scope, omitting it is a configuration
+error, exit 2). `columnTypes` defaults to `["text", "character varying"]`; an empty list is a configuration error. Comparison with `data_type` is case-insensitive. The unbounded `character varying` candidate also matches valid positive typmods such as `character varying(32)` and `varchar(32)`. `namePatterns` defaults to `[]`, which turns the name check off. `skipGeneratedColumns` defaults to `false`. `ignoreTablePatterns` defaults to `[]`. An invalid regex is a configuration error. `allow` defaults to `[]`. An empty reason, a duplicate object, or an object ref that is not `column:<table>.<column>` is a configuration error. Rule-level `include`/`exclude` filters apply to the catalog path. A non-empty `message` replaces the default text for policy findings; stale allow-entry diagnostics retain their specific text.
 
 ## Valid example
 

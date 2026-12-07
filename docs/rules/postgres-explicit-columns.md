@@ -77,9 +77,12 @@ DELETE USING tables. Schema-qualified relations retain their full catalog
 identity, and table-valued functions are not catalog tables.
 
 With no `relations` entries the rule still reports known tables wider than the
-default `maxColumns` of 12. `schemaCatalogPath` is optional; select migration
-SQL with root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`.
-When required schema facts remain unavailable, see the shared
+default `maxColumns` of 12. `schemaCatalogPath` or a live connection
+(`check --connection-env <NAME>` or the Node API `connectionEnv`) supplies
+catalog evidence; select migration
+SQL with root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`
+(with neither a catalog nor a migration scope, omitting `schemaCatalogPath` is
+a configuration error, exit 2). When required schema facts remain unavailable, see the shared
 [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for the check's skip warning and the input that enables the work.
 

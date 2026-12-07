@@ -11,7 +11,16 @@ abbreviated: every word remains, in order, starting with its first letter.
 
 With only `schemaCatalogPath` set, the rule reports nothing. Patterns, plural
 checks, denied tokens, spelling, `tableMinWords`, and double-underscore
-checks stay off until configured. Constraint-backed indexes are skipped by
+checks stay off until configured. `schemaCatalogPath` or a live connection
+(`check --connection-env <NAME>` or the Node API `connectionEnv`) supplies
+catalog evidence (and supplements migration SQL); with a migration scope
+(`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no catalog,
+the rule runs when migration replay supplies sufficient evidence (and warns when
+`function` or `triggerFunction` patterns are configured) and otherwise skips
+with a warning; with neither a catalog nor a migration scope, omitting
+`schemaCatalogPath` is a configuration error (exit 2). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+Constraint-backed indexes are skipped by
 default because PostgreSQL names them after their constraint. A primary
 index is treated as constraint-backed even when the snapshot omits that flag.
 
@@ -121,7 +130,10 @@ pattern is omitted.
 The loader rejects unknown keys in the `doubleUnderscore` option. Use
 `allowPattern` to specify the exception regex.
 
-`schemaCatalogPath` is required and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md). `patterns.<kind>` defaults to unset.
+`schemaCatalogPath` is optional when a live connection or migration scope is
+configured, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
+(with neither a catalog nor a migration scope, omitting it is a configuration
+error, exit 2). `patterns.<kind>` defaults to unset.
 `tableMinWords` defaults to unset and, when set, must be from 1 to 32.
 `checkConstraintBackedIndexes` defaults to
 `false`. `abbreviations.enabled` defaults to `false`. `abbreviations.minLetters`

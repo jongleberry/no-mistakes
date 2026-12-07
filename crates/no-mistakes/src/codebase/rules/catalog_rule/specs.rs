@@ -1,0 +1,114 @@
+use super::offline::{
+    json_relation_ids_offline, lock_ordering_offline, lock_rewrite_evidence_warning,
+    lock_written_rows_offline, no_warning, required_predicates_offline, skip_offline,
+    sql_shape_policy_offline, OfflineOutcome,
+};
+use crate::config::v2::schema::RuleDef;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum CatalogCoverageRequirement {
+    Complete,
+    Ordering,
+    LocalColumnsUnlessForeignKeys,
+    CompleteColumnsAndPartitions,
+    SupplementalKeys,
+    UsableIndexes,
+}
+
+use CatalogCoverageRequirement::{
+    Complete, CompleteColumnsAndPartitions, LocalColumnsUnlessForeignKeys, Ordering,
+    SupplementalKeys, UsableIndexes,
+};
+
+#[derive(Clone, Copy)]
+pub(crate) struct CatalogRuleSpec {
+    pub(crate) rule_id: &'static str,
+    pub(crate) coverage: CatalogCoverageRequirement,
+    pub(crate) requires_database: bool,
+    pub(crate) requires_database_indexes: bool,
+    pub(crate) prepare_offline: fn(&mut RuleDef, &RuleDef) -> OfflineOutcome,
+    pub(crate) warning_without_catalog: fn(&RuleDef) -> Option<&'static str>,
+}
+
+const DEFAULT_SPEC: CatalogRuleSpec = spec("default", Complete);
+
+pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
+    CatalogRuleSpec {
+        prepare_offline: lock_written_rows_offline,
+        warning_without_catalog: lock_rewrite_evidence_warning,
+        ..db_spec("postgres-lock-written-rows-only", Ordering, false)
+    },
+    spec("postgres-column-check-constraints", Complete),
+    spec("postgres-polymorphic-target", Complete),
+    spec("postgres-relational-storage", Complete),
+    db_spec("postgres-catalog-counts", Complete, false),
+    db_spec("postgres-column-requires-trigger", Complete, false),
+    db_spec("postgres-conflict-ordering", Ordering, true),
+    CatalogRuleSpec {
+        prepare_offline: lock_ordering_offline,
+        ..db_spec("postgres-lock-ordering", Ordering, true)
+    },
+    spec("postgres-required-comments", Complete),
+    db_spec("postgres-materialized-view-shape", Complete, false),
+    db_spec("postgres-redundant-index", UsableIndexes, true),
+    db_spec("postgres-duplicate-function-body", Complete, false),
+    spec("postgres-table-shape", Complete),
+    spec(
+        "postgres-status-with-lifecycle-timestamps",
+        CompleteColumnsAndPartitions,
+    ),
+    spec("postgres-object-naming", Complete),
+    spec("postgres-column-naming", LocalColumnsUnlessForeignKeys),
+    spec("postgres-finite-text-columns", Complete),
+    CatalogRuleSpec {
+        prepare_offline: sql_shape_policy_offline,
+        ..spec("postgres-sql-shape-policy", Complete)
+    },
+    spec("postgres-array-columns", Complete),
+    spec("postgres-key-column-types", SupplementalKeys),
+    spec("postgres-no-transformed-uuid-predicates", Complete),
+    CatalogRuleSpec {
+        prepare_offline: required_predicates_offline,
+        ..spec("postgres-required-predicates", Complete)
+    },
+    spec("postgres-explicit-columns", Complete),
+    spec("postgres-no-generated-column-writes", Ordering),
+    spec("postgres-bounded-statements", Complete),
+    CatalogRuleSpec {
+        prepare_offline: json_relation_ids_offline,
+        ..spec("postgres-json-relation-ids", Complete)
+    },
+    spec("postgres-grouping-not-aggregation", Complete),
+    spec("postgres-no-duplicate-keyed-lookups", Complete),
+];
+
+pub(crate) fn catalog_rule_spec(rule_id: &str) -> CatalogRuleSpec {
+    CATALOG_RULE_SPECS
+        .iter()
+        .copied()
+        .find(|spec| spec.rule_id == rule_id)
+        .unwrap_or(DEFAULT_SPEC)
+}
+
+const fn spec(rule_id: &'static str, coverage: CatalogCoverageRequirement) -> CatalogRuleSpec {
+    CatalogRuleSpec {
+        rule_id,
+        coverage,
+        requires_database: false,
+        requires_database_indexes: false,
+        prepare_offline: skip_offline,
+        warning_without_catalog: no_warning,
+    }
+}
+
+const fn db_spec(
+    rule_id: &'static str,
+    coverage: CatalogCoverageRequirement,
+    requires_database_indexes: bool,
+) -> CatalogRuleSpec {
+    CatalogRuleSpec {
+        requires_database: true,
+        requires_database_indexes,
+        ..spec(rule_id, coverage)
+    }
+}

@@ -27,13 +27,18 @@ rules:
       idSuffix: _id
 ```
 
-- `schemaCatalogPath` (optional): repository-relative path to a complete schema
+- `schemaCatalogPath` (optional when a live connection or migration scope is
+  configured): repository-relative path to a complete schema
   catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md).
-  It supplements migration facts. Ordering-only catalogs are rejected.
+  It supplements migration facts (or pass `--connection-env` / Node API
+  `connectionEnv`). Ordering-only catalogs are rejected.
   Project-targeted rules inherit
   `schemaCatalogPath` from [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope).
   Rule `include` and `exclude` select the catalog file. Migration SQL is selected
-  through root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`.
+  through root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`;
+  with a migration scope and no catalog, the rule runs on sufficient migration
+  evidence or skips with a warning; with neither a catalog nor a migration scope,
+  omitting `schemaCatalogPath` is a configuration error (exit 2).
 - `typeSuffix` (optional, default `"_type"`): nonempty suffix that identifies
   the discriminator column `<x><typeSuffix>`.
 - `idSuffix` (optional, default `"_id"`): nonempty suffix that identifies the

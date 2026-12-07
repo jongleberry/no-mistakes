@@ -48,8 +48,16 @@ schema when the parent is outside the catalog's schema.
 
 ## Options and defaults
 
-`schemaCatalogPath` is required and points to a catalog generated with
-[`no-mistakes postgres catalog`](../cli/postgres.md). `allowedTypes` is a
+`schemaCatalogPath` or a live connection (`check --connection-env <NAME>` or
+the Node API `connectionEnv`) supplies catalog evidence and points to a
+complete catalog generated with
+[`no-mistakes postgres catalog`](../cli/postgres.md) when saved. With a
+migration scope (`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`)
+and no catalog, the rule runs when migration replay supplies sufficient
+evidence and otherwise skips with a warning; with neither a catalog nor a
+migration scope, omitting `schemaCatalogPath` is a configuration error (exit 2).
+See the [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+`allowedTypes` is a
 required, nonempty list of distinct type names. `allowEnumTypes` defaults to
 `false`. `checkPrimaryKeys` and `checkForeignKeys` both default to `true`, and
 at least one must remain enabled. `allow` defaults to `[]` and accepts only

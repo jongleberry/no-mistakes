@@ -48,7 +48,7 @@ rules:
 
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `schemaCatalogPath` | string | none | Required when `keyColumnMap` or `fingerprintNamePattern` is set. |
+| `schemaCatalogPath` | string | none | Supplies catalog evidence alongside `check --connection-env <NAME>` (Node API `connectionEnv`). Needed when `keyColumnMap` or `fingerprintNamePattern` is set; with a migration scope (`postgresCatalog.sqlInclude`) and no catalog, those checks skip with a warning; with neither a catalog nor a migration scope, enabling them without `schemaCatalogPath` is a configuration error (exit 2). |
 | `idKeyPattern` | regex string | unset | Selects JSON keys for check 1. Unset turns off this check; an empty string is invalid. |
 | `keyColumnMap` | map of JSON key to column | `{}` | Candidate foreign-key column for a JSON key. A mapped column only excuses the key when the same statement writes that column and the schema catalog identifies it as a foreign key on that table. |
 | `fingerprintNamePattern` | regex string | unset | Selects unique `bytea` or `text` columns for check 2. Unset turns off this check; an empty regex matches every column name. |
@@ -58,7 +58,10 @@ rules:
 | `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags` | standard PostgreSQL executor options | project defaults | Select executed embedded SQL. Configure the import and executor profile as for other PostgreSQL rules. |
 
 With no options the rule reports nothing. It assumes no key naming convention.
-Generate `schemaCatalogPath` with [`no-mistakes postgres catalog`](../cli/postgres.md).
+Generate `schemaCatalogPath` with [`no-mistakes postgres catalog`](../cli/postgres.md),
+or supply a live connection with `--connection-env`. See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+for optional-catalog fallback behavior when a migration scope is configured.
 Invalid regexes, an empty `idKeyPattern`, empty map keys or values, duplicate
 map keys, malformed allow objects, and empty allow reasons are configuration
 errors. An empty `fingerprintNamePattern` is valid and matches every name. A

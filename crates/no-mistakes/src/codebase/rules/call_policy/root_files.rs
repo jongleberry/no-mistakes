@@ -29,12 +29,7 @@ pub(super) fn require_file(
     configured: &str,
     kind: &str,
 ) -> Result<PathBuf> {
-    let path = Path::new(configured);
-    let path = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        root.join(path)
-    };
+    let path = crate::config::resolve(root, Path::new(configured));
     if !path.is_file() {
         bail!("{rule}: {kind} `{configured}` is not a file");
     }

@@ -118,14 +118,14 @@ pub(super) fn resolve_spec_files(
     file: &str,
     target_roots: &[PathBuf],
 ) -> Vec<PathBuf> {
-    let repo_path = root.join(file);
+    let repo_path = crate::config::resolve(root, Path::new(file));
     if repo_path.exists() {
         return vec![repo_path];
     }
     let paths = target_roots
         .iter()
         .filter(|target_root| *target_root != root)
-        .map(|target_root| target_root.join(file))
+        .map(|target_root| crate::config::resolve(target_root, Path::new(file)))
         .filter(|path| path.exists())
         .collect::<Vec<_>>();
     if paths.is_empty() {

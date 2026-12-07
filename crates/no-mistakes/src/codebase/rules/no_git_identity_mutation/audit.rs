@@ -78,7 +78,10 @@ pub(crate) fn check_with_files_and_sources(
             |index| scope.glob(&opts.conditionally_allowed_workflows[index]),
             |index| {
                 let file = &opts.conditionally_allowed_workflows[index];
-                let path = crate::codebase::ts_resolver::normalize_path(&root.join(file));
+                let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                    root,
+                    Path::new(file),
+                ));
                 let rel = relative_slash_path(root, &path);
                 if exclusions.is_match(&rel) {
                     String::new()

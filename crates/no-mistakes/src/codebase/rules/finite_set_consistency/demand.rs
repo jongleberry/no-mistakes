@@ -30,14 +30,14 @@ pub(crate) fn call_site_fact_files_from_inventory(
                 .classification_for_path(path)
                 .is_some_and(|kind| kind.target_is_file())
         };
-        let repo_path = root.join(file);
+        let repo_path = crate::config::resolve(root, Path::new(file));
         if present(&repo_path) {
             return vec![repo_path];
         }
         let paths = target_roots
             .iter()
             .filter(|target| target.as_path() != root)
-            .map(|target| target.join(file))
+            .map(|target| crate::config::resolve(target, Path::new(file)))
             .filter(|path| present(path))
             .collect::<Vec<_>>();
         if paths.is_empty() {

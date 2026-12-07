@@ -40,7 +40,7 @@ pub(super) fn read_document(
         );
     }
     validate_pointer(&reference.pointer)?;
-    let document = documents.get(sources, &root.join(path))?;
+    let document = documents.get(sources, &crate::config::resolve(root, path))?;
     Ok(document)
 }
 
@@ -75,7 +75,7 @@ pub(super) fn finding_line(
     // Anchor at the document opening, not a fabricated pointer-specific span.
     // Leading line directives can then suppress unavailable declarations too.
     if allowed.contains(file) {
-        if let Ok(source) = sources.read_path(&root.join(file)) {
+        if let Ok(source) = sources.read_path(&crate::config::resolve(root, Path::new(file))) {
             return source
                 .lines()
                 .position(|line| {

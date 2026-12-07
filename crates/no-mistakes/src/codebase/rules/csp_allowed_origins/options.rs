@@ -75,7 +75,7 @@ pub(super) fn applications<'a>(
         let mut csp_files = Vec::with_capacity(options.csp_files.len());
         let mut csp_set = BTreeSet::new();
         for raw in options.csp_files {
-            let path = normalize_path(&root.join(raw));
+            let path = normalize_path(&crate::config::resolve(root, Path::new(&raw)));
             if csp_set.insert(path.clone()) {
                 csp_files.push(path);
             }

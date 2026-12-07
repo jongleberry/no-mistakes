@@ -58,7 +58,7 @@ pub(crate) fn check_with_files_and_sources(
                 let entry = normalize_relative_path(&opts.allowlist[index]);
                 scope.exact(&entry)
                     && entry.ends_with("/package.json")
-                    && sources.parse_json_path(&root.join(&entry)).is_ok()
+                    && sources.parse_json_path(&crate::config::resolve(root, Path::new(&entry))).is_ok()
                     && patterns::path_under_package_roots(
                         entry.trim_end_matches("/package.json"),
                         &opts.package_roots,

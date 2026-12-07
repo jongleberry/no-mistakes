@@ -21,7 +21,7 @@ pub(super) fn config_finding(file: &str, detail: &str) -> RuleFinding {
 }
 
 pub(super) fn workspace_config_file(root: &Path, files: &[PathBuf]) -> String {
-    let pnpm = crate::codebase::ts_resolver::normalize_path(&root.join("pnpm-workspace.yaml"));
+    let pnpm = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new("pnpm-workspace.yaml")));
     if files
         .iter()
         .any(|path| crate::codebase::ts_resolver::normalize_path(path) == pnpm)

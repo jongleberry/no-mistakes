@@ -23,7 +23,7 @@ pub(super) fn entries(path: &Path, sources: &SourceStore) -> Vec<String> {
 }
 
 pub(crate) fn normalize_entry(entry: &str) -> String {
-    let normalized = entry.replace('\\', "/");
+    let normalized = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(entry));
     let mut parts = Vec::new();
     for part in normalized.split('/') {
         match part {

@@ -15,6 +15,8 @@ export const unfailableOptions: TestNoUnfailableAssertionOptions = {
     "non-negative-bound": "off",
     "nullish-membership": "off",
     "nullish-disjunction": "off",
+    "render-container-in-document": "off",
+    "null-returning-query": "off",
     "defined-then-deref": "off",
   },
   report,

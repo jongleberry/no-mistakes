@@ -127,8 +127,8 @@
         "endLine": 29,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
         "line": 29,
-        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
-        "messageId": "defined-by-type",
+        "message": "'queryByText' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
       },
@@ -138,8 +138,8 @@
         "endLine": 30,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
         "line": 30,
-        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
-        "messageId": "defined-by-type",
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
       },
@@ -183,7 +183,30 @@
   },
   {
     "file": "defined-by-type.test.ts",
-    "findings": [],
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 29,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
+        "line": 29,
+        "message": "'queryByText' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 30,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
+        "line": 30,
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
     "name": "defined-by-type (untyped)",
     "options": null,
     "rule": "test-no-unfailable-assertion"
@@ -990,6 +1013,249 @@
     "rule": "test-no-unfailable-assertion"
   },
   {
+    "file": "null-returning-typed-adapter.test.ts",
+    "findings": [],
+    "name": "null-returning typed adapter stays quiet",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "null-returning-query.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 52,
+        "endLine": 11,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 11,
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 12,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 12,
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 54,
+        "endLine": 13,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 13,
+        "message": "'querySelectorAll' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 56,
+        "endLine": 14,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 14,
+        "message": "'getElementById' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 59,
+        "endLine": 15,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 15,
+        "message": "'getElementsByClassName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 16,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 16,
+        "message": "'getElementsByTagName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 17,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 17,
+        "message": "'getElementsByName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 26,
+        "endLine": 20,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 20,
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 22,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 22,
+        "message": "'queryByText' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 23,
+        "message": "'queryAllByText' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "null-returning-query (typed)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "null-returning-query.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 52,
+        "endLine": 11,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 11,
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 12,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 12,
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 54,
+        "endLine": 13,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 13,
+        "message": "'querySelectorAll' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 56,
+        "endLine": 14,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 14,
+        "message": "'getElementById' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 59,
+        "endLine": 15,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 15,
+        "message": "'getElementsByClassName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 16,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 16,
+        "message": "'getElementsByTagName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 17,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 17,
+        "message": "'getElementsByName' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 26,
+        "endLine": 20,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 20,
+        "message": "'querySelector' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 22,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 22,
+        "message": "'queryByText' returns null when nothing matches (never undefined), so checking definedness cannot fail. Assert '.not.toBeNull()' or check concrete content instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/null-returning-query.test.ts",
+        "line": 23,
+        "message": "'queryAllByText' always returns a collection (never null or undefined), so checking definedness cannot fail. Assert '.toHaveLength(...)' or check concrete items instead.",
+        "messageId": "null-returning-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "null-returning-query (untyped)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
     "file": "nullish-disjunction.test.ts",
     "findings": [
       {
@@ -1379,6 +1645,220 @@
     "rule": "test-no-unfailable-assertion"
   },
   {
+    "file": "render-container.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 13,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 13,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 33,
+        "endLine": 16,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 16,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 43,
+        "endLine": 19,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 19,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 20,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 20,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 23,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 41,
+        "endLine": 26,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 26,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 35,
+        "endLine": 29,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 29,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 37,
+        "endLine": 32,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 32,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 40,
+        "endLine": 35,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 35,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "render-container (typed)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "render-container.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 13,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 13,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 33,
+        "endLine": 16,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 16,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 43,
+        "endLine": 19,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 19,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 20,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 20,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 23,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 41,
+        "endLine": 26,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 26,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 35,
+        "endLine": 29,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 29,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 37,
+        "endLine": 32,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 32,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 40,
+        "endLine": 35,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 35,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "render-container (untyped)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
     "file": "same-value.test.ts",
     "findings": [],
     "name": "report advisory omits error-severity codes",
@@ -1687,6 +2167,95 @@
     ],
     "name": "same-value (untyped)",
     "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "defined-by-type.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 32,
+        "endLine": 27,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
+        "line": 27,
+        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+        "messageId": "defined-by-type",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 28,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
+        "line": 28,
+        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+        "messageId": "defined-by-type",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 49,
+        "endLine": 29,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
+        "line": 29,
+        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+        "messageId": "defined-by-type",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 58,
+        "endLine": 30,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
+        "line": 30,
+        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+        "messageId": "defined-by-type",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 40,
+        "endLine": 31,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
+        "line": 31,
+        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+        "messageId": "defined-by-type",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 39,
+        "endLine": 33,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
+        "line": 33,
+        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+        "messageId": "defined-by-type",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 30,
+        "endLine": 36,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/defined-by-type.test.ts",
+        "line": 36,
+        "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+        "messageId": "defined-by-type",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "severities disables null-returning-query so defined-by-type catches it",
+    "options": {
+      "severities": {
+        "null-returning-query": "off"
+      }
+    },
     "rule": "test-no-unfailable-assertion"
   },
   {

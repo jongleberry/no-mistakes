@@ -17,6 +17,8 @@ interface FixtureMatchers<T = unknown> {
   toContain(expected: unknown): void;
   toContainEqual(expected: unknown): void;
   toHaveTextContent(expected: string): void;
+  toBeInTheDocument(): void;
+  toBeEmptyDOMElement(): void;
   toBeVisible(): Promise<void>;
   toMatchFileSnapshot(path: string): Promise<void>;
   toBeTypeOf(expected: string): void;
@@ -36,6 +38,7 @@ declare module "vitest" {
 
 declare module "@testing-library/react" {
   export interface Queries {
+    container: HTMLElement;
     getByText(text: string): HTMLElement;
     getAllByRole(role: string): HTMLElement[];
     getByRole(role: string): HTMLElement;
@@ -43,10 +46,18 @@ declare module "@testing-library/react" {
     findByText(text: string): Promise<HTMLElement>;
     findAllByRole(role: string): Promise<HTMLElement[]>;
     queryByText(text: string): HTMLElement | null;
+    queryAllByText(text: string): HTMLElement[];
   }
   export const screen: Queries;
-  export function render(ui: unknown): Queries;
+  export function render(
+    ui: unknown,
+    options?: { container?: HTMLElement; baseElement?: HTMLElement; hydrate?: boolean },
+  ): Queries;
   export function within(element: HTMLElement): Queries;
+  export function within<Q extends Record<string, (...args: never[]) => unknown>>(
+    element: HTMLElement,
+    queries: Q,
+  ): Queries & { [K in keyof Q]: (...args: never[]) => ReturnType<Q[K]> };
 }
 
 declare module "@testing-library/dom" {

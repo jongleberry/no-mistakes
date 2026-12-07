@@ -70,6 +70,19 @@ describe(rule, () => {
       { name: "nullish-membership (untyped)", file: "nullish-membership.test.ts", typed: false },
       { name: "nullish-disjunction (typed)", file: "nullish-disjunction.test.ts", typed: true },
       { name: "nullish-disjunction (untyped)", file: "nullish-disjunction.test.ts", typed: false },
+      { name: "render-container (typed)", file: "render-container.test.ts", typed: true },
+      { name: "render-container (untyped)", file: "render-container.test.ts", typed: false },
+      { name: "null-returning-query (typed)", file: "null-returning-query.test.ts", typed: true },
+      {
+        name: "null-returning-query (untyped)",
+        file: "null-returning-query.test.ts",
+        typed: false,
+      },
+      {
+        name: "null-returning typed adapter stays quiet",
+        file: "null-returning-typed-adapter.test.ts",
+        typed: true,
+      },
       { name: "throwing-query (typed)", file: "throwing-query.test.ts", typed: true },
       { name: "throwing-query (untyped)", file: "throwing-query.test.ts", typed: false },
       { name: "query-like data (typed)", file: "query-like-data.test.ts", typed: true },
@@ -106,6 +119,12 @@ describe(rule, () => {
         options: { severities: { "throwing-query": "off" } },
       },
       {
+        name: "severities disables null-returning-query so defined-by-type catches it",
+        file: "defined-by-type.test.ts",
+        typed: true,
+        options: { severities: { "null-returning-query": "off" } },
+      },
+      {
         name: "report advisory omits error-severity codes",
         file: "same-value.test.ts",
         typed: true,
@@ -126,10 +145,24 @@ describe(rule, () => {
     }));
 
     const byName = Object.fromEntries(cases.map((item) => [item.name, item.findings]));
-    expect(byName["defined-by-type (typed)"].map((f) => f.messageId)).toEqual(
-      Array(7).fill("defined-by-type"),
-    );
-    expect(byName["defined-by-type (untyped)"]).toEqual([]);
+    expect(byName["defined-by-type (typed)"].map((f) => f.messageId)).toEqual([
+      "defined-by-type",
+      "defined-by-type",
+      "null-returning-query",
+      "null-returning-query",
+      "defined-by-type",
+      "defined-by-type",
+      "defined-by-type",
+    ]);
+    expect(byName["defined-by-type (untyped)"].map((f) => f.messageId)).toEqual([
+      "null-returning-query",
+      "null-returning-query",
+    ]);
+    expect(
+      byName["severities disables null-returning-query so defined-by-type catches it"].map(
+        (f) => f.messageId,
+      ),
+    ).toEqual(Array(7).fill("defined-by-type"));
     expect(byName["same-value (typed)"]).toEqual(byName["same-value (untyped)"]);
     expect(byName["same-value (typed)"].map((f) => f.messageId)).toEqual(
       Array(13).fill("same-value"),
@@ -150,6 +183,17 @@ describe(rule, () => {
     expect(byName["nullish-disjunction (typed)"].map((f) => f.messageId)).toEqual(
       Array(8).fill("nullish-disjunction"),
     );
+    expect(byName["render-container (typed)"]).toEqual(byName["render-container (untyped)"]);
+    expect(byName["render-container (typed)"].map((f) => f.messageId)).toEqual(
+      Array(9).fill("render-container-in-document"),
+    );
+    expect(byName["null-returning-query (typed)"]).toEqual(
+      byName["null-returning-query (untyped)"],
+    );
+    expect(byName["null-returning-query (typed)"].map((f) => f.messageId)).toEqual(
+      Array(10).fill("null-returning-query"),
+    );
+    expect(byName["null-returning typed adapter stays quiet"]).toEqual([]);
     expect(byName["throwing-query (typed)"]).toEqual(byName["throwing-query (untyped)"]);
     expect(byName["throwing-query (typed)"].map((f) => f.messageId)).toEqual(
       Array(28).fill("throwing-query"),
@@ -314,6 +358,7 @@ describe(rule, () => {
       const findings = languageOptionsFindings({
         code,
         rule,
+        options: [{ severities: { "null-returning-query": "off" } }],
         filename,
         languageOptions: {
           ecmaVersion: 2024,
@@ -339,6 +384,8 @@ describe(rule, () => {
         resolve(fixtureDir, "non-negative-bound.test.ts"),
         resolve(fixtureDir, "nullish-membership.test.ts"),
         resolve(fixtureDir, "nullish-disjunction.test.ts"),
+        resolve(fixtureDir, "render-container.test.ts"),
+        resolve(fixtureDir, "null-returning-query.test.ts"),
         resolve(fixtureDir, "throwing-query.test.ts"),
         resolve(fixtureDir, "local-helpers.test.ts"),
         resolve(fixtureDir, "defined-then-deref.test.ts"),
@@ -356,6 +403,8 @@ describe(rule, () => {
     expect(countFor("non-negative-bound.test.ts")).toBe(9);
     expect(countFor("nullish-membership.test.ts")).toBe(6);
     expect(countFor("nullish-disjunction.test.ts")).toBe(8);
+    expect(countFor("render-container.test.ts")).toBe(9);
+    expect(countFor("null-returning-query.test.ts")).toBe(10);
     expect(countFor("throwing-query.test.ts")).toBe(28);
     expect(countFor("local-helpers.test.ts")).toBe(15);
     expect(countFor("defined-then-deref.test.ts")).toBe(11);
@@ -620,6 +669,8 @@ describe(rule, () => {
         "non-negative-bound",
         "nullish-membership",
         "nullish-disjunction",
+        "render-container-in-document",
+        "null-returning-query",
         "throwing-query",
         "unanalyzable",
         "discarded-locator",

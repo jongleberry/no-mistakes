@@ -504,7 +504,8 @@ and `oxlint --fix`.
 `severities?: Partial<Record<TestNoUnfailableAssertionCode, "error" | "advisory" | "off">>`
 configures per-code severity for `defined-by-type`, `same-value`,
 `truthy-by-type`, `non-negative-bound`, `nullish-membership`,
-`nullish-disjunction`, `throwing-query`, `unanalyzable`, `discarded-locator`,
+`nullish-disjunction`, `render-container-in-document`, `null-returning-query`,
+`throwing-query`, `unanalyzable`, `discarded-locator`,
 and `defined-then-deref`. `report?: "all" | "error" | "advisory"` defaults to
 `"all"` and filters reported findings by configured severity.
 `jestDomSetup?: boolean` explicitly declares matcher registration for the

@@ -26,8 +26,10 @@ option:
 | `truthy-by-type`      | error            | yes             | `expect(x).toBeTruthy()` or `.not.toBeFalsy()` when the type of `x` is always truthy                                    |
 | `non-negative-bound`  | error            | no              | `expect(x.length)` or `expect(x.size)` with `.toBeGreaterThanOrEqual(0)`, `.toBeGreaterThan(-1)`, `.not.toBeLessThan(0)`, or `.not.toBeLessThanOrEqual(-1)` |
 | `nullish-membership`  | error            | no              | `expect([..., null/undefined]).toContain(...)` or `.toContainEqual(...)` mixing nullish and concrete members            |
-| `nullish-disjunction` | error            | no              | `expect(x === undefined \|\| ...)` or `x == null` / `typeof x === "undefined"` disjunction asserted true/truthy         |
-| `throwing-query`      | advisory         | no              | `expect(getBy*(...))` / `getAllBy*` / `findBy*` / `findAllBy*` with `.toBeDefined()` / `.not.toBeUndefined()` / `.not.toBeNull()` / `.toBeTruthy()` / `.not.toBeFalsy()` |
+| `nullish-disjunction`          | error            | no              | `expect(x === undefined \|\| ...)` or `x == null` / `typeof x === "undefined"` disjunction asserted true/truthy         |
+| `render-container-in-document` | error            | no              | `expect(container).toBeInTheDocument()` (or defined/truthy check) on a default Testing Library `render()` container   |
+| `null-returning-query`         | error            | no              | `expect(document.querySelector(...))` or `screen.queryBy*(...)` checked with `.toBeDefined()` or `.not.toBeUndefined()`   |
+| `throwing-query`               | advisory         | no              | `expect(getBy*(...))` / `getAllBy*` / `findBy*` / `findAllBy*` with `.toBeDefined()` / `.not.toBeUndefined()` / `.not.toBeNull()` / `.toBeTruthy()` / `.not.toBeFalsy()` |
 | `discarded-locator`   | advisory         | yes             | Expression statement creating a Playwright `Locator` or `FrameLocator` and discarding it                                |
 | `defined-then-deref`  | advisory         | no              | `expect(x).toBeDefined()` followed in the same block by an assertion dereferencing `x!.` or `x?.`                       |
 
@@ -35,11 +37,14 @@ When TypeScript parser services (`parserOptions.projectService` or `project`)
 are unavailable, or `strictNullChecks` is disabled, the type-based codes are
 skipped rather than guessed. Shapes that do not need types (`same-value`,
 `non-negative-bound`, `nullish-membership`, `nullish-disjunction`,
+`render-container-in-document`, `null-returning-query`,
 `throwing-query`, and `defined-then-deref`) still run in untyped ESLint and
 Oxlint configurations. Oxlint does **not** expose TypeScript parser services to
 JS plugins even when `--type-aware` is passed (see [Oxlint support](#oxlint-support)).
 Types containing `any` or `unknown` are never reported by
-`defined-by-type` or `truthy-by-type`. Without `noUncheckedIndexedAccess`,
+`defined-by-type` or `truthy-by-type`. Likewise, under typed ESLint with
+`strictNullChecks`, `null-returning-query` stays quiet when the inferred return
+type is `any`, `unknown`, or admits `undefined`. Without `noUncheckedIndexedAccess`,
 computed element lookups on arrays, tuples, or index-signature objects (such as
 `items[i]` or `record[key]`) are skipped by `defined-by-type` and
 `truthy-by-type` because they can evaluate to `undefined` at runtime. Single-file
@@ -53,12 +58,12 @@ single-file scope).
 #### `defined-by-type`
 
 ```ts
-// Disallowed (with TypeScript type info): queryByText returns HTMLElement | null
-expect(screen.queryByText("Save")).toBeDefined();
-expect(name).not.toBeUndefined(); // name: string
+// Disallowed (with TypeScript type info): getUserId returns string, name is string
+expect(getUserId()).toBeDefined();
+expect(name).not.toBeUndefined();
 
 // Fix: assert on nullability or concrete content
-expect(screen.queryByText("Save")).not.toBeNull();
+expect(user?.nickname).toBeDefined();
 expect(name).toBe("Alice");
 
 // Suppression:
@@ -152,6 +157,53 @@ expect(typeof x).toBe("object");
 // Suppression:
 // no-mistakes-disable-next-line test-no-unfailable-assertion -- optional field in legacy payload
 expect(x === undefined || typeof x === "object").toBe(true);
+```
+
+#### `render-container-in-document`
+
+```ts
+// Disallowed: render() always attaches container unless a custom container option is passed
+const { container } = render(<Loading />);
+expect(container).toBeInTheDocument();
+
+// Allowed (near-miss): asserting on child nodes, content, or custom detached containers
+expect(container.firstChild).toBeInTheDocument();
+const { container: detached } = render(<Loading />, { container: customEl });
+expect(detached).toBeInTheDocument();
+
+// Fix: assert on rendered child elements or visible text
+expect(screen.getByRole("status")).toBeInTheDocument();
+
+// Suppression:
+// no-mistakes-disable-next-line test-no-unfailable-assertion -- verifies custom mount container
+expect(container).toBeInTheDocument();
+```
+
+#### `null-returning-query`
+
+```ts
+// Disallowed: single-element lookups return null, and collection lookups return arrays/collections (never undefined)
+expect(document.querySelector("img")).toBeDefined();
+expect(screen.queryByText("Save")).not.toBeUndefined();
+expect(screen.queryAllByText("Save")).not.toBeUndefined();
+
+// Allowed (near-miss): checking for null on single-element queries, checking length on collections, optional chaining, or Array.prototype.find
+expect(document.querySelector("img")).not.toBeNull();
+expect(screen.queryAllByText("Save")).toHaveLength(1);
+expect(rootEl?.querySelector("img")).toBeDefined();
+expect(items.find((item) => item.id === 1)).toBeDefined();
+
+// Note: under typed ESLint with `strictNullChecks`, `null-returning-query` stays quiet
+// when the inferred result type is `any`, `unknown`, or admits `undefined`.
+
+// Fix: assert non-nullability on single-element queries, or length / concrete items on collection queries
+expect(document.querySelector("img")).not.toBeNull();
+expect(screen.queryByText("Save")).toBeInTheDocument();
+expect(screen.queryAllByText("Save")).toHaveLength(1);
+
+// Suppression:
+// no-mistakes-disable-next-line test-no-unfailable-assertion -- legacy DOM query smoke check
+expect(document.querySelector("img")).toBeDefined();
 ```
 
 #### `throwing-query`
@@ -296,10 +348,12 @@ The rule is disabled by default in both presets.
 
 - `severities` maps any subset of the diagnostic codes (`defined-by-type`,
   `same-value`, `truthy-by-type`, `non-negative-bound`, `nullish-membership`,
-  `nullish-disjunction`, `throwing-query`, `unanalyzable`, `discarded-locator`,
+  `nullish-disjunction`, `render-container-in-document`, `null-returning-query`,
+  `throwing-query`, `unanalyzable`, `discarded-locator`,
   `defined-then-deref`) to `"error"`, `"advisory"`, or `"off"`. Defaults are
   `"error"` for `defined-by-type`, `same-value`, `truthy-by-type`,
-  `non-negative-bound`, `nullish-membership`, and `nullish-disjunction`, and
+  `non-negative-bound`, `nullish-membership`, `nullish-disjunction`,
+  `render-container-in-document`, and `null-returning-query`, and
   `"advisory"` for `throwing-query`, `unanalyzable`, `discarded-locator`, and
   `defined-then-deref`.
 - `report` defaults to `"all"`. Set it to `"error"` or `"advisory"` to emit
@@ -352,6 +406,7 @@ exposed to JS plugins:
 
 - **Active under Oxlint:** syntactic and binding-based codes (`same-value`,
   `non-negative-bound`, `nullish-membership`, `nullish-disjunction`,
+  `render-container-in-document`, `null-returning-query`,
   `throwing-query`, `defined-then-deref`, and `unanalyzable`), plus the
   `throwing-query` autofix under `oxlint --fix` / `oxlint --type-aware --fix`.
 - **Inactive under Oxlint:** type-based codes (`defined-by-type`,

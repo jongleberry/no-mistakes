@@ -5,10 +5,12 @@ use std::path::{Path, PathBuf};
 // Output cases moved to the cli_pkgcfg_snapshot modules.
 
 fn fixture(name: &str) -> PathBuf {
+    let fixture_root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/rules/pnpm-release-age-policy/fixture",
+    );
     crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/pnpm-release-age-policy/fixture")
-            .join(name),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(&fixture_root, name),
     )
 }
 
@@ -43,10 +45,10 @@ fn scan_returns_empty_without_a_workspace_file() {
 fn scan_walks_exclude_cooldown_edges() {
     let root = fixture("exclude-cooldown-edges");
     let files = [
-        root.join("pnpm-workspace.yaml"),
-        root.join(".github/dependabot.yml"),
-        root.join("package.json"),
-        root.join("README.md"),
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, "pnpm-workspace.yaml"),
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, ".github/dependabot.yml"),
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, "package.json"),
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, "README.md"),
     ];
     // Coverage for nested exclude/cooldown values, invalid package.json, and
     // a skipped non-manifest file. Findings are not the assertion.
@@ -56,7 +58,7 @@ fn scan_walks_exclude_cooldown_edges() {
 #[test]
 fn missing_dependabot_source_reports_an_io_error() {
     let root = fixture("unreadable-lockfile");
-    let missing = root.join(".github/dependabot.yml");
+    let missing = no_mistakes_invocation::RepoPath::resolve_os_path(&root, ".github/dependabot.yml");
     let sources = source_store_for_files(std::slice::from_ref(&missing));
     let error = super::inputs::cooldown(&sources, &missing)
         .err()

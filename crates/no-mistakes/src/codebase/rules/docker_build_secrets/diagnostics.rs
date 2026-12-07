@@ -72,7 +72,7 @@ fn check_path(
     if options.exclude_paths.is_match(rel.as_str()) {
         return None;
     }
-    if let Some(action) = gha_kind(&rel) {
+    if let Some(action) = action_or_workflow_kind(&rel) {
         let source = match source_access::checked_source(sources, path, root, RULE_ID) {
             Ok(source) => source,
             Err(err) => {
@@ -87,7 +87,13 @@ fn check_path(
             action,
             policy,
             options,
-            &|script_rel| load_repo_script(root, sources, script_rel),
+            &|script_rel| {
+                if options.exclude_paths.is_match(script_rel) {
+                    ActionScriptRef::Missing
+                } else {
+                    load_repo_script(root, sources, script_rel)
+                }
+            },
         ));
     }
     if !options.secret_names.is_empty()
@@ -113,6 +119,17 @@ fn check_path(
         ));
     }
     None
+}
+
+fn action_or_workflow_kind(rel: &str) -> Option<bool> {
+    if let Some(kind) = gha_kind(rel) {
+        return Some(kind);
+    }
+    let is_action_manifest = rel == "action.yml"
+        || rel == "action.yaml"
+        || rel.ends_with("/action.yml")
+        || rel.ends_with("/action.yaml");
+    is_action_manifest.then_some(true)
 }
 
 fn load_repo_script(root: &Path, sources: &SourceStore, script_rel: &str) -> ActionScriptRef {

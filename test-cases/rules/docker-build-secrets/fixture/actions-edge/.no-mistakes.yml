@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: docker-build-secrets
+    scope: repository
+    options:
+      secretNames:
+        - SENTRY_AUTH_TOKEN
+      excludePaths:
+        - scripts/ignored.sh

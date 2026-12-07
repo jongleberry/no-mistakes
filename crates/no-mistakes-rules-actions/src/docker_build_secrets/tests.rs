@@ -336,15 +336,36 @@ fn quoted_literals_yaml_shapes_and_nested_scripts() {
 
     let nested_wf = "\
 on: push
+defaults:
+  run:
+    working-directory: scripts
 jobs:
   run:
     runs-on: ubuntu-latest
     steps:
-      - run: ./scripts/outer.sh
+      - run: ./outer.sh
       - working-directory: ${{ inputs.dir }}
         run: ./inner.sh
       - working-directory: ../outside
         run: ./inner.sh
+      - run: docker buildx --builder mybuilder build --build-arg API_SECRET=1 .
+  pwsh_defaults:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - run: \"Write-Host [ok]\"
+  win_defaults:
+    runs-on: windows-latest
+    steps:
+      - run: \"Write-Host [ok]\"
+      - shell: bash
+        run: docker build --build-arg API_SECRET=1 .
+  win_seq:
+    runs-on: [self-hosted, windows]
+    steps:
+      - run: \"Write-Host [ok]\"
 ";
     let nested_loader = |path: &str| match path {
         "scripts/outer.sh" => ActionScriptRef::Found("./inner.sh\n".to_owned()),
@@ -362,6 +383,44 @@ jobs:
         &opts,
         &nested_loader,
     );
-    assert_eq!(nested_out.findings.len(), 1, "{:?}", nested_out.findings);
-    assert_eq!(nested_out.findings[0].file, "scripts/leaf.sh");
+    assert_eq!(nested_out.findings.len(), 3, "{:?}", nested_out.findings);
+    assert!(
+        nested_out.advisories.is_empty(),
+        "{:?}",
+        nested_out.advisories
+    );
+    assert!(nested_out
+        .findings
+        .iter()
+        .any(|f| f.file == "scripts/leaf.sh"));
+    assert!(nested_out
+        .findings
+        .iter()
+        .any(|f| f.file == ".github/workflows/nested.yml" && f.line == 14));
+    assert!(nested_out
+        .findings
+        .iter()
+        .any(|f| f.file == ".github/workflows/nested.yml" && f.line == 27));
+
+    let expr_opts = compile_options(&Options {
+        secret_names: vec!["API_SECRET".to_owned()],
+        report_secret_expressions: false,
+        ..Options::default()
+    })
+    .unwrap();
+    let comma_and_quoted_key = check_shell_source(
+        "scripts/exprs.sh",
+        "docker build --build-arg A=\"${{ inputs['secrets'] }}\" --build-arg B=\"${{ format('{0},{1}', secrets.API_SECRET, secrets.OTHER) }}\" .",
+        Unanalyzable::Report,
+        &expr_opts,
+    );
+    assert_eq!(
+        comma_and_quoted_key.findings.len(),
+        1,
+        "{:?}",
+        comma_and_quoted_key.findings
+    );
+    assert!(comma_and_quoted_key.findings[0]
+        .message
+        .contains("API_SECRET"));
 }

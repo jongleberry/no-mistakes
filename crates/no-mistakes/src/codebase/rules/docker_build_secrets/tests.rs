@@ -89,4 +89,8 @@ fn invalid_options_fail_validation() {
             .expect("invalid options must fail");
         assert!(err.to_string().contains(RULE_ID), "{err}");
     }
+
+    let edge_findings = raw("actions-edge");
+    assert_eq!(edge_findings.len(), 1, "{edge_findings:?}");
+    assert_eq!(edge_findings[0].file, "actions/custom/action.yml");
 }

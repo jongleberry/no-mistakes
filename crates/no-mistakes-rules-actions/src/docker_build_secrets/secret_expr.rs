@@ -1,22 +1,10 @@
 use super::options::CompiledOptions;
-use regex::Regex;
-use std::sync::OnceLock;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum SecretExpr {
     Static(String),
     Dynamic,
     Unclosed,
-}
-
-fn secret_token_regex() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"(?i)(?:^|[^A-Za-z0-9_.-])secrets(?:\s*(?:\.\s*([A-Za-z_][A-Za-z0-9_]*)|\[\s*'([^']+)'\s*\]))?(?:$|[^A-Za-z0-9_])"#,
-        )
-        .expect("valid secret token regex")
-    })
 }
 
 pub(crate) fn scan_secret_expressions(text: &str) -> Vec<SecretExpr> {
@@ -28,49 +16,83 @@ pub(crate) fn scan_secret_expressions(text: &str) -> Vec<SecretExpr> {
             found.push(SecretExpr::Unclosed);
             break;
         };
-        let stripped = strip_string_literals(&text[inner..inner + end]);
-        for caps in secret_token_regex().captures_iter(&stripped) {
-            if let Some(name) = caps.get(1).or_else(|| caps.get(2)) {
-                found.push(SecretExpr::Static(name.as_str().to_owned()));
-            } else {
-                found.push(SecretExpr::Dynamic);
-            }
-        }
+        collect_expr_tokens(&text[inner..inner + end], &mut found);
         at = inner + end + 2;
     }
     found
 }
 
-/// Replace non-secret quoted string contents with spaces while keeping `secrets['...']` intact.
-fn strip_string_literals(expr: &str) -> String {
-    let bytes = expr.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let b = bytes[i];
-        if b == b'"' {
-            let end = skip_quoted(bytes, i);
-            out.push(b' ');
-            out.extend(std::iter::repeat_n(b' ', end.saturating_sub(i + 1)));
-            i = end;
-        } else if b == b'\'' {
-            let prev_is_bracket = bytes[..i]
-                .iter()
-                .rposition(|c| !c.is_ascii_whitespace())
-                .is_some_and(|p| bytes[p] == b'[');
-            let end = skip_quoted(bytes, i);
-            if prev_is_bracket {
-                out.extend_from_slice(&bytes[i..end]);
-            } else {
-                out.extend(std::iter::repeat_n(b' ', end - i));
+fn collect_expr_tokens(expr: &str, out: &mut Vec<SecretExpr>) {
+    let b = expr.as_bytes();
+    let mut idx = 0;
+    while idx < b.len() {
+        match b[idx] {
+            b'\'' | b'"' => idx = skip_quoted(b, idx),
+            b's' | b'S' if is_secrets_keyword(b, idx) => {
+                idx += 7;
+                match read_selector(expr, &mut idx) {
+                    Some(name) => out.push(SecretExpr::Static(name)),
+                    None => out.push(SecretExpr::Dynamic),
+                }
             }
-            i = end;
-        } else {
-            out.push(b);
-            i += 1;
+            _ => idx += 1,
         }
     }
-    String::from_utf8(out).unwrap_or_else(|_| expr.to_owned())
+}
+
+fn is_secrets_keyword(b: &[u8], idx: usize) -> bool {
+    let matches_kw = b
+        .get(idx..idx + 7)
+        .is_some_and(|w| w.eq_ignore_ascii_case(b"secrets"));
+    let left_ok = idx == 0
+        || !(b[idx - 1].is_ascii_alphanumeric() || matches!(b[idx - 1], b'_' | b'.' | b'-'));
+    let right_ok = !b
+        .get(idx + 7)
+        .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(*c, b'_' | b'-'));
+    matches_kw && left_ok && right_ok
+}
+
+fn read_selector(expr: &str, idx: &mut usize) -> Option<String> {
+    let b = expr.as_bytes();
+    skip_ws(b, idx);
+    match b.get(*idx) {
+        Some(&b'.') => {
+            *idx += 1;
+            skip_ws(b, idx);
+            let start = *idx;
+            while b
+                .get(*idx)
+                .is_some_and(|c| c.is_ascii_alphanumeric() || *c == b'_')
+            {
+                *idx += 1;
+            }
+            (*idx > start).then(|| expr[start..*idx].to_owned())
+        }
+        Some(&b'[') => {
+            let mut cur = *idx + 1;
+            skip_ws(b, &mut cur);
+            if b.get(cur) != Some(&b'\'') {
+                return None;
+            }
+            let close_q = skip_quoted(b, cur);
+            let name = expr.get(cur + 1..close_q.checked_sub(1)?)?;
+            cur = close_q;
+            skip_ws(b, &mut cur);
+            if !name.is_empty() && b.get(cur) == Some(&b']') {
+                *idx = cur + 1;
+                Some(name.to_owned())
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn skip_ws(b: &[u8], idx: &mut usize) {
+    while b.get(*idx).is_some_and(u8::is_ascii_whitespace) {
+        *idx += 1;
+    }
 }
 
 /// Mask closed `${{ ... }}` spans with `_` (preserving newlines) so bash parsers see valid words.

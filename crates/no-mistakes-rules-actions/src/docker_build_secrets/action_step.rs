@@ -1,6 +1,9 @@
 use super::build_push::inspect_build_push_step;
 use super::findings::unresolved;
-use super::invoked_scripts::{is_posix_shell, scan_invoked_tokens};
+use super::invoked_scripts::{
+    effective_job_defaults, is_posix_shell, mapping_get, run_defaults, scan_invoked_tokens,
+    RunDefaults,
+};
 use super::options::CompiledOptions;
 use super::shell_build::check_script_into;
 use crate::yaml_document::Document;
@@ -102,13 +105,18 @@ fn check_composite_steps(
         .and_then(|id| state.document.field(id, "runs"))
         .and_then(|id| state.document.field(id, "steps"))
         .and_then(|id| state.document.sequence(id));
-    check_steps(state, "composite", steps, steps_seq);
+    let defaults = RunDefaults {
+        shell: None,
+        workdir: None,
+    };
+    check_steps(state, "composite", steps, steps_seq, &defaults);
 }
 
 fn check_jobs(state: &mut YamlScan<'_>, root: &serde_yaml::Mapping, root_id: Option<usize>) {
     let Some(jobs) = mapping_get(root, "jobs").and_then(Value::as_mapping) else {
         return;
     };
+    let wf_defaults = run_defaults(root);
     let jobs_id = root_id.and_then(|id| state.document.field(id, "jobs"));
     for (job_key, job_val) in jobs {
         let (Some(job_id), Some(job)) = (job_key.as_str(), job_val.as_mapping()) else {
@@ -117,11 +125,12 @@ fn check_jobs(state: &mut YamlScan<'_>, root: &serde_yaml::Mapping, root_id: Opt
         let Some(steps) = mapping_get(job, "steps").and_then(Value::as_sequence) else {
             continue;
         };
+        let defaults = effective_job_defaults(&wf_defaults, job);
         let steps_seq = jobs_id
             .and_then(|id| state.document.field(id, job_id))
             .and_then(|id| state.document.field(id, "steps"))
             .and_then(|id| state.document.sequence(id));
-        check_steps(state, job_id, steps, steps_seq);
+        check_steps(state, job_id, steps, steps_seq, &defaults);
     }
 }
 
@@ -130,6 +139,7 @@ fn check_steps(
     target: &str,
     steps: &[Value],
     steps_seq: Option<&[usize]>,
+    defaults: &RunDefaults<'_>,
 ) {
     let env = StepEnv {
         rel: state.rel,
@@ -151,34 +161,33 @@ fn check_steps(
         let Some(script) = mapping_get(step, "run").and_then(Value::as_str) else {
             continue;
         };
-        let shell = mapping_get(step, "shell").and_then(Value::as_str);
-        if !is_posix_shell(shell) {
-            continue;
+        let shell = mapping_get(step, "shell")
+            .and_then(Value::as_str)
+            .or(defaults.shell);
+        if is_posix_shell(shell) {
+            let run_id = step_id.and_then(|id| state.document.field(id, "run"));
+            let base_line = run_id.map_or(1, |id| state.document.resolved(id).line);
+            let invoked = check_script_into(
+                state.rel,
+                script,
+                base_line,
+                Some(target),
+                state.policy,
+                state.options,
+                &mut state.diagnostics,
+            );
+            let workdir = mapping_get(step, "working-directory")
+                .and_then(Value::as_str)
+                .or(defaults.workdir);
+            scan_invoked_tokens(
+                &invoked,
+                workdir,
+                state.policy,
+                state.options,
+                state.load_script,
+                &mut state.checked_scripts,
+                &mut state.diagnostics,
+            );
         }
-        let run_id = step_id.and_then(|id| state.document.field(id, "run"));
-        let base_line = run_id.map_or(1, |id| state.document.resolved(id).line);
-        let invoked = check_script_into(
-            state.rel,
-            script,
-            base_line,
-            Some(target),
-            state.policy,
-            state.options,
-            &mut state.diagnostics,
-        );
-        let workdir = mapping_get(step, "working-directory").and_then(Value::as_str);
-        scan_invoked_tokens(
-            &invoked,
-            workdir,
-            state.policy,
-            state.options,
-            state.load_script,
-            &mut state.checked_scripts,
-            &mut state.diagnostics,
-        );
     }
-}
-
-fn mapping_get<'a>(map: &'a serde_yaml::Mapping, name: &str) -> Option<&'a Value> {
-    map.get(Value::String(name.to_owned()))
 }

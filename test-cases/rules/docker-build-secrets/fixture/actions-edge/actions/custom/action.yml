@@ -1,0 +1,10 @@
+name: Custom Composite Action
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: ./scripts/ignored.sh
+    - uses: docker/build-push-action@v6
+      with:
+        build-args: |
+          SENTRY_AUTH_TOKEN=${{ inputs.token }}

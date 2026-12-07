@@ -429,7 +429,7 @@ jobs:
     );
     assert!(default_ws.findings.is_empty());
 
-    let wrapper_wf = "on: push\njobs:\n  wrap:\n    runs-on: ubuntu-latest\n    steps:\n      - run: env -u FOO -C /tmp -- docker build --build-arg=\"API_SECRET\"=\"1\" .\n      - run: sudo -u root docker build --build-arg 'API'_'SECRET'=1 .\n      - working-directory: dir_miss\n        run: ../wrap.sh\n      - working-directory: dir_hit\n        run: |\n          source ../wrap.sh\n          . ../wrap.sh\n";
+    let wrapper_wf = "on: push\njobs:\n  wrap:\n    runs-on: build-windows-images\n    steps:\n      - run: env -u FOO -C /tmp -- FOO=1 docker build --build-arg=\"API_SECRET\"=\"1\" .\n      - run: sudo -u root -- docker build --build-arg 'API'_'SECRET'=1 .\n      - working-directory: dir_miss\n        run: ../wrap.sh\n      - working-directory: dir_hit\n        run: |\n          source ../wrap.sh\n          . ../wrap.sh\n";
     let wrapper_loader = |path: &str| match path {
         "wrap.sh" => ActionScriptRef::Found(
             "docker build --build-arg API_SECRET=1 .\n./leaf.sh\n".to_owned(),

@@ -91,9 +91,19 @@ fn invalid_options_fail_validation() {
         assert!(err.to_string().contains(RULE_ID), "{err}");
     }
 
-    let edge_findings = raw("actions-edge");
-    assert_eq!(edge_findings.len(), 1, "{edge_findings:?}");
-    assert_eq!(edge_findings[0].file, "actions/custom/action.yml");
+    let (edge_root, edge_config, edge_files) = fixture("actions-edge");
+    let edge_sources = source_store_for_files(&edge_files);
+    let edge_out = diagnostics_with_files_and_sources(
+        &edge_root,
+        &edge_config,
+        &edge_files,
+        &edge_sources,
+        false,
+    )
+    .unwrap();
+    assert_eq!(edge_out.findings.len(), 1, "{:?}", edge_out.findings);
+    assert_eq!(edge_out.findings[0].file, "actions/custom/action.yml");
+    assert!(edge_out.advisories.is_empty(), "{:?}", edge_out.advisories);
 
     let (fail_root, mut fail_config, fail_files) = fixture("fail");
     assert!(super::validate_rule(&fail_config.rules[0]).is_ok());

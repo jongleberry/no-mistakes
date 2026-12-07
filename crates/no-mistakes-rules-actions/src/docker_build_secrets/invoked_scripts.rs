@@ -49,14 +49,18 @@ pub(super) fn run_defaults(mapping: &Mapping) -> RunDefaults<'_> {
     }
 }
 
+fn is_windows_runner_label(label: &str) -> bool {
+    let lower = label.to_ascii_lowercase();
+    lower == "windows" || lower.starts_with("windows-")
+}
+
 fn windows_default_shell(job: &Mapping) -> Option<&'static str> {
     let runs_on = mapping_get(job, "runs-on")?;
     let is_windows = match runs_on {
-        Value::String(label) => label.to_ascii_lowercase().contains("windows"),
-        Value::Sequence(items) => items.iter().any(|item| {
-            item.as_str()
-                .is_some_and(|label| label.to_ascii_lowercase().contains("windows"))
-        }),
+        Value::String(label) => is_windows_runner_label(label),
+        Value::Sequence(items) => items
+            .iter()
+            .any(|item| item.as_str().is_some_and(is_windows_runner_label)),
         _ => false,
     };
     is_windows.then_some("pwsh")

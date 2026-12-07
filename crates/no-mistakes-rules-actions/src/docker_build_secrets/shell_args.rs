@@ -44,14 +44,15 @@ fn consume_wrapper_args<'a>(
     value_flags: &[&str],
     allow_assignments: bool,
 ) -> &'a [(&'a str, usize)] {
+    let mut after_double_dash = false;
     while let Some(&(raw, _)) = words.first() {
         let word = unquote(raw);
-        if word == "--" {
-            return &words[1..];
-        }
-        if value_flags.contains(&word) {
+        if !after_double_dash && word == "--" {
+            after_double_dash = true;
+            words = &words[1..];
+        } else if !after_double_dash && value_flags.contains(&word) {
             words = &words[words.len().min(2)..];
-        } else if word.starts_with('-')
+        } else if (!after_double_dash && word.starts_with('-'))
             || (allow_assignments && word.contains('=') && !word.starts_with('='))
         {
             words = &words[1..];

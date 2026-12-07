@@ -31,19 +31,17 @@ pub(super) fn run(
             rules::path_filter::GlobMatcher::new(&rule.exclude, "docker-build-secrets exclude")?;
         let selected = rules::selected_rule_files(root, config, rule, files)?;
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+        let ctx = YamlCtx {
+            root,
+            sources,
+            policy,
+            explicit_df_globs,
+            app_exclude: &app_exclude,
+            options: &compiled,
+        };
         let per_file: Vec<_> = selected
             .par_iter()
-            .filter_map(|path| {
-                check_path(
-                    root,
-                    path,
-                    sources,
-                    policy,
-                    explicit_df_globs,
-                    &app_exclude,
-                    &compiled,
-                )
-            })
+            .filter_map(|path| check_path(&ctx, path))
             .collect();
         for mut result in per_file {
             if let Some(message) = &rule.message {
@@ -63,79 +61,89 @@ pub(super) fn run(
     Ok(diagnostics)
 }
 
-fn check_path(
-    root: &Path,
-    path: &Path,
-    sources: &SourceStore,
-    policy: Unanalyzable,
-    explicit_df_globs: bool,
-    app_exclude: &rules::path_filter::GlobMatcher,
-    options: &CompiledOptions,
-) -> Option<AnalysisDiagnostics> {
-    let rel = relative_slash_path(root, path);
-    if options.exclude_paths.is_match(rel.as_str()) {
+fn check_path(ctx: &YamlCtx<'_>, path: &Path) -> Option<AnalysisDiagnostics> {
+    let rel = relative_slash_path(ctx.root, path);
+    if ctx.options.exclude_paths.is_match(rel.as_str()) {
         return None;
     }
-    if let Some(action) = action_or_workflow_kind(&rel) {
-        let source = match source_access::checked_source(sources, path, root, RULE_ID) {
-            Ok(source) => source,
-            Err(err) => {
-                let mut d = AnalysisDiagnostics::default();
-                d.unanalyzable(policy, *err);
-                return Some(d);
-            }
-        };
-        return Some(check_workflow_yaml(
-            &rel,
-            &source,
-            action,
-            policy,
-            options,
-            &|script_rel| {
-                if options.exclude_paths.is_match(script_rel)
-                    || (!app_exclude.is_empty() && app_exclude.is_match(script_rel))
-                {
-                    ActionScriptRef::Missing
-                } else {
-                    load_repo_script(root, sources, script_rel)
-                }
-            },
-        ));
+    if let Some(action) = gha_kind(&rel) {
+        return Some(match read_checked(ctx, path) {
+            Ok(source) => check_yaml_file(ctx, &rel, &source, action),
+            Err(diag) => diag,
+        });
     }
-    if !options.secret_names.is_empty()
-        && (explicit_df_globs || !rel.ends_with(".dockerignore"))
-        && options.dockerfile_globs.is_match(rel.as_str())
+    if is_custom_action_manifest(&rel) {
+        let source = source_access::checked_source(ctx.sources, path, ctx.root, RULE_ID).ok()?;
+        return has_action_runs_using(&source).then(|| check_yaml_file(ctx, &rel, &source, true));
+    }
+    if !ctx.options.secret_names.is_empty()
+        && (ctx.explicit_df_globs || !rel.ends_with(".dockerignore"))
+        && ctx.options.dockerfile_globs.is_match(rel.as_str())
     {
-        let content = match source_access::checked_source(sources, path, root, RULE_ID) {
-            Ok(source) => source,
-            Err(err) => {
-                let mut d = AnalysisDiagnostics::default();
-                d.unanalyzable(policy, *err);
-                return Some(d);
+        return Some(match read_checked(ctx, path) {
+            Ok(content) => {
+                let doc = ctx.sources.dockerfile_document(path, content);
+                check_dockerfile_tree(
+                    &rel,
+                    &doc.source,
+                    doc.tree.as_ref(),
+                    doc.unsupported_escape_line,
+                    ctx.policy,
+                    ctx.options,
+                )
             }
-        };
-        let doc = sources.dockerfile_document(path, content);
-        return Some(check_dockerfile_tree(
-            &rel,
-            &doc.source,
-            doc.tree.as_ref(),
-            doc.unsupported_escape_line,
-            policy,
-            options,
-        ));
+            Err(diag) => diag,
+        });
     }
     None
 }
 
-fn action_or_workflow_kind(rel: &str) -> Option<bool> {
-    if let Some(kind) = gha_kind(rel) {
-        return Some(kind);
-    }
-    let is_action_manifest = rel == "action.yml"
+fn read_checked(ctx: &YamlCtx<'_>, path: &Path) -> Result<std::sync::Arc<str>, AnalysisDiagnostics> {
+    source_access::checked_source(ctx.sources, path, ctx.root, RULE_ID).map_err(|err| {
+        let mut d = AnalysisDiagnostics::default();
+        d.unanalyzable(ctx.policy, *err);
+        d
+    })
+}
+
+struct YamlCtx<'a> {
+    root: &'a Path,
+    sources: &'a SourceStore,
+    policy: Unanalyzable,
+    explicit_df_globs: bool,
+    app_exclude: &'a rules::path_filter::GlobMatcher,
+    options: &'a CompiledOptions,
+}
+
+fn check_yaml_file(
+    ctx: &YamlCtx<'_>,
+    rel: &str,
+    source: &str,
+    action: bool,
+) -> AnalysisDiagnostics {
+    check_workflow_yaml(rel, source, action, ctx.policy, ctx.options, &|script_rel| {
+        if ctx.options.exclude_paths.is_match(script_rel)
+            || (!ctx.app_exclude.is_empty() && ctx.app_exclude.is_match(script_rel))
+        {
+            ActionScriptRef::Missing
+        } else {
+            load_repo_script(ctx.root, ctx.sources, script_rel)
+        }
+    })
+}
+
+fn is_custom_action_manifest(rel: &str) -> bool {
+    rel == "action.yml"
         || rel == "action.yaml"
         || rel.ends_with("/action.yml")
-        || rel.ends_with("/action.yaml");
-    is_action_manifest.then_some(true)
+        || rel.ends_with("/action.yaml")
+}
+
+fn has_action_runs_using(source: &str) -> bool {
+    serde_yaml::from_str::<serde_yaml::Value>(source)
+        .ok()
+        .and_then(|val| val.as_mapping()?.get("runs")?.as_mapping()?.get("using")?.as_str().map(|_| true))
+        .is_some()
 }
 
 fn load_repo_script(root: &Path, sources: &SourceStore, script_rel: &str) -> ActionScriptRef {

@@ -16,6 +16,7 @@ pub mod key_column_types;
 pub mod materialized_view_shape;
 pub mod no_add_column;
 pub mod object_naming;
+pub mod polymorphic_target;
 pub mod redundant_index;
 pub mod relational_storage;
 pub mod require_fk_on_delete;

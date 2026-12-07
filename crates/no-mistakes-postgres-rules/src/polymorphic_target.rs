@@ -1,20 +1,25 @@
-use super::{Options, RULE_ID};
-use crate::codebase::postgres::{
-    require_catalog_path, AllowEntry, AllowList,
-};
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::{require_catalog_path, AllowEntry, AllowList};
 
-pub(in crate::codebase::rules) struct Compiled {
-    pub(super) type_suffix: String,
-    pub(super) id_suffix: String,
-    pub(super) allow: AllowList,
-    pub(super) message: Option<String>,
+pub use no_mistakes_rule_kernel::config::rules::{
+    PostgresPolymorphicTargetAllowEntry, PostgresPolymorphicTargetOptions,
+};
+pub use scan::evaluate;
+
+mod scan;
+
+pub const RULE_ID: &str = "postgres-polymorphic-target";
+
+pub type Options = PostgresPolymorphicTargetOptions;
+
+pub struct Compiled {
+    pub(crate) type_suffix: String,
+    pub(crate) id_suffix: String,
+    pub(crate) allow: AllowList,
+    pub(crate) message: Option<String>,
 }
 
-pub(in crate::codebase::rules) fn compile(
-    options: &Options,
-    message: Option<String>,
-) -> Result<Compiled> {
+pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {
     require_catalog_path(RULE_ID, &options.schema_catalog_path)?;
     if options.type_suffix.trim().is_empty() {
         bail!("{RULE_ID} option typeSuffix: must not be empty");
@@ -49,3 +54,6 @@ pub(in crate::codebase::rules) fn compile(
         message: message.filter(|text| !text.trim().is_empty()),
     })
 }
+
+#[cfg(test)]
+mod tests;

@@ -469,3 +469,28 @@ fn prepared_status_with_lifecycle_timestamps_dispatch_preserves_findings_and_sta
         "{stale:?}"
     );
 }
+
+#[test]
+fn prepared_polymorphic_target_dispatch_preserves_findings_and_stale_allow() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-polymorphic-target");
+    let root = base.join("fixture/fail");
+    let fail = run_filesystem_rules(&root, Some(&base.join("configs/catalog.yml"))).unwrap();
+    assert_eq!(
+        fail.iter()
+            .filter(|finding| finding.rule == "postgres-polymorphic-target")
+            .count(),
+        6
+    );
+    let stale = run_filesystem_rules(&root, Some(&base.join("configs/stale-allow.yml"))).unwrap();
+    assert!(
+        stale.iter().any(|finding| {
+            finding.rule == "postgres-polymorphic-target"
+                && finding.target.as_deref() == Some("column:bookmarks.owner_id")
+                && finding.message.contains(
+                    "stale postgres-polymorphic-target allow entry: column:bookmarks.owner_id",
+                )
+        }),
+        "{stale:?}"
+    );
+}

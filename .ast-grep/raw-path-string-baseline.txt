@@ -121,7 +121,6 @@ crates/no-mistakes/src/codebase/rules/postgres_no_offset/effort_tests/helper_rec
 crates/no-mistakes/src/codebase/rules/postgres_no_offset/effort_tests/line_endings.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_no_offset/effort_tests/prepared_contracts.rs 2
 crates/no-mistakes/src/codebase/rules/postgres_no_transformed_uuid_predicates/groups.rs 1
-crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target/scan.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests/catalog.rs 2
 crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests/mod.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests/options.rs 2

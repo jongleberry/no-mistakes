@@ -1,6 +1,6 @@
 use super::model::{ArgExpr, CallTarget, CallableKey, FileId, PoolId, ReturnExpr};
 use super::pool_ctor::resolves_to_pool_ctor;
-use super::pools::{ExprResolution, PoolResolver};
+use super::pools::{ExportResolution, ExprResolution, PoolResolver};
 use rustc_hash::FxHashSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -9,21 +9,25 @@ enum FactoryReturn {
     ExistingPool(PoolId),
 }
 
-impl PoolResolver<'_> {
-    pub(super) fn resolve_factory_call(&self, file_id: FileId, call_offset: u32) -> Option<PoolId> {
-        let site = self.calls_by_offset.get(&(file_id, call_offset))?;
-        let CallTarget::RepoCallable { callee, .. } = &site.target else {
-            return None;
-        };
-        match self.resolve_factory_return(*callee, &mut FxHashSet::default())? {
-            FactoryReturn::FreshPool => Some(PoolId {
-                file: file_id,
-                construct_offset: call_offset,
-            }),
-            FactoryReturn::ExistingPool(pool_id) => Some(pool_id),
-        }
+pub(super) fn resolve_factory_call(
+    resolver: &PoolResolver<'_>,
+    file_id: FileId,
+    call_offset: u32,
+) -> Option<PoolId> {
+    let site = resolver.calls_by_offset.get(&(file_id, call_offset))?;
+    let CallTarget::RepoCallable { callee, .. } = &site.target else {
+        return None;
+    };
+    match resolver.resolve_factory_return(*callee, &mut FxHashSet::default())? {
+        FactoryReturn::FreshPool => Some(PoolId {
+            file: file_id,
+            construct_offset: call_offset,
+        }),
+        FactoryReturn::ExistingPool(pool_id) => Some(pool_id),
     }
+}
 
+impl PoolResolver<'_> {
     fn resolve_factory_return(
         &self,
         callee: CallableKey,
@@ -83,9 +87,15 @@ impl PoolResolver<'_> {
                     return Some(FactoryReturn::FreshPool);
                 }
                 if *scope == 0 {
-                    return self
+                    return match self
                         .resolve_module_binding(file_id, name, &mut FxHashSet::default())
-                        .map(FactoryReturn::ExistingPool);
+                        .0
+                    {
+                        ExportResolution::Found(pool_id) => {
+                            Some(FactoryReturn::ExistingPool(pool_id))
+                        }
+                        ExportResolution::Ambiguous | ExportResolution::Missing => None,
+                    };
                 }
                 if visited_locals.insert((*scope, name.clone())) {
                     if let Some(target) = self.aliases.get(&(file_id, *scope, name.as_str())) {

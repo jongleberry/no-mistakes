@@ -117,9 +117,10 @@ impl<'a> PoolResolver<'a> {
                 }
                 ExprResolution::Other
             }
-            ArgExpr::Call(call_offset) => self
-                .resolve_factory_call(file_id, *call_offset)
-                .map_or(ExprResolution::Other, ExprResolution::Pool),
+            ArgExpr::Call(call_offset) => {
+                super::pool_factory::resolve_factory_call(self, file_id, *call_offset)
+                    .map_or(ExprResolution::Other, ExprResolution::Pool)
+            }
             ArgExpr::Member(inner, prop) => self.resolve_member_expr(file_id, inner, prop),
             ArgExpr::Callable(_) | ArgExpr::Unknown => ExprResolution::Other,
         }

@@ -29,7 +29,7 @@ impl<'a> PoolResolver<'a> {
                 name: target,
             }) => self.resolve_module_binding(file_id, target, visited),
             Some(ArgExpr::Call(call_offset)) => (
-                self.resolve_factory_call(file_id, *call_offset)
+                super::pool_factory::resolve_factory_call(self, file_id, *call_offset)
                     .map_or(ExportResolution::Missing, ExportResolution::Found),
                 false,
             ),

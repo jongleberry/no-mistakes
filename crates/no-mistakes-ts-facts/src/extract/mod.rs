@@ -61,6 +61,9 @@ include!("extract_visit_type_and_expression_methods.rs");
 mod extract_held_client;
 #[path = "extract_held_client_helpers.rs"]
 mod extract_held_client_helpers;
+#[cfg(test)]
+#[path = "extract_held_client_tests.rs"]
+mod extract_held_client_tests;
 pub use extract_held_client::{HeldClientCheckout, HeldClientFacts};
 #[path = "extract_scoped_handles.rs"]
 mod extract_scoped_handles;

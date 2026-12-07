@@ -29,6 +29,18 @@ mod helpers_tests;
 #[path = "held_client/pools_tests.rs"]
 mod pools_tests;
 
+#[cfg(test)]
+#[path = "held_client/external_tests.rs"]
+mod external_tests;
+
+#[cfg(test)]
+#[path = "held_client/pool_factory_tests.rs"]
+mod pool_factory_tests;
+
+#[cfg(test)]
+#[path = "held_client/holds_tests.rs"]
+mod holds_tests;
+
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHashSet;
 

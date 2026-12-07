@@ -63,6 +63,35 @@ fn call_is_external_package(file: &FileProjection, options: &CompiledOptions, of
     })
 }
 
+fn member_is_external_receiver(
+    project: &ProjectProjection,
+    options: &CompiledOptions,
+    file_id: FileId,
+    inner: &ArgExpr,
+    prop: &str,
+    visited: &mut FxHashSet<(FileId, usize, String)>,
+) -> bool {
+    if let ArgExpr::Local { scope: 0, name } = inner {
+        if let Some(imp) = project.file(file_id).imports.get(name.as_str()) {
+            if imp.kind == ImportKind::Namespace {
+                if imp.target_file.is_none() && options.is_external_module(&imp.specifier) {
+                    return true;
+                }
+                if let Some(target) = imp.target_file {
+                    return export_is_external(
+                        project,
+                        options,
+                        target,
+                        prop,
+                        &mut FxHashSet::default(),
+                    );
+                }
+            }
+        }
+    }
+    expr_is_external_receiver(project, options, file_id, inner, visited)
+}
+
 fn expr_is_external_receiver(
     project: &ProjectProjection,
     options: &CompiledOptions,
@@ -72,25 +101,7 @@ fn expr_is_external_receiver(
 ) -> bool {
     match expr {
         ArgExpr::Member(inner, prop) => {
-            if let ArgExpr::Local { scope: 0, name } = inner.as_ref() {
-                if let Some(imp) = project.file(file_id).imports.get(name.as_str()) {
-                    if imp.kind == ImportKind::Namespace {
-                        if imp.target_file.is_none() && options.is_external_module(&imp.specifier) {
-                            return true;
-                        }
-                        if let Some(target) = imp.target_file {
-                            return export_is_external(
-                                project,
-                                options,
-                                target,
-                                prop,
-                                &mut FxHashSet::default(),
-                            );
-                        }
-                    }
-                }
-            }
-            expr_is_external_receiver(project, options, file_id, inner, visited)
+            member_is_external_receiver(project, options, file_id, inner, prop, visited)
         }
         ArgExpr::Local { scope, name } => {
             if !visited.insert((file_id, *scope, name.clone())) {
@@ -173,16 +184,11 @@ fn export_is_external(
     }
     let file = project.file(file_id);
     if let Some(export) = file.exports.iter().find(|e| e.exported == export_name) {
-        if export.reexport_file.is_none()
-            && export
-                .reexport_specifier
-                .as_deref()
-                .is_some_and(|s| options.is_external_module(s))
-        {
-            return true;
-        }
         if let Some(reexport_file) = export.reexport_file {
             return export_is_external(project, options, reexport_file, &export.local, visited);
+        }
+        if let Some(spec) = export.reexport_specifier.as_deref() {
+            return options.is_external_module(spec);
         }
         return module_binding_is_external(project, options, file_id, &export.local, visited);
     }

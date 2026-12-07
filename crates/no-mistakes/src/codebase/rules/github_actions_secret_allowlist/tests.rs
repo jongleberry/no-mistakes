@@ -92,3 +92,33 @@ fn invalid_options_fail_validation() {
         assert!(err.to_string().contains(RULE_ID), "{err}");
     }
 }
+
+#[test]
+fn root_trailing_slash_missing_actions_and_folded_suppression() {
+    let (root, config, files) = fixture("edges");
+    let sources = source_store_for_files(&files);
+    let out = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+    assert!(
+        out.findings
+            .iter()
+            .any(|f| f.file == "action.yml" && f.message.contains("ROOT_ACTION_SECRET")),
+        "findings: {:?}, advisories: {:?}",
+        out.findings,
+        out.advisories
+    );
+    assert!(out.findings.iter().any(|f| {
+        f.file == ".github/actions/helper/action.yml"
+            && f.message.contains("TRAILING_SLASH_SECRET")
+    }));
+    assert!(!out
+        .findings
+        .iter()
+        .any(|f| f.message.contains("FOLDED_SUPPRESSED")));
+    let folded = out
+        .findings
+        .iter()
+        .find(|f| f.message.contains("FOLDED_REPORTED"))
+        .expect("second folded reference should remain reported");
+    assert_eq!(folded.line, 13);
+    assert_eq!(out.advisories.len(), 2, "{:?}", out.advisories);
+}

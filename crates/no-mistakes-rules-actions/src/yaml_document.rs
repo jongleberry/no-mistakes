@@ -24,6 +24,7 @@ pub struct Node {
     merge_key: bool,
     explicit_tag: bool,
     pub primitive: Option<String>,
+    pub raw: Option<String>,
 }
 
 pub struct Document {

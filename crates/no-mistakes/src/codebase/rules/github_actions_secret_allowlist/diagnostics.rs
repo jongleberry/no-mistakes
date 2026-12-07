@@ -7,7 +7,6 @@ use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use no_mistakes_rules_actions::cache_key_policy::local_action_dir;
 use no_mistakes_rules_actions::download_integrity::gha_kind;
 use no_mistakes_rules_actions::secret_allowlist::{
     check_source, compile_options, unresolved, CompiledOptions, LocalAction,
@@ -65,33 +64,50 @@ fn check_file(
 }
 
 fn load_local_action(root: &Path, sources: &SourceStore, uses: &str) -> LocalAction {
-    let Some(dir) = local_action_dir(uses) else {
+    let trimmed = uses.trim().trim_matches(['"', '\'']);
+    let Some(stripped) = trimmed.strip_prefix("./") else {
         return LocalAction::Missing;
     };
-    let Ok(dir_repo) = RepoPath::parse(dir) else {
-        return LocalAction::Missing;
+    let dir = stripped.trim_matches('/');
+    let dir_repo = if dir.is_empty() {
+        None
+    } else if let Ok(repo) = RepoPath::parse(dir) {
+        Some(repo)
+    } else {
+        return LocalAction::Unreadable {
+            rel: trimmed.to_owned(),
+            error: "invalid local action path".to_owned(),
+        };
     };
     for name in ["action.yml", "action.yaml"] {
-        let Ok(action_repo) = dir_repo.join(name) else {
-            continue;
-        };
-        let candidate = action_repo.to_os_path(root);
-        let rel = action_repo.into_string();
-        match sources.read_path(&candidate) {
-            Ok(source) => {
-                return LocalAction::Found {
-                    rel,
-                    source: source.to_string(),
-                };
-            }
-            Err(error) if error.kind() == ErrorKind::NotFound => continue,
-            Err(error) => {
-                return LocalAction::Unreadable {
-                    rel,
-                    error: error.to_string(),
-                };
+        if let Ok(action_repo) = dir_repo
+            .as_ref()
+            .map_or_else(|| RepoPath::parse(name), |repo| repo.join(name))
+        {
+            let candidate = action_repo.to_os_path(root);
+            let rel = action_repo.into_string();
+            match sources.read_path(&candidate) {
+                Ok(source) => {
+                    return LocalAction::Found {
+                        rel,
+                        source: source.to_string(),
+                    };
+                }
+                Err(error) if error.kind() == ErrorKind::NotFound => continue,
+                Err(error) => {
+                    return LocalAction::Unreadable {
+                        rel,
+                        error: error.to_string(),
+                    };
+                }
             }
         }
     }
-    LocalAction::Missing
+    let missing_rel = dir_repo
+        .and_then(|repo| repo.join("action.yml").ok())
+        .map_or_else(|| "action.yml".to_owned(), RepoPath::into_string);
+    LocalAction::Unreadable {
+        rel: missing_rel,
+        error: "missing local action manifest (`action.yml` or `action.yaml`)".to_owned(),
+    }
 }

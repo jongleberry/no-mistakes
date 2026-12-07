@@ -48,11 +48,11 @@ pub(super) fn check_local_action(
     let Some((value, document)) = parse_yaml(&action_rel, &source, ctx.policy, diagnostics) else {
         return;
     };
-    if value
+    if !value
         .get("runs")
         .and_then(|runs| runs.get("using"))
         .and_then(Value::as_str)
-        != Some("composite")
+        .is_some_and(|using| using.eq_ignore_ascii_case("composite"))
     {
         return;
     }

@@ -251,3 +251,57 @@ fn edge_yaml_shapes_and_option_validation() {
     })
     .is_ok());
 }
+
+#[test]
+fn folded_scalars_escapes_and_mixed_case_composite() {
+    let compiled = compile_options(&Options {
+        allowed: BTreeMap::from([(".github/workflows/ci.yml".to_owned(), vec![])]),
+        built_in_exemptions: None,
+    })
+    .unwrap();
+    let wf = "\
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/mixed
+      - run: >-
+          echo \"${{ secrets.FIRST }}\"
+          echo \"${{ secrets.SECOND }}\"
+      - run: \"${{ secrets.BAD\\u005fESC }}\"
+";
+    let loader = |uses: &str| {
+        match uses {
+        "./.github/actions/mixed" => LocalAction::Found {
+            rel: ".github/actions/mixed/action.yml".to_owned(),
+            source: "runs:\n  using: Composite\n  steps:\n    - run: echo \"${{ secrets.MIXED }}\"\n      shell: bash\n".to_owned(),
+        },
+        _ => LocalAction::Missing,
+    }
+    };
+    let out = check_source(
+        ".github/workflows/ci.yml",
+        wf,
+        Unanalyzable::Advise,
+        &compiled,
+        &loader,
+    );
+    let first = out
+        .findings
+        .iter()
+        .find(|f| f.message.contains("FIRST"))
+        .unwrap();
+    let second = out
+        .findings
+        .iter()
+        .find(|f| f.message.contains("SECOND"))
+        .unwrap();
+    assert_eq!(first.line, 8);
+    assert_eq!(second.line, 9);
+    assert!(out
+        .findings
+        .iter()
+        .any(|f| f.file == ".github/actions/mixed/action.yml" && f.message.contains("MIXED")));
+    assert!(!out.advisories.is_empty());
+}

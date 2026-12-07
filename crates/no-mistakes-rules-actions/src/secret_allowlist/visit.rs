@@ -43,12 +43,19 @@ pub(super) fn visit(
     match value {
         Value::String(text) => {
             let line = node.and_then(|id| document.node_line(id)).unwrap_or(1);
-            for item in collect_refs(text, bare) {
-                let item_line = resolve_line(document, node, line, &item);
-                out.refs.push(FoundRef {
-                    name: if node.is_some() { item.name } else { None },
-                    line: item_line,
-                });
+            let mut refs = collect_refs(text, bare);
+            if let Some(id) = node {
+                resolve_scalar_lines(document.resolved(id), line, bare, &mut refs);
+                for item in refs {
+                    out.refs.push(FoundRef {
+                        name: item.name,
+                        line: item.line_offset,
+                    });
+                }
+            } else {
+                for _ in refs {
+                    out.refs.push(FoundRef { name: None, line });
+                }
             }
         }
         Value::Mapping(mapping) => {
@@ -109,17 +116,37 @@ pub(super) fn visit(
     }
 }
 
-fn resolve_line(
-    document: &Document,
-    node: Option<usize>,
+fn resolve_scalar_lines(
+    resolved: &crate::yaml_document::Node,
     fallback_line: usize,
-    item: &SecretRef,
-) -> usize {
-    let Some(id) = node else {
-        return fallback_line;
-    };
-    let resolved = document.resolved(id);
-    let line = resolved.line + item.line_offset;
+    bare: bool,
+    refs: &mut [SecretRef],
+) {
+    let mut authored = resolved.raw.as_deref().map(|raw| collect_refs(raw, bare));
+    for item in refs {
+        if let Some(authored) = authored.as_mut() {
+            if let Some(pos) = authored.iter().position(|raw| same_secret(raw, item)) {
+                item.line_offset = clamp_line(resolved, authored.remove(pos).line_offset);
+            } else {
+                item.name = None;
+                item.line_offset = fallback_line;
+            }
+        } else {
+            item.line_offset = clamp_line(resolved, item.line_offset);
+        }
+    }
+}
+
+fn same_secret(left: &SecretRef, right: &SecretRef) -> bool {
+    match (&left.name, &right.name) {
+        (Some(left), Some(right)) => left.eq_ignore_ascii_case(right),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+fn clamp_line(resolved: &crate::yaml_document::Node, line_offset: usize) -> usize {
+    let line = resolved.line + line_offset;
     if resolved.end_line >= resolved.line && line > resolved.end_line {
         resolved.end_line
     } else {

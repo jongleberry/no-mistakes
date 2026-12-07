@@ -67,7 +67,12 @@ pub(super) fn parse_internal(
         let is_key = stack.last().is_some_and(|&parent| {
             matches!(&document.nodes[parent].kind, Kind::Mapping(children) if children.len() % 2 == 0)
         });
-        let Some(built) = build_node(event, &document, options.decode_scalars || is_key) else {
+        let Some(built) = build_node(
+            event,
+            &document,
+            options.decode_scalars || is_key,
+            span.slice(source),
+        ) else {
             continue;
         };
         let id = document.nodes.len();
@@ -82,6 +87,7 @@ pub(super) fn parse_internal(
             merge_key: built.merge_key,
             explicit_tag: built.explicit_tag,
             primitive: built.primitive,
+            raw: built.raw,
         });
         if built.anchor != 0 {
             document.anchors.insert(built.anchor, id);
@@ -111,9 +117,15 @@ struct BuiltNode {
     merge_key: bool,
     explicit_tag: bool,
     primitive: Option<String>,
+    raw: Option<String>,
 }
 
-fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Option<BuiltNode> {
+fn build_node(
+    event: Event<'_>,
+    document: &Document,
+    decode_scalar: bool,
+    raw_slice: Option<&str>,
+) -> Option<BuiltNode> {
     match event {
         Event::MappingStart(style, anchor, _) => Some(BuiltNode {
             kind: Kind::Mapping(Vec::new()),
@@ -124,6 +136,7 @@ fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Opt
             merge_key: false,
             explicit_tag: false,
             primitive: None,
+            raw: None,
         }),
         Event::SequenceStart(style, anchor, _) => Some(BuiltNode {
             kind: Kind::Sequence(Vec::new()),
@@ -134,6 +147,7 @@ fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Opt
             merge_key: false,
             explicit_tag: false,
             primitive: None,
+            raw: None,
         }),
         Event::Scalar(text, style, anchor, tag) => {
             let (kind, primitive) = if decode_scalar || anchor != 0 {
@@ -153,6 +167,7 @@ fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Opt
                     }),
                 explicit_tag: tag.is_some(),
                 primitive,
+                raw: (decode_scalar || anchor != 0).then(|| raw_slice.unwrap_or("").to_owned()),
             })
         }
         Event::Alias(anchor) => Some(BuiltNode {
@@ -164,6 +179,7 @@ fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Opt
             merge_key: false,
             explicit_tag: false,
             primitive: None,
+            raw: None,
         }),
         _ => None,
     }

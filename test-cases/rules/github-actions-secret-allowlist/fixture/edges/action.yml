@@ -1,0 +1,5 @@
+runs:
+  using: Composite
+  steps:
+    - run: echo "${{ secrets.ROOT_ACTION_SECRET }}"
+      shell: bash

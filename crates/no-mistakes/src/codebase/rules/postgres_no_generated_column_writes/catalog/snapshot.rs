@@ -1,8 +1,9 @@
 use super::live::{LiveColumn, LiveTable, LiveTables};
 use crate::codebase::postgres::idents::{
-    parse_relation_identity, relation_part_key, relation_suffix_key,
+    collect_column_identities, parse_relation_identity, relation_part_key, relation_suffix_key,
 };
-use crate::codebase::postgres::{SchemaCatalog, SqlSchemaFileFacts};
+use crate::codebase::postgres::{parse_postgres_expression, SchemaCatalog, SqlSchemaFileFacts};
+use std::borrow::Cow;
 use std::collections::{btree_map::Entry, BTreeSet};
 use std::sync::Arc;
 
@@ -33,6 +34,14 @@ pub(crate) fn before_migrations<'a>(
                 name: column.name.as_str(),
                 generated: column.generated.is_some(),
                 generated_after_guard: None,
+                generated_sources: Cow::Owned(
+                    column
+                        .generated_expression
+                        .as_deref()
+                        .and_then(parse_postgres_expression)
+                        .map(|expr| collect_column_identities(&expr))
+                        .unwrap_or_default(),
+                ),
             })
             .collect();
         let entry = match tables.entry(key) {

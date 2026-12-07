@@ -1,6 +1,7 @@
 use super::LiveColumns;
 use crate::codebase::postgres::idents::{
-    parse_relation_identity, relation_part_key, relation_suffix_key, resolve_live_relation_key,
+    parse_relation_identity, relation_part_key, relation_suffix_key, resolve_live_creation_key,
+    resolve_live_relation_key,
 };
 use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,13 +57,15 @@ fn apply_event(tables: &mut BTreeMap<String, LiveEntry>, event: &SqlTableSchemaE
             } else {
                 relation_key.clone()
             };
-            let exists = if *temporary {
-                tables.contains_key(&key)
-            } else {
-                existing_key(tables, &key, unqualified_table)
-                    .is_some_and(|existing| tables.contains_key(&existing))
-            };
-            if *if_not_exists && exists {
+            if *if_not_exists
+                && resolve_live_creation_key(
+                    tables.keys().map(String::as_str),
+                    |base| tables.get(base).is_some_and(|table| table.can_qualify),
+                    &key,
+                    unqualified_table,
+                )
+                .is_some_and(|existing| tables.contains_key(&existing))
+            {
                 return;
             }
             let can_qualify = relation_suffix_key(&key) == key;

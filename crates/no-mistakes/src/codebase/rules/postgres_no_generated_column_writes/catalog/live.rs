@@ -1,4 +1,5 @@
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlTableSchemaEvent};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -6,11 +7,15 @@ use std::sync::Arc;
 mod ops;
 use ops::{add, create, drop_columns, existing_key};
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;
+
 #[derive(Clone)]
 pub(crate) struct LiveColumn<'a> {
     pub(super) name: &'a str,
     pub(super) generated: bool,
     pub(super) generated_after_guard: Option<bool>,
+    pub(super) generated_sources: Cow<'a, [String]>,
 }
 
 #[derive(Clone)]
@@ -111,12 +116,19 @@ fn apply_file<'a>(
             );
         }
         for column in &file.add_columns {
-            let (key, table, name) = (
+            add(
+                tables,
                 &column.table_name,
                 &column.unqualified_table_name,
-                &column.column_name,
+                LiveColumn {
+                    name: &column.column_name,
+                    generated: column.is_generated,
+                    generated_after_guard: None,
+                    generated_sources: Cow::default(),
+                },
+                false,
+                false,
             );
-            add(tables, key, table, name, column.is_generated, false, false);
         }
         return;
     }
@@ -158,8 +170,7 @@ fn apply_event<'a>(tables: &mut LiveTables<'a>, event: &'a SqlTableSchemaEvent) 
             tables,
             relation_key,
             unqualified_table,
-            &column.name,
-            column.is_generated,
+            column.into(),
             *if_not_exists,
             *table_if_exists,
         ),

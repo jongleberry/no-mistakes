@@ -35,6 +35,7 @@ pub mod parse;
 pub mod predicate_normalization;
 pub mod schema;
 pub mod schema_state;
+mod select_ast;
 pub mod source;
 pub mod sql_include_policy;
 pub mod sql_names;
@@ -72,10 +73,11 @@ pub use schema::extract_create_table_metadata;
 pub use schema_state::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCheckConstraint, SchemaColumn,
     SchemaCoverageCategory, SchemaEnum, SchemaForeignKey, SchemaFunction, SchemaFunctionKey,
-    SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex, SchemaIndexKey, SchemaPrimaryKey,
-    SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaSequence, SchemaState,
-    SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind,
-    SqlSchemaRenameIndex, SqlSchemaTableMutation,
+    SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex, SchemaIndexKey, SchemaPolicy,
+    SchemaPolicyCommand, SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind,
+    SchemaSequence, SchemaState, SchemaTrigger, SchemaTriggerMode, SchemaUniqueConstraint,
+    SchemaView, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaRenameIndex,
+    SqlSchemaTableMutation,
 };
 pub use source::*;
 pub use sql_names::decoded_parts;

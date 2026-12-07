@@ -13,12 +13,10 @@ use checks::insert_check;
 use index::{insert_constraint_index, ConstraintIndex};
 pub(super) use names::constraint_name_taken;
 use names::index_backed_name;
-use std::collections::BTreeSet;
 pub(super) use validation::validate;
 
 pub(super) fn apply_to_key(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     key: &(String, String),
     constraint: &SqlSchemaConstraintDef,
     fallback: &SchemaProvenance,
@@ -35,7 +33,7 @@ pub(super) fn apply_to_key(
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
             let cname = name
                 .clone()
-                .unwrap_or_else(|| index_backed_name(state, views, key, None, "pkey"));
+                .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));
             {
                 let creation_order = state.allocate_index_order();
                 let rel = state.relations.get_mut(key).expect("known table");
@@ -81,7 +79,7 @@ pub(super) fn apply_to_key(
                     .chain(include_columns)
                     .map(String::as_str)
                     .collect::<Vec<_>>();
-                index_backed_name(state, views, key, Some(&parts.join("_")), "key")
+                index_backed_name(state, key, Some(&parts.join("_")), "key")
             });
             {
                 let creation_order = state.allocate_index_order();

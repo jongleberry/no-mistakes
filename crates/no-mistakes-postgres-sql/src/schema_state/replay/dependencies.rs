@@ -90,7 +90,7 @@ pub(super) fn invalidate_dropped_relation_expressions(
     }
 }
 
-pub(super) fn invalidate_renamed_relation_expressions(
+pub(in crate::schema_state::replay) fn invalidate_renamed_relation_expressions(
     state: &mut SchemaState,
     name: (String, String),
     at: &SchemaProvenance,

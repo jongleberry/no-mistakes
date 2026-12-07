@@ -4,11 +4,8 @@ use crate::schema_state::{
     SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaRenameIndex,
 };
 
-use std::collections::BTreeSet;
-
 pub(in crate::schema_state::replay) fn rename(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     rename: &SqlSchemaRenameIndex,
     provenance: &SchemaProvenance,
 ) {
@@ -44,11 +41,11 @@ pub(in crate::schema_state::replay) fn rename(
         );
         return;
     }
-    rename_on_relation(state, views, &owner, &rename.name.name, &rename.new);
+    rename_on_relation(state, &owner, &rename.name.name, &rename.new);
 }
 
 pub(super) fn promote(
-    (state, views): (&mut SchemaState, &BTreeSet<(String, String)>),
+    state: &mut SchemaState,
     owner: &RelationKey,
     old: &str,
     constraint_name: Option<&str>,
@@ -81,9 +78,9 @@ pub(super) fn promote(
         });
     if let Some(columns) = columns.filter(|_| {
         !super::super::apply_constraints::constraint_name_taken(relation, new)
-            && (old == new || !resolve::schema_name_taken(state, Some(views), &owner.0, new))
+            && (old == new || !resolve::schema_name_taken(state, &owner.0, new))
     }) {
-        rename_on_relation(state, views, owner, old, new);
+        rename_on_relation(state, owner, old, new);
         let relation = state
             .relations
             .get_mut(owner)
@@ -138,12 +135,11 @@ pub(super) fn promote(
 
 pub(super) fn rename_on_relation(
     state: &mut SchemaState,
-    views: &BTreeSet<(String, String)>,
     owner: &RelationKey,
     old: &str,
     new: &str,
 ) {
-    if old == new || resolve::schema_name_taken(state, Some(views), &owner.0, new) {
+    if old == new || resolve::schema_name_taken(state, &owner.0, new) {
         return;
     }
     let local = state

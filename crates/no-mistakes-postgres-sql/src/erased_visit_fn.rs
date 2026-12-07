@@ -4,7 +4,7 @@
 
 use crate::erased_visit::{Flow, VisitErased};
 use crate::erased_visit_mut::VisitMutErased;
-use sqlparser::ast::{Expr, Statement, Visit, VisitMut, Visitor, VisitorMut};
+use sqlparser::ast::{Expr, Statement, TableFactor, Visit, VisitMut, Visitor, VisitorMut};
 use std::ops::ControlFlow;
 
 struct ExprHook<'a>(&'a mut dyn FnMut(&Expr) -> Flow);
@@ -31,6 +31,15 @@ impl Visitor for StatementHook<'_> {
     type Break = ();
     fn pre_visit_statement(&mut self, statement: &Statement) -> Flow {
         (self.0)(statement)
+    }
+}
+
+struct TableFactorHook<'a>(&'a mut dyn FnMut(&TableFactor) -> Flow);
+
+impl Visitor for TableFactorHook<'_> {
+    type Break = ();
+    fn pre_visit_table_factor(&mut self, table_factor: &TableFactor) -> Flow {
+        (self.0)(table_factor)
     }
 }
 
@@ -61,6 +70,13 @@ pub fn visit_statements<N: Visit + ?Sized, E>(
     f: impl FnMut(&Statement) -> ControlFlow<E>,
 ) -> ControlFlow<E> {
     capture(|hook| node.visit_erased(&mut StatementHook(hook)), f)
+}
+
+pub fn visit_table_factors<N: Visit + ?Sized, E>(
+    node: &N,
+    f: impl FnMut(&TableFactor) -> ControlFlow<E>,
+) -> ControlFlow<E> {
+    capture(|hook| node.visit_erased(&mut TableFactorHook(hook)), f)
 }
 
 pub fn visit_expressions_mut<N: VisitMut + ?Sized, E>(

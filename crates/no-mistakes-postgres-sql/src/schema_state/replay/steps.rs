@@ -69,15 +69,11 @@ pub(super) fn init_state(
     }
 }
 
-pub(super) fn discard_temporary(
-    state: &mut crate::schema_state::SchemaState,
-    ctx: &mut super::columns::ReplayContext,
-) {
+pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
     state
         .relations
         .retain(|(schema, _), relation| !relation.temporary && schema != "pg_temp");
     state.sequences.retain(|(schema, _), _| schema != "pg_temp");
-    ctx.views.retain(|(schema, _)| schema != "pg_temp");
 }
 
 pub(super) fn drop_unqualified_temp(

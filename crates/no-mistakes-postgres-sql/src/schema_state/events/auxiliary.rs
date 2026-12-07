@@ -2,11 +2,49 @@ use super::SqlQualifiedName;
 use crate::schema_state::SchemaCoverageCategory as Cat;
 use sqlparser::ast::{AlterTypeAddValue, AlterTypeRenameValue, CommentObject};
 
+mod relation;
 mod routine;
+pub use relation::{SqlSchemaCreatePolicy, SqlSchemaCreateTrigger, SqlSchemaRelationObject};
 pub use routine::{SqlSchemaCreateFunction, SqlSchemaFunctionRef};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlSchemaCreateView {
+    pub name: SqlQualifiedName,
+    pub query: Box<sqlparser::ast::Query>,
+    pub column_aliases: Vec<sqlparser::ast::Ident>,
+    pub relations: Vec<SqlQualifiedName>,
+    pub functions: Vec<SqlSchemaFunctionRef>,
+    pub dependencies_complete: bool,
+    pub materialized: bool,
+    pub temporary: bool,
+    pub replace: bool,
+    pub conditional: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlSchemaAuxiliaryEvent {
+    CreateView(SqlSchemaCreateView),
+    RenameView {
+        name: SqlQualifiedName,
+        new: String,
+        materialized: bool,
+        if_exists: bool,
+        conditional: bool,
+    },
+    SetViewSchema {
+        name: SqlQualifiedName,
+        schema: String,
+        materialized: bool,
+        if_exists: bool,
+        conditional: bool,
+    },
+    DropView {
+        name: SqlQualifiedName,
+        materialized: bool,
+        if_exists: bool,
+        cascade: bool,
+        conditional: bool,
+    },
     CreateEnum {
         name: SqlQualifiedName,
         values: Vec<String>,
@@ -45,6 +83,12 @@ pub enum SqlSchemaAuxiliaryEvent {
         if_exists: bool,
         cascade: bool,
     },
+    Relation {
+        table: SqlQualifiedName,
+        if_exists: bool,
+        only: bool,
+        change: Box<SqlSchemaRelationObject>,
+    },
     Comment {
         object_type: CommentObject,
         name: SqlQualifiedName,
@@ -56,6 +100,13 @@ pub enum SqlSchemaAuxiliaryEvent {
 impl SqlSchemaAuxiliaryEvent {
     pub(crate) fn affected_categories(&self) -> Vec<Cat> {
         match self {
+            Self::Relation { change, .. } => vec![change.coverage_category()],
+            Self::CreateView(_)
+            | Self::DropView { .. }
+            | Self::RenameView { .. }
+            | Self::SetViewSchema { .. } => {
+                vec![Cat::Columns, Cat::Indexes]
+            }
             Self::CreateEnum { .. }
             | Self::AddEnumValue { .. }
             | Self::RenameEnumValue { .. }
@@ -71,7 +122,18 @@ impl SqlSchemaAuxiliaryEvent {
             | Self::ConditionalRoutineMutation { .. }
             | Self::DropType { .. }
             | Self::ConditionalEnumMutation { may_drop: true, .. } => Cat::ALL.to_vec(),
+            Self::Comment {
+                object_type: CommentObject::Index,
+                ..
+            } => vec![Cat::Indexes],
             Self::Comment { .. } => vec![Cat::Columns],
+        }
+    }
+
+    pub(crate) fn relation(&self) -> Option<&SqlQualifiedName> {
+        match self {
+            Self::Relation { table, .. } => Some(table),
+            _ => None,
         }
     }
 }

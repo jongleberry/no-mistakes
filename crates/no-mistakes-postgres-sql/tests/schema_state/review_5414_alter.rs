@@ -18,13 +18,20 @@ fn dropping_an_unobserved_column_updates_its_sequence_and_dependent_coverage() {
     let source = before.relation("public", "inferred").unwrap();
     assert!(source.columns.is_empty());
     assert!(!source.coverage.columns.is_proven());
+    assert!(source.coverage.triggers.is_proven());
+    assert!(source.coverage.rls.is_proven());
     assert!(before
         .sequences
         .contains_key(&("public".into(), "discarded_owner".into())));
 
     let after = replay(&[SETUP, DROP]);
     let source = after.relation("public", "inferred").unwrap();
-    for coverage in [&source.coverage.constraints, &source.coverage.indexes] {
+    for coverage in [
+        &source.coverage.constraints,
+        &source.coverage.indexes,
+        &source.coverage.triggers,
+        &source.coverage.rls,
+    ] {
         assert!(
             matches!(coverage, CategoryCoverage::Unknown { file, line: 1, .. } if file == DROP)
         );
@@ -42,11 +49,8 @@ fn dropping_an_unobserved_column_updates_its_sequence_and_dependent_coverage() {
         .sequences
         .contains_key(&("public".into(), "retained_after_only".into())));
     let unrelated = after.relation("public", "unrelated_guard").unwrap();
-    assert!(unrelated.coverage.columns.is_proven());
-    assert!(unrelated.coverage.constraints.is_proven());
-    assert!(unrelated.coverage.indexes.is_proven());
-    assert!(unrelated.coverage.triggers.is_proven());
-    assert!(unrelated.coverage.partitions.is_proven());
+    assert!(unrelated.coverage.all_proven());
+    assert!(unrelated.policies.contains_key("independent_policy"));
 }
 
 #[test]

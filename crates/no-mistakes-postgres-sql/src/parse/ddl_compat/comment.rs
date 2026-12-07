@@ -121,6 +121,24 @@ pub(super) fn function_signature(code: &[TokenWithSpan]) -> Option<(usize, usize
 
 type RelationObjectComment = (ObjectName, bool, Ident, Option<String>);
 
+pub(crate) fn relation_object_comment(tokens: &[TokenWithSpan]) -> Option<RelationObjectComment> {
+    if !tokens
+        .iter()
+        .find(|token| !matches!(token.token, Token::Whitespace(_)))
+        .is_some_and(|token| word(token, "COMMENT"))
+    {
+        return None;
+    }
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
+    if !parser.parse_keywords(&[Keyword::COMMENT, Keyword::ON]) {
+        return None;
+    }
+    let comment = parse_relation_object(&mut parser).ok()?;
+    let _ = parser.consume_token(&Token::SemiColon);
+    super::expect_end(&mut parser).ok()?;
+    Some(comment)
+}
+
 pub(super) fn parse_relation_object(
     parser: &mut Parser<'_>,
 ) -> Result<RelationObjectComment, ParserError> {

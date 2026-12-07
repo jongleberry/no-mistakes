@@ -15,6 +15,7 @@ fn uncertain_function_cascade_withholds_partition_scope() {
 fn skipped_function_drop_keeps_the_trigger_as_a_candidate() {
     let state = replay("routine_cascade_evidence.sql");
     let triggered = state.relation("public", "affected_trigger").unwrap();
+    assert!(triggered.triggers.contains_key("affected_trigger"));
     assert!(!triggered.coverage.triggers.is_proven());
     assert!(state.functions.iter().any(|(key, routine)| {
         key.name == "affected_trigger_fn" && !routine.has_proven_identity()
@@ -50,13 +51,12 @@ fn catalog_type_aliases_and_bigint_literals_match_routine_identities() {
             "{name}"
         );
     }
-    for view in [
-        "wide_integer_expression",
-        "typed_integer_expression",
-        "current_role_expression",
-    ] {
+    for view in ["wide_integer_expression", "typed_integer_expression"] {
         assert!(state.relation("public", view).is_none(), "{view}");
     }
+    assert!(state
+        .relation("public", "current_role_expression")
+        .is_some());
 
     let table = state.relation("public", "variable_bit_example").unwrap();
     assert_eq!(table.columns[0].data_type, "bit varying");
@@ -94,4 +94,10 @@ fn skipping_an_external_function_drop_withholds_local_dependents() {
             "{name}"
         );
     }
+    let view = state.relation("public", "depends_on_local").unwrap();
+    assert!(!view.view.as_ref().unwrap().has_proven_definition());
+    let index = &state.relation("public", "earlier").unwrap().indexes["earlier_id_idx"];
+    assert_eq!(index.comment.as_deref(), Some("managed index"));
+    let sequence = &state.sequences[&("public".into(), "earlier_id_seq".into())];
+    assert_eq!(sequence.comment.as_deref(), Some("managed sequence"));
 }

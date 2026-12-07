@@ -1,7 +1,9 @@
 use crate::erased_visit_fn::visit_expressions;
 use crate::idents::ident_key;
 use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaProvenance, SchemaRelation};
-use sqlparser::ast::{DataType, Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments};
+use sqlparser::ast::{
+    DataType, Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, ObjectName,
+};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
@@ -132,8 +134,20 @@ fn implicit_regclass(data_type: &str, expr: &Expr) -> bool {
 }
 
 pub(in crate::schema_state::replay) fn relation_argument(call: &Function) -> Option<&Expr> {
-    let mut name = call
-        .name
+    let FunctionArguments::List(args) = &call.args else {
+        return None;
+    };
+    if !args.clauses.is_empty() {
+        return None;
+    }
+    relation_name_argument(&call.name, &args.args)
+}
+
+pub(in crate::schema_state::replay) fn relation_name_argument<'a>(
+    object_name: &ObjectName,
+    args: &'a [FunctionArg],
+) -> Option<&'a Expr> {
+    let mut name = object_name
         .0
         .iter()
         .rev()
@@ -143,7 +157,10 @@ pub(in crate::schema_state::replay) fn relation_argument(call: &Function) -> Opt
     let sequence = matches!(function.as_str(), "nextval" | "currval" | "setval");
     let schema = name.next();
     if function == "regclass" && schema.as_deref() == Some("pg_catalog") {
-        return crate::schema_state::oid_literals::single_argument(call);
+        let [FunctionArg::Unnamed(FunctionArgExpr::Expr(expr))] = args else {
+            return None;
+        };
+        return Some(expr);
     }
     let catalog = schema
         .as_deref()
@@ -160,10 +177,7 @@ pub(in crate::schema_state::replay) fn relation_argument(call: &Function) -> Opt
     if !sequence && !(catalog && size_or_storage) {
         return None;
     }
-    let FunctionArguments::List(args) = &call.args else {
-        return None;
-    };
-    if let FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) = args.args.first()? {
+    if let FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) = args.first()? {
         Some(expr)
     } else {
         None

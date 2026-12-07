@@ -1,5 +1,5 @@
 use super::{label_identity, Options, RULE_ID, parse_required_job_key, parse_workflow_job};
-use crate::codebase::rules::validate_options::checks::{invalid, nonblank, option};
+use no_mistakes_rule_kernel::validate_options::{invalid, nonblank, option};
 use anyhow::Result;
 use globset::Glob;
 use std::collections::BTreeMap;

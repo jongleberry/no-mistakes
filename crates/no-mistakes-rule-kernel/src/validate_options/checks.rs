@@ -1,18 +1,13 @@
-use crate::config::source_locations::{ConfigPath, Segment};
-use crate::config::v2::schema::OptionLocation;
+use super::{ConfigPath, OptionLocation, Segment};
 use anyhow::Result;
-use globset::Glob;
+use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::fmt::Display;
 
-pub(in crate::codebase::rules) fn option(key: &str) -> ConfigPath {
+pub fn option(key: &str) -> ConfigPath {
     ConfigPath::default().key("options").key(key)
 }
 
-pub(in crate::codebase::rules) fn invalid(
-    rule: &str,
-    path: ConfigPath,
-    detail: impl Display,
-) -> anyhow::Error {
+pub fn invalid(rule: &str, path: ConfigPath, detail: impl Display) -> anyhow::Error {
     let mut field = String::new();
     for segment in path.as_slice() {
         match segment {
@@ -31,24 +26,18 @@ pub(in crate::codebase::rules) fn invalid(
     )
 }
 
-pub(in crate::codebase::rules) fn nonblank(
-    rule: &str,
-    path: ConfigPath,
-    value: &str,
-) -> Result<()> {
+pub fn nonblank(rule: &str, path: ConfigPath, value: &str) -> Result<()> {
     if value.trim().is_empty() {
         return Err(invalid(rule, path, "must be nonblank"));
     }
     Ok(())
 }
 
-pub(in crate::codebase::rules) fn includes(rule: &str, patterns: &[String]) -> Result<()> {
-    globs(rule, "include", patterns, |pattern| {
-        pattern.trim_start_matches("./")
-    })
+pub fn includes(rule: &str, patterns: &[String]) -> Result<()> {
+    globs(rule, "include", patterns, repository_pattern)
 }
 
-pub(super) fn globs(
+pub fn globs(
     rule: &str,
     key: &str,
     patterns: &[String],
@@ -57,7 +46,7 @@ pub(super) fn globs(
     globs_at(rule, option(key), patterns, normalize)
 }
 
-pub(super) fn globs_at(
+pub fn globs_at(
     rule: &str,
     path: ConfigPath,
     patterns: &[String],
@@ -68,4 +57,20 @@ pub(super) fn globs_at(
             .map_err(|error| invalid(rule, path.clone().index(index), error))?;
     }
     Ok(())
+}
+
+pub fn repository_glob(pattern: &str) -> Result<Glob, globset::Error> {
+    Glob::new(repository_pattern(pattern))
+}
+
+pub fn compile_globs<'p>(patterns: impl Iterator<Item = &'p str>) -> Result<GlobSet> {
+    let mut builder = GlobSetBuilder::new();
+    for pattern in patterns {
+        builder.add(repository_glob(pattern)?);
+    }
+    builder.build().map_err(Into::into)
+}
+
+fn repository_pattern(pattern: &str) -> &str {
+    pattern.trim_start_matches("./")
 }

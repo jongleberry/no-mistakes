@@ -1,6 +1,5 @@
 use super::RULE_ID;
-use crate::codebase::rules::file_matching::repository_glob;
-use crate::codebase::rules::validate_options::checks::{invalid, nonblank, option};
+use no_mistakes_rule_kernel::validate_options::{invalid, nonblank, option, repository_glob};
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
 use globset::{GlobSet, GlobSetBuilder};

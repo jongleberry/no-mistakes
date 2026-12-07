@@ -2,7 +2,7 @@
 
 use anyhow::{bail, Context, Result};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::validate_options::ConfigPath;
+use no_mistakes_rule_kernel::validate_options::{compile_globs, nonblank, option};
 use serde::Deserialize;
 use serde_yaml::Value;
 use std::collections::BTreeMap;
@@ -38,18 +38,13 @@ pub fn scalar_text(value: &Value) -> Option<String> {
 }
 
 pub fn compile(opts: &Options) -> Result<Policy> {
-    let mut builder = globset::GlobSetBuilder::new();
-    for pattern in &opts.include {
-        builder
-            .add(globset::Glob::new(pattern.trim_start_matches("./")).context("options.include")?);
-    }
-    builder.build().context("options.include")?;
+    compile_globs(opts.include.iter().map(String::as_str)).context("options.include")?;
     for (index, name) in opts.forbidden.iter().enumerate() {
-        nonblank(option("forbidden").index(index), name)?;
+        nonblank(RULE_ID, option("forbidden").index(index), name)?;
     }
     let mut required = BTreeMap::new();
     for (name, value) in &opts.required {
-        nonblank(option("required").key(name), name)?;
+        nonblank(RULE_ID, option("required").key(name), name)?;
         let Some(text) = scalar_text(value) else {
             bail!("{RULE_ID}: required.{name} must be a string, number, or boolean");
         };
@@ -62,36 +57,6 @@ pub fn compile(opts: &Options) -> Result<Policy> {
         required,
         forbidden: opts.forbidden.clone(),
     })
-}
-
-fn nonblank(path: ConfigPath, value: &str) -> Result<()> {
-    if value.trim().is_empty() {
-        let mut field = String::new();
-        for segment in path.as_slice() {
-            match segment {
-                no_mistakes_rule_kernel::validate_options::Segment::Key(name) => {
-                    if !field.is_empty() {
-                        field.push('.');
-                    }
-                    field.push_str(name);
-                }
-                no_mistakes_rule_kernel::validate_options::Segment::Index(index) => {
-                    field.push_str(&format!("[{index}]"));
-                }
-            }
-        }
-        return Err(
-            no_mistakes_rule_kernel::validate_options::OptionLocation::semantic(
-                path,
-                format!("invalid options for rule `{RULE_ID}` at {field}: must be nonblank"),
-            ),
-        );
-    }
-    Ok(())
-}
-
-fn option(key: &str) -> ConfigPath {
-    ConfigPath::default().key("options").key(key)
 }
 
 pub fn check_parsed(

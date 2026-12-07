@@ -112,6 +112,19 @@ fn project_file(
         })
         .collect();
 
+    let star_reexports = tf
+        .star_reexport_specifiers
+        .iter()
+        .filter_map(|spec| resolve_spec(spec))
+        .collect();
+
+    let module_callables = tf
+        .callable_bindings
+        .iter()
+        .filter(|(scope, _, _)| *scope == 0)
+        .map(|(_, name, id)| (name.clone(), id.0))
+        .collect();
+
     let sites = graph.call_sites_in_file(file);
     let construct_sites: FxHashMap<u32, &ResolvedCallSite> = sites
         .iter()
@@ -169,12 +182,14 @@ fn project_file(
         })
         .collect();
 
-    let call_sites = project_call_sites(sites, flow, path_to_id, facts);
+    let call_sites = project_call_sites(file, sites, flow, graph, path_to_id, facts);
 
     FileProjection {
         path: rel,
         imports,
         exports,
+        star_reexports,
+        module_callables,
         module_constructs,
         parameters,
         local_aliases,

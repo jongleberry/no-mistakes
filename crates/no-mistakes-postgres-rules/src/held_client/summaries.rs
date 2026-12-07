@@ -9,6 +9,7 @@ pub(super) struct CallableSummary {
 }
 
 pub(super) struct SummaryIndex<'a> {
+    project: &'a ProjectProjection,
     calls_by_callable: FxHashMap<CallableKey, Vec<&'a CallSite>>,
     pools: &'a PoolResolver<'a>,
     cache: FxHashMap<CallableKey, CallableSummary>,
@@ -32,6 +33,7 @@ impl<'a> SummaryIndex<'a> {
             }
         }
         Self {
+            project,
             calls_by_callable,
             pools,
             cache: FxHashMap::default(),
@@ -48,6 +50,15 @@ impl<'a> SummaryIndex<'a> {
         key: CallableKey,
         active: &mut FxHashSet<CallableKey>,
     ) -> (CallableSummary, bool) {
+        // Invoking a generator returns an iterator without running its body.
+        if self
+            .project
+            .file(key.file)
+            .generator_callables
+            .contains(&key.callable_id)
+        {
+            return (CallableSummary::default(), false);
+        }
         if let Some(cached) = self.cache.get(&key) {
             return (cached.clone(), false);
         }

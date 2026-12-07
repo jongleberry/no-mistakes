@@ -1,14 +1,17 @@
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::DepGraph;
+use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_postgres_rules::held_client::options::{compile_options, Options};
-use std::path::Path;
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 
 mod project;
+mod project_bound;
 mod project_calls;
 
 pub use no_mistakes_postgres_rules::held_client::RULE_ID;
@@ -23,6 +26,7 @@ pub(crate) fn check(
     config: &NoMistakesConfig,
     graph: &DepGraph,
     facts: &CheckFactMap,
+    session: Option<&AnalysisSession>,
 ) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
     let applications = config.rule_applications(RULE_ID);
@@ -36,6 +40,9 @@ pub(crate) fn check(
         let compiled = compile_options(&options)?;
         let selected_paths =
             super::selected_rule_files(&root, config, application, facts.graph_file_universe())?;
+        if let Some(session) = session {
+            register_failed_helper_inputs(graph, &selected_paths, session);
+        }
         let selected_ids: FxHashSet<_> = selected_paths
             .iter()
             .filter_map(|path| projected.file_id(&normalize_path(path)))
@@ -50,4 +57,48 @@ pub(crate) fn check(
     }
     diagnostics.findings.sort();
     Ok(diagnostics)
+}
+
+fn register_failed_helper_inputs(
+    graph: &DepGraph,
+    selected: &[PathBuf],
+    session: &AnalysisSession,
+) {
+    if graph.parse_errors().next().is_none() {
+        return;
+    }
+    let mut visited = FxHashSet::default();
+    let mut queue: VecDeque<PathBuf> = selected.iter().map(|p| normalize_path(p)).collect();
+    let mut failed = Vec::new();
+    while let Some(file) = queue.pop_front() {
+        if !visited.insert(file.clone()) {
+            continue;
+        }
+        if let Some(error) = graph.parse_error(&file) {
+            session.record_check_source_failure(&file, error);
+            failed.push(file);
+            continue;
+        }
+        if let Some(targets) = graph.import_targets.get(&file) {
+            for target in targets.values() {
+                if let ImportTarget::File(next) = target {
+                    let norm = normalize_path(next);
+                    if !visited.contains(&norm) {
+                        queue.push_back(norm);
+                    }
+                }
+            }
+        }
+        for site in graph.call_sites_in_file(&file) {
+            for source in graph.failed_call_sources(site) {
+                let norm = normalize_path(source);
+                if !visited.contains(&norm) {
+                    queue.push_back(norm);
+                }
+            }
+        }
+    }
+    if !failed.is_empty() {
+        session.register_check_demand(RULE_ID, failed);
+    }
 }

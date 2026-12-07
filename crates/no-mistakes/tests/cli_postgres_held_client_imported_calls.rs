@@ -18,6 +18,12 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let package_helper = rules_path(RULE, "fixture", "package-helper");
     let unconfigured = rules_path(RULE, "fixture", "unconfigured-helper");
     let recursive = rules_path(RULE, "fixture", "recursive-helper");
+    let wildcard_barrel = rules_path(RULE, "fixture", "wildcard-barrel");
+    let renamed_helper = rules_path(RULE, "fixture", "renamed-helper-export");
+    let bound_helper = rules_path(RULE, "fixture", "bound-helper");
+    let unused_generator = rules_path(RULE, "fixture", "unused-generator");
+    let relative_collision = rules_path(RULE, "fixture", "relative-helper-collision");
+    let unparseable_helper = rules_path(RULE, "fixture", "unparseable-helper");
 
     let reports = assert_saved_fixture_report(
         "postgres_held_client_imported_calls",
@@ -92,6 +98,36 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 recursive.clone(),
                 recursive.join(".no-mistakes.yml"),
             ),
+            (
+                "wildcard_barrel",
+                wildcard_barrel.clone(),
+                wildcard_barrel.join(".no-mistakes.yml"),
+            ),
+            (
+                "renamed_helper_export",
+                renamed_helper.clone(),
+                renamed_helper.join(".no-mistakes.yml"),
+            ),
+            (
+                "bound_helper",
+                bound_helper.clone(),
+                bound_helper.join(".no-mistakes.yml"),
+            ),
+            (
+                "unused_generator",
+                unused_generator.clone(),
+                unused_generator.join(".no-mistakes.yml"),
+            ),
+            (
+                "relative_helper_collision",
+                relative_collision.clone(),
+                relative_collision.join(".no-mistakes.yml"),
+            ),
+            (
+                "unparseable_helper",
+                unparseable_helper.clone(),
+                unparseable_helper.join(".no-mistakes.yml"),
+            ),
         ],
         &[],
         &["--include-suppressed"],
@@ -103,6 +139,9 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         "reexported_helper",
         "transitive_helper",
         "extra_modules",
+        "wildcard_barrel",
+        "renamed_helper_export",
+        "bound_helper",
     ] {
         let report = &reports[case];
         assert_eq!(report["exitCode"], 1, "{case} should report");
@@ -129,6 +168,8 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         "package_helper",
         "unconfigured_helper",
         "recursive_helper",
+        "unused_generator",
+        "relative_helper_collision",
     ] {
         let report = &reports[quiet];
         assert_eq!(report["exitCode"], 0, "{quiet} should be quiet");
@@ -138,4 +179,14 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
             "{quiet} should have no findings"
         );
     }
+
+    let unparseable = &reports["unparseable_helper"];
+    assert_eq!(
+        unparseable["exitCode"], 1,
+        "unparseable_helper must fail incomplete check"
+    );
+    let incomplete = unparseable["report"]["incomplete"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 1);
+    assert_eq!(incomplete[0]["consumer"], RULE);
+    assert_eq!(incomplete[0]["file"], "src/order-lines.ts");
 }

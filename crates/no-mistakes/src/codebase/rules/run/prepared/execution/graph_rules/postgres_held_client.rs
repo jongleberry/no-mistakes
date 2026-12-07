@@ -12,7 +12,7 @@ pub(super) fn collect(
         session,
         RULE_ID,
         "analysis.rules.postgres-held-client-imported-calls",
-        |graph| check(request.root, request.config, graph, request.shared),
+        |graph| check(request.root, request.config, graph, request.shared, session),
         findings,
         advisories,
     )

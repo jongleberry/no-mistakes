@@ -159,10 +159,26 @@ impl<'a> PoolResolver<'a> {
             return None;
         }
         let file = self.project.file(file_id);
-        let export = file.exports.iter().find(|e| e.exported == export_name)?;
-        if let Some(reexport_file) = export.reexport_file {
-            return self.resolve_export(reexport_file, &export.local, visited);
+        if let Some(export) = file.exports.iter().find(|e| e.exported == export_name) {
+            if let Some(reexport_file) = export.reexport_file {
+                return self.resolve_export(reexport_file, &export.local, visited);
+            }
+            return self.resolve_module_binding(file_id, &export.local, visited);
         }
-        self.resolve_module_binding(file_id, &export.local, visited)
+        if export_name == "default" || file.star_reexports.is_empty() {
+            return None;
+        }
+        let mut matched: Option<PoolId> = None;
+        for &star_file in &file.star_reexports {
+            let mut branch_visited = visited.clone();
+            if let Some(pool_id) = self.resolve_export(star_file, export_name, &mut branch_visited)
+            {
+                if matched.is_some_and(|prev| prev != pool_id) {
+                    return None;
+                }
+                matched = Some(pool_id);
+            }
+        }
+        matched
     }
 }

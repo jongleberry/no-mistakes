@@ -1,27 +1,40 @@
+use super::project_bound::effective_arguments;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::{
     CallableId, InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
 };
 use crate::codebase::dependencies::graph::{
-    NodeId, ResolvedCallSite, ResolvedCallTarget, TsFactLookup,
+    DepGraph, NodeId, ResolvedCallSite, ResolvedCallTarget, TsFactLookup,
 };
 use crate::fx::FxHashMap;
-use no_mistakes_postgres_rules::held_client::model::{ArgExpr, CallSite, CallTarget, CallableKey, FileId};
+use no_mistakes_postgres_rules::held_client::model::{
+    ArgExpr, CallSite, CallTarget, CallableKey, FileId,
+};
 use std::path::{Path, PathBuf};
 
 pub(super) fn project_call_sites(
+    file: &Path,
     sites: &[ResolvedCallSite],
     flow: &ValueFlowFacts,
+    graph: &DepGraph,
     path_to_id: &FxHashMap<PathBuf, FileId>,
     facts: &CheckFactMap,
 ) -> Vec<CallSite> {
     let mut calls_by_key: FxHashMap<(u32, &str), Vec<&ValueCall>> = FxHashMap::default();
+    let mut calls_by_span: FxHashMap<(u32, u32), &ValueCall> = FxHashMap::default();
     for call in &flow.calls {
         calls_by_key
             .entry((call.offset, call.source_callee.as_str()))
             .or_default()
             .push(call);
+        calls_by_span.insert((call.offset, call.end), call);
     }
+    let bindings: FxHashMap<(usize, &str), &ValueExpression> = flow
+        .bindings
+        .iter()
+        .filter(|b| b.immutable && b.invalidated_at.is_none())
+        .map(|b| ((b.scope, b.name.as_str()), &b.value))
+        .collect();
     let mut cursors: FxHashMap<(u32, &str), usize> = FxHashMap::default();
     let mut call_sites = Vec::new();
     for site in sites
@@ -37,18 +50,21 @@ pub(super) fn project_call_sites(
         if flow.deferred_calls.contains(&site.offset) {
             continue;
         }
-        let Some(call) = call.filter(|c| !flow.tagged_templates.contains_key(&(c.offset, c.end)))
+        let Some(call) =
+            call.filter(|c| !c.bound && !flow.tagged_templates.contains_key(&(c.offset, c.end)))
         else {
             continue;
         };
+        let (arguments, spread_at) =
+            effective_arguments(file, call, &calls_by_span, &bindings, graph, facts);
         call_sites.push(CallSite {
             caller_id: site.caller_id.map(|id| id.0),
             line: site.line,
             offset: site.offset,
             source_callee: site.source_callee.clone(),
             callee_expr: project_arg_expr(&call.callee),
-            arguments: call.arguments.iter().map(project_arg_expr).collect(),
-            spread_at: call.spread_at,
+            arguments,
+            spread_at,
             target: project_call_target(site, path_to_id, facts),
         });
     }

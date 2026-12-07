@@ -1,4 +1,4 @@
-use super::helpers::resolve_transaction_helper;
+use super::helpers::HelperResolver;
 use super::model::{ArgExpr, CallTarget, FileId, PoolId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
@@ -18,13 +18,14 @@ pub(super) fn collect_findings(
     selected_files: &FxHashSet<FileId>,
     custom_message: Option<&str>,
 ) -> Vec<RuleFinding> {
+    let helpers = HelperResolver::build(project, options);
     let mut findings = Vec::new();
     let mut ordered_files: Vec<FileId> = selected_files.iter().copied().collect();
     ordered_files.sort_unstable();
 
     for file_id in ordered_files {
         let file = project.file(file_id);
-        let held_callbacks = collect_held_callbacks(project, options, pools, file_id);
+        let held_callbacks = collect_held_callbacks(project, &helpers, pools, file_id);
         if held_callbacks.is_empty() {
             continue;
         }
@@ -82,14 +83,14 @@ pub(super) fn collect_findings(
 
 fn collect_held_callbacks(
     project: &ProjectProjection,
-    options: &CompiledOptions,
+    helpers: &HelperResolver,
     pools: &PoolResolver<'_>,
     file_id: FileId,
 ) -> FxHashMap<u32, FxHashSet<PoolId>> {
     let file = project.file(file_id);
     let mut held: FxHashMap<u32, FxHashSet<PoolId>> = FxHashMap::default();
     for site in &file.call_sites {
-        let Some(slots) = resolve_transaction_helper(project, options, file_id, site) else {
+        let Some(slots) = helpers.resolve(project, file_id, site) else {
             continue;
         };
         if site

@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include: ["src/orders.ts"]
+    options:
+      transactionHelpers:
+        - module: src/tx.ts
+          export: withTransaction
+          poolArgument: 0
+          callbackArgument: 1

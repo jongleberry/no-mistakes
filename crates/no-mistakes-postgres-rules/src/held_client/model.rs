@@ -102,6 +102,8 @@ pub struct FileProjection {
     pub path: String,
     pub imports: FxHashMap<String, ImportBinding>,
     pub exports: Vec<ExportBinding>,
+    pub star_reexports: Vec<FileId>,
+    pub module_callables: FxHashMap<String, u32>,
     pub module_constructs: Vec<ModuleConstruct>,
     pub parameters: Vec<ParamDecl>,
     pub local_aliases: Vec<LocalAlias>,

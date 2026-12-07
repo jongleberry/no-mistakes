@@ -14,7 +14,7 @@ pub(in crate::tests::impacted_checks) fn generic_checks(
     skip_always: bool,
     request: Option<&PreparedTestPlanRequest>,
 ) -> Result<Vec<CheckCommand>> {
-    let mut reachability = EntrypointReachability::new(request);
+    let mut reachability = EntrypointReachability::new(request, missing);
     let mut out = Vec::new();
     for def in &config.checks.commands {
         if skip_always && def.always {

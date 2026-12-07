@@ -243,3 +243,47 @@ fn checks_commands_entrypoints_match_transitive_dependencies_and_skip_noise() {
     assert_eq!(without_request.len(), 1);
     assert_eq!(without_request[0].files, ["scripts/explain/shard-a.mts"]);
 }
+
+#[test]
+fn checks_commands_entrypoints_select_dependents_of_deleted_imported_modules() {
+    let fixture = crate::test_support::materialize_saved_fixture(&entrypoints_fixture());
+    let root = fixture.path().canonicalize().unwrap();
+    std::fs::remove_file(root.join("src").join("billing.mts")).unwrap();
+
+    let mut deleted_billing = args(&[]);
+    deleted_billing.files.clear();
+    deleted_billing.root = root.clone();
+    deleted_billing.generic_only = true;
+    deleted_billing.diff_content = Some(
+        "diff --git a/src/billing.mts b/src/billing.mts\ndeleted file mode 100644\n--- a/src/billing.mts\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-export function computeBillingTotal(): number {\n-  return 42;\n-}\n"
+            .into(),
+    );
+    let (report, stats) = generate_impacted_checks_with_stats(&deleted_billing).unwrap();
+    assert_eq!((stats.framework_discoveries, stats.graph_builds), (0, 1));
+    assert_eq!(
+        command_strings(&report),
+        ["node scripts/explain/run.mts --shard a"]
+    );
+    assert_eq!(report.checks[0].name, "explain-shard-a");
+    assert_eq!(report.checks[0].files, ["src/billing.mts"]);
+
+    std::fs::remove_file(root.join("src").join("unused.mts")).unwrap();
+    let mut deleted_unused = args(&[]);
+    deleted_unused.files.clear();
+    deleted_unused.root = root.clone();
+    deleted_unused.config = Some(root.join("glob-entrypoints.yml"));
+    deleted_unused.generic_only = true;
+    deleted_unused.diff_content = Some(
+        "diff --git a/src/unused.mts b/src/unused.mts\ndeleted file mode 100644\n--- a/src/unused.mts\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-export function unusedHelper(): boolean {\n-  return true;\n-}\n"
+            .into(),
+    );
+    let (unused_report, _) = generate_impacted_checks_with_stats(&deleted_unused).unwrap();
+    assert!(unused_report.checks.is_empty(), "{unused_report:#?}");
+    assert_eq!(
+        unused_report
+            .empty_result
+            .as_ref()
+            .map(|item| item.code.as_str()),
+        Some("no-impacted-checks")
+    );
+}

@@ -101,3 +101,20 @@ export async function lockWrappingRead(id: string) {
 // Accepted: uppercase derivative tokens (LOCKED_ROWS) and FROM-clause advisory locks
 await query("/* LOCKED_ROWS */ SELECT 1");
 await query("/* lockParent */ SELECT * FROM pg_advisory_xact_lock(1)");
+
+// Accepted: advisory unlock and nested callback lock satisfy caller claim
+export async function releaseLock(id: number) {
+  return query("SELECT pg_advisory_unlock($1)", [id]);
+}
+
+await query("/* releaseLock */ SELECT pg_catalog.pg_advisory_unlock_all()");
+
+declare function runInSavepoint<T>(fn: () => Promise<T>): Promise<T>;
+
+export async function lockAccount(id: number) {
+  const locked = await runInSavepoint(() =>
+    query("SELECT id FROM parents WHERE id = $1 FOR UPDATE", [id]),
+  );
+  const existing = await query("SELECT id FROM parents WHERE id = $1", [id]);
+  return { locked, existing };
+}

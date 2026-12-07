@@ -1,8 +1,9 @@
-use super::advisory::{is_advisory_lock_expr, is_advisory_lock_name};
+use super::advisory::is_advisory_lock_name;
 use super::collect_discarded_exists_with_calls;
 use crate::erased_visit::VisitErased;
+use crate::idents::object_name_identity;
 use crate::statements::{is_zero_limited, reachable_ctes};
-use sqlparser::ast::{Expr, Query, Statement, TableFactor, Visitor};
+use sqlparser::ast::{Expr, ObjectName, Query, Statement, TableFactor, Visitor};
 use sqlparser::tokenizer::TokenWithSpan;
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
@@ -63,9 +64,9 @@ impl Visitor for ExecutedLock {
                 expr,
                 &mut self.discarded,
                 &mut self.discarded_calls,
-                is_advisory_lock_expr,
+                is_executed_lock_expr,
             );
-            if is_advisory_lock_expr(expr)
+            if is_executed_lock_expr(expr)
                 && !self.discarded_calls.contains(&std::ptr::from_ref(expr))
             {
                 self.found = true;
@@ -86,7 +87,7 @@ impl Visitor for ExecutedLock {
                 } => Some(name),
                 _ => None,
             };
-            if name.is_some_and(is_advisory_lock_name) {
+            if name.is_some_and(is_executed_lock_function_name) {
                 self.found = true;
                 return ControlFlow::Break(());
             }
@@ -130,4 +131,20 @@ impl Visitor for ExecutedLock {
         self.ignored.pop();
         ControlFlow::Continue(())
     }
+}
+
+fn is_executed_lock_function_name(name: &ObjectName) -> bool {
+    if is_advisory_lock_name(name) {
+        return true;
+    }
+    let name = object_name_identity(name);
+    let name = name.strip_prefix("pg_catalog.").unwrap_or(&name);
+    matches!(
+        name,
+        "pg_advisory_unlock" | "pg_advisory_unlock_shared" | "pg_advisory_unlock_all"
+    )
+}
+
+fn is_executed_lock_expr(expr: &Expr) -> bool {
+    matches!(expr, Expr::Function(function) if is_executed_lock_function_name(&function.name))
 }

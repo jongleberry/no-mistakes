@@ -41,6 +41,7 @@ pub struct CallOwnerFact {
     pub call_offset: u32,
     pub caller: String,
     pub caller_offset: u32,
+    pub direct: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

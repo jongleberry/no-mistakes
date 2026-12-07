@@ -24,9 +24,9 @@ pub(super) fn scan_file(
     let check_written = enabled(CHECKS[0]);
     let check_outside = enabled(CHECKS[3]);
     let check_annotation = enabled(super::super::ANNOTATION_CLAIMS_LOCK);
-    let callers =
-        check_annotation.then(|| statement_checks::named_callers(facts, path, &embedded.calls));
     let grouped = statements::group(statements);
+    let callers = check_annotation
+        .then(|| statement_checks::named_callers(facts, path, &embedded.calls, &grouped));
     let unresolved = statements::unresolved_transactions(&embedded.calls, &grouped);
     let catalog_invalidations = catalog.map(|_| {
         statements::CatalogInvalidations::collect(

@@ -11,6 +11,7 @@ pub struct CallerSite<'a> {
     pub call_offset: u32,
     pub caller_name: &'a str,
     pub caller_offset: u32,
+    pub direct: bool,
 }
 
 /// Returns true when `name` contains a word-bounded `lock` token (case-insensitive).
@@ -37,28 +38,36 @@ pub fn claims_lock_name(name: &str) -> bool {
         })
 }
 
-/// Returns execution-start offsets of SQL calls that are the sole embedded query inside a
-/// lock-named function.
+/// Returns execution-start offsets of SQL calls that are the sole direct query inside a
+/// lock-named function when no nested callback in that function executes a lock.
 pub fn single_query_lock_callers<'a>(
     call_sites: impl IntoIterator<Item = CallerSite<'a>>,
-    embedded_offsets: impl IntoIterator<Item = u32>,
+    embedded_calls: impl IntoIterator<Item = (u32, bool)>,
 ) -> BTreeSet<u32> {
-    let callers: BTreeMap<u32, u32> = call_sites
+    let callers: BTreeMap<u32, (u32, bool)> = call_sites
         .into_iter()
         .filter(|site| claims_lock_name(site.caller_name))
-        .map(|site| (site.call_offset, site.caller_offset))
+        .map(|site| (site.call_offset, (site.caller_offset, site.direct)))
         .collect();
-    let mut counts = BTreeMap::new();
-    let mut calls = Vec::new();
-    for offset in embedded_offsets {
-        if let Some(&owner) = callers.get(&offset) {
-            *counts.entry(owner).or_insert(0usize) += 1;
-            calls.push((offset, owner));
+    let mut direct_counts = BTreeMap::new();
+    let mut locked_nested = BTreeSet::new();
+    let mut direct_calls = Vec::new();
+    for (offset, has_lock) in embedded_calls {
+        let Some(&(owner, direct)) = callers.get(&offset) else {
+            continue;
+        };
+        if direct {
+            *direct_counts.entry(owner).or_insert(0usize) += 1;
+            direct_calls.push((offset, owner));
+        } else if has_lock {
+            locked_nested.insert(owner);
         }
     }
-    calls
+    direct_calls
         .into_iter()
-        .filter_map(|(offset, owner)| (counts[&owner] == 1).then_some(offset))
+        .filter_map(|(offset, owner)| {
+            (direct_counts[&owner] == 1 && !locked_nested.contains(&owner)).then_some(offset)
+        })
         .collect()
 }
 

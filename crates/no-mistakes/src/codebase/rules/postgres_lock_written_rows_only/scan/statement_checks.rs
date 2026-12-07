@@ -10,7 +10,10 @@ use no_mistakes_postgres_rules::lock_written_rows_only::annotation::{
     single_query_lock_callers, statement_claims_stale_lock, CallerSite, ANNOTATION_CLAIMS_LOCK,
     ANNOTATION_CLAIMS_LOCK_MESSAGE,
 };
-use std::{collections::BTreeSet, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 
 use super::super::{policy::Mode, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY};
 
@@ -137,6 +140,7 @@ pub(super) fn named_callers(
     facts: &dyn SqlFactContext,
     path: &Path,
     embedded: &[EmbeddedSqlCall],
+    grouped: &BTreeMap<usize, Vec<&SqlStatementFileFacts>>,
 ) -> BTreeSet<u32> {
     let Some(file) = facts.prepared().ts.get(path) else {
         return BTreeSet::new();
@@ -145,6 +149,16 @@ pub(super) fn named_callers(
         call_offset: site.call_offset,
         caller_name: site.caller.as_str(),
         caller_offset: site.caller_offset,
+        direct: site.direct,
     });
-    single_query_lock_callers(sites, embedded.iter().map(|call| call.execution_range.0))
+    let calls = embedded.iter().enumerate().map(|(index, call)| {
+        let has_lock = grouped.get(&index).is_some_and(|versions| {
+            !versions.is_empty()
+                && versions
+                    .iter()
+                    .all(|version| version.lock_writes.has_executed_lock)
+        });
+        (call.execution_range.0, has_lock)
+    });
+    single_query_lock_callers(sites, calls)
 }

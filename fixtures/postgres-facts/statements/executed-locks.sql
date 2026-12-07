@@ -15,3 +15,6 @@ CREATE MATERIALIZED VIEW mv_no_data AS SELECT pg_advisory_xact_lock(1) WITH NO D
 CREATE MATERIALIZED VIEW mv_with_data AS SELECT pg_advisory_xact_lock(1);
 SELECT 1 FROM parents WHERE EXISTS (SELECT pg_advisory_xact_lock(1) FROM parents);
 SELECT 1 FROM parents WHERE EXISTS (SELECT 1 FROM parents WHERE pg_advisory_xact_lock(1) IS NOT NULL);
+SELECT pg_advisory_unlock($1);
+SELECT pg_advisory_unlock_shared(1);
+SELECT pg_catalog.pg_advisory_unlock_all();

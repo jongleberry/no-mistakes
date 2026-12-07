@@ -81,11 +81,13 @@ fn cte_lock_scopes_do_not_leak_into_following_statements() {
 fn has_executed_lock_skips_prepared_unused_ctes_and_zero_limits() {
     let expected = [
         true, true, true, true, false, false, false, false, false, true, true, false, false, false,
-        true, false, true,
+        true, false, true, true, true, true,
     ];
     let sql = fixture("executed-locks.sql");
     let prepared = crate::parse::PreparedSql::new(&sql);
-    for (index, statement) in prepared.parse().unwrap().iter().enumerate() {
+    let parsed = prepared.parse().unwrap();
+    assert_eq!(parsed.len(), expected.len());
+    for (index, statement) in parsed.iter().enumerate() {
         let legacy = collect::<false>(
             std::slice::from_ref(statement),
             None,

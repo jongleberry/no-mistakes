@@ -68,19 +68,19 @@ impl DomainCallVisitor<'_, '_> {
             }
         }
         if self.collect_call_sites {
-            let nearest_caller = self
-                .call_site_scope
-                .iter()
-                .rev()
-                .flatten()
-                .next()
-                .map(|(name, _)| *name);
-            record_call_site(self.source, nearest_caller, call, &mut self.hits.call_sites);
-            if let Some((caller, caller_offset)) = self.call_site_scope.last().copied().flatten() {
+            let nearest = self.call_site_scope.iter().rev().flatten().next().copied();
+            record_call_site(
+                self.source,
+                nearest.map(|(name, _)| name),
+                call,
+                &mut self.hits.call_sites,
+            );
+            if let Some((caller, caller_offset)) = nearest {
                 self.hits.call_owners.push(CallOwnerFact {
                     call_offset: call.span.start,
                     caller: caller.to_string(),
                     caller_offset,
+                    direct: self.call_site_scope.last().copied().flatten().is_some(),
                 });
             }
         }

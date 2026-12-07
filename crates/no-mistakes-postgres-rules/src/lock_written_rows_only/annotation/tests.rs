@@ -46,35 +46,82 @@ fn single_query_lock_callers_requires_exactly_one_query_per_function_offset() {
             call_offset: 10,
             caller_name: "lockProject",
             caller_offset: 1,
+            direct: true,
         },
         CallerSite {
             call_offset: 20,
             caller_name: "lockThenWrite",
             caller_offset: 15,
+            direct: true,
         },
         CallerSite {
             call_offset: 30,
             caller_name: "lockThenWrite",
             caller_offset: 15,
+            direct: true,
         },
         CallerSite {
             call_offset: 40,
             caller_name: "lockRecord",
             caller_offset: 35,
+            direct: true,
         },
         CallerSite {
             call_offset: 50,
             caller_name: "lockRecord",
             caller_offset: 45,
+            direct: true,
         },
         CallerSite {
             call_offset: 60,
             caller_name: "readProject",
             caller_offset: 55,
+            direct: true,
+        },
+        CallerSite {
+            call_offset: 70,
+            caller_name: "lockAccount",
+            caller_offset: 65,
+            direct: false,
+        },
+        CallerSite {
+            call_offset: 75,
+            caller_name: "lockAccount",
+            caller_offset: 65,
+            direct: true,
+        },
+        CallerSite {
+            call_offset: 80,
+            caller_name: "lockWithUnlockedCallback",
+            caller_offset: 78,
+            direct: false,
+        },
+        CallerSite {
+            call_offset: 85,
+            caller_name: "lockWithUnlockedCallback",
+            caller_offset: 78,
+            direct: true,
         },
     ];
-    let selected = single_query_lock_callers(sites, [10, 20, 30, 40, 50, 60]);
-    assert_eq!(selected.into_iter().collect::<Vec<_>>(), vec![10, 40, 50]);
+    let selected = single_query_lock_callers(
+        sites,
+        [
+            (10, false),
+            (20, false),
+            (30, false),
+            (40, false),
+            (50, false),
+            (60, false),
+            (70, true),
+            (75, false),
+            (80, false),
+            (85, false),
+        ],
+    );
+    assert_eq!(
+        selected.into_iter().collect::<Vec<_>>(),
+        vec![10, 40, 50, 85]
+    );
 }
 
 #[test]
@@ -167,4 +214,17 @@ fn statement_claims_stale_lock_detects_unlocked_claims_and_accepts_locks() {
         &unlocked_facts,
         true
     ));
+
+    for unlock_sql in [
+        "SELECT pg_advisory_unlock(1)",
+        "SELECT pg_advisory_unlock_shared(1)",
+        "SELECT pg_catalog.pg_advisory_unlock_all()",
+    ] {
+        let unlock_call = call_for("releaseLock", unlock_sql);
+        let unlock_facts = extract_sql_statement_facts_for_embedded_call(&unlock_call).unwrap();
+        assert!(
+            !statement_claims_stale_lock(&unlock_call, &unlock_facts, true),
+            "{unlock_sql}"
+        );
+    }
 }

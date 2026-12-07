@@ -1,13 +1,13 @@
 use super::judge::{narrowings, Narrowing};
 use super::options::{Compiled, NameFilters};
 use super::RULE_ID;
-use crate::codebase::rules::github_actions_script_expressions::{step_run_lines, StepRun};
-use crate::codebase::rules::github_actions_workflow_files::run_scripts::{run_scripts, RunScript};
+use crate::run_scripts::{run_scripts, RunScript};
+use crate::script_expressions::{step_run_lines, StepRun};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
 use std::collections::BTreeMap;
 
-pub(super) fn check_parsed(
+pub fn check_parsed(
     rel: &str,
     source: &str,
     value: &Value,
@@ -125,3 +125,6 @@ pub(super) fn yaml_line(
         .map(|(line, _)| *line)
         .unwrap_or(located.lines[0].0)
 }
+
+#[cfg(test)]
+mod tests;

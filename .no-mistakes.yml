@@ -51,6 +51,7 @@ checks:
         - "test-cases/rules/github-actions-script-expressions/**"
         - "test-cases/rules/github-actions-step-timeouts/**"
         - "test-cases/rules/github-actions-test-timeout-literals/**"
+        - "test-cases/rules/github-actions-vitest-project-selection/**"
         - "test-cases/rules/shell-compatibility/**"
         - "fixtures/shell-compatibility/**"
         - crates/no-mistakes/tests/actions-rules-contract.cjs
@@ -75,6 +76,7 @@ checks:
         - "test-cases/rules/github-actions-script-expressions/**"
         - "test-cases/rules/github-actions-step-timeouts/**"
         - "test-cases/rules/github-actions-test-timeout-literals/**"
+        - "test-cases/rules/github-actions-vitest-project-selection/**"
         - "test-cases/rules/shell-compatibility/**"
         - "fixtures/shell-compatibility/**"
         - crates/no-mistakes/tests/actions-rules-contract.cjs
@@ -95,6 +97,7 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/github_actions_script_expressions{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_step_timeouts{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_test_timeout_literals{.rs,/**}"
+        - "crates/no-mistakes/src/codebase/rules/github_actions_vitest_project_selection{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/shell_compatibility{.rs,/**}"
       command: [node, --test, crates/no-mistakes/tests/actions-rules-contract.cjs]
       fileArgs: none

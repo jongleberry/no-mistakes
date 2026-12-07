@@ -73,7 +73,7 @@ fn hit(word: &Word, project: &str, name: bool, flag: bool) -> Narrowing {
     }
 }
 
-pub(super) fn is_file_filter(text: &str) -> bool {
+fn is_file_filter(text: &str) -> bool {
     if text.contains(['/', '\\', '*', '?', '[']) {
         return true;
     }
@@ -94,3 +94,6 @@ pub(super) fn is_file_filter(text: &str) -> bool {
             )
         )
 }
+
+#[cfg(test)]
+mod tests;

@@ -140,8 +140,6 @@ crates/no-mistakes/src/codebase/rules/runner_project_catalog.rs 1
 crates/no-mistakes/src/codebase/rules/rust_max_lines_per_file.rs 2
 crates/no-mistakes/src/codebase/rules/rust_rules_combined/selection.rs 2
 crates/no-mistakes/src/codebase/rules/server_route_client_boundary/selection.rs 1
-crates/no-mistakes/src/codebase/rules/shellcheck_runner/candidates.rs 4
-crates/no-mistakes/src/codebase/rules/shellcheck_runner/options.rs 1
 crates/no-mistakes/src/codebase/rules/structured_config_policy/ancestor_override_subset/matching.rs 1
 crates/no-mistakes/src/codebase/rules/structured_config_policy/equals_file.rs 1
 crates/no-mistakes/src/codebase/rules/swift_no_unguarded_darwin_import/packages/targets.rs 1

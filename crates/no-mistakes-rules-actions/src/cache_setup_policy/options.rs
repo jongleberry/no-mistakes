@@ -1,11 +1,12 @@
 use super::RULE_ID;
-use crate::codebase::rules::validate_options::format_invalid_option;
+use crate::action_input_policy::policy::family_of;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::validate_options::format_invalid_option;
 use regex::Regex;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-#[derive(Deserialize, Default)]
+#[derive(Debug, Deserialize, Default)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct Options {
     pub include: Vec<String>,
@@ -13,7 +14,7 @@ pub struct Options {
     pub setup: Vec<SetupDeadline>,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct CacheKeyShape {
     pub uses: String,
@@ -21,20 +22,21 @@ pub struct CacheKeyShape {
     pub key_pattern: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct SetupDeadline {
     pub uses: String,
     pub max_minutes: u64,
 }
 
-pub(super) struct Compiled {
+#[derive(Debug)]
+pub struct Compiled {
     pub include: Vec<String>,
     pub caches: BTreeMap<String, BTreeMap<String, Regex>>,
     pub setup: BTreeMap<String, u64>,
 }
 
-pub(super) fn compile(options: Options) -> Result<Compiled> {
+pub fn compile(options: Options) -> Result<Compiled> {
     if options.caches.is_empty() && options.setup.is_empty() {
         bail!(
             "{}",
@@ -156,7 +158,7 @@ fn option_family(field: &str, uses: &str) -> Result<String> {
     if uses.contains('@') || uses.chars().any(char::is_whitespace) {
         return Err(error());
     }
-    super::super::github_actions_action_input_policy::policy::family_of(uses).ok_or_else(error)
+    family_of(uses).ok_or_else(error)
 }
 
 pub(super) fn normalized_path(path: &str) -> &str {
@@ -165,3 +167,6 @@ pub(super) fn normalized_path(path: &str) -> &str {
         .unwrap_or(path)
         .trim_end_matches('/')
 }
+
+#[cfg(test)]
+mod tests;

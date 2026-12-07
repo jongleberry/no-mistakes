@@ -62,6 +62,7 @@ const EXTRA_PATH_OWNERS = [
   ["test-cases/rules/github-actions-download-integrity/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-action-timeout-pair/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-cache-key-policy/", ["no-mistakes-rules-actions"]],
+  ["test-cases/rules/github-actions-cache-setup-policy/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-env-policy/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-job-permissions/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-job-timeouts/", ["no-mistakes-rules-actions"]],

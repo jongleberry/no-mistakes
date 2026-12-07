@@ -1,7 +1,8 @@
 use super::super::options::{normalized_path, Compiled};
 use super::StepLocation;
+use crate::action_input_policy::policy::family_of;
+use crate::script_expressions::interpolated_expression_end;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::rules::github_actions_action_input_policy::policy::family_of;
 use regex::Regex;
 use serde_yaml::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -156,8 +157,6 @@ fn dynamic(text: &str) -> bool {
 }
 
 fn opaque_expression(mut text: &str) -> bool {
-    use crate::codebase::rules::github_actions_workflow_files::interpolated_expression_end;
-
     let mut interpolations = 0;
     let mut has_literal = false;
     while let Some(start) = text.find("${{") {

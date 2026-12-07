@@ -34,9 +34,9 @@ serde_json = { version = "1", features = ["raw_value"] }
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 no-mistakes = { path = "../no-mistakes", default-features = false, features = ["test-support"] }
 num_cpus = "1.16"
-oxc_allocator = "0.160.0"
-oxc_parser = "0.160.0"
-oxc_span = "0.160.0"
+oxc_allocator = "0.161.0"
+oxc_parser = "0.161.0"
+oxc_span = "0.161.0"
 serde_yaml = "0.9"
 tempfile = "3"
 wait-timeout = "0.2"

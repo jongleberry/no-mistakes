@@ -347,3 +347,129 @@ jobs:
     assert_eq!(out.advisories.len(), 1);
     assert_eq!(out.advisories[0].line, 7);
 }
+
+#[test]
+fn inherited_workflow_env_follows_job_policies_and_tightened_overrides() {
+    let job_only = compile_options(&Options {
+        allowed: BTreeMap::from([(
+            ".github/workflows/ci.yml#build".to_owned(),
+            vec!["OK".to_owned()],
+        )]),
+        built_in_exemptions: None,
+    })
+    .unwrap();
+    let wf_job_only = "\
+on: push
+env:
+  GOOD: ${{ secrets.OK }}
+  GH: ${{ secrets.GITHUB_TOKEN }}
+  BAD: ${{ secrets.DISALLOWED }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+  other:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ${{ secrets.IGNORED }}
+";
+    let out = check_source(
+        ".github/workflows/ci.yml",
+        wf_job_only,
+        Unanalyzable::Report,
+        &job_only,
+        &none_action,
+    );
+    let pairs: Vec<_> = out
+        .findings
+        .iter()
+        .map(|f| (f.target.as_deref().unwrap_or(""), f.line))
+        .collect();
+    assert_eq!(pairs, [("build", 5)]);
+
+    let tightened = compile_options(&Options {
+        allowed: BTreeMap::from([
+            (
+                ".github/workflows/ci.yml".to_owned(),
+                vec!["WF_OK".to_owned()],
+            ),
+            (".github/workflows/ci.yml#build".to_owned(), vec![]),
+        ]),
+        built_in_exemptions: None,
+    })
+    .unwrap();
+    let wf_tightened = "\
+on: push
+env:
+  WF: ${{ secrets.WF_OK }}
+  BAD: ${{ secrets.BOTH_BAD }}
+  GH: ${{ secrets.GITHUB_TOKEN }}
+  DYN: ${{ secrets[inputs.k] }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+";
+    let out = check_source(
+        ".github/workflows/ci.yml",
+        wf_tightened,
+        Unanalyzable::Report,
+        &tightened,
+        &none_action,
+    );
+    let pairs: Vec<_> = out
+        .findings
+        .iter()
+        .map(|f| (f.target.as_deref().unwrap_or(""), f.line))
+        .collect();
+    assert_eq!(pairs, [("workflow", 4), ("workflow", 6), ("build", 3)]);
+}
+
+#[test]
+fn composite_nesting_beyond_max_depth_reports_unanalyzable() {
+    let compiled = compile_options(&Options {
+        allowed: BTreeMap::from([(".github/workflows/ci.yml".to_owned(), vec![])]),
+        built_in_exemptions: None,
+    })
+    .unwrap();
+    let wf = "\
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/a0
+";
+    let loader = |uses: &str| {
+        let Some(idx) = uses
+            .strip_prefix("./.github/actions/a")
+            .and_then(|s| s.parse::<usize>().ok())
+        else {
+            return LocalAction::Missing;
+        };
+        let next = idx + 1;
+        LocalAction::Found {
+            rel: format!(".github/actions/a{idx}/action.yml"),
+            source: format!(
+                "runs:\n  using: composite\n  steps:\n    - uses: ./.github/actions/a{next}\n"
+            ),
+        }
+    };
+    let out = check_source(
+        ".github/workflows/ci.yml",
+        wf,
+        Unanalyzable::Report,
+        &compiled,
+        &loader,
+    );
+    assert!(
+        out.findings
+            .iter()
+            .any(|f| f.file == ".github/actions/a7/action.yml"
+                && f.message.contains("maximum depth")),
+        "{:?}",
+        out.findings
+    );
+}

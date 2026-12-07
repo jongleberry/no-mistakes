@@ -1,4 +1,4 @@
-use super::emit::{emit_walk_output, parse_yaml, EmitCtx};
+use super::emit::{emit_inherited_workflow_env, emit_walk_output, parse_yaml, EmitCtx};
 use super::findings::unresolved;
 use super::job::{check_job, JobScanCtx};
 use super::options::CompiledOptions;
@@ -36,7 +36,8 @@ pub fn check_source(
         return diagnostics;
     };
     let root_id = document.roots().first().copied();
-    if let Some(allow) = options.for_workflow(rel) {
+    let wf_allow = options.for_workflow(rel);
+    if let Some(allow) = wf_allow {
         let ctx = EmitCtx {
             rel,
             target: "workflow",
@@ -68,6 +69,7 @@ pub fn check_source(
         );
         return diagnostics;
     };
+    let workflow_env = collect_workflow_env(root, root_id, &document);
     for (job_key, job_value) in jobs {
         if job_key.as_str() == Some("<<") {
             let line = jobs_node
@@ -95,6 +97,17 @@ pub fn check_source(
         let Some(allow) = options.for_job(rel, job_id) else {
             continue;
         };
+        if let Some(env_out) = &workflow_env {
+            let env_ctx = EmitCtx {
+                rel,
+                target: job_id,
+                caller: None,
+                allow,
+                exemptions: &options.exemptions,
+                policy,
+            };
+            emit_inherited_workflow_env(&env_ctx, env_out, wf_allow, &mut diagnostics);
+        }
         let job_node = jobs_node.and_then(|id| document.field(id, job_id));
         let ctx = JobScanCtx {
             rel,
@@ -139,6 +152,18 @@ fn check_workflow_root(
         visit(v, child, document, false, IfScope::Plain, &mut out);
     }
     emit_walk_output(ctx, &out, diagnostics);
+}
+
+fn collect_workflow_env(
+    root: &serde_yaml::Mapping,
+    root_id: Option<usize>,
+    document: &Document,
+) -> Option<WalkOutput> {
+    let env = root.get(key("env"))?;
+    let env_node = root_id.and_then(|id| document.field(id, "env"));
+    let mut out = WalkOutput::default();
+    visit(env, env_node, document, false, IfScope::Plain, &mut out);
+    Some(out)
 }
 
 fn key(name: &str) -> Value {

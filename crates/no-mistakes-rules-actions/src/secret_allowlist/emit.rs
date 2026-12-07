@@ -85,6 +85,32 @@ pub(super) fn emit_walk_output(
     }
 }
 
+pub(super) fn emit_inherited_workflow_env(
+    ctx: &EmitCtx<'_>,
+    env_out: &WalkOutput,
+    workflow_allow: Option<&BTreeSet<String>>,
+    diagnostics: &mut AnalysisDiagnostics,
+) {
+    let Some(wf_allow) = workflow_allow else {
+        emit_walk_output(ctx, env_out, diagnostics);
+        return;
+    };
+    for item in &env_out.refs {
+        let Some(name) = &item.name else {
+            continue;
+        };
+        let lower = name.to_ascii_lowercase();
+        if wf_allow.contains(&lower)
+            && !ctx.exemptions.contains(&lower)
+            && !ctx.allow.contains(&lower)
+        {
+            diagnostics
+                .findings
+                .push(disallowed(ctx.rel, item.line, ctx.target, name, None));
+        }
+    }
+}
+
 pub(super) fn parse_yaml(
     rel: &str,
     source: &str,

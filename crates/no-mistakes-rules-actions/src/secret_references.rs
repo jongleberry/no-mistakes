@@ -57,12 +57,7 @@ fn scan(text: &str, base_offset: usize, found: &mut Vec<SecretReference>) {
         if !bytes
             .get(at..at + 7)
             .is_some_and(|part| part.eq_ignore_ascii_case(b"secrets"))
-            || at
-                .checked_sub(1)
-                // Step/job ids such as `load-secrets` contain hyphens.
-                .is_some_and(|before| {
-                    identifier(bytes[before]) || matches!(bytes[before], b'.' | b'-')
-                })
+            || has_disqualifying_prefix(bytes, at)
             || bytes.get(at + 7).is_some_and(|byte| identifier(*byte))
         {
             at += 1;
@@ -120,6 +115,23 @@ fn skip_space(bytes: &[u8], at: &mut usize) {
     }
 }
 
+fn has_disqualifying_prefix(bytes: &[u8], at: usize) -> bool {
+    let Some(mut prev) = at.checked_sub(1) else {
+        return false;
+    };
+    // Step/job ids such as `load-secrets` contain hyphens.
+    if identifier(bytes[prev]) || matches!(bytes[prev], b'.' | b'-') {
+        return true;
+    }
+    while bytes[prev].is_ascii_whitespace() {
+        let Some(next) = prev.checked_sub(1) else {
+            return false;
+        };
+        prev = next;
+    }
+    bytes[prev] == b'.'
+}
+
 fn identifier(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
@@ -139,4 +151,20 @@ fn quoted_end(bytes: &[u8], start: usize) -> usize {
         }
     }
     bytes.len()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::collect;
+
+    #[test]
+    fn ignores_spaced_property_dereference_while_keeping_leading_space_secrets() {
+        assert!(collect("${{ steps.foo.outputs . secrets.NAME }}", false).is_empty());
+        let leading = collect("${{   secrets.NAME }}", false);
+        assert_eq!(leading.len(), 1);
+        assert_eq!(leading[0].name.as_deref(), Some("NAME"));
+        let bare = collect("secrets.NAME != ''", true);
+        assert_eq!(bare.len(), 1);
+        assert_eq!(bare[0].name.as_deref(), Some("NAME"));
+    }
 }

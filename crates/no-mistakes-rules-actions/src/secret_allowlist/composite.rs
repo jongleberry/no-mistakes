@@ -30,6 +30,15 @@ pub(super) fn check_local_action(
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     if depth >= MAX_COMPOSITE_DEPTH {
+        diagnostics.unanalyzable(
+            ctx.policy,
+            super::findings::unresolved(
+                call.file,
+                call.line,
+                ctx.target,
+                "local composite action nesting exceeds maximum depth",
+            ),
+        );
         return;
     }
     let (action_rel, source) = match (ctx.load_action)(call.uses) {

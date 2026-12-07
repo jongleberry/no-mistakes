@@ -184,3 +184,35 @@ fn hoisted_transitive_child_still_selects_direct_importer_test_without_warning()
         vec!["app/src/hoisted.test.ts", "app/src/parent.test.ts"]
     );
 }
+
+#[test]
+fn frameworkless_plan_warns_when_imported_parent_has_no_test_and_skips_covered_child() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/pnpm-workspace-direct-bump/fixture");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    std::fs::remove_file(root.join("app/src/index.test.ts")).unwrap();
+    git_init(&root);
+    git_commit_all(&root, "base");
+    std::fs::copy(
+        root.join("changes/app/package.json"),
+        root.join("app/package.json"),
+    )
+    .unwrap();
+    std::fs::copy(
+        root.join("changes/pnpm-lock.yaml"),
+        root.join("pnpm-lock.yaml"),
+    )
+    .unwrap();
+    git_commit_all(&root, "bump parent and child");
+
+    let mut args = workspace_plan_args(root);
+    args.framework = None;
+    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+
+    assert!(!plan.fallback_triggered, "{plan:#?}");
+    assert!(plan.selected_tests.is_empty(), "{plan:#?}");
+    assert!(plan.warnings.iter().any(|warning| {
+        warning.r#type == "package-dependency-untraceable" && warning.file == "pnpm-lock.yaml"
+    }));
+}

@@ -79,11 +79,12 @@ pub(super) fn trace_and_fallback(
                 scoped_start.prefix.as_ref(),
             );
         }
-        if !seeded_any_test
-            && change.warn_if_untraceable
-            && !untraceable_lockfile_files.contains(lockfile_rel)
-        {
-            untraceable_lockfile_files.push(lockfile_rel.clone());
+        if !seeded_any_test {
+            record_untraceable(
+                change.warn_if_untraceable,
+                lockfile_rel,
+                &mut untraceable_lockfile_files,
+            );
         }
     }
 
@@ -147,10 +148,14 @@ fn lockfile_start_node(
     if let Some(entry) = workspace_entry {
         return Some(NodeId::file(entry.clone()));
     }
-    if warn_if_untraceable && !untraceable.contains(&lockfile_rel.to_string()) {
+    record_untraceable(warn_if_untraceable, lockfile_rel, untraceable);
+    None
+}
+
+fn record_untraceable(warn: bool, lockfile_rel: &str, untraceable: &mut Vec<String>) {
+    if warn && !untraceable.iter().any(|entry| entry == lockfile_rel) {
         untraceable.push(lockfile_rel.to_string());
     }
-    None
 }
 
 struct ScopedStart {

@@ -145,7 +145,7 @@ fn impact_importer_paths_preserve_exact_transitive_versions() {
     let old = fixture("exact-old.yaml");
     let new = fixture("exact-new.yaml");
     let names = impact_names(&old, &new, ["leaf".to_string()]);
-    assert_eq!(names, vec!["leaf".to_string(), "middle".to_string()]);
+    assert_eq!(names, vec!["middle".to_string()]);
     assert_eq!(
         impact_importer_paths(&old, &new, &names).get("middle"),
         Some(&vec!["app-v1".to_string()])
@@ -186,7 +186,7 @@ fn impact_importer_paths_preserve_v6_multi_peer_underscore_contexts() {
     let new = fixture("exact-v6-peer-context-new.yaml");
     let names = impact_names(&old, &new, std::iter::empty());
     let paths = impact_importer_paths(&old, &new, &names);
-    assert_eq!(names, vec!["leaf".to_string(), "middle".to_string()]);
+    assert_eq!(names, vec!["middle".to_string()]);
     assert_eq!(paths.get("middle"), Some(&vec!["react-app".to_string()]));
 }
 
@@ -213,7 +213,7 @@ fn impact_importer_paths_preserve_parenthesized_peer_contexts() {
     let new = fixture("exact-v9-parenthesized-peer-new.yaml");
     let names = impact_names(&old, &new, std::iter::empty());
     let paths = impact_importer_paths(&old, &new, &names);
-    assert_eq!(names, vec!["leaf".to_string(), "middle".to_string()]);
+    assert_eq!(names, vec!["middle".to_string()]);
     assert_eq!(paths.get("middle"), Some(&vec!["react-app".to_string()]));
 }
 

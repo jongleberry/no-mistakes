@@ -16,11 +16,11 @@ pub(super) fn record_lockfile_diff(
     let mut lf_diff = lockfile::diff(&old_packages, new_packages);
     if manager == PackageManager::Pnpm {
         let changed_names: Vec<String> = lf_diff.all_changed_names().map(str::to_string).collect();
-        pnpm_importer_paths.insert(
-            file.to_path_buf(),
-            lockfile::pnpm::impact_importer_paths(old_content, new_content, &changed_names),
-        );
-        lf_diff.changed = lockfile::pnpm::impact_names(old_content, new_content, changed_names);
+        let impact = lockfile::pnpm::plan_impact(old_content, new_content, changed_names);
+        pnpm_importer_paths.insert(file.to_path_buf(), impact.importer_paths);
+        lf_diff.added.clear();
+        lf_diff.removed.clear();
+        lf_diff.changed = impact.names;
     }
     if !lf_diff.is_empty() {
         diff_by_lockfile.push((file.to_path_buf(), lf_diff));

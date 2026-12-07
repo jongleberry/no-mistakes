@@ -2,20 +2,33 @@ use super::PnpmLocator;
 use crate::lockfile::pnpm::{split_name_version, yaml_key_to_string, PnpmImporterDependency};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-pub(super) fn affected_locators(old: &str, new: &str) -> BTreeSet<PnpmLocator> {
+pub(super) struct ChangedLocator {
+    pub(super) locator: PnpmLocator,
+    pub(super) closure: BTreeSet<PnpmLocator>,
+    pub(super) is_new: bool,
+}
+
+pub(super) fn changed_locator_closures(old: &str, new: &str) -> Vec<ChangedLocator> {
     let old_graph = locator_graph(old);
     let new_graph = locator_graph(new);
-    let mut affected = BTreeSet::new();
-    for (graph, other) in [(&old_graph, &new_graph), (&new_graph, &old_graph)] {
-        let changed = graph
+    let mut closures = Vec::new();
+    for (graph, other, is_new) in [
+        (&old_graph, &new_graph, false),
+        (&new_graph, &old_graph, true),
+    ] {
+        for key in graph
             .records
             .keys()
             .filter(|key| graph.records.get(*key) != other.records.get(*key))
-            .cloned()
-            .collect();
-        affected.extend(reverse_closure(&graph.reverse, changed));
+        {
+            closures.push(ChangedLocator {
+                locator: key.clone(),
+                closure: reverse_closure(&graph.reverse, vec![key.clone()]),
+                is_new,
+            });
+        }
     }
-    affected
+    closures
 }
 
 #[derive(Default)]

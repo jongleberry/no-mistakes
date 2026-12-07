@@ -177,11 +177,7 @@ fn snapshot_leaf_change_stays_inside_the_project_graph() {
     let old = v12("snapshot-leaf-old");
     let new = v12("snapshot-leaf-new");
     let names = impact_names(&old, &new, std::iter::empty());
-    assert_eq!(
-        names,
-        vec!["leaf".to_string(), "middle".to_string()],
-        "{names:?}"
-    );
+    assert_eq!(names, vec!["middle".to_string()], "{names:?}");
     assert_eq!(
         impact_importer_paths(&old, &new, &names).get("middle"),
         Some(&vec!["app-v1".to_string()])

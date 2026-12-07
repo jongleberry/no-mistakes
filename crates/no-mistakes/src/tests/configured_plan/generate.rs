@@ -82,7 +82,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
             changed_files,
             discovered_tests,
             &test_filter,
-        ));
+        )?);
     }
     let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
     for changed in changed_files {

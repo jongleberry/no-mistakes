@@ -1,0 +1,29 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_http_wrappers.rs
+expression: "serde_json::to_string_pretty(&with_exclude).unwrap()"
+---
+{
+  "changed_files": [
+    "backend/routes/billing.ts",
+    "backend/scripts/backfill.mts",
+    "backend/workers/email.ts"
+  ],
+  "selected_tests": [],
+  "groups": [
+    {
+      "type": "coverage",
+      "selected": [],
+      "remaining": 1,
+      "limit": null
+    }
+  ],
+  "warnings": [
+    {
+      "type": "playwright-backend-unreachable",
+      "message": "Backend change `backend/routes/billing.ts` has no path to a discovered Playwright spec. Check the server routes, HTTP client helpers, and page navigation configuration.",
+      "file": "backend/routes/billing.ts"
+    }
+  ],
+  "fallback_triggered": false,
+  "fallback_reason": null
+}

@@ -358,3 +358,60 @@ fn skips_playwright_backend_unreachable_for_non_runtime_and_deleted_files() {
     assert_eq!(unreachable.len(), 1);
     assert_eq!(unreachable[0]["file"], "backend/src/unreached.ts");
 }
+
+#[test]
+fn skips_playwright_backend_unreachable_for_server_project_exclude_and_include() {
+    let excluded_only = report_in(
+        "playwright-backend-unreachable-scope",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/scripts/backfill.mts",
+            "--changed-file",
+            "backend/workers/email.ts",
+        ],
+    );
+    assert_eq!(excluded_only["warnings"], json!([]));
+
+    let with_exclude = report_in(
+        "playwright-backend-unreachable-scope",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/scripts/backfill.mts",
+            "--changed-file",
+            "backend/workers/email.ts",
+            "--changed-file",
+            "backend/routes/billing.ts",
+        ],
+    );
+    insta::assert_snapshot!(
+        "playwright_backend_unreachable_project_exclude",
+        serde_json::to_string_pretty(&with_exclude).unwrap()
+    );
+
+    let with_include = report_in(
+        "playwright-backend-unreachable-scope",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--config",
+            "include-only.yml",
+            "--changed-file",
+            "backend/scripts/backfill.mts",
+            "--changed-file",
+            "backend/workers/email.ts",
+            "--changed-file",
+            "backend/routes/billing.ts",
+        ],
+    );
+    insta::assert_snapshot!(
+        "playwright_backend_unreachable_project_include",
+        serde_json::to_string_pretty(&with_include).unwrap()
+    );
+}

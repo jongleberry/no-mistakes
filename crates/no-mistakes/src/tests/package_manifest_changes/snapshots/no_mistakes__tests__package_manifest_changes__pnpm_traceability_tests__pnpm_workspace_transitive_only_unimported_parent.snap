@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes/src/tests/package_manifest_changes/pnpm_traceability_tests.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "pnpm-lock.yaml"
+  ],
+  "selected_tests": [],
+  "groups": [
+    {
+      "type": "dependencies",
+      "selected": [],
+      "remaining": 1,
+      "limit": null
+    }
+  ],
+  "warnings": [
+    {
+      "type": "package-dependency-untraceable",
+      "message": "`pnpm-lock.yaml` changed `unimported-parent` without a causal path to a configured test; full-suite selection requires global fallback opt-in",
+      "file": "pnpm-lock.yaml"
+    }
+  ],
+  "fallback_triggered": false,
+  "fallback_reason": null
+}

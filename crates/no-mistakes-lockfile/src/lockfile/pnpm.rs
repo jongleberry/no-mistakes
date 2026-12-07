@@ -8,7 +8,7 @@ pub use documents::{
     load_documents, package_key_strings, package_maps, validate_env_prefix, PnpmDocuments,
 };
 #[doc(hidden)]
-pub use impact::{impact_importer_paths, impact_names};
+pub use impact::{impact_importer_paths, impact_names, plan_impact, PnpmLockfileImpact};
 pub use importers::{parse_importers, PnpmImporter, PnpmImporterDependency};
 #[doc(hidden)]
 pub use importers::{parse_importers_for_impact, PnpmImpactImporter};

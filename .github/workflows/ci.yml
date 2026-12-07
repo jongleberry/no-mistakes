@@ -3265,7 +3265,7 @@ jobs:
           sudo install -m 0755 "$RUNNER_TEMP/ast-grep-bin/ast-grep" /usr/local/bin/ast-grep
 
       - name: Save ast-grep release zip
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.ast-grep-cache.outputs.cache-hit != 'true' && needs.changes.outputs.docs-only != 'true' }}
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.ast-grep-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         timeout-minutes: 2
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -131,17 +131,19 @@ pub(super) fn solution_fallback_tests(
     tests_with_target_configs(all_tests, discovered, project_configs)
 }
 
-fn parse_solution_projects(root: &Path, solution_dir: &Path, source: &str) -> Vec<String> {
+pub(super) fn parse_solution_projects(
+    root: &Path,
+    solution_dir: &Path,
+    source: &str,
+) -> Vec<String> {
     let re =
         regex::Regex::new(r#"(?m)^Project\("\{[^"]+\}"\)\s*=\s*"([^"]+)",\s*"([^"]+\.csproj)""#)
             .expect("valid regex");
     re.captures_iter(source)
         .filter_map(|cap| {
-            let project_path = no_mistakes::codebase::ts_resolver::normalize_path(
-                &no_mistakes_invocation::RepoPath::resolve_os_path(
-                    solution_dir,
-                    cap.get(2)?.as_str(),
-                ),
+            let project_path = no_mistakes::codebase::dotnet::resolve_msbuild_path(
+                solution_dir,
+                cap.get(2)?.as_str(),
             );
             Some(relative_path(root, &project_path))
         })

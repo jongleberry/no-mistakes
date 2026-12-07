@@ -411,3 +411,21 @@ fn empty_scoped_configs_do_not_select_unscoped_tests() {
 fn framework_name_includes_jest() {
     assert_eq!(framework_name(TestFramework::Jest), "jest");
 }
+
+#[test]
+fn parse_solution_projects_normalizes_backslash_parent_segments_on_absolute_entries() {
+    let base = Path::new("/repo");
+    let source = concat!(
+        "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = ",
+        "\"App.Tests\", \"/repo/solutions\\..\\tests\\App.Tests.csproj\", \"{11111111-1111-1111-1111-111111111111}\"\n",
+        "Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = ",
+        "\"Relative.Tests\", \"solutions\\..\\tests\\Relative.Tests.csproj\", \"{22222222-2222-2222-2222-222222222222}\"\n",
+    );
+    assert_eq!(
+        dotnet::parse_solution_projects(base, base, source),
+        vec![
+            "tests/App.Tests.csproj".to_string(),
+            "tests/Relative.Tests.csproj".to_string(),
+        ]
+    );
+}

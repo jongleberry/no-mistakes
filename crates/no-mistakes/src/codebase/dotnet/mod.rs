@@ -160,7 +160,7 @@ pub(super) fn normalize_path(path: &Path) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(path)
 }
 
-pub(super) fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
+pub(crate) fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
     let slash = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));
     let slash_path = Path::new(&slash);
     if slash_path.is_absolute() {

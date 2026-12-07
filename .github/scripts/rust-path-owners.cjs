@@ -462,8 +462,8 @@ function ensureDynamicResolved(index, filePath) {
     }
   }
   if (!underDynamicBase) return;
-  index.dynamicResolved = true;
   attributeDynamicContainerChildren(index);
+  index.dynamicResolved = true;
 }
 
 function needlesForPaths(targetPaths) {

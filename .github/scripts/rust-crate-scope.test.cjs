@@ -936,6 +936,10 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
       ["no-mistakes-rules-actions"],
     ],
     [
+      "test-cases/rules/github-actions-docker-host-ports/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
       "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
       ["no-mistakes-rules-actions"],
     ],
@@ -988,6 +992,10 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
       ["no-mistakes-rules-actions"],
     ],
     [
+      "test-cases/rules/github-actions-pr-diff-range/fixture/report/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
       "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
       ["no-mistakes-rules-actions"],
     ],
@@ -1001,6 +1009,10 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-vitest-project-selection/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-workflow-script-paths/fixture/reported/.no-mistakes.yml",
       ["no-mistakes-rules-actions"],
     ],
     ["test-cases/rules/shell-compatibility/fixture/check.yml", ["no-mistakes-rules-actions"]],
@@ -1184,15 +1196,24 @@ test("lazy dynamic-container owner lookup failures and missing ast-grep in CI bo
     process.execPath,
     [
       "-e",
-      `const path = require("node:path");
-       const { formatScopeOutputs, loadWorkspaceGraph, selectRustCrates } = require("./rust-crate-scope.cjs");
+      `const assert = require("node:assert/strict");
+       const path = require("node:path");
+       const { formatScopeOutputs, loadWorkspaceGraph, ownersForPath, selectRustCrates } = require("./rust-crate-scope.cjs");
        const root = path.join(__dirname, "fixtures/deleted-dynamic-fixture");
        const loaded = loadWorkspaceGraph(root);
+       const origPath = process.env.PATH;
        process.env.PATH = "";
        const selection = selectRustCrates([{ path: "test-cases/rules/sample-rule/sibling.ts" }], {
          triggersRust: () => true,
          graph: loaded,
        });
+       assert.equal(loaded.pathOwners.dynamicResolved, false);
+       process.env.PATH = origPath;
+       assert.deepEqual(
+         ownersForPath("test-cases/rules/sample-rule/coverage/fixture/coverage.mjs", loaded),
+         ["crate-core", "crate-facts"],
+       );
+       assert.equal(loaded.pathOwners.dynamicResolved, true);
        process.stdout.write(formatScopeOutputs(selection));`,
     ],
     { cwd: __dirname, encoding: "utf8" },
@@ -1202,7 +1223,13 @@ test("lazy dynamic-container owner lookup failures and missing ast-grep in CI bo
   assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
 
   const installStep = workflow.jobs.changes.steps.find(({ name }) => name === "Install ast-grep");
+  const rustPathsStep = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
   assert.equal(installStep["continue-on-error"], true);
+  assert.ok(
+    workflow.jobs.changes["timeout-minutes"] >
+      installStep["timeout-minutes"] + rustPathsStep["timeout-minutes"],
+    "changes job timeout must leave headroom beyond Install ast-grep and Check Rust paths",
+  );
 
   const runnerTemp = mkdtempSync(path.join(tmpdir(), "missing-ast-grep-"));
   t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));

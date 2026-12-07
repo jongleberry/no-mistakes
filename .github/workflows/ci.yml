@@ -61,7 +61,7 @@ jobs:
   changes:
     name: Detect changed paths
     runs-on: ubuntu-slim
-    timeout-minutes: 5
+    timeout-minutes: 8
     permissions:
       contents: read
       actions: read

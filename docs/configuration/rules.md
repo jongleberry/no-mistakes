@@ -167,6 +167,13 @@ transaction styles. `options.publishers` names independently durable queue
 publishes by `module` and `export`. Use repository scope and narrow it with
 `include` and `exclude`.
 
+[`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)
+uses `options.transactionHelpers` (`module`, `export`, `callbackArgument`, and
+`poolArgument`) to identify transaction callbacks holding a node-postgres client,
+and optional `options.extraModules` for additional modules whose `Pool` export
+counts like `"pg"`. Use repository scope and narrow it with `include` and
+`exclude`.
+
 [`forbidden-dependencies`](../rules/forbidden-dependencies.md#glob-semantics)
 accepts file/directory/glob `options.roots` and `options.excludeRoots`, plus
 glob `options.forbiddenFiles`. Its `options.exceptions` entries contain `roots`

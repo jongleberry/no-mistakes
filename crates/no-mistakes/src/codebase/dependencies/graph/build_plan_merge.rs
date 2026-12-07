@@ -40,6 +40,7 @@ impl GraphBuildPlan {
         self.value_import_selectors |= other.value_import_selectors;
         self.identifier_provenance |= other.identifier_provenance;
         self.scoped_transaction_handles |= other.scoped_transaction_handles;
+        self.held_client_facts |= other.held_client_facts;
         self.extends |= other.extends;
     }
 }

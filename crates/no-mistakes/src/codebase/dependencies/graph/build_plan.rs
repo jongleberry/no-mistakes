@@ -21,6 +21,8 @@ pub struct GraphBuildPlan {
     pub identifier_provenance: bool,
     #[doc(hidden)]
     pub scoped_transaction_handles: bool,
+    #[doc(hidden)]
+    pub held_client_facts: bool,
     /// Build opt-in class `extends` edges and class declaration records.
     /// Runs the call resolution pass but keeps its `Call` edges and call sites
     /// out unless `calls` is also set. Excluded from `all()`.
@@ -66,15 +68,6 @@ pub struct GraphBuildPlan {
 impl GraphBuildPlan {
     pub fn all() -> Self {
         Self {
-            assertion_owners: false,
-            builtin_receivers: false,
-            calls: false,
-            mock_boundaries: false,
-            effect_selectors: false,
-            value_import_selectors: false,
-            identifier_provenance: false,
-            scoped_transaction_handles: false,
-            extends: false,
             imports: true,
             // RouteImport is an alternate, deliberately conservative import
             // view. Legacy unfiltered traversal must opt in by name instead
@@ -95,17 +88,11 @@ impl GraphBuildPlan {
             assets: true,
             resources: true,
             react: true,
-            symbols: false,
-            never_reexports: false,
-            component_spreads: false,
-            symbol_import_selectors: false,
             dotnet: true,
             swift: true,
             terraform: true,
             language_frontends: true,
-            rust_test_facts: false,
-            correspondence_frontends: false,
-            trpc: false,
+            ..Self::default()
         }
     }
 
@@ -134,6 +121,7 @@ impl GraphBuildPlan {
             value_import_selectors: false,
             identifier_provenance: false,
             scoped_transaction_handles: false,
+            held_client_facts: false,
             extends: allowed.contains(&EdgeKind::Extends),
             // Resolved call and extends edges use the prepared import projection
             // to find direct and re-exported callable targets. Traversal still

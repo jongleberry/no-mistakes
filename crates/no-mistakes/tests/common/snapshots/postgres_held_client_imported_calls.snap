@@ -1,0 +1,277 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "after_transaction": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "default_off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "different_pool": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "extra_modules": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "loadLines",
+          "line": 8,
+          "message": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return loadLines(pool, id);",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "helper_uses_client": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "imported_helper_closes_over_pool": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "loadLines",
+          "line": 8,
+          "message": "Imported helper queries or connects on the held pool through a closure while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return loadLines(id);",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "imported_helper_receives_pool": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "loadLines",
+          "line": 8,
+          "message": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return loadLines(pool, id);",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "package_helper": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "recursive_helper": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "reexported_helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "loadLines",
+          "line": 6,
+          "message": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return loadLines(pool, id);",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "same_file_helper": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "suppression": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "src/file-disabled.ts",
+          "line": 9,
+          "reason": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceFile": "src/file-disabled.ts",
+          "sourceLine": "return loadLines(pool, id);"
+        },
+        {
+          "directive": {
+            "kind": "line",
+            "line": 10
+          },
+          "domain": "rules",
+          "file": "src/orders.ts",
+          "line": 10,
+          "reason": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceFile": "src/orders.ts",
+          "sourceLine": "return loadLines(pool, id); // no-mistakes-disable-line postgres-held-client-imported-calls"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 8
+          },
+          "domain": "rules",
+          "file": "src/orders.ts",
+          "line": 9,
+          "reason": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceFile": "src/orders.ts",
+          "sourceLine": "await loadLines(pool, id);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "transitive_helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "loadLines",
+          "line": 8,
+          "message": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return loadLines(pool, id);",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "unconfigured_helper": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  }
+}

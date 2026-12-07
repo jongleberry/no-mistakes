@@ -15,6 +15,8 @@ pub struct TsFactPlan {
     pub identifier_provenance: bool,
     #[doc(hidden)]
     pub scoped_transaction_handles: bool,
+    #[doc(hidden)]
+    pub held_client_facts: bool,
     /// Per-item invocation positions, collected with canonical call facts.
     pub per_item_calls: bool,
     pub call_sites: bool,
@@ -52,6 +54,7 @@ impl TsFactPlan {
         self.value_flow |= other.value_flow;
         self.identifier_provenance |= other.identifier_provenance;
         self.scoped_transaction_handles |= other.scoped_transaction_handles;
+        self.held_client_facts |= other.held_client_facts;
         self.per_item_calls |= other.per_item_calls;
         self.call_sites |= other.call_sites;
         self.resources |= other.resources;
@@ -79,6 +82,7 @@ impl TsFactPlan {
         self.value_flow
             || self.identifier_provenance
             || self.scoped_transaction_handles
+            || self.held_client_facts
             || self.effect_calls
             || self.per_item_calls
     }
@@ -115,6 +119,7 @@ impl TsFactPlan {
             && !self.value_flow
             && !self.identifier_provenance
             && !self.scoped_transaction_handles
+            && !self.held_client_facts
             && !self.per_item_calls
             && !self.call_sites
             && !self.resources
@@ -152,49 +157,6 @@ impl TsFactPlan {
             || self.trpc_router
             || self.trpc_calls
     }
-
-    pub fn covers(self, required: Self) -> bool {
-        self.covers_syntax_facts(required)
-            & self.covers_cross_file_facts(required)
-            & self.covers_runtime_facts(required)
-    }
-
-    fn covers_syntax_facts(self, required: Self) -> bool {
-        (!required.module_bindings || self.module_bindings || self.call_arguments)
-            && (!required.call_arguments || self.call_arguments)
-            && (!required.call_eligibility || self.call_eligibility)
-            && (!required.builtin_receivers || self.builtin_receivers)
-            && (!required.imports || self.imports)
-            && (!required.function_calls || self.function_calls)
-            && (!required.value_flow || self.needs_value_flow())
-            && (!required.identifier_provenance || self.identifier_provenance)
-            && (!required.scoped_transaction_handles || self.scoped_transaction_handles)
-            && (!required.per_item_calls || self.per_item_calls)
-            && (!required.call_sites || self.call_sites)
-            && (!required.resources || self.resources)
-            && (!required.symbols || self.symbols)
-            && (!required.source || self.source)
-    }
-
-    fn covers_cross_file_facts(self, required: Self) -> bool {
-        (!required.route_refs || self.route_refs)
-            && (!required.backend_routes || self.backend_routes)
-            && (!required.queue_usage || self.queue_usage)
-            && (!required.queue_factory || self.queue_factory)
-            && (!required.queue_project || self.queue_project)
-            && (!required.server_routes || self.server_routes)
-            && (!required.never_reexports || self.never_reexports)
-            && (!required.component_spreads || self.component_spreads)
-    }
-
-    fn covers_runtime_facts(self, required: Self) -> bool {
-        (!required.http_calls || self.http_calls)
-            && (!required.project_http_calls || self.project_http_calls)
-            && (!required.process_spawns || self.process_spawns)
-            && (!required.react || self.react)
-            && (!required.effect_calls || self.effect_calls)
-            && (!required.rsc_environment || self.rsc_environment)
-            && (!required.trpc_router || self.trpc_router)
-            && (!required.trpc_calls || self.trpc_calls)
-    }
 }
+
+include!("plan_covers.rs");

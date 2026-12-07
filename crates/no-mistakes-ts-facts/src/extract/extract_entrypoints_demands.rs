@@ -6,6 +6,7 @@ pub struct ExtractDemands {
     pub identifier_provenance: bool,
     pub call_eligibility: bool,
     pub scoped_transaction_handles: bool,
+    pub held_client_facts: bool,
 }
 
 pub fn extract_imports_from_program<'a>(program: &Program<'a>) -> Vec<ExtractedImport> {
@@ -84,6 +85,7 @@ fn extract_import_facts_with_rhs_probe(
             identifier_provenance: collect_value_flow,
             call_eligibility: collect_call_eligibility,
             scoped_transaction_handles: false,
+            held_client_facts: false,
         },
         None,
         probe,

@@ -79,6 +79,12 @@ fn graph_plan_with_forbidden(
         plan.include(export_plan);
         needed = true;
     }
+    if config.rule_configured(super::super::postgres_held_client::RULE_ID) {
+        plan.calls = true;
+        plan.imports = true;
+        plan.held_client_facts = true;
+        needed = true;
+    }
     if config.rule_configured(queue_no_enqueue_in_transaction::RULE_ID) {
         plan.calls = true;
         plan.imports = true;
@@ -150,6 +156,7 @@ pub fn canonical_graph_requires_full_file_universe(
         || config.rule_configured(super::super::coverage_producer_assertion_owner::RULE_ID)
         || config.rule_configured(query_reached_per_item::RULE_ID)
         || config.rule_configured(queue_no_enqueue_in_transaction::RULE_ID)
+        || config.rule_configured(super::super::postgres_held_client::RULE_ID)
         || postgres_sql_cross_file::needs_deep_analysis(config)
         || required_entrypoint_reachability::graph_plan(config).is_some()
         || config.rule_configured(FORBIDDEN_DEPENDENCIES)

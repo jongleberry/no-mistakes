@@ -85,5 +85,6 @@ export type * from "./queue-no-enqueue-in-transaction-types";
 
 export type * from "./changes-types";
 export type * from "./postgres-catalog-counts-types";
+export type * from "./postgres-held-client-imported-calls-types";
 
 export type * from "./test-correspondence-types";

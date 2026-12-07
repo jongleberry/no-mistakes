@@ -81,6 +81,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::no_test_git_sha::RULE_ID, |rule, _| {
         rules::no_test_git_sha::compile_options(rule.strict_rule_options()?).map(drop)
     }),
+    (rules::postgres_held_client::RULE_ID, |rule, _| {
+        rules::postgres_held_client::validate_options(rule)
+    }),
     (
         rules::queue_no_enqueue_in_transaction::RULE_ID,
         |rule, _| rules::queue_no_enqueue_in_transaction::validate_options(rule),

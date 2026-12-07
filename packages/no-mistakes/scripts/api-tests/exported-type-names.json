@@ -325,6 +325,8 @@
   "PostgresGroupingNotAggregationCode",
   "PostgresGroupingNotAggregationOptions",
   "PostgresGroupingNotAggregationUnanalyzableSql",
+  "PostgresHeldClientImportedCallsOptions",
+  "PostgresHeldClientImportedCallsTransactionHelper",
   "PostgresJsonRelationIdsAllowEntry",
   "PostgresJsonRelationIdsOptions",
   "PostgresLegacyUnanalyzableSql",

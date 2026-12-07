@@ -10,6 +10,7 @@ mod fragment_escape;
 mod part0;
 mod part1;
 mod part2;
+mod postgres_held_client;
 mod queue_transaction;
 mod rate_limit_delay;
 mod relative_imports;
@@ -141,6 +142,7 @@ fn collect_application(
     part1::collect(request, session, findings, advisories)?;
     part2::collect(request, session, findings, advisories)?;
     rate_limit_delay::collect(request, session, findings, advisories)?;
+    postgres_held_client::collect(request, session, findings, advisories)?;
     queue_transaction::collect(request, session, findings, advisories)?;
     relative_imports::collect(request, session, findings, advisories)?;
     correspondence::collect(

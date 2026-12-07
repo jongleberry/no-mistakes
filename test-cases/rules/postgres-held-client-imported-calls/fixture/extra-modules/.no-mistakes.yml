@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    options:
+      extraModules:
+        - "@example/pg"
+      transactionHelpers:
+        - module: "@example/tx"
+          export: withTransaction
+          poolArgument: 0
+          callbackArgument: 1

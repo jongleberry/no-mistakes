@@ -486,3 +486,19 @@ fn container_image_policy_is_documented() {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }
 }
+
+#[test]
+fn postgres_held_client_imported_calls_is_documented() {
+    let rule = no_mistakes::codebase::rules::postgres_held_client::RULE_ID;
+    let root = repo_root();
+    assert!(rule_ids_from_source(&root).contains(rule));
+    for path in [
+        "docs/rules/README.md",
+        "docs/rules/postgres-held-client-imported-calls.md",
+        "docs/cli/check.md",
+        "docs/node-api.md",
+        "docs/configuration/rules.md",
+    ] {
+        assert!(read(&root.join(path)).contains(rule), "{path}");
+    }
+}

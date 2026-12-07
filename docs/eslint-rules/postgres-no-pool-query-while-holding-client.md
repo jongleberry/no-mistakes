@@ -326,8 +326,9 @@ The rule is best effort on the single file it is linting and silently skips
 constructs it cannot definitively judge. An import from another module is not
 opened; imported helpers (whether or not they receive the held pool) stay
 quiet unless `checkoutHelpers`, `poolFactories`, or `extraModules` identifies a
-definite checkout on the held pool (cross-file checks belong in the Rust `check`
-per #5862). A missing annotation on a parameter in this file, a pool binding
+definite checkout on the held pool (for cross-module analysis, enable the Rust
+`check` rule
+[`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)). A missing annotation on a parameter in this file, a pool binding
 with another write, a mutated object-holder property (`holder.pool = other`), a
 computed member, a nested or rest destructure, a complex local checkout wrapper,
 a labeled `continue` while holding a client, a spread before a returned

@@ -184,6 +184,7 @@ fn any_codebase_rule_enabled(config: &crate::config::v2::NoMistakesConfig) -> bo
         || rule_enabled(config, POSTGRES_NO_MUTABLE_SQL_REGISTRY)
         || rule_enabled(config, POSTGRES_NO_UNBOUNDED_SQL_IDENTIFIER)
         || rule_enabled(config, POSTGRES_SQL_FRAGMENT_ESCAPE)
+        || config.rule_configured(super::postgres_held_client::RULE_ID)
         || rule_enabled(config, NO_SINGLE_ENQUEUE_IN_LOOP)
         || rule_enabled(config, QUEUE_RATE_LIMIT_ERROR_DELAY)
 }

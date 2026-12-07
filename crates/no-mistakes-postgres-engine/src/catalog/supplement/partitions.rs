@@ -87,3 +87,6 @@ pub(super) fn merge(
     }
     baseline.omitted_partition_leaves = candidate.omitted_partition_leaves;
 }
+
+#[cfg(test)]
+mod tests;

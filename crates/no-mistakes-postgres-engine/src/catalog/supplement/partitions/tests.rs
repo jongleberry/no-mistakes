@@ -1,8 +1,41 @@
+use super::super::table::Comparison;
 use super::super::{
     static_projection, supplement_from_file, tests::fixture_root, CatalogTreatment,
 };
+use crate::catalog::snapshot::{SnapshotPartition, SnapshotTable};
 use crate::{test_support::FsSources, SchemaState};
 use no_mistakes_postgres_sql::{extract_migration_facts, SchemaCoverageCategory};
+
+#[test]
+fn direct_merge_preserves_proven_default_only_and_records_conflict() {
+    let facts =
+        extract_migration_facts("CREATE TABLE events (id integer) PARTITION BY RANGE (id);");
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let relation = state.relations.values().next().unwrap();
+    let mut baseline = SnapshotTable {
+        physical_partition: Some(SnapshotPartition {
+            key: "RANGE (id)".into(),
+            default_only: Some(false),
+        }),
+        ..Default::default()
+    };
+    let candidate = SnapshotTable {
+        physical_partition: Some(SnapshotPartition {
+            key: "RANGE (id)".into(),
+            default_only: Some(true),
+        }),
+        ..Default::default()
+    };
+    let mut conflicts = Vec::new();
+    let mut context = Comparison::new("public.events".into(), &mut conflicts);
+    super::merge(relation, &mut baseline, &candidate, &mut context);
+    assert_eq!(
+        baseline.physical_partition.as_ref().unwrap().default_only,
+        Some(false)
+    );
+    assert_eq!(conflicts.len(), 1);
+    assert_eq!(conflicts[0].field, "defaultOnly");
+}
 
 #[test]
 fn proven_default_only_reports_conflict_and_preserves_sql_value() {

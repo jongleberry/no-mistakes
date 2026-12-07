@@ -20,10 +20,7 @@ pub(super) fn merge(
         pg_quote_ident(&relation.schema),
         pg_quote_ident(&relation.name)
     );
-    let mut context = Comparison {
-        relation: relation_name,
-        conflicts,
-    };
+    let mut context = Comparison::new(relation_name, conflicts);
     let candidate_kind = candidate
         .map(|table| effective_kind(&table.relation_kind))
         .or_else(|| {
@@ -120,7 +117,14 @@ pub(super) struct Comparison<'a> {
     conflicts: &'a mut Vec<CatalogConflict>,
 }
 
-impl Comparison<'_> {
+impl<'a> Comparison<'a> {
+    pub(super) fn new(relation: String, conflicts: &'a mut Vec<CatalogConflict>) -> Self {
+        Self {
+            relation,
+            conflicts,
+        }
+    }
+
     pub(super) fn record<T: Serialize + PartialEq>(
         &mut self,
         object: (&str, Option<&str>),

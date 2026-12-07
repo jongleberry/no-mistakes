@@ -122,3 +122,15 @@ pub(super) fn is_datetime_keyword(name: &ObjectName) -> bool {
     };
     ident.quote_style.is_none() && DATETIME_KEYWORDS.contains(&ident_key(ident).as_str())
 }
+
+/// A built-in this crate inventories: any `pg_catalog` call, or a bare scalar, set-returning
+/// or aggregate name that resolves to `pg_catalog` on every supported server version.
+pub(crate) fn is_inventoried_builtin(name: &ObjectName) -> bool {
+    use super::{builtin, pg_catalog_qualified, AGGREGATES, LATER_SCALAR, POSTGRES_18_SCALAR};
+    pg_catalog_qualified(name)
+        || (builtin(name, SCALAR)
+            && !builtin(name, LATER_SCALAR)
+            && !builtin(name, POSTGRES_18_SCALAR))
+        || builtin(name, super::SET_RETURNING)
+        || builtin(name, AGGREGATES)
+}

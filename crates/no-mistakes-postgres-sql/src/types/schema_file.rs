@@ -96,6 +96,10 @@ pub enum SqlMigrationDefinitionEvent {
     DiscardTemporary {
         all: bool,
     },
+    /// Code the analysis cannot see ran: `CALL`, `EXECUTE`, an executable `DO`
+    /// block, or a query calling a function outside the built-in inventory. It may
+    /// change any definition, `search_path`, or the session's temporary relations.
+    OpaqueExecution,
     Reset,
 }
 

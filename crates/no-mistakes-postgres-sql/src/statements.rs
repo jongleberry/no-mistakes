@@ -6,6 +6,7 @@ pub use bounds::BindValues;
 pub(super) use bounds::TableTokenIndex;
 
 mod bounds;
+pub(crate) use bounds::is_inventoried_builtin;
 pub(crate) use bounds::TableTokenCursor;
 mod conflict;
 mod dedupe;

@@ -41,6 +41,7 @@ const POSTGRES_18_SCALAR: &[&str] = &["uuidv4", "uuidv7"];
 
 mod scalar;
 use scalar::is_datetime_keyword;
+pub(crate) use scalar::is_inventoried_builtin;
 pub use scalar::SCALAR;
 
 /// Functions whose result row count follows caller-provided argument values.

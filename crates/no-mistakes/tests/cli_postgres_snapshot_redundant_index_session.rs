@@ -145,3 +145,27 @@ fn postgres_redundant_index_session_follows_migration_order_not_input_order() {
         .collect();
     assert_eq!(lines, [("migrations/0006.sql", 2)]);
 }
+
+#[test]
+fn postgres_redundant_index_opaque_state_check_json_snapshot() {
+    let report = assert_saved_fixture_report(
+        "postgres_redundant_index_opaque_state",
+        &[
+            fixture("session-opaque-state"),
+            fixture("identifier-truncation"),
+            fixture("foreign-table-cascade"),
+            fixture("copy-stdin-do-payload"),
+        ],
+        &[],
+        &[],
+    );
+    // Built-in calls stay transparent; an opaque call, table function, or unresolved
+    // set_config suspends comparison until the default search_path returns.
+    assert_eq!(lines(&report, "session-opaque-state"), [at("0003.sql", 1)]);
+    assert_eq!(
+        lines(&report, "identifier-truncation"),
+        [at("0002.sql", 1), at("0002.sql", 3)]
+    );
+    assert_eq!(lines(&report, "foreign-table-cascade"), [at("0005.sql", 1)]);
+    assert_eq!(lines(&report, "copy-stdin-do-payload"), [at("0002.sql", 4)]);
+}

@@ -68,14 +68,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         },
         {
-          "file": "migrations/0006.sql",
-          "line": 1,
-          "message": "function \"public\".\"post_barrier_control\"() was already created in migrations/0005.sql. Remove the repeated definition or document why the replacement is intentional.",
-          "rule": "postgres-redundant-index",
-          "sourceLine": "CREATE OR REPLACE FUNCTION post_barrier_control() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
-          "target": "repeated-migration-definition"
-        },
-        {
           "file": "migrations/0008.sql",
           "line": 1,
           "message": "function \"public\".\"lookup_status\"(\"public\".\"status\") was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",

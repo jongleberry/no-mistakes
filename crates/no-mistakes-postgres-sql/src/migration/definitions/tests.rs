@@ -14,7 +14,15 @@ fn temporary_schema_functions_and_drops_are_ignored() {
     ] {
         let facts = crate::migration::extract_migration_facts(sql);
         assert!(facts.unanalyzable_statements.is_empty(), "{sql}");
-        assert!(facts.definition_events.is_empty(), "{:?}", facts.definition_events);
+        // Only calling the temporary helper is visible: it runs code the analysis cannot see.
+        assert!(
+            facts
+                .definition_events
+                .iter()
+                .all(|event| matches!(event, Event::OpaqueExecution)),
+            "{:?}",
+            facts.definition_events
+        );
     }
 }
 
@@ -146,7 +154,7 @@ fn call_barrier_and_temporary_table_lifetime_are_parsed() {
     ));
     assert!(matches!(
         call.definition_events.as_slice(),
-        [Event::Reset, Event::Create { line: 2, .. }]
+        [Event::OpaqueExecution, Event::Create { line: 2, .. }]
     ));
     assert!(matches!(
         temporary.definition_events.as_slice(),
@@ -323,7 +331,7 @@ fn unsupported_catalog_qualification_is_conservative_and_do_keeps_clause_lines()
                 Event::Reset,
                 Event::Create { definition: function, line: 6, .. },
                 Event::Drop(dropped),
-                Event::Reset,
+                Event::OpaqueExecution,
             ] if table == &["public", "items"] && function == dropped
                 && function.argument_types.as_deref().is_some_and(|types|
                     types == ["pg_catalog.line", "pg_catalog.line[]"])
@@ -434,5 +442,31 @@ fn savepoints_and_discard_become_session_events() {
             ] if created == "Setup" && released == "setup"
         ),
         "{events:?}"
+    );
+}
+
+#[test]
+fn opaque_calls_and_cascading_foreign_drops_become_events() {
+    let facts = crate::migration::extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/opaque-statements.sql"
+    )));
+    assert!(facts.unanalyzable_statements.is_empty(), "{facts:?}");
+    assert!(
+        matches!(
+            facts.definition_events.as_slice(),
+            [
+                Event::OpaqueExecution,
+                Event::OpaqueExecution,
+                Event::OpaqueExecution,
+                Event::OpaqueExecution,
+                Event::Reset,
+                Event::OpaqueExecution,
+                Event::OpaqueExecution,
+                Event::Create { definition, .. },
+            ] if definition.name == ["public".to_owned(), "a".repeat(63)]
+        ),
+        "{:?}",
+        facts.definition_events
     );
 }

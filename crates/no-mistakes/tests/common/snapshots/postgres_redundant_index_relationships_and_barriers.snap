@@ -74,14 +74,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "repeated-migration-definition"
         },
         {
-          "file": "migrations/0016.sql",
-          "line": 1,
-          "message": "function \"public\".\"recovered_path\"() was already created in migrations/0015.sql. Remove the repeated definition or document why the replacement is intentional.",
-          "rule": "postgres-redundant-index",
-          "sourceLine": "CREATE FUNCTION public.recovered_path() RETURNS integer LANGUAGE SQL AS 'SELECT 10';",
-          "target": "repeated-migration-definition"
-        },
-        {
           "file": "migrations/0018.sql",
           "line": 2,
           "message": "migrations/0018.sql:2: SQL statement `CREATE INDEX ambiguous_index ON` could not be analyzed for postgres-redundant-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to advise or ignore",

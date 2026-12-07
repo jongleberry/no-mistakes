@@ -43,6 +43,12 @@ pub(super) fn apply<'a>(
             session.parents = TableParents::unknown();
             session.search_path.barrier();
         }
+        Event::OpaqueExecution => {
+            session.live().clear();
+            session.parents = TableParents::unknown();
+            session.search_path.invalidate();
+            session.temporaries.forget();
+        }
         Event::ResetDefinitions => session.live().clear(),
         Event::TemporaryTable {
             name,

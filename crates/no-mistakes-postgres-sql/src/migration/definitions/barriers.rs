@@ -30,7 +30,7 @@ impl Barriers {
             crossed = true;
         }
         if crossed {
-            out.push(Event::Reset);
+            out.push(Event::OpaqueExecution);
         }
         if self.active_end.is_none_or(|end| position >= end) {
             record(statement, position.line.max(1) as usize, out);
@@ -39,7 +39,7 @@ impl Barriers {
 
     pub(in crate::migration) fn finish(mut self, out: &mut Vec<Event>) {
         if self.pending.next().is_some() {
-            out.push(Event::Reset);
+            out.push(Event::OpaqueExecution);
         }
     }
 }

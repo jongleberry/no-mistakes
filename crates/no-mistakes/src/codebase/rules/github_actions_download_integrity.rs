@@ -6,7 +6,7 @@ pub use no_mistakes_rules_actions::download_integrity::RULE_ID;
 use no_mistakes_rules_actions::download_integrity::{
     check_shell, check_workflow, gha_kind, Policy,
 };
-pub(super) use no_mistakes_rules_actions::download_integrity::{compile_hosts, words, Options};
+pub(super) use no_mistakes_rules_actions::download_integrity::{compile_hosts, Options};
 
 mod effort;
 pub use effort::{check, diagnostics_with_files_and_sources};

@@ -1,0 +1,68 @@
+use super::{compile, CompiledOptions, Options};
+
+pub(crate) fn compile_yaml(yaml: &str) -> CompiledOptions {
+    let opts: Options = serde_yaml::from_str(yaml).expect("valid options yaml");
+    compile(opts).expect("valid compiled options")
+}
+
+pub(crate) fn default_policy() -> CompiledOptions {
+    compile_yaml(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-run-command-policy/fixture/quoted-scalar/policy.yml"
+    )))
+}
+
+#[test]
+fn rejects_invalid_option_configurations() {
+    for (yaml, needle) in [
+        ("commands: [{ command: [] }]", "non-empty list"),
+        (
+            "commands: [{ command: ['gh api'], requireArgs: ['--method'] }]",
+            "without whitespace",
+        ),
+        (
+            "commands: [{ command: [gh], valueFlags: ['method'], requireArgs: ['--method'] }]",
+            "valueFlags",
+        ),
+        (
+            "commands: [{ command: [gh, api] }]",
+            "at least one of requireArgs",
+        ),
+        (
+            "commands: [{ command: [gh, api], forbidArgPatterns: [{ pattern: '[' }] }]",
+            "invalid regex",
+        ),
+        (
+            "commands: [{ command: [gh, api], requireArgs: [[]] }]",
+            "non-empty argument strings",
+        ),
+        ("shellFiles: ['']", "options.shellFiles[0]"),
+        ("shellFiles: ['[unclosed']", "options.shellFiles"),
+        ("include: ['  ']", "options.include[0]"),
+        (
+            "commands: [{ command: [gh, api], unlessAnyArgs: [[]], requireArgs: ['-X'] }]",
+            "unlessAnyArgs",
+        ),
+        (
+            "commands: [{ command: [gh, api], forbidArgPatterns: [{ pattern: '' }] }]",
+            "must be non-empty",
+        ),
+        (
+            "commands: [{ command: [''], requireArgs: ['--x'] }]",
+            "non-empty token",
+        ),
+    ] {
+        let opts: Options = serde_yaml::from_str(yaml).expect("deserializes");
+        let err = compile(opts).err().expect("expected compilation failure");
+        assert!(
+            format!("{err:#}").contains(needle),
+            "expected `{needle}` in `{err:#}`"
+        );
+    }
+
+    let valid: Options = serde_yaml::from_str(
+        "commands: [{ command: [gh, api], requireArgs: [[foo, bar], [-c, x], [-c, y]] }]",
+    )
+    .unwrap();
+    assert!(compile(valid).is_ok());
+}

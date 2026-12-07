@@ -3,8 +3,8 @@ use super::{
     ArgMatcher, ArgOption, CommandPolicyOption, CompiledForbiddenPattern, CompiledOptions,
     CompiledPolicy, Options,
 };
-use crate::codebase::rules::path_filter::GlobMatcher;
 use anyhow::{bail, ensure, Context, Result};
+use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use regex::Regex;
 
 pub(super) fn compile(options: Options) -> Result<CompiledOptions> {

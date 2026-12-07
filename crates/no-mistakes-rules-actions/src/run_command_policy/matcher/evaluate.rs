@@ -1,11 +1,9 @@
 mod diagnostics;
 use super::args::{is_option_token, match_invocation, ArgMatch};
 use super::ParsedInvocation;
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
-use crate::codebase::rules::github_actions_run_command_policy::judge::{Hit, HitKind};
-use crate::codebase::rules::github_actions_run_command_policy::options::{
-    ArgScope, CompiledPolicy,
-};
+use crate::download_integrity::words::Word;
+use crate::run_command_policy::judge::{Hit, HitKind};
+use crate::run_command_policy::options::{ArgScope, CompiledPolicy};
 use diagnostics::{dynamic_abstention, gate_abstention, positional_abstention};
 
 pub(in super::super) fn evaluate_policy(

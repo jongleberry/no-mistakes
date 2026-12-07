@@ -1,8 +1,8 @@
 use super::args::{takes_value, ArgMatch};
 use super::dynamic_match::{could_be_value_flag, possible_terminator};
 use super::flag_match::match_at;
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
-use crate::codebase::rules::github_actions_run_command_policy::options::ArgMatcher;
+use crate::download_integrity::words::Word;
+use crate::run_command_policy::options::ArgMatcher;
 
 pub(super) fn match_flags(
     args: &[&Word],

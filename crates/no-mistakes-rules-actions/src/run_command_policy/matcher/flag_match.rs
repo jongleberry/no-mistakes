@@ -3,8 +3,8 @@ use super::dynamic_match::{
     dynamic_str_could_match_literal, dynamic_word_could_match_literal,
     dynamic_word_could_start_with, first_value_field_may_be_empty, literal_equals,
 };
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
-use crate::codebase::rules::github_actions_run_command_policy::options::ArgMatcher;
+use crate::download_integrity::words::Word;
+use crate::run_command_policy::options::ArgMatcher;
 
 pub(super) fn dynamic_inline_pair(
     word: &Word,
@@ -123,9 +123,10 @@ pub(super) fn match_flag_pair(
         .then(|| word.text.strip_prefix(flag))
         .flatten()
     {
-        let inline = rest
-            .strip_prefix('=')
-            .or_else(|| (is_short_flag(flag) && takes_value(flag, value_flags) && !rest.is_empty()).then_some(rest));
+        let inline = rest.strip_prefix('=').or_else(|| {
+            (is_short_flag(flag) && takes_value(flag, value_flags) && !rest.is_empty())
+                .then_some(rest)
+        });
         if let Some(val) = inline {
             if literal_equals(val, word, value) {
                 return ArgMatch::Matched;

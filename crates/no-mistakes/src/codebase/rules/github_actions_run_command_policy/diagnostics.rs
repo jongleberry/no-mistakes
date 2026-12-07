@@ -1,11 +1,12 @@
 use super::options::{self, Options};
-use super::runs;
 use super::RULE_ID;
 use crate::codebase::rules::{self, source_access, RuleFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rules_actions::download_integrity::gha_kind;
+use no_mistakes_rules_actions::run_command_policy::runs;
 use rayon::prelude::*;
 use serde_yaml::Value;
 use std::path::{Path, PathBuf};
@@ -29,7 +30,7 @@ pub(super) fn run(
         let compiled = options::compile(options)?;
         let (selected, roots) = rules::selected_rule_files_with_roots(root, config, rule, files)?;
         let unanalyzable = resolve_unanalyzable(config, rule)?;
-        if compiled.commands.is_empty() {
+        if !compiled.has_commands() {
             continue;
         }
         let workflow_files = if compiled.include.is_empty() {
@@ -45,13 +46,13 @@ pub(super) fn run(
         let mut targets: Vec<ScanTarget<'_>> = Vec::new();
         for path in &workflow_files {
             let rel = relative_slash_path(root, path);
-            if let Some(action) = rules::github_actions_workflow_files::gha_kind(&rel) {
+            if let Some(action) = gha_kind(&rel) {
                 targets.push(ScanTarget::Workflow(path, action));
             }
         }
         for path in &shell_files {
             let rel = relative_slash_path(root, path);
-            if rules::github_actions_workflow_files::gha_kind(&rel).is_none() {
+            if gha_kind(&rel).is_none() {
                 targets.push(ScanTarget::Shell(path));
             }
         }

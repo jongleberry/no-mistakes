@@ -1,5 +1,5 @@
 use super::options::{ArgMatcher, CompiledPolicy};
-use crate::codebase::rules::github_actions_download_integrity::words::{self, Word};
+use crate::download_integrity::words::{self, Word};
 
 mod args;
 mod dynamic_match;
@@ -149,3 +149,6 @@ pub(super) fn split_hit(inv: &ParsedInvocation<'_>, flags: bool) -> Option<(Stri
         inv.splitting_word.clone()
     }
 }
+
+#[cfg(test)]
+mod tests;

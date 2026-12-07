@@ -1,5 +1,7 @@
-use super::super::judge::{scan_script, HitKind};
-use super::compile_yaml;
+use super::{evaluate_policy, match_command, MatchOutcome};
+use crate::download_integrity::words::parse_with_quoted_variadics;
+use crate::run_command_policy::judge::{scan_script, HitKind};
+use crate::run_command_policy::options::tests::{compile_yaml, default_policy};
 
 #[test]
 fn dynamic_word_can_be_an_inline_when_pair() {
@@ -56,7 +58,7 @@ commands:
 
 #[test]
 fn splitting_after_a_real_terminator_stays_a_missing_flag() {
-    let hits = scan_script("gh api -f x=1 -- $ENDPOINT\n", &super::default_policy());
+    let hits = scan_script("gh api -f x=1 -- $ENDPOINT\n", &default_policy());
     assert!(
         matches!(
             hits.first().map(|hit| &hit.kind),
@@ -242,5 +244,46 @@ commands:
             Some(HitKind::Unanalyzable { .. })
         ),
         "{escaped_value:?}"
+    );
+}
+
+#[test]
+fn match_command_and_evaluate_policy_cover_outcomes() {
+    let compiled = compile_yaml(
+        r#"
+commands:
+  - command: [gh, api]
+    valueFlags: [-f, --method]
+    whenAnyArgs: [-f]
+    requireArgs: [--method]
+"#,
+    );
+    let policy = &compiled.commands[0];
+
+    let unrelated = parse_with_quoted_variadics("echo hello");
+    assert!(matches!(
+        match_command(&unrelated.commands[0].words, 0, false, policy),
+        MatchOutcome::NoMatch
+    ));
+
+    let dynamic = parse_with_quoted_variadics("gh $SUBCOMMAND -f x=1");
+    assert!(matches!(
+        match_command(&dynamic.commands[0].words, 0, false, policy),
+        MatchOutcome::DynamicSubcommand { ref token, .. } if token == "$SUBCOMMAND"
+    ));
+
+    let matched = parse_with_quoted_variadics("gh api -f x=1 repos/org/repo");
+    let MatchOutcome::Matched(invocation) =
+        match_command(&matched.commands[0].words, 0, false, policy)
+    else {
+        panic!("expected matched gh api invocation");
+    };
+    let hits = evaluate_policy(&invocation, policy);
+    assert!(
+        matches!(
+            hits.first().map(|hit| &hit.kind),
+            Some(HitKind::MissingRequired { .. })
+        ),
+        "{hits:?}"
     );
 }

@@ -1,16 +1,13 @@
 use super::judge::{self, Hit, HitKind};
 use super::options::CompiledOptions;
 use super::RULE_ID;
-use crate::codebase::rules::{
-    github_actions_script_expressions::{step_run_lines, StepRun},
-    github_actions_workflow_files::run_scripts::{run_scripts, RunScript},
-    RuleFinding,
-};
-use crate::config::v2::Unanalyzable;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use crate::run_scripts::{run_scripts, RunScript};
+use crate::script_expressions::{step_run_lines, StepRun};
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
 
-pub(super) fn check_parsed(
+pub fn check_parsed(
     rel: &str,
     source: &str,
     action: bool,
@@ -39,7 +36,7 @@ pub(super) fn check_parsed(
     diagnostics
 }
 
-pub(super) fn check_shell_source(
+pub fn check_shell_source(
     rel: &str,
     source: &str,
     compiled: &CompiledOptions,
@@ -184,3 +181,6 @@ fn fallback_flow_line(source: &str, hit: &Hit) -> usize {
         .map(|(index, _)| index + 1)
         .unwrap_or(1)
 }
+
+#[cfg(test)]
+mod tests;

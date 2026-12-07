@@ -1,6 +1,6 @@
 use super::ParsedInvocation;
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
-use crate::codebase::rules::github_actions_run_command_policy::options::ArgMatcher;
+use crate::download_integrity::words::Word;
+use crate::run_command_policy::options::ArgMatcher;
 
 pub(super) enum ArgMatch {
     Matched,

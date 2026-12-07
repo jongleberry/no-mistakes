@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { spawn, spawnSync } = require("node:child_process");
 const { once } = require("node:events");
-const { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } = require("node:fs");
+const { cpSync, existsSync, mkdtempSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { test } = require("node:test");
@@ -320,33 +320,15 @@ test(
     const sidecar = join(runnerTemp, "nm-cargo-inputs");
     const folder = join(runnerTemp, "e37862c8-13b3-4b86-9a69-c49577f5dbd0");
     const archive = join(folder, "cache.tzst");
-    const unrelatedDir = join(runnerTemp, "11111111-1111-1111-1111-111111111111");
-    const unrelatedFile = join(unrelatedDir, "keep.txt");
-    const mixedDir = join(runnerTemp, "22222222-2222-2222-2222-222222222222");
-    const mixedArchive = join(mixedDir, "cache.tar.gz");
-    const mixedKeep = join(mixedDir, "other.txt");
+    const unrelatedFile = join(runnerTemp, "11111111-1111-1111-1111-111111111111", "keep.txt");
+    const mixedArchive = join(runnerTemp, "22222222-2222-2222-2222-222222222222", "cache.tar.gz");
+    const mixedKeep = join(runnerTemp, "22222222-2222-2222-2222-222222222222", "other.txt");
     const command = join(__dirname, "native-cache-discard.cjs");
+    const fixtureRoot = join(root, "fixtures/ci-native-cache/discard");
     let child;
     try {
-      mkdirSync(folder, { recursive: true });
-      mkdirSync(sidecar, { recursive: true });
-      mkdirSync(unrelatedDir, { recursive: true });
-      mkdirSync(mixedDir, { recursive: true });
-      cpSync(join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"), archive);
-      cpSync(join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"), unrelatedFile);
-      cpSync(join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"), mixedArchive);
-      cpSync(join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"), mixedKeep);
-      cpSync(join(root, "fixtures/rust-drop-test-executables/legacy/target"), target, {
-        recursive: true,
-      });
-      cpSync(
-        join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"),
-        join(target, ".rustc_info.json"),
-      );
-      cpSync(
-        join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"),
-        join(sidecar, "cargo-cache-inputs.json"),
-      );
+      cpSync(join(fixtureRoot, "runner-temp"), runnerTemp, { recursive: true });
+      cpSync(join(fixtureRoot, "workspace"), workspace, { recursive: true });
       child = spawn("bash", [
         "-c",
         'exec -a /opt/homebrew/bin/gtar bash "$@"',

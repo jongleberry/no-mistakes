@@ -1740,7 +1740,7 @@ jobs:
           node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
           node .github/scripts/build-native.cjs
           if [[ "$COLD_BUILD" != true && "$GITHUB_REF" == refs/heads/main && "$NATIVE_RUST_CACHE_HIT" != true ]]; then
-            node .github/scripts/native-cache-prune.cjs prune target target/native-build-diagnostics
+            node .github/scripts/native-cache-prune.cjs prune target target/native-build-diagnostics || echo "::warning::Native cache prune failed; keeping full target/debug"
             node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
           fi
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node
@@ -2017,7 +2017,7 @@ jobs:
           node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
           node .github/scripts/build-native.cjs
           if [[ "$COLD_BUILD" != true && "$GITHUB_REF" == refs/heads/main && "$NATIVE_RUST_CACHE_HIT" != true ]]; then
-            node .github/scripts/native-cache-prune.cjs prune target target/native-build-diagnostics
+            node .github/scripts/native-cache-prune.cjs prune target target/native-build-diagnostics || echo "::warning::Native cache prune failed; keeping full target/debug"
             node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
           fi
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node

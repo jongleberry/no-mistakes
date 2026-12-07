@@ -1,0 +1,12 @@
+{
+  "units": [
+    {
+      "package_id": "keep 0.1.0",
+      "filenames": ["target/debug/deps/libkeep-1111111111111111.rlib"]
+    },
+    {
+      "package_id": "script 0.1.0",
+      "filenames": ["target/debug/build/script-3333333333333333/build-script-build"]
+    }
+  ]
+}

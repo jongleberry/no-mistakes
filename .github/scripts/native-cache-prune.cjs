@@ -310,22 +310,50 @@ function collectStaleLegacyPaths(debugDir, active) {
   return stale;
 }
 
+function readDiagnosticJson(filePath, label) {
+  if (!fs.existsSync(filePath)) return { ok: false, reason: `missing ${label}` };
+  try {
+    return { ok: true, value: JSON.parse(fs.readFileSync(filePath, "utf8")) };
+  } catch (error) {
+    return { ok: false, reason: `unreadable ${label}: ${error.message}` };
+  }
+}
+
+function skipPrune(before, reason, log) {
+  log(`::warning::Skipping native cache prune (${reason}); keeping full target/debug`);
+  return { skipped: true, reason, before, after: before, stalePaths: [], staleBytes: 0, activeUnitCount: 0 };
+}
+
 function pruneDebugCache({ targetDir, diagnosticsDir, dryRun = false, log = console.log }) {
   const debugDir = path.join(targetDir, "debug");
   const unitsPath = path.join(diagnosticsDir, "cargo-units.json");
   const scriptsPath = path.join(diagnosticsDir, "build-scripts.json");
   const logPath = path.join(diagnosticsDir, "cargo.log");
 
-  const cargoUnits = JSON.parse(fs.readFileSync(unitsPath, "utf8"));
-  const buildScripts = fs.existsSync(scriptsPath)
-    ? JSON.parse(fs.readFileSync(scriptsPath, "utf8"))
-    : null;
-  const cargoLog = fs.existsSync(logPath) ? fs.readFileSync(logPath, "utf8") : "";
-
   const before = inspectDebugUsage(debugDir);
   log(formatUsageReport("before prune", before));
 
-  const active = collectActiveArtifacts({ debugDir, cargoUnits, buildScripts, cargoLog });
+  if (!fs.existsSync(debugDir)) {
+    return skipPrune(before, "target/debug does not exist", log);
+  }
+  const unitsReport = readDiagnosticJson(unitsPath, "cargo-units.json");
+  if (!unitsReport.ok) return skipPrune(before, unitsReport.reason, log);
+  if (!Array.isArray(unitsReport.value?.units) || unitsReport.value.units.length === 0) {
+    return skipPrune(before, "cargo-units.json recorded no compiler-artifact units", log);
+  }
+  const scriptsReport = readDiagnosticJson(scriptsPath, "build-scripts.json");
+  if (!scriptsReport.ok) return skipPrune(before, scriptsReport.reason, log);
+  if (!Array.isArray(scriptsReport.value?.outDirs)) {
+    return skipPrune(before, "build-scripts.json is missing outDirs", log);
+  }
+  const cargoLog = fs.existsSync(logPath) ? fs.readFileSync(logPath, "utf8") : "";
+
+  const active = collectActiveArtifacts({
+    debugDir,
+    cargoUnits: unitsReport.value,
+    buildScripts: scriptsReport.value,
+    cargoLog,
+  });
   const stalePaths = [
     ...collectStaleBuildPaths(debugDir, active),
     ...collectStaleLegacyPaths(debugDir, active),
@@ -346,7 +374,7 @@ function pruneDebugCache({ targetDir, diagnosticsDir, dryRun = false, log = cons
       `kept ${activeUnitCount} active build units)`,
   );
   if (after) log(formatUsageReport("after prune", after));
-  return { before, after, stalePaths, staleBytes, activeUnitCount };
+  return { skipped: false, before, after, stalePaths, staleBytes, activeUnitCount };
 }
 
 function runCli(argv = process.argv.slice(2), options = {}) {

@@ -303,6 +303,12 @@ jobs:
           }
           NODE
 
+      - name: Install ast-grep
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$RUNNER_TEMP/validation-tools/.github/actions/install-ast-grep/install.sh"
+
       - name: Check Rust validation parity
         timeout-minutes: 2
         run: node --test "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.test.cjs"
@@ -523,6 +529,15 @@ jobs:
         run: |
           if [ -x node_modules/.bin/playwright ]; then
             pnpm exec playwright install chromium
+          fi
+
+      - name: Install ast-grep
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f .github/actions/install-ast-grep/install.sh ]; then
+            bash .github/actions/install-ast-grep/install.sh
           fi
 
       - name: Run JavaScript tests

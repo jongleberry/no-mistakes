@@ -61,7 +61,7 @@ jobs:
   changes:
     name: Detect changed paths
     runs-on: ubuntu-slim
-    timeout-minutes: 5
+    timeout-minutes: 8
     permissions:
       contents: read
       actions: read
@@ -173,6 +173,11 @@ jobs:
           git diff --no-renames --name-status -z "$BASE_SHA" "$HEAD_SHA" |
             node .github/scripts/docs-only-scope.cjs >> "$GITHUB_OUTPUT"
 
+      - name: Install ast-grep
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: ./.github/actions/install-ast-grep
+
       - name: Check Rust paths
         id: rust-paths
         timeout-minutes: 2
@@ -184,6 +189,12 @@ jobs:
           set -euo pipefail
 
           if [[ "$GITHUB_EVENT_NAME" == push && ( "$GITHUB_REF_NAME" == ci/cold-build || "$GITHUB_REF_NAME" == ci/warm-build-* ) ]]; then
+            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! command -v ast-grep >/dev/null 2>&1; then
+            echo "ast-grep is unavailable; selecting all Rust crates." >&2
             node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -316,6 +327,10 @@ jobs:
       - name: Install pnpm dependencies
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install ast-grep
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 3
+        uses: ./.github/actions/install-ast-grep
       - name: Check Rust validation parity
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -879,6 +894,9 @@ jobs:
       - name: Install pnpm dependencies
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install ast-grep
+        timeout-minutes: 3
+        uses: ./.github/actions/install-ast-grep
       - name: Run JavaScript tests
         if: ${{ github.event_name == 'pull_request' }}
         timeout-minutes: 4
@@ -2787,6 +2805,10 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 2
         run: node .github/scripts/rust-coverage-shards.cjs collect target/coverage-bundle target/coverage-shards 6
+      - name: Install ast-grep for scoped snapshot audit
+        if: ${{ !cancelled() && steps.rust-shard-collection.outcome == 'success' && needs.changes.outputs.rust-coverage-packages != 'null' }}
+        timeout-minutes: 3
+        uses: ./.github/actions/install-ast-grep
       - name: Require selected Rust snapshots to be referenced
         if: ${{ !cancelled() && steps.rust-shard-collection.outcome == 'success' }}
         timeout-minutes: 2

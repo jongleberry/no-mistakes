@@ -326,7 +326,7 @@ all Rust inputs).
 | Input | Paths |
 | --- | --- |
 | Rust sources and builds | `crates/`, `*.rs`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain(.toml)`, `clippy.toml`, `.cargo/` (at any depth), `.config/` (nextest) |
-| Saved inputs | `fixtures/` and `test-cases/`, except `test-cases/eslint-snippets/` outside the crate-owned paths in `EXTRA_PATH_OWNERS` |
+| Saved inputs | `fixtures/` and `test-cases/`, except `test-cases/eslint-snippets/` outside paths with AST-derived Rust owners |
 | Markdown | Only the folders in the [input list](../../.github/scripts/rust-markdown-inputs.txt) |
 | Self-checks | `.no-mistakes.yml` |
 | Node bindings | `packages/no-mistakes/`, `tests/js/` (the Linux native API tests and the shared Vitest setup), the `packages/no-mistakes-*` platform packages, and the eslint plugin registry (`src/index.js`, `src/index.d.ts`) |
@@ -378,7 +378,7 @@ still runs the repository checks using the Linux runtime. The Linux runtime and
 JavaScript jobs also run for documentation-only changes.
 
 When Rust validation runs, the [crate selector](../../.github/scripts/rust-crate-scope.cjs)
-maps changed paths and crate-owned fixtures onto Cargo workspace members,
+maps changed paths and AST-derived crate-owned fixtures (from [rust-path-owners.cjs](../../.github/scripts/rust-path-owners.cjs)) onto Cargo workspace members,
 expands transitive reverse dependencies from the Cargo manifests, and gates
 both `napi-tests` and the per-crate steps inside `crate-tests` (`Rust crate tests`,
 which restores the shared `linux-runtime-v1` dependency cache and runs the
@@ -400,8 +400,8 @@ fixtures, unmapped paths, and manifest read failures fail open to running every
 crate suite, workspace documentation tests, and a full PR archive, while `tests-gate` accepts a skipped `napi-tests` or `crate-tests` job only when `RUST_REQUIRED` or all relevant selection outputs are explicitly `false` (ignoring `ACTIONS_RULES_REQUIRED` on `merge_group`). Pushes to `ci/cold-build` and
 `ci/warm-build-*` select every Rust job so both measurements run the same
 test scope, including repeat pushes with a previous successful diff base.
-Snapshot reference auditing uses the executed packages and dedicated
-cross-crate insta snapshot-owner mappings; crate-owned fixture mappings select
+Snapshot reference auditing uses the executed packages and AST-derived
+cross-crate insta snapshot owners; crate-owned fixture mappings select
 test scope without making every saved `.snap` a Rust snapshot. Release
 validation audits the whole workspace.
 

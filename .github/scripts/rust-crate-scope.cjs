@@ -3,9 +3,17 @@
 
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");
+const {
+  derivePathOwners,
+  extraOwnersFromIndex,
+  isWorkspaceWide,
+  snapshotOwnersFromIndex,
+} = require("./rust-path-owners.cjs");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
-const SNAPSHOT_DIR = "crates/no-mistakes/tests/common/snapshots";
+const manifestCache = new Map();
+const graphCache = new Map();
+const singlePathLookupCount = new Map();
 
 const CRATE_JOBS = [
   ["lockfile", ["no-mistakes-lockfile"]],
@@ -37,74 +45,6 @@ const CRATE_JOBS = [
 
 // Lint-only snippet trees under the saved-input folders; every other non-input path is off the allowlist.
 const RUST_INDEPENDENT_PREFIXES = ["test-cases/eslint-snippets/"];
-
-// Cross-crate insta outputs whose owning tests live outside the snapshot's package.
-const INSTA_SNAPSHOT_PATH_OWNERS = [
-  [`${SNAPSHOT_DIR}/postgres_positional_suffixes_direct.snap`, ["no-mistakes-postgres-engine"]],
-  [
-    `${SNAPSHOT_DIR}/postgres_positional_suffixes_parameterized.snap`,
-    ["no-mistakes-postgres-engine"],
-  ],
-];
-
-// Cross-crate #[path] includes and crate-owned saved fixture trees (prefix matches end with "/").
-// Any other fixtures/ or test-cases/ path fails open to all crates.
-const EXTRA_PATH_OWNERS = [
-  ...INSTA_SNAPSHOT_PATH_OWNERS,
-  [".github/scripts/rust-markdown-inputs.txt", ["no-mistakes"]],
-  ["docs/cli/diagnostics.md", ["no-mistakes"]],
-  ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
-  ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
-  ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
-  ["test-cases/rules/github-actions-action-input-policy/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-checkout-credentials/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-composite-step-schema/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-docker-host-ports/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-download-integrity/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-action-timeout-pair/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-cache-key-policy/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-cache-setup-policy/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-env-policy/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-job-permissions/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-job-timeouts/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-local-action-checkout/", ["no-mistakes-rules-actions"]],
-  [
-    "test-cases/rules/github-actions-no-insta-snapshot-updates/",
-    ["no-mistakes-rules-actions"],
-  ],
-  ["test-cases/rules/github-actions-no-poll-wait-job/", ["no-mistakes-rules-actions"]],
-  [
-    "test-cases/rules/github-actions-no-required-pr-path-filters/",
-    ["no-mistakes-rules-actions"],
-  ],
-  ["test-cases/rules/github-actions-max-inline-script-lines/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-pinned-hash/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-pr-diff-range/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-run-command-policy/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-script-expressions/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-step-timeouts/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-test-timeout-literals/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-vitest-project-selection/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/github-actions-workflow-script-paths/", ["no-mistakes-rules-actions"]],
-  ["test-cases/rules/shell-compatibility/", ["no-mistakes-rules-actions"]],
-  ["fixtures/shell-compatibility/", ["no-mistakes-rules-actions"]],
-  ["fixtures/lockfile/", ["no-mistakes-lockfile"]],
-  ["fixtures/rules/pnpm12-issue-1035/", ["no-mistakes-lockfile"]],
-  ["fixtures/test-plan/pnpm-impact/", ["no-mistakes-lockfile"]],
-  ["fixtures/test-plan/swift-resolved/fixture/", ["no-mistakes-lockfile"]],
-  ["test-cases/lockfile/", ["no-mistakes-lockfile"]],
-  ["test-cases/keyed-diff/", ["no-mistakes-lockfile"]],
-  ["test-cases/eslint-snippets/fixture/executor-append-chain/", ["no-mistakes"]],
-  ["fixtures/invocation/", ["no-mistakes-invocation"]],
-  ["fixtures/coverage/", ["no-mistakes-coverage"]],
-  ["fixtures/metrics/complexity/", ["no-mistakes-metrics", "no-mistakes-rule-kernel"]],
-  ["fixtures/metrics/crap/", ["no-mistakes-rules-quality"]],
-  [
-    "fixtures/metrics/duplication/",
-    ["no-mistakes-metrics", "no-mistakes-rules-quality", "no-mistakes-ts-facts"],
-  ],
-  ["test-cases/rules/complexity/", ["no-mistakes-rules-quality", "no-mistakes"]],
-];
 
 const PYTHON_GRAPH_SCRIPT = [
   "import json, pathlib, sys, tomllib",
@@ -149,7 +89,9 @@ function buildGraph(members) {
   return { members: sortedMembers, names, reverseDeps };
 }
 
-function loadWorkspaceGraph(repoRoot = REPO_ROOT) {
+function loadWorkspaceManifests(repoRoot = REPO_ROOT, { refresh = false } = {}) {
+  const resolvedRoot = path.resolve(repoRoot);
+  if (!refresh && manifestCache.has(resolvedRoot)) return manifestCache.get(resolvedRoot);
   const stdout = execFileSync("python3", ["-c", PYTHON_GRAPH_SCRIPT, repoRoot], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -159,7 +101,44 @@ function loadWorkspaceGraph(repoRoot = REPO_ROOT) {
   if (!Array.isArray(parsed.members) || parsed.members.length === 0) {
     throw new Error("Expected at least one Cargo workspace member");
   }
-  return buildGraph(parsed.members);
+  const graph = buildGraph(parsed.members);
+  graph.repoRoot = resolvedRoot;
+  manifestCache.set(resolvedRoot, graph);
+  return graph;
+}
+
+function loadWorkspaceGraph(repoRoot = REPO_ROOT) {
+  const resolvedRoot = path.resolve(repoRoot);
+  const base = loadWorkspaceManifests(resolvedRoot, { refresh: true });
+  const graph = {
+    ...base,
+    pathOwners: derivePathOwners(resolvedRoot, base, expandReverseDeps),
+  };
+  graphCache.set(resolvedRoot, graph);
+  return graph;
+}
+
+function getCachedGraph(repoRoot = REPO_ROOT) {
+  const key = path.resolve(repoRoot);
+  if (!graphCache.has(key)) {
+    graphCache.set(key, loadWorkspaceGraph(repoRoot));
+  }
+  return graphCache.get(key);
+}
+
+function isAlwaysAllCratesPath(normalized) {
+  return isWorkspaceWide(normalized) || normalized.startsWith("crates/no-mistakes/fixtures/");
+}
+
+function getGraphForPaths(repoRoot, targetPaths) {
+  const resolvedRoot = path.resolve(repoRoot);
+  if (graphCache.has(resolvedRoot)) return graphCache.get(resolvedRoot);
+  const base = loadWorkspaceManifests(resolvedRoot);
+  if (targetPaths.some(isAlwaysAllCratesPath)) return base;
+  return {
+    ...base,
+    pathOwners: derivePathOwners(resolvedRoot, base, expandReverseDeps, { targetPaths }),
+  };
 }
 
 function expandReverseDeps(initialCrates, graph) {
@@ -180,26 +159,39 @@ function isRustIndependentPath(filePath) {
   return RUST_INDEPENDENT_PREFIXES.some((prefix) => filePath.startsWith(prefix));
 }
 
-function ownersForPatterns(patterns, filePath) {
-  return patterns.flatMap(([pattern, crates]) =>
-    (pattern.endsWith("/") ? filePath.startsWith(pattern) : filePath === pattern) ? crates : [],
+function normalizePath(filePath) {
+  return String(filePath).replace(/\\/g, "/").replace(/^\.\//, "");
+}
+
+function getGraphForSingleLookup(repoRoot, normalized) {
+  const key = path.resolve(repoRoot);
+  if (graphCache.has(key)) return graphCache.get(key);
+  const count = (singlePathLookupCount.get(key) ?? 0) + 1;
+  singlePathLookupCount.set(key, count);
+  if (count > 1) return getCachedGraph(repoRoot);
+  return getGraphForPaths(repoRoot, [normalized]);
+}
+
+function extraOwnersForPath(filePath, repoRoot = REPO_ROOT) {
+  const normalized = normalizePath(filePath);
+  if (isAlwaysAllCratesPath(normalized)) return [];
+  return extraOwnersFromIndex(getGraphForSingleLookup(repoRoot, normalized).pathOwners, normalized);
+}
+
+function snapshotOwnersForPath(filePath, repoRoot = REPO_ROOT) {
+  const normalized = normalizePath(filePath);
+  return snapshotOwnersFromIndex(
+    getGraphForSingleLookup(repoRoot, normalized).pathOwners,
+    normalized,
   );
 }
 
-function extraOwnersForPath(filePath) {
-  return ownersForPatterns(EXTRA_PATH_OWNERS, filePath);
-}
-
-function snapshotOwnersForPath(filePath) {
-  return ownersForPatterns(INSTA_SNAPSHOT_PATH_OWNERS, filePath);
-}
-
 function ownersForPath(filePath, graph) {
-  const normalized = String(filePath).replace(/\\/g, "/").replace(/^\.\//, "");
-  if (normalized.startsWith("crates/no-mistakes/fixtures/")) return null;
+  const normalized = normalizePath(filePath);
+  if (isAlwaysAllCratesPath(normalized)) return null;
 
-  const extra = extraOwnersForPath(normalized);
-  if (extra.length > 0) return [...new Set(extra)];
+  const extra = graph.pathOwners ? extraOwnersFromIndex(graph.pathOwners, normalized) : [];
+  if (extra.length > 0) return extra;
 
   for (const member of graph.members) {
     if (normalized === member.dir || normalized.startsWith(`${member.dir}/`)) return [member.name];
@@ -215,35 +207,38 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
   if (typeof triggersRust !== "function") throw new Error("Expected triggersRust predicate");
   if (changes.length === 0)
     return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
-  const inputs = changes.filter(({ path: filePath }) => triggersRust(filePath));
-  if (inputs.length === 0) {
-    return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
-  }
 
+  let inputs;
   let workspaceGraph = graph;
-  if (!workspaceGraph) {
-    try {
-      workspaceGraph = loadWorkspaceGraph(repoRoot);
-    } catch (error) {
-      console.error(
-        `Could not load the Cargo workspace graph; selecting all crates: ${error.stderr?.trim() || error.message}`,
-      );
-      return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
-    }
-  }
-
   const direct = new Set();
-  for (const { path: filePath } of inputs) {
-    const owners = ownersForPath(filePath, workspaceGraph);
-    if (
-      !owners ||
-      owners.length === 0 ||
-      owners.some((owner) => !workspaceGraph.names.has(owner))
-    ) {
-      const selectedCrates = new Set(workspaceGraph.names);
-      return { rust: true, all: true, selectedCrates, jobs: allJobs(true) };
+  try {
+    inputs = changes.filter(({ path: filePath }) => triggersRust(filePath));
+    if (inputs.length === 0) {
+      return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
     }
-    for (const owner of owners) direct.add(owner);
+    if (!workspaceGraph) {
+      workspaceGraph = getGraphForPaths(
+        repoRoot,
+        inputs.map(({ path: filePath }) => normalizePath(filePath)),
+      );
+    }
+    for (const { path: filePath } of inputs) {
+      const owners = ownersForPath(filePath, workspaceGraph);
+      if (
+        !owners ||
+        owners.length === 0 ||
+        owners.some((owner) => !workspaceGraph.names.has(owner))
+      ) {
+        const selectedCrates = new Set(workspaceGraph.names);
+        return { rust: true, all: true, selectedCrates, jobs: allJobs(true) };
+      }
+      for (const owner of owners) direct.add(owner);
+    }
+  } catch (error) {
+    console.error(
+      `Could not load the Cargo workspace graph; selecting all crates: ${error.stderr?.trim() || error.message}`,
+    );
+    return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
   }
 
   const selectedCrates = expandReverseDeps(direct, workspaceGraph);

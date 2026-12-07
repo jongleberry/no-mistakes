@@ -74,22 +74,23 @@ const NATIVE_PATTERNS = [
 // Inputs of the Rust build and clippy.
 function isRustSourceInput(path) {
   return (
-    extraOwnersForPath(path).length > 0 ||
     COMPILE_INPUTS.some((pattern) => pattern.test(path)) ||
-    (RUST_TREES.some((prefix) => path.startsWith(prefix)) && !isRustIndependentPath(path))
+    (RUST_TREES.some((prefix) => path.startsWith(prefix)) && !isRustIndependentPath(path)) ||
+    extraOwnersForPath(path).length > 0
   );
 }
 
 // Every input of Rust validation. Markdown counts only under the Rust-read folders.
 function isRustInput(path) {
-  if (extraOwnersForPath(path).length > 0) return true;
-  if (MARKDOWN.test(path)) return RUST_MARKDOWN_PREFIXES.some((prefix) => path.startsWith(prefix));
+  if (MARKDOWN.test(path)) {
+    return RUST_MARKDOWN_PREFIXES.some((prefix) => path.startsWith(prefix));
+  }
   return (
-    isRustSourceInput(path) ||
     VALIDATION_FILES.has(path) ||
     VALIDATION_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
     NATIVE_PACKAGE.test(path) ||
-    CI_SCRIPT.test(path)
+    CI_SCRIPT.test(path) ||
+    isRustSourceInput(path)
   );
 }
 

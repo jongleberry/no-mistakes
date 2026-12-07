@@ -1,0 +1,18 @@
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn cross_crate_snapshots() {
+        insta::with_settings!({
+            snapshot_path => format!("{}/../no-mistakes/tests/common/snapshots", env!("CARGO_MANIFEST_DIR")),
+            prepend_module_to_snapshot => false,
+        }, {
+            insta::assert_snapshot!("postgres_positional_suffixes_direct", "");
+        });
+        insta::with_settings!({
+            snapshot_path => format!("{}/../no-mistakes/tests/common/snapshots", env!("CARGO_MANIFEST_DIR")),
+            prepend_module_to_snapshot => false,
+        }, {
+            insta::assert_snapshot!("postgres_positional_suffixes_parameterized", "");
+        });
+    }
+}

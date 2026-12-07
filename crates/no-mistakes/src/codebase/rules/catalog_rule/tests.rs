@@ -1,3 +1,4 @@
+use super::specs::CATALOG_RULE_SPECS;
 use super::*;
 use crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS;
 use std::collections::BTreeSet;

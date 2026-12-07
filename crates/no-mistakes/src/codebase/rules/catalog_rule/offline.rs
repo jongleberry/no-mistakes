@@ -1,6 +1,6 @@
 use crate::config::v2::schema::RuleDef;
 
-pub(crate) const LOCK_EVIDENCE_WARNING: &str = "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath";
+const LOCK_EVIDENCE_WARNING: &str = "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum OfflineOutcome {

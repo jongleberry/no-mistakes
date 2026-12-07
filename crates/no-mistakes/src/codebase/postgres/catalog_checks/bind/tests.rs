@@ -1,6 +1,5 @@
 use super::super::{scope::RuleInput, Projections, Reports};
 use super::apply_projection;
-use crate::codebase::rules::catalog_rule::LOCK_EVIDENCE_WARNING;
 use crate::config::v2::schema::RuleDef;
 
 #[test]
@@ -23,7 +22,9 @@ fn apply_projection_warns_for_lock_rewrite_and_unbinds_catalog_for_offline_rules
     );
     assert!(lock_eff.enabled);
     assert!(lock_eff.options.get("schemaCatalogPath").is_none());
-    assert!(reports.warnings.contains(LOCK_EVIDENCE_WARNING));
+    assert!(reports.warnings.contains(
+        "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath"
+    ));
 
     let pred_rule: RuleDef = serde_yaml::from_str(
         "rule: postgres-required-predicates\noptions:\n  schemaCatalogPath: saved.json\n  partitionKeys: allow\n",

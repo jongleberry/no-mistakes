@@ -10,11 +10,6 @@ mod specs;
 pub(crate) use offline::OfflineOutcome;
 pub(crate) use specs::{catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec};
 
-#[cfg(test)]
-pub(crate) use offline::LOCK_EVIDENCE_WARNING;
-#[cfg(test)]
-pub(crate) use specs::CATALOG_RULE_SPECS;
-
 /// Compile each application before path filtering, then read its prepared catalog.
 pub(crate) fn run_catalog_rule<C>(
     root: &Path,

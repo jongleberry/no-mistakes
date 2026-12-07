@@ -39,6 +39,9 @@ fn sql_markers_survive_lexer_errors_and_ignore_string_decoys() {
         vec![(1, 4), (4, 4), (8, 2)]
     );
     assert_eq!(sql_markers(&stars, "lock reason:"), vec![(1, 6), (8, 4)]);
+
+    let copy = fixture_sql("reason-lexer-error/copy.sql");
+    assert_eq!(sql_markers(&copy, "deadlock-safe:"), vec![(5, 4)]);
 }
 
 #[test]

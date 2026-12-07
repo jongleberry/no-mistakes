@@ -374,4 +374,27 @@ fn postgres_lock_inventory_reason_marker_snapshot_and_validation() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains(needle), "{config}: {stderr}");
     }
+
+    let temp = git_tracked_rule::materialize_tracked(&root);
+    let written = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "postgres",
+            "lock-inventory",
+            "--root",
+        ])
+        .arg(temp.path())
+        .arg("--write-baseline")
+        .output()
+        .unwrap();
+    assert_eq!(
+        written.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&written.stderr)
+    );
+    let written_report: serde_json::Value = serde_json::from_slice(&written.stdout).unwrap();
+    assert_eq!(written_report["baselineUpdated"], true);
+    assert_eq!(written_report["unmarked"].as_array().unwrap().len(), 6);
 }

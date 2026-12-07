@@ -1,14 +1,8 @@
-use sqlparser::{
-    dialect::PostgreSqlDialect,
-    tokenizer::{Token, Tokenizer, Whitespace},
-};
+use sqlparser::tokenizer::{Token, Whitespace};
 
 /// Returns 1-based `(line, column)` positions of SQL comments matching `marker`.
 pub fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize)> {
-    let mut tokens = Vec::new();
-    let _ =
-        Tokenizer::new(&PostgreSqlDialect {}, source).tokenize_with_location_into_buf(&mut tokens);
-    tokens
+    no_mistakes_postgres_sql::parse::source_comments::source_tokens_with_location(source)
         .into_iter()
         .flat_map(|token| {
             let (body, delimiter_columns) = match token.token {

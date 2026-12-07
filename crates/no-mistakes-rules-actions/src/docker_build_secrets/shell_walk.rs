@@ -3,6 +3,7 @@ use super::shell_build::ShellScanCtx;
 use super::shell_docker::scan_docker_build_args;
 use super::shell_invoke::{handle_shell_invocation, parse_cd_target, DirState, InvokedScript};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use std::collections::BTreeSet;
 use tree_sitter::Node;
 
 pub(super) struct ShellWalker<'a, 'b> {
@@ -11,24 +12,36 @@ pub(super) struct ShellWalker<'a, 'b> {
     pub(super) depth: usize,
     pub(super) diagnostics: &'b mut AnalysisDiagnostics,
     pub(super) invoked: &'b mut Vec<InvokedScript>,
+    pub(super) cd_functions: BTreeSet<String>,
 }
 
 impl ShellWalker<'_, '_> {
     pub(super) fn walk(&mut self, node: Node<'_>, dir: &mut DirState) {
         match node.kind() {
-            "subshell"
-            | "command_substitution"
-            | "process_substitution"
-            | "function_definition" => {
+            "subshell" | "command_substitution" | "process_substitution" => {
                 let mut sub_dir = dir.clone();
                 self.walk_children(node, &mut sub_dir);
             }
-            "pipeline" => {
-                let mut cursor = node.walk();
-                for child in node.named_children(&mut cursor) {
-                    let mut stage_dir = dir.clone();
-                    self.walk(child, &mut stage_dir);
+            "function_definition" => {
+                let mut fn_dir = dir.clone();
+                self.walk_children(node, &mut fn_dir);
+                if fn_dir != *dir {
+                    if let Some(name) = node.child_by_field_name("name") {
+                        let fn_name = unquote(&self.script[name.byte_range()]);
+                        self.cd_functions.insert(fn_name.to_owned());
+                    }
                 }
+            }
+            "pipeline" => {
+                let before = dir.clone();
+                let mut last_dir = before.clone();
+                let mut cursor = node.walk();
+                for child in node.named_children(&mut cursor).filter(|c| !c.is_extra()) {
+                    let mut stage_dir = before.clone();
+                    self.walk(child, &mut stage_dir);
+                    last_dir = stage_dir;
+                }
+                *dir = before.join(last_dir);
             }
             "list" => self.walk_list(node, dir),
             "if_statement" => self.walk_if(node, dir),
@@ -57,7 +70,7 @@ impl ShellWalker<'_, '_> {
     fn walk_list(&mut self, node: Node<'_>, dir: &mut DirState) {
         let (left, right, op) = {
             let mut cursor = node.walk();
-            let mut named = node.named_children(&mut cursor);
+            let mut named = node.named_children(&mut cursor).filter(|c| !c.is_extra());
             let left = named.next();
             let right = named.next();
             let mut op_cursor = node.walk();
@@ -73,9 +86,8 @@ impl ShellWalker<'_, '_> {
         let before = dir.clone();
         match op {
             Some("&&") => {
-                let mut left_dir = before.clone();
-                self.walk(left, &mut left_dir);
-                let mut right_dir = left_dir;
+                let mut right_dir = before.clone();
+                self.walk(left, &mut right_dir);
                 self.walk(right, &mut right_dir);
                 *dir = before.join(right_dir);
             }
@@ -124,12 +136,21 @@ impl ShellWalker<'_, '_> {
     fn walk_case(&mut self, node: Node<'_>, dir: &mut DirState) {
         let before = dir.clone();
         let mut joined = before.clone();
+        let mut fallthrough: Option<DirState> = None;
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
-            let mut arm_dir = before.clone();
+            let entry = fallthrough.take().unwrap_or_else(|| before.clone());
+            let mut arm_dir = entry;
             self.walk(child, &mut arm_dir);
             if child.kind() == "case_item" {
-                joined = joined.join(arm_dir);
+                joined = joined.join(arm_dir.clone());
+                let mut term_cursor = child.walk();
+                let falls_through = child
+                    .children(&mut term_cursor)
+                    .any(|c| matches!(c.kind(), ";&" | ";;&"));
+                if falls_through {
+                    fallthrough = Some(before.clone().join(arm_dir));
+                }
             }
         }
         *dir = joined;
@@ -151,7 +172,12 @@ impl ShellWalker<'_, '_> {
         let Some(&(cmd, cmd_row)) = words.first() else {
             return;
         };
-        let cmd_base = unquote(cmd).rsplit('/').next().unwrap_or(cmd);
+        let cmd_name = unquote(cmd);
+        if self.cd_functions.contains(cmd_name) {
+            *dir = DirState::Unknown;
+            return;
+        }
+        let cmd_base = cmd_name.rsplit('/').next().unwrap_or(cmd_name);
         if cmd_base != "docker" {
             handle_shell_invocation(
                 self.ctx,
@@ -169,3 +195,6 @@ impl ShellWalker<'_, '_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

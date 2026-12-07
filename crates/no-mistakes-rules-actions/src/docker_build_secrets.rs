@@ -22,6 +22,4 @@ pub use options::{compile_options, validate_options, CompiledOptions, Options};
 pub use shell_build::check_shell_source;
 
 #[cfg(test)]
-mod shell_tests;
-#[cfg(test)]
 mod tests;

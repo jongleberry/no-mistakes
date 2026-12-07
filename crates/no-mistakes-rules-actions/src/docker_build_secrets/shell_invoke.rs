@@ -183,3 +183,6 @@ pub(super) fn handle_shell_invocation(
         None => {}
     }
 }
+
+#[cfg(test)]
+mod tests;

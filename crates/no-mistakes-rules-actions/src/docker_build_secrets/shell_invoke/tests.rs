@@ -1,7 +1,7 @@
-use super::options::CompiledOptions;
-use super::shell_build::{check_script_with_dir, ShellScanCtx};
-use super::shell_invoke::DirState;
-use super::{check_workflow_yaml, compile_options, ActionScriptRef, Options};
+use super::super::options::CompiledOptions;
+use super::super::shell_build::{check_script_with_dir, ShellScanCtx};
+use super::super::{check_workflow_yaml, compile_options, ActionScriptRef, Options};
+use super::{parse_cd_target, DirState};
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 
 fn token_options() -> CompiledOptions {
@@ -110,6 +110,9 @@ jobs:
 
 #[test]
 fn env_chdir_sudo_and_cd_track_or_flag_unknown_directories() {
+    assert_eq!(DirState::root().step(".."), DirState::Unknown);
+    assert_eq!(parse_cd_target(&[("cd", 1), ("app", 1)]), Some("app"));
+
     let opts = token_options();
     let wf = "\
 on: push
@@ -211,94 +214,4 @@ jobs:
         .filter(|f| f.message.contains("cannot resolve script path"))
         .count();
     assert_eq!(unknown_count, 7, "{:?}", out.findings);
-}
-
-#[test]
-fn quoted_chdir_functions_pipelines_and_control_flow_scope_cd() {
-    let opts = token_options();
-    let wf = "\
-on: push
-jobs:
-  flow:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          env --chdir=\"app\" ./q1.sh
-          env -C\"app2\" ./q2.sh
-          prepare() { cd app; }
-          ./root_after_fn.sh
-          cd app | ./pipe_root.sh
-          ./after_pipe.sh
-          if true; then echo ok; fi
-          ./after_nocd_if.sh
-          if true; then cd app; ./in_then.sh; fi
-          ./after_if.sh
-      - run: |
-          if true; then cd app; ./in_then2.sh; else ./in_else.sh; fi
-      - run: |
-          if true; then cd app; elif false; then cd app; else cd app; fi
-          ./same_dir.sh
-      - run: |
-          case x in a) cd app; ./in_case.sh;; esac
-          ./after_case.sh
-      - run: |
-          for x in a; do cd app; ./in_loop.sh; done
-          ./after_loop.sh
-      - run: |
-          cd scripts && ./and_ok.sh
-          ./after_and.sh
-      - run: |
-          cd app || ./or_fallback.sh
-          ./after_or.sh
-";
-    let loader = |path: &str| match path {
-        "app/q1.sh" | "app2/q2.sh" | "root_after_fn.sh" | "pipe_root.sh" | "after_pipe.sh"
-        | "after_nocd_if.sh" | "app/in_then.sh" | "app/in_then2.sh" | "in_else.sh"
-        | "app/same_dir.sh" | "app/in_case.sh" | "app/in_loop.sh" | "scripts/and_ok.sh"
-        | "or_fallback.sh" => {
-            ActionScriptRef::Found("docker build --build-arg TOKEN=1 .\n".to_owned())
-        }
-        _ => ActionScriptRef::Missing,
-    };
-    let out = check_workflow_yaml(
-        ".github/workflows/ci.yml",
-        wf,
-        false,
-        Unanalyzable::Report,
-        &opts,
-        &loader,
-    );
-    let hit_files: Vec<_> = out
-        .findings
-        .iter()
-        .filter(|f| f.message.contains("passes secret `TOKEN`"))
-        .map(|f| f.file.as_str())
-        .collect();
-    for expected in [
-        "app/q1.sh",
-        "app2/q2.sh",
-        "root_after_fn.sh",
-        "pipe_root.sh",
-        "after_pipe.sh",
-        "after_nocd_if.sh",
-        "app/in_then.sh",
-        "app/in_then2.sh",
-        "in_else.sh",
-        "app/same_dir.sh",
-        "app/in_case.sh",
-        "app/in_loop.sh",
-        "scripts/and_ok.sh",
-        "or_fallback.sh",
-    ] {
-        assert!(
-            hit_files.contains(&expected),
-            "missing {expected}: {hit_files:?}"
-        );
-    }
-    let unknown_count = out
-        .findings
-        .iter()
-        .filter(|f| f.message.contains("cannot resolve script path"))
-        .count();
-    assert_eq!(unknown_count, 5, "{:?}", out.findings);
 }

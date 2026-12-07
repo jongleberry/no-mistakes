@@ -18,9 +18,10 @@ fn try_resolve_inner(
         return Some(path);
     }
     // Try appending TS extensions if no extension present.
-    let s = path.to_string_lossy();
     for ext in &[".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx"] {
-        let candidate = PathBuf::from(format!("{s}{ext}"));
+        let mut candidate = path.as_os_str().to_os_string();
+        candidate.push(ext);
+        let candidate = PathBuf::from(candidate);
         if workspace_path_is_file(&candidate, visible_files) {
             return Some(candidate);
         }

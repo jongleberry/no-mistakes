@@ -71,12 +71,7 @@ fn resolve_entry_file_inner(
     visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
 ) -> Option<PathBuf> {
     let base = if let Some(cwd) = cwd {
-        let cwd_path = PathBuf::from(cwd);
-        if cwd_path.is_absolute() {
-            cwd_path
-        } else {
-            root.join(cwd_path)
-        }
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, cwd)
     } else {
         let fallback = root.to_path_buf();
         file_path
@@ -91,7 +86,10 @@ fn resolve_entry_file_inner(
     }
 
     // Also try relative to root
-    let root_candidate = crate::ts_resolver::normalize_path(&root.join(token));
+    let root_candidate =
+        crate::ts_resolver::normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            root, token,
+        ));
     if path_is_visible_file(&root_candidate, visible_files) {
         return Some(root_candidate);
     }

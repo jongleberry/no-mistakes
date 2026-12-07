@@ -14,7 +14,9 @@ pub fn resolve_source(
         if !installed(&root).ok()? {
             continue;
         }
-        let manifest = sources.parse_json_path(&root.join("package.json")).ok()?;
+        let manifest = sources
+            .parse_json_path(&RepoPath::resolve_os_path(&root, "package.json"))
+            .ok()?;
         manifest.get("exports")?;
         if let Some(path) = entry(
             &root,
@@ -64,7 +66,10 @@ pub fn matches_runtime_export(exports: &Value, package_relative: &str) -> bool {
     let Some(map) = exports.as_object() else {
         return false;
     };
-    let file = format!("./{}", package_relative.replace('\\', "/"));
+    let file = format!(
+        "./{}",
+        RepoPath::slash_portable_display(Path::new(package_relative))
+    );
     if map.keys().any(|key| key.starts_with('.')) {
         return map.iter().any(|(key, value)| {
             key.starts_with('.') && key_names_file(exports, key, value, &file)
@@ -111,10 +116,8 @@ fn targets_name_file(exports: &Value, subpath: &str, file: &str) -> bool {
 }
 
 fn same_export_path(target: &str, file: &str) -> bool {
-    let target = target
-        .strip_prefix("./")
-        .unwrap_or(target)
-        .replace('\\', "/");
+    let target =
+        RepoPath::slash_portable_display(Path::new(target.strip_prefix("./").unwrap_or(target)));
     let file = file.strip_prefix("./").unwrap_or(file);
     !target.contains('*') && target == file
 }

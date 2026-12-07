@@ -38,7 +38,7 @@ impl<'a> ImportResolver<'a> {
             candidates.extend(self.path_resolution_candidates(&base_url.join(specifier)));
         }
         if let ImportResolutionPolicy::QueueCompatibility { root } = self.policy {
-            candidates.extend(self.path_resolution_candidates(&root.join(specifier)));
+            candidates.extend(self.path_resolution_candidates(&RepoPath::resolve_os_path(root, specifier)));
         }
         candidates
     }
@@ -82,23 +82,23 @@ impl<'a> ImportResolver<'a> {
                 .extension()
                 .and_then(|extension| extension.to_str())
                 .expect("an explicit extension is valid UTF-8");
-            let stem = self.stem_str(&base, extension);
             candidates.extend(
                 emitted_source_candidates(extension)
                     .iter()
-                    .map(|extension| PathBuf::from(format!("{stem}{extension}"))),
+                    .map(|candidate_ext| base.with_extension(candidate_ext.trim_start_matches('.'))),
             );
             candidates.extend(
                 emitted_fallback_candidates(extension)
                     .iter()
-                    .map(|extension| PathBuf::from(format!("{stem}{extension}"))),
+                    .map(|candidate_ext| base.with_extension(candidate_ext.trim_start_matches('.'))),
             );
             return candidates;
         }
 
-        let path = base.to_string_lossy();
         for extension in EXTENSIONS {
-            candidates.insert(PathBuf::from(format!("{path}{extension}")));
+            let mut candidate = base.as_os_str().to_os_string();
+            candidate.push(extension);
+            candidates.insert(PathBuf::from(candidate));
             candidates.insert(base.join(format!("index{extension}")));
         }
         candidates

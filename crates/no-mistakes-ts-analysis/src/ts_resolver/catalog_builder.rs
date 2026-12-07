@@ -164,8 +164,7 @@ impl<'a> CatalogBuilder<'a> {
     pub fn candidates(&self) -> Vec<PathBuf> {
         let mut paths = BTreeSet::new();
         for root in &self.candidate_roots {
-            let root = normalize_path(root);
-            let candidate = if root.extension() == Some(std::ffi::OsStr::new("json")) { root } else { root.join("tsconfig.json") };
+            let candidate = tsconfig_candidate(&normalize_path(root));
             if self.visible.contains(&candidate) {
                 paths.insert(candidate);
             }
@@ -181,11 +180,7 @@ impl<'a> CatalogBuilder<'a> {
         self.candidate_roots
             .iter()
             .filter_map(|root| {
-                let config = if root.extension() == Some(std::ffi::OsStr::new("json")) {
-                    root.clone()
-                } else {
-                    root.join("tsconfig.json")
-                };
+                let config = tsconfig_candidate(root);
                 self.is_visible(&config).then_some(normalize_path(&config))
             })
             .collect()
@@ -193,5 +188,13 @@ impl<'a> CatalogBuilder<'a> {
 
     fn is_visible(&self, path: &Path) -> bool {
         self.visible.contains(path) || self.visible_real.contains(path)
+    }
+}
+
+fn tsconfig_candidate(root: &Path) -> PathBuf {
+    if root.extension() == Some(std::ffi::OsStr::new("json")) {
+        root.to_path_buf()
+    } else {
+        RepoPath::resolve_os_path(root, "tsconfig.json")
     }
 }

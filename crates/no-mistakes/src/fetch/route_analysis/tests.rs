@@ -7,7 +7,9 @@ use std::collections::{HashMap, HashSet};
 #[test]
 fn legacy_route_collection_analyzes_page_and_checks_parent_layout_candidates() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/nextjs-coverage/with-fetches/fixture");
+        .join("../../test-cases/nextjs-coverage/with-fetches/fixture")
+        .canonicalize()
+        .expect("saved fixture root should canonicalize");
     let route = Route {
         file: root.join("app/page.tsx"),
         pattern: "/".to_string(),
@@ -23,7 +25,7 @@ fn legacy_route_collection_analyzes_page_and_checks_parent_layout_candidates() {
     assert!(
         fetches.iter().any(|fetch| {
             fetch.path == "/api/health"
-                && fetch.file.ends_with("/app/page.tsx")
+                && fetch.file == "app/page.tsx"
                 && fetch.source_type == SourceType::Page
         }),
         "{fetches:#?}"

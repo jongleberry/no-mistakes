@@ -1,6 +1,7 @@
 use anyhow::{Context, Result};
 use dashmap::mapref::entry::Entry;
 use dashmap::DashMap;
+use no_mistakes_invocation::RepoPath;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

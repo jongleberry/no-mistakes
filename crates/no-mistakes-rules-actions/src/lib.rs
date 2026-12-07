@@ -14,6 +14,7 @@ pub mod job_timeouts;
 pub mod max_inline_script_lines;
 pub mod no_insta_snapshot_updates;
 pub mod no_poll_wait_job;
+pub mod no_required_pr_path_filters;
 pub mod pinned_hash;
 pub mod run_scripts;
 pub mod script_expressions;

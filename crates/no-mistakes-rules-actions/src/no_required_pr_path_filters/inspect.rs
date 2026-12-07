@@ -1,17 +1,9 @@
 use super::RULE_ID;
-use crate::codebase::rules::github_actions_workflow_files::job_lines::document::Document;
+use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::SourceStore;
 use serde_yaml::Value;
-use std::path::Path;
 
-pub(super) fn check_file(rel: &str, path: &Path, sources: &SourceStore) -> Vec<RuleFinding> {
-    let value = match sources.parse_yaml_path(path) {
-        Ok(value) => value,
-        Err(error) => {
-            return vec![unanalyzable(rel, 1, format!("({error})"))];
-        }
-    };
+pub fn check_parsed(rel: &str, value: &Value, doc: Option<&Document>) -> Vec<RuleFinding> {
     let Some(root_map) = value.as_mapping() else {
         return vec![unanalyzable(
             rel,
@@ -30,10 +22,6 @@ pub(super) fn check_file(rel: &str, path: &Path, sources: &SourceStore) -> Vec<R
             Vec::new()
         };
     };
-    let doc = sources
-        .read_path(path)
-        .ok()
-        .and_then(|source| Document::parse(&source));
     match triggers {
         Value::String(_) => Vec::new(),
         Value::Sequence(items) => {
@@ -42,15 +30,15 @@ pub(super) fn check_file(rel: &str, path: &Path, sources: &SourceStore) -> Vec<R
             } else {
                 vec![unanalyzable(
                     rel,
-                    on_line(doc.as_ref()),
+                    on_line(doc),
                     "(unrecognised `on` sequence entry)".into(),
                 )]
             }
         }
-        Value::Mapping(on_map) => check_on_mapping(rel, on_map, doc.as_ref()),
+        Value::Mapping(on_map) => check_on_mapping(rel, on_map, doc),
         _ => vec![unanalyzable(
             rel,
-            on_line(doc.as_ref()),
+            on_line(doc),
             "(unrecognised `on` trigger shape)".into(),
         )],
     }
@@ -148,7 +136,7 @@ fn filter_line(doc: Option<&Document>, event: &str, key: &str) -> usize {
     .unwrap_or(1)
 }
 
-fn unanalyzable(rel: &str, line: usize, detail: String) -> RuleFinding {
+pub fn unanalyzable(rel: &str, line: usize, detail: String) -> RuleFinding {
     finding(
         rel,
         line,

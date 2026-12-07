@@ -22,7 +22,7 @@ pub(crate) fn load_with_sources(
     let config_path = match config_path.parent() {
         Some(p) if !p.as_os_str().is_empty() => config_path,
         _ => {
-            resolved = root.join(config_path);
+            resolved = crate::config::resolve(root, config_path);
             &resolved
         }
     };
@@ -173,12 +173,7 @@ fn load_with_path(
 }
 
 fn resolved_config_path(root: &Path, config_path: &Path) -> PathBuf {
-    let path = if config_path.is_absolute() {
-        config_path.to_path_buf()
-    } else {
-        root.join(config_path)
-    };
-    crate::codebase::ts_resolver::normalize_path(&path)
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, config_path))
 }
 
 #[doc(hidden)]

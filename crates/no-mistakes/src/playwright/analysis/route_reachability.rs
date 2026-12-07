@@ -32,7 +32,7 @@ pub(crate) fn collect_route_source_files_from_visible(
     let mut selector_rel_by_file = HashMap::new();
 
     for selector_root in &settings.selector_roots {
-        let source_root = root.join(selector_root);
+        let source_root = no_mistakes_invocation::RepoPath::resolve_os_path(root, selector_root);
         if !source_root.exists() {
             continue;
         }
@@ -120,7 +120,8 @@ fn route_entry_files(
     route_file: &Path,
     visible_files: &crate::fx::PathSet,
 ) -> Vec<PathBuf> {
-    let frontend_root = root.join(&settings.frontend_root);
+    let frontend_root =
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let mut files = vec![route_file.to_path_buf()];
     files.extend(
         crate::fetch::import_routes::collect_layout_chain_files(route_file, &frontend_root)

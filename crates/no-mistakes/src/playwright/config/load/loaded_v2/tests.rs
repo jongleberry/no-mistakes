@@ -132,6 +132,14 @@ fn default_frontend_root_falls_back_to_the_bare_literal() {
     assert_eq!(default_frontend_root(root, "app", &[]), "app");
 }
 
+#[test]
+fn default_frontend_root_preserves_escaping_relative_prefix() {
+    let root = Path::new("/repo/web");
+    let visible = vec![PathBuf::from("/repo/app/page.tsx")];
+
+    assert_eq!(default_frontend_root(root, "..", &visible), "../app");
+}
+
 /// A rule's own `tests.playwright: [...]` list is enough to opt a repository
 /// into v2 app resolution, even with zero top-level `tests.playwright.*`
 /// settings — `rules[].projects` is the documented default binding

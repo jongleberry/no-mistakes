@@ -1,13 +1,12 @@
+use super::app_text::collect_app_text_targets_from_visible;
+use super::route_reachability::{
+    collect_route_reachable_files, collect_route_source_files_from_visible,
+};
+use super::{text_edges::AppTextIndex, text_types::AppTextTarget};
 use crate::codebase::dependencies::graph::{
     DepGraph, GraphBuildPlan, GraphFiles, RouteReachableFiles, TsFactLookup,
 };
 use crate::codebase::ts_resolver::TsConfig;
-use crate::playwright::analysis::app_text::collect_app_text_targets_from_visible;
-use crate::playwright::analysis::route_reachability::{
-    collect_route_reachable_files, collect_route_source_files_from_visible,
-};
-use crate::playwright::analysis::text_edges::AppTextIndex;
-use crate::playwright::analysis::text_types::AppTextTarget;
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::routes::Route;
@@ -51,10 +50,9 @@ pub(crate) fn build_text_resolution_setup(
     if !has_eligible_text_locator {
         return Ok(empty_text_setup());
     }
-    let validated = super::pipeline_setup::validate_prepared_selector_source_errors(
+    super::pipeline_setup::validate_prepared_selector_source_errors(
         root, settings, facts, snapshot,
-    );
-    validated?;
+    )?;
     let app_text_targets =
         crate::perf_trace::trace("playwright.app_text_targets", || match facts {
             Some(facts) => facts.get_or_compute_app_text_targets(settings, &|| {
@@ -89,21 +87,17 @@ pub(crate) fn build_text_resolution_setup(
             route_import_candidate,
             &source_files.graph_files,
             snapshot,
-        );
-        let supplied_graph = supplied_graph?;
+        )?;
         let owned_graph = match supplied_graph {
             Some(_) => None,
-            None => {
-                let graph = build_route_import_graph_from_snapshot(
-                    root,
-                    settings,
-                    prepared_graph_facts,
-                    graph_file_universe,
-                    &source_files.graph_files,
-                    snapshot,
-                );
-                Some(graph?)
-            }
+            None => Some(build_route_import_graph_from_snapshot(
+                root,
+                settings,
+                prepared_graph_facts,
+                graph_file_universe,
+                &source_files.graph_files,
+                snapshot,
+            )?),
         };
         collect_route_reachable_files(
             root,
@@ -187,7 +181,8 @@ pub(crate) fn load_route_import_tsconfig_from_snapshot(
     settings: &Settings,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<TsConfig> {
-    let frontend_root = root.join(&settings.frontend_root);
+    let frontend_root =
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let visible = snapshot.paths_for(root);
     Ok(
         crate::codebase::ts_resolver::find_tsconfig_from_visible(&frontend_root, &visible)

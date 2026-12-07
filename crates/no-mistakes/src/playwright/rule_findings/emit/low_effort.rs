@@ -59,7 +59,7 @@ pub(in crate::playwright::rule_findings) fn unanalyzable_html_ids(
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
                 rule: PLAYWRIGHT_UNIQUE_HTML_IDS.to_string(),
-                file: selector.file.to_string_lossy().into_owned(),
+                file: no_mistakes_invocation::RepoPath::slash_os_display(&selector.file),
                 line: selector.line,
                 message: format!(
                     "selector [id=\"{value}\"] is unanalyzable at effort low; {}",

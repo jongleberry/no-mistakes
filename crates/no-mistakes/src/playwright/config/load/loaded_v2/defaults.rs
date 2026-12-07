@@ -1,3 +1,4 @@
+use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 
 /// Legacy zero-signal fallback: no `type: nextjs` project is configured and
@@ -11,12 +12,18 @@ pub(super) fn default_frontend_root(
     nextjs_root: &str,
     visible_paths: &[PathBuf],
 ) -> String {
-    let app_root = Path::new(nextjs_root).join("app");
-    let absolute_app_root = crate::codebase::ts_resolver::normalize_path(&root.join(&app_root));
+    let app_root = RepoPath::parse(nextjs_root)
+        .and_then(|base| base.join("app"))
+        .map_or_else(
+            |_| format!("{}/app", nextjs_root.trim_end_matches(['/', '\\'])),
+            RepoPath::into_string,
+        );
+    let absolute_app_root =
+        crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(root, &app_root));
     if visible_paths.iter().any(|path| {
         crate::codebase::ts_resolver::normalize_path(path).starts_with(&absolute_app_root)
     }) {
-        app_root.to_string_lossy().into_owned()
+        app_root
     } else {
         nextjs_root.to_string()
     }

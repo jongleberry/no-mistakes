@@ -15,7 +15,8 @@ pub(crate) fn fact_plan_partial(
 ) {
     for settings in settings.iter_mut() {
         for path in &mut settings.playwright_configs {
-            *path = crate::codebase::ts_resolver::normalize_path(&root.join(&*path));
+            *path =
+                crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, path));
         }
     }
     let sources = visible_paths.source_store_for(root);

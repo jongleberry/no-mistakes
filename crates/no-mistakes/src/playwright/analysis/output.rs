@@ -166,8 +166,5 @@ pub fn print_related_text(report: &RelatedReport) {
 }
 
 fn related_input_file(root: &Path, file: &Path) -> String {
-    if file.is_absolute() {
-        return relative_string(root, file);
-    }
-    relative_string(root, &root.join(file))
+    relative_string(root, &crate::config::resolve(root, file))
 }

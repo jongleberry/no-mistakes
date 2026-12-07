@@ -81,7 +81,8 @@ fn collect_route_edges_with_graph_files(
         };
     all_defs.extend(backend_defs);
     if !opts.frontend_root.is_empty() {
-        let frontend_abs = root.join(&opts.frontend_root);
+        let frontend_abs =
+            no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root);
         all_defs.extend(defs_frontend::collect_frontend_routes_from_files(
             &frontend_abs,
             graph_files.all(),

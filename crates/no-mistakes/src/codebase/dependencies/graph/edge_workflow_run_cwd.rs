@@ -16,7 +16,9 @@ fn workflow_run_working_directory(
     if !is_static_path_token(raw) {
         return None;
     }
-    let resolved = crate::codebase::ts_resolver::normalize_path(&root.join(raw));
+    let resolved = crate::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(&root, raw),
+    );
     resolved.starts_with(&root).then_some(resolved)
 }
 

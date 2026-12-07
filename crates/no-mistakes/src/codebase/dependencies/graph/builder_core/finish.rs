@@ -80,7 +80,14 @@
             .filter(|_| plan.dotnet)
             .into_iter()
             .flat_map(|options| &options.dotnet_projects)
-            .map(|project| (crate::codebase::ts_resolver::normalize_path(&root.join(&project.project)), project.test))
+            .map(|project| {
+                (
+                    crate::codebase::ts_resolver::normalize_path(
+                        &no_mistakes_invocation::RepoPath::resolve_os_path(root, &project.project),
+                    ),
+                    project.test,
+                )
+            })
             .collect();
         let mut graph = Self {
             root: root.to_path_buf(),

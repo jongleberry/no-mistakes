@@ -6,13 +6,15 @@ pub(super) fn with_fixture(
 ) {
     use crate::codebase::ts_source::facts::{TsFactPlan, collect_ts_facts};
     let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis/stage-import-origin-cache/fixture"),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            "../../test-cases/codebase-analysis/stage-import-origin-cache/fixture",
+        ),
     );
     let paths: Vec<_> = ["entry", "stages"]
         .into_iter()
         .chain(extra.iter().copied())
-        .map(|name| root.join(format!("{name}.ts")))
+        .map(|name| no_mistakes_invocation::RepoPath::resolve_os_path(&root, &format!("{name}.ts")))
         .collect();
     let facts = collect_ts_facts(
         &paths,
@@ -85,7 +87,7 @@ pub(super) fn with_fixture(
         member_initializer: None,
         member_read: None,
     };
-    let path = root.join("entry.ts");
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "entry.ts");
     let index = indexes.file(&facts, &path).unwrap();
     run(&mut flow, &path, &index);
 }

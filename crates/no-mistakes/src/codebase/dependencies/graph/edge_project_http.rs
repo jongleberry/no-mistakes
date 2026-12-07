@@ -22,7 +22,7 @@ fn collect_project_http_edges(
             .or_default();
         for path in route.matching_sources() {
             let pattern = crate::server_routes::normalize::normalize_route_for_matching(path);
-            let file = root.join(&route.file);
+            let file = no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file);
             if pattern
                 .split('/')
                 .any(|part| part.starts_with(':') || matches!(part, "*" | "**"))

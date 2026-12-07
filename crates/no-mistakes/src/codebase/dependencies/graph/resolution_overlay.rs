@@ -94,7 +94,7 @@ fn snapshot_visible_path(
     }
     let real_root = crate::codebase::ts_resolver::normalize_path(&root.canonicalize().ok()?);
     let relative = canonical.strip_prefix(&real_root).ok()?;
-    let lexical = crate::codebase::ts_resolver::normalize_path(&root.join(relative));
+    let lexical = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, relative));
     visible_sorted_file(&paths, &lexical)
 }
 

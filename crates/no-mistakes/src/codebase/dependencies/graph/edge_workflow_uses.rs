@@ -9,7 +9,9 @@ fn resolve_local_action_descriptor(
     if !is_static_path_token(target) {
         return None;
     }
-    let directory = crate::codebase::ts_resolver::normalize_path(&root.join(target));
+    let directory = crate::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(&root, target),
+    );
     if !directory.starts_with(&root)
         || !action_dirs
             .iter()

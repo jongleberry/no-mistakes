@@ -91,7 +91,7 @@ fn collect_next_route_handler_defs(
     config_options: &GraphConfigOptions,
 ) -> Vec<(PathBuf, String)> {
     let frontend_root = if !config_options.route.frontend_root.is_empty() {
-        root.join(&config_options.route.frontend_root)
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, &config_options.route.frontend_root)
     } else {
         return Vec::new();
     };

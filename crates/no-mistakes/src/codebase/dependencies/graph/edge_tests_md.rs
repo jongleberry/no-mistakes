@@ -70,16 +70,14 @@ fn collect_md_edges(
                     if crate::codebase::md_links::is_external(&link) {
                         return None;
                     }
-                    let target = dir.join(&link);
-                    let target_str = target.to_string_lossy();
-                    let clean = target_str
+                    let clean = link
                         .split('?')
                         .next()
-                        .unwrap_or(&target_str)
+                        .unwrap_or(&link)
                         .split('#')
                         .next()
-                        .unwrap_or(&target_str);
-                    let target = PathBuf::from(clean);
+                        .unwrap_or(&link);
+                    let target = no_mistakes_invocation::RepoPath::resolve_os_path(&dir, clean);
                     // Resolve `..` lexically (no filesystem access) so the path
                     // matches the normalized form used elsewhere in the graph.
                     let target = crate::codebase::ts_resolver::normalize_path(&target);

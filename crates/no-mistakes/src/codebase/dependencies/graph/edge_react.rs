@@ -22,8 +22,9 @@ fn collect_react_render_edges(
                 .iter()
                 .flat_map(|component| {
                     component.children.iter().filter_map(|child| {
-                        let child_path =
-                            crate::codebase::ts_resolver::normalize_path(&root.join(&child.file));
+                        let child_path = crate::codebase::ts_resolver::normalize_path(
+                            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &child.file),
+                        );
                         if child_path == *path {
                             return None;
                         }

@@ -423,6 +423,9 @@ fn invalid_ceiling_options_fail_validation() {
     for bad in [
         "defaultCeiling:\n  bogus: read",
         "ceilings:\n  ./.github/workflows/ci.yml:\n    contents: read",
+        "ceilings:\n  /repo/.github/workflows/ci.yml:\n    contents: read",
+        "ceilings:\n  .github/workflows/sub/ci.yml:\n    contents: read",
+        "ceilings:\n  ci.yml:\n    contents: read",
         "ceilings:\n  \".github/workflows/ci.yml#\":\n    contents: read",
         "ceilings:\n  \".github/workflows/ci.yml\":\n    unknown: read",
     ] {

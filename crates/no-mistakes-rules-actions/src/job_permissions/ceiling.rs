@@ -52,20 +52,19 @@ fn validate_target(target: &str) -> Result<()> {
             "must not have leading or trailing whitespace",
         ));
     }
-    if target.starts_with("./") {
+    let (workflow, job) = match target.split_once('#') {
+        Some((workflow, job)) => (workflow, Some(job)),
+        None => (target, None),
+    };
+    if crate::download_integrity::gha_kind(workflow) != Some(false) {
         return Err(invalid(
             RULE_ID,
             path,
-            "must be a repo-relative workflow path without a leading `./`",
+            "must select a direct workflow path under `.github/workflows/*.yml` or `.yaml`",
         ));
     }
-    if let Some((workflow, job)) = target.split_once('#') {
-        if workflow.is_empty()
-            || workflow.trim() != workflow
-            || job.is_empty()
-            || job.trim() != job
-            || job.contains('#')
-        {
+    if let Some(job) = job {
+        if job.is_empty() || job.trim() != job || job.contains('#') {
             return Err(invalid(
                 RULE_ID,
                 path,

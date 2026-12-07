@@ -180,7 +180,12 @@ fn ceiling_validation_rejects_invalid_scopes_and_selectors() {
         "",
         " .github/workflows/ci.yml",
         "./.github/workflows/ci.yml",
+        "/repo/.github/workflows/ci.yml",
+        ".github/workflows/sub/ci.yml",
+        "ci.yml",
+        ".github/actions/a/action.yml",
         ".github/workflows/ci.yml#",
+        ".github/workflows/ci.yml# ",
         "#job",
         ".github/workflows/ci.yml#a#b",
     ] {

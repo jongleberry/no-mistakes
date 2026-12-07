@@ -62,6 +62,7 @@ rules:
 and `deploy.yml#deploy` uses only its allowlisted `DEPLOY_TOKEN`:
 
 ```yaml
+# .github/workflows/deploy.yml
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -83,6 +84,7 @@ A workflow listed with `[]` references `secrets.API_KEY` in `env:`, `with:`,
 and `run:`, producing three findings:
 
 ```yaml
+# .github/workflows/static-code-analysis.yml
 jobs:
   lint:
     runs-on: ubuntu-latest

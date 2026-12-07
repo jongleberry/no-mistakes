@@ -13,13 +13,14 @@ impl NodeSortKey {
         name: Option<Arc<str>>,
         step: Option<usize>,
     ) -> Self {
-        // Match `node_sort_key` / `cmp_node_sort_keys` via `RepoPath::slash_portable_display`,
-        // preserving U+FFFD lossy ordering while normalizing `\` to `/`.
+        // Match `node_sort_key` / `cmp_node_sort_keys` via `RepoPath::slash_portable_cow`:
+        // clean UTF-8 paths borrow without allocating, while backslashes and invalid
+        // sequences allocate once to normalize `\` to `/` and preserve U+FFFD order.
         let path_display;
         let path_bytes: &[u8] = match path.as_ref() {
             None => b"",
             Some(path) => {
-                path_display = no_mistakes_invocation::RepoPath::slash_portable_display(path);
+                path_display = no_mistakes_invocation::RepoPath::slash_portable_cow(path);
                 path_display.as_bytes()
             }
         };
@@ -66,7 +67,35 @@ fn write_decimal(mut value: usize, buf: &mut [u8]) -> usize {
     written.len()
 }
 
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "Tested helper for cmp_node_sort_keys.")
+)]
+fn cmp_concatenated(
+    left: &[std::borrow::Cow<'_, str>; 4],
+    right: &[std::borrow::Cow<'_, str>; 4],
+) -> std::cmp::Ordering {
+    cmp_concatenated_bytes(
+        &[
+            left[0].as_bytes(),
+            left[1].as_bytes(),
+            left[2].as_bytes(),
+            left[3].as_bytes(),
+        ],
+        &[
+            right[0].as_bytes(),
+            right[1].as_bytes(),
+            right[2].as_bytes(),
+            right[3].as_bytes(),
+        ],
+    )
+}
+
 /// Byte-identical to concatenating the slices, then `memcmp`.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "Tested helper for cmp_node_sort_keys.")
+)]
 fn cmp_concatenated_bytes(left: &[&[u8]], right: &[&[u8]]) -> std::cmp::Ordering {
     let mut left_i = 0;
     let mut right_i = 0;

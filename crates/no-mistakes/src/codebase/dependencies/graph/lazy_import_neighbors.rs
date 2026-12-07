@@ -156,9 +156,6 @@ fn import_neighbors_from_facts(
         })
         .filter(|(_, kind)| allowed.is_none_or(|a| a.contains(kind)))
         .collect();
-    neighbors.sort_by(|(left_node, left_kind), (right_node, right_kind)| {
-        cmp_node_sort_keys(left_node, right_node)
-            .then_with(|| left_kind.sort_key().cmp(&right_kind.sort_key()))
-    });
+    neighbors.sort_by_cached_key(|(node, kind)| (cached_node_sort_key(node), kind.sort_key()));
     neighbors
 }

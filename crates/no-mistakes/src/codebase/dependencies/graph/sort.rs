@@ -100,6 +100,10 @@ fn cached_node_sort_key(n: &NodeId) -> NodeSortKey {
     }
 }
 
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "Tested comparator oracle for NodeSortKey.")
+)]
 fn cmp_node_sort_keys(left: &NodeId, right: &NodeId) -> std::cmp::Ordering {
     let mut left_step = [0u8; 32];
     let mut right_step = [0u8; 32];
@@ -109,6 +113,10 @@ fn cmp_node_sort_keys(left: &NodeId, right: &NodeId) -> std::cmp::Ordering {
     )
 }
 
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "Tested borrow helper for cmp_node_sort_keys.")
+)]
 fn node_sort_parts<'a>(
     n: &'a NodeId,
     step_buf: &'a mut [u8; 32],
@@ -117,13 +125,13 @@ fn node_sort_parts<'a>(
     use std::borrow::Cow;
     match n {
         NodeId::File(path) => [
-            Cow::Owned(RepoPath::slash_portable_display(path)),
+            RepoPath::slash_portable_cow(path),
             "".into(),
             "".into(),
             "".into(),
         ],
         NodeId::Symbol { file, symbol, .. } => [
-            Cow::Owned(RepoPath::slash_portable_display(file)),
+            RepoPath::slash_portable_cow(file),
             "#".into(),
             Cow::Borrowed(symbol.as_ref()),
             "".into(),
@@ -135,13 +143,13 @@ fn node_sort_parts<'a>(
             "".into(),
         ],
         NodeId::QueueJob { queue_file, job } => [
-            Cow::Owned(RepoPath::slash_portable_display(queue_file)),
+            RepoPath::slash_portable_cow(queue_file),
             "#".into(),
             Cow::Borrowed(job.as_ref()),
             "".into(),
         ],
         NodeId::WorkflowJob { workflow_file, job } => [
-            Cow::Owned(RepoPath::slash_portable_display(workflow_file)),
+            RepoPath::slash_portable_cow(workflow_file),
             "#job:".into(),
             Cow::Borrowed(job.as_ref()),
             "".into(),
@@ -151,7 +159,7 @@ fn node_sort_parts<'a>(
             job,
             step,
         } => [
-            Cow::Owned(RepoPath::slash_portable_display(workflow_file)),
+            RepoPath::slash_portable_cow(workflow_file),
             "#job:".into(),
             Cow::Borrowed(job.as_ref()),
             Cow::Borrowed(write_step_suffix(*step, step_buf)),
@@ -160,30 +168,10 @@ fn node_sort_parts<'a>(
             router_file,
             procedure,
         } => [
-            Cow::Owned(RepoPath::slash_portable_display(router_file)),
+            RepoPath::slash_portable_cow(router_file),
             "#procedure:".into(),
             Cow::Borrowed(procedure.as_ref()),
             "".into(),
         ],
     }
-}
-
-fn cmp_concatenated(
-    left: &[std::borrow::Cow<'_, str>; 4],
-    right: &[std::borrow::Cow<'_, str>; 4],
-) -> std::cmp::Ordering {
-    cmp_concatenated_bytes(
-        &[
-            left[0].as_bytes(),
-            left[1].as_bytes(),
-            left[2].as_bytes(),
-            left[3].as_bytes(),
-        ],
-        &[
-            right[0].as_bytes(),
-            right[1].as_bytes(),
-            right[2].as_bytes(),
-            right[3].as_bytes(),
-        ],
-    )
 }

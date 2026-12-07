@@ -350,11 +350,31 @@ jobs:
 
 #[test]
 fn inherited_workflow_env_follows_job_policies_and_tightened_overrides() {
+    let pairs_of = |cfg: &super::CompiledOptions, wf: &str| -> Vec<(String, usize)> {
+        check_source(
+            ".github/workflows/ci.yml",
+            wf,
+            Unanalyzable::Report,
+            cfg,
+            &none_action,
+        )
+        .findings
+        .into_iter()
+        .map(|f| (f.target.unwrap_or_default(), f.line))
+        .collect()
+    };
     let job_only = compile_options(&Options {
-        allowed: BTreeMap::from([(
-            ".github/workflows/ci.yml#build".to_owned(),
-            vec!["OK".to_owned()],
-        )]),
+        allowed: BTreeMap::from([
+            (
+                ".github/workflows/ci.yml#build".to_owned(),
+                vec!["OK".to_owned()],
+            ),
+            (".github/workflows/ci.yml#call".to_owned(), vec![]),
+            (
+                ".github/workflows/ci.yml#overridden".to_owned(),
+                vec!["OK".to_owned()],
+            ),
+        ]),
         built_in_exemptions: None,
     })
     .unwrap();
@@ -365,28 +385,26 @@ env:
   GH: ${{ secrets.GITHUB_TOKEN }}
   BAD: ${{ secrets.DISALLOWED }}
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo ok
-  other:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo ${{ secrets.IGNORED }}
+  build: { runs-on: ubuntu-latest }
+  call: { uses: ./.github/workflows/sub.yml }
+  overridden: { runs-on: ubuntu-latest, env: { BAD: disabled } }
+  other: { runs-on: ubuntu-latest, env: { X: '${{ secrets.IGNORED }}' } }
 ";
-    let out = check_source(
-        ".github/workflows/ci.yml",
-        wf_job_only,
-        Unanalyzable::Report,
-        &job_only,
-        &none_action,
+    assert_eq!(
+        pairs_of(&job_only, wf_job_only),
+        vec![("build".to_owned(), 5)]
     );
-    let pairs: Vec<_> = out
-        .findings
-        .iter()
-        .map(|f| (f.target.as_deref().unwrap_or(""), f.line))
-        .collect();
-    assert_eq!(pairs, [("build", 5)]);
+    assert_eq!(
+        pairs_of(
+            &job_only,
+            "on: push\nenv: ${{ secrets.SCALAR }}\njobs:\n  build: { runs-on: ubuntu-latest }\n"
+        ),
+        vec![("build".to_owned(), 2)]
+    );
+    assert_eq!(
+        pairs_of(&job_only, "on: push\nx-e: &e { A: 1 }\nenv:\n  <<: *e\njobs:\n  build: { runs-on: ubuntu-latest }\n"),
+        vec![("build".to_owned(), 4)]
+    );
 
     let tightened = compile_options(&Options {
         allowed: BTreeMap::from([
@@ -395,6 +413,7 @@ jobs:
                 vec!["WF_OK".to_owned()],
             ),
             (".github/workflows/ci.yml#build".to_owned(), vec![]),
+            (".github/workflows/ci.yml#overridden".to_owned(), vec![]),
         ]),
         built_in_exemptions: None,
     })
@@ -407,24 +426,17 @@ env:
   GH: ${{ secrets.GITHUB_TOKEN }}
   DYN: ${{ secrets[inputs.k] }}
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo ok
+  build: { runs-on: ubuntu-latest }
+  overridden: { runs-on: ubuntu-latest, env: { WF: disabled } }
 ";
-    let out = check_source(
-        ".github/workflows/ci.yml",
-        wf_tightened,
-        Unanalyzable::Report,
-        &tightened,
-        &none_action,
+    assert_eq!(
+        pairs_of(&tightened, wf_tightened),
+        vec![
+            ("workflow".to_owned(), 4),
+            ("workflow".to_owned(), 6),
+            ("build".to_owned(), 3)
+        ]
     );
-    let pairs: Vec<_> = out
-        .findings
-        .iter()
-        .map(|f| (f.target.as_deref().unwrap_or(""), f.line))
-        .collect();
-    assert_eq!(pairs, [("workflow", 4), ("workflow", 6), ("build", 3)]);
 }
 
 #[test]

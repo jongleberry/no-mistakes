@@ -1,4 +1,6 @@
-use super::emit::{emit_inherited_workflow_env, emit_walk_output, parse_yaml, EmitCtx};
+use super::emit::{
+    collect_workflow_env, emit_inherited_workflow_env, emit_walk_output, parse_yaml, EmitCtx,
+};
 use super::findings::unresolved;
 use super::job::{check_job, JobScanCtx};
 use super::options::CompiledOptions;
@@ -97,7 +99,7 @@ pub fn check_source(
         let Some(allow) = options.for_job(rel, job_id) else {
             continue;
         };
-        if let Some(env_out) = &workflow_env {
+        if let (Some(env_out), Some(job)) = (&workflow_env, job_value.as_mapping()) {
             let env_ctx = EmitCtx {
                 rel,
                 target: job_id,
@@ -106,7 +108,7 @@ pub fn check_source(
                 exemptions: &options.exemptions,
                 policy,
             };
-            emit_inherited_workflow_env(&env_ctx, env_out, wf_allow, &mut diagnostics);
+            emit_inherited_workflow_env(&env_ctx, env_out, job, wf_allow, &mut diagnostics);
         }
         let job_node = jobs_node.and_then(|id| document.field(id, job_id));
         let ctx = JobScanCtx {
@@ -152,18 +154,6 @@ fn check_workflow_root(
         visit(v, child, document, false, IfScope::Plain, &mut out);
     }
     emit_walk_output(ctx, &out, diagnostics);
-}
-
-fn collect_workflow_env(
-    root: &serde_yaml::Mapping,
-    root_id: Option<usize>,
-    document: &Document,
-) -> Option<WalkOutput> {
-    let env = root.get(key("env"))?;
-    let env_node = root_id.and_then(|id| document.field(id, "env"));
-    let mut out = WalkOutput::default();
-    visit(env, env_node, document, false, IfScope::Plain, &mut out);
-    Some(out)
 }
 
 fn key(name: &str) -> Value {

@@ -1,5 +1,5 @@
 use super::findings::{disallowed, inherit_disallowed, unresolved};
-use super::visit::WalkOutput;
+use super::visit::{visit, IfScope, WalkOutput};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::Value;
@@ -75,38 +75,96 @@ pub(super) fn emit_walk_output(
             );
             continue;
         };
-        let lower = name.to_ascii_lowercase();
-        if ctx.exemptions.contains(&lower) || ctx.allow.contains(&lower) {
-            continue;
-        }
+        emit_if_disallowed(ctx, item.line, name, diagnostics);
+    }
+}
+
+fn emit_if_disallowed(
+    ctx: &EmitCtx<'_>,
+    line: usize,
+    name: &str,
+    diagnostics: &mut AnalysisDiagnostics,
+) {
+    let lower = name.to_ascii_lowercase();
+    if !ctx.exemptions.contains(&lower) && !ctx.allow.contains(&lower) {
         diagnostics
             .findings
-            .push(disallowed(ctx.rel, item.line, ctx.target, name, ctx.caller));
+            .push(disallowed(ctx.rel, line, ctx.target, name, ctx.caller));
     }
+}
+
+pub(super) struct WorkflowEnv {
+    entries: Vec<(Option<String>, WalkOutput)>,
+}
+
+pub(super) fn collect_workflow_env(
+    root: &serde_yaml::Mapping,
+    root_id: Option<usize>,
+    document: &Document,
+) -> Option<WorkflowEnv> {
+    let env = root.get(Value::String("env".to_owned()))?;
+    let env_node = root_id.and_then(|id| document.field(id, "env"));
+    let Some(mapping) = env.as_mapping() else {
+        let mut out = WalkOutput::default();
+        visit(env, env_node, document, false, IfScope::Plain, &mut out);
+        return Some(WorkflowEnv {
+            entries: vec![(None, out)],
+        });
+    };
+    let entries = mapping
+        .iter()
+        .map(|(k, v)| {
+            let mut out = WalkOutput::default();
+            if k.as_str() == Some("<<") {
+                let line = env_node
+                    .and_then(|id| document.field_line(id, "<<"))
+                    .unwrap_or(1);
+                out.merge_lines.push(line);
+                return (None, out);
+            }
+            let key = k.as_str();
+            let child = key.and_then(|name| env_node.and_then(|id| document.field(id, name)));
+            visit(v, child, document, false, IfScope::Plain, &mut out);
+            (key.map(str::to_owned), out)
+        })
+        .collect();
+    Some(WorkflowEnv { entries })
 }
 
 pub(super) fn emit_inherited_workflow_env(
     ctx: &EmitCtx<'_>,
-    env_out: &WalkOutput,
+    workflow_env: &WorkflowEnv,
+    job: &serde_yaml::Mapping,
     workflow_allow: Option<&BTreeSet<String>>,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
-    let Some(wf_allow) = workflow_allow else {
-        emit_walk_output(ctx, env_out, diagnostics);
+    if job.contains_key(Value::String("uses".to_owned())) {
         return;
-    };
-    for item in &env_out.refs {
-        let Some(name) = &item.name else {
+    }
+    let overrides: BTreeSet<&str> = job
+        .get(Value::String("env".to_owned()))
+        .and_then(Value::as_mapping)
+        .into_iter()
+        .flat_map(|m| m.keys().filter_map(Value::as_str))
+        .filter(|&k| k != "<<")
+        .collect();
+    for (var_name, env_out) in &workflow_env.entries {
+        if var_name
+            .as_deref()
+            .is_some_and(|name| overrides.contains(name))
+        {
+            continue;
+        }
+        let Some(wf_allow) = workflow_allow else {
+            emit_walk_output(ctx, env_out, diagnostics);
             continue;
         };
-        let lower = name.to_ascii_lowercase();
-        if wf_allow.contains(&lower)
-            && !ctx.exemptions.contains(&lower)
-            && !ctx.allow.contains(&lower)
-        {
-            diagnostics
-                .findings
-                .push(disallowed(ctx.rel, item.line, ctx.target, name, None));
+        for item in &env_out.refs {
+            if let Some(name) = &item.name {
+                if wf_allow.contains(&name.to_ascii_lowercase()) {
+                    emit_if_disallowed(ctx, item.line, name, diagnostics);
+                }
+            }
         }
     }
 }

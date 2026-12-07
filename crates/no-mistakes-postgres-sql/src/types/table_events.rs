@@ -31,6 +31,7 @@ pub enum SqlTableSchemaEvent {
         column: SqlColumnMetadata,
     },
     DropColumn {
+        cascade: bool,
         source_order: Vec<usize>,
         /// 1-based physical line where the statement starts (0 when unknown).
         line: usize,

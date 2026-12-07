@@ -140,3 +140,29 @@ fn statement_order_index_returns_earliest_exact_match() {
     assert_eq!(positions.statement_order_at(500, 1, 999), vec![998]);
     assert_eq!(positions.statement_order_at(999, 99, 777), vec![777]);
 }
+
+#[test]
+fn drop_column_records_cascade_flag() {
+    let sql = "\
+CREATE TABLE items (id int, a int, b int);
+ALTER TABLE items DROP COLUMN a;
+ALTER TABLE items DROP COLUMN b CASCADE;";
+    let facts = super::super::extract_migration_facts(sql);
+    let drops: Vec<_> = facts
+        .table_events
+        .iter()
+        .filter_map(|event| match event {
+            SqlTableSchemaEvent::DropColumn {
+                columns, cascade, ..
+            } => Some((columns.clone(), *cascade)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        drops,
+        vec![
+            (vec!["a".to_string()], false),
+            (vec!["b".to_string()], true)
+        ]
+    );
+}

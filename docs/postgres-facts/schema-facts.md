@@ -62,7 +62,8 @@ request `SourceStore` and runs `extract_migration_facts`, which includes
 - `table_events`: ordered `SqlTableSchemaEvent::Create`, `AddColumn`,
   `DropColumn`, and `Drop` operations. Each records the qualified `table` key
   and decoded `unqualified_table` component; CREATE and ADD retain column
-  metadata, and `DropColumn` records dropped column names. Unquoted event
+  metadata, and `DropColumn` records dropped column names and whether `CASCADE`
+  was specified. Unquoted event
   identifiers fold to lowercase, quoted names preserve case, and table-level
   primary keys remain attached to their columns. Lexical `source_order` ordinals
   interleave direct and statically recovered routine DDL, including multiple

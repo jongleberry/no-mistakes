@@ -7,6 +7,10 @@ fi
 
 dir="${RUNNER_TEMP:?RUNNER_TEMP is required}/ast-grep-zip"
 zip="$dir/ast-grep.zip"
+sha="611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd"
+if [ -f "$zip" ] && ! echo "$sha  $zip" | sha256sum -c - >/dev/null 2>&1; then
+  rm -f "$zip"
+fi
 if [ ! -f "$zip" ]; then
   mkdir -p "$dir"
   for attempt in 1 2; do
@@ -25,7 +29,7 @@ if [ ! -f "$zip" ]; then
   rm -f "$dir/err"
 fi
 
-echo "611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd  $zip" | sha256sum -c -
+echo "$sha  $zip" | sha256sum -c -
 bin_dir="$RUNNER_TEMP/ast-grep-bin"
 mkdir -p "$bin_dir"
 python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extract("ast-grep", sys.argv[2])' "$zip" "$bin_dir"

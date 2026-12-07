@@ -89,9 +89,9 @@ function buildGraph(members) {
   return { members: sortedMembers, names, reverseDeps };
 }
 
-function loadWorkspaceManifests(repoRoot = REPO_ROOT) {
+function loadWorkspaceManifests(repoRoot = REPO_ROOT, { refresh = false } = {}) {
   const resolvedRoot = path.resolve(repoRoot);
-  if (manifestCache.has(resolvedRoot)) return manifestCache.get(resolvedRoot);
+  if (!refresh && manifestCache.has(resolvedRoot)) return manifestCache.get(resolvedRoot);
   const stdout = execFileSync("python3", ["-c", PYTHON_GRAPH_SCRIPT, repoRoot], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -109,7 +109,7 @@ function loadWorkspaceManifests(repoRoot = REPO_ROOT) {
 
 function loadWorkspaceGraph(repoRoot = REPO_ROOT) {
   const resolvedRoot = path.resolve(repoRoot);
-  const base = loadWorkspaceManifests(resolvedRoot);
+  const base = loadWorkspaceManifests(resolvedRoot, { refresh: true });
   const graph = {
     ...base,
     pathOwners: derivePathOwners(resolvedRoot, base, expandReverseDeps),
@@ -210,6 +210,7 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
 
   let inputs;
   let workspaceGraph = graph;
+  const direct = new Set();
   try {
     inputs = changes.filter(({ path: filePath }) => triggersRust(filePath));
     if (inputs.length === 0) {
@@ -221,25 +222,23 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
         inputs.map(({ path: filePath }) => normalizePath(filePath)),
       );
     }
+    for (const { path: filePath } of inputs) {
+      const owners = ownersForPath(filePath, workspaceGraph);
+      if (
+        !owners ||
+        owners.length === 0 ||
+        owners.some((owner) => !workspaceGraph.names.has(owner))
+      ) {
+        const selectedCrates = new Set(workspaceGraph.names);
+        return { rust: true, all: true, selectedCrates, jobs: allJobs(true) };
+      }
+      for (const owner of owners) direct.add(owner);
+    }
   } catch (error) {
     console.error(
       `Could not load the Cargo workspace graph; selecting all crates: ${error.stderr?.trim() || error.message}`,
     );
     return { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) };
-  }
-
-  const direct = new Set();
-  for (const { path: filePath } of inputs) {
-    const owners = ownersForPath(filePath, workspaceGraph);
-    if (
-      !owners ||
-      owners.length === 0 ||
-      owners.some((owner) => !workspaceGraph.names.has(owner))
-    ) {
-      const selectedCrates = new Set(workspaceGraph.names);
-      return { rust: true, all: true, selectedCrates, jobs: allJobs(true) };
-    }
-    for (const owner of owners) direct.add(owner);
   }
 
   const selectedCrates = expandReverseDeps(direct, workspaceGraph);

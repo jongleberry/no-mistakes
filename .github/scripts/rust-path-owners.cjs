@@ -488,6 +488,7 @@ function findCandidateRustFiles(repoRoot, memberDirs, targetPaths) {
   const args = [
     "grep",
     "--untracked",
+    "-z",
     "-l",
     "-F",
     ...needles.flatMap((needle) => ["-e", needle]),
@@ -503,8 +504,7 @@ function findCandidateRustFiles(repoRoot, memberDirs, targetPaths) {
       timeout: 15_000,
     });
     const files = stdout
-      .trim()
-      .split(/\r?\n/)
+      .split("\0")
       .filter(Boolean)
       .map((file) => file.replace(/\\/g, "/"));
     return { targets: files, candidateFiles: files };
@@ -531,6 +531,10 @@ function recordOwnerPath(ctx, resolved, crate, { compile = false } = {}) {
   } else if (stat?.isFile()) {
     addOwner(ctx.exactOwners, resolved, crate);
   } else {
+    // Keep deleted literal fixture references in both maps so deleting a file inside another
+    // crate's owned directory still selects the crate whose test reads the deleted path.
+    addOwner(ctx.exactOwners, resolved, crate);
+    addOwner(ctx.prefixOwners, `${resolved}/`, crate);
     return;
   }
   const ruleDir = /^(test-cases\/rules\/[^/]+)\//.exec(
@@ -568,13 +572,13 @@ function handleAstMatch(ctx, match) {
   if (match.ruleId === "include-literal" || match.ruleId === "path-attr") {
     const raw = match.metaVariables?.single?.LIT?.text ?? match.metaVariables?.single?.VAL?.text;
     const resolved = resolveRepoRelative(path.posix.dirname(file), unquoteRustString(raw));
-    if (isOutsideMember(resolved, member)) {
+    if (resolved) {
       recordOwnerPath(ctx, resolved, member.name, { compile: true });
     }
   } else if (match.ruleId === "include-manifest-concat") {
     const lit = unquoteRustString(match.metaVariables?.single?.LIT?.text);
     const resolved = resolveRepoRelative(member.dir, lit);
-    if (isOutsideMember(resolved, member)) {
+    if (resolved) {
       recordOwnerPath(ctx, resolved, member.name, { compile: true });
     }
   } else if (match.ruleId === "rule-id-const") {
@@ -638,7 +642,14 @@ function extraOwnersFromIndex(index, filePath) {
   if (!index) return [];
   ensureDynamicResolved(index, filePath);
   const snapshot = index.snapshotOwners.get(filePath);
-  if (snapshot && snapshot.size > 0) return [...snapshot].sort();
+  if (snapshot && snapshot.size > 0) {
+    const combined = new Set(snapshot);
+    const exact = index.exactOwners.get(filePath);
+    if (exact) {
+      for (const crate of exact) combined.add(crate);
+    }
+    return [...combined].sort();
+  }
 
   const owners = new Set();
   const exact = index.exactOwners.get(filePath);

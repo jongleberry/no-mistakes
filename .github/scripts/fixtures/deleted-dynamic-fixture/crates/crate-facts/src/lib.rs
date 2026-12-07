@@ -10,3 +10,7 @@ fn rule_fixture_root(rule: &str) -> PathBuf {
 pub fn load_deleted_fixture() -> PathBuf {
     rule_fixture_root("sample-rule/coverage")
 }
+
+pub fn load_deleted_literal_fixture() -> &'static str {
+    "../../fixtures/samples/alpha/input.txt"
+}

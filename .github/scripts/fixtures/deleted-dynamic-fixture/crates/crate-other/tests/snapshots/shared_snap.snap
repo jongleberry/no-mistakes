@@ -1,0 +1,5 @@
+---
+source: crates/crate-core/src/lib.rs
+expression: "\"ok\""
+---
+ok

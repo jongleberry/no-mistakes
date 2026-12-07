@@ -948,11 +948,23 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
       ["no-mistakes-rules-actions"],
     ],
     [
+      "test-cases/rules/github-actions-cache-setup-policy/fixture/workflows/.github/workflows/steps.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
       "test-cases/rules/github-actions-env-policy/fixture/violations/.github/workflows/ci.yml",
       ["no-mistakes-rules-actions"],
     ],
     [
+      "test-cases/rules/github-actions-job-permissions/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
       "test-cases/rules/github-actions-job-timeouts/fixture/step-sum/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-local-action-checkout/fixture/unit/.no-mistakes.yml",
       ["no-mistakes-rules-actions"],
     ],
     [
@@ -961,6 +973,10 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-no-poll-wait-job/fixture/report/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-no-required-pr-path-filters/fixture/.github/workflows/required.yml",
       ["no-mistakes-rules-actions"],
     ],
     [
@@ -981,6 +997,10 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-vitest-project-selection/fixture/fail/.no-mistakes.yml",
       ["no-mistakes-rules-actions"],
     ],
     ["test-cases/rules/shell-compatibility/fixture/check.yml", ["no-mistakes-rules-actions"]],
@@ -1122,6 +1142,8 @@ test("deleting the sole fixture under a dynamic helper directory still selects i
   const deletedRoot = path.join(__dirname, "fixtures/deleted-dynamic-fixture");
   const deletedPath = "test-cases/rules/sample-rule/coverage/fixture/coverage.mjs";
   const siblingPath = "test-cases/rules/sample-rule/sibling.ts";
+  const deletedLiteralPath = "fixtures/samples/alpha/input.txt";
+  const sharedSnapshotPath = "crates/crate-other/tests/snapshots/shared_snap.snap";
 
   // Targeted scope without a preloaded graph must still select crate-facts when coverage/ is absent.
   const deletedSelection = selectRustCrates([{ status: "D", path: deletedPath }], {
@@ -1137,4 +1159,68 @@ test("deleting the sole fixture under a dynamic helper directory still selects i
   });
   assert.equal(siblingSelection.all, false);
   assert.deepEqual([...siblingSelection.selectedCrates].sort(), ["crate-core"]);
+
+  // Deleting a literal fixture inside another crate's directory keeps both independent owners.
+  const deletedGraph = loadWorkspaceGraph(deletedRoot);
+  assert.deepEqual(ownersForPath(deletedLiteralPath, deletedGraph), ["crate-facts", "crate-other"]);
+  const literalSelection = selectRustCrates([{ status: "D", path: deletedLiteralPath }], {
+    triggersRust: () => true,
+    graph: deletedGraph,
+  });
+  assert.equal(literalSelection.all, false);
+  assert.deepEqual([...literalSelection.selectedCrates].sort(), [
+    "crate-core",
+    "crate-facts",
+    "crate-other",
+  ]);
+
+  // Cross-crate snapshots combine writer and compile-time readers while keeping audit writer-only.
+  assert.deepEqual(snapshotOwnersForPath(sharedSnapshotPath, deletedRoot), ["crate-core"]);
+  assert.deepEqual(ownersForPath(sharedSnapshotPath, deletedGraph), ["crate-core", "crate-other"]);
+});
+
+test("lazy dynamic-container owner lookup failures and missing ast-grep in CI both fail open", (t) => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const path = require("node:path");
+       const { formatScopeOutputs, loadWorkspaceGraph, selectRustCrates } = require("./rust-crate-scope.cjs");
+       const root = path.join(__dirname, "fixtures/deleted-dynamic-fixture");
+       const loaded = loadWorkspaceGraph(root);
+       process.env.PATH = "";
+       const selection = selectRustCrates([{ path: "test-cases/rules/sample-rule/sibling.ts" }], {
+         triggersRust: () => true,
+         graph: loaded,
+       });
+       process.stdout.write(formatScopeOutputs(selection));`,
+    ],
+    { cwd: __dirname, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
+
+  const installStep = workflow.jobs.changes.steps.find(({ name }) => name === "Install ast-grep");
+  assert.equal(installStep["continue-on-error"], true);
+
+  const runnerTemp = mkdtempSync(path.join(tmpdir(), "missing-ast-grep-"));
+  t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));
+  const output = path.join(runnerTemp, "github-output");
+  const { run } = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
+  const missingAstGrep = spawnSync("bash", ["-c", `command() { return 1; }\n${run}`], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      BASE_SHA: "a".repeat(40),
+      HEAD_SHA: "b".repeat(40),
+      GITHUB_EVENT_NAME: "pull_request",
+      GITHUB_REF_NAME: "feature",
+      GITHUB_OUTPUT: output,
+    },
+  });
+  assert.equal(missingAstGrep.status, 0, missingAstGrep.stderr);
+  assert.equal(readFileSync(output, "utf8"), runScopeCli(["--all"]).stdout);
+  assert.match(missingAstGrep.stderr, /ast-grep is unavailable; selecting all Rust crates\./);
 });

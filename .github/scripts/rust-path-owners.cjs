@@ -615,7 +615,7 @@ function findBareRootCandidateFiles(repoRoot, crateDirs, targetPaths, candidateF
     return [...new Set([...(candidateFiles ?? []), ...files])];
   } catch (error) {
     if (error.status === 1) return candidateFiles ?? [];
-    return candidateFiles ?? [];
+    return crateDirs;
   }
 }
 

@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { cpSync, mkdtempSync, readFileSync, rmSync } = require("node:fs");
+const { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
@@ -1280,6 +1280,80 @@ test("lazy dynamic-container owner lookup failures and missing ast-grep in CI bo
   assert.equal(missingAstGrep.status, 0, missingAstGrep.stderr);
   assert.equal(readFileSync(output, "utf8"), runScopeCli(["--all"]).stdout);
   assert.match(missingAstGrep.stderr, /ast-grep is unavailable; selecting all Rust crates\./);
+});
+
+test("bare-root candidate prefilter failure widens the follow-up scan", (t) => {
+  const temp = mkdtempSync(path.join(tmpdir(), "bare-root-grep-error-"));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const bin = path.join(temp, "bin");
+  const log = path.join(temp, "invocations.log");
+  mkdirSync(bin);
+  const stripWrapperPath = [
+    'self=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)',
+    "case $PATH in",
+    '  "$self:"*) PATH=${PATH#"$self:"}; export PATH ;;',
+    "esac",
+  ].join("\n");
+  writeFileSync(
+    path.join(bin, "git"),
+    `#!/bin/sh
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "-e" ] && [ "$arg" = "codebase-analysis" ]; then
+    printf 'grep-error\\n' >> "$GIT_SCOPE_TEST_LOG"
+    exit 2
+  fi
+  prev="$arg"
+done
+${stripWrapperPath}
+exec git "$@"
+`,
+    { mode: 0o755 },
+  );
+  writeFileSync(
+    path.join(bin, "ast-grep"),
+    `#!/bin/sh
+printf '%s\\n' '--scan-start-7f3c2d--' >> "$GIT_SCOPE_TEST_LOG"
+for arg in "$@"; do
+  printf 'arg=%s\\n' "$arg" >> "$GIT_SCOPE_TEST_LOG"
+done
+printf '%s\\n' '--scan-end-7f3c2d--' >> "$GIT_SCOPE_TEST_LOG"
+${stripWrapperPath}
+exec ast-grep "$@"
+`,
+    { mode: 0o755 },
+  );
+
+  const bareRoot = path.join(__dirname, "fixtures/bare-root-fixture");
+  const result = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const { selectRustCrates } = require("./rust-crate-scope.cjs");
+       const { triggersRust } = require("./rust-pr-scope.cjs");
+       const selection = selectRustCrates(
+         [{ status: "M", path: "test-cases/codebase-analysis/cross-file-fixture/src/cross-file.mts" }],
+         { triggersRust, repoRoot: process.env.BARE_ROOT },
+       );
+       if (selection.all) throw new Error("expected scoped crate selection");`,
+    ],
+    {
+      cwd: __dirname,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        BARE_ROOT: bareRoot,
+        GIT_SCOPE_TEST_LOG: log,
+      },
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const logged = readFileSync(log, "utf8");
+  assert.match(logged, /^grep-error$/m);
+  const scans = logged.split("--scan-end-7f3c2d--\n").slice(0, -1);
+  assert.equal(scans.length, 2);
+  assert.match(scans[1], /^arg=crates\/crate-facts$/m);
 });
 
 test("bare fixtures/test-cases root joins with relative literals still select their reader crate", () => {

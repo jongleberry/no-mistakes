@@ -1,6 +1,6 @@
 use super::helpers::constant;
 use crate::idents::{object_name_identity, unwrap_expr};
-use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, FunctionArguments, Value};
+use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, FunctionArguments, ObjectName, Value};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AdvisoryKey {
@@ -9,11 +9,8 @@ pub enum AdvisoryKey {
     Hash(String, Vec<AdvisoryKey>),
 }
 
-pub(super) fn is_advisory_lock_expr(expr: &Expr) -> bool {
-    let Expr::Function(function) = expr else {
-        return false;
-    };
-    let name = object_name_identity(&function.name);
+pub(super) fn is_advisory_lock_name(name: &ObjectName) -> bool {
+    let name = object_name_identity(name);
     let name = name.strip_prefix("pg_catalog.").unwrap_or(&name);
     matches!(
         name,
@@ -26,6 +23,10 @@ pub(super) fn is_advisory_lock_expr(expr: &Expr) -> bool {
             | "pg_try_advisory_lock_shared"
             | "pg_try_advisory_xact_lock_shared"
     )
+}
+
+pub(super) fn is_advisory_lock_expr(expr: &Expr) -> bool {
+    matches!(expr, Expr::Function(function) if is_advisory_lock_name(&function.name))
 }
 
 pub(super) fn keys(expr: &Expr, hashed: bool) -> Option<Vec<AdvisoryKey>> {

@@ -11,6 +11,7 @@ fn claims_lock_name_respects_word_boundaries() {
         "lock",
         "lockParent",
         "SQLLockProject",
+        "LOCKRow",
         "acquireLock",
         "lock_row",
         "LOCK_ROW",
@@ -27,6 +28,9 @@ fn claims_lock_name_respects_word_boundaries() {
         "deadlockSafe",
         "lockedRows",
         "readLocks",
+        "LOCKED_ROWS",
+        "LOCKSMITH",
+        "LOCKS",
     ] {
         assert!(
             !claims_lock_name(non_matching),
@@ -103,6 +107,7 @@ fn statement_claims_stale_lock_detects_unlocked_claims_and_accepts_locks() {
         "/* lockParent */ LOCK TABLE parents IN SHARE MODE",
         "/* lockParent */ SELECT pg_advisory_xact_lock($1)",
         "/* lockParent */ SELECT pg_catalog.pg_advisory_lock(1)",
+        "/* lockParent */ SELECT * FROM pg_advisory_xact_lock(1)",
     ] {
         let locked_call = call_for("query", locked_sql);
         let facts = extract_sql_statement_facts_for_embedded_call(&locked_call).unwrap();

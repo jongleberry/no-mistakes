@@ -7,3 +7,6 @@ WITH unused AS (SELECT id FROM parents FOR UPDATE) SELECT 1;
 WITH unused AS (SELECT pg_advisory_xact_lock(1)) SELECT 1;
 EXPLAIN SELECT pg_advisory_xact_lock(1);
 SELECT pg_advisory_xact_lock(1) LIMIT 0;
+SELECT * FROM pg_advisory_xact_lock(1);
+SELECT * FROM pg_catalog.pg_advisory_lock(1);
+WITH unused AS (SELECT * FROM pg_advisory_xact_lock(1)) SELECT 1;

@@ -97,3 +97,7 @@ export async function lockWrappingRead(id: string) {
   const tx = await beginTransaction();
   await readHelper(tx.query, id);
 }
+
+// Accepted: uppercase derivative tokens (LOCKED_ROWS) and FROM-clause advisory locks
+await query("/* LOCKED_ROWS */ SELECT 1");
+await query("/* lockParent */ SELECT * FROM pg_advisory_xact_lock(1)");

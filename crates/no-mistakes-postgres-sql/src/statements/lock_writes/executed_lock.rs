@@ -1,8 +1,8 @@
-use super::advisory::is_advisory_lock_expr;
+use super::advisory::{is_advisory_lock_expr, is_advisory_lock_name};
 use super::collect_discarded_exists_queries;
 use crate::erased_visit::VisitErased;
 use crate::statements::{is_zero_limited, reachable_ctes};
-use sqlparser::ast::{Expr, Query, Statement, Visitor};
+use sqlparser::ast::{Expr, Query, Statement, TableFactor, Visitor};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
@@ -51,6 +51,25 @@ impl Visitor for ExecutedLock {
         if !self.ignored.last().copied().unwrap_or(false) {
             collect_discarded_exists_queries(expr, &mut self.discarded);
             if is_advisory_lock_expr(expr) {
+                self.found = true;
+                return ControlFlow::Break(());
+            }
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
+        if !self.ignored.last().copied().unwrap_or(false) {
+            let name = match factor {
+                TableFactor::Function { name, .. } => Some(name),
+                TableFactor::Table {
+                    name,
+                    args: Some(_),
+                    ..
+                } => Some(name),
+                _ => None,
+            };
+            if name.is_some_and(is_advisory_lock_name) {
                 self.found = true;
                 return ControlFlow::Break(());
             }

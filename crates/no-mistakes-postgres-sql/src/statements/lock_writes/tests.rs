@@ -79,7 +79,9 @@ fn cte_lock_scopes_do_not_leak_into_following_statements() {
 
 #[test]
 fn has_executed_lock_skips_prepared_unused_ctes_and_zero_limits() {
-    let expected = [true, true, true, true, false, false, false, false, false];
+    let expected = [
+        true, true, true, true, false, false, false, false, false, true, true, false,
+    ];
     for (index, statement) in statements("executed-locks.sql").iter().enumerate() {
         let legacy = collect::<false>(std::slice::from_ref(statement), None, false, None, &[]);
         let advanced = collect::<true>(std::slice::from_ref(statement), None, false, None, &[]);

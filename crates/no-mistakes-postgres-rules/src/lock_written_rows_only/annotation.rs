@@ -24,9 +24,15 @@ pub fn claims_lock_name(name: &str) -> bool {
                 || (bytes[start].is_ascii_uppercase()
                     && (bytes[start - 1].is_ascii_lowercase()
                         || bytes.get(start + 1).is_some_and(u8::is_ascii_lowercase)));
-            let ends_word = bytes
-                .get(start + 4)
-                .is_none_or(|next| !next.is_ascii_lowercase());
+            let ends_word = match bytes.get(start + 4) {
+                None => true,
+                Some(next) if !next.is_ascii_alphabetic() => true,
+                Some(next) => {
+                    next.is_ascii_uppercase()
+                        && (bytes[start + 3].is_ascii_lowercase()
+                            || bytes.get(start + 5).is_some_and(u8::is_ascii_lowercase))
+                }
+            };
             begins_word && ends_word
         })
 }

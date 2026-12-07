@@ -263,9 +263,9 @@ dependencies = [
 
 [[package]]
 name = "clap"
-version = "4.6.9"
+version = "4.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "844c5c0b65be192cb68d570cca1b21a6444431d24e39c084dc0336177015337c"
+checksum = "50066ca966813ca8957ee15361752f19424a8ff620dbe9c8993d9f99d99b04b3"
 dependencies = [
  "clap_builder",
  "clap_derive",
@@ -273,9 +273,9 @@ dependencies = [
 
 [[package]]
 name = "clap_builder"
-version = "4.6.7"
+version = "4.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec0797fb7aeb1406c84efac526901f7ec3ead2124f946b494e72879d4b54704d"
+checksum = "a0ed97c96ef4efb3cc84e09fa388df4463e7cc3224ec38d7b1d9e45749333590"
 dependencies = [
  "anstream",
  "anstyle",
@@ -3024,9 +3024,9 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "toml"
-version = "1.2.2+spec-1.1.0"
+version = "1.2.3+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5426cb1b964690d913f6c5c1a1ae0b42f428ec506bb4d452876d7a209c9bca3b"
+checksum = "26b1f26e9485c1fa43ee89fe76e9f3fb9e2e52bb227f8594b4d687496b83d073"
 dependencies = [
  "indexmap",
  "serde_core",
@@ -3302,9 +3302,9 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "uv-cache-key"
-version = "0.0.101"
+version = "0.0.102"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5bf2acea6cf5568bb95b4d8e6ee837ecd459a189ef51ba6d1f8e6bf9a2bf2c29"
+checksum = "dd984184bdc901533470cca300117199fde335e9d68c85eaf0f2828e5baeb566"
 dependencies = [
  "hex",
  "memchr",
@@ -3315,9 +3315,9 @@ dependencies = [
 
 [[package]]
 name = "uv-pep440"
-version = "0.0.101"
+version = "0.0.102"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "791b945a68c4bd1f0effd5646f5809727e6d506092611d426da6aa407ecc999b"
+checksum = "1de93280a47cf82a9f185a630482ba4539b0427493f9f6e9e9225aa89bc506c3"
 dependencies = [
  "serde",
  "unicode-width",
@@ -3327,9 +3327,9 @@ dependencies = [
 
 [[package]]
 name = "uv-redacted"
-version = "0.0.101"
+version = "0.0.102"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f4c7b8821ec6bcaa9e6446113d275f1f6c16dc6d287a43a8441d4443a2ec2da5"
+checksum = "a3789df1cd1be6341d2e57dae7d380be30ced3a526a27a7847aa0772a4dfe69a"
 dependencies = [
  "ref-cast",
  "serde",

@@ -182,7 +182,7 @@ test("no-platform-cfg-outside-platform-crate keeps src/tests production files in
     "crates/no-mistakes-invocation/src/platform/fs/unix.rs",
     "crates/no-mistakes/src/tests/args/tests.rs",
     "crates/no-mistakes/src/tests/why_tests.rs",
-    "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs",
+    "crates/no-mistakes/src/tests/prepared_plan/tests/cross_framework.rs",
     "crates/no-mistakes/src/tests/configured_plan/tests/changed_test_policy.rs",
     "crates/no-mistakes-napi/src/tests/check.rs",
   ]) {

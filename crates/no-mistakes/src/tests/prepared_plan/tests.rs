@@ -1,6 +1,7 @@
 use super::*;
 use no_mistakes::codebase::dependencies::graph::NodeId;
 
+#[path = "tests/cross_framework.rs"]
 mod cross_framework;
 
 fn framework_args(root: &Path, framework: TestFramework) -> PlanArgs {

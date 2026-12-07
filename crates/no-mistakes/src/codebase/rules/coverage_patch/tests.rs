@@ -40,7 +40,7 @@ fn repository_coverage_patch_config_scopes_src_tests_production_files() {
         "crates/no-mistakes/src/tests/why_tests.rs",
         "crates/no-mistakes/src/tests/args/tests.rs",
         "crates/no-mistakes/src/tests/configured_plan/tests/changed_test_policy.rs",
-        "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs",
+        "crates/no-mistakes/src/tests/prepared_plan/tests/cross_framework.rs",
         "crates/no-mistakes/src/ci/tests/foo.rs",
         "crates/no-mistakes/src/codebase/rules/coverage_patch/tests/foo.rs",
         "crates/no-mistakes-napi/src/tests/check.rs",

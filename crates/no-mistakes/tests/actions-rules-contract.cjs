@@ -30,6 +30,7 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
     ["github-actions-no-required-pr-path-filters", "fixture", "configs/default.yml"],
     ["github-actions-max-inline-script-lines", "fixture/boundary", "configs/three.yml"],
     ["github-actions-pinned-hash", "fixture/fail", null],
+    ["github-actions-pr-diff-range", "fixture/report", "configs/report.yml"],
     ["github-actions-script-expressions", "fixture/suppression", null],
     ["github-actions-step-timeouts", "fixture/missing", null],
     ["github-actions-test-timeout-literals", "fixture/fail", null],

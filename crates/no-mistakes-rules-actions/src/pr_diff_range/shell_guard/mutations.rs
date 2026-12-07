@@ -1,5 +1,5 @@
 use super::scan;
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::download_integrity::words::Word;
 use std::collections::BTreeSet;
 use std::ops::Range;
 

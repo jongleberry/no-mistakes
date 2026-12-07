@@ -6,10 +6,10 @@ use super::revisions::{classify_token, classify_value, Revision};
 use super::verdicts::{judge_explicit_pair, Verdict};
 use super::verdicts_helpers::{NON_MAPPING_ENV, NON_MAPPING_WITH};
 use super::yaml_shapes::get;
-use crate::codebase::rules::github_actions_script_expressions::StepRun;
-use crate::codebase::rules::github_actions_workflow_files::job_lines::document::Document;
-use crate::codebase::rules::github_actions_workflow_files::script_line::yaml_line;
-use crate::codebase::rules::github_actions_workflow_files::shell_words::commands;
+use crate::job_lines::document::Document;
+use crate::script_expressions::StepRun;
+use crate::script_line::yaml_line;
+use crate::shell_words::commands;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::{Mapping, Value};
 use std::cell::OnceCell;
@@ -188,3 +188,6 @@ pub(super) fn check_flag_pairs(
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

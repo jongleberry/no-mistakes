@@ -2,8 +2,8 @@ use super::env_read;
 use super::pairs::{PairContext, PairOutput};
 use super::verdicts::Verdict;
 use super::RULE_ID;
-use crate::codebase::rules::github_actions_workflow_files::job_lines::document::Document;
-use crate::codebase::rules::github_actions_workflow_files::shell_words::Word;
+use crate::job_lines::document::Document;
+use crate::shell_words::Word;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn extract_flag_pair<'a>(

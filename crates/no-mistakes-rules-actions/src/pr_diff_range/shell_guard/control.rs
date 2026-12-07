@@ -1,4 +1,4 @@
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::download_integrity::words::Word;
 
 pub(super) fn keyword(source: &str) -> &str {
     source

@@ -7,24 +7,9 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-mod checkout;
-mod diff;
-mod env_read;
-mod exprs;
-mod options;
-mod pairs;
-mod pairs_locate;
-mod revisions;
-mod runs;
-mod shell_guard;
-mod step_judge;
-mod verdicts;
-mod verdicts_helpers;
-mod yaml_shapes;
-
-pub(crate) use options::validate_options;
-
-pub const RULE_ID: &str = "github-actions-pr-diff-range";
+pub(crate) use no_mistakes_rules_actions::pr_diff_range::options::validate_options;
+pub use no_mistakes_rules_actions::pr_diff_range::RULE_ID;
+use no_mistakes_rules_actions::pr_diff_range::{options, runs};
 
 pub(crate) fn check_with_files(
     root: &Path,

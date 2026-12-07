@@ -1,24 +1,24 @@
 use super::RULE_ID;
-use crate::codebase::rules::validate_options::format_invalid_option;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::validate_options::format_invalid_option;
 use serde::Deserialize;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct Options {
-    pub(crate) require_consistent_revision_pairs: bool,
-    pub(crate) revision_pairs: Vec<RevisionPairSpec>,
+pub struct Options {
+    pub require_consistent_revision_pairs: bool,
+    pub revision_pairs: Vec<RevisionPairSpec>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct RevisionPairSpec {
-    pub(crate) base_env: Option<String>,
-    pub(crate) head_env: Option<String>,
-    pub(crate) base_input: Option<String>,
-    pub(crate) head_input: Option<String>,
-    pub(crate) base_flag: Option<String>,
-    pub(crate) head_flag: Option<String>,
+pub struct RevisionPairSpec {
+    pub base_env: Option<String>,
+    pub head_env: Option<String>,
+    pub base_input: Option<String>,
+    pub head_input: Option<String>,
+    pub base_flag: Option<String>,
+    pub head_flag: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,18 +29,18 @@ pub(super) enum CompiledRevisionPair {
 }
 
 #[derive(Debug, Default, Clone)]
-pub(super) struct CompiledOptions {
-    pub(super) require_consistent_revision_pairs: bool,
+pub struct CompiledOptions {
+    pub require_consistent_revision_pairs: bool,
     pub(super) revision_pairs: Vec<CompiledRevisionPair>,
 }
 
 impl CompiledOptions {
-    pub(super) fn strict_enabled(&self) -> bool {
+    pub fn strict_enabled(&self) -> bool {
         self.require_consistent_revision_pairs || !self.revision_pairs.is_empty()
     }
 }
 
-pub(super) fn compile(opts: &Options) -> Result<CompiledOptions> {
+pub fn compile(opts: &Options) -> Result<CompiledOptions> {
     let mut pairs = Vec::with_capacity(opts.revision_pairs.len());
     for (index, spec) in opts.revision_pairs.iter().enumerate() {
         pairs.push(compile_pair(index, spec)?);
@@ -169,6 +169,9 @@ fn is_flag(flag: &str) -> bool {
     flag.starts_with('-') && flag.len() > 1 && !flag.chars().any(char::is_whitespace)
 }
 
-pub(crate) fn validate_options(opts: &Options) -> Result<()> {
+pub fn validate_options(opts: &Options) -> Result<()> {
     compile(opts).map(drop)
 }
+
+#[cfg(test)]
+mod tests;

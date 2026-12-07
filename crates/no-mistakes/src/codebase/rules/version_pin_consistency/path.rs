@@ -20,7 +20,7 @@ fn contained_regular_file(root: &Path, rel: &str) -> Option<PathBuf> {
     if !repo_relative(rel) {
         return None;
     }
-    let path = root.join(rel);
+    let path = crate::config::resolve(root, Path::new(rel));
     let metadata = std::fs::symlink_metadata(&path).ok()?;
     if !metadata.is_file() {
         return None;

@@ -110,7 +110,7 @@ fn catalog_requirements_follow_application_options() {
     use super::catalog::application_requires_schema_catalog as requires;
     let config = NoMistakesConfig::default();
     let root = std::env::current_dir().unwrap();
-    let files = [root.join("src/source.ts")];
+    let files = [crate::config::resolve(&root, Path::new("src/source.ts"))];
     for (id, options, requires_catalog) in [
         ("postgres-lock-ordering", "{}", false),
         (

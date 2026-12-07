@@ -36,7 +36,9 @@ pub(super) fn relative_path(base_dir: &Path, path: &Path) -> Option<String> {
         path[common..]
             .iter()
             .filter_map(|component| match component {
-                Component::Normal(part) => Some(part.to_string_lossy().into_owned()),
+                Component::Normal(part) => Some(
+                    no_mistakes_invocation::RepoPath::slash_os_display(Path::new(part)),
+                ),
                 _ => None,
             }),
     );

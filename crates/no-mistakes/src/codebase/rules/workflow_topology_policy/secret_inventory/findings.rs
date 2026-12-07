@@ -46,11 +46,7 @@ pub(super) fn unused(
         );
         return;
     };
-    let absolute = if config_path.is_absolute() {
-        config_path.to_owned()
-    } else {
-        root.join(config_path)
-    };
+    let absolute = crate::config::resolve(root, config_path);
     let path = crate::codebase::ci_graph::relative_slash(root, &absolute);
     let cached_locations = inputs.inventory_locations(&absolute, sources);
     let Some(locations) = cached_locations.as_ref() else {

@@ -29,7 +29,7 @@ fn relative_between(base: &Path, target: &Path) -> Option<String> {
     parts.extend(
         target_parts[common..]
             .iter()
-            .map(|c| c.as_os_str().to_string_lossy().into_owned()),
+            .map(|c| no_mistakes_invocation::RepoPath::slash_os_display(Path::new(c.as_os_str()))),
     );
     (!parts.is_empty()).then(|| parts.join("/"))
 }

@@ -35,7 +35,7 @@ pub(super) fn check_equals_file(
     } else {
         assertion.from_key.as_str()
     };
-    let other_path = normalize_path(&root.join(&assertion.file));
+    let other_path = normalize_path(&crate::config::resolve(root, Path::new(&assertion.file)));
     if !contained_in_root(root, &other_path) {
         return vec![finding(
             rel,

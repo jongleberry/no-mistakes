@@ -1,13 +1,20 @@
-pub(super) fn skip_wrappers<'a>(mut words: &'a [(&'a str, usize)]) -> &'a [(&'a str, usize)] {
+use super::shell_invoke::DirState;
+
+pub(super) fn skip_wrappers<'a>(
+    mut words: &'a [(&'a str, usize)],
+    mut dir: DirState,
+) -> (&'a [(&'a str, usize)], DirState) {
     loop {
         let Some(&(head, _)) = words.first() else {
-            return words;
+            return (words, dir);
         };
         words = match unquote(head) {
             "env" => consume_wrapper_args(
                 &words[1..],
-                &["-u", "--unset", "-C", "--chdir", "-S", "--split-string"],
+                &["-u", "--unset", "-S", "--split-string"],
                 true,
+                true,
+                &mut dir,
             ),
             "sudo" => consume_wrapper_args(
                 &words[1..],
@@ -32,9 +39,13 @@ pub(super) fn skip_wrappers<'a>(mut words: &'a [(&'a str, usize)]) -> &'a [(&'a 
                     "--other-user",
                 ],
                 false,
+                false,
+                &mut dir,
             ),
-            "command" | "time" | "noglob" => consume_wrapper_args(&words[1..], &[], false),
-            _ => return words,
+            "command" | "time" | "noglob" => {
+                consume_wrapper_args(&words[1..], &[], false, false, &mut dir)
+            }
+            _ => return (words, dir),
         };
     }
 }
@@ -43,12 +54,24 @@ fn consume_wrapper_args<'a>(
     mut words: &'a [(&'a str, usize)],
     value_flags: &[&str],
     allow_assignments: bool,
+    track_chdir: bool,
+    dir: &mut DirState,
 ) -> &'a [(&'a str, usize)] {
     let mut after_double_dash = false;
     while let Some(&(raw, _)) = words.first() {
         let word = unquote(raw);
         if !after_double_dash && word == "--" {
             after_double_dash = true;
+            words = &words[1..];
+        } else if !after_double_dash && track_chdir && matches!(word, "-C" | "--chdir") {
+            let target = words.get(1).map_or("", |(w, _)| unquote(w));
+            *dir = dir.clone().step(target);
+            words = &words[words.len().min(2)..];
+        } else if !after_double_dash && track_chdir && word.starts_with("--chdir=") {
+            *dir = dir.clone().step(&word["--chdir=".len()..]);
+            words = &words[1..];
+        } else if !after_double_dash && track_chdir && word.starts_with("-C") && word.len() > 2 {
+            *dir = dir.clone().step(&word[2..]);
             words = &words[1..];
         } else if !after_double_dash && value_flags.contains(&word) {
             words = &words[words.len().min(2)..];
@@ -106,27 +129,6 @@ fn skip_flags_until(words: &[(&str, usize)], value_flags: &[&str]) -> Option<usi
         i += if value_flags.contains(&word) { 2 } else { 1 };
     }
     None
-}
-
-pub(super) fn invoked_script_token<'a>(words: &'a [(&'a str, usize)]) -> Option<&'a str> {
-    let &(cmd, _) = words.first()?;
-    let cmd_clean = unquote(cmd);
-    let base = cmd_clean.rsplit('/').next().unwrap_or(cmd_clean);
-    if matches!(
-        base,
-        "bash" | "sh" | "zsh" | "dash" | "ash" | "ksh" | "source"
-    ) || cmd_clean == "."
-    {
-        let candidate = words
-            .iter()
-            .skip(1)
-            .map(|(w, _)| unquote(w))
-            .find(|w| !w.starts_with('-'))?;
-        return (!candidate.contains('$')).then_some(candidate);
-    }
-    (cmd_clean.starts_with("./") || cmd_clean.ends_with(".sh"))
-        .then_some(cmd_clean)
-        .filter(|path| !path.contains('$'))
 }
 
 pub(super) fn valid_build_arg_name(spec: &str) -> String {

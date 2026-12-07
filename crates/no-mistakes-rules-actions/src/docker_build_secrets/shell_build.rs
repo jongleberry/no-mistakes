@@ -1,11 +1,38 @@
-use super::findings::{cli_build_arg_message, finding, unresolved};
+use super::findings::unresolved;
 use super::options::CompiledOptions;
-use super::secret_expr::{evaluate_secret_value, mask_github_expressions};
-use super::shell_args::{
-    docker_build_args, invoked_script_token, skip_wrappers, unquote, valid_build_arg_name,
-};
+use super::secret_expr::mask_github_expressions;
+use super::shell_args::{docker_build_args, skip_wrappers, unquote};
+use super::shell_docker::scan_docker_build_args;
+use super::shell_invoke::{handle_shell_invocation, parse_cd_target, DirState, InvokedScript};
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use tree_sitter::{Node, Parser};
+
+pub(super) struct ShellScanCtx<'a> {
+    pub(super) rel: &'a str,
+    pub(super) base_line: usize,
+    pub(super) fixed_target: Option<&'a str>,
+    pub(super) policy: Unanalyzable,
+    pub(super) options: &'a CompiledOptions,
+}
+
+impl ShellScanCtx<'_> {
+    pub(super) fn report_unresolved(
+        &self,
+        line: usize,
+        reason: &str,
+        diagnostics: &mut AnalysisDiagnostics,
+    ) {
+        diagnostics.unanalyzable(
+            self.policy,
+            unresolved(
+                self.rel,
+                line,
+                self.fixed_target.unwrap_or("unanalyzable"),
+                reason,
+            ),
+        );
+    }
+}
 
 pub fn check_shell_source(
     rel: &str,
@@ -29,83 +56,87 @@ pub(crate) fn check_script_into(
     policy: Unanalyzable,
     options: &CompiledOptions,
     diagnostics: &mut AnalysisDiagnostics,
-) -> Vec<String> {
+) -> Vec<InvokedScript> {
+    let mut invoked = Vec::new();
+    let ctx = ShellScanCtx {
+        rel,
+        base_line,
+        fixed_target,
+        policy,
+        options,
+    };
+    check_script_with_dir(&ctx, script, DirState::root(), 0, diagnostics, &mut invoked);
+    invoked
+}
+
+pub(super) fn check_script_with_dir(
+    ctx: &ShellScanCtx<'_>,
+    script: &str,
+    initial_dir: DirState,
+    depth: usize,
+    diagnostics: &mut AnalysisDiagnostics,
+    invoked: &mut Vec<InvokedScript>,
+) {
     let Some(masked) = mask_github_expressions(script) else {
-        diagnostics.unanalyzable(
-            policy,
-            unresolved(
-                rel,
-                base_line,
-                fixed_target.unwrap_or("unanalyzable"),
-                "unclosed `${{` expression in shell script",
-            ),
+        ctx.report_unresolved(
+            ctx.base_line,
+            "unclosed `${{` expression in shell script",
+            diagnostics,
         );
-        return Vec::new();
+        return;
     };
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_bash::LANGUAGE.into())
         .expect("tree-sitter-bash grammar");
     let Some(tree) = parser.parse(&masked, None) else {
-        diagnostics.unanalyzable(
-            policy,
-            unresolved(
-                rel,
-                base_line,
-                fixed_target.unwrap_or("unanalyzable"),
-                "failed to parse shell script",
-            ),
-        );
-        return Vec::new();
+        ctx.report_unresolved(ctx.base_line, "failed to parse shell script", diagnostics);
+        return;
     };
     let root = tree.root_node();
     if root.has_error() {
-        let line = base_line + first_error_row(root).unwrap_or(0);
-        diagnostics.unanalyzable(
-            policy,
-            unresolved(
-                rel,
-                line,
-                fixed_target.unwrap_or("unanalyzable"),
-                "shell script contains a syntax error",
-            ),
-        );
-        return Vec::new();
+        let line = ctx.base_line + first_error_row(root).unwrap_or(0);
+        ctx.report_unresolved(line, "shell script contains a syntax error", diagnostics);
+        return;
     }
-    let mut invoked = Vec::new();
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
+    let mut dir = initial_dir;
+    walk_node(ctx, script, root, &mut dir, depth, diagnostics, invoked);
+}
+
+fn walk_node(
+    ctx: &ShellScanCtx<'_>,
+    script: &str,
+    node: Node<'_>,
+    dir: &mut DirState,
+    depth: usize,
+    diagnostics: &mut AnalysisDiagnostics,
+    invoked: &mut Vec<InvokedScript>,
+) {
+    let mut sub_dir;
+    let active_dir = if matches!(node.kind(), "subshell" | "command_substitution") {
+        sub_dir = dir.clone();
+        &mut sub_dir
+    } else {
         if node.kind() == "command" {
-            if let Some(script_ref) = inspect_command(
-                rel,
-                script,
-                node,
-                base_line,
-                fixed_target,
-                options,
-                diagnostics,
-            ) {
-                invoked.push(script_ref);
-            }
+            inspect_command(ctx, script, node, dir, depth, diagnostics, invoked);
         }
-        let mut cursor = node.walk();
-        let children: Vec<_> = node.named_children(&mut cursor).collect();
-        for child in children.into_iter().rev() {
-            stack.push(child);
-        }
+        dir
+    };
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        walk_node(ctx, script, child, active_dir, depth, diagnostics, invoked);
     }
-    invoked
 }
 
 fn inspect_command(
-    rel: &str,
+    ctx: &ShellScanCtx<'_>,
     script: &str,
     node: Node<'_>,
-    base_line: usize,
-    fixed_target: Option<&str>,
-    options: &CompiledOptions,
+    dir: &mut DirState,
+    depth: usize,
     diagnostics: &mut AnalysisDiagnostics,
-) -> Option<String> {
+    invoked: &mut Vec<InvokedScript>,
+) {
     let mut words = Vec::new();
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
@@ -113,69 +144,22 @@ fn inspect_command(
             words.push((&script[child.byte_range()], child.start_position().row));
         }
     }
-    let words = skip_wrappers(&words);
-    let &(cmd, _) = words.first()?;
-    let cmd_base = unquote(cmd).rsplit('/').next().unwrap_or(cmd);
-    if cmd_base != "docker" {
-        return invoked_script_token(words).map(str::to_owned);
+    if let Some(target) = parse_cd_target(&words) {
+        *dir = dir.clone().step(target);
+        return;
     }
-    let (subcommand, args) = docker_build_args(&words[1..])?;
-    let mut index = 0;
-    while index < args.len() {
-        let (raw, row) = args[index];
-        let unquoted = unquote(raw);
-        if unquoted == "--" {
-            break;
-        }
-        let (spec, consumed) = if unquoted == "--build-arg" {
-            let Some((next_raw, _)) = args.get(index + 1) else {
-                break;
-            };
-            (*next_raw, 2)
-        } else if let Some(after) = unquoted.strip_prefix("--build-arg=") {
-            let eq_raw = raw
-                .split_once("--build-arg=")
-                .map_or(after, |(_, rest)| rest);
-            (eq_raw, 1)
-        } else {
-            index += 1;
-            continue;
-        };
-        index += consumed;
-        report_cli_build_arg(
-            rel,
-            base_line + row,
-            fixed_target,
-            subcommand,
-            spec,
-            options,
-            diagnostics,
-        );
-    }
-    None
-}
-
-fn report_cli_build_arg(
-    rel: &str,
-    line: usize,
-    fixed_target: Option<&str>,
-    subcommand: &str,
-    spec: &str,
-    options: &CompiledOptions,
-    diagnostics: &mut AnalysisDiagnostics,
-) {
-    let arg_name = valid_build_arg_name(spec);
-    let (hit, _) = evaluate_secret_value(spec, &arg_name, options);
-    let Some(secret_name) = hit else {
+    let (words, cmd_dir) = skip_wrappers(&words, dir.clone());
+    let Some(&(cmd, cmd_row)) = words.first() else {
         return;
     };
-    let target = fixed_target.unwrap_or(if arg_name.is_empty() {
-        "docker"
-    } else {
-        &arg_name
-    });
-    let msg = cli_build_arg_message(rel, line, subcommand, &arg_name, secret_name.as_deref());
-    diagnostics.findings.push(finding(rel, line, target, msg));
+    let cmd_base = unquote(cmd).rsplit('/').next().unwrap_or(cmd);
+    if cmd_base != "docker" {
+        handle_shell_invocation(ctx, words, cmd_dir, cmd_row, depth, diagnostics, invoked);
+        return;
+    }
+    if let Some((subcommand, args)) = docker_build_args(&words[1..]) {
+        scan_docker_build_args(ctx, subcommand, args, diagnostics);
+    }
 }
 
 fn first_error_row(node: Node<'_>) -> Option<usize> {

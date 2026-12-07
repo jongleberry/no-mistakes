@@ -1,6 +1,7 @@
 use super::findings::unresolved;
 use super::options::CompiledOptions;
 use super::shell_build::check_script_into;
+use super::shell_invoke::InvokedScript;
 use super::ActionScriptRef;
 use crate::workflow_script_paths::scripts::resolve_rel_path;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
@@ -12,7 +13,7 @@ const MAX_INVOKED_SCRIPT_VISITS: usize = 64;
 #[derive(Default)]
 pub(super) struct ScriptScanState {
     visited: BTreeSet<(String, String)>,
-    scanned: BTreeMap<String, Vec<String>>,
+    scanned: BTreeMap<String, Vec<InvokedScript>>,
 }
 
 pub(super) struct RunDefaults<'a> {
@@ -85,7 +86,7 @@ pub(super) fn is_posix_shell(shell: Option<&str>) -> bool {
 }
 
 pub(super) fn scan_invoked_tokens(
-    tokens: &[String],
+    tokens: &[InvokedScript],
     workdir: Option<&str>,
     policy: Unanalyzable,
     options: &CompiledOptions,
@@ -102,14 +103,10 @@ pub(super) fn scan_invoked_tokens(
         None => String::new(),
     };
     let mut queue = VecDeque::new();
-    for token in tokens {
-        if let Some(path) = resolve_rel_path(&base, token) {
-            queue.push_back(path);
-        }
-    }
+    enqueue_invoked(&base, tokens, &mut queue);
     let mut visits = 0usize;
-    while let Some(path) = queue.pop_front() {
-        if !state.visited.insert((base.clone(), path.clone())) {
+    while let Some((call_base, path)) = queue.pop_front() {
+        if !state.visited.insert((call_base.clone(), path.clone())) {
             continue;
         }
         if visits >= MAX_INVOKED_SCRIPT_VISITS {
@@ -149,10 +146,25 @@ pub(super) fn scan_invoked_tokens(
             state.scanned.insert(path, discovered.clone());
             discovered
         };
-        for next_token in nested {
-            if let Some(next_path) = resolve_rel_path(&base, &next_token) {
-                queue.push_back(next_path);
-            }
+        enqueue_invoked(&call_base, &nested, &mut queue);
+    }
+}
+
+fn enqueue_invoked(
+    caller_base: &str,
+    items: &[InvokedScript],
+    queue: &mut VecDeque<(String, String)>,
+) {
+    for item in items {
+        let Some(call_base) = (if item.dir.is_empty() {
+            Some(caller_base.to_owned())
+        } else {
+            resolve_rel_path(caller_base, &item.dir)
+        }) else {
+            continue;
+        };
+        if let Some(path) = resolve_rel_path(&call_base, &item.token) {
+            queue.push_back((call_base, path));
         }
     }
 }

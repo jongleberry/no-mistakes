@@ -9,6 +9,8 @@ pub mod options;
 pub(crate) mod secret_expr;
 mod shell_args;
 pub mod shell_build;
+mod shell_docker;
+mod shell_invoke;
 
 pub const RULE_ID: &str = "docker-build-secrets";
 
@@ -18,5 +20,7 @@ pub use findings::unresolved;
 pub use options::{compile_options, validate_options, CompiledOptions, Options};
 pub use shell_build::check_shell_source;
 
+#[cfg(test)]
+mod shell_tests;
 #[cfg(test)]
 mod tests;

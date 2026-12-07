@@ -154,17 +154,4 @@ fn quoted_end(bytes: &[u8], start: usize) -> usize {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::collect;
-
-    #[test]
-    fn ignores_spaced_property_dereference_while_keeping_leading_space_secrets() {
-        assert!(collect("${{ steps.foo.outputs . secrets.NAME }}", false).is_empty());
-        let leading = collect("${{   secrets.NAME }}", false);
-        assert_eq!(leading.len(), 1);
-        assert_eq!(leading[0].name.as_deref(), Some("NAME"));
-        let bare = collect("secrets.NAME != ''", true);
-        assert_eq!(bare.len(), 1);
-        assert_eq!(bare[0].name.as_deref(), Some("NAME"));
-    }
-}
+mod tests;

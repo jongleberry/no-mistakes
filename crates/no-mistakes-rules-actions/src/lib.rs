@@ -30,6 +30,7 @@ pub mod runner_policy;
 pub mod script_expressions;
 pub mod script_line;
 pub mod secret_allowlist;
+pub mod secret_references;
 pub mod shell_compatibility;
 pub mod shell_words;
 pub mod step_timeouts;

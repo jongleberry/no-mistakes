@@ -1,9 +1,12 @@
-pub(super) struct SecretRef {
-    pub(super) name: Option<String>,
-    pub(super) line_offset: usize,
+/// Parsed `${{ ... }}` or bare `if:` reference to the `secrets` context.
+pub struct SecretReference {
+    pub name: Option<String>,
+    pub line_offset: usize,
 }
 
-pub(super) fn collect(text: &str, bare: bool) -> Vec<SecretRef> {
+/// Collect static and dynamic `secrets` references inside `text`.
+#[must_use]
+pub fn collect(text: &str, bare: bool) -> Vec<SecretReference> {
     let mut found = Vec::new();
     if bare {
         scan(text, 0, &mut found);
@@ -14,7 +17,7 @@ pub(super) fn collect(text: &str, bare: bool) -> Vec<SecretRef> {
     while let Some(start) = rest.find("${{") {
         let body = start + 3;
         let Some(end) = expression_end(&rest[body..]) else {
-            found.push(SecretRef {
+            found.push(SecretReference {
                 name: None,
                 line_offset: text[..consumed + start].matches('\n').count(),
             });
@@ -43,7 +46,7 @@ fn expression_end(text: &str) -> Option<usize> {
     None
 }
 
-fn scan(text: &str, base_offset: usize, found: &mut Vec<SecretRef>) {
+fn scan(text: &str, base_offset: usize, found: &mut Vec<SecretReference>) {
     let bytes = text.as_bytes();
     let mut at = 0;
     while at < bytes.len() {
@@ -54,9 +57,12 @@ fn scan(text: &str, base_offset: usize, found: &mut Vec<SecretRef>) {
         if !bytes
             .get(at..at + 7)
             .is_some_and(|part| part.eq_ignore_ascii_case(b"secrets"))
-            || at.checked_sub(1).is_some_and(|before| {
-                identifier(bytes[before]) || matches!(bytes[before], b'.' | b'-')
-            })
+            || at
+                .checked_sub(1)
+                // Step/job ids such as `load-secrets` contain hyphens.
+                .is_some_and(|before| {
+                    identifier(bytes[before]) || matches!(bytes[before], b'.' | b'-')
+                })
             || bytes.get(at + 7).is_some_and(|byte| identifier(*byte))
         {
             at += 1;
@@ -69,7 +75,7 @@ fn scan(text: &str, base_offset: usize, found: &mut Vec<SecretRef>) {
         if let Some((_, end)) = access {
             at = end;
         }
-        found.push(SecretRef {
+        found.push(SecretReference {
             name,
             line_offset: base_offset + text[..start].matches('\n').count(),
         });
@@ -93,6 +99,8 @@ fn static_access(text: &str, mut at: usize) -> Option<(String, usize)> {
     }
     at += 1;
     skip_space(bytes, &mut at);
+    // GitHub expression strings are single-quoted. Double quotes throw, so
+    // `secrets["FOO"]` is not the static name FOO.
     if bytes.get(at) != Some(&b'\'') {
         return None;
     }

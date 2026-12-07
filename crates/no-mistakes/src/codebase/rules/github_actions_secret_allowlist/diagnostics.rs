@@ -1,6 +1,8 @@
 use super::{Options, RULE_ID};
-use crate::codebase::rules;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::codebase::rules::github_actions_workflow_files::policy_runner::{
+    run_parallel_rule, unreadable_diagnostic, RuleRunContext,
+};
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
@@ -10,7 +12,6 @@ use no_mistakes_rules_actions::download_integrity::gha_kind;
 use no_mistakes_rules_actions::secret_allowlist::{
     check_source, compile_options, unresolved, CompiledOptions, LocalAction,
 };
-use rayon::prelude::*;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -21,75 +22,44 @@ pub(super) fn run(
     sources: &SourceStore,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let mut diagnostics = AnalysisDiagnostics::default();
-    for rule in config.rule_applications(RULE_ID) {
-        let options: Options = rule.try_rule_options()?;
-        let compiled = compile_options(&options)?;
-        if compiled.is_empty() {
-            continue;
-        }
-        let selected = rules::selected_rule_files(root, config, rule, files)?;
-        let policy = config.effective_rule_analysis(rule)?.unanalyzable;
-        let per_file: Vec<_> = selected
-            .par_iter()
-            .map(|path| check_file(root, path, sources, policy, defer_suppression, &compiled))
-            .collect();
-        for mut result in per_file {
-            if let Some(message) = &rule.message {
-                for finding in result
-                    .findings
-                    .iter_mut()
-                    .chain(result.advisories.iter_mut())
-                {
-                    finding.message.clone_from(message);
-                }
-            }
-            diagnostics.append(result);
-        }
-    }
-    if !defer_suppression {
-        rules::suppress_rule_findings_with_sources(root, &mut diagnostics.findings, sources);
-        rules::suppress_rule_findings_with_sources(root, &mut diagnostics.advisories, sources);
-    }
-    rules::sort_findings(&mut diagnostics.findings);
-    rules::sort_findings(&mut diagnostics.advisories);
-    Ok(diagnostics)
+    let ctx = RuleRunContext {
+        root,
+        config,
+        files,
+        sources,
+        rule_id: RULE_ID,
+        defer_suppression,
+    };
+    run_parallel_rule(
+        &ctx,
+        |options: &Options| {
+            let compiled = compile_options(options)?;
+            Ok((!compiled.is_empty()).then_some(compiled))
+        },
+        |rel, path, policy, compiled| {
+            check_file(root, rel, path, sources, policy, defer_suppression, compiled)
+        },
+    )
 }
 
 fn check_file(
     root: &Path,
+    rel: &str,
     path: &Path,
     sources: &SourceStore,
     policy: Unanalyzable,
     defer_suppression: bool,
     options: &CompiledOptions,
 ) -> AnalysisDiagnostics {
-    let rel = relative_slash_path(root, path);
-    if gha_kind(&rel) != Some(false) || !options.governs_workflow(&rel) {
+    if gha_kind(rel) != Some(false) || !options.governs_workflow(rel) {
         return AnalysisDiagnostics::default();
     }
     match sources.read_path(path) {
-        Ok(source) => check_source(&rel, &source, policy, options, &|uses| {
+        Ok(source) => check_source(rel, &source, policy, options, &|uses| {
             load_local_action(root, sources, uses)
         }),
         Err(error) => {
-            let mut diagnostics = AnalysisDiagnostics::default();
-            let finding = rules::github_actions_workflow_files::unreadable_finding(
-                &error,
-                defer_suppression,
-                |line| {
-                    unresolved(
-                        &rel,
-                        line,
-                        "unanalyzable",
-                        &format!("cannot read workflow source as UTF-8 ({error})"),
-                    )
-                },
-            );
-            if let Some(finding) = finding {
-                diagnostics.unanalyzable(policy, finding);
-            }
-            diagnostics
+            unreadable_diagnostic(rel, &error, policy, defer_suppression, unresolved)
         }
     }
 }

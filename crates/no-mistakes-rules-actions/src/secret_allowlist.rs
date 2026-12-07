@@ -5,7 +5,6 @@ mod emit;
 mod findings;
 mod job;
 mod options;
-mod references;
 mod scan;
 mod visit;
 

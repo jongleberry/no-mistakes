@@ -1,4 +1,4 @@
-use super::references::{collect as collect_refs, SecretRef};
+use crate::secret_references::{collect as collect_refs, SecretReference as SecretRef};
 use crate::yaml_document::Document;
 use serde_yaml::Value;
 

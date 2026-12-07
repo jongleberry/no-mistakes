@@ -158,7 +158,7 @@ test("JavaScript API finalization has its own artifact consumer and bounded gate
   );
   assert.equal(jobBudget(job("javascript-shards")), 480);
   assert.equal(jobBudget(job("javascript-coverage")), 480);
-  assert.match(job("javascript-coverage"), /needs: javascript-shards/);
+  assert.match(job("javascript-coverage"), /needs: \[changes, javascript-shards\]/);
   assert.match(job("javascript-coverage"), /--merge-reports --coverage/);
 });
 

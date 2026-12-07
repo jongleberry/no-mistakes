@@ -30,6 +30,31 @@ test("the repository README documents test frameworks and links to the project g
     assert.ok(readme.includes(text), `README.md must contain ${text}`);
 });
 
+const HASH_LOCKED_NOTES = new Set([
+  "docs/performance/2238/39488578982/README.md",
+  "docs/performance/2238/39488578982/tables.md",
+]);
+const ACTIONS_RUN_LINK = /https?:\/\/github\.com\/[\w.-]+\/no-mistakes\/(?:actions\/)?runs\/\d/u;
+
+test("markdown cites pull requests, not Actions run pages", () => {
+  const files = execFileSync("git", ["ls-files", "-z", "--", "*.md", "*.mdx"], {
+    cwd: root,
+    encoding: "utf8",
+  })
+    .split("\0")
+    .filter(Boolean);
+  const offenders = files.filter(
+    (file) =>
+      !HASH_LOCKED_NOTES.has(file) &&
+      ACTIONS_RUN_LINK.test(readFileSync(join(root, file), "utf8")),
+  );
+  assert.deepEqual(
+    offenders,
+    [],
+    "GitHub deletes Actions runs after 7-day retention; cite the pull request instead.",
+  );
+});
+
 test("consumer identifiers occur only in the documented denylist", () => {
   const denylist = ".github/scripts/repository-doc-policy.test.cjs";
   const source = readFileSync(join(root, denylist), "utf8").toLowerCase();

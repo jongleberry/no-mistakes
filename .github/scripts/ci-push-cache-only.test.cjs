@@ -351,7 +351,8 @@ test("merge_group runs no coverage and packages while running uninstrumented Rus
     expr(ci.jobs["rust-tests-merge-group"].if),
     "github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true'",
   );
-  assert.equal(ci.jobs["ast-analysis"].if, undefined);
+  assert.match(expr(ci.jobs["ast-analysis"].if), /needs\.linux-runtime\.result == 'success'/);
+  assert.doesNotMatch(expr(ci.jobs["ast-analysis"].if), /merge_group/);
   assert.match(expr(ci.jobs["tests-gate"].if), /!cancelled\(\)/);
   assert.doesNotMatch(expr(ci.jobs["tests-gate"].if), /merge_group/);
   assert.equal(

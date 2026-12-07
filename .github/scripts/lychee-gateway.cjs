@@ -43,7 +43,12 @@ function githubHttp2Error(entry) {
 function completeErrorEntries(report) {
   const { errors, entries } = parseErrors(report);
   const timeouts = [...report.matchAll(/\|\s*⏳\s*Timeouts\s*\|\s*(\d+)\s*\|/g)];
-  if (errors !== entries.length || timeouts.length !== 1 || Number(timeouts[0][1]) !== 0) {
+  if (errors === null || timeouts.length !== 1) {
+    return [];
+  }
+  const timeoutCount = Number(timeouts[0][1]);
+  const timeoutEntries = entries.filter((entry) => entry[1] === "TIMEOUT").length;
+  if (timeoutEntries !== timeoutCount || entries.length - timeoutEntries !== errors) {
     return [];
   }
   return entries;
@@ -53,7 +58,9 @@ function gatewayErrorsOnly(entries) {
   return (
     entries.length > 0 &&
     entries.every(
-      (entry) => httpUrl(entry[2]) && (TRANSIENT_STATUS.has(entry[1]) || githubServerError(entry)),
+      (entry) =>
+        httpUrl(entry[2]) &&
+        (TRANSIENT_STATUS.has(entry[1]) || githubServerError(entry) || entry[1] === "TIMEOUT"),
     )
   );
 }

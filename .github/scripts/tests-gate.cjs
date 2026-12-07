@@ -20,6 +20,13 @@ const crateTestsEnvs = [
   "TS_FACTS_REQUIRED",
 ];
 const mergeGroupSkipped = new Set(["packages"]);
+const docsOnlySkipped = new Set([
+  "packages",
+  "javascript-shards",
+  "javascript-coverage",
+  "coverage-patch",
+  "linux-api-tests",
+]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);
 const windowsJobs = new Set(["native-test-build", "native-rust-tests", "native-api-tests"]);
 const jobs = JSON.parse(process.env.RESULTS);
@@ -49,6 +56,8 @@ for (const [name, { result }] of Object.entries(jobs)) {
     if (name === "rust-tests-merge-group" && event === "pull_request") continue;
     if (name === "tests" && event !== "pull_request") continue;
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
+    if (docsOnlySkipped.has(name) && event === "pull_request" && process.env.DOCS_ONLY === "true")
+      continue;
     if (macos && process.env.MACOS_REQUIRED === "false") continue;
     if (windows && process.env.WINDOWS_REQUIRED === "false") continue;
     if (

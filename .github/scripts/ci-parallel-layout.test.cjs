@@ -22,7 +22,7 @@ test("CI reports and gates stop on workflow cancellation and still run after fai
   }
   assert.match(
     job("javascript-coverage"),
-    /^    if: \$\{\{ github\.event_name == 'pull_request' && !cancelled\(\) \}\}$/m,
+    /^    if: \$\{\{ github\.event_name == 'pull_request' && !cancelled\(\) && needs\.changes\.outputs\.docs-only != 'true' \}\}$/m,
     "javascript-coverage",
   );
   assert.match(
@@ -179,9 +179,79 @@ test("required names and every full test family remain in the aggregate", () => 
     "native-rust-tests-macos",
     "native-api-tests",
     "native-api-tests-macos",
-    "javascript-shards",
   ])
     assert.doesNotMatch(job(name), /docs-only.*!= 'true'/);
+});
+
+test("docs-only pull requests skip Linux runtime, JavaScript shards, and package checks while keeping required gates green", () => {
+  const ci = readWorkflow(path.join(root, ".github/workflows/ci.yml"));
+  for (const id of ["linux-runtime", "javascript-shards", "javascript-coverage", "packages"]) {
+    const entry = ci.jobs[id];
+    assert.ok([entry.needs].flat().includes("changes"), `${id} needs changes`);
+    assert.match(entry.if, /needs\.changes\.outputs\.docs-only != 'true'/, id);
+  }
+  const ast = ci.jobs["ast-analysis"];
+  assert.deepEqual(ast.needs, ["changes", "linux-runtime"]);
+  assert.match(
+    ast.if,
+    /needs\.linux-runtime\.result == 'skipped' && needs\.changes\.outputs\.docs-only == 'true'/,
+  );
+
+  const gate = ci.jobs["tests-gate"];
+  const gateStep = gate.steps.find((step) => step.name === "Require all component jobs");
+  assert.equal(gateStep.env.DOCS_ONLY, "${{ needs.changes.outputs.docs-only }}");
+
+  const docsOnlySkipped = [
+    "packages",
+    "javascript-shards",
+    "javascript-coverage",
+    "coverage-patch",
+    "linux-api-tests",
+  ];
+  const allSuccess = Object.fromEntries(gate.needs.map((id) => [id, { result: "success" }]));
+  const docsOnlyResults = { ...allSuccess };
+  for (const id of docsOnlySkipped) docsOnlyResults[id] = { result: "skipped" };
+  const script = path.join(__dirname, "tests-gate.cjs");
+
+  const allowed = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      RESULTS: JSON.stringify(docsOnlyResults),
+      MACOS_EVENT: "pull_request",
+      DOCS_ONLY: "true",
+      PATCH_REQUIRED: "true",
+    },
+  });
+  assert.equal(allowed.status, 0, allowed.stderr);
+
+  const nonDocsPr = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      RESULTS: JSON.stringify(docsOnlyResults),
+      MACOS_EVENT: "pull_request",
+      DOCS_ONLY: "false",
+      PATCH_REQUIRED: "true",
+    },
+  });
+  assert.notEqual(nonDocsPr.status, 0);
+
+  const mergeGroup = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      RESULTS: JSON.stringify({
+        ...allSuccess,
+        "javascript-shards": { result: "skipped" },
+        "linux-api-tests": { result: "skipped" },
+      }),
+      MACOS_EVENT: "merge_group",
+      DOCS_ONLY: "true",
+      PATCH_REQUIRED: "false",
+    },
+  });
+  assert.notEqual(mergeGroup.status, 0);
 });
 
 test("JavaScript shards merge LCOV with the same Vitest configuration", () => {

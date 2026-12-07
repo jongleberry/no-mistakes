@@ -17,7 +17,6 @@ test("markdown the docs tests read is docs-only", () => {
   for (const path of [
     "README.md",
     "CONTRIBUTING.md",
-    "AGENTS.md",
     "docs/why.md",
     "docs/README.md",
     "docs/rules/postgres-no-offset.md",
@@ -33,6 +32,8 @@ test("markdown the docs tests read is docs-only", () => {
 
 test("markdown that only full test jobs read runs every test job", () => {
   for (const path of [
+    "AGENTS.md",
+    ".github/AGENTS.md",
     "docs/eslint-rules/test-no-skips.md",
     "docs/eslint-plugin.md",
     "docs/cli/tests-audit.md",

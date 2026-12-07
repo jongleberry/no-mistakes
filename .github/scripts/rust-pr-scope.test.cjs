@@ -279,7 +279,10 @@ test("Rust validation scopes PR native jobs to native inputs while non-PR events
     /if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && !cancelled\(\) \}\}/,
   );
   assert.match(job("ast-analysis"), /name: AST analysis\n/);
-  assert.doesNotMatch(job("ast-analysis"), /^    if:/m);
+  assert.match(
+    job("ast-analysis"),
+    /needs\.linux-runtime\.result == 'skipped' && needs\.changes\.outputs\.docs-only == 'true'/,
+  );
 });
 
 test("the coverage gate treats a leftover standalone job result as a failure", () => {

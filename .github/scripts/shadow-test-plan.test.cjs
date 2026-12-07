@@ -578,7 +578,7 @@ test("ci.yml wires shadow-test-plan on pull_request only without gating tests or
       `${gate} must not depend on shadow-test-plan`,
     );
   }
-  assert.equal(ci.jobs["javascript-shards"].needs, undefined);
+  assert.equal(ci.jobs["javascript-shards"].needs, "changes");
   assert.match(
     ci.jobs["quality-source"].steps.find((s) => s.name === "Test parallel CI contracts").run,
     /\.github\/scripts\/shadow-test-plan\.test\.cjs/,

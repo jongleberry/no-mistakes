@@ -18,6 +18,8 @@ const FULL_TEST_PREFIXES = [
 // Docs pages that unit or package tests read. tests/js/docs-only-scope.test.js
 // fails when a test reads a repository doc that is missing here.
 const FULL_TEST_FILES = new Set([
+  "AGENTS.md",
+  ".github/AGENTS.md",
   "docs/cli/diagnostics.md",
   "docs/cli/tests-audit.md",
   "docs/eslint-plugin.md",
@@ -27,6 +29,7 @@ const FULL_TEST_FILES = new Set([
 
 function isDocsOnlyPath(path) {
   if (!DOC_EXTENSIONS.some((extension) => path.endsWith(extension))) return false;
+  if (path === "AGENTS.md" || path.endsWith("/AGENTS.md")) return false;
   if (FULL_TEST_FILES.has(path)) return false;
   return !FULL_TEST_PREFIXES.some((prefix) => path.startsWith(prefix));
 }

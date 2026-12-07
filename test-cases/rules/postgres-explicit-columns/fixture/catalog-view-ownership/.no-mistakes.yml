@@ -1,0 +1,59 @@
+version: 2
+rules:
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      unanalyzableSql: advise
+  - rule: postgres-bounded-statements
+    scope: repository
+    include: [queries.mts]
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      statements: [select]
+      viewBounds:
+        direct_records: bounded
+        partially_typed_records: bounded
+        typed_records: bounded
+      allow:
+        - object: "table:items"
+          reason: "Exercise relation ownership independently of row bounds"
+      unanalyzableSql: advise
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [queries.mts]
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      partitionKeys: require
+      relations:
+        - table: items
+          requireColumns: [key]
+      unanalyzableSql: advise
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [version.mts]
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      relations:
+        - table: items
+          requireColumns: [relallfrozen]
+        - table: bare_records
+          requireColumns: [key]
+        - table: legacy_records
+          requireColumns: [relallfrozen]
+      unanalyzableSql: advise
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [predicate-keys.mts]
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      partitionKeys: require
+      relations:
+        - table: case_records
+          requireColumns: [key, '"Key"']
+      unanalyzableSql: advise

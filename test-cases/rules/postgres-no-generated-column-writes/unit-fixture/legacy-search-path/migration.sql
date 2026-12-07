@@ -1,0 +1,13 @@
+SET search_path TO public;
+UPDATE items SET derived = 2;
+UPDATE items SET id = 2;
+UPDATE unrelated SET derived = 2;
+UPDATE audit.items SET derived = 2;
+INSERT INTO items VALUES (1);
+INSERT INTO items VALUES (1, 2);
+CREATE TEMP TABLE items (id integer, derived integer);
+UPDATE items SET derived = 2;
+DROP TABLE items;
+UPDATE items SET derived = 2;
+CREATE TABLE public.items (id integer, derived integer);
+UPDATE items SET derived = 2;

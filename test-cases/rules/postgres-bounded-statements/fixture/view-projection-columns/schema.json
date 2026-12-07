@@ -56,6 +56,26 @@
     }
   },
   "views": {
+    "duplicate_ordinal_view": {
+      "definition": "SELECT id, label FROM entries",
+      "columns": {
+        "id": { "dataType": "bigint", "ordinalPosition": 1 },
+        "label": { "dataType": "text", "ordinalPosition": 1 }
+      }
+    },
+    "missing_ordinal_view": {
+      "definition": "SELECT id FROM entries",
+      "columns": {
+        "id": { "dataType": "bigint" }
+      }
+    },
+    "gapped_ordinal_view": {
+      "definition": "SELECT id, label FROM entries",
+      "columns": {
+        "id": { "dataType": "bigint", "ordinalPosition": 1 },
+        "label": { "dataType": "text", "ordinalPosition": 3 }
+      }
+    },
     "simple_view": {
       "materialized": false,
       "definition": "SELECT entry.id, entry.label AS label_text, entry.enabled AS active FROM entries entry"

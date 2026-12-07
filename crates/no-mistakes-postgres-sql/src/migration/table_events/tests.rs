@@ -5,6 +5,35 @@ fn fixture(file: &str) -> String {
 }
 
 #[test]
+fn ordered_creates_record_explicit_temporary_namespace() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/catalog-replay-lifetimes/permanent-create.sql"
+    ));
+    let facts = super::super::extract_migration_facts(sql);
+    let creates: Vec<_> = facts
+        .table_events
+        .iter()
+        .filter_map(|event| match event {
+            SqlTableSchemaEvent::Create {
+                relation_key,
+                temporary,
+                ..
+            } => Some((relation_key.as_str(), *temporary)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        creates,
+        [
+            ("temp_shadow", true),
+            ("temp_shadow", false),
+            ("pg_temp.explicit_temp", true),
+        ]
+    );
+}
+
+#[test]
 fn ordered_events_keep_quoted_names_function_arguments_and_table_primary_keys() {
     let facts = super::super::extract_migration_facts(&fixture("schema.sql"));
     assert_eq!(facts.table_events.len(), 6, "{facts:?}");
@@ -44,6 +73,9 @@ fn live_events_exclude_dormant_and_conditional_ddl_but_preserve_policy_facts() {
         .map(|event| match event {
             SqlTableSchemaEvent::Create { table, .. } => format!("create:{table}"),
             SqlTableSchemaEvent::AddColumn { column, .. } => format!("add:{}", column.name),
+            SqlTableSchemaEvent::DropColumn { columns, .. } => {
+                format!("drop_col:{}", columns.join(","))
+            }
             SqlTableSchemaEvent::Drop { table, .. } => format!("drop:{table}"),
         })
         .collect();
@@ -85,6 +117,9 @@ fn transaction_projection_keeps_only_committed_table_events() {
             } => format!("create:{relation_key}:temporary={temporary}"),
             SqlTableSchemaEvent::AddColumn { relation_key, .. } => {
                 format!("add:{relation_key}")
+            }
+            SqlTableSchemaEvent::DropColumn { relation_key, .. } => {
+                format!("drop_col:{relation_key}")
             }
             SqlTableSchemaEvent::Drop { relation_key, .. } => format!("drop:{relation_key}"),
         })
@@ -133,4 +168,120 @@ fn statement_order_index_returns_earliest_exact_match() {
     assert_eq!(positions.statement_order_at(1, 11, 999), vec![1]);
     assert_eq!(positions.statement_order_at(500, 1, 999), vec![998]);
     assert_eq!(positions.statement_order_at(999, 99, 777), vec![777]);
+}
+
+#[test]
+fn drop_column_records_cascade_flag() {
+    let sql = "\
+CREATE TABLE items (id int, a int, b int);
+ALTER TABLE items DROP COLUMN a;
+ALTER TABLE items DROP COLUMN b CASCADE;";
+    let facts = super::super::extract_migration_facts(sql);
+    let drops: Vec<_> = facts
+        .table_events
+        .iter()
+        .filter_map(|event| match event {
+            SqlTableSchemaEvent::DropColumn {
+                columns, cascade, ..
+            } => Some((columns.clone(), *cascade)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        drops,
+        vec![
+            (vec!["a".to_string()], false),
+            (vec!["b".to_string()], true)
+        ]
+    );
+}
+
+#[test]
+fn alter_table_emits_drop_column_before_add_column_within_one_statement() {
+    let sql = "\
+CREATE TABLE items (id text PRIMARY KEY, derived text);
+ALTER TABLE items
+  ADD COLUMN derived text GENERATED ALWAYS AS (lower(id)) STORED,
+  DROP COLUMN derived;";
+    let facts = super::super::extract_migration_facts(sql);
+    let ops: Vec<_> = facts
+        .table_events
+        .iter()
+        .skip(1)
+        .map(|event| match event {
+            SqlTableSchemaEvent::DropColumn { columns, .. } => {
+                format!("drop:{}", columns.join(","))
+            }
+            SqlTableSchemaEvent::AddColumn { column, .. } => {
+                format!("add:{}:{}", column.name, column.is_generated)
+            }
+            _ => String::new(),
+        })
+        .collect();
+    assert_eq!(ops, vec!["drop:derived", "add:derived:true"]);
+}
+
+#[test]
+fn quoted_comma_search_path_string_resolves_single_schema_while_argument_list_stays_ordered() {
+    let single_quoted_sql = "SET search_path TO 'tenant,archive'; CREATE TABLE items (id int);";
+    let single_facts = super::super::extract_migration_facts(single_quoted_sql);
+    let SqlTableSchemaEvent::Create {
+        creation_namespace, ..
+    } = &single_facts.table_events[0]
+    else {
+        panic!("expected Create");
+    };
+    assert_eq!(
+        *creation_namespace,
+        crate::types::SqlCreationNamespace::Single("tenant,archive".to_string())
+    );
+
+    let ordered_sql = "SET search_path TO 'tenant', 'archive'; CREATE TABLE items (id int);";
+    let ordered_facts = super::super::extract_migration_facts(ordered_sql);
+    let SqlTableSchemaEvent::Create {
+        creation_namespace, ..
+    } = &ordered_facts.table_events[0]
+    else {
+        panic!("expected Create");
+    };
+    assert_eq!(
+        *creation_namespace,
+        crate::types::SqlCreationNamespace::Ordered(vec![
+            "tenant".to_string(),
+            "archive".to_string()
+        ])
+    );
+}
+
+#[test]
+fn discard_all_resets_creation_namespace_while_other_discard_variants_preserve_it() {
+    let sql = "\
+SET search_path TO tenant;
+DISCARD PLANS;
+CREATE TABLE kept_tenant (id int);
+DISCARD ALL;
+CREATE TABLE reset_ambient (id int);";
+    let facts = super::super::extract_migration_facts(sql);
+    let namespaces: Vec<_> = facts
+        .table_events
+        .iter()
+        .filter_map(|event| match event {
+            SqlTableSchemaEvent::Create {
+                unqualified_table,
+                creation_namespace,
+                ..
+            } => Some((unqualified_table.as_str(), creation_namespace.clone())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        namespaces,
+        vec![
+            (
+                "kept_tenant",
+                crate::types::SqlCreationNamespace::Single("tenant".to_string()),
+            ),
+            ("reset_ambient", crate::types::SqlCreationNamespace::Ambient,),
+        ]
+    );
 }

@@ -1,4 +1,7 @@
-use super::{finding::message, StarPolicy};
+use super::{
+    finding::{message, relation_width, width_straddles_limit},
+    StarPolicy,
+};
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts};
 
 pub fn judge(
@@ -16,6 +19,7 @@ pub fn judge(
         _ => statement.returning_stars.iter().collect(),
     };
     let mut unknown_relation = false;
+    let mut unknown_width = false;
     for star in stars {
         if opts.allows_whole_row(star.within_function.as_deref()) {
             continue;
@@ -24,9 +28,12 @@ pub fn judge(
             .relations
             .iter()
             .any(|relation| relation.eq_ignore_ascii_case(&star.relation));
-        if !listed && catalog.relation(&star.relation).is_none() {
-            unknown_relation = true;
-            continue;
+        if !listed {
+            let Some((min, max)) = relation_width(catalog, &star.relation) else {
+                unknown_relation = true;
+                continue;
+            };
+            unknown_width |= width_straddles_limit(min, max, opts.max_columns);
         }
         let (kind, verb) = if check == "select-star" {
             ("SELECT *", "reads")
@@ -39,6 +46,8 @@ pub fn judge(
     }
     if unknown_relation {
         SqlBranchJudgment::abstain("unknown-relation")
+    } else if unknown_width {
+        SqlBranchJudgment::abstain("unknown-relation-width")
     } else {
         SqlBranchJudgment::clear()
     }

@@ -14,6 +14,15 @@ module and called in scoped files.
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
+Set `schemaCatalogPath` to use column order and generated-column metadata from
+[`postgres catalog`](../cli/postgres-catalog.md) for application writes. The
+catalog supplies the migration baseline for existing tables. Writes in
+schema files that contain table DDL use the state immediately before each
+write. Other writes use the state after replaying the selected schema files.
+A catalog with a declared schema qualifies its bare table keys with that
+schema. Each canonical table identity must appear once. If the catalog
+omits its schema, a qualified migration matches only its own relation.
+
 See [context and motivating cases](postgres-no-generated-column-writes-context.md).
 
 ## Why and when
@@ -206,6 +215,10 @@ actually has its trigger. This rule only rejects writes to the listed names.
 
 Catalog history preserves existing definitions for `CREATE TABLE IF NOT EXISTS`
 and `ADD COLUMN IF NOT EXISTS`; these statements add definitions only when absent.
+When replaying `DROP COLUMN CASCADE`, the rule removes generated columns whose
+recorded expressions depend on the dropped column. Positional column order stays
+unknown after the drop. Legacy catalogs that omit generation expressions retain
+their generated-column metadata.
 
 Migration files replay in directory order, then by the first numeric run in each
 filename (for example, `2.sql` precedes `10.sql`). Table lifecycle state keeps
@@ -213,9 +226,17 @@ schema-qualified identities. Qualified DML matches that identity; unqualified
 DML matches a unique surviving table name and skips ambiguous names. Findings
 include the schema when multiple live tables share a name. An unqualified CREATE
 can still supply a later qualified ALTER for that same unqualified table.
-Unqualified ALTER and DROP select a temporary table first, then an exact or unique
-surviving qualified relation. Ambiguous names leave the live catalog unchanged;
-qualify the statement when multiple schemas contain the same table name.
+Replay uses the active search path for unqualified ALTER and DROP after a
+tracked path change. For a literal ordered path, replay selects the first
+known matching relation in that order. A visible temporary relation takes
+precedence unless the path explicitly places `pg_temp` elsewhere. Without
+path evidence, replay uses an exact or unique surviving relation.
+Migration writes use the search path active at their statement position. If it
+leaves the target schema unresolved, a write that could assign a tracked
+generated or trigger-maintained column on a matching table follows
+`unanalyzableSql`. The same policy applies when the scoped lookup misses and
+the only matching catalog entry leaves the table's schema unspecified.
+Qualify the write target and supply catalog metadata for that schema.
 
 Live table history excludes DDL inside dormant function/procedure definitions or
 conditional PL/pgSQL branches. Top-level DDL and unconditional immediate DO DDL

@@ -205,6 +205,12 @@ WITH RECURSIVE selected AS (
 ), views AS (
   SELECT quote_ident(r.relname) AS key, jsonb_build_object('materialized', r.relkind = 'm',
     'definition', pg_get_viewdef(r.oid, true), 'comment', obj_description(r.oid, 'pg_class'),
+    'columns', COALESCE((SELECT jsonb_object_agg(a.attname, jsonb_build_object(
+      'dataType', format_type(a.atttypid, a.atttypmod),
+      'ordinalPosition', a.position))
+      FROM (SELECT attname, atttypid, atttypmod, row_number() OVER (ORDER BY attnum) AS position
+            FROM pg_attribute WHERE attrelid = r.oid AND attnum > 0 AND NOT attisdropped) a),
+      '{}'::jsonb),
     'indexes', (SELECT value FROM relation_indexes WHERE oid = r.oid)) AS value
   FROM relations r WHERE r.relkind IN ('v', 'm')
 )

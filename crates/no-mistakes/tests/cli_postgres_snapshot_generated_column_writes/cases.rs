@@ -1,0 +1,48 @@
+type Case = (&'static str, &'static str, &'static str, &'static str);
+
+pub(super) fn review_cases() -> [Case; 7] {
+    [
+        (
+            "final_review_catalog_only_extra",
+            "unit-fixture",
+            "final-review-catalog-stale",
+            "final-review-catalog-stale.yml",
+        ),
+        (
+            "final_review_creation_namespace",
+            "unit-fixture",
+            "final-review-write-namespace",
+            "final-review-write-namespace.yml",
+        ),
+        (
+            "final_review_explicit_creation_search_path",
+            "unit-fixture",
+            "final-review-write-namespace",
+            "final-review-write-search-path.yml",
+        ),
+        (
+            "final_review_legacy_replay",
+            "unit-fixture",
+            "final-review-write-legacy",
+            "final-review-write-legacy.yml",
+        ),
+        (
+            "unresolved_write_search_path_report",
+            "unit-fixture",
+            "unresolved-write-search-path",
+            "unresolved-write-search-path-report.yml",
+        ),
+        (
+            "unresolved_write_search_path_advise",
+            "unit-fixture",
+            "unresolved-write-search-path",
+            "unresolved-write-search-path-advise.yml",
+        ),
+        (
+            "unresolved_write_search_path_ignore",
+            "unit-fixture",
+            "unresolved-write-search-path",
+            "unresolved-write-search-path-ignore.yml",
+        ),
+    ]
+}

@@ -70,14 +70,14 @@ pub(super) fn catalog_findings(
     findings
 }
 
-pub(super) fn partition_columns(
+pub(super) fn partition_columns<'a>(
     file: &str,
     relation: &SqlRelationPredicateFact,
     word: &str,
     opts: &CompiledOptions,
-    catalog: Option<&SchemaCatalog>,
+    catalog: Option<&'a SchemaCatalog>,
     columns: &BTreeSet<String>,
-) -> Vec<RuleFinding> {
+) -> Vec<(&'a str, RuleFinding)> {
     let Some(catalog) = catalog else {
         return Vec::new();
     };
@@ -96,7 +96,7 @@ pub(super) fn partition_columns(
     key.elements.iter().filter_map(column_element)
         .filter(|required| !columns.contains(*required))
         .map(|required| {
-            check::sql_finding(
+            (required, check::sql_finding(
                 file,
                 relation.line.max(1),
                 &format!(
@@ -105,12 +105,12 @@ pub(super) fn partition_columns(
                 ),
                 Some(relation.table.as_str()),
                 Some(check::import_for(relation, required)),
-            )
+            ))
         })
         .collect()
 }
 
-fn column_element(element: &PartitionKeyElement) -> Option<&str> {
+pub(super) fn column_element(element: &PartitionKeyElement) -> Option<&str> {
     match element {
         PartitionKeyElement::Column(column) => Some(column.as_str()),
         PartitionKeyElement::Expression(_) => None,

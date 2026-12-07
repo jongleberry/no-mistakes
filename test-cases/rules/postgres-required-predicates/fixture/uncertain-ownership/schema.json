@@ -1,0 +1,21 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "partition_items": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (relallfrozen)" },
+      "columns": {
+        "relallfrozen": { "dataType": "integer", "ordinalPosition": 1 },
+        "tenant_id": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
+    "later_items": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (item_id)" },
+      "columns": {
+        "item_id": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

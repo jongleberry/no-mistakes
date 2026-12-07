@@ -45,6 +45,18 @@ fn new_options_reject_invalid_values() {
             "option requireColumns: empty column name",
         ),
         (
+            "relations:\n  - {table: orders, requireColumns: [orders.account_id]}\n",
+            "option requireColumns: expected a column identifier",
+        ),
+        (
+            "relations:\n  - {table: orders, requireColumns: [tenantId]}\n",
+            "write '\"tenantId\"' to match the quoted name or 'tenantid' to match lowercase",
+        ),
+        (
+            "relations:\n  - {table: orders, requireColumns: [KEY]}\n",
+            "write '\"KEY\"' to match the quoted name or 'key' to match lowercase",
+        ),
+        (
             "partitionKeys: require\nschemaCatalogPath: schema.json\npartitionKeyExemptions:\n  - {table: '', reason: reviewed}\n",
             "option partitionKeyExemptions: empty table name",
         ),
@@ -75,13 +87,22 @@ fn new_options_reject_invalid_values() {
         };
         assert!(error.to_string().contains(needle), "{yaml} {error}");
     }
-    assert!(compile_options(&Options {
+    let compiled = compile_options(&Options {
         relations: vec![RelationOption {
             table: "orders".into(),
-            require_columns: vec!["account_id".into()],
+            require_columns: vec!["account_id".into(), "\"tenantId\"".into()],
             ..Default::default()
         }],
         ..Default::default()
     })
-    .is_ok());
+    .unwrap();
+    let parsed: Vec<_> = compiled.relations[0]
+        .require_columns
+        .iter()
+        .map(|column| (column.configured.as_str(), column.name.as_str()))
+        .collect();
+    assert_eq!(
+        parsed,
+        [("account_id", "account_id"), ("\"tenantId\"", "tenantId")]
+    );
 }

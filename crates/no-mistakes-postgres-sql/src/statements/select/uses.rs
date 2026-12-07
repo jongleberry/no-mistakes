@@ -72,6 +72,7 @@ pub(super) fn collect(
         );
         for use_ in &mut out[start..] {
             use_.line = expression_line(&item.expr, line);
+            use_.position_column = item.expr.span().start.column as usize;
         }
     }
     out
@@ -159,9 +160,9 @@ fn record(
             .then(|| rels.iter().map(|rel| rel.table.clone()).collect()),
         clause,
         line: expression_line(expr, line),
+        position_column: expr.span().start.column as usize,
     });
 }
-
 fn peel(expr: &Expr) -> &Expr {
     let mut expr = expr;
     while let Expr::Nested(inner) = expr {

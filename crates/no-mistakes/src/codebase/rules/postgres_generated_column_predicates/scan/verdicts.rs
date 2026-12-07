@@ -1,11 +1,10 @@
-use super::{owner, CompiledOptions, Tracked, RULE_ID};
+use super::{owner, ColumnIndex, CompiledOptions, Tracked, RULE_ID};
 use crate::codebase::check_facts::{PathMembership, SqlFactContext};
 use crate::codebase::postgres::{
     record_sql_policy_verdicts, EmbeddedSqlFileFacts, SqlBranchJudgment, SqlColumnClause,
     SqlStatementFileFacts,
 };
 use crate::codebase::ts_source::relative_slash_path;
-use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub(super) fn record(
@@ -14,7 +13,7 @@ pub(super) fn record(
     embedded: &[&EmbeddedSqlFileFacts],
     queries: &PathMembership<'_>,
     tracked: &[Tracked],
-    columns: &BTreeMap<String, BTreeSet<String>>,
+    columns: &ColumnIndex,
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<()> {
     let prepared = facts.prepared();
@@ -48,11 +47,11 @@ pub(super) fn record(
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-fn judge(
+pub(super) fn judge(
     check: &str,
     statement: &SqlStatementFileFacts,
     tracked: &[Tracked],
-    columns: &BTreeMap<String, BTreeSet<String>>,
+    columns: &ColumnIndex,
 ) -> SqlBranchJudgment {
     let clause = match check {
         "where" => SqlColumnClause::Where,
@@ -74,13 +73,13 @@ fn judge(
             unknown_owner = true;
             continue;
         };
-        if !columns.contains_key(&table) {
+        if !columns.columns.contains_key(&table) {
             unknown_owner = true;
             continue;
         }
         if tracked
             .iter()
-            .any(|item| item.table == table && item.column == use_.column)
+            .any(|item| item.matches_table(&table) && item.column == use_.column)
         {
             return SqlBranchJudgment::violation(true);
         }

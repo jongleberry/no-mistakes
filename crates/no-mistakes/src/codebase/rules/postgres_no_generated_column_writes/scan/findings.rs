@@ -1,9 +1,10 @@
 use super::super::{finding, trigger_finding, unanalyzable_finding};
 use super::history::Catalogs;
-use super::positional::WriteScan;
+use super::positional::{UnprovenWrite, WriteScan};
 use crate::codebase::postgres::dml::writes::positional_insert_hits;
 use crate::codebase::postgres::{
     recovered_sql_may_write_columns, EmbeddedSqlFileFacts, SqlStatementFileFacts, SqlWriteColumns,
+    SqlWriteFact,
 };
 
 /// An opaque tail may introduce another write even when recovered targets
@@ -38,8 +39,11 @@ pub(super) fn extend_writes<'a>(
         let mut hits = Vec::new();
         let mut unproven = Vec::new();
         for (write_index, write) in statement.writes.iter().enumerate() {
-            let catalog = &lookup(write.line, write.column).combined;
-            let Some(meta) = catalog.get(&write.table) else {
+            let snapshot = lookup(write.line, write.column);
+            if let Some(reason) = unproven_target(snapshot, write) {
+                unproven.push((write.line, write.table.clone(), write_index, reason));
+            }
+            let Some(meta) = snapshot.metadata(&snapshot.combined, &write.table) else {
                 continue;
             };
             let columns: Vec<String> = match &write.columns {
@@ -57,7 +61,14 @@ pub(super) fn extend_writes<'a>(
                     .collect(),
                 SqlWriteColumns::Positional(width) => {
                     if meta.column_order.is_none() && width.is_some_and(|count| count > 0) {
-                        unproven.push((write.line, meta.name.clone(), write_index));
+                        if !snapshot.uncertain_creation(&write.table) {
+                            unproven.push((
+                                write.line,
+                                meta.name.clone(),
+                                write_index,
+                                UnprovenWrite::Positional,
+                            ));
+                        }
                         Vec::new()
                     } else {
                         positional_insert_hits(&write.table, meta, *width)
@@ -81,10 +92,9 @@ pub(super) fn extend_writes<'a>(
         hits.sort();
         hits.dedup();
         for (line, position, table, column, write_index) in hits {
-            let generated = &lookup(line, position).catalog;
-            let render = if generated
-                .get_exact(table)
-                .or_else(|| generated.get(table))
+            let snapshot = lookup(line, position);
+            let render = if snapshot
+                .metadata(&snapshot.catalog, &statement.writes[write_index].table)
                 .is_some_and(|meta| {
                     let write = &statement.writes[write_index];
                     let key = match &write.columns {
@@ -118,6 +128,18 @@ pub(super) fn extend_writes<'a>(
         super::positional::emit_unproven(findings, dedup, statement, file, &unproven, scan, index);
     }
 }
+fn unproven_target(snapshot: &Catalogs, write: &SqlWriteFact) -> Option<UnprovenWrite> {
+    if snapshot.uncertain_creation(&write.table)
+        && !matches!(write.columns, SqlWriteColumns::Positional(Some(0)))
+        && !write.default_values
+    {
+        return Some(UnprovenWrite::CreationNamespace);
+    }
+    snapshot
+        .uncertain_write_target(&snapshot.combined, write)
+        .then_some(UnprovenWrite::SearchPath)
+}
+
 fn write_site(
     statement: &SqlStatementFileFacts,
     index: usize,

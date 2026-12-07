@@ -2,6 +2,7 @@ use super::{
     SqlAddColumnMetadata, SqlCreateIndexMetadata, SqlDropIndexMetadata, SqlForeignKeyMetadata,
     SqlNamedConstraint, SqlSettingUse, SqlStatementKind, SqlTableSchemaEvent, SqlUnnamedConstraint,
 };
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 /// One `CREATE TABLE` after PostgreSQL dialect parsing.
@@ -131,6 +132,8 @@ pub struct SqlSchemaFileFacts {
     pub table_events: Vec<SqlTableSchemaEvent>,
     /// Ordered schema-state replay events extracted during the shared schema-facts pass.
     pub schema_events: Vec<crate::schema_state::SqlSchemaEvent>,
+    /// Effective top-level search path changes keyed by statement position.
+    pub search_path_changes: BTreeMap<(usize, usize), super::SqlCreationNamespace>,
     /// Distinguishes an empty execution projection from legacy hand-built facts.
     pub table_events_collected: bool,
     pub indexes: Vec<SqlCreateIndexMetadata>,
@@ -160,6 +163,13 @@ pub struct SqlSchemaFileFacts {
 }
 
 impl SqlSchemaFileFacts {
+    pub fn search_path_before(&self, pos: (usize, usize)) -> Option<&super::SqlCreationNamespace> {
+        self.search_path_changes
+            .range(..pos)
+            .next_back()
+            .map(|(_, p)| p)
+    }
+
     pub fn ddl_facts(&self) -> &Self {
         self.ddl_projection.as_deref().unwrap_or(self)
     }
@@ -176,7 +186,7 @@ impl SqlSchemaFileFacts {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlMigrationIndexOwner {
     pub table: [String; 2],
-    pub columns: std::collections::BTreeSet<String>,
+    pub columns: BTreeSet<String>,
 }
 
 #[doc(hidden)]

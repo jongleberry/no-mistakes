@@ -126,15 +126,16 @@ fn relations_for(
         .instances
         .iter()
         .zip(constrained)
-        .map(
-            |(instance, (constrained_columns, unqualified_columns))| SqlRelationPredicateFact {
-                line: instance.line,
-                table: instance.table.clone(),
-                alias: instance.alias.clone(),
-                constrained_columns,
-                unqualified_columns,
-            },
-        )
+        .map(|(instance, projected)| SqlRelationPredicateFact {
+            line: instance.line,
+            table: instance.table.clone(),
+            alias: instance.alias.clone(),
+            column_aliases: instance.column_aliases.clone(),
+            constrained_columns: projected.constrained,
+            unqualified_columns: projected.unqualified,
+            pending_comparisons: projected.pending_comparisons,
+            uncertain_unqualified_columns: projected.uncertain_unqualified,
+        })
         .collect()
 }
 

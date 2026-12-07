@@ -8,6 +8,8 @@ pub struct SqlWriteFact {
     pub column_keys: Option<Vec<String>>,
     #[doc(hidden)]
     pub self_assignment_only: bool,
+    #[doc(hidden)]
+    pub default_values: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

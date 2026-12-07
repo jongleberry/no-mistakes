@@ -1,0 +1,63 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "conditional_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "note": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 },
+        "stored_note": { "dataType": "integer", "nullable": true, "ordinalPosition": 3, "generated": "stored" }
+      }
+    },
+    "future_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
+      }
+    },
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "quantity": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 },
+        "doubled": { "dataType": "integer", "nullable": true, "ordinalPosition": 3, "generated": "stored" },
+        "note": { "dataType": "integer", "nullable": true, "ordinalPosition": 4, "generated": "stored" },
+        "after_temp": { "dataType": "integer", "nullable": true, "ordinalPosition": 5, "generated": "stored" }
+      }
+    },
+    "scope_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "generated_note": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
+    "audit.scope_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "generated_note": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
+    "archive": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "quantity": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 },
+        "doubled": { "dataType": "integer", "nullable": true, "ordinalPosition": 3, "generated": "stored" }
+      }
+    }
+  },
+  "views": {
+    "visible_items": {
+      "definition": "SELECT items.* FROM public.items",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "quantity": { "dataType": "integer", "ordinalPosition": 2 },
+        "doubled": { "dataType": "integer", "ordinalPosition": 3 }
+      }
+    }
+  }
+}

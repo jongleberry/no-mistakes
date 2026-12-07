@@ -3,34 +3,82 @@ use crate::codebase::postgres::{SchemaCatalog, SqlRelationPredicateFact, SqlSele
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
+mod aliases;
+mod pending;
+use aliases::{known_columns, Occurrence};
+pub(super) use aliases::unqualified_candidate;
+use pending::{resolve_pending_comparisons, resolve_unqualified};
+
+pub(super) struct EffectiveColumns {
+    pub(super) present: BTreeSet<String>,
+    pub(super) uncertain: BTreeSet<String>,
+    pub(super) unresolved_alias: bool,
+}
+
 pub(super) fn effective_columns(
     relations: &[SqlRelationPredicateFact],
     index: usize,
     catalog: Option<&SchemaCatalog>,
-) -> BTreeSet<String> {
+) -> EffectiveColumns {
     let relation = &relations[index];
-    let mut columns: BTreeSet<String> = relation.constrained_columns.iter().cloned().collect();
+    let target = Occurrence::new(relation, catalog);
+    let mut uncertain = BTreeSet::new();
+    let unresolved_alias =
+        aliases::record_unresolved_aliases(relation, catalog, &target, &mut uncertain);
+    let mut columns = EffectiveColumns {
+        present: relation
+            .constrained_columns
+            .iter()
+            .filter_map(|column| target.physical_name(column).map(str::to_owned))
+            .collect(),
+        uncertain,
+        unresolved_alias,
+    };
     let Some(catalog) = catalog else {
+        for (column, qualified, _) in &relation.pending_comparisons {
+            if *qualified {
+                if let Some(physical) = target.physical_name(column) {
+                    columns.uncertain.insert(physical.to_owned());
+                }
+            }
+        }
         return columns;
     };
-    for column in &relation.unqualified_columns {
-        let blocked = relations.iter().enumerate().any(|(other, peer)| {
-            if other == index {
-                return false;
-            }
-            match catalog.relation(&peer.table) {
-                Some(info) => info
-                    .columns
-                    .iter()
-                    .any(|column_info| column_info.name.eq_ignore_ascii_case(column)),
-                None => true,
-            }
-        });
-        if !blocked {
-            columns.insert(column.clone());
-        }
+    if relation.unqualified_columns.is_empty() && relation.pending_comparisons.is_empty() {
+        return columns;
     }
+    let peers: Vec<_> = relations
+        .iter()
+        .enumerate()
+        .filter(|(other, _)| *other != index)
+        .map(|(_, peer)| Occurrence::new(peer, Some(catalog)))
+        .collect();
+    for column in &relation.unqualified_columns {
+        resolve_unqualified(
+            &target,
+            &peers,
+            catalog,
+            column,
+            false,
+            &mut columns.present,
+            &mut columns.uncertain,
+        );
+    }
+    resolve_pending_comparisons(
+        relation,
+        &target,
+        &peers,
+        catalog,
+        &mut columns.present,
+        &mut columns.uncertain,
+    );
     columns
+}
+
+pub(super) fn known_relation(catalog: &SchemaCatalog, relation: &str) -> bool {
+    catalog.relation(relation).is_some()
+        || catalog.view_relation(relation).is_some()
+        || catalog.builtin_relation(relation).is_some()
 }
 
 pub(super) fn table_matches(left: &str, right: &str) -> bool {
@@ -138,4 +186,15 @@ pub(super) fn sql_finding(
         import,
         target: target.map(ToOwned::to_owned),
     }
+}
+
+pub(super) fn unknown_peer(
+    relations: &[SqlRelationPredicateFact],
+    index: usize,
+    catalog: &SchemaCatalog,
+) -> bool {
+    relations
+        .iter()
+        .enumerate()
+        .any(|(other, peer)| other != index && !known_columns(catalog, peer))
 }

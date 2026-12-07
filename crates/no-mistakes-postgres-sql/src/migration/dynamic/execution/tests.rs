@@ -23,6 +23,9 @@ fn immediate_do_returns_keep_unreachable_ddl_out_of_live_history() {
             crate::SqlTableSchemaEvent::AddColumn { column, .. } => {
                 format!("add:{}", column.name)
             }
+            crate::SqlTableSchemaEvent::DropColumn { columns, .. } => {
+                format!("drop_col:{}", columns.join(","))
+            }
             crate::SqlTableSchemaEvent::Drop { table, .. } => {
                 format!("drop:{table}")
             }

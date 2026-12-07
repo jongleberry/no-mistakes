@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["sql/view-column-aliases.sql"]
+      schemaCatalogPath: schema.json
+      relations:
+        - table: orders
+          requireColumns: [account_id]

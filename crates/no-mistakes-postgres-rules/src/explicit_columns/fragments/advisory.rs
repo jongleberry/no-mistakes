@@ -1,4 +1,4 @@
-use super::super::finding::relation_message;
+use super::super::finding::{fragment_uncertainty, relation_message};
 use super::super::fragment_ast::FragmentStar;
 use super::super::fragment_parse::find_qualified;
 use super::super::fragment_parse::FragmentContext;
@@ -47,31 +47,20 @@ pub fn executed_unresolved_star(
             format!("unresolved interpolated relation for {kind}; use a closed union of table-name literals or list explicit columns"),
         ));
     }
-    if from_variant
-        && relation_message(
+    if !from_variant
+        || relation_message(
             kind,
             if returning { "returns" } else { "reads" },
             &star.relation,
             opts,
             catalog,
         )
-        .is_none()
-        && catalog.relation(&star.relation).is_none()
-        && catalog.view_relation(&star.relation).is_none()
+        .is_some()
     {
-        return Some(advisory(
-            opts,
-            rel,
-            source,
-            star.line.max(1),
-            returning,
-            format!(
-                "unresolved relation `{}` for {kind} in SQL fragment",
-                star.relation
-            ),
-        ));
+        return None;
     }
-    None
+    fragment_uncertainty(catalog, &star.relation, opts.max_columns, kind)
+        .map(|detail| advisory(opts, rel, source, star.line.max(1), returning, detail))
 }
 
 pub(super) fn resolved_relations(

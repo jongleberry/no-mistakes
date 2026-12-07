@@ -6,6 +6,7 @@ use std::path::Path;
 mod arbiter;
 mod bounded;
 mod build;
+mod builtin_relations;
 mod count_owners;
 mod discriminant;
 mod enums;
@@ -45,12 +46,14 @@ mod trigger;
 mod trigger_body_kinds;
 mod trigger_functions;
 mod trigger_writes;
+mod view_columns;
 mod view_definition;
 mod view_relation;
 
 use arbiter::ArbiterTable;
 pub use arbiter::{CanonicalIndex, CanonicalOrderKey, ResolvedArbiter};
 pub use bounded::{canonical_bound_expr, BoundedUniqueIndex};
+pub use builtin_relations::BuiltinRelation;
 pub use count_owners::{CatalogCountOwnerAnalysis, CatalogCountOwners};
 pub use expressions::{
     expression_matches, normalize_expression, order_prefix_matches, parse_postgres_expression,
@@ -71,6 +74,7 @@ pub use row_security::{CatalogRowSecurity, PolicyCommand};
 use snapshot::Snapshot;
 pub use trigger_body_kinds::CatalogTriggerBodyKind;
 pub use trigger_writes::{CatalogTriggerWrite, CatalogTriggerWrites};
+pub use view_columns::CatalogViewColumn;
 
 #[derive(Debug, Clone, Default)]
 pub struct SchemaCatalog {
@@ -150,12 +154,6 @@ impl SchemaCatalog {
 
     pub fn tables(&self) -> impl Iterator<Item = &CatalogTable> {
         self.model_tables.values()
-    }
-
-    /// Tables are indexed by normalized name, so a quoted key such as `"Order Items"` is found
-    /// by its quoted or unquoted spelling, the way it round-trips from the generator.
-    pub fn table(&self, name: &str) -> Option<&CatalogTable> {
-        self.model_tables.get(&names::normalize_table_name(name))
     }
 
     /// The table a SQL name refers to: its exact key, or the one table whose bare name it is.

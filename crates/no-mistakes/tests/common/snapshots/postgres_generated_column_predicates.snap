@@ -123,6 +123,91 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "creation_namespace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/active-mutations.sql",
+          "line": 10,
+          "message": "sql/active-mutations.sql:10: WHERE filters mutation_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM audit.mutation_items WHERE derived = 'value';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/active-mutations.sql",
+          "line": 15,
+          "message": "sql/active-mutations.sql:15: WHERE filters implicit_shadow.temporary_derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM implicit_shadow WHERE temporary_derived = 'value';",
+          "target": "temporary_derived"
+        },
+        {
+          "file": "sql/schema.sql",
+          "line": 33,
+          "message": "sql/schema.sql:33: WHERE filters scoped_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.scoped_items WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/schema.sql",
+          "line": 34,
+          "message": "sql/schema.sql:34: WHERE filters singleton.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM singleton WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 12,
+          "message": "sql/search-path.sql:12: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM path_items WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 13,
+          "message": "sql/search-path.sql:13: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM path_items CROSS JOIN path_peer WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 16,
+          "message": "sql/search-path.sql:16: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.path_items WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 8,
+          "message": "sql/search-path.sql:8: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM path_items WHERE derived = 'a';",
+          "target": "derived"
+        },
+        {
+          "file": "sql/search-path.sql",
+          "line": 9,
+          "message": "sql/search-path.sql:9: WHERE filters path_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.path_items WHERE derived = 'a';",
+          "target": "derived"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "dynamic_call": {
     "exitCode": 1,
     "report": {
@@ -834,6 +919,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/quoted.sql:2: JOIN ON compares Orders.CreatedAt, which is generated from uuid_extract_timestamp(ID); consider using ID directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT \"ID\" FROM \"Orders\" o JOIN tags t ON \"CreatedAt\" > $1;",
+          "target": "CreatedAt"
+        },
+        {
+          "file": "sql/quoted.sql",
+          "line": 3,
+          "message": "sql/quoted.sql:3: WHERE filters public.QualifiedOrders.CreatedAt, which is generated from uuid_extract_timestamp(ID); consider using ID directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT \"ID\" FROM public.\"QualifiedOrders\" WHERE public.\"QualifiedOrders\".\"CreatedAt\" > $1;",
           "target": "CreatedAt"
         }
       ],

@@ -5,12 +5,13 @@ pub(crate) fn trigger_catalog_from_tables(
     columns: &[String],
 ) -> GeneratedTableColumns {
     let mut catalog = super::empty_catalog_for_tables(tables);
-    for (key, table) in tables {
+    for (key, table) in tables.iter() {
         let maintained = table
             .columns
             .iter()
             .filter(|column| {
                 !column.generated
+                    && column.generated_after_guard != Some(true)
                     && columns
                         .iter()
                         .any(|name| name.eq_ignore_ascii_case(column.name))
@@ -23,7 +24,7 @@ pub(crate) fn trigger_catalog_from_tables(
                 GeneratedTable {
                     name: catalog.display_name(key, table.name),
                     generated: maintained,
-                    column_order: table.complete.then(|| {
+                    column_order: table.has_known_order().then(|| {
                         table
                             .columns
                             .iter()

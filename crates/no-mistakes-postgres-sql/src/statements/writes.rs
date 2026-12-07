@@ -48,6 +48,7 @@ pub(crate) fn collect_statement(
                 column,
                 column_keys,
                 self_assignment_only: false,
+                default_values: insert.source.is_none(),
             });
             if let Some(OnInsert::OnConflict(conflict)) = &insert.on {
                 if let OnConflictAction::DoUpdate(update) = &conflict.action {
@@ -86,6 +87,7 @@ pub(crate) fn collect_statement(
                             column,
                             column_keys: None,
                             self_assignment_only: false,
+                            default_values: false,
                         }),
                     },
                     MergeAction::Insert(insert) => {
@@ -117,6 +119,7 @@ pub(crate) fn collect_statement(
                             column,
                             column_keys,
                             self_assignment_only: false,
+                            default_values: false,
                         });
                     }
                     MergeAction::Delete { .. } | MergeAction::DoNothing { .. } => {}
@@ -151,6 +154,7 @@ fn assignments(
                 .collect(),
         ),
         self_assignment_only: false,
+        default_values: false,
     }
 }
 

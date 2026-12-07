@@ -1,26 +1,19 @@
+mod collect;
 mod identity;
 mod named_arguments;
 mod pg_quote;
 #[doc(hidden)]
 use crate::erased_visit::VisitErased;
+pub use collect::{collect_column_identities, collect_ident_names};
 pub use identity::{
     catalog_name_key, object_name_identity, parse_relation_identity, relation_part_key,
-    relation_suffix_key, relation_suffix_name, resolve_relation_key,
+    relation_suffix_key, relation_suffix_name, resolve_live_relation_key, resolve_relation_key,
 };
 pub(crate) use named_arguments::{named_argument_labels, table_factor_named_argument_labels};
 pub use pg_quote::pg_quote_ident;
 use sqlparser::ast::{Expr, Visit, Visitor};
 use std::collections::HashSet;
 use std::ops::ControlFlow;
-
-/// Lowercased identifiers referenced anywhere under `expr`.
-pub fn collect_ident_names(expr: &Expr) -> Vec<String> {
-    let mut names = Vec::new();
-    collect_idents(expr, &mut names);
-    names.sort();
-    names.dedup();
-    names
-}
 
 pub fn unwrap_expr(expr: &Expr) -> &Expr {
     match expr {
@@ -138,18 +131,6 @@ pub(crate) fn insert_ident(local: &mut HashSet<String>, ident: &sqlparser::ast::
     let key = ident_key(ident);
     if !key.is_empty() {
         local.insert(key);
-    }
-}
-
-fn collect_idents(expr: &Expr, names: &mut Vec<String>) {
-    match unwrap_expr(expr) {
-        Expr::Identifier(ident) => names.push(ident.value.to_ascii_lowercase()),
-        Expr::CompoundIdentifier(parts) => {
-            if let Some(ident) = parts.last() {
-                names.push(ident.value.to_ascii_lowercase());
-            }
-        }
-        other => visit_child_exprs(other, &mut |child| collect_idents(child, names)),
     }
 }
 

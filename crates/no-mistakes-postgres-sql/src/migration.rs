@@ -89,6 +89,7 @@ fn extract_parsed_migration_facts(
         .declared_identifiers
         .extend(identifier_locations.unparsed_declarations());
     let mut table_positions = table_events::Positions::new(sql);
+    let mut creation_namespace = table_events::CreationNamespace::default();
     for (ordinal, statement) in statements.iter().enumerate() {
         let tokens = tokens.get(ordinal).copied().unwrap_or_default();
         let locations = locating::Locations::new(tokens);
@@ -106,27 +107,27 @@ fn extract_parsed_migration_facts(
         if !procedural_body {
             barriers.record(statement, position, &mut facts.definition_events);
         }
-        table_events::record(statement, &mut table_positions, &mut facts.table_events);
-        let schema_order =
-            table_positions.statement_order_at(line, position.column.max(1) as usize, ordinal);
-        let executed = table_positions.executed(&schema_order);
-        if executed
-            || (table_positions.conditional(&schema_order)
-                && !matches!(statement, Statement::Execute { .. }))
-        {
-            let start = facts.schema_events.len();
-            crate::schema_state::extract::record_statement(
-                statement,
-                tokens,
-                line,
-                schema_order,
-                procedural_body,
-                &mut facts.schema_events,
+        if creation_namespace.observe(statement) && !procedural_body {
+            facts.search_path_changes.insert(
+                (line, position.column.max(1) as usize),
+                creation_namespace.at_create(),
             );
-            if !executed {
-                dynamic_merge::conditional::record_uncertainty(&mut facts.schema_events[start..]);
-            }
         }
+        table_events::record(
+            statement,
+            &mut table_positions,
+            &mut facts.table_events,
+            &creation_namespace,
+        );
+        dynamic_merge::conditional::record_schema_events(
+            statement,
+            tokens,
+            (line, position.column.max(1) as usize),
+            ordinal,
+            procedural_body,
+            &table_positions,
+            &mut facts.schema_events,
+        );
         match statement {
             Statement::CreateIndex(index) => {
                 facts

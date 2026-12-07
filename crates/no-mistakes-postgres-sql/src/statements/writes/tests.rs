@@ -136,3 +136,18 @@ fn columnless_shapes_record_write_facts_in_source_order() {
         ]
     );
 }
+
+#[test]
+fn insert_default_values_flag_tracks_absent_source() {
+    let statements = crate::parse_postgres_sql(
+        "INSERT INTO items DEFAULT VALUES; INSERT INTO items VALUES (1);",
+    )
+    .unwrap();
+    let mut out = Vec::new();
+    for statement in &statements {
+        collect(statement, &mut out);
+    }
+    assert_eq!(out.len(), 2);
+    assert!(out[0].default_values);
+    assert!(!out[1].default_values);
+}

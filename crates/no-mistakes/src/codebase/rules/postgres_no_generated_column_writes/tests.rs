@@ -109,3 +109,20 @@ fn default_dml_extensions_and_message_shape() {
     assert!(message.contains("items.created_at"));
     assert!(message.contains("source column"));
 }
+
+#[test]
+fn public_check_discovers_saved_schema_and_write_files() {
+    let root = crate::codebase::ts_resolver::normalize_path(&unit_fixture("both-column-kinds"));
+    let config = serde_yaml::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/configs/both-kinds.yml"
+    )))
+    .unwrap();
+    let findings = check(&root, &config).unwrap();
+    assert!(
+        findings.iter().any(|finding| {
+            finding.file == "writes.sql" && finding.message.contains("orders.created_at")
+        }),
+        "{findings:#?}"
+    );
+}

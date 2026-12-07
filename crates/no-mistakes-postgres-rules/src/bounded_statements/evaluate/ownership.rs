@@ -7,13 +7,15 @@ use std::sync::Arc;
 enum VisibleColumns {
     Owned(BTreeSet<String>),
     Shared(Arc<BTreeSet<String>>),
+    Builtin(&'static no_mistakes_postgres_engine::catalog::BuiltinRelation),
 }
 
 impl VisibleColumns {
-    fn as_set(&self) -> &BTreeSet<String> {
+    fn presence(&self, column: &str) -> Option<bool> {
         match self {
-            Self::Owned(names) => names,
-            Self::Shared(names) => names,
+            Self::Owned(names) => Some(names.contains(column)),
+            Self::Shared(names) => Some(names.contains(column)),
+            Self::Builtin(relation) => relation.column_presence(column),
         }
     }
 }
@@ -36,11 +38,11 @@ pub(super) fn owners(items: &[SqlBoundItem], catalog: &SchemaCatalog) -> BTreeMa
         let Some(names) = visible_columns(item, catalog) else {
             return BTreeMap::new();
         };
-        for column in names.as_set() {
-            if !candidates.contains(column) {
-                continue;
-            }
-            if owners.insert(column.clone(), index).is_some() {
+        for column in &candidates {
+            let presence = names.presence(column);
+            if presence.is_none()
+                || (presence == Some(true) && owners.insert(column.clone(), index).is_some())
+            {
                 ambiguous.insert(column.clone());
             }
         }
@@ -63,7 +65,10 @@ fn visible_columns(item: &SqlBoundItem, catalog: &SchemaCatalog) -> Option<Visib
                         .map(|column| column.name.clone())
                         .collect(),
                 )),
-                None => catalog.view_column_names(name).map(VisibleColumns::Shared),
+                None => catalog
+                    .view_column_names(name)
+                    .map(VisibleColumns::Shared)
+                    .or_else(|| catalog.builtin_relation(name).map(VisibleColumns::Builtin)),
             }
         }
         SqlBoundItemKind::Query(query) => query_columns(item, query).map(VisibleColumns::Owned),
@@ -91,3 +96,6 @@ fn query_columns(item: &SqlBoundItem, query: &SqlBoundQuery) -> Option<BTreeSet<
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

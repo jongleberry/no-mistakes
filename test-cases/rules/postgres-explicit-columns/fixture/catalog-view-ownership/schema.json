@@ -1,0 +1,61 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "quoted_items": {
+      "relationKind": "table",
+      "columns": {
+        "Key": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "key": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "token": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "relallfrozen": { "dataType": "integer", "ordinalPosition": 3 }
+      }
+    },
+    "partition_items": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (relallfrozen, tenant_id)" },
+      "columns": {
+        "relallfrozen": { "dataType": "integer", "ordinalPosition": 1 },
+        "tenant_id": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    }
+  },
+  "views": {
+    "bare_records": {
+      "definition": "SELECT 1 AS key",
+      "columns": {
+        "key": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
+    "legacy_records": { "definition": "SELECT * FROM items" },
+    "case_records": {
+      "definition": "SELECT 1 AS key, 2 AS \"Key\"",
+      "columns": {
+        "key": { "dataType": "integer", "ordinalPosition": 1 },
+        "Key": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
+    "partially_typed_records": {
+      "definition": "SELECT token FROM items",
+      "columns": { "token": { "dataType": "", "ordinalPosition": 1 } }
+    },
+    "typed_records": {
+      "definition": "SELECT CAST(NULL AS uuid) AS \"Key\"",
+      "columns": {
+        "Key": { "dataType": "uuid", "ordinalPosition": 1 }
+      }
+    },
+    "direct_records": {
+      "definition": "SELECT token FROM items",
+      "columns": {
+        "token": { "dataType": "uuid", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

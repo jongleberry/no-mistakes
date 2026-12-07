@@ -6,11 +6,21 @@ mod tests;
 
 use crate::idents::unwrap_expr;
 use sqlparser::ast::{BinaryOperator, Expr, InTarget};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) const MAX_DEFERRED_CLAUSES: usize = 8;
+pub(super) type DeferredComparison = (String, bool, Vec<String>);
+pub(super) struct ProjectedColumns {
+    pub constrained: Vec<String>,
+    pub unqualified: Vec<String>,
+    pub pending_comparisons: Vec<DeferredComparison>,
+    pub uncertain_unqualified: Vec<String>,
+}
 
 pub(super) struct Instance<'a> {
     pub table: String,
     pub alias: Option<String>,
+    pub column_aliases: Vec<String>,
     pub joined: bool,
     pub line: usize,
     pub extra_on: Vec<&'a Expr>,
@@ -21,6 +31,8 @@ pub(super) struct Instance<'a> {
 struct Cols {
     proven: BTreeSet<String>,
     pending: BTreeSet<String>,
+    deferred: BTreeMap<String, BTreeSet<(bool, BTreeSet<String>)>>,
+    uncertain_unqualified: BTreeSet<String>,
 }
 
 struct Ctx<'a, P> {
@@ -39,7 +51,7 @@ pub(super) fn constrain_projected(
     all_base: bool,
     positions: super::super::value::PlaceholderPositions<'_>,
     projection: &impl super::Projection,
-) -> Vec<(Vec<String>, Vec<String>)> {
+) -> Vec<ProjectedColumns> {
     instances
         .iter()
         .enumerate()
@@ -64,10 +76,21 @@ pub(super) fn constrain_projected(
             if let Some(selection) = selection {
                 cols = sets::union(cols, columns_from_expr(selection, &ctx));
             }
-            (
-                cols.proven.into_iter().collect(),
-                cols.pending.into_iter().collect(),
-            )
+            let pending_comparisons = cols
+                .deferred
+                .into_iter()
+                .flat_map(|(column, clauses)| {
+                    clauses.into_iter().map(move |(qualified, idents)| {
+                        (column.clone(), qualified, idents.into_iter().collect())
+                    })
+                })
+                .collect();
+            ProjectedColumns {
+                constrained: cols.proven.into_iter().collect(),
+                unqualified: cols.pending.into_iter().collect(),
+                pending_comparisons,
+                uncertain_unqualified: cols.uncertain_unqualified.into_iter().collect(),
+            }
         })
         .collect()
 }
@@ -93,31 +116,40 @@ fn columns_from_expr(predicate: &Expr, ctx: &Ctx<'_, impl super::Projection>) ->
             negated: false,
             low,
             high,
-        } if !refs::references(low, ctx) && !refs::references(high, ctx) => {
-            from_hit(predicate, None, column_hit(expr, ctx), ctx)
-        }
+        } if !refs::references(low, ctx) && !refs::references(high, ctx) => from_hit(
+            predicate,
+            None,
+            &[low.as_ref(), high.as_ref()],
+            column_hit(expr, ctx),
+            ctx,
+        ),
         Expr::In {
             expr,
             target: InTarget::List(list),
             negated: false,
             ..
         } if !list.iter().any(|item| refs::references(item, ctx)) => {
-            from_hit(predicate, None, column_hit(expr, ctx), ctx)
+            let refs: Vec<&Expr> = list.iter().collect();
+            from_hit(predicate, None, &refs, column_hit(expr, ctx), ctx)
         }
         Expr::In {
             expr,
             target: InTarget::Subquery(_),
             negated: false,
             ..
-        } => from_hit(predicate, None, column_hit(expr, ctx), ctx),
+        } => from_hit(predicate, None, &[], column_hit(expr, ctx), ctx),
         Expr::AnyOp {
             left,
             compare_op: BinaryOperator::Eq,
             right,
             ..
-        } if !refs::references(right, ctx) => {
-            from_hit(predicate, Some(right), column_hit(left, ctx), ctx)
-        }
+        } if !refs::references(right, ctx) => from_hit(
+            predicate,
+            Some(right),
+            &[right.as_ref()],
+            column_hit(left, ctx),
+            ctx,
+        ),
         _ => Cols::default(),
     }
 }

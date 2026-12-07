@@ -67,7 +67,11 @@ pub(crate) fn check_with_files_sources_and_facts(
             .suppress(evaluation.used_plural_ignore_patterns.into_iter());
         findings.extend(evaluation.findings);
         findings.extend(audit.finish(
-            |_| options.plural_enabled() && catalog.coverage() == CatalogCoverage::Complete,
+            |_| {
+                options.plural_enabled()
+                    && catalog.coverage() == CatalogCoverage::Complete
+                    && catalog.skipped().is_empty()
+            },
             |index| ignore_patterns[index].clone(),
         ));
     }

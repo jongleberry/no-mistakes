@@ -1,5 +1,7 @@
-use super::{bind_catalog, cache, scope::RuleInput, Projections, Reports};
+use super::{bind_catalog, scope::RuleInput, Projections, Reports};
 use crate::config::v2::schema::RuleDef;
+
+pub(super) const LOCK_EVIDENCE_WARNING: &str = "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath";
 
 pub(super) fn apply_projection(
     effective_rule: &mut RuleDef,
@@ -11,16 +13,27 @@ pub(super) fn apply_projection(
     reports: &mut Reports,
 ) {
     let primary_key = selected.filter(|key| projections.can_bind(key, rule));
+    let fallback_key = primary_key
+        .is_none()
+        .then(|| selected.and_then(|key| projections.can_bind_fallback(key, rule)))
+        .flatten();
     let alternate_key = selected.filter(|key| projections.can_bind_alternate(key, rule));
     if let Some(key) = primary_key {
         bind_catalog(effective_rule, key);
         projections.report_partial_evidence(key, rule, reports);
+    } else if let Some(key) = fallback_key.as_deref() {
+        bind_catalog(effective_rule, key);
+        projections.report_partial_evidence(key, rule, reports);
+        reports.warnings.insert(format!(
+            "{} checked catalogued PostgreSQL objects and skipped uncatalogued migration objects; regenerate the schema catalog or supply --connection-env",
+            rule.rule
+        ));
     } else if rule.rule == "postgres-lock-written-rows-only" {
         bind_catalog(effective_rule, "");
-        if cache::missing_lock_rewrite_evidence(rule) {
-            reports.warnings.insert(cache::LOCK_EVIDENCE_WARNING.into());
+        if missing_lock_rewrite_evidence(rule) {
+            reports.warnings.insert(LOCK_EVIDENCE_WARNING.into());
         }
-    } else if cache::retain_syntax_shapes(effective_rule) {
+    } else if retain_syntax_shapes(effective_rule) {
         reports.warnings.insert(
             "postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable".into(),
         );
@@ -44,6 +57,50 @@ pub(super) fn apply_projection(
         alternate_rule.enabled = true;
         bind_catalog(alternate_rule, key);
     }
+}
+
+fn retain_syntax_shapes(rule: &mut RuleDef) -> bool {
+    if rule.rule != "postgres-sql-shape-policy" {
+        return false;
+    }
+    let Some(shapes) = rule
+        .options
+        .get("bannedShapes")
+        .and_then(serde_yaml::Value::as_sequence)
+    else {
+        return false;
+    };
+    let shapes: Vec<_> = shapes
+        .iter()
+        .filter(|shape| {
+            shape.as_str().is_some_and(|shape| {
+                !crate::codebase::rules::postgres_sql_shape_policy::catalog_shapes_configured(&[
+                    shape.to_owned(),
+                ])
+            })
+        })
+        .cloned()
+        .collect();
+    if shapes.is_empty() {
+        return false;
+    }
+    rule.options["bannedShapes"] = serde_yaml::Value::Sequence(shapes);
+    rule.options["schemaCatalogPath"] = serde_yaml::Value::String(String::new());
+    true
+}
+
+pub(super) fn missing_lock_rewrite_evidence(rule: &RuleDef) -> bool {
+    rule.rule == "postgres-lock-written-rows-only"
+        && rule.options.get("checks").is_some_and(|checks| {
+            ["redundant-subquery-lock", "prelock-to-read-prior-value"]
+                .iter()
+                .any(|name| {
+                    checks
+                        .get(*name)
+                        .and_then(serde_yaml::Value::as_str)
+                        .is_some_and(|mode| mode != "ignore")
+                })
+        })
 }
 
 #[cfg(test)]

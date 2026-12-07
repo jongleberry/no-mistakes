@@ -53,6 +53,7 @@ pub(super) fn project(
                     catalog.coverage() == no_mistakes_postgres_engine::CatalogCoverage::Complete;
                 return Ok(Some(Projection {
                     source: Arc::from(catalog),
+                    fallback: None,
                     alternate: None,
                     evidence: Evidence {
                         columns_complete: complete,
@@ -72,6 +73,7 @@ pub(super) fn project(
             source: Arc::new(
                 no_mistakes_postgres_engine::catalog::supplement::static_projection(state, schema)?,
             ),
+            fallback: None,
             alternate: None,
             evidence: Evidence {
                 columns_complete: static_category_complete(state, Category::Columns),
@@ -89,9 +91,8 @@ pub(super) fn project(
     };
     let complete_category = |selected, category| match selected {
         CatalogTreatment::Database => supplement.has_complete_database_category(category),
-        CatalogTreatment::Sql | CatalogTreatment::Skip => {
-            supplement.has_complete_category(category)
-        }
+        CatalogTreatment::Sql => supplement.has_complete_category(category),
+        CatalogTreatment::Skip => supplement.has_complete_skip_category(category),
     };
     let evidence = |selected| Evidence {
         columns_complete: complete_category(selected, Category::Columns),
@@ -99,12 +100,37 @@ pub(super) fn project(
         supplemental_keys_complete: [Category::Columns, Category::Constraints, Category::Indexes]
             .into_iter()
             .all(|category| complete_category(selected, category)),
-        database_indexes_complete: if selected == CatalogTreatment::Database {
-            supplement.has_complete_database_projection_index_state()
-        } else {
-            supplement.has_complete_database_index_state()
+        database_indexes_complete: match selected {
+            CatalogTreatment::Database => supplement.has_complete_database_projection_index_state(),
+            CatalogTreatment::Sql => supplement.has_complete_database_index_state(),
+            CatalogTreatment::Skip => supplement.has_complete_skip_index_state(),
         },
     };
+    let fallback = matches!(
+        treatment,
+        CatalogConflictTreatment::Sql | CatalogConflictTreatment::Both
+    )
+    .then(|| supplement.project_observed())
+    .flatten()
+    .transpose()?
+    .map(|catalog| {
+        (
+            Arc::new(catalog),
+            Evidence {
+                columns_complete: supplement.has_complete_observed_category(Category::Columns),
+                partitions_complete: supplement
+                    .has_complete_observed_category(Category::Partitions),
+                supplemental_keys_complete: [
+                    Category::Columns,
+                    Category::Constraints,
+                    Category::Indexes,
+                ]
+                .into_iter()
+                .all(|category| supplement.has_complete_observed_category(category)),
+                database_indexes_complete: supplement.has_complete_observed_index_state(),
+            },
+        )
+    });
     let alternate = (treatment == CatalogConflictTreatment::Both
         && !supplement.conflicts.is_empty())
     .then(|| {
@@ -114,6 +140,7 @@ pub(super) fn project(
     .transpose()?;
     Ok(Some(Projection {
         source: Arc::new(supplement.project(primary)?),
+        fallback,
         alternate,
         evidence: evidence(primary),
     }))

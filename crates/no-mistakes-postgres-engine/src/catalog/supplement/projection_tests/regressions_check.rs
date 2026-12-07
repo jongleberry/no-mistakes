@@ -96,3 +96,53 @@ fn check_normalization_handles_casts_builtins_negations_and_unparseable_checks()
         ]
     );
 }
+
+#[test]
+fn varchar_char_and_numeric_defaults_strip_unmodified_base_casts() {
+    let sql = r#"
+        CREATE TABLE defaults (
+            status varchar(20) NOT NULL DEFAULT 'pending',
+            short_var varchar(20) NOT NULL DEFAULT 'pending',
+            country char(2) NOT NULL DEFAULT 'us',
+            amount numeric(10, 2) NOT NULL DEFAULT '1.23',
+            tags varchar(20)[] NOT NULL DEFAULT '{}',
+            trunc_drift varchar(20) NOT NULL DEFAULT 'pending',
+            type_drift varchar(20) NOT NULL DEFAULT 'pending',
+            val_drift varchar(20) NOT NULL DEFAULT 'pending',
+            custom "CustomType" NOT NULL DEFAULT 'a'
+        );
+    "#;
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let col = |ty: &str, def: &str, pos: i32| serde_json::json!({"dataType": ty, "nullable": false, "ordinalPosition": pos, "defaultExpression": def});
+    let res = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "coverage": "complete", "formatVersion": 2, "schema": "public",
+            "tables": { "defaults": { "columns": {
+                "status": col("character varying(20)", "'pending'::character varying", 1),
+                "short_var": col("character varying(20)", "'pending'::varchar", 2),
+                "country": col("character(2)", "'us'::bpchar", 3),
+                "amount": col("numeric(10,2)", "'1.23'::numeric", 4),
+                "tags": col("character varying(20)[]", "'{}'::text[]", 5),
+                "trunc_drift": col("character varying(20)", "'pending'::character varying(10)", 6),
+                "type_drift": col("character varying(20)", "'pending'::text", 7),
+                "val_drift": col("character varying(20)", "'active'::character varying", 8),
+                "custom": col("\"CustomType\"", "'a'::\"CustomType\"", 9)
+            } } }
+        }),
+    )
+    .unwrap();
+    let objects: Vec<_> = res.conflicts.iter().map(|c| c.object.as_str()).collect();
+    assert_eq!(
+        objects,
+        [
+            "column:public.defaults.tags",
+            "column:public.defaults.trunc_drift",
+            "column:public.defaults.type_drift",
+            "column:public.defaults.val_drift",
+            "column:public.defaults.custom"
+        ]
+    );
+}

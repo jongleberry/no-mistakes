@@ -1,10 +1,11 @@
+mod defaults;
+
 use super::table::Comparison;
+use crate::catalog::normalize_expression;
 use crate::catalog::snapshot::SnapshotTable;
-use crate::catalog::{normalize_expression, parse_postgres_expression};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaRelation,
 };
-use sqlparser::ast::{CastKind, Expr, Value};
 
 pub(super) fn merge(
     relation: &SchemaRelation,
@@ -108,7 +109,8 @@ pub(super) fn merge(
                 None,
             ),
         ] {
-            if comparison_expression(known, data_type) != comparison_expression(supplied, data_type)
+            if defaults::comparison_expression(known, data_type)
+                != defaults::comparison_expression(supplied, data_type)
             {
                 context.record(
                     ("column", name),
@@ -144,41 +146,4 @@ pub(super) fn equivalent_type(left: &str, right: &str) -> bool {
 
 pub(super) fn expression(value: &Option<String>) -> Option<String> {
     value.as_deref().map(normalize_expression)
-}
-
-fn comparison_expression(value: &Option<String>, data_type: Option<&str>) -> Option<String> {
-    let value = value.as_deref()?;
-    if let Some(literal) = data_type.and_then(|data_type| untyped_default_literal(value, data_type))
-    {
-        return Some(normalize_expression(&literal.to_string()));
-    }
-    Some(normalize_expression(value))
-}
-
-fn untyped_default_literal(value: &str, column_type: &str) -> Option<Expr> {
-    // An explicit cast with a type modifier can truncate where assignment would reject.
-    if column_type.contains(['(', '"']) {
-        return None;
-    }
-    let Expr::Cast {
-        kind: CastKind::Cast | CastKind::DoubleColon,
-        expr,
-        data_type,
-        format: None,
-    } = unwrap_nested(parse_postgres_expression(value)?)
-    else {
-        return None;
-    };
-    let literal = unwrap_nested(*expr);
-    let cast_type = data_type.to_string();
-    (matches!(&literal, Expr::Value(value) if matches!(value.value, Value::SingleQuotedString(_)))
-        && cast_type.eq_ignore_ascii_case(column_type))
-    .then_some(literal)
-}
-
-fn unwrap_nested(mut expr: Expr) -> Expr {
-    while let Expr::Nested(inner) = expr {
-        expr = *inner;
-    }
-    expr
 }

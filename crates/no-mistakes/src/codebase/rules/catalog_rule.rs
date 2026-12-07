@@ -51,7 +51,10 @@ pub(crate) fn run_audited_catalog_rule<C>(
         |(compiled, audit, selectors), catalog, path| {
             let mut findings = scan(catalog, &compiled, path, &audit.usage);
             findings.extend(audit.finish(
-                |_| catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete,
+                |_| {
+                    catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
+                        && catalog.skipped().is_empty()
+                },
                 |index| selectors[index].clone(),
             ));
             findings

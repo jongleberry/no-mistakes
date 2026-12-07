@@ -390,3 +390,61 @@ fn postgres_supplement_skip_scopes_to_conflicting_objects() {
             .contains("column:public.accounts.id")
     }));
 }
+
+#[test]
+fn postgres_supplement_lagging_catalog_preserves_catalogued_findings() {
+    let root = fixture();
+    let cases = [
+        ("baseline", root.clone(), root.join("lagging-baseline.yml")),
+        (
+            "lagging_sql",
+            root.clone(),
+            root.join("lagging-catalog.yml"),
+        ),
+        (
+            "lagging_opaque",
+            root.clone(),
+            root.join("lagging-catalog-opaque.yml"),
+        ),
+    ];
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_lagging_catalog",
+        &cases,
+        &[],
+        &[],
+    );
+    for name in ["baseline", "lagging_sql", "lagging_opaque"] {
+        let report = &reports[name];
+        assert_eq!(report["exitCode"], 1, "{name}: {report}");
+        let rules = report["report"]["rules"].as_array().unwrap();
+        assert!(
+            rules.iter().any(|finding| {
+                finding["rule"] == "postgres-table-shape" && finding["target"] == "table:accounts"
+            }),
+            "{name}: {rules:?}"
+        );
+        assert!(
+            rules.iter().any(|finding| {
+                finding["rule"] == "postgres-required-comments"
+                    && finding["target"] == "table:accounts"
+            }),
+            "{name}: {rules:?}"
+        );
+    }
+
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("lagging-catalog.yml"))
+        .args(["--catalog-conflict-treatment", "skip", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let skip_report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let rules = skip_report["rules"].as_array().unwrap();
+    assert!(rules.iter().any(|f| f["rule"] == "postgres-table-shape"));
+    assert!(rules
+        .iter()
+        .any(|f| f["rule"] == "postgres-required-comments"));
+}

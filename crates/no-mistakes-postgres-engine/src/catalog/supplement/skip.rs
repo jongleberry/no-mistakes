@@ -14,6 +14,17 @@ pub(in super::super) struct SkippedObjects {
 }
 
 impl SkippedObjects {
+    pub(in super::super) fn from_tables(tables: BTreeSet<String>) -> Self {
+        Self {
+            tables,
+            columns: BTreeMap::new(),
+        }
+    }
+
+    pub(in super::super) fn contains_table(&self, key: &str) -> bool {
+        self.tables.contains(key)
+    }
+
     pub(in super::super) fn record(&mut self, key: &str, conflicts: &[CatalogConflict]) {
         let mut columns = BTreeSet::new();
         for conflict in conflicts {

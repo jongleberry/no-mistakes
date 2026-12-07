@@ -32,6 +32,7 @@ type Catalogs = BTreeMap<String, Arc<SchemaCatalog>>;
 
 struct Projection {
     source: Arc<SchemaCatalog>,
+    fallback: Option<(Arc<SchemaCatalog>, Evidence)>,
     alternate: Option<(Arc<SchemaCatalog>, Evidence)>,
     evidence: Evidence,
 }
@@ -93,8 +94,8 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
     for (index, rule) in applications(config) {
         let options: RuleInput = rule.try_rule_options()?;
         if !options.uses_catalog(&rule.rule, live.is_some()) {
-            if cache::missing_lock_rewrite_evidence(rule) {
-                reports.warnings.insert(cache::LOCK_EVIDENCE_WARNING.into());
+            if bind::missing_lock_rewrite_evidence(rule) {
+                reports.warnings.insert(bind::LOCK_EVIDENCE_WARNING.into());
             }
             continue;
         }

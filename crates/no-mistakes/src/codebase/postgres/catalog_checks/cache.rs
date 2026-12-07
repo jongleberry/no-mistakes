@@ -7,6 +7,7 @@ pub(super) struct Projections {
     pub(super) alternate: Catalogs,
     pub(super) paths: BTreeMap<String, Option<String>>,
     pub(super) partial: BTreeSet<String>,
+    fallback_keys: BTreeMap<String, String>,
     states: BTreeMap<Vec<String>, SchemaState>,
     keys: BTreeMap<Scope, Option<String>>,
     evidence: BTreeMap<String, Evidence>,
@@ -33,9 +34,19 @@ impl Projections {
                 self.primary.len()
             );
             let path = (input.live.is_none() && !scope.path.is_empty()).then(|| scope.path.clone());
-            self.paths.insert(key.clone(), path);
+            self.paths.insert(key.clone(), path.clone());
             self.evidence.insert(key.clone(), projection.evidence);
             self.primary.insert(key.clone(), projection.source);
+            if let Some((catalog, evidence)) = projection.fallback {
+                let fallback_key = format!(
+                    ".no-mistakes/catalog-projections/{}-catalogued.json",
+                    self.primary.len()
+                );
+                self.paths.insert(fallback_key.clone(), path);
+                self.evidence.insert(fallback_key.clone(), evidence);
+                self.primary.insert(fallback_key.clone(), catalog);
+                self.fallback_keys.insert(key.clone(), fallback_key);
+            }
             if let Some((catalog, evidence)) = projection.alternate {
                 self.alternate.insert(key.clone(), catalog);
                 self.alternate_evidence.insert(key.clone(), evidence);
@@ -53,6 +64,11 @@ impl Projections {
             rule,
             &mut self.partial,
         )
+    }
+
+    pub(super) fn can_bind_fallback(&mut self, key: &str, rule: &RuleDef) -> Option<String> {
+        let fallback_key = self.fallback_keys.get(key)?.clone();
+        self.can_bind(&fallback_key, rule).then_some(fallback_key)
     }
 
     pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
@@ -127,52 +143,6 @@ fn can_bind(
         return true;
     }
     false
-}
-
-pub(super) fn retain_syntax_shapes(rule: &mut RuleDef) -> bool {
-    if rule.rule != "postgres-sql-shape-policy" {
-        return false;
-    }
-    let Some(shapes) = rule
-        .options
-        .get("bannedShapes")
-        .and_then(serde_yaml::Value::as_sequence)
-    else {
-        return false;
-    };
-    let shapes: Vec<_> = shapes
-        .iter()
-        .filter(|shape| {
-            shape.as_str().is_some_and(|shape| {
-                !crate::codebase::rules::postgres_sql_shape_policy::catalog_shapes_configured(&[
-                    shape.to_owned(),
-                ])
-            })
-        })
-        .cloned()
-        .collect();
-    if shapes.is_empty() {
-        return false;
-    }
-    rule.options["bannedShapes"] = serde_yaml::Value::Sequence(shapes);
-    rule.options["schemaCatalogPath"] = serde_yaml::Value::String(String::new());
-    true
-}
-
-pub(super) const LOCK_EVIDENCE_WARNING: &str = "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath";
-
-pub(super) fn missing_lock_rewrite_evidence(rule: &RuleDef) -> bool {
-    rule.rule == "postgres-lock-written-rows-only"
-        && rule.options.get("checks").is_some_and(|checks| {
-            ["redundant-subquery-lock", "prelock-to-read-prior-value"]
-                .iter()
-                .any(|name| {
-                    checks
-                        .get(*name)
-                        .and_then(serde_yaml::Value::as_str)
-                        .is_some_and(|mode| mode != "ignore")
-                })
-        })
 }
 
 pub(super) fn warn_missing_function_inventory(

@@ -1,9 +1,8 @@
-use super::from_state::format_relation_key;
 use super::snapshot::Snapshot;
 use super::{build, load, CatalogCoverage, SchemaCatalog};
 use anyhow::Result;
 use coverage::{static_snapshot, withhold_index_state};
-use no_mistakes_postgres_sql::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaState};
+use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaState};
 use no_mistakes_ts_analysis::source_access::SourceAccess;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -11,10 +10,12 @@ use std::path::Path;
 mod columns;
 mod constraints;
 mod coverage;
+mod coverage_state;
 mod drops;
 mod indexes;
 mod merge;
 mod partitions;
+mod queries;
 mod skip;
 mod table;
 mod triggers;
@@ -47,6 +48,9 @@ pub struct CatalogSupplement {
     observed_untargeted: BTreeSet<SchemaCoverageCategory>,
     locations: super::locations::CatalogLocations,
     complete_categories: BTreeSet<SchemaCoverageCategory>,
+    observed_complete_categories: BTreeSet<SchemaCoverageCategory>,
+    skip_complete_categories: BTreeSet<SchemaCoverageCategory>,
+    uncatalogued_tables: BTreeSet<String>,
     database_complete_categories: BTreeSet<SchemaCoverageCategory>,
     database_index_tables: BTreeSet<String>,
     complete_database_projection_index_state: bool,
@@ -59,7 +63,9 @@ impl CatalogSupplement {
             CatalogTreatment::Database => self.database_conflicts.clone(),
         };
         let skipped = if treatment == CatalogTreatment::Skip {
-            self.skipped_objects.apply(&mut snapshot)
+            let skipped = self.skipped_objects.apply(&mut snapshot);
+            snapshot.coverage = coverage::level(&self.skip_complete_categories);
+            skipped
         } else {
             Default::default()
         };
@@ -69,52 +75,21 @@ impl CatalogSupplement {
         Ok(catalog)
     }
 
-    pub fn has_complete_category(&self, category: SchemaCoverageCategory) -> bool {
-        self.complete_categories.contains(&category)
-    }
-
-    pub fn has_complete_database_category(&self, category: SchemaCoverageCategory) -> bool {
-        self.database_complete_categories.contains(&category)
-    }
-
-    pub fn has_complete_database_index_state(&self) -> bool {
-        self.sql
-            .tables
-            .keys()
-            .all(|key| self.database_index_tables.contains(key))
-    }
-
-    pub fn has_complete_database_projection_index_state(&self) -> bool {
-        self.complete_database_projection_index_state
-    }
-
-    pub fn has_database_index_state(&self, relation: &str) -> bool {
-        let (schema, name) = super::names::split_name(relation);
-        if let (Some(requested), Some(scope)) = (&schema, &self.sql.schema) {
-            if requested != scope {
-                return false;
-            }
+    pub fn project_observed(&self) -> Option<Result<SchemaCatalog>> {
+        if self.uncatalogued_tables.is_empty() {
+            return None;
         }
-        let key = schema.as_deref().map_or_else(
-            || relation.to_owned(),
-            |schema| format_relation_key(schema, &name, self.sql.schema.as_deref()),
-        );
-        self.database_index_tables.contains(&key)
-    }
-
-    pub fn resolves_statement(&self, statement: &OpaqueSchemaStatement) -> bool {
-        match &statement.target {
-            Some(target) => self.resolved.get(target).is_some_and(|categories| {
-                statement
-                    .categories
-                    .iter()
-                    .all(|category| categories.contains(category))
+        let mut snapshot = self.sql.clone();
+        let skipped = skip::SkippedObjects::from_tables(self.uncatalogued_tables.clone())
+            .apply(&mut snapshot);
+        snapshot.coverage = coverage::level(&self.observed_complete_categories);
+        Some(
+            build::from_snapshot(&self.reference, snapshot).map(|mut catalog| {
+                catalog.locations = self.locations.clone();
+                catalog.skipped = skipped;
+                catalog
             }),
-            None => statement
-                .categories
-                .iter()
-                .all(|category| self.observed_untargeted.contains(category)),
-        }
+        )
     }
 }
 

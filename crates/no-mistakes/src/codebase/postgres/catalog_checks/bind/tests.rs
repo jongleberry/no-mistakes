@@ -1,5 +1,5 @@
-use super::super::{cache, scope::RuleInput, Projections, Reports};
-use super::apply_projection;
+use super::super::{scope::RuleInput, Projections, Reports};
+use super::{apply_projection, LOCK_EVIDENCE_WARNING};
 use crate::config::v2::schema::RuleDef;
 
 #[test]
@@ -21,7 +21,7 @@ fn apply_projection_warns_for_lock_rewrite_and_clears_required_predicates_catalo
         &mut projections,
         &mut reports,
     );
-    assert!(reports.warnings.contains(cache::LOCK_EVIDENCE_WARNING));
+    assert!(reports.warnings.contains(LOCK_EVIDENCE_WARNING));
 
     let pred_rule: RuleDef = serde_yaml::from_str(
         "rule: postgres-required-predicates\noptions:\n  schemaCatalogPath: saved.json\n",

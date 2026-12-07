@@ -67,15 +67,17 @@ pub(super) fn merge(
     let mut database_views = BTreeMap::new();
     let mut resolved = BTreeMap::new();
     let mut database_index_tables = BTreeSet::new();
-    let mut complete_categories = BTreeSet::from(SchemaCoverageCategory::ALL);
-    let mut observed_untargeted = super::coverage::observed_untargeted(&source, schema);
+    let mut coverage = super::coverage_state::SupplementCoverage::new(&source, schema);
     let database_complete_categories =
         super::coverage::database(state, &sql, &source, scope.as_deref());
     for ((schema, name), relation) in &state.relations {
+        let key = format_relation_key(schema, name, sql.schema.as_deref());
         if scope.as_deref().is_some_and(|selected| schema != selected) {
+            if sql.tables.contains_key(&key) {
+                coverage.record_out_of_scope(relation);
+            }
             continue;
         }
-        let key = format_relation_key(schema, name, sql.schema.as_deref());
         let observed_key = format_relation_key(schema, name, scope.as_deref());
         let Some(baseline) = sql.tables.get_mut(&key) else {
             continue;
@@ -93,18 +95,6 @@ pub(super) fn merge(
             view.as_ref(),
             &mut conflicts,
         );
-        if !omitted_partition_leaf {
-            if candidate.is_none() && view.is_none() {
-                observed_untargeted.clear();
-            }
-            complete_categories.retain(|category| {
-                if candidate.is_none() && view.is_none() {
-                    super::coverage::replay(relation, *category)
-                } else {
-                    available.contains(category)
-                }
-            });
-        }
         if available.contains(&SchemaCoverageCategory::Indexes)
             && !conflicts[start..]
                 .iter()
@@ -112,13 +102,22 @@ pub(super) fn merge(
         {
             database_index_tables.insert(key.clone());
         }
-        resolved.insert((schema.clone(), name.clone()), available);
+        resolved.insert((schema.clone(), name.clone()), available.clone());
         if conflicts.len() != start {
             skipped_objects.record(&key, &conflicts[start..]);
-            database_conflicts.insert(key.clone(), candidate);
-            if let Some(view) = view {
-                database_views.insert(key, view);
+            database_conflicts.insert(key.clone(), candidate.clone());
+            if let Some(view) = view.as_ref() {
+                database_views.insert(key.clone(), view.clone());
             }
+        }
+        if !omitted_partition_leaf {
+            coverage.record_in_scope(
+                &key,
+                relation,
+                candidate.is_some() || view.is_some(),
+                &available,
+                skipped_objects.contains_table(&key),
+            );
         }
     }
     database_conflicts.extend(super::drops::reconcile(
@@ -129,12 +128,7 @@ pub(super) fn merge(
     ));
     for (key, table) in &source.tables {
         database_index_tables.insert(output_key(key, scope.as_deref(), schema));
-        if table.columns.is_none() {
-            complete_categories.remove(&SchemaCoverageCategory::Columns);
-        }
-        if table.row_security.is_none() {
-            complete_categories.remove(&SchemaCoverageCategory::Rls);
-        }
+        coverage.record_catalog_only(table);
     }
     sql.tables.extend(
         source
@@ -151,6 +145,7 @@ pub(super) fn merge(
         .collect();
     sql.search_path_evidence = source.search_path_evidence;
     sql.current_database = source.current_database;
+    let initial_observed_untargeted = coverage.initial_observed_untargeted.clone();
     let mut result = CatalogSupplement {
         conflicts,
         reference,
@@ -158,9 +153,12 @@ pub(super) fn merge(
         sql,
         skipped_objects,
         resolved,
-        observed_untargeted,
+        observed_untargeted: coverage.observed_untargeted,
         locations,
-        complete_categories,
+        complete_categories: coverage.complete,
+        observed_complete_categories: coverage.observed_complete,
+        skip_complete_categories: coverage.skip_complete,
+        uncatalogued_tables: coverage.uncatalogued_tables,
         database_complete_categories,
         database_index_tables,
         complete_database_projection_index_state: false,
@@ -178,15 +176,13 @@ pub(super) fn merge(
         .tables
         .keys()
         .all(|key| observed_index_tables.contains(key));
-    for statement in &state.opaque_statements {
-        if super::coverage::opaque_in_scope(statement, schema)
-            && !result.resolves_statement(statement)
-        {
-            for category in &statement.categories {
-                result.complete_categories.remove(category);
-            }
-        }
-    }
+    let sql_schema = result.sql.schema.clone();
+    super::coverage_state::SupplementCoverage::finish_opaque(
+        &initial_observed_untargeted,
+        state,
+        &mut result,
+        sql_schema.as_deref(),
+    );
     result.sql.coverage = super::coverage::level(&result.complete_categories);
     result.database_conflicts.coverage =
         super::coverage::level(&result.database_complete_categories);

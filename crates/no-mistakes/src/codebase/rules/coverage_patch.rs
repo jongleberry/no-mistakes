@@ -8,7 +8,9 @@ use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
+use no_mistakes_rules_quality::coverage_patch::{
+    CoveragePatchRuleOptions, PatchCoverage, PatchEvaluationContext,
+};
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -136,12 +138,14 @@ fn run_application(
         let reconciled =
             v8_reconcile::reconciled_lines(root, file, &lines.added, &coverage, sources);
         match coverage.evaluate_with_reconciled(
-            file,
-            &lines.added,
-            options.min,
-            &baseline,
-            rule.message.as_deref(),
-            &reconciled,
+            PatchEvaluationContext {
+                file,
+                added: &lines.added,
+                min: options.min,
+                baseline: &baseline,
+                message: rule.message.as_deref(),
+                reconciled: &reconciled,
+            },
             excused,
         ) {
             Some(findings) => output.findings.extend(findings),

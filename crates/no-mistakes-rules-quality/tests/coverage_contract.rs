@@ -3,7 +3,8 @@ use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rules_quality::complexity::FileComplexityInput;
 use no_mistakes_rules_quality::coverage_patch::{
-    CoveragePatchRuleOptions, PatchCoverage, RULE_ID as PATCH_RULE_ID, TARGET,
+    CoveragePatchRuleOptions, PatchCoverage, PatchEvaluationContext, RULE_ID as PATCH_RULE_ID,
+    TARGET,
 };
 use no_mistakes_rules_quality::crap::{
     evaluate, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest, LineCoverage,
@@ -320,14 +321,17 @@ fn patch_coverage_retains_per_shard_omissions_and_reconciles_lines() {
     let baseline = BaselineIndex::build(PATCH_RULE_ID, None, &[]).unwrap();
     let reconciled = BTreeSet::from([4]);
     let excused_called = std::cell::Cell::new(false);
+    let added = BTreeSet::from([4, 5]);
     let pass = coverage
         .evaluate_with_reconciled(
-            "src/page.mts",
-            &BTreeSet::from([4, 5]),
-            95,
-            &baseline,
-            None,
-            &reconciled,
+            PatchEvaluationContext {
+                file: "src/page.mts",
+                added: &added,
+                min: 95,
+                baseline: &baseline,
+                message: None,
+                reconciled: &reconciled,
+            },
             |_| {
                 excused_called.set(true);
                 true

@@ -83,10 +83,7 @@ function isRustSourceInput(path) {
 // Every input of Rust validation. Markdown counts only under the Rust-read folders.
 function isRustInput(path) {
   if (MARKDOWN.test(path)) {
-    return (
-      RUST_MARKDOWN_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
-      extraOwnersForPath(path).length > 0
-    );
+    return RUST_MARKDOWN_PREFIXES.some((prefix) => path.startsWith(prefix));
   }
   return (
     VALIDATION_FILES.has(path) ||

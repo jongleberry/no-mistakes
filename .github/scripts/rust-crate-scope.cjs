@@ -6,11 +6,14 @@ const path = require("node:path");
 const {
   derivePathOwners,
   extraOwnersFromIndex,
+  isWorkspaceWide,
   snapshotOwnersFromIndex,
 } = require("./rust-path-owners.cjs");
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
+const manifestCache = new Map();
 const graphCache = new Map();
+const singlePathLookupCount = new Map();
 
 const CRATE_JOBS = [
   ["lockfile", ["no-mistakes-lockfile"]],
@@ -86,7 +89,9 @@ function buildGraph(members) {
   return { members: sortedMembers, names, reverseDeps };
 }
 
-function loadWorkspaceGraph(repoRoot = REPO_ROOT) {
+function loadWorkspaceManifests(repoRoot = REPO_ROOT) {
+  const resolvedRoot = path.resolve(repoRoot);
+  if (manifestCache.has(resolvedRoot)) return manifestCache.get(resolvedRoot);
   const stdout = execFileSync("python3", ["-c", PYTHON_GRAPH_SCRIPT, repoRoot], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -96,10 +101,19 @@ function loadWorkspaceGraph(repoRoot = REPO_ROOT) {
   if (!Array.isArray(parsed.members) || parsed.members.length === 0) {
     throw new Error("Expected at least one Cargo workspace member");
   }
-  const resolvedRoot = path.resolve(repoRoot);
   const graph = buildGraph(parsed.members);
   graph.repoRoot = resolvedRoot;
-  graph.pathOwners = derivePathOwners(resolvedRoot, graph, expandReverseDeps);
+  manifestCache.set(resolvedRoot, graph);
+  return graph;
+}
+
+function loadWorkspaceGraph(repoRoot = REPO_ROOT) {
+  const resolvedRoot = path.resolve(repoRoot);
+  const base = loadWorkspaceManifests(resolvedRoot);
+  const graph = {
+    ...base,
+    pathOwners: derivePathOwners(resolvedRoot, base, expandReverseDeps),
+  };
   graphCache.set(resolvedRoot, graph);
   return graph;
 }
@@ -110,6 +124,21 @@ function getCachedGraph(repoRoot = REPO_ROOT) {
     graphCache.set(key, loadWorkspaceGraph(repoRoot));
   }
   return graphCache.get(key);
+}
+
+function isAlwaysAllCratesPath(normalized) {
+  return isWorkspaceWide(normalized) || normalized.startsWith("crates/no-mistakes/fixtures/");
+}
+
+function getGraphForPaths(repoRoot, targetPaths) {
+  const resolvedRoot = path.resolve(repoRoot);
+  if (graphCache.has(resolvedRoot)) return graphCache.get(resolvedRoot);
+  const base = loadWorkspaceManifests(resolvedRoot);
+  if (targetPaths.some(isAlwaysAllCratesPath)) return base;
+  return {
+    ...base,
+    pathOwners: derivePathOwners(resolvedRoot, base, expandReverseDeps, { targetPaths }),
+  };
 }
 
 function expandReverseDeps(initialCrates, graph) {
@@ -134,19 +163,32 @@ function normalizePath(filePath) {
   return String(filePath).replace(/\\/g, "/").replace(/^\.\//, "");
 }
 
+function getGraphForSingleLookup(repoRoot, normalized) {
+  const key = path.resolve(repoRoot);
+  if (graphCache.has(key)) return graphCache.get(key);
+  const count = (singlePathLookupCount.get(key) ?? 0) + 1;
+  singlePathLookupCount.set(key, count);
+  if (count > 1) return getCachedGraph(repoRoot);
+  return getGraphForPaths(repoRoot, [normalized]);
+}
+
 function extraOwnersForPath(filePath, repoRoot = REPO_ROOT) {
   const normalized = normalizePath(filePath);
-  return extraOwnersFromIndex(getCachedGraph(repoRoot).pathOwners, normalized);
+  if (isAlwaysAllCratesPath(normalized)) return [];
+  return extraOwnersFromIndex(getGraphForSingleLookup(repoRoot, normalized).pathOwners, normalized);
 }
 
 function snapshotOwnersForPath(filePath, repoRoot = REPO_ROOT) {
   const normalized = normalizePath(filePath);
-  return snapshotOwnersFromIndex(getCachedGraph(repoRoot).pathOwners, normalized);
+  return snapshotOwnersFromIndex(
+    getGraphForSingleLookup(repoRoot, normalized).pathOwners,
+    normalized,
+  );
 }
 
 function ownersForPath(filePath, graph) {
   const normalized = normalizePath(filePath);
-  if (normalized.startsWith("crates/no-mistakes/fixtures/")) return null;
+  if (isAlwaysAllCratesPath(normalized)) return null;
 
   const extra = graph.pathOwners ? extraOwnersFromIndex(graph.pathOwners, normalized) : [];
   if (extra.length > 0) return extra;
@@ -173,7 +215,12 @@ function selectRustCrates(changes, { triggersRust, repoRoot = REPO_ROOT, graph }
     if (inputs.length === 0) {
       return { rust: false, all: false, selectedCrates: new Set(), jobs: allJobs(false) };
     }
-    if (!workspaceGraph) workspaceGraph = getCachedGraph(repoRoot);
+    if (!workspaceGraph) {
+      workspaceGraph = getGraphForPaths(
+        repoRoot,
+        inputs.map(({ path: filePath }) => normalizePath(filePath)),
+      );
+    }
   } catch (error) {
     console.error(
       `Could not load the Cargo workspace graph; selecting all crates: ${error.stderr?.trim() || error.message}`,

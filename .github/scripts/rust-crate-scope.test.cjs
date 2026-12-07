@@ -956,6 +956,10 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
       ["no-mistakes-rules-actions"],
     ],
     [
+      "test-cases/rules/github-actions-no-poll-wait-job/fixture/report/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
       "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/.no-mistakes.yml",
       ["no-mistakes-rules-actions"],
     ],
@@ -1085,4 +1089,27 @@ test("pruned shared containers still attribute child fixtures loaded via contain
     ownersForPath("fixtures/performance/postgres-annotations/src/entry-00.mts", graph),
     ["no-mistakes-napi"],
   );
+
+  // Nested helper arguments stay scoped to the subdirectory instead of leaking to sibling fixtures.
+  const siblingCoreFixture = "test-cases/rules/queue-rate-limit-error-delay/absent-edge-cases.ts";
+  const nestedCoverageFixture =
+    "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/coverage.mjs";
+  assert.deepEqual(ownersForPath(siblingCoreFixture, graph), ["no-mistakes"]);
+  assert.deepEqual([...select([siblingCoreFixture]).selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+  ]);
+  assert.deepEqual(ownersForPath(nestedCoverageFixture, graph), [
+    "no-mistakes",
+    "no-mistakes-ts-facts",
+  ]);
+  assert.ok(select([nestedCoverageFixture]).selectedCrates.has("no-mistakes-ts-facts"));
+
+  // Targeted CLI scope matches the full-workspace graph for dynamic container fixtures.
+  const cliSibling = runScopeCli([], `M\0${siblingCoreFixture}\0`);
+  assert.equal(cliSibling.status, 0, cliSibling.stderr);
+  assert.match(cliSibling.stdout, /^rust-ts-facts=false$/m);
+  const cliCoverage = runScopeCli([], `M\0${nestedCoverageFixture}\0`);
+  assert.equal(cliCoverage.status, 0, cliCoverage.stderr);
+  assert.match(cliCoverage.stdout, /^rust-ts-facts=true$/m);
 });

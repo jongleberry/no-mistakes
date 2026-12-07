@@ -335,12 +335,9 @@ function collectDynamicCandidates(
   expandReverseDeps,
 ) {
   const byCrate = new Map();
-  const entries = [
-    ...[...exactOwners.entries()].map(([p, crates]) => [p, crates, exactOwners]),
-    ...[...prefixOwners.entries()].map(([p, crates]) => [p, crates, prefixOwners]),
-  ];
+  const entries = [...exactOwners.entries(), ...prefixOwners.entries()];
   for (const [base, baseCrates] of dynamicBases) {
-    for (const [entryPath, owners, targetMap] of entries) {
+    for (const [entryPath, owners] of entries) {
       if (entryPath === base || !entryPath.startsWith(base)) continue;
       const segment = childSegmentForBase(base, entryPath);
       if (!segment) continue;
@@ -352,26 +349,57 @@ function collectDynamicCandidates(
           segMap = new Map();
           byCrate.set(crate, segMap);
         }
-        let targets = segMap.get(segment);
-        if (!targets) {
-          targets = [];
-          segMap.set(segment, targets);
+        let bases = segMap.get(segment);
+        if (!bases) {
+          bases = new Set();
+          segMap.set(segment, bases);
         }
-        targets.push([targetMap, entryPath]);
+        bases.add(base);
       }
     }
   }
   return byCrate;
 }
 
-function attributeDynamicContainerChildren(
-  repoRoot,
-  dynamicBases,
-  exactOwners,
-  prefixOwners,
-  graph,
-  expandReverseDeps,
-) {
+function recordDynamicChildPath(repoRoot, exactOwners, prefixOwners, resolved, crate) {
+  if (!resolved || isWorkspaceWide(resolved) || /[\s*$:<>|?]/.test(resolved)) return;
+  let stat = null;
+  try {
+    stat = fs.statSync(path.join(repoRoot, resolved));
+  } catch {
+    return;
+  }
+  if (stat.isDirectory()) {
+    addOwner(prefixOwners, resolved.endsWith("/") ? resolved : `${resolved}/`, crate);
+  } else if (stat.isFile()) {
+    addOwner(exactOwners, resolved, crate);
+  }
+}
+
+function selectDynamicScanTargets(repoRoot, byCrate, graph, candidateFiles) {
+  const memberByName = new Map(graph.members.map((member) => [member.name, member]));
+  const dirs = [];
+  const crateSet = new Set();
+  const segments = new Set();
+  for (const [crate, segMap] of byCrate) {
+    const member = memberByName.get(crate);
+    if (!member || !fs.existsSync(path.join(repoRoot, member.dir))) continue;
+    dirs.push(member.dir);
+    crateSet.add(crate);
+    for (const seg of segMap.keys()) segments.add(seg);
+  }
+  if (candidateFiles) {
+    const filtered = candidateFiles.filter((file) => {
+      const member = memberForFile(file, graph.members);
+      return member && crateSet.has(member.name);
+    });
+    return { targets: filtered, segments };
+  }
+  return { targets: dirs, segments };
+}
+
+function attributeDynamicContainerChildren(index) {
+  const { repoRoot, dynamicBases, exactOwners, prefixOwners, graph, expandReverseDeps } = index;
   const byCrate = collectDynamicCandidates(
     dynamicBases,
     exactOwners,
@@ -381,22 +409,19 @@ function attributeDynamicContainerChildren(
   );
   if (byCrate.size === 0) return;
 
-  const memberByName = new Map(graph.members.map((member) => [member.name, member]));
-  const dirs = [];
-  const segments = new Set();
-  for (const [crate, segMap] of byCrate) {
-    const member = memberByName.get(crate);
-    if (!member || !fs.existsSync(path.join(repoRoot, member.dir))) continue;
-    dirs.push(member.dir);
-    for (const seg of segMap.keys()) segments.add(seg);
-  }
-  if (dirs.length === 0 || segments.size === 0) return;
+  const { targets, segments } = selectDynamicScanTargets(
+    repoRoot,
+    byCrate,
+    graph,
+    index.candidateFiles,
+  );
+  if (targets.length === 0 || segments.size === 0) return;
 
   const pattern = `^"(?:${[...segments].sort().map(escapeRegex).join("|")})(?:/|")`;
   const rule = `id: dynamic-fixture-child\nlanguage: rust\nrule:\n  kind: string_literal\n  regex: '${pattern}'\n`;
   const stdout = execFileSync(
     "ast-grep",
-    ["scan", "--inline-rules", rule, "--json=compact", ...dirs],
+    ["scan", "--inline-rules", rule, "--json=compact", ...targets],
     {
       cwd: repoRoot,
       encoding: "utf8",
@@ -412,9 +437,76 @@ function attributeDynamicContainerChildren(
     if (!segMap) continue;
     const val = unquoteRustString(match.text);
     const segment = val?.split("/")[0];
-    const targets = segment && segMap.get(segment);
-    if (!targets) continue;
-    for (const [targetMap, entryPath] of targets) addOwner(targetMap, entryPath, member.name);
+    const bases = segment && segMap.get(segment);
+    if (!bases) continue;
+    for (const base of bases) {
+      const resolved = resolveRepoRelative(base, val);
+      if (resolved && resolved.startsWith(base)) {
+        recordDynamicChildPath(repoRoot, exactOwners, prefixOwners, resolved, member.name);
+      }
+    }
+  }
+}
+
+function ensureDynamicResolved(index, filePath) {
+  if (index.dynamicResolved || !index.dynamicBases || index.dynamicBases.size === 0) return;
+  let underDynamicBase = false;
+  for (const base of index.dynamicBases.keys()) {
+    if (filePath.startsWith(base)) {
+      underDynamicBase = true;
+      break;
+    }
+  }
+  if (!underDynamicBase) return;
+  index.dynamicResolved = true;
+  attributeDynamicContainerChildren(index);
+}
+
+function needlesForPaths(targetPaths) {
+  if (!Array.isArray(targetPaths) || targetPaths.length === 0) return null;
+  const needles = new Set();
+  for (const filePath of targetPaths) {
+    const base = path.posix.basename(filePath);
+    if (base) needles.add(base.endsWith(".snap") ? base.slice(0, -5) : base);
+    if (filePath.startsWith("fixtures/") || filePath.startsWith("test-cases/")) {
+      const parts = filePath.split("/");
+      if (parts.length >= 2) needles.add(`${parts[0]}/${parts[1]}`);
+      if (parts.length >= 3) needles.add(parts[2]);
+      if (filePath.startsWith("test-cases/rules/")) needles.add("const RULE_ID");
+    }
+  }
+  return needles.size > 0 && needles.size <= 40 ? [...needles].sort() : null;
+}
+
+function findCandidateRustFiles(repoRoot, memberDirs, targetPaths) {
+  const needles = needlesForPaths(targetPaths);
+  if (!needles) return { targets: memberDirs, candidateFiles: null };
+  const args = [
+    "grep",
+    "--untracked",
+    "-l",
+    "-F",
+    ...needles.flatMap((needle) => ["-e", needle]),
+    "--",
+    ...memberDirs.map((dir) => `:(glob)${dir}/**/*.rs`),
+  ];
+  try {
+    const stdout = execFileSync("git", args, {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 15_000,
+    });
+    const files = stdout
+      .trim()
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .map((file) => file.replace(/\\/g, "/"));
+    return { targets: files, candidateFiles: files };
+  } catch (error) {
+    if (error.status === 1) return { targets: [], candidateFiles: [] };
+    return { targets: memberDirs, candidateFiles: null };
   }
 }
 
@@ -491,7 +583,7 @@ function handleAstMatch(ctx, match) {
   }
 }
 
-function derivePathOwners(repoRoot, graph, expandReverseDeps) {
+function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = {}) {
   const exactOwners = new Map();
   const prefixOwners = new Map();
   const snapshotOwners = new Map();
@@ -501,9 +593,12 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps) {
     .filter((dir) => fs.existsSync(path.join(repoRoot, dir)));
   if (memberDirs.length === 0) return { exactOwners, prefixOwners, snapshotOwners };
 
+  const { targets, candidateFiles } = findCandidateRustFiles(repoRoot, memberDirs, targetPaths);
+  if (targets.length === 0) return { exactOwners, prefixOwners, snapshotOwners };
+
   const stdout = execFileSync(
     "ast-grep",
-    ["scan", "--inline-rules", RUST_OWNER_RULES, "--json=compact", ...memberDirs],
+    ["scan", "--inline-rules", RUST_OWNER_RULES, "--json=compact", ...targets],
     {
       cwd: repoRoot,
       encoding: "utf8",
@@ -517,15 +612,17 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps) {
   for (const match of matches) handleAstMatch(ctx, match);
   collectInstaSnapshots(matches, graph.members, snapshotOwners);
   pruneSharedContainers(exactOwners, prefixOwners, dynamicBases, graph, expandReverseDeps);
-  attributeDynamicContainerChildren(
+  return {
     repoRoot,
-    dynamicBases,
-    exactOwners,
-    prefixOwners,
     graph,
     expandReverseDeps,
-  );
-  return { exactOwners, prefixOwners, snapshotOwners };
+    candidateFiles,
+    dynamicBases,
+    dynamicResolved: false,
+    exactOwners,
+    prefixOwners,
+    snapshotOwners,
+  };
 }
 
 function snapshotOwnersFromIndex(index, filePath) {
@@ -535,6 +632,7 @@ function snapshotOwnersFromIndex(index, filePath) {
 
 function extraOwnersFromIndex(index, filePath) {
   if (!index) return [];
+  ensureDynamicResolved(index, filePath);
   const snapshot = index.snapshotOwners.get(filePath);
   if (snapshot && snapshot.size > 0) return [...snapshot].sort();
 
@@ -557,5 +655,6 @@ function extraOwnersFromIndex(index, filePath) {
 module.exports = {
   derivePathOwners,
   extraOwnersFromIndex,
+  isWorkspaceWide,
   snapshotOwnersFromIndex,
 };

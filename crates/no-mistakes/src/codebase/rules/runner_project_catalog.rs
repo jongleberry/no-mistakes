@@ -12,7 +12,12 @@ pub(crate) fn config_projects_required(
 ) -> bool {
     configs.is_none()
         || projects.is_empty()
-        || configs.is_some_and(|configs| configs.values().iter().any(|raw| root.join(raw).exists()))
+        || configs.is_some_and(|configs| {
+            configs
+                .values()
+                .iter()
+                .any(|raw| crate::config::resolve(root, Path::new(raw)).exists())
+        })
         || projects.values().any(|policy| policy.include.is_empty())
 }
 

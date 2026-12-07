@@ -28,7 +28,7 @@ pub(crate) fn escapes_repository(repo: &Path, candidate: &Path) -> bool {
 }
 
 pub(crate) fn escape_finding(rule: &str, configured: &Path, config_file: &str) -> RuleFinding {
-    let display = configured.to_string_lossy().replace('\\', "/");
+    let display = no_mistakes_invocation::RepoPath::slash_portable_display(configured);
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -90,7 +90,7 @@ fn slash_relative(root: &Path, path: &Path) -> Option<String> {
 }
 
 fn slash(path: &Path) -> String {
-    path.to_string_lossy().replace('\\', "/")
+    no_mistakes_invocation::RepoPath::slash_portable_display(path)
 }
 
 fn without_verbatim_prefix(path: &str) -> String {

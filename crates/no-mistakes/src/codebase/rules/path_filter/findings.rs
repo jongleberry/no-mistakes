@@ -13,7 +13,9 @@ pub(crate) fn filter_findings(
         filtered.extend(
             findings
                 .iter()
-                .filter(|finding| filter.is_match(&root.join(&finding.file)))
+                .filter(|finding| {
+                    filter.is_match(&crate::config::resolve(root, Path::new(&finding.file)))
+                })
                 .cloned(),
         );
     }

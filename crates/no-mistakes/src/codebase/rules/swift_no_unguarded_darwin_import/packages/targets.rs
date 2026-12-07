@@ -141,7 +141,7 @@ fn parse_optional_paths(args: &str, label: &str, root: &Path) -> Option<Option<V
             Some(
                 items
                     .into_iter()
-                    .map(|item| normalize_path(&root.join(item)))
+                    .map(|item| normalize_path(&crate::config::resolve(root, Path::new(&item))))
                     .collect(),
             )
         }),

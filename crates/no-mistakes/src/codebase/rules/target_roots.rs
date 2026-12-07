@@ -71,7 +71,7 @@ pub(crate) fn target_project_root(
     inferred_roots: &mut crate::codebase::config::InferredRoots,
 ) -> Option<PathBuf> {
     if let Some(project_root) = project.root.as_deref() {
-        return Some(root.join(project_root));
+        return Some(crate::config::resolve(root, Path::new(project_root)));
     }
     match project.type_ {
         Some(crate::config::v2::schema::ProjectType::Nextjs) => inferred_roots.nextjs_root(root),

@@ -22,7 +22,7 @@ impl Locations {
                 let mut finding = located.finding;
                 let file = &finding.file;
                 let document = self.by_file.entry(file.to_owned()).or_insert_with(|| {
-                    let path = root.join(file);
+                    let path = crate::config::resolve(root, Path::new(file));
                     sources
                         .read_path(&path)
                         .ok()

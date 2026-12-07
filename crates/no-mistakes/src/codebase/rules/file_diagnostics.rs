@@ -22,7 +22,7 @@ pub(crate) fn application(
             if finding.target.as_deref() != Some("unanalyzable") {
                 return true;
             }
-            let path = root.join(&finding.file);
+            let path = crate::config::resolve(root, Path::new(&finding.file));
             if let Err(error) = sources.read_path(&path) {
                 // SourceStore retains invalid bytes in its cached failure; no filesystem retry.
                 let mut candidate = vec![finding.clone()];
@@ -33,7 +33,9 @@ pub(crate) fn application(
         });
     }
     route_application(config, rule, findings, |finding| match uncertainty {
-        InputUncertainty::Read => sources.read_path(&root.join(&finding.file)).is_err(),
+        InputUncertainty::Read => sources
+            .read_path(&crate::config::resolve(root, Path::new(&finding.file)))
+            .is_err(),
         InputUncertainty::ReadOrParse => true,
     })
 }

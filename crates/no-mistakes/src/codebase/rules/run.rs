@@ -127,11 +127,7 @@ pub(crate) fn prepared_tsconfig_catalog(
     config: Option<&crate::config::v2::NoMistakesConfig>,
 ) -> crate::codebase::ts_resolver::TsConfigCatalog {
     if let Some(path) = tsconfig_path {
-        let path = if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            root.join(path)
-        };
+        let path = crate::config::resolve(root, path);
         crate::codebase::ts_resolver::TsConfigCatalog::forced(
             root,
             tsconfig.clone(),

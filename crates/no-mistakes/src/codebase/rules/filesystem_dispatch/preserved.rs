@@ -58,7 +58,7 @@ fn rule_preserved_roots(
             roots.extend(
                 option_roots
                     .into_iter()
-                    .map(|path| normalize_rule_root(root, path)),
+                    .map(|path| crate::config::resolve(root, &path)),
             );
         }
     }
@@ -80,12 +80,4 @@ fn sort_dedup_roots(mut roots: Vec<PathBuf>) -> Vec<PathBuf> {
     roots.sort();
     roots.dedup();
     roots
-}
-
-fn normalize_rule_root(root: &Path, path: PathBuf) -> PathBuf {
-    if path.is_absolute() {
-        path
-    } else {
-        root.join(path)
-    }
 }

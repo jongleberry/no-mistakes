@@ -167,3 +167,13 @@ fn push_application_errors_without_origin_or_fallback_keeps_raw_message() {
     );
     assert_eq!(out, vec!["raw application error"]);
 }
+
+#[test]
+fn display_config_path_formats_outside_root_path_relative_to_cwd() {
+    let cwd = std::env::current_dir().unwrap();
+    let rendered = display_config_path(
+        &crate::config::resolve(&cwd, Path::new("project")),
+        &crate::config::resolve(&cwd, Path::new("configs/fallback.yml")),
+    );
+    assert_eq!(rendered, "configs/fallback.yml");
+}

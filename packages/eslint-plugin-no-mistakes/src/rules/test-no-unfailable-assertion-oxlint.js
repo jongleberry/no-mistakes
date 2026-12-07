@@ -1,5 +1,7 @@
 "use strict";
 
+const fs = require("node:fs");
+
 const TYPE_BASED_CODES = ["defined-by-type", "truthy-by-type", "discarded-locator"];
 const VISITOR_KEYS = [
   "CallExpression",
@@ -24,7 +26,8 @@ function attachOxlintCreateOnce(ruleDef, createVisitor) {
       if (warnedMissingTypeServices) return;
       warnedMissingTypeServices = true;
       try {
-        process.stderr.write(OXLINT_NO_TYPE_SERVICES_NOTICE);
+        // Synchronous fd 2 write catches EPIPE/EBADF instead of emitting an unhandled stream error.
+        fs.writeSync(2, OXLINT_NO_TYPE_SERVICES_NOTICE);
       } catch {
         // Best-effort notice; never fail linting if stderr is unavailable.
       }

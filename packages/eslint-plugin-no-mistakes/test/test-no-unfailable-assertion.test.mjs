@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import fs, { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";
@@ -478,7 +478,7 @@ describe(rule, () => {
     ).toMatchFileSnapshot("snapshots/test-no-unfailable-assertion-oxlint-autofix.snap");
   });
 
-  it("notifies once per Oxlint createOnce run and tolerates stderr write failures", () => {
+  it("notifies once per Oxlint createOnce run and tolerates stderr write failures", async () => {
     const ruleDef = plugin.rules[rule];
     const makeContext = (opts = [], parserServices = {}) => ({
       options: opts,
@@ -490,7 +490,7 @@ describe(rule, () => {
       report: () => {},
     });
 
-    const writeSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const writeSpy = vi.spyOn(fs, "writeSync").mockImplementation(() => 0);
     try {
       const ctx = makeContext();
       const hooks = ruleDef.createOnce(ctx);
@@ -511,6 +511,7 @@ describe(rule, () => {
       hooks.after();
       hooks["Program:exit"]({ body: [] });
       expect(writeSpy).toHaveBeenCalledTimes(1);
+      expect(writeSpy.mock.calls[0][0]).toBe(2);
 
       writeSpy.mockClear();
       const disabledHooks = ruleDef.createOnce(
@@ -542,7 +543,9 @@ describe(rule, () => {
       expect(writeSpy).not.toHaveBeenCalled();
 
       writeSpy.mockImplementation(() => {
-        throw new Error("EPIPE");
+        const err = new Error("EPIPE");
+        err.code = "EPIPE";
+        throw err;
       });
       const failingHooks = ruleDef.createOnce(makeContext());
       expect(() => failingHooks.before()).not.toThrow();
@@ -550,6 +553,34 @@ describe(rule, () => {
     } finally {
       writeSpy.mockRestore();
     }
+
+    // Real subprocess regression: closing the stderr pipe must not abort Oxlint on clean input.
+    const exit = await new Promise((resolveExit, rejectExit) => {
+      const child = spawn(
+        process.execPath,
+        [
+          oxlintBin,
+          "--type-aware",
+          "--config",
+          resolve(oxlintTypeAwareDir, ".oxlintrc.json"),
+          "--format",
+          "json",
+          resolve(oxlintTypeAwareDir, "probe.test.mts"),
+        ],
+        { cwd: repoRoot, stdio: ["ignore", "pipe", "pipe"] },
+      );
+      let stdout = "";
+      child.stdout.setEncoding("utf8");
+      child.stdout.on("data", (chunk) => {
+        stdout += chunk;
+      });
+      child.stderr.destroy();
+      child.on("error", rejectExit);
+      child.on("close", (code, signal) => resolveExit({ code, signal, stdout }));
+    });
+    expect(exit.signal).toBeNull();
+    expect(exit.code).toBe(0);
+    expect(JSON.parse(exit.stdout).diagnostics).toEqual([]);
   });
 
   it("exports an opt-in fixable rule with per-code severity schema", () => {

@@ -119,7 +119,8 @@ pub(super) fn normalize_roots(
 
 pub(super) fn is_excluded(root: &Path, path: &Path, excludes: &[String]) -> bool {
     let rel = crate::codebase::ts_source::relative_slash_path(root, path);
-    excludes
-        .iter()
-        .any(|exclude| rel.contains(exclude.as_str()))
+    excludes.iter().any(|exclude| {
+        let pattern = no_mistakes_invocation::RepoPath::slash_os_display(Path::new(exclude));
+        rel.contains(pattern.as_str())
+    })
 }

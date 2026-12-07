@@ -186,3 +186,17 @@ fn combined_rust_parse_failure_honors_file_suppression() {
     };
     assert!(scan_test_file(&root, &path, &work).is_empty());
 }
+
+#[test]
+fn is_excluded_matches_nested_portable_and_host_separator_excludes() {
+    let root = Path::new("/repo");
+    let file = root.join("src").join("generated").join("client.rs");
+    assert!(is_excluded(root, &file, &["src/generated/".to_string()]));
+    let native = format!(
+        "src{}generated{}",
+        std::path::MAIN_SEPARATOR,
+        std::path::MAIN_SEPARATOR
+    );
+    assert!(is_excluded(root, &file, &[native]));
+    assert!(!is_excluded(root, &file, &["src/other/".to_string()]));
+}

@@ -1,0 +1,184 @@
+use super::build_push::inspect_build_push_step;
+use super::findings::unresolved;
+use super::invoked_scripts::{is_posix_shell, scan_invoked_tokens};
+use super::options::CompiledOptions;
+use super::shell_build::check_script_into;
+use crate::yaml_document::Document;
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
+use serde_yaml::Value;
+use std::collections::BTreeSet;
+
+pub enum ActionScriptRef {
+    Found(String),
+    Unreadable(String),
+    Missing,
+}
+
+pub(super) struct StepEnv<'a> {
+    pub(super) rel: &'a str,
+    pub(super) target: &'a str,
+    pub(super) document: &'a Document,
+    pub(super) policy: Unanalyzable,
+    pub(super) options: &'a CompiledOptions,
+}
+
+struct YamlScan<'a> {
+    rel: &'a str,
+    document: &'a Document,
+    policy: Unanalyzable,
+    options: &'a CompiledOptions,
+    load_script: &'a dyn Fn(&str) -> ActionScriptRef,
+    checked_scripts: BTreeSet<String>,
+    diagnostics: AnalysisDiagnostics,
+}
+
+pub fn check_workflow_yaml(
+    rel: &str,
+    source: &str,
+    action: bool,
+    policy: Unanalyzable,
+    options: &CompiledOptions,
+    load_script: &dyn Fn(&str) -> ActionScriptRef,
+) -> AnalysisDiagnostics {
+    if options.is_inactive() {
+        return AnalysisDiagnostics::default();
+    }
+    let value: Value = match serde_yaml::from_str(source) {
+        Ok(value) => value,
+        Err(error) => {
+            let mut diagnostics = AnalysisDiagnostics::default();
+            diagnostics.unanalyzable(
+                policy,
+                unresolved(
+                    rel,
+                    error.location().map_or(1, |loc| loc.line()),
+                    "unanalyzable",
+                    &format!("invalid YAML ({error})"),
+                ),
+            );
+            return diagnostics;
+        }
+    };
+    let document = Document::parse_with_scalars(source).unwrap_or_else(Document::empty);
+    let root_id = document.roots().first().copied();
+    let Some(root) = value.as_mapping() else {
+        return AnalysisDiagnostics::default();
+    };
+    let mut state = YamlScan {
+        rel,
+        document: &document,
+        policy,
+        options,
+        load_script,
+        checked_scripts: BTreeSet::new(),
+        diagnostics: AnalysisDiagnostics::default(),
+    };
+    if action {
+        check_composite_steps(&mut state, root, root_id);
+    } else {
+        check_jobs(&mut state, root, root_id);
+    }
+    state.diagnostics
+}
+
+fn check_composite_steps(
+    state: &mut YamlScan<'_>,
+    root: &serde_yaml::Mapping,
+    root_id: Option<usize>,
+) {
+    let Some(runs) = mapping_get(root, "runs").and_then(Value::as_mapping) else {
+        return;
+    };
+    if !mapping_get(runs, "using")
+        .and_then(Value::as_str)
+        .is_some_and(|u| u.eq_ignore_ascii_case("composite"))
+    {
+        return;
+    }
+    let Some(steps) = mapping_get(runs, "steps").and_then(Value::as_sequence) else {
+        return;
+    };
+    let steps_seq = root_id
+        .and_then(|id| state.document.field(id, "runs"))
+        .and_then(|id| state.document.field(id, "steps"))
+        .and_then(|id| state.document.sequence(id));
+    check_steps(state, "composite", steps, steps_seq);
+}
+
+fn check_jobs(state: &mut YamlScan<'_>, root: &serde_yaml::Mapping, root_id: Option<usize>) {
+    let Some(jobs) = mapping_get(root, "jobs").and_then(Value::as_mapping) else {
+        return;
+    };
+    let jobs_id = root_id.and_then(|id| state.document.field(id, "jobs"));
+    for (job_key, job_val) in jobs {
+        let (Some(job_id), Some(job)) = (job_key.as_str(), job_val.as_mapping()) else {
+            continue;
+        };
+        let Some(steps) = mapping_get(job, "steps").and_then(Value::as_sequence) else {
+            continue;
+        };
+        let steps_seq = jobs_id
+            .and_then(|id| state.document.field(id, job_id))
+            .and_then(|id| state.document.field(id, "steps"))
+            .and_then(|id| state.document.sequence(id));
+        check_steps(state, job_id, steps, steps_seq);
+    }
+}
+
+fn check_steps(
+    state: &mut YamlScan<'_>,
+    target: &str,
+    steps: &[Value],
+    steps_seq: Option<&[usize]>,
+) {
+    let env = StepEnv {
+        rel: state.rel,
+        target,
+        document: state.document,
+        policy: state.policy,
+        options: state.options,
+    };
+    for (idx, step_val) in steps.iter().enumerate() {
+        let Some(step) = step_val.as_mapping() else {
+            continue;
+        };
+        let step_id = steps_seq.and_then(|items| items.get(idx)).copied();
+        if let Some(uses) = mapping_get(step, "uses").and_then(Value::as_str) {
+            if env.options.matches_build_push_action(uses) {
+                inspect_build_push_step(&env, uses, step, step_id, &mut state.diagnostics);
+            }
+        }
+        let Some(script) = mapping_get(step, "run").and_then(Value::as_str) else {
+            continue;
+        };
+        let shell = mapping_get(step, "shell").and_then(Value::as_str);
+        if !is_posix_shell(shell) {
+            continue;
+        }
+        let run_id = step_id.and_then(|id| state.document.field(id, "run"));
+        let base_line = run_id.map_or(1, |id| state.document.resolved(id).line);
+        let invoked = check_script_into(
+            state.rel,
+            script,
+            base_line,
+            Some(target),
+            state.policy,
+            state.options,
+            &mut state.diagnostics,
+        );
+        let workdir = mapping_get(step, "working-directory").and_then(Value::as_str);
+        scan_invoked_tokens(
+            &invoked,
+            workdir,
+            state.policy,
+            state.options,
+            state.load_script,
+            &mut state.checked_scripts,
+            &mut state.diagnostics,
+        );
+    }
+}
+
+fn mapping_get<'a>(map: &'a serde_yaml::Mapping, name: &str) -> Option<&'a Value> {
+    map.get(Value::String(name.to_owned()))
+}

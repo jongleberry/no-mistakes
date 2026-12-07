@@ -24,6 +24,11 @@ pub(in crate::codebase::rules) fn run(
                 root, config, files, sources, defer_suppression,
             ),
         ),
+        super::super::docker_build_secrets::RULE_ID => Some(
+            super::super::docker_build_secrets::check_with_files_sources_and_deferred_suppression(
+                root, config, files, sources, defer_suppression,
+            ),
+        ),
         super::super::github_actions_reusable_workflow_permissions::RULE_ID => Some(
             super::super::github_actions_reusable_workflow_permissions::check_with_files_and_sources(
                 root, config, files, sources, defer_suppression,

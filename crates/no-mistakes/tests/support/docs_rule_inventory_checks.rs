@@ -502,3 +502,32 @@ fn postgres_held_client_imported_calls_is_documented() {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }
 }
+
+#[test]
+fn docker_build_secrets_is_documented() {
+    let rule = no_mistakes::codebase::rules::DOCKER_BUILD_SECRETS;
+    assert_eq!(rule, "docker-build-secrets");
+    let root = repo_root();
+    assert!(rule_ids_from_source(&root).contains(rule));
+    let body = read(&root.join(format!("docs/rules/{rule}.md")));
+    for phrase in [
+        "secretNames",
+        "reportSecretExpressions",
+        "buildPushActions",
+        "dockerfileGlobs",
+        "excludePaths",
+        "no-mistakes-disable-file",
+        "no-mistakes-disable-line",
+        "no-mistakes-disable-next-line",
+    ] {
+        assert!(body.contains(phrase), "missing {phrase}");
+    }
+    for path in [
+        "docs/rules/README.md",
+        "docs/cli/check.md",
+        "docs/node-api.md",
+        "docs/configuration/rules.md",
+    ] {
+        assert!(read(&root.join(path)).contains(rule), "{path}");
+    }
+}

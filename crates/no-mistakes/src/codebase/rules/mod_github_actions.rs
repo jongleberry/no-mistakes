@@ -1,3 +1,4 @@
+pub mod docker_build_secrets;
 pub mod github_actions_action_input_policy;
 pub mod github_actions_action_timeout_pair;
 pub mod github_actions_cache_key_policy;

@@ -1,0 +1,8 @@
+on: push
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          docker buildx build --build-arg API_KEY=${{ secrets.API_KEY }} --secret id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN .
+          ./scripts/build.sh

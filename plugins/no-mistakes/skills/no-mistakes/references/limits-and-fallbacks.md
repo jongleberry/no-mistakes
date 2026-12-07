@@ -12,20 +12,19 @@ shared across workspace packages.
 ```jsonc
 {
   "compilerOptions": {
-    "baseUrl": "./src"
+    "baseUrl": "./src",
     // import 'utils' resolves to './src/utils.ts' via baseUrl
-  }
+  },
 }
 ```
-
 
 ## Dynamic import()
 
 String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.
 
 ```ts
-const mod = await import('./heavy-module.mts');  // tracked
-const other = await import(moduleName);          // NOT a graph edge
+const mod = await import("./heavy-module.mts"); // tracked
+const other = await import(moduleName); // NOT a graph edge
 ```
 
 `no-mistakes resolve-check` still lists those computed specifiers with
@@ -230,6 +229,12 @@ to enforce `options.allowedRegistries` and optional `@sha256` digest pinning
 across workflows, composite actions, and configured Dockerfiles. Unlisted
 `${{ ... }}` workflow expressions and unresolved Dockerfile `ARG` expansions
 follow `options.unanalyzable`.
+
+Use [`docker-build-secrets`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/docker-build-secrets.md)
+to report secrets reaching Docker image layers through `build-args:`,
+`--build-arg`, or Dockerfile `ARG`/`ENV`. Secret files copied into an image via
+`COPY` are out of scope; Dockerfiles are checked only for configured
+`options.secretNames`.
 
 Use [`github-actions-reusable-workflow-permissions`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-reusable-workflow-permissions.md)
 to compare local reusable workflow requests against the grant on each calling

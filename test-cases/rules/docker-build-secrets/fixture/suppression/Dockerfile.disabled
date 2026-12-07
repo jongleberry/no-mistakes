@@ -1,0 +1,3 @@
+# no-mistakes-disable-file docker-build-secrets
+FROM node:22
+ARG SENTRY_AUTH_TOKEN

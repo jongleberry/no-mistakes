@@ -1,0 +1,7 @@
+runs:
+  using: composite
+  steps:
+    - uses: docker/build-push-action@v6
+      with:
+        build-args: |
+          SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}

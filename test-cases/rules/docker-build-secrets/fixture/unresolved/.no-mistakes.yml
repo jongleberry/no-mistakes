@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: docker-build-secrets
+    scope: repository
+    options:
+      unanalyzable: advise
+      secretNames:
+        - SENTRY_AUTH_TOKEN

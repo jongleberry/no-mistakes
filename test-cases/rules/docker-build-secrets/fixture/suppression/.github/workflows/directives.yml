@@ -1,0 +1,10 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          # no-mistakes-disable-next-line docker-build-secrets
+          docker build --build-arg SENTRY_AUTH_TOKEN=x .
+          docker build --build-arg VISIBLE=${{ secrets.VISIBLE }} .
+          docker build --build-arg LINE=${{ secrets.LINE }} . # no-mistakes-disable-line docker-build-secrets

@@ -63,6 +63,8 @@ mod check_json_snapshot;
 mod cli_check_react_empty_components;
 #[path = "cli_container_image_policy_snapshot.rs"]
 mod cli_container_image_policy_snapshot;
+#[path = "cli_gha_snapshot_docker_build_secrets.rs"]
+mod cli_gha_snapshot_docker_build_secrets;
 #[path = "cli_postgres_snapshot_column_check_constraints.rs"]
 mod cli_postgres_snapshot_column_check_constraints;
 #[path = "cli_postgres_snapshot_polymorphic_target.rs"]

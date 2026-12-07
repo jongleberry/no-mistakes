@@ -151,6 +151,18 @@ fn edges_legacy_indexes_and_view_paths_keep_expected_findings() {
 }
 
 #[test]
+fn large_catalog_benchmark_fixture_is_compliant() {
+    let (compiled, message) = compile_config("large-catalog").unwrap();
+    let json = std::fs::read_to_string(fixture_dir("large-catalog").join(&compiled.path)).unwrap();
+    let catalog = SchemaCatalog::from_json(&json).unwrap();
+    assert_eq!(
+        catalog.views().filter(|view| view.materialized).count(),
+        480
+    );
+    assert!(evaluate(&compiled, &catalog, message.as_deref()).is_empty());
+}
+
+#[test]
 fn invalid_configs_fail_during_option_parsing_or_compilation() {
     for (name, expected) in [
         ("invalid-reason", "reason"),

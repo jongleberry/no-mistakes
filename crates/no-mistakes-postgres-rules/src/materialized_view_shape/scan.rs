@@ -5,6 +5,7 @@ use no_mistakes_postgres_engine::{
     catalog_finding, CatalogIndexInfo, CatalogObjectRef, CatalogView, SchemaCatalog,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
@@ -18,9 +19,9 @@ pub fn evaluate(
         .map(|view| (view.name.as_str(), OnceLock::new()))
         .collect();
     let views: Vec<_> = catalog.views().filter(|view| view.materialized).collect();
-    let findings = views
-        .iter()
-        .flat_map(|view| {
+    let findings_by_view: Vec<Vec<RuleFinding>> = views
+        .par_iter()
+        .map(|view| {
             let mut messages = index_problems(view, compiled.additional);
             expand(
                 &view.name,
@@ -30,16 +31,20 @@ pub fn evaluate(
                 &mut Vec::new(),
                 &mut messages,
             );
-            messages.into_iter().map(|message| {
-                catalog_finding(
-                    RULE_ID,
-                    &compiled.path,
-                    &CatalogObjectRef::MaterializedView(view.name.clone()),
-                    &message,
-                )
-            })
+            messages
+                .into_iter()
+                .map(|message| {
+                    catalog_finding(
+                        RULE_ID,
+                        &compiled.path,
+                        &CatalogObjectRef::MaterializedView(view.name.clone()),
+                        &message,
+                    )
+                })
+                .collect()
         })
         .collect();
+    let findings = findings_by_view.into_iter().flatten().collect();
     let mut findings = compiled.allow.clone().apply(&compiled.path, findings);
     if views.iter().any(|view| view.indexes.is_none()) {
         findings.push(RuleFinding {

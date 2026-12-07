@@ -16,6 +16,7 @@ anyhow = "1"
 no-mistakes-postgres-engine.workspace = true
 no-mistakes-postgres-sql.workspace = true
 no-mistakes-rule-kernel.workspace = true
+rayon = "1.10"
 regex = "1"
 serde = { version = "1", features = ["derive"] }
 sqlparser = { version = "0.64", features = ["visitor", "serde"] }

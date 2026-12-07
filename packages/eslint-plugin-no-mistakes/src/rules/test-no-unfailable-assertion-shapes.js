@@ -1,10 +1,11 @@
 "use strict";
 
-const { traverse } = require("./async-ast");
+const { isFunction } = require("./async-ast");
 const { memberName } = require("./test-message-expect");
 const { canonicalPath, samePath } = require("./test-no-unfailable-assertion-assertions");
 const {
   hasOptionalChainInReceiver,
+  hasPriorReference,
   isNullishValue,
   resolveConstNoChain,
   unwrapNoChain,
@@ -66,6 +67,7 @@ function isNullishMembership(assertion, context) {
   ) {
     return false;
   }
+  if (hasPriorReference(unwrapNoChain(assertion.actual), context)) return false;
   const actualNode = resolveConstNoChain(assertion.actual, context);
   if (actualNode?.type !== "ArrayExpression") return false;
   let hasNullish = false;
@@ -77,9 +79,8 @@ function isNullishMembership(assertion, context) {
     } else {
       hasNonNullish = true;
     }
-    if (hasNullish && hasNonNullish) return true;
   }
-  return false;
+  return hasNullish && hasNonNullish;
 }
 
 function isTruthyBooleanAssertion(assertion, context) {
@@ -137,13 +138,24 @@ function nullishCheckTarget(branch, context) {
   return null;
 }
 
-function branchReferencesTarget(branch, target, context) {
-  let found = false;
-  traverse(context, branch, (child) => {
-    if (found) return;
-    if (samePath(canonicalPath(child, context), target)) found = true;
-  });
-  return found;
+function branchReferencesTarget(node, target, context, root = node) {
+  if (!node || (node !== root && isFunction(node))) return false;
+  if (samePath(canonicalPath(node, context), target)) return true;
+  for (const key of context.sourceCode.visitorKeys[node.type] || []) {
+    if (node.type === "MemberExpression" && key === "property" && !node.computed) continue;
+    if (node.type === "Property" && key === "key" && !node.computed && !node.shorthand) continue;
+    const value = node[key];
+    if (Array.isArray(value)) {
+      if (
+        value.some((child) => child?.type && branchReferencesTarget(child, target, context, root))
+      ) {
+        return true;
+      }
+    } else if (value?.type && branchReferencesTarget(value, target, context, root)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function isNullishDisjunction(assertion, context) {

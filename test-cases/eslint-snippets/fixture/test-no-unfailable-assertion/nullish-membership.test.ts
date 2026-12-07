@@ -4,6 +4,7 @@ declare const bannedUser: { id: string };
 declare const otherUser: { id: string };
 declare const result: { sourceUserId: string | null | undefined };
 declare const allowedIds: Array<string | null>;
+declare const extraIds: string[];
 declare const count: number;
 
 // Positive cases (nullish-membership)
@@ -29,3 +30,8 @@ expect([null]).toContain(result.sourceUserId);
 expect([bannedUser.id, null]).not.toContain(result.sourceUserId);
 expect(allowedIds).toContain(null);
 expect(allowedIds).toContain(result.sourceUserId);
+expect([null, bannedUser.id, ...extraIds]).toContain(result.sourceUserId);
+
+const mutatedAllowed: Array<string | null> = [null, bannedUser.id];
+mutatedAllowed.shift();
+expect(mutatedAllowed).toContain(result.sourceUserId);

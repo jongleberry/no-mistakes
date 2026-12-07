@@ -36,6 +36,7 @@ expect(result.matches.length).not.toBeLessThan(1);
 expect(result.matches.length).not.toBeLessThanOrEqual(0);
 expect(maybeMatches.matches?.length).toBeGreaterThanOrEqual(0);
 expect(optionalResult?.matches.length).toBeGreaterThanOrEqual(0);
+expect((optionalResult?.matches).length).toBeGreaterThanOrEqual(0);
 expect(optionalResult?.getMatches().length).toBeGreaterThanOrEqual(0);
 expect(balance).toBeGreaterThanOrEqual(0);
 expect(result.count).toBeGreaterThanOrEqual(0);

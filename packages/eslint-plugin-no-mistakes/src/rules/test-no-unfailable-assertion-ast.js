@@ -38,7 +38,7 @@ function hasOptionalChainInReceiver(node) {
     if (current.optional) return true;
     current = unwrapNoChain(current.type === "MemberExpression" ? current.object : current.callee);
   }
-  return false;
+  return current?.type === "ChainExpression";
 }
 
 function isNullishValue(node, context) {
@@ -52,8 +52,19 @@ function isNullishValue(node, context) {
   return false;
 }
 
+function hasPriorReference(node, context) {
+  if (node?.type !== "Identifier") return false;
+  const refs = resolveVariable(node, context)?.references;
+  return Boolean(
+    refs?.some(
+      (ref) => !ref.init && ref.identifier !== node && ref.identifier.range[0] < node.range[0],
+    ),
+  );
+}
+
 module.exports = {
   hasOptionalChainInReceiver,
+  hasPriorReference,
   isNullishValue,
   resolveConstNoChain,
   unwrapNoChain,

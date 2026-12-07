@@ -1,6 +1,8 @@
 import { expect } from "vitest";
 
 declare const x: unknown;
+declare const status: number | undefined;
+declare const response: { status: number };
 declare const error: unknown;
 declare const result: {
   ok: boolean;
@@ -31,3 +33,5 @@ expect(error === undefined || result.ok).toBe(true);
 expect(x === undefined || typeof x === "object").toBe(false);
 expect(x === undefined || typeof x === "object").not.toBe(true);
 expect(x === undefined).toBe(true);
+expect(status === undefined || response.status === 200).toBe(true);
+expect(status === undefined || ({ status: 200, ok: false }).ok).toBe(true);

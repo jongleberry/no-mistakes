@@ -23,6 +23,7 @@ export async function sameCallCases() {
   expect(getBucket(-1n)).toBe(getBucket(-1n));
   expect(await fetchToken()).toBe(await fetchToken());
   expect(getConfig(undefined, -1)).toBe(getConfig(undefined, -1));
+  expect(getConfig(void 0, -1)).toBe(getConfig(void 0, -1));
 
   // no-mistakes-disable-next-line test-no-unfailable-assertion -- verifies singleton memoization
   expect(getStripeClient()).toBe(getStripeClient());
@@ -36,5 +37,6 @@ export async function sameCallCases() {
 
   let seq = 0;
   expect(nextSeq(seq++)).toBe(nextSeq(seq++));
+  expect(nextSeq(void seq++)).toBe(nextSeq(void seq++));
   expect(await fetchToken()).toBe(fetchToken() as unknown as string);
 }

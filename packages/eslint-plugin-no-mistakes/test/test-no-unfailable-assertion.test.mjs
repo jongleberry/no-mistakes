@@ -103,6 +103,16 @@ describe(rule, () => {
         file: "resolves-not-to-throw.test.ts",
         typed: false,
       },
+      {
+        name: "resolves-not-to-throw jest (typed)",
+        file: "resolves-not-to-throw-jest.test.ts",
+        typed: true,
+      },
+      {
+        name: "resolves-not-to-throw jest (untyped)",
+        file: "resolves-not-to-throw-jest.test.ts",
+        typed: false,
+      },
       { name: "same-call (typed)", file: "same-call.test.ts", typed: true },
       { name: "same-call (untyped)", file: "same-call.test.ts", typed: false },
       { name: "throwing-query (typed)", file: "throwing-query.test.ts", typed: true },
@@ -221,7 +231,7 @@ describe(rule, () => {
       byName["constructed-instanceof (untyped)"],
     );
     expect(byName["constructed-instanceof (typed)"].map((f) => f.messageId)).toEqual(
-      Array(10).fill("constructed-instanceof"),
+      Array(11).fill("constructed-instanceof"),
     );
     expect(byName["resolves-not-to-throw (typed)"]).toEqual(
       byName["resolves-not-to-throw (untyped)"],
@@ -229,8 +239,16 @@ describe(rule, () => {
     expect(byName["resolves-not-to-throw (typed)"].map((f) => f.messageId)).toEqual(
       Array(5).fill("resolves-not-to-throw"),
     );
+    expect(byName["resolves-not-to-throw jest (typed)"]).toEqual(
+      byName["resolves-not-to-throw jest (untyped)"],
+    );
+    expect(byName["resolves-not-to-throw jest (typed)"].map((f) => f.messageId)).toEqual([
+      "resolves-not-to-throw",
+    ]);
     expect(byName["same-call (typed)"]).toEqual(byName["same-call (untyped)"]);
-    expect(byName["same-call (typed)"].map((f) => f.messageId)).toEqual(Array(9).fill("same-call"));
+    expect(byName["same-call (typed)"].map((f) => f.messageId)).toEqual(
+      Array(10).fill("same-call"),
+    );
     expect(byName["same-call (typed)"][0].message.startsWith("[advisory] ")).toBe(true);
     expect(byName["throwing-query (typed)"]).toEqual(byName["throwing-query (untyped)"]);
     expect(byName["throwing-query (typed)"].map((f) => f.messageId)).toEqual(
@@ -448,9 +466,9 @@ describe(rule, () => {
     expect(countFor("nullish-disjunction.test.ts")).toBe(8);
     expect(countFor("render-container.test.ts")).toBe(9);
     expect(countFor("null-returning-query.test.ts")).toBe(10);
-    expect(countFor("constructed-instanceof.test.ts")).toBe(10);
+    expect(countFor("constructed-instanceof.test.ts")).toBe(11);
     expect(countFor("resolves-not-to-throw.test.ts")).toBe(5);
-    expect(countFor("same-call.test.ts")).toBe(9);
+    expect(countFor("same-call.test.ts")).toBe(10);
     expect(countFor("throwing-query.test.ts")).toBe(28);
     expect(countFor("local-helpers.test.ts")).toBe(15);
     expect(countFor("defined-then-deref.test.ts")).toBe(11);

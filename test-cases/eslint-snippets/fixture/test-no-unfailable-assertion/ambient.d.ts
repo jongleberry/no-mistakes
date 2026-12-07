@@ -39,6 +39,10 @@ declare module "vitest" {
   export const expect: FixtureExpect;
 }
 
+declare module "@jest/globals" {
+  export const expect: FixtureExpect;
+}
+
 declare module "@testing-library/react" {
   export interface Queries {
     container: HTMLElement;

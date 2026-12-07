@@ -23,6 +23,7 @@ export async function resolvesNotToThrowCases() {
   await expect(invalidate(ids)).resolves.toThrow();
   await expect(invalidate(ids)).resolves.toBeUndefined();
   await expect(Promise.resolve(() => work())).resolves.not.toThrow();
+  await expect(Promise.resolve(new Error("unexpected"))).resolves.not.toThrow();
 
   const fn = () => work();
   await expect(Promise.resolve(fn)).resolves.not.toThrow();

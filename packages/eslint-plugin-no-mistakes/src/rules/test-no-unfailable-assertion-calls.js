@@ -2,99 +2,23 @@
 
 const { returnValues } = require("./async-ast");
 const { memberName } = require("./test-message-expect");
-const { resolveVariable } = require("./test-no-shared-state-aliases");
+const { moduleMember } = require("./test-no-wall-time-assertions-bindings");
 const { canonicalPath, samePath } = require("./test-no-unfailable-assertion-assertions");
 const {
   hasOptionalChainInReceiver,
-  isNullishValue,
   isUnshadowedGlobal,
+  primitiveLiteralKey,
   resolveConstNoChain,
   unwrapNoChain,
 } = require("./test-no-unfailable-assertion-ast");
+const {
+  isConstructedInstanceof,
+  isLocalFunction,
+} = require("./test-no-unfailable-assertion-instanceof");
 
 const SAME_CALL_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
-const BUILTIN_ERROR_NAMES = new Set([
-  "Error",
-  "TypeError",
-  "RangeError",
-  "ReferenceError",
-  "SyntaxError",
-  "URIError",
-  "EvalError",
-  "AggregateError",
-  "DOMException",
-]);
 
-function localClassNode(node, context) {
-  if (node?.type === "ClassExpression") return node;
-  if (node?.type !== "Identifier") return null;
-  const def = resolveVariable(node, context)?.defs[0];
-  return def?.type === "ClassName" ? def.node : null;
-}
-
-function isLocalFunction(node, context) {
-  if (node?.type === "FunctionExpression" || node?.type === "ArrowFunctionExpression") return true;
-  return (
-    node?.type === "Identifier" && resolveVariable(node, context)?.defs[0]?.type === "FunctionName"
-  );
-}
-
-function looksLikeErrorCtor(node) {
-  const name =
-    node?.type === "Identifier"
-      ? node.name
-      : node?.type === "MemberExpression"
-        ? memberName(node)
-        : null;
-  return Boolean(name && (BUILTIN_ERROR_NAMES.has(name) || /^[A-Z]\w*Error$/.test(name)));
-}
-
-function classExtendsMatch(classNode, expected, context) {
-  const seen = new Set();
-  for (let cur = classNode; cur && !seen.has(cur); cur = localClassNode(cur, context)) {
-    seen.add(cur);
-    if (!cur.superClass) return false;
-    const sup = resolveConstNoChain(cur.superClass, context);
-    if (!sup) return false;
-    if (samePath(canonicalPath(sup, context), canonicalPath(expected, context))) return true;
-    if (isUnshadowedGlobal(expected, "Error", context) && looksLikeErrorCtor(sup)) return true;
-    cur = sup;
-  }
-  return false;
-}
-
-function isConstructedInstanceof(assertion, context) {
-  if (
-    assertion.negated ||
-    assertion.asyncModifier ||
-    assertion.matcher !== "toBeInstanceOf" ||
-    assertion.matcherArgs.length !== 1 ||
-    assertion.matcherArgs[0].type === "SpreadElement"
-  ) {
-    return false;
-  }
-  const actualNode = resolveConstNoChain(assertion.actual, context);
-  if (actualNode?.type !== "NewExpression") return false;
-  const ctor = resolveConstNoChain(actualNode.callee, context);
-  const expected = resolveConstNoChain(assertion.matcherArgs[0], context);
-  if (!ctor || !expected) return false;
-  if (samePath(canonicalPath(ctor, context), canonicalPath(expected, context))) return true;
-  const classNode = localClassNode(ctor, context);
-  if (classNode) return classExtendsMatch(classNode, expected, context);
-  if (isLocalFunction(ctor, context)) return false;
-  return isUnshadowedGlobal(expected, "Error", context) && looksLikeErrorCtor(ctor);
-}
-
-function isSyntacticFunction(node, context) {
-  const resolved = resolveConstNoChain(node, context);
-  if (!resolved) return false;
-  if (resolved.type === "ArrowFunctionExpression" || resolved.type === "FunctionExpression") {
-    return true;
-  }
-  return isLocalFunction(resolved, context);
-}
-
-function resolvesToFunction(node, context) {
+function matchesResolvedValue(node, context, predicate) {
   const current = resolveConstNoChain(node, context);
   if (current?.type !== "CallExpression") return false;
   const callee = unwrapNoChain(current.callee);
@@ -104,47 +28,47 @@ function resolvesToFunction(node, context) {
     memberName(callee) === "resolve" &&
     current.arguments.length >= 1
   ) {
-    return isSyntacticFunction(current.arguments[0], context);
+    return predicate(current.arguments[0], context);
   }
   if (
     (callee?.type === "ArrowFunctionExpression" || callee?.type === "FunctionExpression") &&
     callee.async
   ) {
-    if (callee.body?.type !== "BlockStatement") return isSyntacticFunction(callee.body, context);
+    if (callee.body?.type !== "BlockStatement") return predicate(callee.body, context);
     const values = returnValues(context, callee);
-    return (
-      values.length > 0 && values.every((value) => value && isSyntacticFunction(value, context))
-    );
+    return values.length > 0 && values.every((value) => value && predicate(value, context));
   }
   return false;
 }
 
-function isResolvesNotToThrow(assertion, context) {
+function isSyntacticFunctionOrError(node, context) {
+  const resolved = resolveConstNoChain(node, context);
+  if (!resolved) return false;
   return (
-    assertion.asyncModifier === "resolves" &&
-    assertion.negated &&
-    (assertion.matcher === "toThrow" || assertion.matcher === "toThrowError") &&
-    !resolvesToFunction(assertion.actual, context)
+    resolved.type === "NewExpression" ||
+    resolved.type === "ArrowFunctionExpression" ||
+    resolved.type === "FunctionExpression" ||
+    isLocalFunction(resolved, context)
   );
 }
 
-function primitiveLiteralKey(node, context) {
-  const cur = resolveConstNoChain(node, context);
-  if (!cur) return null;
-  if (cur.type === "Literal" && !cur.regex) return `${typeof cur.value}:${String(cur.value)}`;
-  if (cur.type === "TemplateLiteral" && !cur.expressions.length) {
-    return `string:${cur.quasis[0].value.cooked}`;
+function isResolvesNotToThrow(assertion, context) {
+  if (
+    assertion.asyncModifier !== "resolves" ||
+    !assertion.negated ||
+    (assertion.matcher !== "toThrow" && assertion.matcher !== "toThrowError")
+  ) {
+    return false;
   }
-  if (cur.type === "UnaryExpression" && (cur.operator === "-" || cur.operator === "+")) {
-    const arg = resolveConstNoChain(cur.argument, context);
-    if (arg?.type === "Literal" && typeof arg.value === "number") {
-      return `number:${String(cur.operator === "-" ? -arg.value : +arg.value)}`;
-    }
-    if (arg?.type === "Literal" && typeof arg.value === "bigint" && cur.operator === "-") {
-      return `bigint:${String(-arg.value)}`;
-    }
+  const source = moduleMember(unwrapNoChain(assertion.expectCall.callee), context)?.source;
+  if (source === "@jest/globals") {
+    return matchesResolvedValue(
+      assertion.actual,
+      context,
+      (val, ctx) => primitiveLiteralKey(val, ctx) !== null,
+    );
   }
-  return isNullishValue(cur, context) ? "nullish:undefined" : null;
+  return !matchesResolvedValue(assertion.actual, context, isSyntacticFunctionOrError);
 }
 
 function sameCallArg(leftArg, rightArg, context) {

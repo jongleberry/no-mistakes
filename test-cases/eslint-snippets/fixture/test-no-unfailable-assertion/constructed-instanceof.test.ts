@@ -9,7 +9,15 @@ class LocalMidError extends Error {}
 class LocalLeafError extends LocalMidError {}
 class LocalWrapper extends Error {}
 class PlainError {}
+class ChildPlainError extends PlainError {}
+class ReplacementFactory {
+  constructor() {
+    return { ok: true };
+  }
+}
+class SubReplacementFactory extends ReplacementFactory {}
 function LegacyError() {}
+const Widget = class {};
 
 // Positive cases (constructed-instanceof)
 expect(new CrawlerTimeoutError("https://example.com")).toBeInstanceOf(Error);
@@ -19,6 +27,7 @@ expect(new CrawlerTimeoutError("https://example.com")).toBeInstanceOf(CrawlerTim
 expect(new LocalCustomError("https://example.com")).toBeInstanceOf(Error);
 expect(new LocalLeafError("x")).toBeInstanceOf(Error);
 expect(new LocalWrapper("x")).toBeInstanceOf(LocalWrapper);
+expect(new Widget()).toBeInstanceOf(Widget);
 
 const TimeoutCtor = CrawlerTimeoutError;
 expect(new TimeoutCtor("https://example.com")).toBeInstanceOf(Error);
@@ -36,6 +45,9 @@ expect(parseFailure()).toBeInstanceOf(Error);
 const parsed = parseFailure();
 expect(parsed).toBeInstanceOf(Error);
 expect(new PlainError()).toBeInstanceOf(Error);
+expect(new ChildPlainError()).toBeInstanceOf(Error);
+expect(new ReplacementFactory()).toBeInstanceOf(ReplacementFactory);
+expect(new SubReplacementFactory()).toBeInstanceOf(SubReplacementFactory);
 expect(new (LegacyError as unknown as new () => unknown)()).toBeInstanceOf(Error);
 expect(new User("Ada")).toBeInstanceOf(Error);
 expect(new CrawlerTimeoutError("https://example.com")).not.toBeInstanceOf(Error);

@@ -1,9 +1,9 @@
 use crate::fetch::cache_opts::{
     cache_wrapper_name, extract_fetch_cache_options, infer_cached_wrapper_name,
 };
+use crate::fetch::helper_url::resolve_helper_url;
 use crate::fetch::types::{
-    CacheKind, FetchOccurrence, FetchSide, SkippedHttpHelperCall, SkippedHttpHelperReason,
-    SourceType, UrlExtraction,
+    CacheKind, FetchOccurrence, FetchSide, SkippedHttpHelperCall, SourceType, UrlExtraction,
 };
 use crate::fetch::url_extract::extract_url_from_argument;
 use crate::fetch::visitor::FetchVisitor;
@@ -40,7 +40,7 @@ pub fn try_extract_fetch<'a>(
         is_dynamic,
         is_unsupported,
     } = if let Some((_, url_index)) = helper {
-        match helper_url(&expr.arguments, *url_index, visitor.source) {
+        match resolve_helper_url(&expr.arguments, *url_index, visitor) {
             Ok(url) => url,
             Err(reason) => {
                 if visitor.helpers_only {
@@ -144,30 +144,6 @@ fn configured_method<'v>(
         .get(&object.reference_id.get()?)?
         .iter()
         .find(|(method, _)| method == property.as_ref())
-}
-
-fn helper_url(
-    arguments: &[Argument<'_>],
-    url_index: usize,
-    source: &str,
-) -> Result<UrlExtraction, SkippedHttpHelperReason> {
-    use SkippedHttpHelperReason::{DynamicUrl, SpreadBeforeUrl, UnsupportedUrl};
-
-    if arguments
-        .iter()
-        .take(url_index)
-        .any(|arg| matches!(arg, Argument::SpreadElement(_)))
-    {
-        return Err(SpreadBeforeUrl);
-    }
-    match arguments.get(url_index) {
-        Some(arg @ Argument::StringLiteral(_)) => Ok(extract_url_from_argument(arg, source)),
-        Some(arg @ Argument::TemplateLiteral(template)) if template.expressions.is_empty() => {
-            Ok(extract_url_from_argument(arg, source))
-        }
-        Some(Argument::Identifier(_) | Argument::TemplateLiteral(_)) => Err(DynamicUrl),
-        _ => Err(UnsupportedUrl),
-    }
 }
 
 pub fn enter_cache_wrapper<'a>(

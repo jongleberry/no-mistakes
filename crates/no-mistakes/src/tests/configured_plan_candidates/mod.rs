@@ -240,6 +240,7 @@ fn graph_candidates(
         hints,
         ..
     } = context;
+    let barrels = graph.barrel_reexport_index();
     let mut selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     for changed in changed_files {
         if all_test_set.contains(changed) {
@@ -247,7 +248,11 @@ fn graph_candidates(
         }
         let rel_changed = relative_path(root, changed);
         let start_node = NodeId::file(changed.clone());
-        let (reachable_tests, path_parents) = bfs_path_find_set(graph, &start_node, all_test_set);
+        let (reachable_tests, path_parents) = if barrels.is_empty() {
+            bfs_path_find_set(graph, &start_node, all_test_set)
+        } else {
+            graph.barrel_aware_reverse_bfs(&start_node, all_test_set, &barrels)
+        };
         for (test_node, edge_path) in reachable_tests {
             let NodeId::File(test_path) = &test_node else {
                 continue;

@@ -258,8 +258,11 @@ fn warns_about_skipped_helpers_and_unreachable_changes_with_a_rootless_server() 
     let parallel = plan_with_jobs("2");
 
     assert_eq!(plan["fallback_triggered"], false);
-    assert_eq!(plan["groups"][0]["selected"], json!(["e2e/static.spec.ts"]));
-    assert_eq!(plan["groups"][0]["remaining"], 1);
+    assert_eq!(
+        plan["groups"][0]["selected"],
+        json!(["e2e/dynamic.spec.ts", "e2e/static.spec.ts"])
+    );
+    assert_eq!(plan["groups"][0]["remaining"], 0);
     assert_eq!(plan["warnings"], parallel["warnings"]);
     insta::assert_snapshot!(
         "playwright_http_helper_skipped",
@@ -413,5 +416,84 @@ fn skips_playwright_backend_unreachable_for_server_project_exclude_and_include()
     insta::assert_snapshot!(
         "playwright_backend_unreachable_project_include",
         serde_json::to_string_pretty(&with_include).unwrap()
+    );
+}
+
+fn plan_changed(fixture_name: &str, changed: &str) -> Value {
+    report_in(
+        fixture_name,
+        &["tests", "plan", "playwright", "--changed-file", changed],
+    )
+}
+
+#[test]
+fn traces_barrel_imports_by_used_export() {
+    let orders = plan_changed("playwright-http-wrappers-barrel", "backend/orders.ts");
+    let users = plan_changed("playwright-http-wrappers-barrel", "backend/users.ts");
+    let billing = plan_changed("playwright-http-wrappers-barrel", "backend/billing.ts");
+    let orphan = plan_changed("playwright-http-wrappers-barrel", "backend/orphan.ts");
+
+    assert_eq!(
+        orders["groups"][0]["selected"],
+        json!(["e2e/orders.spec.ts"])
+    );
+    assert_eq!(
+        orders["groups"][1]["selected"],
+        json!(["e2e/orders-direct.spec.ts"])
+    );
+    assert_eq!(users["groups"][0]["selected"], json!(["e2e/users.spec.ts"]));
+    assert_eq!(users["groups"][1]["selected"], json!([]));
+    assert_eq!(
+        billing["groups"][0]["selected"],
+        json!(["e2e/billing.spec.ts"])
+    );
+    assert_eq!(orphan["groups"][0]["selected"], json!([]));
+    assert_eq!(orphan["groups"][1]["selected"], json!([]));
+    assert!(
+        orphan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["type"] == "playwright-backend-unreachable"
+                && w["file"] == "backend/orphan.ts")
+    );
+
+    let snapshot =
+        json!({ "orders": orders, "users": users, "billing": billing, "orphan": orphan });
+    insta::assert_snapshot!(
+        "playwright_http_barrel_by_export",
+        serde_json::to_string_pretty(&snapshot).unwrap()
+    );
+}
+
+#[test]
+fn matches_template_literal_and_const_helper_urls_and_skips_unprefixed() {
+    let orders = plan_changed(
+        "playwright-http-wrappers-template-urls",
+        "backend/orders.ts",
+    );
+    let catalog = plan_changed(
+        "playwright-http-wrappers-template-urls",
+        "backend/catalog.ts",
+    );
+    let unlinked = plan_changed(
+        "playwright-http-wrappers-template-urls",
+        "backend/unlinked.ts",
+    );
+
+    assert_eq!(
+        orders["groups"][0]["selected"],
+        json!(["e2e/orders.spec.ts"])
+    );
+    assert_eq!(
+        catalog["groups"][0]["selected"],
+        json!(["e2e/catalog.spec.ts"])
+    );
+    assert_eq!(unlinked["groups"][0]["selected"], json!([]));
+
+    let snapshot = json!({ "orders": orders, "catalog": catalog, "unlinked": unlinked });
+    insta::assert_snapshot!(
+        "playwright_http_template_and_const_urls",
+        serde_json::to_string_pretty(&snapshot).unwrap()
     );
 }

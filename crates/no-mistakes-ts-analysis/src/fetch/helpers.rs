@@ -30,6 +30,8 @@ impl FetchVisitor<'_> {
         scoping: &Scoping,
     ) {
         self.helper_references.clear();
+        self.const_url_bindings.clear();
+        self.const_url_references.clear();
         for statement in &program.body {
             let Statement::ImportDeclaration(import) = statement else {
                 continue;
@@ -67,6 +69,12 @@ impl FetchVisitor<'_> {
                     }
                 }
             }
+        }
+        if !self.helper_references.is_empty() {
+            let (bindings, references) =
+                crate::fetch::helper_url::collect_const_url_bindings(program, scoping);
+            self.const_url_bindings = bindings;
+            self.const_url_references = references;
         }
     }
 }

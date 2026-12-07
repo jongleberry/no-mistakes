@@ -9,10 +9,9 @@ expression: "serde_json::to_string_pretty(&plan[\"warnings\"]).unwrap()"
     "file": "backend/unlinked.ts"
   },
   {
-    "type": "playwright-http-helper-skipped",
-    "message": "Cannot link the configured HTTP helper call to a backend route because the URL is dynamic. Pass a static, root-relative URL at the configured argument position.",
-    "file": "web/http/dynamic.ts",
-    "line": 4
+    "type": "http-call",
+    "message": "HTTP call in `web/http/dynamic.ts` to backend `backend/users.ts`.",
+    "file": "web/http/dynamic.ts"
   },
   {
     "type": "playwright-http-helper-skipped",

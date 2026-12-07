@@ -38,7 +38,7 @@ CREATE TABLE multi_check (
   CHECK (b < 100)
 );
 
--- 7. INHERITS marks child columns and constraints unknown, keeping unrelated categories proven.
+-- 7. INHERITS copies parent columns and CHECK constraints.
 CREATE TABLE inh_parent (id integer CHECK (id > 0));
 CREATE TABLE inh_child () INHERITS (inh_parent);
 

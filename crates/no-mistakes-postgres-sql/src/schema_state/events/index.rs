@@ -16,8 +16,9 @@ pub struct SqlSchemaCreateIndex {
     pub keys: Vec<SqlSchemaIndexKeyDef>,
     pub include_columns: Vec<String>,
     pub predicate: Option<String>,
-    pub definition: String,
+    pub ast: Box<sqlparser::ast::CreateIndex>,
     pub if_not_exists: bool,
+    pub only: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,16 +31,25 @@ pub struct SqlSchemaIndexKeyDef {
     pub nulls_first: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlSchemaRenameIndex {
+    pub name: SqlQualifiedName,
+    pub new: String,
+    pub if_exists: bool,
+    pub conditional: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlSchemaAttachIndex {
+    pub parent: SqlQualifiedName,
+    pub partition: SqlQualifiedName,
+    pub if_exists: bool,
+    pub conditional: bool,
+}
+
 impl super::SqlSchemaEventKind {
     #[doc(hidden)]
     pub fn is_copied_column_like_gap(&self) -> bool {
-        matches!(
-            self,
-            Self::CreateTable(table)
-                if table
-                    .opaque_column_reason
-                    .as_deref()
-                    .is_some_and(|reason| reason.starts_with("CREATE TABLE LIKE "))
-        )
+        matches!(self, Self::CreateTable(table) if !table.likes.is_empty())
     }
 }

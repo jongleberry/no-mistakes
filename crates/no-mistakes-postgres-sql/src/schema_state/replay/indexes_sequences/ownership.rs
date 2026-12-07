@@ -37,7 +37,10 @@ pub(super) fn resolve_owner(
     }
 }
 
-fn sequence_key(state: &SchemaState, name: &SqlQualifiedName) -> Option<(String, String)> {
+pub(in crate::schema_state::replay) fn sequence_key(
+    state: &SchemaState,
+    name: &SqlQualifiedName,
+) -> Option<(String, String)> {
     if let Some(schema) = &name.schema {
         let key = (schema.clone(), name.name.clone());
         return state.sequences.contains_key(&key).then_some(key);

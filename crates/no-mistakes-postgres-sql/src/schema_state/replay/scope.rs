@@ -21,11 +21,12 @@ pub(super) fn opaque_alter(
     kind: &Kind,
     provenance: &crate::schema_state::SchemaProvenance,
 ) {
-    use super::resolve::{apply_opaque, relation_key};
+    use super::resolve::{apply_opaque, descendant_closure, relation_key};
     use crate::schema_state::SchemaCoverageCategory as Cat;
     let Kind::OpaqueAlter {
         table,
         if_exists,
+        only,
         categories,
         reason,
         partition,
@@ -38,22 +39,20 @@ pub(super) fn opaque_alter(
     if *if_exists && key.is_none() {
         return;
     }
-    let filtered;
-    let applied = if key
-        .as_ref()
-        .is_some_and(|k| state.relations[k].partition_key.is_none())
-        && reason == "unmodeled ALTER TABLE column rename"
-    {
-        filtered = categories
-            .iter()
-            .copied()
-            .filter(|cat| *cat != Cat::Partitions)
-            .collect::<Vec<_>>();
-        filtered.as_slice()
-    } else {
-        categories.as_slice()
-    };
-    apply_opaque(state, Some(table), applied, reason, provenance);
+    apply_opaque(state, Some(table), categories, reason, provenance);
+    if let Some(target) = key.clone().filter(|_| !only) {
+        for child in descendant_closure(state, target, true).into_iter().skip(1) {
+            let relation = state
+                .relations
+                .get_mut(&child)
+                .expect("existing descendant");
+            for category in categories {
+                relation
+                    .coverage
+                    .mark_unknown(*category, reason, provenance);
+            }
+        }
+    }
     if *invalidate_incoming_foreign_keys {
         super::dependencies::invalidate_referencing_constraints(
             state,
@@ -81,7 +80,13 @@ pub(super) fn opaque_alter(
 
 #[derive(Default)]
 pub(super) struct PendingForeignKeys<'a> {
-    items: Vec<(&'a SqlQualifiedName, &'a SqlSchemaConstraintDef, usize)>,
+    items: Vec<(
+        &'a SqlQualifiedName,
+        &'a SqlSchemaConstraintDef,
+        bool,
+        usize,
+    )>,
+    validations: Vec<(&'a SqlQualifiedName, &'a str, bool)>,
 }
 
 impl<'a> PendingForeignKeys<'a> {
@@ -93,18 +98,19 @@ impl<'a> PendingForeignKeys<'a> {
         provenance: &crate::schema_state::SchemaProvenance,
     ) {
         use super::apply_table::{add_column, add_constraint};
-        let (table, constraints) = match event {
+        let (table, constraints, only) = match event {
             Kind::AddColumn {
                 table,
+                only,
                 if_not_exists,
                 column,
                 constraints,
                 ..
             } => {
                 if !add_column(
-                    state,
-                    views,
+                    (state, views),
                     table,
+                    *only,
                     *if_not_exists,
                     column,
                     constraints,
@@ -112,20 +118,32 @@ impl<'a> PendingForeignKeys<'a> {
                 ) {
                     return;
                 }
-                (table, constraints.as_slice())
+                (table, constraints.as_slice(), *only)
             }
             Kind::AddConstraint {
-                table, constraint, ..
-            } => (table, std::slice::from_ref(constraint)),
+                table,
+                constraint,
+                only,
+                ..
+            } => (table, std::slice::from_ref(constraint), *only),
             _ => unreachable!("only ALTER additions are deferred"),
         };
         for constraint in constraints {
             if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-                self.items.push((table, constraint, provenance.line));
+                self.items.push((table, constraint, only, provenance.line));
             } else {
-                add_constraint(state, views, table, constraint, provenance);
+                add_constraint(state, views, table, only, constraint, provenance);
             }
         }
+    }
+
+    pub(super) fn defer_validation(
+        &mut self,
+        table: &'a SqlQualifiedName,
+        name: &'a str,
+        only: bool,
+    ) {
+        self.validations.push((table, name, only));
     }
 
     pub(super) fn flush(
@@ -134,9 +152,12 @@ impl<'a> PendingForeignKeys<'a> {
         views: &std::collections::BTreeSet<(String, String)>,
         file: &str,
     ) {
-        for (table, constraint, line) in self.items.drain(..) {
+        for (table, constraint, only, line) in self.items.drain(..) {
             let provenance = crate::schema_state::SchemaProvenance::new(file, line);
-            super::apply_table::add_constraint(state, views, table, constraint, &provenance);
+            super::apply_table::add_constraint(state, views, table, only, constraint, &provenance);
+        }
+        for (table, name, only) in self.validations.drain(..) {
+            super::apply_constraints::validate(state, table, name, only);
         }
     }
 }

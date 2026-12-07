@@ -1,0 +1,26 @@
+CREATE SCHEMA app_partition_ddl;
+SET search_path TO app_partition_ddl;
+CREATE TABLE accounts (id integer PRIMARY KEY);
+CREATE TABLE events (id integer, code text, detail text, account_id integer) PARTITION BY RANGE (id);
+CREATE TABLE archived PARTITION OF events FOR VALUES FROM (0) TO (10);
+CREATE INDEX manual_code ON ONLY events (code);
+CREATE INDEX existing_archived_code ON archived (code);
+ALTER INDEX manual_code ATTACH PARTITION existing_archived_code;
+CREATE INDEX events_detail_idx ON events (detail);
+ALTER TABLE events ADD COLUMN accepted boolean DEFAULT true;
+ALTER TABLE events ADD PRIMARY KEY (id);
+ALTER TABLE events ADD UNIQUE (id, code);
+ALTER TABLE events ADD CONSTRAINT valid_code CHECK (code <> '');
+ALTER TABLE events ADD FOREIGN KEY (account_id) REFERENCES accounts;
+CREATE TABLE recent PARTITION OF events FOR VALUES FROM (10) TO (20);
+ALTER INDEX manual_code RENAME TO events_manual;
+ALTER INDEX existing_archived_code RENAME TO archived_manual;
+CREATE INDEX transient_idx ON events (accepted);
+DROP INDEX transient_idx;
+
+CREATE TABLE ordinary_parent (id integer);
+CREATE TABLE ordinary_child (merged integer DEFAULT 9) INHERITS (ordinary_parent);
+ALTER TABLE ordinary_parent ADD COLUMN merged integer DEFAULT 8;
+ALTER TABLE ordinary_parent ADD COLUMN inherited_amount text;
+ALTER TABLE ONLY ordinary_parent ADD CONSTRAINT local_check CHECK (merged > -1) NO INHERIT;
+ALTER TABLE ordinary_parent ADD CONSTRAINT ordinary_check CHECK (merged >= 0);

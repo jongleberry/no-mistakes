@@ -4,7 +4,7 @@ CREATE TABLE defer_tbl (
   code text UNIQUE DEFERRABLE INITIALLY DEFERRED
 );
 
--- 2. ALTER INDEX marks only owning table's Indexes unknown.
+-- 2. ALTER INDEX RENAME moves the index within the owning table.
 CREATE TABLE idx_owner (id integer PRIMARY KEY);
 CREATE INDEX idx_owner_rename ON idx_owner (id);
 CREATE TABLE idx_sibling (id integer PRIMARY KEY);
@@ -20,14 +20,14 @@ SET search_path TO 'App';
 CREATE TABLE case_tbl (id integer PRIMARY KEY);
 RESET search_path;
 
--- 5. CREATE TABLE LIKE marks Columns, Constraints, and Indexes unknown.
+-- 5. CREATE TABLE LIKE copies selected definitions, including indexes.
 CREATE TABLE like_dst (LIKE defer_tbl INCLUDING ALL);
 
 -- 6. CREATE TABLE IF NOT EXISTS skips when a sequence occupies the name.
 CREATE SEQUENCE seq_collision;
 CREATE TABLE IF NOT EXISTS seq_collision (id integer);
 
--- 7. CREATE TABLE PARTITION OF marks Columns, Constraints, and Indexes unknown.
+-- 7. CREATE TABLE PARTITION OF copies the parent columns, constraints, and indexes.
 CREATE TABLE part_parent (id integer PRIMARY KEY) PARTITION BY RANGE (id);
 CREATE TABLE part_child PARTITION OF part_parent DEFAULT;
 

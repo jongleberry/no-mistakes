@@ -83,8 +83,7 @@ fn validate_shell_files(rule: &RuleDef, root: &Path, paths: &[String]) -> Result
     for (index, path) in paths.iter().enumerate() {
         if path.trim().is_empty()
             || !repository_relative(path)
-            || !root
-                .join(path)
+            || !crate::config::resolve(root, Path::new(path))
                 .canonicalize()
                 .is_ok_and(|resolved| resolved.starts_with(&canonical_root) && resolved.is_file())
         {

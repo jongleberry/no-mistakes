@@ -40,7 +40,7 @@ pub(crate) fn collect_shell_files(
         let dir = if dir_rel.is_empty() {
             root.to_path_buf()
         } else {
-            root.join(dir_rel)
+            crate::config::resolve(root, Path::new(dir_rel))
         };
         for path in files {
             if !path.starts_with(&dir) || sh(path) {
@@ -52,7 +52,7 @@ pub(crate) fn collect_shell_files(
         }
     }
     for rel in &opts.shell_files {
-        let abs = root.join(rel);
+        let abs = crate::config::resolve(root, Path::new(rel));
         let in_scope = target_roots.is_empty() || target_roots.iter().any(|r| abs.starts_with(r));
         if abs.exists() && in_scope {
             candidates.push(abs);
@@ -76,7 +76,7 @@ pub(crate) fn collect_shell_files_with_sources(
         let dir = if dir_rel.is_empty() {
             root.to_path_buf()
         } else {
-            root.join(dir_rel)
+            crate::config::resolve(root, Path::new(dir_rel))
         };
         for path in files {
             if !path.starts_with(&dir) || sh(path) {
@@ -90,7 +90,7 @@ pub(crate) fn collect_shell_files_with_sources(
         }
     }
     for rel in &opts.shell_files {
-        let abs = root.join(rel);
+        let abs = crate::config::resolve(root, Path::new(rel));
         let in_scope = target_roots.is_empty() || target_roots.iter().any(|r| abs.starts_with(r));
         if abs.exists() && in_scope {
             candidates.push(abs);

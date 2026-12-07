@@ -11,6 +11,7 @@ const {
   listProcesses,
   parseUnixProcesses,
   parseWindowsProcesses,
+  removeAbandonedArchives,
   stopExtractors,
 } = require("./native-cache-discard.cjs");
 const { readWorkflow } = require("./workflow-contract.cjs");
@@ -271,12 +272,22 @@ test(
     const sidecar = join(runnerTemp, "nm-cargo-inputs");
     const folder = join(runnerTemp, "e37862c8-13b3-4b86-9a69-c49577f5dbd0");
     const archive = join(folder, "cache.tzst");
+    const unrelatedDir = join(runnerTemp, "11111111-1111-1111-1111-111111111111");
+    const unrelatedFile = join(unrelatedDir, "keep.txt");
+    const mixedDir = join(runnerTemp, "22222222-2222-2222-2222-222222222222");
+    const mixedArchive = join(mixedDir, "cache.tar.gz");
+    const mixedKeep = join(mixedDir, "other.txt");
     const command = join(__dirname, "native-cache-discard.cjs");
     let child;
     try {
       mkdirSync(folder, { recursive: true });
       mkdirSync(sidecar, { recursive: true });
+      mkdirSync(unrelatedDir, { recursive: true });
+      mkdirSync(mixedDir, { recursive: true });
       cpSync(join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"), archive);
+      cpSync(join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"), unrelatedFile);
+      cpSync(join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"), mixedArchive);
+      cpSync(join(root, "fixtures/ci-coverage-cache/blocked-extractor.sh"), mixedKeep);
       cpSync(join(root, "fixtures/rust-drop-test-executables/legacy/target"), target, {
         recursive: true,
       });
@@ -318,6 +329,12 @@ test(
       assert.equal(existsSync(join(target, "debug")), false);
       assert.equal(existsSync(join(target, ".rustc_info.json")), false);
       assert.equal(existsSync(sidecar), false);
+      assert.equal(existsSync(archive), false);
+      assert.equal(existsSync(folder), false);
+      assert.equal(existsSync(unrelatedFile), true);
+      assert.equal(existsSync(mixedArchive), false);
+      assert.equal(existsSync(mixedKeep), true);
+      removeAbandonedArchives(join(scratch, "missing-runner-temp"));
       assert.deepEqual(await exited, [null, "SIGKILL"]);
     } finally {
       child?.kill("SIGKILL");

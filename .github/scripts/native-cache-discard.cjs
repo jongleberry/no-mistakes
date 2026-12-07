@@ -5,6 +5,8 @@ const { setTimeout: delay } = require("node:timers/promises");
 
 const TAR_BASENAMES = new Set(["tar", "gtar", "tar.exe"]);
 const UUID_RE = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const UUID_DIR_RE = new RegExp(`^${UUID_RE}$`, "i");
+const CACHE_ARCHIVE_RE = /^cache\.t[a-z0-9.]+$/i;
 const STOP_TIMEOUT_MS = 10_000;
 const POLL_INTERVAL_MS = 50;
 
@@ -143,6 +145,26 @@ async function stopExtractors(workspace, runnerTemp, options = {}) {
   return signalled;
 }
 
+function removeAbandonedArchives(runnerTemp, options = {}) {
+  const exists = options.existsSync ?? fs.existsSync;
+  const readdir = options.readdirSync ?? fs.readdirSync;
+  const remove = options.rmSync ?? fs.rmSync;
+  if (!exists(runnerTemp)) return;
+  for (const entry of readdir(runnerTemp, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !UUID_DIR_RE.test(entry.name)) continue;
+    const dir = path.join(runnerTemp, entry.name);
+    const files = readdir(dir, { withFileTypes: true });
+    const archives = files.filter((file) => file.isFile() && CACHE_ARCHIVE_RE.test(file.name));
+    if (archives.length === 0) continue;
+    for (const archive of archives) {
+      remove(path.join(dir, archive.name), { force: true, maxRetries: 5, retryDelay: 200 });
+    }
+    if (files.length === archives.length) {
+      remove(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  }
+}
+
 async function discard(env = process.env, options = {}) {
   const { GITHUB_WORKSPACE: workspace, RUNNER_TEMP: runnerTemp } = env;
   if (!workspace || !runnerTemp)
@@ -156,6 +178,7 @@ async function discard(env = process.env, options = {}) {
   ]) {
     remove(targetPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+  removeAbandonedArchives(runnerTemp, options);
 }
 
 if (require.main === module) {
@@ -171,5 +194,6 @@ module.exports = {
   listProcesses,
   parseUnixProcesses,
   parseWindowsProcesses,
+  removeAbandonedArchives,
   stopExtractors,
 };

@@ -83,10 +83,8 @@ fn real_file_work_times_fit_the_parallel_phase_wall_budget() {
         assert_eq!(rows.len(), inputs.len());
         for (path, source) in &inputs {
             assert_eq!(counts.get(path), Some(&1));
-            let row = rows
-                .iter()
-                .find(|row| row.path == path.to_string_lossy())
-                .unwrap();
+            let expected = no_mistakes_invocation::RepoPath::slash_os_display(path);
+            let row = rows.iter().find(|row| row.path == expected).unwrap();
             assert_eq!(row.units, source.len() as u64);
             assert!(row.duration_ms > 0.0);
         }

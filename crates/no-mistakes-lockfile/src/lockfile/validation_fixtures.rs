@@ -93,7 +93,7 @@ fn pnpm_requires_a_version_and_a_project_document() {
 #[test]
 fn git_revision_queries_preserve_missing_repository_errors() {
     let root = fixture_path("fixtures/lockfile/validation-boundaries");
-    let absent_repo = root.join("absent");
+    let absent_repo = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "absent");
     let errors = [
         detect_lockfiles_at_refs(&absent_repo, &root, "HEAD", "HEAD").unwrap_err(),
         detect_worktree_lockfiles(&absent_repo, &root, "HEAD", |_| false).unwrap_err(),

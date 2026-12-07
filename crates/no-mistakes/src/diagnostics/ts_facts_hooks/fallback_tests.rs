@@ -57,10 +57,11 @@ fn assert_fallback(name: &str) {
     assert_eq!(work.source_reads.get(&path), Some(&1), "{work:?}");
     assert_eq!(work.parse_attempts.get(&path), Some(&1), "{work:?}");
     let rows = observer.hot_file_snapshot();
+    let expected_path = no_mistakes_invocation::RepoPath::slash_os_display(&path);
     for pass in [FilePass::ValueFlowExtract, FilePass::ValueFlowFinalize] {
         assert!(
             rows.iter()
-                .any(|row| row.pass == pass && row.path == path.to_string_lossy()),
+                .any(|row| row.pass == pass && row.path == expected_path),
             "{name}: missing {pass:?}: {rows:?}"
         );
     }

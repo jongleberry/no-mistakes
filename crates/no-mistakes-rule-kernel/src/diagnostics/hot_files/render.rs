@@ -28,7 +28,7 @@ impl InvocationObserver {
 
 fn escaped_path(path: &Path) -> String {
     let mut output = String::new();
-    for character in path.to_string_lossy().chars() {
+    for character in no_mistakes_invocation::RepoPath::slash_os_display(path).chars() {
         if character.is_control() || matches!(character, '\u{2028}' | '\u{2029}') {
             output.extend(character.escape_default());
         } else {

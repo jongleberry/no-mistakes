@@ -11,7 +11,7 @@ pub fn detect_lockfiles_at_refs(
 ) -> io::Result<Vec<PathBuf>> {
     let mut lockfiles = Vec::new();
     for name in LOCKFILE_BASENAMES {
-        let path = root.join(name);
+        let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, name);
         let rel = git_lockfile_path(git_root, &path);
         if git_path_exists(git_root, head, &rel)? || git_path_exists(git_root, base, &rel)? {
             lockfiles.push(path);
@@ -30,7 +30,7 @@ pub fn detect_worktree_lockfiles(
     let candidates: Vec<_> = LOCKFILE_BASENAMES
         .iter()
         .map(|name| {
-            let path = root.join(name);
+            let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, name);
             let visible = is_visible(&path);
             let missing = !visible
                 && std::fs::symlink_metadata(&path)

@@ -17,8 +17,12 @@ pub fn relative_slash_path(root: &Path, path: &Path) -> String {
     }
     // `Path::canonicalize` on Windows prefixes `\\?\`, so the check root and a
     // config path can name the same file and still fail `strip_prefix`.
-    let root = without_verbatim_prefix(&root.to_string_lossy().replace('\\', "/"));
-    let path = without_verbatim_prefix(&path.to_string_lossy().replace('\\', "/"));
+    let root = without_verbatim_prefix(&no_mistakes_invocation::RepoPath::slash_portable_display(
+        root,
+    ));
+    let path = without_verbatim_prefix(&no_mistakes_invocation::RepoPath::slash_portable_display(
+        path,
+    ));
     if root.is_empty() {
         return path;
     }
@@ -44,7 +48,7 @@ fn without_verbatim_prefix(path: &str) -> String {
 /// are external input at suppression boundaries, so host-native `Path`
 /// parsing alone is not enough to recognize a foreign Windows absolute path.
 pub fn is_portably_absolute_path(path: &Path) -> bool {
-    let value = path.to_string_lossy().replace('\\', "/");
+    let value = no_mistakes_invocation::RepoPath::slash_portable_display(path);
     value.starts_with('/')
         || value.starts_with("//")
         || (value.len() >= 3

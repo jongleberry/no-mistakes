@@ -91,13 +91,7 @@ fn normalize_roots(opts: &Options, root: &Path, target_roots: &[PathBuf]) -> Vec
         .map(|roots| {
             roots
                 .iter()
-                .map(|rule_root| {
-                    if rule_root.is_absolute() {
-                        rule_root.clone()
-                    } else {
-                        root.join(rule_root)
-                    }
-                })
+                .map(|rule_root| crate::config::resolve(root, rule_root))
                 .collect()
         })
         .unwrap_or_else(|| target_roots.to_vec())

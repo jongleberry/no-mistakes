@@ -99,8 +99,10 @@ fn run_application(
         .transpose()?;
     let baseline = BaselineIndex::build(RULE_ID, baseline.as_ref(), &options.exceptions)?;
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
-    let mut coverage =
-        PatchCoverage::with_strip_prefixes(&root.to_string_lossy(), &options.strip_prefixes);
+    let mut coverage = PatchCoverage::with_strip_prefixes(
+        &no_mistakes_invocation::RepoPath::slash_os_display(root),
+        &options.strip_prefixes,
+    );
     let canonical_root = root.canonicalize()?;
     let resolved_lcovs = lcov_files::resolve_lcov_files(root, &canonical_root, &options.lcov_files)?;
     let loaded_lcovs: Vec<Result<(&str, Arc<str>)>> = resolved_lcovs
@@ -129,7 +131,7 @@ fn run_application(
         let Some(&first) = lines.added.first() else {
             continue;
         };
-        let index = sources.suppressions_for_path(&root.join(file));
+        let index = sources.suppressions_for_path(&crate::config::resolve(root, Path::new(file)));
         let excused = |line: u32| {
             index
                 .as_ref()

@@ -108,13 +108,7 @@ pub(super) fn normalize_roots(
         .map(|roots| {
             roots
                 .iter()
-                .map(|path| {
-                    if path.is_absolute() {
-                        path.clone()
-                    } else {
-                        root.join(path)
-                    }
-                })
+                .map(|path| crate::config::resolve(root, path))
                 .collect()
         })
         .unwrap_or_else(|| target_roots.to_vec())
@@ -124,7 +118,7 @@ pub(super) fn normalize_roots(
 }
 
 pub(super) fn is_excluded(root: &Path, path: &Path, excludes: &[String]) -> bool {
-    let rel = path.strip_prefix(root).unwrap_or(path).to_string_lossy();
+    let rel = crate::codebase::ts_source::relative_slash_path(root, path);
     excludes
         .iter()
         .any(|exclude| rel.contains(exclude.as_str()))

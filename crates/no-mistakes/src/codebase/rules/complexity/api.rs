@@ -40,13 +40,7 @@ pub fn analyze_complexity(options: &ComplexityApiOptions) -> anyhow::Result<Comp
         options
             .files
             .iter()
-            .map(|path| {
-                normalize_path(&if path.is_absolute() {
-                    path.clone()
-                } else {
-                    root.join(path)
-                })
-            })
+            .map(|path| normalize_path(&crate::config::resolve(&root, path)))
             .collect()
     };
     let mut files = deduplicate_analysis_paths(raw_files.iter());

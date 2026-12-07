@@ -65,7 +65,7 @@ impl Selection {
         if !matches!(self, Self::Diff(_)) {
             return true;
         }
-        let path = root.join(&finding.file);
+        let path = crate::config::resolve(root, Path::new(&finding.file));
         if path.extension().and_then(std::ffi::OsStr::to_str) != Some("rs") {
             return true;
         }

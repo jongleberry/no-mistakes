@@ -23,11 +23,7 @@ pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>>
 }
 
 pub(crate) fn is_test_file(root: &Path, path: &Path) -> bool {
-    let rel = path
-        .strip_prefix(root)
-        .unwrap_or(path)
-        .to_string_lossy()
-        .replace('\\', "/");
+    let rel = crate::codebase::ts_source::relative_slash_path(root, path);
     rel.contains("/tests/")
         || rel.starts_with("tests/")
         || path

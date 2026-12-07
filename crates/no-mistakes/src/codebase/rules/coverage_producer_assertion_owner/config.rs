@@ -75,7 +75,10 @@ impl Function {
         graph: &DepGraph,
         facts: &dyn TsFactLookup,
     ) -> Result<NodeId> {
-        let file = crate::codebase::ts_resolver::normalize_path(&root.join(&self.file));
+        let file = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+            root,
+            Path::new(&self.file),
+        ));
         // A known collection failure cannot validate or reject a symbol selector.
         // Keep its diagnostic identity without inventing any canonical edge.
         if facts.get_ts_facts(&file).is_some_and(failed) {

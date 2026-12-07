@@ -23,6 +23,10 @@ pub(super) enum Cause {
     Generator(NodeId),
 }
 
+fn display_node(root: &Path, node: &NodeId) -> String {
+    no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&node.display_name(root)))
+}
+
 impl traversal::Outcome {
     pub(super) fn uncertain(&self) -> bool {
         !self.assertion && !self.causes.is_empty()
@@ -62,11 +66,11 @@ impl traversal::Outcome {
                 ),
                 Cause::Limit { name, value, node } => format!(
                     "traversal limit {name}={value}; last module {}",
-                    node.display_name(root).replace('\\', "/")
+                    display_node(root, node)
                 ),
                 Cause::Generator(node) => format!(
                     "generator body execution is not modeled in {}",
-                    node.display_name(root).replace('\\', "/")
+                    display_node(root, node)
                 ),
             })
             .collect::<Vec<_>>()
@@ -103,7 +107,7 @@ impl traversal::Outcome {
                     callee: None,
                     detail: format!(
                         "{name}={value}; last module {}",
-                        node.display_name(root).replace('\\', "/")
+                        display_node(root, node)
                     ),
                 },
                 Cause::Generator(node) => FindingCause {
@@ -111,7 +115,7 @@ impl traversal::Outcome {
                     file: rel(node.as_file().expect("callable file")),
                     line: None,
                     callee: None,
-                    detail: node.display_name(root).replace('\\', "/"),
+                    detail: display_node(root, node),
                 },
             })
             .collect()

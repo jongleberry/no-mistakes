@@ -2,7 +2,7 @@ use super::control::{
     drop_leading_bangs, drop_leading_word, keyword, unsupported_control, update_double_bracket,
 };
 use super::{mutations, BranchState, GuardScan};
-use crate::codebase::rules::github_actions_download_integrity::words::Word;
+use crate::download_integrity::words::Word;
 use std::ops::Range;
 
 impl GuardScan<'_> {

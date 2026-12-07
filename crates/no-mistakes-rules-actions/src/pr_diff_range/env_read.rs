@@ -1,4 +1,4 @@
-use crate::codebase::rules::github_actions_workflow_files::job_lines::document::Document;
+use crate::job_lines::document::Document;
 
 pub(super) fn references(script: &str, name: &str) -> bool {
     script.match_indices('$').any(|(index, _)| {

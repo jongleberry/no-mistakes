@@ -1,5 +1,5 @@
 use super::env_read;
-use crate::codebase::rules::github_actions_download_integrity::words::{parse, Command};
+use crate::download_integrity::words::{parse, Command};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 

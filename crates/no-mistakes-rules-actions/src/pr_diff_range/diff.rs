@@ -1,6 +1,6 @@
 use super::checkout::CheckoutState;
 use super::revisions::{classify_token, Revision};
-use crate::codebase::rules::github_actions_workflow_files::shell_words::{commands, Word};
+use crate::shell_words::{commands, Word};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -3,8 +3,8 @@ use super::options::CompiledOptions;
 use super::pairs::{check_env_pairs, PairContext, PairOutput};
 use super::pairs_locate::shape_unanalyzable;
 use super::yaml_shapes::{env_of, events};
-use crate::codebase::rules::github_actions_script_expressions::{step_run_lines, StepRun};
-use crate::codebase::rules::github_actions_workflow_files::job_lines::document::Document;
+use crate::job_lines::document::Document;
+use crate::script_expressions::{step_run_lines, StepRun};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::{Mapping, Value};
 use std::cell::OnceCell;
@@ -49,7 +49,7 @@ impl<'a> Scope<'a> {
     }
 }
 
-pub(super) fn check_parsed(
+pub fn check_parsed(
     rel: &str,
     source: &str,
     value: &Value,
@@ -122,3 +122,6 @@ pub(super) fn check_parsed(
     });
     (findings, undecidable)
 }
+
+#[cfg(test)]
+pub(super) mod tests;

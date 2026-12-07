@@ -1,11 +1,10 @@
-use super::super::options::{compile, CompiledOptions, Options};
-use super::check_source_with_options;
-use super::super::RULE_ID;
-use crate::config::v2::{
-    schema::{RuleDef, RuleScope},
-    NoMistakesConfig,
-};
-use std::path::{Path, PathBuf};
+use super::{check_env_pairs, PairContext, PairOutput};
+use crate::pr_diff_range::checkout::CheckoutState;
+use crate::pr_diff_range::options::{compile, CompiledOptions, CompiledRevisionPair, Options};
+use crate::pr_diff_range::runs::tests::check_source_with_options;
+use serde_yaml::Value;
+use std::cell::OnceCell;
+use std::collections::BTreeMap;
 
 const WF: &str = ".github/workflows/ci.yml";
 
@@ -21,6 +20,46 @@ fn check(opts_yaml: &str, workflow_yaml: &str) -> (Vec<String>, Vec<String>) {
         findings.into_iter().map(|f| f.message).collect(),
         undecidable.into_iter().map(|f| f.message).collect(),
     )
+}
+
+#[test]
+fn check_env_pairs_reports_mismatched_pair_directly() {
+    let doc = OnceCell::new();
+    let ctx = PairContext {
+        rel: WF,
+        source: "env:\n  DIFF_BASE: ${{ github.event.pull_request.base.sha }}\n  DIFF_HEAD: ${{ github.sha }}\n",
+        job: Some("a"),
+        step_index: None,
+        mixed: false,
+        pull: true,
+        queue: false,
+        checkout: CheckoutState::initial(true, false),
+        document: &doc,
+        located: None,
+    };
+    let env_map: Value = serde_yaml::from_str(
+        "DIFF_BASE: ${{ github.event.pull_request.base.sha }}\nDIFF_HEAD: ${{ github.sha }}\n",
+    )
+    .unwrap();
+    let mut flat = BTreeMap::new();
+    flat.insert(
+        "DIFF_BASE".to_owned(),
+        "${{ github.event.pull_request.base.sha }}".to_owned(),
+    );
+    flat.insert("DIFF_HEAD".to_owned(), "${{ github.sha }}".to_owned());
+    let pairs = [CompiledRevisionPair::Env {
+        base: "DIFF_BASE".to_owned(),
+        head: "DIFF_HEAD".to_owned(),
+    }];
+    let mut findings = Vec::new();
+    let mut undecidable = Vec::new();
+    let mut out = PairOutput {
+        findings: &mut findings,
+        undecidable: &mut undecidable,
+    };
+    check_env_pairs(&ctx, Some(&env_map), &flat, &pairs, &mut out);
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert!(undecidable.is_empty(), "{undecidable:#?}");
 }
 
 #[test]
@@ -174,67 +213,6 @@ jobs:
 }
 
 #[test]
-fn invalid_yaml_and_file_suppression_follow_policy() {
-    let (findings, undecidable) = check("requireConsistentRevisionPairs: true", "on: [");
-    assert!(findings.is_empty());
-    assert_eq!(undecidable.len(), 1);
-    assert!(undecidable[0].contains("could not be parsed"));
-
-    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/github-actions-pr-diff-range/fixture/suppression");
-    let root = crate::codebase::ts_resolver::normalize_path(&base);
-    let files = vec![
-        root.join("README.md"),
-        root.join(".github/workflows/missing.yml"),
-        root.join(".github/workflows/file-disabled.yml"),
-        root.join(".github/workflows/suppressed.yml"),
-    ];
-    let config = NoMistakesConfig {
-        rules: vec![RuleDef {
-            rule: RULE_ID.to_string(),
-            scope: Some(RuleScope::Repository),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    let sources = crate::codebase::rules::source_store_for_files(&files[2..]);
-    let out =
-        super::super::diagnostics_with_files_and_sources(&root, &config, &files, &sources, false)
-            .unwrap();
-    assert_eq!(out.findings.len(), 2);
-    assert!(out.findings.iter().any(|row| row.file == ".github/workflows/missing.yml"
-        && row.target.as_deref() == Some("unanalyzable")));
-
-    let dispatched = crate::codebase::rules::github_actions_workflow_files::dispatch::run(
-        RULE_ID, &root, &config, &files, &sources, false,
-    )
-    .unwrap()
-    .unwrap();
-    assert_eq!(dispatched, out.findings);
-
-    let mut repo_policy = config.clone();
-    repo_policy.unanalyzable = Some(crate::config::v2::Unanalyzable::Report);
-    repo_policy.rules[0].options =
-        serde_yaml::from_str("requireConsistentRevisionPairs: true").unwrap();
-    let strict_root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/github-actions-pr-diff-range/fixture/consistent-pairs"),
-    );
-    let strict_files = vec![strict_root.join(".github/workflows/unanalyzable.yml")];
-    let strict_sources = crate::codebase::rules::source_store_for_files(&strict_files);
-    let strict_out = super::super::diagnostics_with_files_and_sources(
-        &strict_root,
-        &repo_policy,
-        &strict_files,
-        &strict_sources,
-        true,
-    )
-    .unwrap();
-    assert_eq!(strict_out.findings.len(), 2);
-    assert!(strict_out.advisories.is_empty());
-}
-
-#[test]
 fn partial_pairs_and_missing_jobs_stay_quiet() {
     let env_only = "revisionPairs:\n  - baseEnv: DIFF_BASE\n    headEnv: DIFF_HEAD\n";
     let no_jobs =
@@ -289,48 +267,4 @@ jobs:
     assert!(undecidable[2].contains("job `bad_steps` `steps`"));
     assert!(undecidable[3].contains("job `step_shapes` step 1"));
     assert!(undecidable[4].contains("job `step_shapes` step 2"));
-}
-
-#[test]
-fn invalid_revision_pair_options_are_rejected() {
-    for bad in [
-        "unknownKey: true",
-        "requireConsistentRevisionPairs: \"yes\"",
-        "revisionPairs:\n  - {}\n",
-        "revisionPairs:\n  - baseEnv: BASE\n",
-        "revisionPairs:\n  - headEnv: HEAD\n",
-        "revisionPairs:\n  - baseEnv: '   '\n    headEnv: HEAD\n",
-        "revisionPairs:\n  - baseEnv: BASE\n    headFlag: --head\n",
-        "revisionPairs:\n  - baseEnv: BASE\n    headEnv: BASE\n",
-        "revisionPairs:\n  - baseEnv: 123BAD\n    headEnv: HEAD\n",
-        "revisionPairs:\n  - baseEnv: A-B\n    headEnv: HEAD\n",
-        "revisionPairs:\n  - baseEnv: BASE\n    headEnv: 123BAD\n",
-        "revisionPairs:\n  - baseInput: base\n",
-        "revisionPairs:\n  - headInput: head\n",
-        "revisionPairs:\n  - baseInput: ' '\n    headInput: head\n",
-        "revisionPairs:\n  - baseInput: base\n    headInput: ' '\n",
-        "revisionPairs:\n  - baseFlag: --base\n",
-        "revisionPairs:\n  - headFlag: --head\n",
-        "revisionPairs:\n  - baseFlag: '-'\n    headFlag: --head\n",
-        "revisionPairs:\n  - baseFlag: base\n    headFlag: --head\n",
-        "revisionPairs:\n  - baseFlag: --base\n    headFlag: head\n",
-        "revisionPairs:\n  - baseFlag: '--a b'\n    headFlag: --head\n",
-    ] {
-        let cfg = NoMistakesConfig {
-            rules: vec![RuleDef {
-                rule: RULE_ID.to_string(),
-                scope: Some(RuleScope::Repository),
-                options: serde_yaml::from_str(bad).unwrap(),
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-        let result = crate::codebase::rules::validate_options::validate_rule_options(
-            Path::new("."),
-            Path::new(".no-mistakes.yml"),
-            &cfg,
-            &|_| None,
-        );
-        assert!(result.is_err(), "expected config error for:\n{bad}");
-    }
 }

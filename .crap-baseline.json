@@ -14,12 +14,6 @@
       "maxComplexity": 37
     },
     {
-      "file": "crates/no-mistakes-postgres-sql/src/migration/definitions.rs",
-      "symbol": "record",
-      "max": 35,
-      "maxComplexity": 34
-    },
-    {
       "file": "crates/no-mistakes-postgres-sql/src/parse/lenient/chunks.rs",
       "symbol": "StatementBoundary::terminator",
       "max": 32,

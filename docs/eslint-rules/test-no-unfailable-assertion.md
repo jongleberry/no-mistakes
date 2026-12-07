@@ -29,8 +29,8 @@ option:
 | `nullish-disjunction`          | error            | no              | `expect(x === undefined \|\| ...)` or `x == null` / `typeof x === "undefined"` disjunction asserted true/truthy         |
 | `render-container-in-document` | error            | no              | `expect(container).toBeInTheDocument()` (or defined/truthy check) on a default Testing Library `render()` container   |
 | `null-returning-query`         | error            | no              | `expect(document.querySelector(...))` or `screen.queryBy*(...)` checked with `.toBeDefined()` or `.not.toBeUndefined()`   |
-| `constructed-instanceof`       | error            | no              | `expect(new ErrorOrSubclass(...)).toBeInstanceOf(Error)` or `expect(new Ctor(...)).toBeInstanceOf(Ctor)`                  |
-| `resolves-not-to-throw`        | error            | no              | `await expect(promise).resolves.not.toThrow()` / `.toThrowError()` when the resolved value is not syntactically a function |
+| `constructed-instanceof`       | error            | no              | `expect(new ErrorOrSubclass(...)).toBeInstanceOf(Error)` or `expect(new Ctor(...)).toBeInstanceOf(Ctor)` (using `*Error` suffix matching for imported/ambient constructors checked against `Error`) |
+| `resolves-not-to-throw`        | error            | no              | `await expect(promise).resolves.not.toThrow()` / `.toThrowError()` on `vitest` imports when not resolving to a function or constructed `new ...` value (and primitive-literal resolutions under `@jest/globals`, `@playwright/test`, or global `expect`) |
 | `same-call`                    | advisory         | no              | `expect(fn(args)).toBe/toEqual/toStrictEqual(fn(args))` with identical callee and pure arguments                          |
 | `throwing-query`               | advisory         | no              | `expect(getBy*(...))` / `getAllBy*` / `findBy*` / `findAllBy*` with `.toBeDefined()` / `.not.toBeUndefined()` / `.not.toBeNull()` / `.toBeTruthy()` / `.not.toBeFalsy()` |
 | `discarded-locator`   | advisory         | yes             | Expression statement creating a Playwright `Locator` or `FrameLocator` and discarding it                                |
@@ -217,6 +217,7 @@ expect(document.querySelector("img")).toBeDefined();
 expect(new CrawlerTimeoutError("https://example.com")).toBeInstanceOf(Error);
 
 // Allowed (near-miss): checking a call result or a plain class without extends Error
+// Note: imported or ambient constructors checked against global `Error` match by built-in name or `*Error` suffix.
 expect(parseFailure()).toBeInstanceOf(Error);
 expect(new PlainError()).toBeInstanceOf(Error);
 
@@ -231,12 +232,17 @@ expect(new CrawlerTimeoutError("https://example.com")).toBeInstanceOf(Error);
 #### `resolves-not-to-throw`
 
 ```ts
-// Disallowed: not.toThrow() on a resolved non-function value only checks resolution
+// Disallowed (`vitest` import): not.toThrow() on a resolved non-function value only checks resolution
 await expect(invalidate(ids)).resolves.not.toThrow();
 
-// Allowed (near-miss): asserting on the resolved value, rejection, or a resolved function
+// Disallowed (`@jest/globals` or unimported global `expect`): resolved primitive literals never fail `.not.toThrow()`
+await expect(Promise.resolve("ok")).resolves.not.toThrow();
+
+// Allowed (near-miss): asserting on the resolved value, rejection, resolved function,
+// synthetic `new ...` (such as `Promise.resolve(new Error("unexpected"))`), or arbitrary calls under Jest/global `expect`
 await expect(invalidate(ids)).resolves.toBeUndefined();
 await expect(Promise.resolve(() => work())).resolves.not.toThrow();
+await expect(Promise.resolve(new Error("unexpected"))).resolves.not.toThrow();
 
 // Fix: assert on the resolved value or side effect
 await expect(invalidate(ids)).resolves.toBeUndefined();

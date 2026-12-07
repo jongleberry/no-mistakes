@@ -2264,6 +2264,44 @@
     "rule": "test-no-unfailable-assertion"
   },
   {
+    "file": "resolves-not-to-throw-global.test.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 61,
+        "endLine": 5,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw-global.test.ts",
+        "line": 5,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "resolves-not-to-throw global (typed)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
+    "file": "resolves-not-to-throw-global.test.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 61,
+        "endLine": 5,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/resolves-not-to-throw-global.test.ts",
+        "line": 5,
+        "message": "'.resolves.not.toThrow()' always passes when the resolved value is not a function; it only checks that the promise resolves. Assert on the resolved value (for example '.resolves.toBeUndefined()') or side effect instead.",
+        "messageId": "resolves-not-to-throw",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "resolves-not-to-throw global (untyped)",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
     "file": "resolves-not-to-throw-jest.test.ts",
     "findings": [
       {

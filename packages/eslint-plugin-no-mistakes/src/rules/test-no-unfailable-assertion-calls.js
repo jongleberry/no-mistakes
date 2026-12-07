@@ -61,7 +61,7 @@ function isResolvesNotToThrow(assertion, context) {
     return false;
   }
   const source = moduleMember(unwrapNoChain(assertion.expectCall.callee), context)?.source;
-  if (source === "@jest/globals") {
+  if (source !== "vitest") {
     return matchesResolvedValue(
       assertion.actual,
       context,

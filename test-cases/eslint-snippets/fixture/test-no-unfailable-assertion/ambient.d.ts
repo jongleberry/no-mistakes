@@ -35,6 +35,8 @@ interface FixtureExpect {
   hasAssertions(): void;
 }
 
+declare const expect: FixtureExpect;
+
 declare module "vitest" {
   export const expect: FixtureExpect;
 }

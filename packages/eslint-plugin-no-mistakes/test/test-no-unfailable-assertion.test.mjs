@@ -113,6 +113,16 @@ describe(rule, () => {
         file: "resolves-not-to-throw-jest.test.ts",
         typed: false,
       },
+      {
+        name: "resolves-not-to-throw global (typed)",
+        file: "resolves-not-to-throw-global.test.ts",
+        typed: true,
+      },
+      {
+        name: "resolves-not-to-throw global (untyped)",
+        file: "resolves-not-to-throw-global.test.ts",
+        typed: false,
+      },
       { name: "same-call (typed)", file: "same-call.test.ts", typed: true },
       { name: "same-call (untyped)", file: "same-call.test.ts", typed: false },
       { name: "throwing-query (typed)", file: "throwing-query.test.ts", typed: true },
@@ -243,6 +253,12 @@ describe(rule, () => {
       byName["resolves-not-to-throw jest (untyped)"],
     );
     expect(byName["resolves-not-to-throw jest (typed)"].map((f) => f.messageId)).toEqual([
+      "resolves-not-to-throw",
+    ]);
+    expect(byName["resolves-not-to-throw global (typed)"]).toEqual(
+      byName["resolves-not-to-throw global (untyped)"],
+    );
+    expect(byName["resolves-not-to-throw global (typed)"].map((f) => f.messageId)).toEqual([
       "resolves-not-to-throw",
     ]);
     expect(byName["same-call (typed)"]).toEqual(byName["same-call (untyped)"]);
@@ -446,6 +462,8 @@ describe(rule, () => {
         resolve(fixtureDir, "null-returning-query.test.ts"),
         resolve(fixtureDir, "constructed-instanceof.test.ts"),
         resolve(fixtureDir, "resolves-not-to-throw.test.ts"),
+        resolve(fixtureDir, "resolves-not-to-throw-jest.test.ts"),
+        resolve(fixtureDir, "resolves-not-to-throw-global.test.ts"),
         resolve(fixtureDir, "same-call.test.ts"),
         resolve(fixtureDir, "throwing-query.test.ts"),
         resolve(fixtureDir, "local-helpers.test.ts"),
@@ -468,6 +486,8 @@ describe(rule, () => {
     expect(countFor("null-returning-query.test.ts")).toBe(10);
     expect(countFor("constructed-instanceof.test.ts")).toBe(11);
     expect(countFor("resolves-not-to-throw.test.ts")).toBe(5);
+    expect(countFor("resolves-not-to-throw-jest.test.ts")).toBe(1);
+    expect(countFor("resolves-not-to-throw-global.test.ts")).toBe(1);
     expect(countFor("same-call.test.ts")).toBe(10);
     expect(countFor("throwing-query.test.ts")).toBe(28);
     expect(countFor("local-helpers.test.ts")).toBe(15);

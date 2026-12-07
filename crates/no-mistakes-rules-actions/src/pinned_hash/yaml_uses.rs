@@ -15,6 +15,16 @@ pub(super) struct ActionUse<'doc> {
     pub(super) continuation_quote: Option<char>,
 }
 
+struct UsesContext<'a> {
+    doc: &'a Document,
+    start_root: usize,
+    fallback_line_comments: bool,
+    content: &'a str,
+    file: &'a str,
+    sha_re: &'a Regex,
+    version_re: &'a Regex,
+}
+
 pub(super) fn append_uses(
     doc: &Document,
     content: &str,
@@ -23,7 +33,18 @@ pub(super) fn append_uses(
     version_re: &Regex,
     findings: &mut Vec<RuleFinding>,
 ) {
-    append_uses_slice(doc, 0, false, content, file, sha_re, version_re, findings);
+    append_uses_slice(
+        &UsesContext {
+            doc,
+            start_root: 0,
+            fallback_line_comments: false,
+            content,
+            file,
+            sha_re,
+            version_re,
+        },
+        findings,
+    );
 }
 
 pub(super) fn append_uses_from_comment_free(
@@ -36,24 +57,29 @@ pub(super) fn append_uses_from_comment_free(
     findings: &mut Vec<RuleFinding>,
 ) {
     append_uses_slice(
-        doc, start_root, true, content, file, sha_re, version_re, findings,
+        &UsesContext {
+            doc,
+            start_root,
+            fallback_line_comments: true,
+            content,
+            file,
+            sha_re,
+            version_re,
+        },
+        findings,
     );
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Shared action emission helper avoids duplicating budget and pinning checks."
-)]
-fn append_uses_slice(
-    doc: &Document,
-    start_root: usize,
-    fallback_line_comments: bool,
-    content: &str,
-    file: &str,
-    sha_re: &Regex,
-    version_re: &Regex,
-    findings: &mut Vec<RuleFinding>,
-) {
+fn append_uses_slice(context: &UsesContext<'_>, findings: &mut Vec<RuleFinding>) {
+    let UsesContext {
+        doc,
+        start_root,
+        fallback_line_comments,
+        content,
+        file,
+        sha_re,
+        version_re,
+    } = *context;
     let source_lines: Vec<&str> = content.lines().collect();
     let (actions, incomplete) = collect_uses_from_root(doc, start_root, &source_lines);
     findings.extend(incomplete.into_iter().map(|line| RuleFinding {

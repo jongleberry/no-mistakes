@@ -1,5 +1,6 @@
 use super::{
-    build_exclude_globset, build_patterns, check_malformed_yaml, check_parsed_yaml, RULE_ID,
+    build_exclude_globset, build_patterns, check_malformed_yaml, check_parsed_yaml,
+    ParsedYamlCheck, RULE_ID,
 };
 use crate::yaml_document::Document;
 use std::path::Path;
@@ -13,17 +14,17 @@ fn check_parsed_and_malformed_yaml_preserve_diagnostics() {
     let patterns = (&uses_re, &sha_re, &version_re);
     let source = "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n";
     let (doc, incomplete) = Document::parse_with_comments(source);
-    let findings = check_parsed_yaml(
-        Path::new(".github/workflows/ci.yml"),
-        Path::new("."),
-        ".github/workflows/ci.yml",
-        &doc,
-        incomplete,
-        None,
-        source,
+    let findings = check_parsed_yaml(ParsedYamlCheck {
+        path: Path::new(".github/workflows/ci.yml"),
+        root: Path::new("."),
+        file: ".github/workflows/ci.yml",
+        doc: &doc,
+        incomplete_line: incomplete,
+        recovery: None,
+        content: source,
         patterns,
-        false,
-    );
+        images: false,
+    });
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].line, 4);
     assert!(findings[0].message.contains("actions/checkout@v4"));

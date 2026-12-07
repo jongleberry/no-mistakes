@@ -38,21 +38,30 @@ pub fn build_patterns() -> (Regex, Regex, Regex) {
     )
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Maintains direct delegation from core positional YAML parsing and fallback recovery."
-)]
-pub fn check_parsed_yaml(
-    path: &Path,
-    root: &Path,
-    file: &str,
-    doc: &Document,
-    incomplete_line: Option<usize>,
-    recovery: Option<&Document>,
-    content: &str,
-    patterns: (&Regex, &Regex, &Regex),
-    images: bool,
-) -> Vec<RuleFinding> {
+pub struct ParsedYamlCheck<'a> {
+    pub path: &'a Path,
+    pub root: &'a Path,
+    pub file: &'a str,
+    pub doc: &'a Document,
+    pub incomplete_line: Option<usize>,
+    pub recovery: Option<&'a Document>,
+    pub content: &'a str,
+    pub patterns: (&'a Regex, &'a Regex, &'a Regex),
+    pub images: bool,
+}
+
+pub fn check_parsed_yaml(input: ParsedYamlCheck<'_>) -> Vec<RuleFinding> {
+    let ParsedYamlCheck {
+        path,
+        root,
+        file,
+        doc,
+        incomplete_line,
+        recovery,
+        content,
+        patterns,
+        images,
+    } = input;
     let (uses_re, sha_re, version_re) = patterns;
     let mut findings = Vec::new();
     yaml_uses::append_uses(doc, content, file, sha_re, version_re, &mut findings);

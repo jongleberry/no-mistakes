@@ -19,7 +19,11 @@ impl<'a> Cursor<'a> {
     }
 
     pub(super) fn skip_ws(&mut self) {
-        self.index += self.rest().len() - self.rest().trim_start().len();
+        let rest = self.rest();
+        self.index += rest.len()
+            - rest
+                .trim_start_matches(|ch: char| ch.is_ascii_whitespace())
+                .len();
     }
 
     pub(super) fn eat_char(&mut self, expected: char) -> bool {
@@ -132,7 +136,7 @@ impl<'a> Cursor<'a> {
 }
 
 pub(super) fn is_ident_start(character: char) -> bool {
-    character.is_ascii_alphabetic() || character == '_'
+    character.is_ascii_alphabetic() || character == '_' || !character.is_ascii()
 }
 
 pub(super) fn is_ident_char(character: char) -> bool {
@@ -140,5 +144,5 @@ pub(super) fn is_ident_char(character: char) -> bool {
 }
 
 fn is_ident_byte(byte: &u8) -> bool {
-    byte.is_ascii_alphanumeric() || *byte == b'_' || *byte == b'$'
+    byte.is_ascii_alphanumeric() || *byte == b'_' || *byte == b'$' || !byte.is_ascii()
 }

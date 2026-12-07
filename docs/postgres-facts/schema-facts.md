@@ -123,11 +123,54 @@ comment keeps its source `file` and 1-based `line` provenance.
 Each relation carries per-category coverage (`columns`, `constraints`,
 `indexes`, `triggers`, `partitions`, `rls`), where every category is `Proven`
 or `Unknown { reason, file, line }`. An opaque statement with a known target
-marks only that relation's affected categories `Unknown`; an opaque statement
-with an unknown target marks the affected categories `Unknown` for every
-relation defined before it. Later definitions can establish their own coverage.
+marks the affected categories on that relation and any descendants the statement
+may change. An opaque statement with an unknown target marks the affected
+categories for every relation defined before it. Later definitions can establish their own coverage.
 If a search-path change cannot be evaluated, replay skips statements whose
 object identities depend on that path until a definite assignment restores it.
+
+Replay retains table and column renames, dropped columns, type, default, and
+nullability changes, and named constraint and index mutations. The replay
+maintains the indexes PostgreSQL creates for primary and unique keys, including
+the generated names. Renames retain the defining object's provenance and update
+modeled foreign keys and partition links.
+
+`LIKE` copies column types and nullability. Its `INCLUDING` and `EXCLUDING`
+options control defaults, generated and identity columns, comments, CHECK
+constraints, and indexes. `INHERITS` merges parent columns and inheritable
+CHECK constraints. A newly created child validates its inherited CHECK
+constraints independently of the parent's validation state. Adding a column
+with inline `NOT NULL NO INHERIT` makes the column `NOT NULL` on existing
+descendants that receive it. Future descendants inherit the column without
+that guarantee. Partition creation and attachment also track child indexes
+and cloned row triggers. Detachment clears the links and removes the cloned
+triggers.
+
+Enums retain label order across `ADD VALUE BEFORE`, `AFTER`, and `RENAME VALUE`. Functions
+retain their bodies and resolve replacements and drops by input signature.
+Views and materialized views retain their declared column aliases and resolved
+relation, routine, and enum dependencies, including references to a table's
+composite row type. Replay expands supported wildcard projections to the source
+columns in creation order. When a rename changes the names in a stored view
+query or a parsed SQL routine body, the catalog withholds the affected
+definition while retaining its resolved dependency links. A routine drop with
+an unresolved call binding withholds the affected view from catalog analysis.
+Triggers retain their
+firing mode, including disabled and replica-only modes. Row security tracks
+each relation's enable and force flags and policies. The catalog adapter
+projects triggers that fire in a normal session.
+
+CASCADE follows resolved dependencies through foreign keys, views, triggers,
+and enum references in column types and expressions. Replay marks affected
+facts unknown when a dependency cannot be resolved, for example when a view
+with a complex query may depend on a dropped column. The live PostgreSQL
+differential suite compares the catalog after each migration in the DDL event
+fixture. The harness creates databases with the reserved prefix `nm_test_` and
+appends its process ID and test label. Set `NO_MISTAKES_TEST_POSTGRES_DB_PREFIX`
+to use a longer prefix that starts with `nm_test_`, such as `nm_test_ci`.
+The full name can contain up to 63 lowercase letters, digits, or underscores.
+If a database already exists with the requested name, setup fails. Cleanup
+force-drops only databases created by the harness.
 
 Common `pg_dump --schema-only` output parses as ordinary migrations: `SET` and
 `SELECT pg_catalog.set_config('search_path', ...)` search-path updates,

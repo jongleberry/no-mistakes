@@ -1,14 +1,4 @@
-use super::{temporary_schema, Event};
-
-#[test]
-fn temporary_schema_matches_only_postgres_temp_schemas() {
-    assert!(temporary_schema("pg_temp"));
-    assert!(temporary_schema("pg_temp_1"));
-    assert!(temporary_schema("pg_temp_42"));
-    assert!(!temporary_schema("pg_temp_"));
-    assert!(!temporary_schema("pg_temp_tenant"));
-    assert!(!temporary_schema("public"));
-}
+use super::{record, Event};
 
 #[test]
 fn temporary_schema_functions_and_drops_are_ignored() {
@@ -251,7 +241,7 @@ fn search_path_resets_and_chained_transaction_boundaries_are_distinct() {
                     chain: true,
                     rolled_back: false
                 },
-                Event::Reset,
+                Event::RollbackToSavepoint(savepoint),
                 Event::TransactionEnd {
                     chain: true,
                     rolled_back: true
@@ -260,7 +250,7 @@ fn search_path_resets_and_chained_transaction_boundaries_are_distinct() {
                     chain: false,
                     rolled_back: true
                 },
-            ]
+            ] if savepoint == "setup"
         ),
         "{:?}",
         facts.definition_events
@@ -414,5 +404,35 @@ fn alter_identity_guards_preserve_same_named_indexes_and_reject_ambiguous_moves(
         ),
         "{:?}",
         facts.definition_events
+    );
+}
+
+#[test]
+fn savepoints_and_discard_become_session_events() {
+    let statements = crate::parse_postgres_sql(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-redundant-index/fixture/session-statements.sql"
+    )))
+    .unwrap();
+    let mut events = Vec::new();
+    for statement in &statements {
+        record(statement, 1, &mut events);
+    }
+    assert!(
+        matches!(
+            events.as_slice(),
+            [
+                Event::Savepoint(created),
+                Event::ReleaseSavepoint(released),
+                Event::DiscardTemporary,
+                Event::SearchPath {
+                    default: true,
+                    assignment: false,
+                    local: false
+                },
+                Event::DiscardTemporary,
+            ] if created == "Setup" && released == "setup"
+        ),
+        "{events:?}"
     );
 }

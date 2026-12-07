@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      unanalyzable: ignore
+      detectRepeatedDefinitions: true
+      sqlInclude: [migrations/*.sql]
+      migrationRunner:
+        transaction: perFile

@@ -1,0 +1,16 @@
+CREATE TABLE public.base (id integer);
+CREATE TABLE public.audit (id integer, note integer);
+CREATE TABLE public.other (id integer);
+CREATE TEMP TABLE scratch (id integer);
+ALTER TABLE scratch RENAME TO scratch_renamed;
+ALTER TABLE scratch_renamed INHERIT public.base;
+CREATE INDEX scratch_renamed_idx ON scratch_renamed (id);
+SAVEPOINT outside;
+ROLLBACK TO SAVEPOINT outside;
+RELEASE SAVEPOINT outside;
+BEGIN;
+SAVEPOINT kept;
+RELEASE SAVEPOINT kept;
+CREATE INDEX audit_missing_idx ON public.audit (id);
+ROLLBACK TO SAVEPOINT missing;
+COMMIT;

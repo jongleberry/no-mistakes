@@ -115,3 +115,43 @@ fn detect_repeated_definitions_rejects_schema_catalog_mode() {
         "{error:#}"
     );
 }
+
+#[test]
+fn migration_runner_requires_repeated_definitions_and_known_values() {
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use crate::config::v2::schema::{RuleDef, RuleScope};
+    use std::sync::Arc;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-redundant-index/fixture/session-transactions");
+    for (options, expected) in [
+        (
+            "migrationRunner:\n  session: perFile",
+            "migrationRunner requires detectRepeatedDefinitions: true",
+        ),
+        (
+            "detectRepeatedDefinitions: true\nmigrationRunner:\n  session: sometimes",
+            "unknown variant `sometimes`",
+        ),
+    ] {
+        let config = NoMistakesConfig {
+            rules: vec![RuleDef {
+                rule: RULE_ID.to_string(),
+                scope: Some(RuleScope::Repository),
+                options: crate::codebase::postgres::tests::fixture_rule_options(options),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+        let error = check_with_files_sources_and_facts(
+            &root,
+            &config,
+            &[],
+            &sources,
+            &CheckFactMap::default(),
+        )
+        .unwrap_err();
+        assert!(format!("{error:#}").contains(expected), "{error:#}");
+    }
+}

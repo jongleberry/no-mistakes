@@ -21,6 +21,34 @@ pub struct Options {
     pub allowed_indexes: BTreeSet<String>,
     pub sql_allowed_index_names: BTreeMap<String, Vec<String>>,
     pub detect_repeated_definitions: bool,
+    pub migration_runner: MigrationRunner,
+}
+
+/// How the migration runner maps files onto connections and transactions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MigrationRunner {
+    pub session: RunnerSession,
+    pub transaction: RunnerTransaction,
+}
+
+/// `shared`: one connection runs every file. `perFile`: each file has its own connection.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RunnerSession {
+    #[default]
+    Shared,
+    PerFile,
+}
+
+/// `none`: files control their own transactions. `perFile`: an implicit `BEGIN ... COMMIT`
+/// wraps each file.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RunnerTransaction {
+    #[default]
+    None,
+    PerFile,
 }
 
 impl Default for Options {
@@ -54,6 +82,7 @@ impl Options {
             allowed_indexes,
             sql_allowed_index_names,
             detect_repeated_definitions,
+            migration_runner: MigrationRunner::default(),
         }
     }
 }

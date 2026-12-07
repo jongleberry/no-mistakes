@@ -43,6 +43,14 @@ impl TableParents {
         }
     }
 
+    /// The table's direct parents are uncertain, e.g. when its name may be temporary.
+    pub(super) fn mark_unknown(&mut self, table: &Table) {
+        Rc::make_mut(&mut self.tables)
+            .entry(table.clone())
+            .or_default()
+            .unknown = true;
+    }
+
     pub(super) fn drop_table(&mut self, table: &Table) {
         let removed: BTreeSet<_> = self
             .tables

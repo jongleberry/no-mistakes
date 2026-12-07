@@ -1,21 +1,18 @@
+mod events;
 mod file_analysis;
 mod index_effects;
 mod search_path;
+mod session;
 mod table_parents;
+mod temporaries;
+mod transactions;
 
-use self::{
-    index_effects::{LiveDefinition, LiveDefinitions},
-    search_path::SearchPath,
-    table_parents::TableParents,
-};
 use super::{findings::finding, Options};
 use no_mistakes_postgres_sql::{
-    migration_order::cmp_sql_rel,
-    types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event, SqlMigrationIndexOwner},
-    SqlSchemaFileFacts,
+    migration_order::cmp_sql_rel, types::SqlMigrationDefinition, SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
-use std::{collections::BTreeMap, path::Path};
+use std::path::Path;
 
 pub(super) fn scan(
     root: &Path,
@@ -30,145 +27,17 @@ pub(super) fn scan(
         .map(|file| (relative_slash_path(root, &file.path), *file))
         .collect();
     files.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
-    let mut live = LiveDefinitions::new();
-    let mut parents = TableParents::default();
-    let mut transaction_parents = None;
+    let mut session = session::Session::default();
     let mut findings = Vec::new();
-    let mut search_path = SearchPath::default();
     for (rel, file) in &files {
-        let mut temporary_tables = BTreeMap::<&String, bool>::new();
-        let analysis = file_analysis::FileAnalysis::prepare(
-            file,
-            &mut live,
-            &mut parents,
-            &mut transaction_parents,
-            &mut search_path,
-        );
+        session.start_file(opts.migration_runner);
+        let analysis = file_analysis::FileAnalysis::prepare(file, &mut session);
         for event in &file.definition_events {
-            match event {
-                Event::SearchPath { default, local, .. } => {
-                    live.clear();
-                    if !analysis.permits(true) {
-                        search_path.invalidate();
-                    } else {
-                        search_path.set(*default, *local);
-                    }
-                }
-                Event::TransactionStart => {
-                    search_path.begin();
-                    transaction_parents.get_or_insert_with(|| parents.clone());
-                }
-                Event::TransactionEnd { chain, rolled_back } => {
-                    search_path.end(*chain, *rolled_back);
-                    temporary_tables.retain(|_, on_commit_drop| !*on_commit_drop);
-                    file_analysis::end_transaction(
-                        &mut live,
-                        &mut parents,
-                        &mut transaction_parents,
-                        *chain,
-                        *rolled_back,
-                    );
-                }
-                Event::Reset => {
-                    live.clear();
-                    parents = TableParents::unknown();
-                    search_path.barrier();
-                }
-                Event::ResetDefinitions => live.clear(),
-                Event::TemporaryTable {
-                    name,
-                    on_commit_drop,
-                } => {
-                    temporary_tables.insert(name, *on_commit_drop);
-                }
-                Event::TableCreated { table, qualified } => {
-                    if analysis.permits_relation(*qualified, &search_path) {
-                        parents.created(table);
-                    }
-                }
-                Event::TableInheritance {
-                    table,
-                    parent,
-                    add,
-                    partition,
-                    qualified,
-                } => {
-                    if analysis.permits_relation(*qualified, &search_path) {
-                        parents.update(table, parent, *add, *partition);
-                    }
-                }
-                Event::DropTable { table, qualified } => {
-                    live.clear();
-                    if *qualified || search_path.known() {
-                        parents.drop_table(table);
-                    } else {
-                        parents = TableParents::unknown();
-                    }
-                }
-                Event::AlterIndexOwner {
-                    table,
-                    effect,
-                    qualified,
-                } => {
-                    if analysis.permits_relation(*qualified, &search_path) {
-                        index_effects::apply(&mut live, table, effect, &mut parents);
-                    }
-                }
-                _ if !analysis.permits(search_path.known()) => {}
-                Event::ResetFunctions => {
-                    live.retain(|definition, _| definition.argument_types.is_none());
-                }
-                Event::ResetIndexes => {
-                    live.retain(|definition, _| definition.argument_types.is_some());
-                }
-                Event::Create {
-                    definition,
-                    unqualified_index_table,
-                    index_owner,
-                    line,
-                } => {
-                    findings.extend(create_definition(
-                        &mut live,
-                        rel,
-                        definition,
-                        index_owner.as_ref(),
-                        *line,
-                        unqualified_index_table.as_ref(),
-                        &temporary_tables,
-                    ));
-                }
-                Event::Drop(definition) => {
-                    live.remove(definition);
-                }
-                Event::DropIndex(name) => {
-                    index_effects::drop_index(&mut live, name, &parents);
-                }
-                Event::DropFunction(name) => {
-                    live.retain(|key, _| key.argument_types.is_none() || key.name != *name);
-                }
-            }
+            findings.extend(events::apply(&mut session, &analysis, rel, event));
         }
-        search_path.finish_file();
+        session.finish_file(opts.migration_runner);
     }
     findings
-}
-
-fn create_definition<'a>(
-    live: &mut LiveDefinitions<'a>,
-    rel: &'a str,
-    definition: &'a SqlMigrationDefinition,
-    index_owner: Option<&'a SqlMigrationIndexOwner>,
-    line: usize,
-    unqualified_index_table: Option<&String>,
-    temporary_tables: &BTreeMap<&String, bool>,
-) -> Option<RuleFinding> {
-    if unqualified_index_table.is_some_and(|table| temporary_tables.contains_key(table)) {
-        return None;
-    }
-    let original = live
-        .entry(definition)
-        .or_insert_with(|| LiveDefinition::new(rel, index_owner));
-    (original.file != rel).then(|| repeated(rel, line, definition, original.file))
 }
 
 fn repeated(

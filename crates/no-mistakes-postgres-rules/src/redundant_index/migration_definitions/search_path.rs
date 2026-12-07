@@ -1,9 +1,11 @@
+#[derive(Clone)]
 pub(super) struct SearchPath {
     known: bool,
     transaction: Option<Transaction>,
     file_local: Option<bool>,
 }
 
+#[derive(Clone)]
 struct Transaction {
     original: bool,
     session_override: Option<bool>,

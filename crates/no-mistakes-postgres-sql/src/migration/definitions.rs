@@ -1,4 +1,4 @@
-use crate::idents::ident_key;
+use crate::idents::{ident_key, is_temporary_schema};
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
 use sqlparser::ast::{
     AlterTypeOperation, AlterViewOperation, CreateFunction, DropBehavior, DropFunction, ObjectName,
@@ -14,8 +14,7 @@ use signature::function_identity;
 pub(crate) use signature::pg_catalog_type_alias;
 
 pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
-    if let Some(event) = session::record(statement) {
-        out.push(event);
+    if session::record(statement, out) {
         return;
     }
     match statement {
@@ -23,7 +22,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             let Some([schema, table]) = qualified_name(&index.table_name) else {
                 return;
             };
-            if temporary_schema(&schema) {
+            if is_temporary_schema(&schema) {
                 return;
             }
             if let Some([name]) = index.name.as_ref().and_then(identifier_parts) {
@@ -41,7 +40,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         Statement::AlterTable(alter) => alter_table::record(alter, out),
         Statement::CreateTable(table) => {
             if let Some([schema, name]) = qualified_name(&table.name) {
-                if table.temporary || temporary_schema(&schema) {
+                if table.temporary || is_temporary_schema(&schema) {
                     out.push(Event::TemporaryTable {
                         name,
                         on_commit_drop: table.on_commit == Some(OnCommit::Drop),
@@ -122,7 +121,6 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             ..
         }
         | Statement::AlterSchema(_)
-        | Statement::Rollback { .. }
         | Statement::Execute { .. }
         | Statement::Call(_) => out.push(Event::Reset),
         _ => {}
@@ -135,7 +133,7 @@ fn record_create_function(function: &CreateFunction, line: usize, out: &mut Vec<
     else {
         return;
     };
-    if !temporary_schema(&definition.name[0]) {
+    if !is_temporary_schema(&definition.name[0]) {
         out.push(Event::Create {
             definition,
             unqualified_index_table: None,
@@ -151,7 +149,7 @@ fn record_drop_function(drop: &DropFunction, out: &mut Vec<Event>) {
         return;
     }
     for function in &drop.func_desc {
-        if qualified_name(&function.name).is_some_and(|[schema, _]| temporary_schema(&schema)) {
+        if qualified_name(&function.name).is_some_and(|[schema, _]| is_temporary_schema(&schema)) {
             continue;
         }
         match &function.args {
@@ -164,13 +162,6 @@ fn record_drop_function(drop: &DropFunction, out: &mut Vec<Event>) {
             ),
         }
     }
-}
-
-fn temporary_schema(schema: &str) -> bool {
-    schema == "pg_temp"
-        || schema.strip_prefix("pg_temp_").is_some_and(|suffix| {
-            !suffix.is_empty() && suffix.bytes().all(|byte| byte.is_ascii_digit())
-        })
 }
 
 fn identifier_parts<const N: usize>(name: &ObjectName) -> Option<[String; N]> {

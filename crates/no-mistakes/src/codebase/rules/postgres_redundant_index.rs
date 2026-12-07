@@ -2,7 +2,9 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
-use no_mistakes_postgres_rules::redundant_index::{catalog, Options as EvalOptions};
+use no_mistakes_postgres_rules::redundant_index::{
+    catalog, MigrationRunner, Options as EvalOptions,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -25,6 +27,7 @@ pub(crate) struct Options {
     pub(crate) advise_narrower_partial_twins: bool,
     pub(crate) narrower_partial_twin_reasons: BTreeMap<String, String>,
     pub(crate) detect_repeated_definitions: bool,
+    pub(crate) migration_runner: Option<MigrationRunner>,
 }
 
 struct CompiledOptions {
@@ -58,6 +61,10 @@ pub(crate) fn check_with_files_sources_and_facts(
         anyhow::ensure!(
             !options.detect_repeated_definitions || !options.use_schema_catalog,
             "{RULE_ID}: detectRepeatedDefinitions requires SQL-file mode (useSchemaCatalog: false)"
+        );
+        anyhow::ensure!(
+            options.migration_runner.is_none() || options.detect_repeated_definitions,
+            "{RULE_ID}: migrationRunner requires detectRepeatedDefinitions: true"
         );
         anyhow::ensure!(
             options
@@ -124,13 +131,15 @@ fn scan_sql(
 }
 
 fn compile_options(opts: &Options) -> CompiledOptions {
+    let mut eval = EvalOptions::new(
+        &opts.allow_directive,
+        opts.allowed_indexes.iter().cloned(),
+        opts.detect_repeated_definitions,
+    );
+    eval.migration_runner = opts.migration_runner.unwrap_or_default();
     CompiledOptions {
         schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
-        eval: EvalOptions::new(
-            &opts.allow_directive,
-            opts.allowed_indexes.iter().cloned(),
-            opts.detect_repeated_definitions,
-        ),
+        eval,
         narrower_partial_twin_reasons: opts.narrower_partial_twin_reasons.clone(),
     }
 }

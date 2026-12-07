@@ -30,7 +30,7 @@ impl SqlFingerprints {
                 });
                 embedded.or_else(|| {
                     locate(
-                        &root.join(&finding.file),
+                        &crate::config::resolve(root, Path::new(&finding.file)),
                         facts,
                         finding.line,
                         None,

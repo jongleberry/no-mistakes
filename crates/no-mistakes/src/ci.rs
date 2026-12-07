@@ -235,11 +235,7 @@ fn resolve_root(root: &Path) -> Result<PathBuf> {
 }
 
 fn changed_rel(root: &Path, file: &Path) -> String {
-    let abs = if file.is_absolute() {
-        crate::codebase::ts_resolver::normalize_path(file)
-    } else {
-        crate::codebase::ts_resolver::normalize_path(&root.join(file))
-    };
+    let abs = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, file));
     relative_slash(root, &abs)
 }
 

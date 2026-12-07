@@ -103,7 +103,10 @@ pub(crate) fn collect_terraform_facts(
         .iter()
         .map(|dir| {
             let dir = dir.trim_end_matches(['/', '\\']);
-            crate::codebase::ts_resolver::normalize_path(&root.join(dir))
+            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root,
+                Path::new(dir),
+            ))
         })
         .collect();
     let extensions = config.effective_extensions();

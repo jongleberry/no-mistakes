@@ -76,11 +76,7 @@ pub(crate) fn run_with_session(
     root: &Path,
     registry_file: &Path,
 ) -> Result<RegistryExtensionReport> {
-    let path = if registry_file.is_absolute() {
-        registry_file.to_path_buf()
-    } else {
-        root.join(registry_file)
-    };
+    let path = crate::config::resolve(root, registry_file);
     session.registry_extension_report(root, &path, || {
         let source = session
             .read_source(&path)

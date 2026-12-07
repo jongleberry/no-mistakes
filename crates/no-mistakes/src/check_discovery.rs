@@ -117,7 +117,7 @@ fn project_root(
     inferred_roots: &mut no_mistakes::codebase::config::InferredRoots,
 ) -> Option<PathBuf> {
     if let Some(project_root) = project.root.as_deref() {
-        return Some(root.join(project_root));
+        return Some(no_mistakes::config::resolve(root, Path::new(project_root)));
     }
     if project.type_ == Some(no_mistakes::config::v2::schema::ProjectType::Nextjs) {
         return inferred_roots.nextjs_root(root);

@@ -156,7 +156,9 @@ impl Config {
     }
 
     pub fn augment_from_gitignore(&mut self, root: &Path) {
-        let Ok(content) = std::fs::read_to_string(root.join(".gitignore")) else {
+        let Ok(content) =
+            std::fs::read_to_string(crate::config::resolve(root, Path::new(".gitignore")))
+        else {
             return;
         };
 

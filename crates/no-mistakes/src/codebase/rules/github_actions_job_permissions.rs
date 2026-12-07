@@ -3,21 +3,12 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod diagnostics;
-mod findings;
-mod permissions;
-mod scan;
 
-pub const RULE_ID: &str = "github-actions-job-permissions";
-
-#[derive(Default, Deserialize)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(in crate::codebase::rules) struct Options {
-    require_workflow_permissions: bool,
-}
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::job_permissions::Options;
+pub use no_mistakes_rules_actions::job_permissions::RULE_ID;
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     super::check_sourced_standalone(root, config, |root, config, files| {

@@ -10,6 +10,7 @@ pub mod composite_step_schema;
 pub mod download_integrity;
 pub mod env_policy;
 pub mod job_lines;
+pub mod job_permissions;
 pub mod job_timeouts;
 pub mod max_inline_script_lines;
 pub mod no_insta_snapshot_updates;

@@ -21,6 +21,7 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
     ["github-actions-composite-step-schema", "fixture/fail", null],
     ["github-actions-download-integrity", "fixture/helpers", null],
     ["github-actions-env-policy", "fixture/violations", "configs/policy.yml"],
+    ["github-actions-job-permissions", "fixture/fail", "configs/default.yml"],
     ["github-actions-job-timeouts", "fixture/step-sum", null],
     ["github-actions-no-insta-snapshot-updates", "fixture/demo", "configs/enabled.yml"],
     ["github-actions-no-poll-wait-job", "fixture/report", "configs/report.yml"],

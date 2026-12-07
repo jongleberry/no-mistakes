@@ -2,7 +2,8 @@ use super::RULE_ID;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn inherited(rel: &str, line: usize, job: &str, grants: &[String]) -> RuleFinding {
-    RuleFinding { causes: Vec::new(),
+    RuleFinding {
+        causes: Vec::new(),
         rule: RULE_ID.to_owned(),
         file: rel.to_owned(),
         line,
@@ -11,12 +12,14 @@ pub(super) fn inherited(rel: &str, line: usize, job: &str, grants: &[String]) ->
             grants.join(", ")
         ),
         import: None,
-        target: Some(job.to_owned()), uncovered_lines: Vec::new()
+        target: Some(job.to_owned()),
+        uncovered_lines: Vec::new(),
     }
 }
 
-pub(super) fn unresolved(rel: &str, line: usize, job: &str, reason: &str) -> RuleFinding {
-    RuleFinding { causes: Vec::new(),
+pub fn unresolved(rel: &str, line: usize, job: &str, reason: &str) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
         rule: RULE_ID.to_owned(),
         file: rel.to_owned(),
         line,
@@ -24,7 +27,8 @@ pub(super) fn unresolved(rel: &str, line: usize, job: &str, reason: &str) -> Rul
             "{rel}:{line}: cannot determine job permissions ({reason}). Use literal permission values and a mapping of jobs so inherited write access can be checked."
         ),
         import: None,
-        target: Some(job.to_owned()), uncovered_lines: Vec::new()
+        target: Some(job.to_owned()),
+        uncovered_lines: Vec::new(),
     }
 }
 
@@ -35,7 +39,9 @@ pub(super) fn missing_workflow(rel: &str, line: usize) -> RuleFinding {
         rule: RULE_ID.to_owned(),
         file: rel.to_owned(),
         line,
-        message: format!("{rel}:{line}: workflow has no top-level permissions declaration. Add permissions: {{}} and grant each job the scopes it needs."),
+        message: format!(
+            "{rel}:{line}: workflow has no top-level permissions declaration. Add permissions: {{}} and grant each job the scopes it needs."
+        ),
         import: None,
         target: Some("workflow".to_owned()),
     }

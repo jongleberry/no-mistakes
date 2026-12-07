@@ -1,18 +1,16 @@
 use super::findings::{inherited, missing_workflow, unresolved};
 use super::permissions;
-use crate::codebase::rules::{self};
-use crate::config::v2::Unanalyzable;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::Value;
 
-pub(super) fn check_source(
+pub fn check_source(
     rel: &str,
     source: &str,
     policy: Unanalyzable,
     require_workflow_permissions: bool,
 ) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
-    let locations = rules::github_actions_workflow_files::job_lines::collect(source);
+    let locations = crate::job_lines::collect(source);
     let value: Value = match serde_yaml::from_str(source) {
         Ok(value) => value,
         Err(error) => {

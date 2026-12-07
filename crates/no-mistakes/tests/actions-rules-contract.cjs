@@ -34,6 +34,7 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
     ["github-actions-pr-diff-range", "fixture/report", "configs/report.yml"],
     ["github-actions-reusable-workflow-permissions", "fixture/main", "configs/default.yml"],
     ["github-actions-run-command-policy", "fixture/reported", "configs/policy.yml"],
+    ["github-actions-runner-policy", "fixture/matrix-scalars", "configs/matrix-scalars.yml"],
     ["github-actions-script-expressions", "fixture/suppression", null],
     ["github-actions-step-timeouts", "fixture/missing", null],
     ["github-actions-test-timeout-literals", "fixture/fail", null],

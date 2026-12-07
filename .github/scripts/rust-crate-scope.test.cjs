@@ -274,6 +274,10 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     withNapi("rust-actions-rules"),
   );
   check(
+    "test-cases/rules/github-actions-runner-policy/configs/matrix-scalars.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
     "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
     withNapi("rust-actions-rules"),
   );

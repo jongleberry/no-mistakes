@@ -192,11 +192,7 @@ pub(crate) fn trace_entrypoints(
                 "Entrypoint `{raw}` uses `#symbol`; pass --symbols to enable symbol traversal."
             );
         }
-        let file = if raw_file.is_absolute() {
-            raw_file
-        } else {
-            root.join(&raw_file)
-        };
+        let file = no_mistakes::config::resolve(root, &raw_file);
         let normalized = no_mistakes::codebase::ts_resolver::normalize_path(&file);
         let display_start_node = symbol.as_ref().filter(|_| include_symbols).map_or_else(
             || NodeId::file(normalized.clone()),
@@ -288,8 +284,8 @@ fn global_config_fallback(args: &PlanArgs) -> bool {
 fn next_project_root(path: &Path) -> bool {
     path.join("app").is_dir()
         || path.join("pages").is_dir()
-        || path.join("src/app").is_dir()
-        || path.join("src/pages").is_dir()
+        || path.join("src").join("app").is_dir()
+        || path.join("src").join("pages").is_dir()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

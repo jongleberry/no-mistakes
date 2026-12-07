@@ -399,7 +399,7 @@ fn tests_with_target_config_set(
 }
 
 pub(super) fn slash_path(path: &str) -> String {
-    path.replace('\\', "/")
+    no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -102,3 +102,10 @@ fn impact_reason_labels_preserve_public_spellings() {
         .collect::<std::collections::BTreeMap<_, _>>();
     assert_eq!(actual, expected);
 }
+
+#[test]
+fn next_project_root_returns_false_for_missing_directory() {
+    assert!(!next_project_root(Path::new(
+        "/nonexistent-no-mistakes-next-project-root"
+    )));
+}

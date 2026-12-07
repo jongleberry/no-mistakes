@@ -303,7 +303,8 @@ fn resolve_tsconfig_arg_handles_relative_and_absolute_paths_across_source_entryp
 
 #[test]
 fn type_config_inherited_expands_config_dir_extends() {
-    let base = Path::new("/virtual").join("app");
+    let temp_dir = tempfile::tempdir().expect("tempdir");
+    let base = normalize_path(temp_dir.path());
     let tsconfig = base.join("tsconfig.json");
     let parent = base.join("base.json");
     let sources = TestSources {

@@ -28,7 +28,7 @@ pub(super) fn scan(
     let program_configs = tsconfigs
         .iter()
         .filter(|path| !auxiliary.contains(path.as_str()))
-        .map(|path| root.join(path))
+        .map(|path| crate::config::resolve(root, Path::new(path)))
         .collect::<Vec<_>>();
     let covered = covered_sources(root, &program_configs, inventory, sources);
     let allowed = opts

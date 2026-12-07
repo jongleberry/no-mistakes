@@ -30,9 +30,9 @@ pub(super) fn target_matches(expected: &str, target: &str) -> bool {
 
 pub(super) fn target_exists(root: &Path, expected: &str, target: &str) -> bool {
     if let Some((directory, _)) = target.split_once('*') {
-        return root.join(directory.trim_end_matches('/')).is_dir();
+        return crate::config::resolve(root, Path::new(directory.trim_end_matches('/'))).is_dir();
     }
-    let path = root.join(target);
+    let path = crate::config::resolve(root, Path::new(target));
     // A bare directory may itself contain a dot; only an added file suffix
     // changes the mapping from the existing directory form to a file form.
     if target == expected {

@@ -112,7 +112,7 @@ fn program_key_findings(
     entry: &CompiledAuxiliary,
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Vec<RuleFinding> {
-    let path = root.join(&entry.path);
+    let path = crate::config::resolve(root, Path::new(&entry.path));
     let Some(source) = no_mistakes_rule_kernel::source_access::read_language_source(sources, &path) else {
         return vec![finding(
             &entry.path,

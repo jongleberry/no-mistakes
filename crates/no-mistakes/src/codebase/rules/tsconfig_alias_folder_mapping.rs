@@ -43,7 +43,7 @@ pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>>
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         let mut filtered = Vec::new();
         for finding in findings {
-            if filter.is_match(&root.join(&opts.tsconfig)) {
+            if filter.is_match(&crate::config::resolve(root, &opts.tsconfig)) {
                 filtered.push(finding);
             }
         }
@@ -61,7 +61,7 @@ pub(crate) fn check_with_files(
 }
 
 fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
-    let tsconfig_path = root.join(&opts.tsconfig);
+    let tsconfig_path = crate::config::resolve(root, &opts.tsconfig);
     // A missing path is an intentional skip. A file that exists but cannot be
     // loaded must not pass silently: its alias mappings were not checked.
     if !tsconfig_path.is_file() {

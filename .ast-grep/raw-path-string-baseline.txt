@@ -150,12 +150,6 @@ crates/no-mistakes/src/codebase/rules/test_no_live_repository_scan/owned/setups_
 crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/config/discovery/visible.rs 3
 crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/config/project_setups.rs 1
 crates/no-mistakes/src/codebase/rules/test_reliability/scope.rs 2
-crates/no-mistakes/src/codebase/rules/tsconfig_alias_folder_mapping.rs 2
-crates/no-mistakes/src/codebase/rules/tsconfig_alias_folder_mapping/targets.rs 2
-crates/no-mistakes/src/codebase/rules/tsconfig_file_coverage.rs 1
-crates/no-mistakes/src/codebase/rules/tsconfig_file_coverage/lists.rs 1
-crates/no-mistakes/src/codebase/rules/tsconfig_file_coverage/scan.rs 1
-crates/no-mistakes/src/codebase/rules/tsconfig_gate_coverage.rs 3
 crates/no-mistakes/src/codebase/rules/unconstructed_error_class/analysis.rs 1
 crates/no-mistakes/src/codebase/rules/validate_options/locations.rs 1
 crates/no-mistakes/src/codebase/rules/version_pin_consistency/path.rs 1

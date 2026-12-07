@@ -1,4 +1,4 @@
-use crate::codebase::rules::github_actions_download_integrity::words::parse;
+use crate::download_integrity::words::parse;
 use std::borrow::Cow;
 
 pub(super) fn mask(script: &str) -> (Cow<'_, str>, bool) {
@@ -18,5 +18,8 @@ pub(super) fn mask(script: &str) -> (Cow<'_, str>, bool) {
             }
         }
     }
-    (Cow::Owned(chars.into_iter().collect()), parsed.unterminated_heredoc)
+    (
+        Cow::Owned(chars.into_iter().collect()),
+        parsed.unterminated_heredoc,
+    )
 }

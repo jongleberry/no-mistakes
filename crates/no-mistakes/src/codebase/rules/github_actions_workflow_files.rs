@@ -12,9 +12,9 @@ pub(super) mod job_lines;
 pub(in crate::codebase::rules) mod no_poll_wait_job;
 pub(in crate::codebase::rules) mod pr_diff_range;
 pub(super) mod reusable_reference;
-pub(super) mod run_scripts;
-pub(super) mod script_line;
-pub(super) mod shell_words;
+pub(super) use no_mistakes_rules_actions::run_scripts;
+pub(super) use no_mistakes_rules_actions::script_line;
+pub(super) use no_mistakes_rules_actions::shell_words;
 pub(super) use crate::codebase::workflow_step_lines as step_lines;
 pub(in crate::codebase::rules) mod yaml_images;
 

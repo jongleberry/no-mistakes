@@ -65,6 +65,7 @@ const EXTRA_PATH_OWNERS = [
     "test-cases/rules/github-actions-no-insta-snapshot-updates/",
     ["no-mistakes-rules-actions"],
   ],
+  ["test-cases/rules/github-actions-no-poll-wait-job/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-max-inline-script-lines/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-pinned-hash/", ["no-mistakes-rules-actions"]],
   ["test-cases/rules/github-actions-script-expressions/", ["no-mistakes-rules-actions"]],

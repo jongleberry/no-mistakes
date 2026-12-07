@@ -1,4 +1,4 @@
-use crate::codebase::rules::github_actions_workflow_files::shell_words::{commands, Word};
+use crate::shell_words::{commands, Word};
 
 pub(super) struct PollLoop {
     pub(super) line: usize,

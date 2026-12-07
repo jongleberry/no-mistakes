@@ -1,7 +1,7 @@
-use crate::codebase::rules::github_actions_script_expressions::StepRun;
+use crate::script_expressions::StepRun;
 
 /// Map a 1-based line inside a `run` script to the YAML line that holds it.
-pub(in crate::codebase::rules) fn yaml_line(
+pub fn yaml_line(
     located: Option<&StepRun>,
     script: &str,
     script_line: usize,

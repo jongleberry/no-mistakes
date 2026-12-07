@@ -1,12 +1,12 @@
 use super::loops::poll_loops;
 use super::RULE_ID;
-use crate::codebase::rules::github_actions_script_expressions::step_run_lines;
-use crate::codebase::rules::github_actions_workflow_files::run_scripts::run_scripts;
-use crate::codebase::rules::github_actions_workflow_files::script_line::yaml_line;
+use crate::run_scripts::run_scripts;
+use crate::script_expressions::step_run_lines;
+use crate::script_line::yaml_line;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
 
-pub(super) fn check_parsed(
+pub fn check_parsed(
     rel: &str,
     source: &str,
     value: &Value,

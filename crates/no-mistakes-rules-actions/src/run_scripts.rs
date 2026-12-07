@@ -1,13 +1,13 @@
 use serde_yaml::{Mapping, Value};
 
-pub(in crate::codebase::rules) struct RunScript {
-    pub(in crate::codebase::rules) job: String,
-    pub(in crate::codebase::rules) step: usize,
-    pub(in crate::codebase::rules) script: String,
-    pub(in crate::codebase::rules) composite: bool,
+pub struct RunScript {
+    pub job: String,
+    pub step: usize,
+    pub script: String,
+    pub composite: bool,
 }
 
-pub(in crate::codebase::rules) fn run_scripts(action: bool, value: &Value) -> Vec<RunScript> {
+pub fn run_scripts(action: bool, value: &Value) -> Vec<RunScript> {
     if action {
         return composite_scripts(value);
     }
@@ -69,7 +69,7 @@ fn push_scripts(job: &str, steps: &[Value], composite: bool, out: &mut Vec<RunSc
     }
 }
 
-pub(in crate::codebase::rules) fn scalar_name(key: &Value) -> String {
+pub fn scalar_name(key: &Value) -> String {
     match key {
         Value::String(name) if !name.is_empty() => name.clone(),
         Value::Number(number) => number.to_string(),

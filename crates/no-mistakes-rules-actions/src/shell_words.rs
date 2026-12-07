@@ -1,10 +1,10 @@
 mod heredoc;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Word {
-    pub(crate) text: String,
-    pub(crate) line: usize,
-    pub(crate) dynamic: bool,
+pub struct Word {
+    pub text: String,
+    pub line: usize,
+    pub dynamic: bool,
 }
 
 struct Scan {
@@ -19,12 +19,12 @@ struct Scan {
     double: bool,
 }
 
-pub(in crate::codebase::rules) struct ScriptCommands {
-    pub(crate) commands: Vec<Vec<Word>>,
-    pub(crate) unterminated_heredoc: bool,
+pub struct ScriptCommands {
+    pub commands: Vec<Vec<Word>>,
+    pub unterminated_heredoc: bool,
 }
 
-pub(in crate::codebase::rules) fn commands(script: &str) -> ScriptCommands {
+pub fn commands(script: &str) -> ScriptCommands {
     let (script, unterminated_heredoc) = heredoc::mask(script);
     let mut scan = Scan {
         out: Vec::new(),

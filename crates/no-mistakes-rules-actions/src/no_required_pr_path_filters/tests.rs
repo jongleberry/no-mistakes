@@ -75,11 +75,15 @@ fn collects_option_errors_and_validates_configured_workflows() {
     let mut invalid_errors = BTreeSet::new();
     collect_option_errors(
         &Options {
-            workflows: vec![".github/workflows/*.yml".into(), "scripts/ci.yml".into()],
+            workflows: vec![
+                ".github/workflows/*.yml".into(),
+                ".github/workflows/nested/ci.yml".into(),
+                "scripts/ci.yml".into(),
+            ],
         },
         &mut invalid_errors,
     );
-    assert_eq!(invalid_errors.len(), 2);
+    assert_eq!(invalid_errors.len(), 3);
 
     let configured: BTreeSet<String> = [
         ".github/workflows/a.yml".into(),

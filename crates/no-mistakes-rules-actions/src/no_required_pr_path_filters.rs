@@ -1,6 +1,6 @@
 //! `github-actions-no-required-pr-path-filters` option validation and workflow YAML evaluation.
 
-use crate::script_expressions::gha_kind;
+use crate::download_integrity::gha_kind;
 use anyhow::{ensure, Result};
 use no_mistakes_rule_kernel::validate_options::format_invalid_option;
 use serde::Deserialize;

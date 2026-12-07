@@ -71,13 +71,11 @@ function visitCall(state, node, scope, role) {
     for (const argument of mutation.otherArgs) {
       remembered.push(visitArgument(state, argument, scope, argRole));
     }
-    if (
-      !(
-        mutation.arrayReceiver &&
-        unwrap(mutation.targetNode)?.type === "ThisExpression" &&
-        !target.isArray
-      )
-    )
+    if (!(
+      mutation.arrayReceiver &&
+      unwrap(mutation.targetNode)?.type === "ThisExpression" &&
+      !target.isArray
+    ))
       considerWrite(state, target, node, {
         viaCall: true,
         objectNode: mutation.targetNode,

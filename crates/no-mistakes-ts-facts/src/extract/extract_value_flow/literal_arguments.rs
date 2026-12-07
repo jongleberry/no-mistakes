@@ -1,4 +1,4 @@
-use oxc_ast::ast::{Expression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{Expression, ObjectPropertyKind};
 
 pub(super) fn is_closed_literal(expression: &Expression<'_>) -> bool {
     closed_literal(expression, 16)
@@ -14,9 +14,7 @@ fn closed_literal(expression: &Expression<'_>, remaining: usize) -> bool {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
                 return false;
             };
-            property.kind == PropertyKind::Init
-                && !property.method
-                && !property.shorthand
+            !property.shorthand
                 && !property.key.is_computed()
                 && closed_literal(&property.value, remaining - 1)
         }),

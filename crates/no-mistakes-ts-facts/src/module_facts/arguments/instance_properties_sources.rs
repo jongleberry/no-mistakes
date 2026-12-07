@@ -2,7 +2,7 @@ use super::super::{ArgumentValue, Projector};
 use super::ast::{InstancePropertyEvidence, InstancePropertyValue};
 use super::InstanceWalk;
 use oxc_ast::ast::{
-    Argument, BindingPattern, Expression, ObjectExpression, ObjectPropertyKind, PropertyKind,
+    Argument, BindingPattern, Expression, ObjectExpression, ObjectPropertyKind,
     VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast::AstKind;
@@ -101,12 +101,10 @@ impl<'a> Projector<'a, '_> {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
                 return None;
             };
-            let key = (property.kind == PropertyKind::Init
-                && !property.method
-                && !property.key.is_computed())
-            .then(|| crate::ast::property_key_name(&property.key))
-            .flatten()
-            .filter(|k| k != "__proto__" && k.len() <= 128)?;
+            let key = (!property.key.is_computed())
+                .then(|| crate::ast::property_key_name(&property.key))
+                .flatten()
+                .filter(|k| k != "__proto__" && k.len() <= 128)?;
             entries.push((key.into_owned(), self.classify_delay_value(&property.value)));
         }
         Some(entries)

@@ -161,6 +161,11 @@ fn property<'a>(object: &'a ObjectExpression<'a>, name: &str, tolerate_spread: b
                     replaced = true;
                 }
             }
+            ObjectPropertyKind::MethodProperty(prop) => {
+                if property_key_name(&prop.key).as_deref() == Some(name) {
+                    return Prop::Dynamic;
+                }
+            }
             ObjectPropertyKind::ObjectProperty(prop) => {
                 if property_key_name(&prop.key).as_deref() == Some(name) {
                     found = Some(&prop.value);

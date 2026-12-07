@@ -4,7 +4,7 @@ use super::{
     Extends, Options,
 };
 use anyhow::Result;
-use oxc_ast::ast::ObjectProperty;
+use oxc_ast::ast::{ObjectMethodKind, ObjectMethodProperty, ObjectProperty};
 use oxc_span::GetSpan;
 
 pub(super) fn apply_property(
@@ -30,10 +30,6 @@ pub(super) fn apply_property(
         if !ctx.is_test_object {
             options.deadline_extends = options.extends.clone();
         }
-        return Ok(());
-    }
-    if property.method || property.kind != oxc_ast::ast::PropertyKind::Init {
-        apply_accessor(options, property, name.as_deref(), nested_test, ctx);
         return Ok(());
     }
     if name.as_deref() == Some("test") {
@@ -69,9 +65,21 @@ pub(super) fn apply_property(
     Ok(())
 }
 
+pub(super) fn apply_method_property(
+    options: &mut Options,
+    property: &ObjectMethodProperty<'_>,
+    nested_test: bool,
+    ctx: &Ctx<'_, '_>,
+) {
+    if property.kind != ObjectMethodKind::Method {
+        let name = shared::property_key_name(&property.key);
+        apply_accessor(options, property, name.as_deref(), nested_test, ctx);
+    }
+}
+
 fn apply_accessor(
     options: &mut Options,
-    property: &ObjectProperty<'_>,
+    property: &ObjectMethodProperty<'_>,
     name: Option<&str>,
     nested_test: bool,
     ctx: &Ctx<'_, '_>,

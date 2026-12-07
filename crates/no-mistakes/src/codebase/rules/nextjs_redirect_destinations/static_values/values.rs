@@ -72,7 +72,7 @@ impl Evaluator {
             }
             match property {
                 ObjectPropertyKind::ObjectProperty(property) => {
-                    if property.key.is_computed() || property.method {
+                    if property.key.is_computed()  {
                         complete = false;
                         continue;
                     }
@@ -87,6 +87,9 @@ impl Evaluator {
                             property.value.span().start,
                         ),
                     );
+                }
+                ObjectPropertyKind::MethodProperty(_) => {
+                    complete = false;
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     if self.literals_only {

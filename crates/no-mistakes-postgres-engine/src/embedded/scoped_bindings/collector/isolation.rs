@@ -1,6 +1,6 @@
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, PropertyKey, PropertyKind};
+use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, PropertyKey};
 
 pub(super) struct Initializer {
     pub(super) factory: String,
@@ -46,10 +46,6 @@ pub(super) fn from_argument(argument: Option<&Argument<'_>>) -> SqlIsolation {
             continue;
         };
         if key != "isolationLevel" {
-            continue;
-        }
-        if property.kind != PropertyKind::Init {
-            level = SqlIsolation::Unknown;
             continue;
         }
         let Expression::StringLiteral(value) = unwrap_ts_wrappers(&property.value) else {

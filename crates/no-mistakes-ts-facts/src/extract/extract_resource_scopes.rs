@@ -4,21 +4,29 @@ fn record_object_resource_scopes(
     object: &ObjectExpression<'_>,
 ) {
     for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            continue;
-        };
-        let Some(name) = crate::syntax_helpers::static_property_key_name(&property.key) else {
-            continue;
-        };
-        let scope = format!("{parent}/{name}");
-        match &property.value {
-            Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => {
-                collector.record_exported_resource_scope(scope);
+        match property {
+            ObjectPropertyKind::ObjectProperty(property) => {
+                let Some(name) = crate::syntax_helpers::static_property_key_name(&property.key)
+                else {
+                    continue;
+                };
+                let scope = format!("{parent}/{name}");
+                match &property.value {
+                    Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => {
+                        collector.record_exported_resource_scope(scope);
+                    }
+                    Expression::ObjectExpression(nested) => {
+                        record_object_resource_scopes(collector, &scope, nested);
+                    }
+                    _ => {}
+                }
             }
-            Expression::ObjectExpression(nested) => {
-                record_object_resource_scopes(collector, &scope, nested);
+            ObjectPropertyKind::MethodProperty(property) => {
+                if let Some(name) = crate::syntax_helpers::static_property_key_name(&property.key) {
+                    collector.record_exported_resource_scope(format!("{parent}/{name}"));
+                }
             }
-            _ => {}
+            ObjectPropertyKind::SpreadProperty(_) => {}
         }
     }
 }

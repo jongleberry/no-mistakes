@@ -89,7 +89,6 @@ fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
             .find_map(|property| match property {
                 ObjectPropertyKind::ObjectProperty(property)
                     if !property.key.is_computed()
-                        && !property.method
                         && shared::property_key_name(&property.key).as_deref() == Some("label") =>
                 {
                     shared::optional_string(&property.value, source)

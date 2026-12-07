@@ -112,10 +112,17 @@ impl Effects<'_, '_> {
                         }))
                     }
                     Expression::ObjectExpression(object) => {
-                        pending.extend(object.properties.iter().map(|property| match property {
-                            ObjectPropertyKind::ObjectProperty(property) => &property.value,
-                            ObjectPropertyKind::SpreadProperty(spread) => &spread.argument,
-                        }))
+                        pending.extend(object.properties.iter().filter_map(
+                            |property| match property {
+                                ObjectPropertyKind::ObjectProperty(property) => {
+                                    Some(&property.value)
+                                }
+                                ObjectPropertyKind::MethodProperty(_) => None,
+                                ObjectPropertyKind::SpreadProperty(spread) => {
+                                    Some(&spread.argument)
+                                }
+                            },
+                        ))
                     }
                     _ => {
                         if let Some(targets) = identities.value(self.visitor, expression) {

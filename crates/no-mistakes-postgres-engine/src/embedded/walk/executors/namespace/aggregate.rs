@@ -1,7 +1,7 @@
 use super::{super::ScopeVisitor, Origin};
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{Expression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use std::rc::Rc;
 
 type ReceiverFields = FxHashMap<String, Vec<Origin>>;
@@ -22,9 +22,6 @@ impl ScopeVisitor<'_> {
                         let ObjectPropertyKind::ObjectProperty(property) = property else {
                             return None;
                         };
-                        if property.kind != PropertyKind::Init {
-                            return None;
-                        }
                         let key = static_property_key_name(&property.key)?;
                         let origins = self.receiver_origins(&property.value);
                         (!origins.is_empty()).then(|| (key.to_string(), origins))
@@ -78,6 +75,7 @@ impl ScopeVisitor<'_> {
                 for property in &object.properties {
                     let value = match property {
                         ObjectPropertyKind::ObjectProperty(value) => &value.value,
+                        ObjectPropertyKind::MethodProperty(_) => continue,
                         ObjectPropertyKind::SpreadProperty(value) => &value.argument,
                     };
                     self.revoke_query_receiver(value);

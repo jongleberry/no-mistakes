@@ -5,7 +5,9 @@ use super::static_values::{
 use crate::codebase::ts_source::{
     byte_offset_to_line, static_property_key_name, unwrap_ts_wrappers,
 };
-use oxc_ast::ast::{Expression, MethodDefinition, ObjectProperty, Program, PropertyDefinition};
+use oxc_ast::ast::{
+    Expression, MethodDefinition, ObjectMethodProperty, ObjectProperty, Program, PropertyDefinition,
+};
 use oxc_ast_visit::{walk, Visit};
 use std::collections::BTreeMap;
 
@@ -152,6 +154,19 @@ impl<'a> Visit<'a> for BodyFinder<'a, '_> {
             return;
         }
         walk::walk_object_property(self, property);
+    }
+
+    fn visit_object_method_property(&mut self, property: &ObjectMethodProperty<'a>) {
+        if self.body_found {
+            return;
+        }
+        if static_property_key_name(&property.key).as_deref() == Some(self.name) {
+            self.body_found = true;
+            let value = self.evaluator().function(&property.value, &self.environment);
+            self.collect(value);
+            return;
+        }
+        walk::walk_object_method_property(self, property);
     }
 
     fn visit_method_definition(&mut self, method: &MethodDefinition<'a>) {

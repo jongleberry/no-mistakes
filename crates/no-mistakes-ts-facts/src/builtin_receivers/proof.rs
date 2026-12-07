@@ -125,6 +125,10 @@ impl Names {
                         !property.key.is_computed()
                             && property.key.static_name().is_some_and(|key| key != method)
                     }
+                    ObjectPropertyKind::MethodProperty(property) => {
+                        !property.key.is_computed()
+                            && property.key.static_name().is_some_and(|key| key != method)
+                    }
                     ObjectPropertyKind::SpreadProperty(_) => false,
                 })
             }),

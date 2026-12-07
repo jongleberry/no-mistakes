@@ -1,7 +1,7 @@
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, Expression, ObjectExpression, ObjectProperty,
-    ObjectPropertyKind, PropertyKey, PropertyKind,
+    ObjectPropertyKind, PropertyKey,
 };
 use oxc_span::Span;
 
@@ -38,10 +38,7 @@ pub(super) fn length_expression<'a>(
             LengthKey::Other => {}
             LengthKey::Dynamic => length = None,
             LengthKey::Named => {
-                length = match property.kind {
-                    PropertyKind::Init => Some(unwrap_ts_wrappers(&property.value)),
-                    PropertyKind::Get | PropertyKind::Set => None,
-                };
+                length = Some(unwrap_ts_wrappers(&property.value));
             }
         }
     }

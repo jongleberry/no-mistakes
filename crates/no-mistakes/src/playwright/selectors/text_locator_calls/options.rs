@@ -23,11 +23,8 @@ pub(super) fn object_bool_property(argument: &Argument<'_>, name: &str) -> BoolP
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return BoolProperty::Unknown;
         };
-        if property.key.is_computed()
-            || property.method
-            || property_key_name(&property.key).as_deref() != Some(name)
-        {
-            if property.key.is_computed() || property.method {
+        if property.key.is_computed() || property_key_name(&property.key).as_deref() != Some(name) {
+            if property.key.is_computed() {
                 return BoolProperty::Unknown;
             }
             continue;
@@ -49,7 +46,7 @@ pub(super) fn object_has_unsupported_role_filters(argument: &Argument<'_>) -> bo
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return true;
         };
-        if property.key.is_computed() || property.method {
+        if property.key.is_computed() {
             return true;
         }
         matches!(

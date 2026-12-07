@@ -11,6 +11,7 @@ fn record_object_value_references(
             ObjectPropertyKind::ObjectProperty(property) => {
                 simple_object_reference(&property.value)
             }
+            ObjectPropertyKind::MethodProperty(_) => None,
             ObjectPropertyKind::SpreadProperty(spread) => simple_object_reference(&spread.argument),
         };
         if let Some(callee) = reference {

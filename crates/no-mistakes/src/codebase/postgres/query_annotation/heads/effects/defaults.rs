@@ -1,7 +1,7 @@
 //! Inert later parameter defaults and closed caller objects for prefix effects.
 use super::Signature;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{BindingPattern, Expression, ObjectPropertyKind};
 
 pub(super) fn plain_parameter(
     index: usize,
@@ -68,8 +68,6 @@ pub(super) fn closed_object(value: &Expression<'_>) -> bool {
     object.properties.iter().all(|entry| match entry {
         ObjectPropertyKind::ObjectProperty(property) => {
             !property.key.is_computed()
-                && !property.method
-                && property.kind == PropertyKind::Init
                 && crate::ast::property_key_name(&property.key)
                     .is_some_and(|name| name != "__proto__")
                 && matches!(
@@ -80,6 +78,7 @@ pub(super) fn closed_object(value: &Expression<'_>) -> bool {
                         | Expression::NullLiteral(_)
                 )
         }
+        ObjectPropertyKind::MethodProperty(_) => false,
         ObjectPropertyKind::SpreadProperty(_) => false,
     })
 }

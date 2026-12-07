@@ -74,11 +74,16 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
     let nested_test = object.properties.iter().any(|property| {
         matches!(property, ObjectPropertyKind::ObjectProperty(property)
             if shared::property_key_name(&property.key).as_deref() == Some("test"))
+            || matches!(property, ObjectPropertyKind::MethodProperty(property)
+            if shared::property_key_name(&property.key).as_deref() == Some("test"))
     });
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 property_options::apply_property(&mut options, property, nested_test, ctx)?;
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                property_options::apply_method_property(&mut options, property, nested_test, ctx);
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Some(imported) = spread_options(&spread.argument, ctx)? {

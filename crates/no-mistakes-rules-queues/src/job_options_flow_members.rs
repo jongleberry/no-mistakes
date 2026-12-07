@@ -94,6 +94,14 @@ impl<'ast> Reader<'_, 'ast> {
                         None => members = FlowMembers::UNKNOWN,
                     }
                 }
+                ObjectPropertyKind::MethodProperty(property) => {
+                    match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
+                        Some("queueName" | "name" | "children") | None => {
+                            members = FlowMembers::UNKNOWN;
+                        }
+                        Some(_) => {}
+                    }
+                }
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     members.overlay(self.expression(&spread.argument));
                 }

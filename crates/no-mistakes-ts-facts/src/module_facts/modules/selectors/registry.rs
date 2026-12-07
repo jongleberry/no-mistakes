@@ -69,8 +69,6 @@ fn local_registry(
             return None;
         };
         if entry.key.is_computed()
-            || entry.method
-            || entry.kind != PropertyKind::Init
             || !matches!(
                 entry.value.get_inner_expression(),
                 Expression::ArrowFunctionExpression(_)

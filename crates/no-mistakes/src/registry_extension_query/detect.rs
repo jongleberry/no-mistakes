@@ -109,6 +109,7 @@ impl<'a> Visit<'a> for BodyCollector<'a, '_> {
                     oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop) => {
                         Some(self.entry_from_property(prop))
                     }
+                    oxc_ast::ast::ObjectPropertyKind::MethodProperty(_) => None,
                     oxc_ast::ast::ObjectPropertyKind::SpreadProperty(_) => None,
                 })
                 .collect();

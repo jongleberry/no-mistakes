@@ -80,13 +80,14 @@ fn property_expression_deep_inner<'a>(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
-                if property.key.is_computed() || property.method {
+                if property.key.is_computed() {
                     continue;
                 }
                 if property_key_name(&property.key).as_deref() == Some(name) {
                     found = Some(&property.value);
                 }
             }
+            ObjectPropertyKind::MethodProperty(_) => {}
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Some(object) = expression_config_object(&spread.argument, bindings, seen) {
                     if let Some(expression) =

@@ -25,10 +25,7 @@ pub(super) fn project_options(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
-                if property.method
-                    || property.kind != oxc_ast::ast::PropertyKind::Init
-                    || (property.key.is_computed()
-                        && shared::property_key_name(&property.key).is_none())
+                if property.key.is_computed() && shared::property_key_name(&property.key).is_none()
                 {
                     continue;
                 }
@@ -36,6 +33,7 @@ pub(super) fn project_options(
                     found = Some(expression_options(&property.value, ctx)?);
                 }
             }
+            ObjectPropertyKind::MethodProperty(_) => {}
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Some(projects) = spread_project_options(&spread.argument, ctx)? {
                     found = Some(projects);

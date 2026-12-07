@@ -74,7 +74,9 @@ impl<'ast> Collector<'_, 'ast> {
         };
         self.factory_retry(config, None);
         let Some(Expression::ArrayExpression(projects)) =
-            property(config, "projects").map(|property| unwrap_ts_wrappers(&property.value))
+            property(config, "projects")
+                .and_then(|property| property.value)
+                .map(unwrap_ts_wrappers)
         else {
             return;
         };

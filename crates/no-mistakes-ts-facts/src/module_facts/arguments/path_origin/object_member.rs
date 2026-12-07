@@ -22,8 +22,7 @@ impl<'a> Projector<'a, '_> {
             .iter()
             .filter_map(ObjectPropertyKind::as_property)
         {
-            if property.key.is_computed() || property.method || property.kind != PropertyKind::Init
-            {
+            if property.key.is_computed() {
                 return None;
             }
             if crate::ast::property_key_name(&property.key).as_deref() == Some(key) {

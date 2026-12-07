@@ -2,9 +2,7 @@ use super::super::extract_job_id::{is_imported_callee, referenced_symbol};
 use super::super::extract_visitor::QueueVisitor;
 use no_mistakes_rule_kernel::config::queues::{EnqueuePropertySelector, EnqueueSelector};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers as unwrap;
-use oxc_ast::ast::{
-    Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind, PropertyKind,
-};
+use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 
 #[derive(Clone, Copy)]
@@ -128,7 +126,7 @@ pub(super) fn closed_property<'a>(
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        if property.key.is_computed() || property.kind != PropertyKind::Init {
+        if property.key.is_computed() {
             return None;
         }
         let name = no_mistakes_ts_facts::ast::property_key_name(&property.key)?;

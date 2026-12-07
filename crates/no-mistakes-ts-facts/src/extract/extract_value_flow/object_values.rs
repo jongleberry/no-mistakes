@@ -24,8 +24,7 @@ impl ImportCollector {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
                 return ValueExpression::Unknown;
             };
-            if property.key.is_computed() || property.method || property.kind != PropertyKind::Init
-            {
+            if property.key.is_computed() {
                 return ValueExpression::Unknown;
             }
             let Some(key) = write_targets::property_key(&property.key) else {

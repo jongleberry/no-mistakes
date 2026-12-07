@@ -36,7 +36,7 @@ pub(super) fn body(expression: &Expression<'_>, param: &str) -> Option<String> {
     let [ObjectPropertyKind::ObjectProperty(property)] = object.properties.as_slice() else {
         return None;
     };
-    if property.key.is_computed() || property.method || property.kind != PropertyKind::Init {
+    if property.key.is_computed() {
         return None;
     }
     (crate::ast::property_key_name(&property.key).as_deref() == Some("default"))

@@ -1,7 +1,7 @@
 use super::super::ScopeVisitor;
 use crate::embedded::EmbeddedSqlCall;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
 mod candidates;
 mod state;
 pub(super) use state::end_alias;
@@ -109,7 +109,7 @@ pub(in crate::embedded::walk) fn receiver<'a>(
         {
             continue;
         }
-        if selected.is_some() || property.method || property.kind != PropertyKind::Init {
+        if selected.is_some() {
             return Some(None);
         }
         selected = Some(match value_receiver(visitor, &property.value) {

@@ -125,14 +125,15 @@ fn object_literal_property<'a>(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
-                let key = (property.kind == PropertyKind::Init)
-                    .then(|| write_targets::property_key(&property.key))
-                    .flatten();
+                let key = write_targets::property_key(&property.key);
                 if key.as_deref() == Some(target) {
                     state = LiteralProperty::Found(&property.value);
                 } else if key.is_none() {
                     state = LiteralProperty::Unresolved;
                 }
+            }
+            ObjectPropertyKind::MethodProperty(_) => {
+                state = LiteralProperty::Unresolved;
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Expression::ObjectExpression(inner) =

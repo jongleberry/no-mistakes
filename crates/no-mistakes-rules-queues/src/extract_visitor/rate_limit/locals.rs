@@ -114,6 +114,11 @@ impl QueueVisitor<'_> {
                         };
                     }
                 }
+                ObjectPropertyKind::MethodProperty(prop) => {
+                    if property_key_name(&prop.key).as_deref() == Some("RateLimitError") {
+                        state = ObjProp::NonQueue;
+                    }
+                }
                 ObjectPropertyKind::SpreadProperty(_) => state = ObjProp::Opaque,
             }
         }

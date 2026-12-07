@@ -96,6 +96,10 @@ impl<'a> Visit<'a> for ImportCollector {
         visit_object_property_with_scope(self, property);
     }
 
+    fn visit_object_method_property(&mut self, property: &ObjectMethodProperty<'a>) {
+        visit_object_method_property_with_scope(self, property);
+    }
+
     fn visit_variable_declarator(&mut self, declarator: &VariableDeclarator<'a>) {
         if self.export_depth > 0 && self.function_stack.is_empty() {
             for name in binding_names(&declarator.id) {

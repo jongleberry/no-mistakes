@@ -1,6 +1,6 @@
 use super::{getters, ModeState, TtlState};
 use crate::ts_queues::debounce::DebounceEvaluator;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use rustc_hash::FxHashSet;
 
@@ -34,14 +34,16 @@ pub(super) fn fold_dedup_object<'a>(
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
-                    Some("mode") if property.kind != PropertyKind::Init => {
-                        state.mode = ModeState::Dynamic;
-                    }
-                    Some("ttl") if property.kind != PropertyKind::Init => {
-                        state.ttl = TtlState::Dynamic;
-                    }
                     Some("mode") => state.mode = super::eval_mode(evaluator, &property.value),
                     Some("ttl") => state.ttl = super::ttl::classify(evaluator, &property.value),
+                    Some(_) => {}
+                    None => state.set_opaque(),
+                }
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
+                    Some("mode") => state.mode = ModeState::Dynamic,
+                    Some("ttl") => state.ttl = TtlState::Dynamic,
                     Some(_) => {}
                     None => state.set_opaque(),
                 }

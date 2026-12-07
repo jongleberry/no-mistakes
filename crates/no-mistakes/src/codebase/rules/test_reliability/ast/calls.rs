@@ -155,11 +155,14 @@ impl Collector<'_, '_> {
                         self.property_retry("Playwright retries", retries, None);
                     }
                     if let Some(mode) = property(options, "mode")
-                        .filter(|mode| literal_string_is(&mode.value, "serial"))
+                        .filter(|mode| {
+                            mode.value
+                                .is_some_and(|value| literal_string_is(value, "serial"))
+                        })
                     {
                         self.record(
                             Shape::Serial("Playwright describe serial mode"),
-                            mode.key.span(),
+                            mode.key_span,
                             None,
                         );
                     }

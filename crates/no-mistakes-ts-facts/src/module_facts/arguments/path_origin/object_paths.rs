@@ -45,10 +45,10 @@ impl<'a> Projector<'a, '_> {
                     }
                     paths.extend(spread_paths);
                 }
+                ObjectPropertyKind::MethodProperty(_) => {
+                    return (FxHashMap::default(), true);
+                }
                 ObjectPropertyKind::ObjectProperty(property) => {
-                    if property.method || property.kind != PropertyKind::Init {
-                        return (FxHashMap::default(), true);
-                    }
                     let key = (!property.key.is_computed())
                         .then(|| crate::ast::property_key_name(&property.key))
                         .flatten();

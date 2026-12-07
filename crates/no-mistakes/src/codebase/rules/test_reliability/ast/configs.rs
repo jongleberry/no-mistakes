@@ -5,7 +5,6 @@ use super::{
 use crate::ast::js_literal;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{AssignmentTarget, Expression, ObjectExpression, Program, Statement};
-use oxc_span::GetSpan;
 use oxc_syntax::operator::AssignmentOperator;
 
 impl<'ast> Collector<'_, 'ast> {
@@ -41,7 +40,9 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     fn vitest_config(&mut self, root: &ObjectExpression<'_>) {
-        let Some(test) = property(root, "test").and_then(|prop| literal_object(&prop.value)) else {
+        let Some(test) = property(root, "test")
+            .and_then(|prop| prop.value)
+            .and_then(literal_object) else {
             return;
         };
         if let Some(retry) = property(test, "retry") {
@@ -49,7 +50,9 @@ impl<'ast> Collector<'_, 'ast> {
         }
         for project in self.projects(test, Runner::Vitest) {
             if let Some(test) =
-                property(project, "test").and_then(|prop| literal_object(&prop.value))
+                property(project, "test")
+                    .and_then(|prop| prop.value)
+                    .and_then(literal_object)
             {
                 if let Some(retry) = property(test, "retry") {
                     self.property_retry("Vitest test.retry", retry, project_name(test).as_deref());
@@ -63,26 +66,30 @@ impl<'ast> Collector<'_, 'ast> {
             self.property_retry("Playwright retries", retries, project);
         }
         if let Some(workers) = property(object, "workers").filter(|option| {
-            test_static_alternatives(
-                &option.value,
-                &|value| matches!(value, Expression::NumericLiteral(number) if number.value == 1.0),
-            )
+            option.value.is_some_and(|expression| {
+                test_static_alternatives(
+                    expression,
+                    &|value| matches!(value, Expression::NumericLiteral(number) if number.value == 1.0),
+                )
+            })
         }) {
             self.record(
                 Shape::Serial("Playwright workers: 1"),
-                workers.key.span(),
+                workers.key_span,
                 project,
             );
         }
         if let Some(parallel) = property(object, "fullyParallel").filter(|option| {
-            test_static_alternatives(
-                &option.value,
-                &|value| matches!(value, Expression::BooleanLiteral(boolean) if !boolean.value),
-            )
+            option.value.is_some_and(|expression| {
+                test_static_alternatives(
+                    expression,
+                    &|value| matches!(value, Expression::BooleanLiteral(boolean) if !boolean.value),
+                )
+            })
         }) {
             self.record(
                 Shape::Serial("Playwright fullyParallel: false"),
-                parallel.key.span(),
+                parallel.key_span,
                 project,
             );
         }
@@ -140,10 +147,10 @@ impl<'ast> Collector<'_, 'ast> {
         object: &'ast ObjectExpression<'ast>,
         runner: Runner,
     ) -> Vec<&'ast ObjectExpression<'ast>> {
-        let Some(projects) = property(object, "projects") else {
+        let Some(projects) = property(object, "projects").and_then(|property| property.value) else {
             return Vec::new();
         };
-        let Expression::ArrayExpression(array) = unwrap_ts_wrappers(&projects.value) else {
+        let Expression::ArrayExpression(array) = unwrap_ts_wrappers(projects) else {
             return Vec::new();
         };
         array
@@ -157,7 +164,7 @@ impl<'ast> Collector<'_, 'ast> {
 pub(super) fn project_name<'a>(
     object: &'a ObjectExpression<'a>,
 ) -> Option<std::borrow::Cow<'a, str>> {
-    match unwrap_ts_wrappers(&property(object, "name")?.value) {
+    match unwrap_ts_wrappers(property(object, "name")?.value?) {
         Expression::StringLiteral(name) => Some(js_literal(name)),
         _ => None,
     }

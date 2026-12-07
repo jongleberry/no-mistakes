@@ -119,6 +119,11 @@ fn classify_object_export(obj: &ObjectExpression<'_>, index: &ExportIndex) -> Ra
                     };
                 }
             }
+            ObjectPropertyKind::MethodProperty(prop) => {
+                if property_key_name(&prop.key).as_deref() == Some("RateLimitError") {
+                    state = RateLimitExport::NonQueue;
+                }
+            }
             ObjectPropertyKind::SpreadProperty(_) => state = RateLimitExport::Opaque,
         }
     }

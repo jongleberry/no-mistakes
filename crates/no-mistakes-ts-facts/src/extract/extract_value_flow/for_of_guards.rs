@@ -80,8 +80,7 @@ pub(super) fn read_only(expression: &Expression<'_>, name: &str, source: Option<
         },
         Expression::ObjectExpression(object) => object.properties.iter().all(|property| {
             matches!(property, ObjectPropertyKind::ObjectProperty(property)
-                if !property.key.is_computed() && !property.method && property.kind == PropertyKind::Init
-                    && read_only(&property.value, name, source))
+                if !property.key.is_computed() && read_only(&property.value, name, source))
         }),
         _ => false,
     }

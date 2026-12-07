@@ -58,13 +58,10 @@ pub(super) fn record_keys(init: &Expression<'_>) -> Option<Vec<String>> {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
                 return None;
             };
-            if property.method
-                || property.kind != PropertyKind::Init
-                || !matches!(
-                    property.key,
-                    PropertyKey::StaticIdentifier(_) | PropertyKey::StringLiteral(_)
-                )
-                || property.key.is_computed()
+            if !matches!(
+                property.key,
+                PropertyKey::StaticIdentifier(_) | PropertyKey::StringLiteral(_)
+            ) || property.key.is_computed()
             {
                 return None;
             }

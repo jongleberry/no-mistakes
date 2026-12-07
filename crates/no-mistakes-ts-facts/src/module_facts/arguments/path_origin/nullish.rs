@@ -72,9 +72,7 @@ impl<'a> Projector<'a, '_> {
                     return Supplied::Unknown;
                 }
                 if object.properties.iter().any(|property| matches!(property,
-                    ObjectPropertyKind::ObjectProperty(property) if property.method
-                        || property.kind != PropertyKind::Init
-                        || (!property.key.is_computed() && crate::ast::property_key_name(&property.key).as_deref() == Some("__proto__")))) {
+                    ObjectPropertyKind::ObjectProperty(property) if (!property.key.is_computed() && crate::ast::property_key_name(&property.key).as_deref() == Some("__proto__")))) {
                     return Supplied::Unknown;
                 }
                 let mut supplied = Supplied::Missing;
@@ -95,6 +93,9 @@ impl<'a> Projector<'a, '_> {
                             {
                                 supplied = Supplied::Value(&property.value);
                             }
+                        }
+                        ObjectPropertyKind::MethodProperty(_) => {
+                            supplied = Supplied::Unknown;
                         }
                     }
                 }

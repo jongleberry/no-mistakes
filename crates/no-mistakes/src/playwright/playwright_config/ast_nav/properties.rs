@@ -9,7 +9,7 @@ pub fn property_expression<'a>(
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             continue;
         };
-        if property.key.is_computed() || property.method {
+        if property.key.is_computed() {
             continue;
         }
         if property_key_name(&property.key).as_deref() == Some(name) {

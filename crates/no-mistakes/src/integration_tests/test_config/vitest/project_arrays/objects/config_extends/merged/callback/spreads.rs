@@ -37,6 +37,7 @@ impl<'a> Visit<'a> for Proof<'a, '_> {
                         self.safe = false;
                     }
                 }
+                ObjectPropertyKind::MethodProperty(_) => {}
                 ObjectPropertyKind::ObjectProperty(property) => {
                     if property.key.is_computed()
                         && crate::integration_tests::test_config::shared::property_key_name(

@@ -106,10 +106,7 @@ fn object_string_property(argument: &Argument<'_>, name: &str, source: &str) -> 
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             continue;
         };
-        if property.key.is_computed()
-            || property.method
-            || property_key_name(&property.key).as_deref() != Some(name)
-        {
+        if property.key.is_computed() || property_key_name(&property.key).as_deref() != Some(name) {
             continue;
         }
         match &property.value {

@@ -128,7 +128,7 @@ fn object_property<'a>(object: &'a ObjectExpression<'a>, name: &str) -> Option<&
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        if property.key.is_computed() || property.method {
+        if property.key.is_computed()  {
             return None;
         }
         let key = crate::codebase::ts_source::static_property_key_name(&property.key)?;

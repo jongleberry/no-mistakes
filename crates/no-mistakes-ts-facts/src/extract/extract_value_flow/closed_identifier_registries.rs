@@ -1,7 +1,7 @@
 use super::super::super::simple_callee_name;
 use super::{literal_string, plain_call, RegistryKind};
 use oxc_ast::ast::{
-    ArrayExpression, Expression, NewExpression, ObjectExpression, ObjectPropertyKind, PropertyKind,
+    ArrayExpression, Expression, NewExpression, ObjectExpression, ObjectPropertyKind,
 };
 
 pub(super) fn registry(expr: &Expression<'_>) -> Option<(RegistryKind, Vec<String>)> {
@@ -59,11 +59,7 @@ fn object_keys(object: &ObjectExpression<'_>) -> Option<Vec<String>> {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        if property.kind != PropertyKind::Init
-            || property.method
-            || property.shorthand
-            || property.key.is_computed()
-        {
+        if property.shorthand || property.key.is_computed() {
             return None;
         }
         let key = crate::syntax_helpers::static_property_key_name(&property.key)?;

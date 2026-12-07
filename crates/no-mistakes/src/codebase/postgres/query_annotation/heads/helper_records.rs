@@ -4,7 +4,7 @@ use crate::codebase::ts_source::module_facts::ModuleBinding;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, Expression, Function, FunctionBody,
-    ObjectPropertyKind, PropertyKind, Statement,
+    ObjectPropertyKind, Statement,
 };
 use oxc_ast_visit::{walk, Visit};
 mod builders;
@@ -101,7 +101,7 @@ fn returned(body: &FunctionBody<'_>) -> Option<Summary> {
         let ObjectPropertyKind::ObjectProperty(property) = entry else {
             return None;
         };
-        if property.key.is_computed() || property.method || property.kind != PropertyKind::Init {
+        if property.key.is_computed() {
             return None;
         }
         let key = crate::ast::property_key_name(&property.key)?;

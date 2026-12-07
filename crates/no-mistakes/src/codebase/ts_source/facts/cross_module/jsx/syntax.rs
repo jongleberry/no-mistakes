@@ -51,17 +51,17 @@ impl Collector<'_, '_> {
     }
 
     fn object_shape(&self, object: &ObjectExpression<'_>) -> Shape {
-        if object.properties.iter().any(|property| {
-            matches!(property, ObjectPropertyKind::ObjectProperty(prop) if prop.kind != PropertyKind::Init)
-        }) {
-            return Shape::Unknown;
-        }
         Shape::Object(
             object
                 .properties
                 .iter()
                 .map(|property| match property {
                     ObjectPropertyKind::ObjectProperty(property) => property
+                        .key
+                        .static_name()
+                        .and_then(|key| key.as_str().map(str::to_owned))
+                        .map_or(Attribute::Unknown, Attribute::Key),
+                    ObjectPropertyKind::MethodProperty(property) => property
                         .key
                         .static_name()
                         .and_then(|key| key.as_str().map(str::to_owned))

@@ -160,6 +160,14 @@ impl ImportCollector {
                         members.push((member.to_string(), target));
                     }
                 }
+                ObjectPropertyKind::MethodProperty(property) => {
+                    let Some(member) =
+                        crate::syntax_helpers::static_property_key_name(&property.key)
+                    else {
+                        continue;
+                    };
+                    members.retain(|(existing, _)| existing.as_str() != member.as_ref());
+                }
             }
         }
         for (member, target) in members {

@@ -65,6 +65,18 @@ fn read_object_retention(
                     None => out.invalidate_unset(),
                 }
             }
+            ObjectPropertyKind::MethodProperty(property) => {
+                match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
+                    Some("removeOnComplete") => {
+                        out.set(JobRetentionKey::RemoveOnComplete, RetentionValue::Unknown)
+                    }
+                    Some("removeOnFail") => {
+                        out.set(JobRetentionKey::RemoveOnFail, RetentionValue::Unknown)
+                    }
+                    Some(_) => {}
+                    None => out.invalidate_unset(),
+                }
+            }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 let spread_ret = object_retention(&spread.argument, bindings, active);
                 out.absorb(&spread_ret, false);
@@ -112,6 +124,12 @@ fn classify_keep_object(
                     }
                     Some(_) => {}
                     None => has_unknown = true,
+                }
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
+                    Some("count" | "age") | None => has_unknown = true,
+                    Some(_) => {}
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {

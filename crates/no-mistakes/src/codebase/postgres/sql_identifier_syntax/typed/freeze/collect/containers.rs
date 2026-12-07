@@ -16,6 +16,16 @@ pub(super) fn object(object: &ObjectExpression<'_>) -> Node {
                     }),
                     span(property.value.span()),
                 ),
+                ObjectPropertyKind::MethodProperty(property) => (
+                    property_key(&property.key).map_or(Field::Unknown, |key| {
+                        if key == "__proto__" && !property.key.is_computed() {
+                            Field::Unknown
+                        } else {
+                            Field::Key(key.to_string())
+                        }
+                    }),
+                    span(property.value.span()),
+                ),
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     (Field::Spread, span(spread.argument.span()))
                 }
@@ -54,22 +64,30 @@ pub(super) fn array(array: &ArrayExpression<'_>) -> Node {
 }
 
 pub(super) fn methods(tracker: &mut Tracker, object: &ObjectExpression<'_>) {
-    if object.properties.iter().any(|property| {
-        !matches!(property,
-        ObjectPropertyKind::ObjectProperty(property) if property_key(&property.key).is_some())
+    if object.properties.iter().any(|property| !match property {
+        ObjectPropertyKind::ObjectProperty(property) => property_key(&property.key).is_some(),
+        ObjectPropertyKind::MethodProperty(property) => property_key(&property.key).is_some(),
+        ObjectPropertyKind::SpreadProperty(_) => false,
     }) {
         return;
     }
     for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            continue;
-        };
-        let key = (span(object.span), property_key(&property.key).unwrap());
-        tracker.methods.remove(&key);
-        if property.kind == oxc_ast::ast::PropertyKind::Init {
-            if let Expression::FunctionExpression(function) = unwrap_ts_wrappers(&property.value) {
-                tracker.methods.insert(key, span(function.span));
+        match property {
+            ObjectPropertyKind::ObjectProperty(property) => {
+                let key = (span(object.span), property_key(&property.key).unwrap());
+                tracker.methods.remove(&key);
+                if let Expression::FunctionExpression(function) =
+                    unwrap_ts_wrappers(&property.value)
+                {
+                    tracker.methods.insert(key, span(function.span));
+                }
             }
+            ObjectPropertyKind::MethodProperty(property) => {
+                let key = (span(object.span), property_key(&property.key).unwrap());
+                tracker.methods.remove(&key);
+                tracker.methods.insert(key, span(property.value.span));
+            }
+            ObjectPropertyKind::SpreadProperty(_) => {}
         }
     }
 }

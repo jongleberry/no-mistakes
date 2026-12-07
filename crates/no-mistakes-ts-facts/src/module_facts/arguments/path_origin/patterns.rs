@@ -108,7 +108,7 @@ pub(super) fn object_member<'a>(object: &'a ObjectExpression<'a>, key: &str) -> 
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return Supplied::Unknown;
         };
-        if property.key.is_computed() || property.method || property.kind != PropertyKind::Init {
+        if property.key.is_computed() {
             return Supplied::Unknown;
         }
         if crate::ast::property_key_name(&property.key).as_deref() == Some(key) {

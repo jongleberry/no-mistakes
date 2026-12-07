@@ -2,8 +2,7 @@ use super::{BindingState, ScopeVisitor};
 use crate::embedded::{tags, unpublished_sql_text, EmbeddedSqlKind};
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{
-    CallExpression, Expression, IdentifierReference, ObjectPropertyKind, PropertyKind,
-    TemplateLiteral,
+    CallExpression, Expression, IdentifierReference, ObjectPropertyKind, TemplateLiteral,
 };
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -69,7 +68,7 @@ fn object_members(expr: &Expression<'_>) -> Option<Members> {
     let mut members = Members::new();
     for property in &object.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else { return None };
-        if property.key.is_computed() || property.method || property.shorthand || property.kind != PropertyKind::Init {
+        if property.key.is_computed() || property.shorthand  {
             return None;
         }
         let value = match unwrap_ts_wrappers(&property.value) {

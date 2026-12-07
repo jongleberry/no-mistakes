@@ -164,15 +164,24 @@ impl ImportCollector {
                     }
                 }
                 ObjectPropertyKind::ObjectProperty(property) => {
-                    let Some(key) = (property.kind == PropertyKind::Init)
-                        .then(|| write_targets::property_key(&property.key))
-                        .flatten()
-                    else {
+                    let Some(key) = write_targets::property_key(&property.key) else {
                         acc.mark_dynamic(self.callback_escape_value(&property.value));
                         continue;
                     };
                     let value = self.callback_escape_value(&property.value);
                     acc.set_field(key, value);
+                }
+                ObjectPropertyKind::MethodProperty(property) => {
+                    let Some(key) = write_targets::property_key(&property.key) else {
+                        acc.mark_dynamic(ValueExpression::Callable(CallableId(
+                            property.value.span.start,
+                        )));
+                        continue;
+                    };
+                    acc.set_field(
+                        key,
+                        ValueExpression::Callable(CallableId(property.value.span.start)),
+                    );
                 }
             }
         }

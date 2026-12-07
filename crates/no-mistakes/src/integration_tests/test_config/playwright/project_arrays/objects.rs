@@ -3,7 +3,7 @@ use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::deadlines;
 use crate::integration_tests::types::DeadlineUnknownReason;
 use anyhow::Result;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectMethodKind, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 
@@ -56,16 +56,6 @@ pub(super) fn project_object_options(
                     );
                     continue;
                 }
-                if property.method || property.kind != oxc_ast::ast::PropertyKind::Init {
-                    if name.as_deref() == Some("timeout") {
-                        options.deadlines.case = Some(deadlines::unknown(
-                            DeadlineUnknownReason::Accessor,
-                            ctx.path,
-                            Some(property.span()),
-                        ));
-                    }
-                    continue;
-                }
                 merge_property(
                     &mut options,
                     name.as_deref(),
@@ -73,6 +63,17 @@ pub(super) fn project_object_options(
                     property.span().start,
                     ctx,
                 )?;
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                if property.kind != ObjectMethodKind::Method
+                    && shared::property_key_name(&property.key).as_deref() == Some("timeout")
+                {
+                    options.deadlines.case = Some(deadlines::unknown(
+                        DeadlineUnknownReason::Accessor,
+                        ctx.path,
+                        Some(property.span()),
+                    ));
+                }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Some(imported) = spread_options(&spread.argument, ctx)? {

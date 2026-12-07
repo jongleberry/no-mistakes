@@ -128,38 +128,51 @@ fn record_object_member_calls(
 ) {
     collector.record_callable_binding_id(object_binding, object_id);
     for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            record_object_spread_property(
-                collector,
-                object_binding,
-                object_scope,
-                object_id,
-                property,
-            );
-            continue;
-        };
-        if property.kind == PropertyKind::Get {
-            if let Some(name) = crate::syntax_helpers::static_property_key_name(&property.key)
-            {
-                collector.insert_object_getter_member(object_id, &name);
+        match property {
+            ObjectPropertyKind::ObjectProperty(property) => {
+                let callable_id = match &property.value {
+                    Expression::FunctionExpression(function) => CallableId(function.span.start),
+                    Expression::ArrowFunctionExpression(arrow) => CallableId(arrow.span.start),
+                    _ => continue,
+                };
+                let Some(name) = crate::syntax_helpers::static_property_key_name(&property.key)
+                else {
+                    continue;
+                };
+                collector.record_aggregate_callable_member_id(object_id, &name, callable_id);
+                record_member_call(collector, object_scope, object_id, Some(&name));
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                let Some(name) = crate::syntax_helpers::static_property_key_name(&property.key)
+                else {
+                    continue;
+                };
+                match property.kind {
+                    ObjectMethodKind::Get => {
+                        collector.insert_object_getter_member(object_id, &name);
+                    }
+                    ObjectMethodKind::Set => {
+                        collector.insert_object_setter_member(object_id, &name);
+                    }
+                    ObjectMethodKind::Method => {}
+                }
+                collector.record_aggregate_callable_member_id(
+                    object_id,
+                    &name,
+                    CallableId(property.value.span.start),
+                );
+                record_member_call(collector, object_scope, object_id, Some(&name));
+            }
+            ObjectPropertyKind::SpreadProperty(_) => {
+                record_object_spread_property(
+                    collector,
+                    object_binding,
+                    object_scope,
+                    object_id,
+                    property,
+                );
             }
         }
-        if property.kind == PropertyKind::Set {
-            if let Some(name) = crate::syntax_helpers::static_property_key_name(&property.key)
-            {
-                collector.insert_object_setter_member(object_id, &name);
-            }
-        }
-        let callable_id = match &property.value {
-            Expression::FunctionExpression(function) => CallableId(function.span.start),
-            Expression::ArrowFunctionExpression(arrow) => CallableId(arrow.span.start),
-            _ => continue,
-        };
-        let Some(name) = crate::syntax_helpers::static_property_key_name(&property.key) else {
-            continue;
-        };
-        collector.record_aggregate_callable_member_id(object_id, &name, callable_id);
-        record_member_call(collector, object_scope, object_id, Some(&name));
     }
 }
 

@@ -5,8 +5,6 @@ pub(super) fn object(value: &ObjectExpression<'_>, source: &str) -> Expr {
     let precise = value.properties.iter().all(|property| {
         matches!(property, ObjectPropertyKind::ObjectProperty(property)
             if !property.key.is_computed()
-                && !property.method
-                && property.kind == oxc_ast::ast::PropertyKind::Init
                 && crate::ast::property_key_name(&property.key).is_some_and(|name| name != "__proto__"))
     });
     if precise {
@@ -18,6 +16,7 @@ pub(super) fn object(value: &ObjectExpression<'_>, source: &str) -> Expr {
                     crate::ast::property_key_name(&property.key)?.into_owned(),
                     expression(&property.value, source),
                 )),
+                ObjectPropertyKind::MethodProperty(_) => None,
                 ObjectPropertyKind::SpreadProperty(_) => None,
             })
             .unzip();
@@ -41,6 +40,7 @@ pub(super) fn object(value: &ObjectExpression<'_>, source: &str) -> Expr {
                         value
                     }
                 }
+                ObjectPropertyKind::MethodProperty(_) => Expr::Unknown,
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     // Conservatively retain the spread object's property candidates.
                     Expr::Member(

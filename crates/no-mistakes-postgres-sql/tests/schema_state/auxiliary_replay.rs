@@ -129,4 +129,18 @@ fn variadic_calls_keep_candidate_dependents_and_exact_drop_if_exists_removes_unc
             .any(|key| key.schema == "public" && key.name == "h"),
         "unconditional DROP FUNCTION IF EXISTS must remove uncertain public.h()"
     );
+    assert!(
+        !state
+            .functions
+            .keys()
+            .any(|key| key.schema == "public" && key.name == "h_cascade"),
+        "unconditional DROP FUNCTION IF EXISTS CASCADE must remove uncertain public.h_cascade()"
+    );
+    let calls_h_cascade = state
+        .functions
+        .iter()
+        .find(|(key, _)| key.schema == "public" && key.name == "calls_h_cascade")
+        .map(|(_, function)| function)
+        .expect("public.calls_h_cascade() remains in state with uncertain identity");
+    assert!(!calls_h_cascade.has_proven_identity());
 }

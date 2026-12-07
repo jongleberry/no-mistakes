@@ -123,6 +123,10 @@ impl<'a> Session<'a> {
                 self.live()
                     .retain(|definition, _| definition.argument_types.is_some());
                 self.parents = TableParents::unknown();
+                // The drop may have removed a temporary table of this name.
+                if self.temporaries.contains(&table[1]) {
+                    self.temporaries.forget();
+                }
             }
         }
     }

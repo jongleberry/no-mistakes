@@ -25,7 +25,7 @@ pub(super) const ALL_SCOPES: &[&str] = &[
 ];
 
 const READ_ONLY_SCOPES: &[&str] = &["models", "vulnerability-alerts"];
-const WRITE_ONLY_SCOPES: &[&str] = &["id-token"];
+const WRITE_ONLY_SCOPES: &[&str] = &["copilot-requests", "id-token"];
 
 #[derive(Default)]
 pub(super) struct Summary {

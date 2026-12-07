@@ -58,32 +58,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/default-ceiling.yml",
-          "line": 16,
-          "message": ".github/workflows/default-ceiling.yml:16: job `lower-contents` declares permissions exceeding the configured permission ceiling (contents: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "line": 17,
+          "message": ".github/workflows/default-ceiling.yml:17: job `lower-contents` declares permissions exceeding the configured permission ceiling (contents: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
           "rule": "github-actions-job-permissions",
           "sourceLine": "permissions:",
           "target": "lower-contents"
         },
         {
           "file": ".github/workflows/default-ceiling.yml",
-          "line": 22,
-          "message": ".github/workflows/default-ceiling.yml:22: job `write-actions` declares permissions exceeding the configured permission ceiling (actions: write (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "line": 23,
+          "message": ".github/workflows/default-ceiling.yml:23: job `write-actions` declares permissions exceeding the configured permission ceiling (actions: write (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
           "rule": "github-actions-job-permissions",
           "sourceLine": "permissions:",
           "target": "write-actions"
         },
         {
           "file": ".github/workflows/default-ceiling.yml",
-          "line": 28,
-          "message": ".github/workflows/default-ceiling.yml:28: job `read-all-job` declares permissions exceeding the configured permission ceiling (actions: read (ceiling: none), artifact-metadata: read (ceiling: none), attestations: read (ceiling: none), checks: read (ceiling: none), code-quality: read (ceiling: none), copilot-requests: read (ceiling: none), deployments: read (ceiling: none), discussions: read (ceiling: none), issues: read (ceiling: none), models: read (ceiling: none), packages: read (ceiling: none), pages: read (ceiling: none), pull-requests: read (ceiling: none), repository-projects: read (ceiling: none), security-events: read (ceiling: none), statuses: read (ceiling: none), vulnerability-alerts: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "line": 29,
+          "message": ".github/workflows/default-ceiling.yml:29: job `read-all-job` declares permissions exceeding the configured permission ceiling (actions: read (ceiling: none), artifact-metadata: read (ceiling: none), attestations: read (ceiling: none), checks: read (ceiling: none), code-quality: read (ceiling: none), deployments: read (ceiling: none), discussions: read (ceiling: none), issues: read (ceiling: none), models: read (ceiling: none), packages: read (ceiling: none), pages: read (ceiling: none), pull-requests: read (ceiling: none), repository-projects: read (ceiling: none), security-events: read (ceiling: none), statuses: read (ceiling: none), vulnerability-alerts: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
           "rule": "github-actions-job-permissions",
           "sourceLine": "permissions: read-all",
           "target": "read-all-job"
         },
         {
           "file": ".github/workflows/default-ceiling.yml",
-          "line": 33,
-          "message": ".github/workflows/default-ceiling.yml:33: job `write-all-job` declares permissions exceeding the configured permission ceiling (actions: write (ceiling: none), artifact-metadata: write (ceiling: none), attestations: write (ceiling: none), checks: write (ceiling: none), code-quality: write (ceiling: none), contents: write (ceiling: read), copilot-requests: write (ceiling: none), deployments: write (ceiling: none), discussions: write (ceiling: none), id-token: write (ceiling: none), issues: write (ceiling: none), models: read (ceiling: none), packages: write (ceiling: none), pages: write (ceiling: none), pull-requests: write (ceiling: none), repository-projects: write (ceiling: none), security-events: write (ceiling: none), statuses: write (ceiling: none), vulnerability-alerts: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
+          "line": 34,
+          "message": ".github/workflows/default-ceiling.yml:34: job `write-all-job` declares permissions exceeding the configured permission ceiling (actions: write (ceiling: none), artifact-metadata: write (ceiling: none), attestations: write (ceiling: none), checks: write (ceiling: none), code-quality: write (ceiling: none), contents: write (ceiling: read), copilot-requests: write (ceiling: none), deployments: write (ceiling: none), discussions: write (ceiling: none), id-token: write (ceiling: none), issues: write (ceiling: none), models: read (ceiling: none), packages: write (ceiling: none), pages: write (ceiling: none), pull-requests: write (ceiling: none), repository-projects: write (ceiling: none), security-events: write (ceiling: none), statuses: write (ceiling: none), vulnerability-alerts: read (ceiling: none)). Narrow the job permissions or raise the configured ceiling.",
           "rule": "github-actions-job-permissions",
           "sourceLine": "permissions: write-all",
           "target": "write-all-job"

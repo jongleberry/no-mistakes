@@ -52,9 +52,15 @@ fn validate_target(target: &str) -> Result<()> {
             "must not have leading or trailing whitespace",
         ));
     }
-    let (workflow, job) = match target.split_once('#') {
-        Some((workflow, job)) => (workflow, Some(job)),
-        None => (target, None),
+    if crate::download_integrity::gha_kind(target) == Some(false) {
+        return Ok(());
+    }
+    let Some((workflow, job)) = target.rsplit_once('#') else {
+        return Err(invalid(
+            RULE_ID,
+            path,
+            "must select a direct workflow path under `.github/workflows/*.yml` or `.yaml`",
+        ));
     };
     if crate::download_integrity::gha_kind(workflow) != Some(false) {
         return Err(invalid(
@@ -63,16 +69,22 @@ fn validate_target(target: &str) -> Result<()> {
             "must select a direct workflow path under `.github/workflows/*.yml` or `.yaml`",
         ));
     }
-    if let Some(job) = job {
-        if job.is_empty() || job.trim() != job || job.contains('#') {
-            return Err(invalid(
-                RULE_ID,
-                path,
-                "job ceiling key must be `workflow-path#job-id`",
-            ));
-        }
+    if !is_valid_job_id(job) {
+        return Err(invalid(
+            RULE_ID,
+            path,
+            "job ceiling key must be `workflow-path#job-id` with a valid GitHub Actions job ID",
+        ));
     }
     Ok(())
+}
+
+fn is_valid_job_id(job: &str) -> bool {
+    let mut bytes = job.bytes();
+    bytes
+        .next()
+        .is_some_and(|byte| byte.is_ascii_alphabetic() || byte == b'_')
+        && bytes.all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
 fn validate_scopes(

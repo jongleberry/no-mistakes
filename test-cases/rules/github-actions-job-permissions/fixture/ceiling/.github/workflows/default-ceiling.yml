@@ -4,6 +4,7 @@ jobs:
   read-contents:
     permissions:
       contents: read
+      actions: none
     runs-on: ubuntu-latest
     steps:
       - run: echo ok

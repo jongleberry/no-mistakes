@@ -135,9 +135,13 @@ fn ceilings_enforce_default_per_job_raises_and_read_write_all() {
     assert!(out.findings[1]
         .message
         .contains("actions: read (ceiling: none)"));
+    assert!(!out.findings[1].message.contains("copilot-requests"));
     assert!(out.findings[2]
         .message
         .contains("contents: write (ceiling: read)"));
+    assert!(out.findings[2]
+        .message
+        .contains("copilot-requests: write (ceiling: none)"));
 
     let raise_wf = include_str!("../../../../test-cases/rules/github-actions-job-permissions/fixture/ceiling/.github/workflows/per-job-raise.yml");
     let out = check_source(
@@ -186,6 +190,8 @@ fn ceiling_validation_rejects_invalid_scopes_and_selectors() {
         ".github/actions/a/action.yml",
         ".github/workflows/ci.yml#",
         ".github/workflows/ci.yml# ",
+        ".github/workflows/ci.yml#bad job",
+        ".github/workflows/ci.yml#1bad",
         "#job",
         ".github/workflows/ci.yml#a#b",
     ] {
@@ -194,6 +200,17 @@ fn ceiling_validation_rejects_invalid_scopes_and_selectors() {
             ..Default::default()
         };
         assert!(validate_options(&opts).is_err(), "{bad_key:?}");
+    }
+
+    for good_key in [
+        ".github/workflows/build#linux.yml",
+        ".github/workflows/build#linux.yml#test_1-a",
+    ] {
+        let opts = Options {
+            ceilings: BTreeMap::from([(good_key.to_owned(), BTreeMap::new())]),
+            ..Default::default()
+        };
+        assert!(validate_options(&opts).is_ok(), "{good_key:?}");
     }
 
     let bad_ceiling_scope = Options {

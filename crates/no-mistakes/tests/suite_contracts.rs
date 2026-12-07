@@ -21,6 +21,8 @@ mod invocation_contract;
 #[cfg(feature = "mermaid-validation")]
 #[path = "mermaid_validation.rs"]
 mod mermaid_validation;
+#[path = "native_fixture_references.rs"]
+mod native_fixture_references;
 #[path = "postgres_engine_contract.rs"]
 mod postgres_engine_contract;
 #[path = "postgres_rules_contract.rs"]

@@ -6,7 +6,9 @@ pub(crate) use no_mistakes_rules_actions::pinned_hash::{
     build_exclude_globset, build_patterns, Options,
 };
 pub use no_mistakes_rules_actions::pinned_hash::RULE_ID;
-use no_mistakes_rules_actions::pinned_hash::{check_malformed_yaml, check_parsed_yaml};
+use no_mistakes_rules_actions::pinned_hash::{
+    check_malformed_yaml, check_parsed_yaml, ParsedYamlCheck,
+};
 use regex::Regex;
 use std::path::{Path, PathBuf};
 
@@ -65,17 +67,17 @@ fn check_source(
     match sources.parse_yaml_documents_path(path) {
         Ok(_) => {
             let positional = sources.positional_yaml(path, content);
-            check_parsed_yaml(
+            check_parsed_yaml(ParsedYamlCheck {
                 path,
                 root,
-                &file,
-                &positional.document,
-                positional.incomplete_line,
-                positional.recovery.as_ref(),
+                file: &file,
+                doc: &positional.document,
+                incomplete_line: positional.incomplete_line,
+                recovery: positional.recovery.as_ref(),
                 content,
                 patterns,
                 images,
-            )
+            })
         }
         Err(error) => check_malformed_yaml(
             path,

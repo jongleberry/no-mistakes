@@ -4,22 +4,8 @@ pub(super) fn find_keyword(sql: &str, keyword: &str, start: usize) -> Option<usi
     let bytes = sql.as_bytes();
     let keyword = keyword.as_bytes();
     let mut index = start;
-    let mut quote = None;
     while index < bytes.len() {
-        if let Some(delimiter) = quote {
-            if bytes[index] == delimiter {
-                quote = None;
-            }
-            index += 1;
-            continue;
-        }
-        if matches!(bytes[index], b'\'' | b'"') {
-            quote = Some(bytes[index]);
-        } else if let Some(end) = skip_comment(sql, index).or_else(|| {
-            (bytes[index] == b'$')
-                .then(|| dollar_quote_end(sql, index))
-                .flatten()
-        }) {
+        if let Some(end) = skip_ignored(sql, index) {
             index = end;
             continue;
         }
@@ -120,19 +106,34 @@ fn block_comment_end(sql: &str, start: usize) -> usize {
     bytes.len()
 }
 
-pub(super) fn matching_parenthesis(sql: &str, open: usize) -> Result<usize> {
+fn skip_ignored(sql: &str, start: usize) -> Option<usize> {
+    if let Some(end) = skip_comment(sql, start) {
+        return Some(end);
+    }
     let bytes = sql.as_bytes();
-    let mut depth = 0usize;
-    let mut quote = None;
-    for (index, byte) in bytes.iter().copied().enumerate().skip(open) {
-        if let Some(delimiter) = quote {
-            if byte == delimiter {
-                quote = None;
-            }
+    let delimiter = match bytes.get(start)? {
+        b'$' => return dollar_quote_end(sql, start),
+        d @ (b'\'' | b'"') => *d,
+        _ => return None,
+    };
+    let mut index = start + 1;
+    while index < bytes.len() {
+        if bytes[index] == delimiter && bytes.get(index + 1) != Some(&delimiter) {
+            return Some(index + 1);
+        }
+        index += 1 + usize::from(bytes[index] == delimiter);
+    }
+    Some(bytes.len())
+}
+
+pub(super) fn matching_parenthesis(sql: &str, open: usize) -> Result<usize> {
+    let (bytes, mut depth, mut index) = (sql.as_bytes(), 0usize, open);
+    while index < bytes.len() {
+        if let Some(end) = skip_ignored(sql, index) {
+            index = end;
             continue;
         }
-        match byte {
-            b'\'' | b'"' => quote = Some(byte),
+        match bytes[index] {
             b'(' => depth += 1,
             b')' => {
                 depth = depth.saturating_sub(1);
@@ -142,6 +143,7 @@ pub(super) fn matching_parenthesis(sql: &str, open: usize) -> Result<usize> {
             }
             _ => {}
         }
+        index += 1;
     }
     bail!("unclosed ON CONFLICT target")
 }
@@ -149,10 +151,13 @@ pub(super) fn matching_parenthesis(sql: &str, open: usize) -> Result<usize> {
 /// Split a conflict target without crossing nested SQL delimiters.
 pub(super) fn split_top_level(sql: &str) -> Vec<String> {
     let mut expressions = Vec::new();
-    let mut start = 0usize;
-    let mut depth = 0usize;
-    for (index, byte) in sql.as_bytes().iter().copied().enumerate() {
-        match byte {
+    let (bytes, mut start, mut depth, mut index) = (sql.as_bytes(), 0usize, 0usize, 0usize);
+    while index < bytes.len() {
+        if let Some(end) = skip_ignored(sql, index) {
+            index = end;
+            continue;
+        }
+        match bytes[index] {
             b'(' => depth += 1,
             b')' => depth = depth.saturating_sub(1),
             b',' if depth == 0 => {
@@ -161,6 +166,7 @@ pub(super) fn split_top_level(sql: &str) -> Vec<String> {
             }
             _ => {}
         }
+        index += 1;
     }
     let final_expression = sql[start..].trim();
     if !final_expression.is_empty() {

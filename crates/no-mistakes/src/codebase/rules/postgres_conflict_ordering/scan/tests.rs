@@ -125,7 +125,8 @@ fn abstains_on_skipped_tables_while_keeping_unresolved_arbiter_for_catalogued_ta
                         "keys": [{ "expression": "id", "column": "id" }],
                         "unique": true,
                         "primary": true,
-                        "method": "btree",
+                        "constraintBacked": true,
+                        "accessMethod": "btree",
                         "valid": true,
                         "ready": true,
                         "live": true
@@ -166,4 +167,14 @@ fn abstains_on_skipped_tables_while_keeping_unresolved_arbiter_for_catalogued_ta
     let findings = super::analysis::findings_for_sql("query.ts", 2, bad_sql, &catalog, true);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].target.as_deref(), Some("unresolved-arbiter"));
+
+    let commented_valid = "INSERT INTO accounts (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON /* upsert */ CONFLICT (id /* primary key, not external ID ) */) DO NOTHING";
+    let commented_findings =
+        super::analysis::findings_for_sql("query.ts", 3, commented_valid, &catalog, true);
+    assert!(commented_findings.is_empty(), "{commented_findings:?}");
+
+    let line_commented_valid = "INSERT INTO accounts (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT (id -- comment, with ) parens\n) DO NOTHING";
+    let line_findings =
+        super::analysis::findings_for_sql("query.ts", 4, line_commented_valid, &catalog, true);
+    assert!(line_findings.is_empty(), "{line_findings:?}");
 }

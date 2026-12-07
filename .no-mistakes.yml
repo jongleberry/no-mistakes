@@ -240,6 +240,8 @@ checks:
         - "test-cases/rules/postgres-materialized-view-shape/configs/{advisory,allow,collision,default,duplicate-base-allow,edges,empty-base-table,invalid-min,invalid-reason,invalid-window-name,invalid-window-target,missing-catalog,no-base-allow,no-window-functions,pass,two-additional,zero-additional}.yml"
         - "test-cases/rules/postgres-materialized-view-shape/fixture/{collision,edges,empty-index-data,fail,legacy-index-data,lookup-windows,pass,view-read-path}/schema.json"
         - "test-cases/rules/postgres-no-add-column/fixture/**"
+        - "test-cases/rules/postgres-polymorphic-target/configs/{allow,bad-reason,catalog,custom-message,custom-suffix,duplicate-allow,empty-id-suffix,empty-type-suffix,invalid-allow,missing-path,mixed-case-allow,quoted-allow,same-suffix,stale-allow,trailing-dot,unknown-option}.yml"
+        - "test-cases/rules/postgres-polymorphic-target/fixture/{fail,mixed-case,pass,trailing-dot}/schema.json"
         - "test-cases/rules/postgres-redundant-index/fixture/**"
         - "test-cases/rules/postgres-relational-storage/configs/{bad-reason,catalog,custom-message,duplicate,empty-type,encoded,invalid-object,mismatch,missing-path,opaque-alias,pass,stale,unknown-option}.yml"
         - "test-cases/rules/postgres-relational-storage/fixture/{enums,fail,mismatch,opaque-alias,pass,stale}/schema.json"
@@ -280,6 +282,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_no_add_column.rs
         - crates/no-mistakes/src/codebase/rules/postgres_object_naming.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_object_naming/**"
+        - crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target/**"
         - crates/no-mistakes/src/codebase/rules/postgres_redundant_index.rs
         - crates/no-mistakes/src/codebase/rules/postgres_relational_storage.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_fk_on_delete.rs
@@ -308,6 +312,8 @@ checks:
         - "test-cases/rules/postgres-materialized-view-shape/fixture/{fail,view-read-path}/**"
         - "test-cases/rules/postgres-no-add-column/fixture/fail/**"
         - "test-cases/rules/postgres-object-naming/fixture/{fail,ignore-patterns-stale}/**"
+        - "test-cases/rules/postgres-polymorphic-target/configs/{catalog,stale-allow}.yml"
+        - "test-cases/rules/postgres-polymorphic-target/fixture/fail/**"
         - "test-cases/rules/postgres-redundant-index/fixture/fail/**"
         - "test-cases/rules/postgres-redundant-index/fixture/catalog-*/**"
         - "test-cases/rules/postgres-relational-storage/configs/{catalog,mismatch,stale}.yml"

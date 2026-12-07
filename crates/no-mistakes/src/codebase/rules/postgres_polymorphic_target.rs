@@ -1,21 +1,19 @@
-use crate::config::v2::{
-    schema::PostgresPolymorphicTargetOptions as Options, NoMistakesConfig,
-};
+use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-pub(in crate::codebase::rules) mod compile;
-mod scan;
-
-pub const RULE_ID: &str = "postgres-polymorphic-target";
+pub use no_mistakes_postgres_rules::polymorphic_target::{
+    compile, evaluate, Compiled, Options, PostgresPolymorphicTargetAllowEntry,
+    PostgresPolymorphicTargetOptions, RULE_ID,
+};
 
 super::prepared_rule_entrypoints!(super::check_prepared_schema_rule, compile_applications);
 
 fn compile_applications(config: &NoMistakesConfig) -> Result<()> {
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
-        compile::compile(&options, rule.message.clone())?;
+        compile(&options, rule.message.clone())?;
     }
     Ok(())
 }
@@ -29,7 +27,7 @@ pub(crate) fn check_with_files_sources_and_facts(
 ) -> Result<Vec<RuleFinding>> {
     super::run_rule_applications(config, RULE_ID, |rule| {
         let options: Options = rule.try_rule_options()?;
-        let compiled = compile::compile(&options, rule.message.clone())?;
+        let compiled = compile(&options, rule.message.clone())?;
         let Some(catalog) = super::selected_schema_catalog(
             root,
             config,
@@ -40,7 +38,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         else {
             return Ok(Vec::new());
         };
-        Ok(scan::scan(compiled, catalog, &options.schema_catalog_path))
+        Ok(evaluate(&compiled, catalog, &options.schema_catalog_path))
     })
 }
 

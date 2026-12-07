@@ -1,50 +1,52 @@
-use super::{compile::Compiled, RULE_ID};
-use crate::codebase::postgres::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
-use crate::codebase::rules::allow_audit::AllowUsage;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use rayon::prelude::*;
+use super::{Compiled, RULE_ID};
+use no_mistakes_postgres_engine::{
+    catalog_finding, AllowList, CatalogObjectRef, CatalogTable, SchemaCatalog,
+};
+use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::BTreeSet;
 
 const FIX_ADVICE: &str = "use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target";
 
-pub(super) fn scan(
-    mut compiled: Compiled,
-    catalog: &SchemaCatalog,
-    path: &str,
-) -> Vec<RuleFinding> {
-    compiled.allow = compiled.allow.bind_catalog_columns(catalog);
-    let tables: Vec<_> = catalog.logical_tables().collect();
-    let used = AllowUsage::new(compiled.allow.entry_objects().count());
-    let mut findings: Vec<RuleFinding> = tables
-        .par_iter()
-        .flat_map_iter(|table| table_findings(&compiled, catalog, table, path, &used))
-        .collect();
-    let normalized_path = path.replace('\\', "/");
-    let configured: Vec<&str> = compiled.allow.entry_objects().map(|(_, raw)| raw).collect();
-    for index in used.unused() {
-        let object = configured[index];
-        findings.push(RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: RULE_ID.to_string(),
-            file: normalized_path.clone(),
-            line: 1,
-            message: format!("{normalized_path}: stale {RULE_ID} allow entry: {object}"),
-            import: None,
-            target: Some(object.to_string()),
-        });
+pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
+    let allow = compiled.allow.clone().bind_catalog_columns(catalog);
+    let mut used = vec![false; allow.entry_objects().count()];
+    let mut findings = Vec::new();
+    for table in catalog.logical_tables() {
+        table_findings(
+            compiled,
+            &allow,
+            catalog,
+            table,
+            path,
+            &mut used,
+            &mut findings,
+        );
     }
-    super::super::sort_findings(&mut findings);
+    let consumed: Vec<usize> = used
+        .iter()
+        .enumerate()
+        .filter_map(|(index, &was_used)| was_used.then_some(index))
+        .collect();
+    let mut findings = allow.apply_with(
+        path,
+        findings,
+        |finding| finding,
+        |finding| finding,
+        &consumed,
+    );
+    sort_findings(&mut findings);
     findings
 }
 
 fn table_findings(
     compiled: &Compiled,
+    allow: &AllowList,
     catalog: &SchemaCatalog,
     table: &CatalogTable,
     path: &str,
-    used: &AllowUsage,
-) -> Vec<RuleFinding> {
+    used: &mut [bool],
+    findings: &mut Vec<RuleFinding>,
+) {
     let column_names: BTreeSet<&str> = table
         .columns
         .iter()
@@ -55,7 +57,6 @@ fn table_findings(
         .iter()
         .flat_map(|key| key.columns.iter().map(String::as_str))
         .collect();
-    let mut findings = Vec::new();
     for column in &table.columns {
         let Some(prefix) = column.name.strip_suffix(&compiled.type_suffix) else {
             continue;
@@ -75,7 +76,7 @@ fn table_findings(
             table: table.name.clone(),
             column: column.name.clone(),
         };
-        if used.suppress(compiled.allow.matching_objects([&id_ref, &type_ref])) {
+        if mark_suppressed(used, allow.matching_objects([&id_ref, &type_ref])) {
             continue;
         }
         let object = CatalogObjectRef::Table(table.name.clone());
@@ -90,5 +91,15 @@ fn table_findings(
         finding.line = catalog.table_line(&table.name);
         findings.push(finding);
     }
-    findings
+}
+
+fn mark_suppressed(used: &mut [bool], matches: impl Iterator<Item = bool>) -> bool {
+    let mut suppressed = false;
+    for (flag, matched) in used.iter_mut().zip(matches) {
+        if matched {
+            *flag = true;
+            suppressed = true;
+        }
+    }
+    suppressed
 }

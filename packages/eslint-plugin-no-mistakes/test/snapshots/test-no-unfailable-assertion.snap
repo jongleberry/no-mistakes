@@ -1013,6 +1013,13 @@
     "rule": "test-no-unfailable-assertion"
   },
   {
+    "file": "null-returning-typed-adapter.test.ts",
+    "findings": [],
+    "name": "null-returning typed adapter stays quiet",
+    "options": null,
+    "rule": "test-no-unfailable-assertion"
+  },
+  {
     "file": "null-returning-query.test.ts",
     "findings": [
       {
@@ -1643,9 +1650,9 @@
       {
         "column": 1,
         "endColumn": 38,
-        "endLine": 12,
+        "endLine": 13,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 12,
+        "line": 13,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1654,9 +1661,9 @@
       {
         "column": 1,
         "endColumn": 33,
-        "endLine": 15,
+        "endLine": 16,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 15,
+        "line": 16,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1665,17 +1672,6 @@
       {
         "column": 1,
         "endColumn": 43,
-        "endLine": 18,
-        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 18,
-        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
-        "messageId": "render-container-in-document",
-        "ruleId": "no-mistakes/test-no-unfailable-assertion",
-        "severity": 2
-      },
-      {
-        "column": 1,
-        "endColumn": 49,
         "endLine": 19,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
         "line": 19,
@@ -1686,10 +1682,21 @@
       },
       {
         "column": 1,
-        "endColumn": 38,
-        "endLine": 22,
+        "endColumn": 49,
+        "endLine": 20,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 22,
+        "line": 20,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 23,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1698,9 +1705,9 @@
       {
         "column": 1,
         "endColumn": 41,
-        "endLine": 25,
+        "endLine": 26,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 25,
+        "line": 26,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1709,9 +1716,9 @@
       {
         "column": 1,
         "endColumn": 35,
-        "endLine": 28,
+        "endLine": 29,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 28,
+        "line": 29,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1720,9 +1727,9 @@
       {
         "column": 1,
         "endColumn": 37,
-        "endLine": 31,
+        "endLine": 32,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 31,
+        "line": 32,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1731,22 +1738,11 @@
       {
         "column": 1,
         "endColumn": 40,
-        "endLine": 34,
+        "endLine": 35,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 34,
+        "line": 35,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
-        "ruleId": "no-mistakes/test-no-unfailable-assertion",
-        "severity": 2
-      },
-      {
-        "column": 1,
-        "endColumn": 44,
-        "endLine": 38,
-        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 38,
-        "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
-        "messageId": "unanalyzable",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
       }
@@ -1761,9 +1757,9 @@
       {
         "column": 1,
         "endColumn": 38,
-        "endLine": 12,
+        "endLine": 13,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 12,
+        "line": 13,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1772,9 +1768,9 @@
       {
         "column": 1,
         "endColumn": 33,
-        "endLine": 15,
+        "endLine": 16,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 15,
+        "line": 16,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1783,17 +1779,6 @@
       {
         "column": 1,
         "endColumn": 43,
-        "endLine": 18,
-        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 18,
-        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
-        "messageId": "render-container-in-document",
-        "ruleId": "no-mistakes/test-no-unfailable-assertion",
-        "severity": 2
-      },
-      {
-        "column": 1,
-        "endColumn": 49,
         "endLine": 19,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
         "line": 19,
@@ -1804,10 +1789,21 @@
       },
       {
         "column": 1,
-        "endColumn": 38,
-        "endLine": 22,
+        "endColumn": 49,
+        "endLine": 20,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 22,
+        "line": 20,
+        "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
+        "messageId": "render-container-in-document",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 38,
+        "endLine": 23,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
+        "line": 23,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1816,9 +1812,9 @@
       {
         "column": 1,
         "endColumn": 41,
-        "endLine": 25,
+        "endLine": 26,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 25,
+        "line": 26,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1827,9 +1823,9 @@
       {
         "column": 1,
         "endColumn": 35,
-        "endLine": 28,
+        "endLine": 29,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 28,
+        "line": 29,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1838,9 +1834,9 @@
       {
         "column": 1,
         "endColumn": 37,
-        "endLine": 31,
+        "endLine": 32,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 31,
+        "line": 32,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
@@ -1849,22 +1845,11 @@
       {
         "column": 1,
         "endColumn": 40,
-        "endLine": 34,
+        "endLine": 35,
         "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 34,
+        "line": 35,
         "message": "Testing Library render() always attaches 'container' to the document. Assert on rendered child content or queries instead.",
         "messageId": "render-container-in-document",
-        "ruleId": "no-mistakes/test-no-unfailable-assertion",
-        "severity": 2
-      },
-      {
-        "column": 1,
-        "endColumn": 44,
-        "endLine": 38,
-        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/render-container.test.ts",
-        "line": 38,
-        "message": "[advisory] Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
-        "messageId": "unanalyzable",
         "ruleId": "no-mistakes/test-no-unfailable-assertion",
         "severity": 2
       }

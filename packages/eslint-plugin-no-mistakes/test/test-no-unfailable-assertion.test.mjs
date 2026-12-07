@@ -78,6 +78,11 @@ describe(rule, () => {
         file: "null-returning-query.test.ts",
         typed: false,
       },
+      {
+        name: "null-returning typed adapter stays quiet",
+        file: "null-returning-typed-adapter.test.ts",
+        typed: true,
+      },
       { name: "throwing-query (typed)", file: "throwing-query.test.ts", typed: true },
       { name: "throwing-query (untyped)", file: "throwing-query.test.ts", typed: false },
       { name: "query-like data (typed)", file: "query-like-data.test.ts", typed: true },
@@ -179,16 +184,16 @@ describe(rule, () => {
       Array(8).fill("nullish-disjunction"),
     );
     expect(byName["render-container (typed)"]).toEqual(byName["render-container (untyped)"]);
-    expect(byName["render-container (typed)"].map((f) => f.messageId)).toEqual([
-      ...Array(9).fill("render-container-in-document"),
-      "unanalyzable",
-    ]);
+    expect(byName["render-container (typed)"].map((f) => f.messageId)).toEqual(
+      Array(9).fill("render-container-in-document"),
+    );
     expect(byName["null-returning-query (typed)"]).toEqual(
       byName["null-returning-query (untyped)"],
     );
     expect(byName["null-returning-query (typed)"].map((f) => f.messageId)).toEqual(
       Array(10).fill("null-returning-query"),
     );
+    expect(byName["null-returning typed adapter stays quiet"]).toEqual([]);
     expect(byName["throwing-query (typed)"]).toEqual(byName["throwing-query (untyped)"]);
     expect(byName["throwing-query (typed)"].map((f) => f.messageId)).toEqual(
       Array(28).fill("throwing-query"),
@@ -398,7 +403,7 @@ describe(rule, () => {
     expect(countFor("non-negative-bound.test.ts")).toBe(9);
     expect(countFor("nullish-membership.test.ts")).toBe(6);
     expect(countFor("nullish-disjunction.test.ts")).toBe(8);
-    expect(countFor("render-container.test.ts")).toBe(10);
+    expect(countFor("render-container.test.ts")).toBe(9);
     expect(countFor("null-returning-query.test.ts")).toBe(10);
     expect(countFor("throwing-query.test.ts")).toBe(28);
     expect(countFor("local-helpers.test.ts")).toBe(15);

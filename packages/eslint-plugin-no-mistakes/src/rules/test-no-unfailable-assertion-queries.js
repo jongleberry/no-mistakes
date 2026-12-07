@@ -5,6 +5,7 @@ const { moduleMember } = require("./test-no-wall-time-assertions-bindings");
 const { literalString } = require("./module-mock-helpers");
 const { immutableConstDef, relativeExport } = require("./test-no-unfailable-assertion-assertions");
 const {
+  hasObjectOptionExcluding,
   hasOptionalChainInReceiver,
   resolveConstNoChain,
   unwrapNoChain,
@@ -13,7 +14,8 @@ const {
 const THROWING_QUERY_PATTERN = /^(?:get|find)(?:All)?By[A-Z]/;
 const STANDARD_THROWING_QUERY_PATTERN =
   /^(?:get|find)(?:All)?By(?:Role|LabelText|PlaceholderText|Text|DisplayValue|AltText|Title|TestId)$/;
-const NULL_RETURNING_QUERY_PATTERN = /^query(?:All)?By[A-Z]/;
+const STANDARD_NULL_QUERY_PATTERN =
+  /^query(?:All)?By(?:Role|LabelText|PlaceholderText|Text|DisplayValue|AltText|Title|TestId)$/;
 const DOM_NULL_RETURNING_METHODS = new Set([
   "querySelector",
   "querySelectorAll",
@@ -29,17 +31,29 @@ function testingLibraryExport(node, context, allowRelative) {
   return member && member.source.startsWith("@testing-library/") ? member.name : null;
 }
 
-function isQueryContainer(node, context, allowRelative) {
+function isQueryContainer(node, context, allowRelative, defaultQueriesOnly = false) {
   let current = unwrap(node);
   if (current.type === "AwaitExpression") current = unwrap(current.argument);
   if (testingLibraryExport(current, context, allowRelative) === "screen") return true;
   if (current.type === "CallExpression") {
     const name = testingLibraryExport(current.callee, context, allowRelative);
+    if (defaultQueriesOnly) {
+      if (name === "within") {
+        return (
+          !current.arguments.some((arg) => arg.type === "SpreadElement") &&
+          current.arguments.length <= 1
+        );
+      }
+      return name === "render" && hasObjectOptionExcluding(current, new Set(["queries"]));
+    }
     return allowRelative ? Boolean(name) : name === "render" || name === "within";
   }
   if (current.type !== "Identifier") return false;
   const decl = immutableConstDef(current, context);
-  return decl?.id.type === "Identifier" && isQueryContainer(decl.init, context, allowRelative);
+  return (
+    decl?.id.type === "Identifier" &&
+    isQueryContainer(decl.init, context, allowRelative, defaultQueriesOnly)
+  );
 }
 
 function destructuredPropertyName(pattern, localName) {
@@ -54,7 +68,14 @@ function destructuredPropertyName(pattern, localName) {
   return null;
 }
 
-function matchingQueryCallee(callee, directPattern, memberPattern, context, allowRelative) {
+function matchingQueryCallee(
+  callee,
+  directPattern,
+  memberPattern,
+  context,
+  allowRelative,
+  defaultOnly = false,
+) {
   const current = unwrap(callee);
   const direct = testingLibraryExport(current, context, allowRelative);
   if (direct && directPattern.test(direct)) return direct;
@@ -62,7 +83,7 @@ function matchingQueryCallee(callee, directPattern, memberPattern, context, allo
     const name = memberName(current);
     return name &&
       memberPattern.test(name) &&
-      isQueryContainer(current.object, context, allowRelative)
+      isQueryContainer(current.object, context, allowRelative, defaultOnly)
       ? name
       : null;
   }
@@ -70,9 +91,19 @@ function matchingQueryCallee(callee, directPattern, memberPattern, context, allo
   const decl = immutableConstDef(current, context);
   if (!decl) return null;
   if (decl.id.type === "Identifier") {
-    return matchingQueryCallee(decl.init, directPattern, memberPattern, context, allowRelative);
+    return matchingQueryCallee(
+      decl.init,
+      directPattern,
+      memberPattern,
+      context,
+      allowRelative,
+      defaultOnly,
+    );
   }
-  if (decl.id.type === "ObjectPattern" && isQueryContainer(decl.init, context, allowRelative)) {
+  if (
+    decl.id.type === "ObjectPattern" &&
+    isQueryContainer(decl.init, context, allowRelative, defaultOnly)
+  ) {
     const name = destructuredPropertyName(decl.id, current.name);
     return name && memberPattern.test(name) ? name : null;
   }
@@ -99,51 +130,42 @@ function throwingQueryName(node, context, allowRelative = false) {
     : null;
 }
 
-function isDefaultRenderCall(node, context, allowRelative) {
+function isRenderResult(node, context, seen = new Set()) {
   const current = unwrapNoChain(node);
-  if (current?.type !== "CallExpression") return false;
-  const name = testingLibraryExport(current.callee, context, allowRelative);
-  if (allowRelative ? !name || !/^render/i.test(name) : name !== "render") return false;
-  if (current.arguments.length <= 1) return true;
-  const opts = unwrapNoChain(current.arguments[1]);
-  if (opts?.type !== "ObjectExpression") return false;
-  return opts.properties.every((prop) => {
-    if (prop.type !== "Property") return false;
-    const key = prop.computed ? literalString(prop.key) : propertyName(prop.key);
-    return Boolean(key) && key !== "container";
-  });
-}
-
-function isRenderResult(node, context, allowRelative, seen = new Set()) {
-  const current = unwrapNoChain(node);
-  if (isDefaultRenderCall(current, context, allowRelative)) return true;
+  if (
+    current?.type === "CallExpression" &&
+    testingLibraryExport(current.callee, context, false) === "render" &&
+    hasObjectOptionExcluding(current, new Set(["container", "baseElement"]))
+  ) {
+    return true;
+  }
   if (current?.type !== "Identifier" || seen.has(current.name)) return false;
   const decl = immutableConstDef(current, context);
   if (decl?.id.type !== "Identifier") return false;
   seen.add(current.name);
-  return isRenderResult(decl.init, context, allowRelative, seen);
+  return isRenderResult(decl.init, context, seen);
 }
 
-function isRenderContainer(node, context, allowRelative = false, seen = new Set()) {
+function isRenderContainer(node, context, seen = new Set()) {
   const current = unwrapNoChain(node);
   if (
     current?.type === "MemberExpression" &&
     !hasOptionalChainInReceiver(current) &&
     memberName(current) === "container"
   ) {
-    return isRenderResult(current.object, context, allowRelative);
+    return isRenderResult(current.object, context);
   }
   if (current?.type !== "Identifier" || seen.has(current.name)) return false;
   const decl = immutableConstDef(current, context);
   if (!decl) return false;
   if (decl.id.type === "Identifier") {
     seen.add(current.name);
-    return isRenderContainer(decl.init, context, allowRelative, seen);
+    return isRenderContainer(decl.init, context, seen);
   }
   if (decl.id.type === "ObjectPattern") {
     return (
       destructuredPropertyName(decl.id, current.name) === "container" &&
-      isRenderResult(decl.init, context, allowRelative)
+      isRenderResult(decl.init, context)
     );
   }
   return false;
@@ -155,14 +177,21 @@ function nullReturningQueryName(node, context) {
   const callee = unwrapNoChain(current.callee);
   if (callee?.type === "MemberExpression") {
     const name = memberName(callee);
-    if (name && DOM_NULL_RETURNING_METHODS.has(name)) return name;
+    if (
+      name &&
+      DOM_NULL_RETURNING_METHODS.has(name) &&
+      resolveConstNoChain(callee.object, context)?.type !== "ObjectExpression"
+    ) {
+      return name;
+    }
   }
   return matchingQueryCallee(
     callee,
-    NULL_RETURNING_QUERY_PATTERN,
-    NULL_RETURNING_QUERY_PATTERN,
+    STANDARD_NULL_QUERY_PATTERN,
+    STANDARD_NULL_QUERY_PATTERN,
     context,
     false,
+    true,
   );
 }
 

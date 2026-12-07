@@ -121,7 +121,7 @@ function createVisitor(context, onMissingTypeServices) {
         containerMatcher &&
         assertion.knownExpect &&
         isEnabled("render-container-in-document") &&
-        isRenderContainer(assertion.actual, context, false)
+        isRenderContainer(assertion.actual, context)
       ) {
         reportedAssertions.add(node);
         report(node, "render-container-in-document");
@@ -133,6 +133,10 @@ function createVisitor(context, onMissingTypeServices) {
           ? nullReturningQueryName(assertion.actual, context)
           : null;
       if (nullQuery && isEnabled("null-returning-query")) {
+        if (typeCtx?.strictNullChecks) {
+          const type = getExpressionType(assertion.actual, typeCtx, false);
+          if (type && !excludesUndefined(type, typeCtx.checker, typeCtx.ts)) return;
+        }
         reportedAssertions.add(node);
         report(node, "null-returning-query", { query: nullQuery });
         return;
@@ -154,14 +158,9 @@ function createVisitor(context, onMissingTypeServices) {
       }
 
       if (
+        queryMatcher &&
         isEnabled("unanalyzable") &&
-        ((queryMatcher &&
-          ((!assertion.knownExpect && query) ||
-            throwingQueryName(assertion.actual, context, true))) ||
-          (!assertion.asyncModifier &&
-            containerMatcher &&
-            ((!assertion.knownExpect && isRenderContainer(assertion.actual, context, false)) ||
-              isRenderContainer(assertion.actual, context, true))))
+        ((!assertion.knownExpect && query) || throwingQueryName(assertion.actual, context, true))
       ) {
         reportedAssertions.add(node);
         report(node, "unanalyzable");

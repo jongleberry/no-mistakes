@@ -49,8 +49,15 @@ declare module "@testing-library/react" {
     queryAllByText(text: string): HTMLElement[];
   }
   export const screen: Queries;
-  export function render(ui: unknown, options?: { container?: HTMLElement; hydrate?: boolean }): Queries;
+  export function render(
+    ui: unknown,
+    options?: { container?: HTMLElement; baseElement?: HTMLElement; hydrate?: boolean },
+  ): Queries;
   export function within(element: HTMLElement): Queries;
+  export function within<Q extends Record<string, (...args: never[]) => unknown>>(
+    element: HTMLElement,
+    queries: Q,
+  ): Queries & { [K in keyof Q]: (...args: never[]) => ReturnType<Q[K]> };
 }
 
 declare module "@testing-library/dom" {

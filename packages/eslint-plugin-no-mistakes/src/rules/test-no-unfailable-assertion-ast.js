@@ -1,5 +1,7 @@
 "use strict";
 
+const { propertyName } = require("./test-message-expect");
+const { literalString } = require("./module-mock-helpers");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 const { immutableConstDef } = require("./test-no-unfailable-assertion-assertions");
 
@@ -89,7 +91,20 @@ function hasPriorReference(node, context) {
   );
 }
 
+function hasObjectOptionExcluding(call, excludedKeys) {
+  if (call.arguments.some((arg) => arg.type === "SpreadElement")) return false;
+  if (call.arguments.length <= 1) return true;
+  const opts = unwrapNoChain(call.arguments[1]);
+  if (opts?.type !== "ObjectExpression") return false;
+  return opts.properties.every((prop) => {
+    if (prop.type !== "Property") return false;
+    const key = prop.computed ? literalString(prop.key) : propertyName(prop.key);
+    return Boolean(key) && !excludedKeys.has(key);
+  });
+}
+
 module.exports = {
+  hasObjectOptionExcluding,
   hasOptionalChainInReceiver,
   hasPriorReference,
   isKnownNonNullish,

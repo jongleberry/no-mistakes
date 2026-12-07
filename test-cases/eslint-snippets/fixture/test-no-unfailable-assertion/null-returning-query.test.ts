@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 
 declare const rootEl: HTMLElement;
 declare const maybeRootEl: HTMLElement | undefined;
@@ -36,3 +36,11 @@ expect(screen.queryByText("Save")).not.toBeNull();
 
 const localScreen = { queryByText: (_text: string): HTMLElement | undefined => undefined };
 expect(localScreen.queryByText("Save")).toBeDefined();
+
+const localDom = { querySelector: (_selector: string): HTMLElement | undefined => undefined };
+expect(localDom.querySelector("img")).toBeDefined();
+
+const customWithin = within(rootEl, {
+  queryByDataId: (_el: HTMLElement, _id: string): HTMLElement | undefined => undefined,
+});
+expect(customWithin.queryByDataId(rootEl, "save")).toBeDefined();

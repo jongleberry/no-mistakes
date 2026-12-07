@@ -6,6 +6,7 @@ import { renderWithProviders } from "./test-utils";
 declare const ui: unknown;
 declare const detached: HTMLElement;
 declare const renderOpts: { container?: HTMLElement };
+declare const renderArgs: [unknown, { container?: HTMLElement }];
 
 // Positive cases (render-container-in-document)
 const { container } = render(ui);
@@ -33,10 +34,6 @@ expect(truthyContainer).toBeTruthy();
 const { container: notNullContainer } = render(ui);
 expect(notNullContainer).not.toBeNull();
 
-// Unanalyzable relative render helper
-const { container: helperContainer } = renderWithProviders(ui);
-expect(helperContainer).toBeInTheDocument();
-
 // no-mistakes-disable-next-line test-no-unfailable-assertion -- verifies custom mount container
 expect(container).toBeInTheDocument();
 
@@ -47,8 +44,17 @@ expect(container).not.toBeEmptyDOMElement();
 expect(container).toHaveTextContent("Loading");
 expect(container).not.toBeInTheDocument();
 
+const { container: helperContainer } = renderWithProviders(ui);
+expect(helperContainer).toBeInTheDocument();
+
 const { container: customContainer } = render(ui, { container: detached });
 expect(customContainer).toBeInTheDocument();
+
+const { container: detachedBaseContainer } = render(ui, { baseElement: detached });
+expect(detachedBaseContainer).toBeInTheDocument();
+
+const { container: spreadArgsContainer } = render(...renderArgs);
+expect(spreadArgsContainer).toBeInTheDocument();
 
 const { container: opaqueOptsContainer } = render(ui, renderOpts);
 expect(opaqueOptsContainer).toBeInTheDocument();

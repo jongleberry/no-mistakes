@@ -634,18 +634,18 @@ and `importers` stay TypeScript.
 | `tests graph`                              | `testsGraph(options)` or `testsGraphMermaid(options)`                                                                                                                                                                                                                      |
 | `playwright check\|edges\|related\|tests`  | `playwrightCheck`, `playwrightEdges`, `playwrightRelated`, `playwrightTests`                                                                                                                                                                                               |
 | `queues edges\|related\|check`             | `queueEdges`, `queueRelated`, `queueCheck`. `queueEdges` and `queueRelated` return Kafka static topic literals in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and Dart as `QueueEdge` rows; import `QueueEdge` from the package entry. `queueCheck` returns `QueueCheckFinding[]`, or `QueueCheckReport` with `includeDiagnostics: true`. The job identity is `<cluster>:<topic>` when a project cluster is set, and the bare topic otherwise. |
-| `server routes\|edges\|related\|contracts` | `serverRouteList`, `serverRouteEdges`, `serverRouteRelated`, `serverContracts`                                                                                                                                                                                             |
-| `react analyze\|check\|usages`             | `reactAnalyze`, `reactCheck`, `reactUsages`                                                                                                                                                                                                                                |
-| `infra resource-refs\|outputs\|test-for`   | `infraResourceRefs`, `infraOutputs`, `infraTestFor`                                                                                                                                                                                                                        |
-| `swift importers\|test-targets`            | `swiftImporters`, `swiftTestTargets`                                                                                                                                                                                                                                       |
-| `changes diff` | `changesDiff({ baseRoot, headRoot, config })` |
-| `lockfile diff` | `lockfileDiff(options)`. Set `includeWarnings: true` for entries plus structured binary-lockfile warnings. `LockfileDiffEntry.manager` is `npm`, `pnpm`, `yarn`, `bun`, `poetry`, `uv`, `pipfile`, `go`, `cargo`, `gemfile`, or `composer`. With no `head` or explicit `lockfile`, files tracked at `base` and deleted from the worktree report package removals. A malformed poetry, uv, Pipfile, go.mod, Cargo, Gemfile, or composer lockfile rejects the call. |
-| `ci impact`                                | `ciImpact(options)`                                                                                                                                                                                                                                                        |
-| `ci env`                                   | `ciEnv(options)`                                                                                                                                                                                                                                                           |
-| `ci topology` | `ciTopology(options)`. Set `format: "mermaid"` for the same diagram text as the CLI. |
-| `ci topology-impact`                       | `ciTopologyImpact(options)`                                                                                                                                                                                                                                                |
-| `impacted-checks`                          | `impactedChecks(options)`                                                                                                                                                                                                                                                  |
-| `planning-impact` (npm package only)       | `writePlanningImpactArtifacts(options)`                                                                                                                                                                                                                                   |
+| `server routes\|edges\|related\|contracts` | `serverRouteList`, `serverRouteEdges`, `serverRouteRelated`, `serverContracts`                                                                                                                                                                                                                                                                                                                                                                                    |
+| `react analyze\|check\|usages`             | `reactAnalyze`, `reactCheck`, `reactUsages`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `infra resource-refs\|outputs\|test-for`   | `infraResourceRefs`, `infraOutputs`, `infraTestFor`                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `swift importers\|test-targets`            | `swiftImporters`, `swiftTestTargets`                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `changes diff`                             | `changesDiff({ baseRoot, headRoot, config })`                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `lockfile diff`                            | `lockfileDiff(options)`. Set `includeWarnings: true` for entries plus structured binary-lockfile warnings. `LockfileDiffEntry.manager` is `npm`, `pnpm`, `yarn`, `bun`, `poetry`, `uv`, `pipfile`, `go`, `cargo`, `gemfile`, or `composer`. With no `head` or explicit `lockfile`, files tracked at `base` and deleted from the worktree report package removals. A malformed poetry, uv, Pipfile, go.mod, Cargo, Gemfile, or composer lockfile rejects the call. |
+| `ci impact`                                | `ciImpact(options)`                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `ci env`                                   | `ciEnv(options)`                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `ci topology`                              | `ciTopology(options)`. Set `format: "mermaid"` for the same diagram text as the CLI.                                                                                                                                                                                                                                                                                                                                                                              |
+| `ci topology-impact`                       | `ciTopologyImpact(options)`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `impacted-checks`                          | `impactedChecks(options)`                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `planning-impact` (npm package only)       | `writePlanningImpactArtifacts(options)`                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends record no
 language-specific queue jobs. The shared Kafka scanner checks configured
@@ -1340,7 +1340,6 @@ Async `check()` also returns statement rule findings for
 It also recognizes [configured Python executors](configuration/rules.md#python-psycopg-executors).
 The same `RuleFinding` report identifies the source path and line.
 
-
 The opt-in [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
 rule runs through the existing asynchronous `check()` API and the same rule
 configuration as `no-mistakes check`; it adds no runtime export. Its public
@@ -1420,7 +1419,8 @@ directives with CLI `check`.
 the `LockInventoryReport` fields `sites`, category `counts`, `unanalyzed` SQL
 inputs, `unanalyzedByReason` and `unanalyzedByDirectory` summaries,
 `baselineFile`, `baselineUnanalyzed`, `added`, `removed`, `unanalyzedAdded`,
-`unanalyzedRemoved`, and `baselineUpdated`, plus optional invocation metadata
+`unanalyzedRemoved`, and `baselineUpdated`, plus optional `failedScans`,
+`unmarked` (when `requireReasonComment` is configured), and invocation metadata
 such as `jobsPoolWarning`. Exported contract types include
 `PostgresLockInventoryRuleOptions`, `LockInventoryBaselineUnanalyzed`, and
 `LockInventoryUnanalyzedDelta`. Site keys ignore comments and whitespace; SQL
@@ -1442,7 +1442,6 @@ the standalone API call. In `check()` and `analyzeProject()` check reports it
 appears as an `invalid-baseline` finding. See the
 [rule](rules/postgres-lock-inventory.md) and
 [command](cli/postgres-lock-inventory.md) for keys and baseline workflow.
-
 
 ## Test plan fallback policy
 
@@ -1470,7 +1469,6 @@ backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backe
 
 `testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
 when unresolved Vitest setup adds a test to the impact report.
-
 
 ## Categorized local changes
 

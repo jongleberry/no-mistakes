@@ -27,6 +27,7 @@ fn lock_inventory_napi_and_check_reports_match_library_results() {
         "routine",
         "imported-helper",
         "callbacks",
+        "reason-marker",
     ] {
         let root = fixture(name);
         let mut options = json!({ "root": root, "config": ".no-mistakes.yml" });
@@ -47,6 +48,7 @@ fn lock_inventory_napi_and_check_reports_match_library_results() {
 
         match name {
             "callbacks" => assert_eq!(library.added.len(), 1, "{name}"),
+            "reason-marker" => assert_eq!(library.unmarked.len(), 6, "{name}"),
             "added" | "helper-only" => assert!(!library.added.is_empty(), "{name}"),
             "unknown" | "routine" => assert!(!library.unanalyzed.is_empty(), "{name}"),
             "removed" => assert!(!library.removed.is_empty(), "{name}"),
@@ -62,25 +64,27 @@ fn lock_inventory_napi_and_check_reports_match_library_results() {
             _ => {}
         }
         let expected_findings = library.added.len()
+            + library.unmarked.len()
             + library.unanalyzed.len()
             + usize::from(!library.removed.is_empty());
-        let expected_suppressed = usize::from(matches!(name, "suppressed" | "imported-helper"));
+        let expected_suppressed = match name {
+            "suppressed" | "imported-helper" => 1,
+            "reason-marker" => 2,
+            _ => 0,
+        };
         options["includeSuppressed"] = json!(true);
         let standalone = parse_json(
-            &super::check_json_impl(crate::options::test_json_arg(options.to_string()))
-                .unwrap(),
+            &super::check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
         );
         let aggregate = parse_json(
-            &super::analyze_project::analyze_project_json_impl(
-                crate::options::test_json_arg(
-                    json!({
-                        "root": root,
-                        "config": ".no-mistakes.yml",
-                        "reports": [{ "type": "check", "includeSuppressed": true }]
-                    })
-                    .to_string(),
-                ),
-            )
+            &super::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                json!({
+                    "root": root,
+                    "config": ".no-mistakes.yml",
+                    "reports": [{ "type": "check", "includeSuppressed": true }]
+                })
+                .to_string(),
+            ))
             .unwrap(),
         );
         let findings = standalone["rules"].as_array().unwrap();
@@ -150,20 +154,17 @@ fn lock_inventory_napi_matches_library_for_baseline_unanalyzed_mode() {
         );
         assert!(library.baseline_unanalyzed, "{name}");
         let standalone = parse_json(
-            &super::check_json_impl(crate::options::test_json_arg(options.to_string()))
-                .unwrap(),
+            &super::check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
         );
         let aggregate = parse_json(
-            &super::analyze_project::analyze_project_json_impl(
-                crate::options::test_json_arg(
-                    json!({
-                        "root": root,
-                        "config": ".no-mistakes.yml",
-                        "reports": [{ "type": "check" }]
-                    })
-                    .to_string(),
-                ),
-            )
+            &super::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                json!({
+                    "root": root,
+                    "config": ".no-mistakes.yml",
+                    "reports": [{ "type": "check" }]
+                })
+                .to_string(),
+            ))
             .unwrap(),
         );
         assert_eq!(aggregate["reports"][0]["result"], standalone, "{name}");

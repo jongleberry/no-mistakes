@@ -1,0 +1,96 @@
+use sqlparser::{
+    dialect::PostgreSqlDialect,
+    tokenizer::{Token, Tokenizer, Whitespace},
+};
+
+/// Returns 1-based `(line, column)` positions of SQL comments matching `marker`.
+pub fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize)> {
+    let mut tokens = Vec::new();
+    let _ =
+        Tokenizer::new(&PostgreSqlDialect {}, source).tokenize_with_location_into_buf(&mut tokens);
+    tokens
+        .into_iter()
+        .flat_map(|token| {
+            let (body, delimiter_columns) = match token.token {
+                Token::Whitespace(Whitespace::SingleLineComment { comment, prefix }) => {
+                    (comment, prefix.chars().count())
+                }
+                Token::Whitespace(Whitespace::MultiLineComment(comment)) => (comment, 2),
+                _ => return Vec::new(),
+            };
+            let start = token.span.start;
+            marker_positions(
+                &body,
+                marker,
+                start.line.max(1) as usize,
+                start.column.max(1) as usize + delimiter_columns,
+            )
+            .collect()
+        })
+        .collect()
+}
+
+/// Returns 1-based physical line numbers of OXC comment spans matching `marker`.
+pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<usize> {
+    let mut starts = vec![0];
+    starts.extend(source.match_indices('\n').map(|(index, _)| index + 1));
+    spans
+        .iter()
+        .filter_map(|&(start, end)| {
+            let raw = source.get(start as usize..end as usize)?;
+            let body = if let Some(rest) = raw.strip_prefix("//") {
+                rest
+            } else {
+                let inner = raw.strip_prefix("/*")?;
+                inner.strip_suffix("*/").unwrap_or(inner)
+            };
+            let line = starts.partition_point(|offset| *offset <= start as usize);
+            Some(marker_positions(body, marker, line, 1).map(|(line, _)| line))
+        })
+        .flatten()
+        .collect()
+}
+
+fn marker_positions<'a>(
+    body: &'a str,
+    marker: &'a str,
+    first_line: usize,
+    first_column: usize,
+) -> impl Iterator<Item = (usize, usize)> + 'a {
+    body.lines().enumerate().filter_map(move |(index, line)| {
+        let trimmed = line.trim_start();
+        let content = if trimmed.starts_with(marker) {
+            trimmed
+        } else {
+            trimmed.trim_start_matches('*').trim_start()
+        };
+        content.starts_with(marker).then(|| {
+            let line_column = if index == 0 { first_column } else { 1 };
+            let preceding = &line[..line.len() - content.len()];
+            (first_line + index, line_column + preceding.chars().count())
+        })
+    })
+}
+
+/// Validates and normalizes `requireReasonComment` and `reasonCommentWindow` options.
+pub fn compile(
+    marker: Option<String>,
+    window: Option<usize>,
+) -> anyhow::Result<Option<(String, usize)>> {
+    anyhow::ensure!(
+        marker.is_some() || window.is_none(),
+        "postgres-lock-inventory reasonCommentWindow requires requireReasonComment"
+    );
+    marker
+        .map(|marker| {
+            anyhow::ensure!(
+                !marker.trim().is_empty() && !marker.contains(['\r', '\n']),
+                "postgres-lock-inventory requireReasonComment must be a nonempty single-line marker"
+            );
+            Ok((marker.trim_start().to_owned(), window.unwrap_or(1)))
+        })
+        .transpose()
+}
+
+#[cfg(test)]
+mod tests;

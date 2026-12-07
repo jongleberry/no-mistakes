@@ -3,6 +3,17 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn report_findings(report: LockInventoryReport) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
+    for site in report.unmarked {
+        findings.push(finding(
+            site.file,
+            site.line,
+            format!(
+                "PostgreSQL lock site ({}) is missing the configured reason marker; explain why the lock is needed beside the query",
+                site.category
+            ),
+            "missing-reason-comment".into(),
+        ));
+    }
     for site in report.added {
         findings.push(finding(
             site.file,

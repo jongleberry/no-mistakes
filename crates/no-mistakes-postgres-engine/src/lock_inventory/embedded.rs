@@ -15,6 +15,7 @@ pub fn record_embedded_calls(
     calls: &[EmbeddedSqlCall],
     mut statements: &[SqlStatementFileFacts],
     helpers: &LockHelperNames,
+    reason_marker: Option<&str>,
 ) {
     for call in calls {
         let version_count = if call.variants.is_empty() {
@@ -36,9 +37,19 @@ pub fn record_embedded_calls(
         let mut gaps = gaps::AlternativeGaps::default();
         for (variant_index, statement) in versions.iter().enumerate() {
             if !gaps.record(call, variant_index, statement, &mut row.parse_failure_lines) {
-                for (site, count) in version_sites(helpers, call, variant_index, statement) {
+                let positions = (!statement.lock_inventory.is_empty() || reason_marker.is_some())
+                    .then(|| Positions::new(call, variant_index));
+                for (site, count) in version_sites(helpers, call, statement, positions.as_ref()) {
                     let previous = sites.entry(site).or_insert(0);
                     *previous = (*previous).max(count);
+                }
+                if let (Some(marker), Some(positions)) = (reason_marker, positions.as_ref()) {
+                    for (line, column) in super::reasons::sql_markers(positions.sql(), marker) {
+                        let (source_file, source_line, _, _) = positions.origin(line, column);
+                        if source_file.is_none() {
+                            row.reason_lines.insert(source_line);
+                        }
+                    }
                 }
             }
         }
@@ -53,12 +64,11 @@ pub fn record_embedded_calls(
 fn version_sites(
     helpers: &LockHelperNames,
     call: &EmbeddedSqlCall,
-    variant_index: usize,
     statement: &SqlStatementFileFacts,
+    positions: Option<&Positions<'_>>,
 ) -> VersionSites {
     let mut sites = BTreeMap::new();
-    if !statement.lock_inventory.is_empty() {
-        let positions = Positions::new(call, variant_index);
+    if let Some(positions) = positions {
         for lock in &statement.lock_inventory {
             let (source_file, line, column) = positions.source(lock.line, lock.column);
             let site = Occurrence {

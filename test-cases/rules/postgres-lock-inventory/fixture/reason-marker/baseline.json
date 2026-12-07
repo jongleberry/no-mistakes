@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "sites": [
+    {
+      "key": "2330925025bc1e8e8649c7817d4515e0#1",
+      "file": "src/query.ts",
+      "category": "for-update"
+    },
+    {
+      "key": "46a6f4c461b07495fe803839357b0533#1",
+      "file": "src/query.ts",
+      "category": "for-share"
+    },
+    {
+      "key": "5531f932c80bdc583c886f3c8468d85e#1",
+      "file": "locks.sql",
+      "category": "nowait"
+    },
+    {
+      "key": "5eb562c4f53090227eff7d4a5bb9778f#1",
+      "file": "locks.sql",
+      "category": "for-update"
+    },
+    {
+      "key": "5f91d5bb0243761379eaf4620fc2f751#1",
+      "file": "src/query.ts",
+      "category": "for-update"
+    },
+    {
+      "key": "9a63c40efdddf8aafb1775e5358949c6#1",
+      "file": "src/query.ts",
+      "category": "for-update"
+    },
+    {
+      "key": "9d6aa97488748dafd5675074ede2e7d2#1",
+      "file": "locks.sql",
+      "category": "for-update"
+    },
+    {
+      "key": "e36801c4fa08f3ea0d63bd7e823a6c65#1",
+      "file": "src/query.ts",
+      "category": "for-update"
+    },
+    {
+      "key": "eb344d1dc60742ab8f5d4101df3e3d1b#1",
+      "file": "locks.sql",
+      "category": "for-share"
+    },
+    {
+      "key": "f752c452cdeb0367007748bc07670a90#1",
+      "file": "src/suppressed.ts",
+      "category": "for-update"
+    },
+    {
+      "key": "fb3f7cbffe22c3dd963b05b965892778#1",
+      "file": "src/query.ts",
+      "category": "helper"
+    }
+  ]
+}

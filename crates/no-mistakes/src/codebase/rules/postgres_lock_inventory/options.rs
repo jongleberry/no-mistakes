@@ -7,7 +7,7 @@ use crate::codebase::postgres::{
 use crate::codebase::rules::RuleGlobFilter;
 use anyhow::{ensure, Result};
 use globset::GlobSet;
-use no_mistakes_postgres_engine::lock_inventory::LockHelperNames;
+use no_mistakes_postgres_engine::lock_inventory::{reasons, LockHelperNames};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::ops::Deref;
@@ -127,12 +127,15 @@ pub(in crate::codebase::rules) struct Options {
     baseline_file: Option<String>,
     baseline_unanalyzed: bool,
     helpers: Vec<String>,
+    require_reason_comment: Option<String>,
+    reason_comment_window: Option<usize>,
 }
 
 pub(in crate::codebase::rules) struct CompiledOptions {
     scan: LockScanOptions,
     pub(super) baseline_file: String,
     pub(super) baseline_unanalyzed: bool,
+    reason_marker: Option<(String, usize)>,
 }
 
 impl Deref for CompiledOptions {
@@ -148,7 +151,15 @@ impl CompiledOptions {
         Self::from_options(rule.try_rule_options()?)
     }
 
+    pub(super) fn reason(&self) -> Option<(&str, usize)> {
+        self.reason_marker
+            .as_ref()
+            .map(|(marker, window)| (marker.as_str(), *window))
+    }
+
     pub(in crate::codebase::rules) fn from_options(opts: Options) -> Result<Self> {
+        let reason_marker =
+            reasons::compile(opts.require_reason_comment, opts.reason_comment_window)?;
         let baseline_file = baseline::relative_path(
             opts.baseline_file
                 .as_deref()
@@ -177,6 +188,7 @@ impl CompiledOptions {
             scan,
             baseline_file: baseline_file.to_string_lossy().replace('\\', "/"),
             baseline_unanalyzed: opts.baseline_unanalyzed,
+            reason_marker,
         })
     }
 }

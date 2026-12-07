@@ -485,18 +485,25 @@ See [the rule reference](eslint-rules/test-no-typed-enqueue-fake.md).
 
 ### `test-no-unfailable-assertion`
 
-Opt-in, type-aware, autofixable for `throwing-query`.
+Opt-in, type-aware, autofixable for `throwing-query` under both `eslint --fix`
+and `oxlint --fix`.
 `severities?: Partial<Record<TestNoUnfailableAssertionCode, "error" | "advisory" | "off">>`
 configures per-code severity for `defined-by-type`, `same-value`,
 `truthy-by-type`, `throwing-query`, `unanalyzable`, `discarded-locator`, and
 `defined-then-deref`. `report?: "all" | "error" | "advisory"` defaults to
 `"all"` and filters reported findings by configured severity.
 `jestDomSetup?: boolean` explicitly declares matcher registration for the
-throwing-query autofix, including suites that use composed test config.
-Type-based codes
+`throwing-query` autofix, including suites that use composed test config (and
+is required to autofix variable-bound queries to `.toBeInTheDocument()` when
+config auto-detection cannot find `jest-dom`).
+Type-based codes (`defined-by-type`, `truthy-by-type`, `discarded-locator`)
 skip cleanly when TypeScript parser services are unavailable, while syntax- and
-binding-based codes still run. Disable comments require a non-empty
-`-- <reason>`. See
+binding-based codes still run. Oxlint does not expose TypeScript parser
+services to JS plugins even with `--type-aware`, so the rule writes a
+once-per-run `stderr` notice under Oxlint while any type-based code remains
+enabled (set those three codes to `"off"` in `severities` to silence it, and
+run typed ESLint with `parserOptions.projectService` to enforce them). Disable
+comments require a non-empty `-- <reason>`. See
 [the rule reference](eslint-rules/test-no-unfailable-assertion.md).
 
 ### `test-no-wall-time-assertions`

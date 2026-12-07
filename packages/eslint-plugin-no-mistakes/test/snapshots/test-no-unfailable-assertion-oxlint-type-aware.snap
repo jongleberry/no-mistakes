@@ -1,0 +1,60 @@
+{
+  "eslintTypedProbe": [
+    {
+      "column": 5,
+      "endColumn": 31,
+      "endLine": 16,
+      "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/oxlint-type-aware/probe.test.mts",
+      "line": 16,
+      "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+      "messageId": "defined-by-type",
+      "ruleId": "no-mistakes/test-no-unfailable-assertion",
+      "severity": 2
+    },
+    {
+      "column": 5,
+      "endColumn": 30,
+      "endLine": 17,
+      "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/oxlint-type-aware/probe.test.mts",
+      "line": 17,
+      "message": "Assertion cannot fail: the checked value's type is always truthy. Assert on a concrete property or outcome instead.",
+      "messageId": "truthy-by-type",
+      "ruleId": "no-mistakes/test-no-unfailable-assertion",
+      "severity": 2
+    },
+    {
+      "column": 5,
+      "endColumn": 37,
+      "endLine": 19,
+      "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/oxlint-type-aware/probe.test.mts",
+      "line": 19,
+      "message": "Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+      "messageId": "defined-by-type",
+      "ruleId": "no-mistakes/test-no-unfailable-assertion",
+      "severity": 2
+    }
+  ],
+  "oxlintTypeAwareDefault": {
+    "diagnostics": [
+      {
+        "code": "no-mistakes(test-no-unfailable-assertion)",
+        "column": 5,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/oxlint-type-aware/throwing-query-bound.test.ts",
+        "line": 7,
+        "message": "[advisory] Testing Library 'getByRole' already throws when nothing matches. Assert on visible content, attributes, or state instead."
+      },
+      {
+        "code": "no-mistakes(test-no-unfailable-assertion)",
+        "column": 5,
+        "file": "test-cases/eslint-snippets/fixture/test-no-unfailable-assertion/oxlint-type-aware/throwing-query-direct.test.ts",
+        "line": 6,
+        "message": "[advisory] Testing Library 'getByText' already throws when nothing matches. Assert on visible content, attributes, or state instead."
+      }
+    ],
+    "stderr": "[no-mistakes/test-no-unfailable-assertion] Type-based checks (defined-by-type, truthy-by-type, discarded-locator) are inactive under Oxlint because Oxlint does not expose TypeScript parser services to JS plugins (even with --type-aware). Run ESLint with parserOptions.projectService for type-based checks, or set those codes to \"off\" in severities to silence this notice."
+  },
+  "oxlintTypeAwareSyntacticOnly": {
+    "diagnostics": [],
+    "stderr": ""
+  }
+}

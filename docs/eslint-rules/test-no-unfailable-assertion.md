@@ -32,7 +32,9 @@ When TypeScript parser services (`parserOptions.projectService` or `project`)
 are unavailable, or `strictNullChecks` is disabled, the type-based codes are
 skipped rather than guessed. Shapes that do not need types (`same-value`,
 `throwing-query`, and `defined-then-deref`) still run in untyped ESLint and
-Oxlint configurations. Types containing `any` or `unknown` are never reported by
+Oxlint configurations. Oxlint does **not** expose TypeScript parser services to
+JS plugins even when `--type-aware` is passed (see [Oxlint support](#oxlint-support)).
+Types containing `any` or `unknown` are never reported by
 `defined-by-type` or `truthy-by-type`. Without `noUncheckedIndexedAccess`,
 computed element lookups on arrays, tuples, or index-signature objects (such as
 `items[i]` or `record[key]`) are skipped by `defined-by-type` and
@@ -182,19 +184,30 @@ locator instead of discarding it.
 
 ### Autofix for `throwing-query`
 
-`throwing-query` provides an ESLint autofix:
+`throwing-query` provides a standard autofix (not an editor suggestion) that
+applies under both `eslint --fix` and `oxlint --fix` (including
+`oxlint --type-aware --fix`):
 
 - When `@testing-library/jest-dom` matchers are available — imported in the
   file, imported in a configured Vitest/Jest `setupFiles` /
-  `setupFilesAfterEnv` file (or listed directly in those config fields) —
-  single-element
-  `getBy*` and `findBy*` assertions rewrite their matcher to
-  `.toBeInTheDocument()`.
+  `setupFilesAfterEnv` file (or listed directly in those config fields), or
+  declared via `jestDomSetup: true` — single-element `getBy*` and `findBy*`
+  assertions (including variable-bound queries such as
+  `const btn = screen.getByRole("button"); expect(btn).toBeDefined();`) rewrite
+  their matcher to `.toBeInTheDocument()`.
 - Otherwise, the autofix drops the `expect(...)` wrapper and keeps only the
-  query call (`screen.getByText("Save");`).
+  direct query call (`expect(screen.getByText("Save")).toBeDefined();` becomes
+  `screen.getByText("Save");`).
+- Without `jest-dom`, variable-bound queries (`const btn = screen.getByRole("button"); expect(btn).toBeDefined();`)
+  are reported **without a fix**, because dropping `expect(...)` around a
+  variable would leave a no-op expression statement. If your suite registers
+  `jest-dom` through a composed Vitest/Jest config (or across a nested
+  `package.json` boundary where config auto-detection stops), set
+  `"jestDomSetup": true` so both ESLint and `oxlint --fix` rewrite direct and
+  variable-bound assertions to `.toBeInTheDocument()`.
 - `getAllBy*` and `findAllBy*` never rewrite to `.toBeInTheDocument()` because
   that matcher accepts a single element; they always drop the `expect(...)`
-  wrapper instead.
+  wrapper instead (for direct calls).
 - `findBy*` and `findAllBy*` autofixes always preserve or insert `await` so a
   fix never leaves a floating promise. When the enclosing function is not
   `async`, the finding is reported without a fix.
@@ -266,6 +279,70 @@ File-level suppression works at the top of the file with a reason:
 
 ```ts
 // no-mistakes-disable-file test-no-unfailable-assertion -- legacy assertion harness
+```
+
+## Oxlint support
+
+Oxlint runs JS plugins with an empty `sourceCode.parserServices` object even
+when `--type-aware` is passed (`--type-aware` powers Oxlint's built-in Rust
+rules, not JS plugins). Because no TypeScript `Program` or `TypeChecker` is
+exposed to JS plugins:
+
+- **Active under Oxlint:** syntactic and binding-based codes (`same-value`,
+  `throwing-query`, `defined-then-deref`, and `unanalyzable`), plus the
+  `throwing-query` autofix under `oxlint --fix` / `oxlint --type-aware --fix`.
+- **Inactive under Oxlint:** type-based codes (`defined-by-type`,
+  `truthy-by-type`, and `discarded-locator`). They are skipped rather than
+  guessed.
+- **Once-per-run notice:** when at least one type-based code remains enabled
+  under Oxlint, the rule writes one notice line to `stderr` per run so
+  consumers are not left thinking those codes are enforced. To silence the
+  notice in a syntactic-only Oxlint config, set those three codes to `"off"` in
+  `severities`:
+
+```json
+{
+  "jsPlugins": ["eslint-plugin-no-mistakes"],
+  "rules": {
+    "no-mistakes/test-no-unfailable-assertion": [
+      "error",
+      {
+        "jestDomSetup": true,
+        "severities": {
+          "defined-by-type": "off",
+          "truthy-by-type": "off",
+          "discarded-locator": "off"
+        }
+      }
+    ]
+  }
+}
+```
+
+### Running the type-based codes alongside Oxlint
+
+To enforce `defined-by-type`, `truthy-by-type`, and `discarded-locator`, run a
+focused typed ESLint pass over your test files using
+`@typescript-eslint/parser` with `parserOptions.projectService: true` and
+`strict` (or `strictNullChecks`) enabled in `tsconfig.json`:
+
+```js
+import tsParser from "@typescript-eslint/parser";
+import noMistakes from "eslint-plugin-no-mistakes";
+
+export default [
+  {
+    files: ["**/*.test.{ts,mts,tsx}"],
+    languageOptions: {
+      parser: tsParser,
+      parserOptions: { projectService: true },
+    },
+    plugins: { "no-mistakes": noMistakes },
+    rules: {
+      "no-mistakes/test-no-unfailable-assertion": "error",
+    },
+  },
+];
 ```
 
 ## Overlap with Oxlint Jest and Vitest plugins

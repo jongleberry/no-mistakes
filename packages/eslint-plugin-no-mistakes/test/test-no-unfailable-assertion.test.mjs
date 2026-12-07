@@ -1,7 +1,9 @@
-import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import fs, { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   languageOptionsFindings,
   oxlintFindings,
@@ -11,7 +13,9 @@ import {
 import { __dirname, fixture, getLinter, linterCwd, oxlintBin, plugin } from "./helpers.mjs";
 
 const rule = "test-no-unfailable-assertion";
-const fixtureDir = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", rule);
+const repoRoot = resolve(__dirname, "../../..");
+const fixtureDir = resolve(repoRoot, "test-cases/eslint-snippets/fixture", rule);
+const oxlintTypeAwareDir = resolve(fixtureDir, "oxlint-type-aware");
 
 function languageOptionsFor(filename, { typed = true, sourceType = "module" } = {}) {
   const isTypeScript = /\.[cm]?tsx?$/.test(filename);
@@ -332,6 +336,251 @@ describe(rule, () => {
     expect(countFor("local-helpers.test.ts")).toBe(15);
     expect(countFor("defined-then-deref.test.ts")).toBe(11);
     expect(countFor("suppressed-file.test.ts")).toBe(0);
+    const notices = result.stderr
+      .trim()
+      .split("\n")
+      .filter((line) => line.includes(`no-mistakes/${rule}`));
+    expect(notices).toHaveLength(1);
+  });
+
+  it("snapshots issue #6039 probe under typed ESLint and Oxlint --type-aware", async () => {
+    const eslintFindings = runFixture("oxlint-type-aware/probe.test.mts", { typed: true });
+    expect(eslintFindings.map((f) => [f.line, f.messageId])).toEqual([
+      [16, "defined-by-type"],
+      [17, "truthy-by-type"],
+      [19, "defined-by-type"],
+    ]);
+
+    const runTypeAware = (configName, files) =>
+      spawnSync(
+        process.execPath,
+        [
+          oxlintBin,
+          "--type-aware",
+          "--config",
+          resolve(oxlintTypeAwareDir, configName),
+          "--format",
+          "json",
+          ...files.map((name) => resolve(oxlintTypeAwareDir, name)),
+        ],
+        { cwd: repoRoot, encoding: "utf8", timeout: 15_000 },
+      );
+
+    const defaultRun = runTypeAware(".oxlintrc.json", [
+      "probe.test.mts",
+      "throwing-query-direct.test.ts",
+      "throwing-query-bound.test.ts",
+    ]);
+    expect(defaultRun.error, defaultRun.stderr).toBeUndefined();
+    expect(defaultRun.status, defaultRun.stderr).toBe(1);
+    const defaultDiags = oxlintFindings(
+      JSON.parse(defaultRun.stdout).diagnostics.filter((item) => item.code?.includes(rule)),
+    );
+    expect(defaultDiags.filter((d) => d.file.endsWith("probe.test.mts"))).toEqual([]);
+    expect(defaultDiags).toHaveLength(2);
+    expect(defaultRun.stderr.trim().split("\n")).toHaveLength(1);
+    expect(defaultRun.stderr).toContain("defined-by-type, truthy-by-type, discarded-locator");
+
+    const syntacticOnlyRun = runTypeAware(".oxlintrc-syntactic-only.json", ["probe.test.mts"]);
+    expect(syntacticOnlyRun.error, syntacticOnlyRun.stderr).toBeUndefined();
+    expect(syntacticOnlyRun.status, syntacticOnlyRun.stderr).toBe(0);
+    expect(syntacticOnlyRun.stderr).toBe("");
+    const syntacticOnlyDiags = oxlintFindings(
+      JSON.parse(syntacticOnlyRun.stdout).diagnostics.filter((item) => item.code?.includes(rule)),
+    );
+    expect(syntacticOnlyDiags).toEqual([]);
+
+    await expect(
+      snapshotDocument({
+        eslintTypedProbe: eslintFindings,
+        oxlintTypeAwareDefault: {
+          diagnostics: defaultDiags,
+          stderr: defaultRun.stderr.trim(),
+        },
+        oxlintTypeAwareSyntacticOnly: {
+          diagnostics: syntacticOnlyDiags,
+          stderr: syntacticOnlyRun.stderr.trim(),
+        },
+      }),
+    ).toMatchFileSnapshot("snapshots/test-no-unfailable-assertion-oxlint-type-aware.snap");
+  });
+
+  it("snapshots throwing-query autofixes under Oxlint --type-aware --fix", async () => {
+    const runFixCase = (configName) => {
+      const tempDir = mkdtempSync(join(tmpdir(), "nm-oxlint-fix-6039-"));
+      try {
+        for (const name of [
+          "tsconfig.json",
+          "ambient.d.ts",
+          "throwing-query-direct.test.ts",
+          "throwing-query-bound.test.ts",
+        ]) {
+          copyFileSync(resolve(oxlintTypeAwareDir, name), join(tempDir, name));
+        }
+        const directPath = join(tempDir, "throwing-query-direct.test.ts");
+        const boundPath = join(tempDir, "throwing-query-bound.test.ts");
+        const result = spawnSync(
+          process.execPath,
+          [
+            oxlintBin,
+            "--type-aware",
+            "--fix",
+            "--config",
+            resolve(oxlintTypeAwareDir, configName),
+            "--format",
+            "json",
+            directPath,
+            boundPath,
+          ],
+          { cwd: repoRoot, encoding: "utf8", timeout: 15_000 },
+        );
+        expect(result.error, result.stderr).toBeUndefined();
+        const remaining = oxlintFindings(
+          JSON.parse(result.stdout)
+            .diagnostics.filter((item) => item.code?.includes(rule))
+            .map((item) => ({ ...item, filename: basename(item.filename) })),
+        );
+        return {
+          status: result.status,
+          stderr: result.stderr.trim().replace(/\r\n/g, "\n"),
+          remaining,
+          directOutput: readFileSync(directPath, "utf8").replace(/\r\n/g, "\n"),
+          boundOutput: readFileSync(boundPath, "utf8").replace(/\r\n/g, "\n"),
+        };
+      } finally {
+        rmSync(tempDir, { recursive: true, force: true });
+      }
+    };
+
+    const withoutJestDom = runFixCase(".oxlintrc.json");
+    expect(withoutJestDom.status).toBe(1);
+    expect(withoutJestDom.directOutput).toContain('screen.getByText("x");');
+    expect(withoutJestDom.boundOutput).toContain("expect(button).toBeDefined();");
+    expect(withoutJestDom.remaining.map((d) => [d.file, d.line])).toEqual([
+      ["throwing-query-bound.test.ts", 7],
+    ]);
+    expect(withoutJestDom.stderr.split("\n")).toHaveLength(1);
+
+    const withJestDom = runFixCase(".oxlintrc-jest-dom.json");
+    expect(withJestDom.status).toBe(0);
+    expect(withJestDom.directOutput).toContain(
+      'expect(screen.getByText("x")).toBeInTheDocument();',
+    );
+    expect(withJestDom.boundOutput).toContain("expect(button).toBeInTheDocument();");
+    expect(withJestDom.remaining).toEqual([]);
+    expect(withJestDom.stderr.split("\n")).toHaveLength(1);
+
+    await expect(
+      snapshotDocument({
+        defaultConfig: withoutJestDom,
+        jestDomSetupConfig: withJestDom,
+      }),
+    ).toMatchFileSnapshot("snapshots/test-no-unfailable-assertion-oxlint-autofix.snap");
+  });
+
+  it("notifies once per Oxlint createOnce run and tolerates stderr write failures", async () => {
+    const ruleDef = plugin.rules[rule];
+    const makeContext = (opts = [], parserServices = {}) => ({
+      options: opts,
+      filename: "probe.test.ts",
+      sourceCode: {
+        parserServices,
+        getAllComments: () => [],
+      },
+      report: () => {},
+    });
+
+    const writeSpy = vi.spyOn(fs, "writeSync").mockImplementation(() => 0);
+    try {
+      const ctx = makeContext();
+      const hooks = ruleDef.createOnce(ctx);
+      hooks.before();
+      hooks.before();
+      hooks.CallExpression({
+        type: "CallExpression",
+        callee: { type: "Identifier", name: "foo" },
+        arguments: [],
+      });
+      hooks.ExpressionStatement({
+        type: "ExpressionStatement",
+        expression: { type: "Identifier", name: "x" },
+      });
+      hooks["Program:exit"]({ body: [] });
+      hooks["BlockStatement:exit"]({ body: [] });
+      hooks["SwitchCase:exit"]({ consequent: [] });
+      hooks.after();
+      hooks["Program:exit"]({ body: [] });
+      expect(writeSpy).toHaveBeenCalledTimes(1);
+      expect(writeSpy.mock.calls[0][0]).toBe(2);
+
+      writeSpy.mockClear();
+      const disabledHooks = ruleDef.createOnce(
+        makeContext([
+          {
+            severities: {
+              "defined-by-type": "off",
+              "truthy-by-type": "off",
+              "discarded-locator": "off",
+            },
+          },
+        ]),
+      );
+      disabledHooks.before();
+      disabledHooks.after();
+      expect(writeSpy).not.toHaveBeenCalled();
+
+      const typedHooks = ruleDef.createOnce(
+        makeContext([], {
+          program: {
+            getCompilerOptions: () => ({ strict: true }),
+            getTypeChecker: () => ({}),
+          },
+          esTreeNodeToTSNodeMap: new WeakMap(),
+        }),
+      );
+      typedHooks.before();
+      typedHooks.after();
+      expect(writeSpy).not.toHaveBeenCalled();
+
+      writeSpy.mockImplementation(() => {
+        const err = new Error("EPIPE");
+        err.code = "EPIPE";
+        throw err;
+      });
+      const failingHooks = ruleDef.createOnce(makeContext());
+      expect(() => failingHooks.before()).not.toThrow();
+      failingHooks.after();
+    } finally {
+      writeSpy.mockRestore();
+    }
+
+    // Real subprocess regression: closing the stderr pipe must not abort Oxlint on clean input.
+    const exit = await new Promise((resolveExit, rejectExit) => {
+      const child = spawn(
+        process.execPath,
+        [
+          oxlintBin,
+          "--type-aware",
+          "--config",
+          resolve(oxlintTypeAwareDir, ".oxlintrc.json"),
+          "--format",
+          "json",
+          resolve(oxlintTypeAwareDir, "probe.test.mts"),
+        ],
+        { cwd: repoRoot, stdio: ["ignore", "pipe", "pipe"] },
+      );
+      let stdout = "";
+      child.stdout.setEncoding("utf8");
+      child.stdout.on("data", (chunk) => {
+        stdout += chunk;
+      });
+      child.stderr.destroy();
+      child.on("error", rejectExit);
+      child.on("close", (code, signal) => resolveExit({ code, signal, stdout }));
+    });
+    expect(exit.signal).toBeNull();
+    expect(exit.code).toBe(0);
+    expect(JSON.parse(exit.stdout).diagnostics).toEqual([]);
   });
 
   it("exports an opt-in fixable rule with per-code severity schema", () => {

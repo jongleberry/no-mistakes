@@ -17,6 +17,7 @@ const {
 const { throwingQueryName } = require("./test-no-unfailable-assertion-queries");
 const { findDefinedThenDeref } = require("./test-no-unfailable-assertion-deref");
 const { createThrowingQueryFix } = require("./test-no-unfailable-assertion-autofix");
+const oxlint = require("./test-no-unfailable-assertion-oxlint");
 
 const RULE_ID = "test-no-unfailable-assertion";
 const DEFAULT_SEVERITIES = {
@@ -52,160 +53,167 @@ function isThrowingQueryMatcher(assertion) {
   );
 }
 
-module.exports = rule(
-  {
-    type: "problem",
-    fixable: "code",
-    docs: {
-      description: "disallow assertions that cannot fail",
-      recommended: false,
-    },
-    schema: [
-      {
-        type: "object",
-        properties: {
-          severities: {
-            type: "object",
-            properties: Object.fromEntries(
-              Object.keys(DEFAULT_SEVERITIES).map((code) => [code, SEVERITY_SCHEMA]),
-            ),
-            additionalProperties: false,
-          },
-          jestDomSetup: { type: "boolean" },
-          report: { enum: ["all", "error", "advisory"] },
-        },
-        additionalProperties: false,
-      },
-    ],
-    messages: {
-      "defined-by-type":
-        "{{prefix}}Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
-      "same-value":
-        "{{prefix}}Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
-      "truthy-by-type":
-        "{{prefix}}Assertion cannot fail: the checked value's type is always truthy. Assert on a concrete property or outcome instead.",
-      "throwing-query":
-        "{{prefix}}Testing Library '{{query}}' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
-      unanalyzable:
-        "{{prefix}}Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
-      "discarded-locator":
-        "{{prefix}}Playwright locator is created and discarded without asserting or acting on it. Await an assertion or action on the locator.",
-      "defined-then-deref":
-        "{{prefix}}Redundant defined check: a subsequent assertion already dereferences this value. Remove the extra toBeDefined() check or narrow with an explicit guard.",
-    },
-  },
-  (context) => {
-    const config = options(context);
-    const severities = { ...DEFAULT_SEVERITIES, ...config.severities };
-    const reportMode = config.report || "all";
-    const suppressed = ruleSuppression(context, RULE_ID, { requireReason: true });
-    const typeCtx = getTypeContext(context);
-    const reportedAssertions = new Set();
-    const jestDomCache = { fileOrSetup: config.jestDomSetup ?? null };
+function createVisitor(context, onMissingTypeServices) {
+  const config = options(context);
+  const severities = { ...DEFAULT_SEVERITIES, ...config.severities };
+  const reportMode = config.report || "all";
+  const suppressed = ruleSuppression(context, RULE_ID, { requireReason: true });
+  const typeCtx = getTypeContext(context);
+  const reportedAssertions = new Set();
+  const jestDomCache = { fileOrSetup: config.jestDomSetup ?? null };
 
-    function isEnabled(code) {
-      const severity = severities[code];
-      return severity !== "off" && (reportMode === "all" || reportMode === severity);
+  function isEnabled(code) {
+    const severity = severities[code];
+    return severity !== "off" && (reportMode === "all" || reportMode === severity);
+  }
+
+  oxlint.maybeNotifyMissingTypeServices(typeCtx, isEnabled, onMissingTypeServices);
+
+  function report(node, messageId, extra = {}, fix = null) {
+    if (suppressed(node)) return false;
+    const prefix = severities[messageId] === "advisory" ? "[advisory] " : "";
+    const descriptor = { node, messageId, data: { prefix, ...extra } };
+    if (fix) descriptor.fix = fix;
+    context.report(descriptor);
+    return true;
+  }
+
+  function checkStatements(statements) {
+    if (!isEnabled("defined-then-deref") || !Array.isArray(statements)) return;
+    for (const node of findDefinedThenDeref(statements, context, reportedAssertions)) {
+      report(node, "defined-then-deref");
     }
+  }
 
-    function report(node, messageId, extra = {}, fix = null) {
-      if (suppressed(node)) return false;
-      const prefix = severities[messageId] === "advisory" ? "[advisory] " : "";
-      const descriptor = { node, messageId, data: { prefix, ...extra } };
-      if (fix) descriptor.fix = fix;
-      context.report(descriptor);
-      return true;
-    }
-
-    function checkStatements(statements) {
-      if (!isEnabled("defined-then-deref") || !Array.isArray(statements)) return;
-      for (const node of findDefinedThenDeref(statements, context, reportedAssertions)) {
-        report(node, "defined-then-deref");
-      }
-    }
-
-    function typeMessage(assertion) {
-      if (!assertion.knownExpect || !typeCtx?.strictNullChecks) return null;
-      if (assertion.asyncModifier === "resolves") return null;
-      const definedCheck = isDefinedCheck(assertion) && isEnabled("defined-by-type");
-      const truthyCheck = isTruthyCheck(assertion) && isEnabled("truthy-by-type");
-      if (
-        (!definedCheck && !truthyCheck) ||
-        isUncheckedIndexedAccess(assertion.actual, context, typeCtx)
-      )
-        return null;
-
-      const type = getExpressionType(assertion.actual, typeCtx, false);
-      if (!type) return null;
-      if (definedCheck && excludesUndefined(type, typeCtx.checker, typeCtx.ts)) {
-        return "defined-by-type";
-      }
-      if (truthyCheck && isAlwaysTruthy(type, typeCtx.checker, typeCtx.ts)) {
-        return "truthy-by-type";
-      }
+  function typeMessage(assertion) {
+    if (!assertion.knownExpect || !typeCtx?.strictNullChecks) return null;
+    if (assertion.asyncModifier === "resolves") return null;
+    const definedCheck = isDefinedCheck(assertion) && isEnabled("defined-by-type");
+    const truthyCheck = isTruthyCheck(assertion) && isEnabled("truthy-by-type");
+    if (
+      (!definedCheck && !truthyCheck) ||
+      isUncheckedIndexedAccess(assertion.actual, context, typeCtx)
+    )
       return null;
+
+    const type = getExpressionType(assertion.actual, typeCtx, false);
+    if (!type) return null;
+    if (definedCheck && excludesUndefined(type, typeCtx.checker, typeCtx.ts)) {
+      return "defined-by-type";
     }
+    if (truthyCheck && isAlwaysTruthy(type, typeCtx.checker, typeCtx.ts)) {
+      return "truthy-by-type";
+    }
+    return null;
+  }
 
-    return {
-      CallExpression(node) {
-        const assertion = parseAssertion(node, context, isEnabled("unanalyzable"));
-        if (!assertion) return;
+  return {
+    CallExpression(node) {
+      const assertion = parseAssertion(node, context, isEnabled("unanalyzable"));
+      if (!assertion) return;
 
-        if (
-          assertion.knownExpect &&
-          isEnabled("same-value") &&
-          isSameValueAssertion(assertion, context)
-        ) {
-          reportedAssertions.add(node);
-          report(node, "same-value");
-          return;
-        }
+      if (
+        assertion.knownExpect &&
+        isEnabled("same-value") &&
+        isSameValueAssertion(assertion, context)
+      ) {
+        reportedAssertions.add(node);
+        report(node, "same-value");
+        return;
+      }
 
-        if (assertion.asyncModifier === "rejects") return;
+      if (assertion.asyncModifier === "rejects") return;
 
-        const queryMatcher = isThrowingQueryMatcher(assertion);
-        const query = queryMatcher ? throwingQueryName(assertion.actual, context) : null;
-        if (query && assertion.knownExpect && isEnabled("throwing-query")) {
-          reportedAssertions.add(node);
-          const fix = createThrowingQueryFix(node, assertion, query, context, jestDomCache);
-          report(node, "throwing-query", { query }, fix);
-          return;
-        }
+      const queryMatcher = isThrowingQueryMatcher(assertion);
+      const query = queryMatcher ? throwingQueryName(assertion.actual, context) : null;
+      if (query && assertion.knownExpect && isEnabled("throwing-query")) {
+        reportedAssertions.add(node);
+        const fix = createThrowingQueryFix(node, assertion, query, context, jestDomCache);
+        report(node, "throwing-query", { query }, fix);
+        return;
+      }
 
-        const diagnostic = typeMessage(assertion);
-        if (diagnostic) {
-          reportedAssertions.add(node);
-          report(node, diagnostic);
-          return;
-        }
+      const diagnostic = typeMessage(assertion);
+      if (diagnostic) {
+        reportedAssertions.add(node);
+        report(node, diagnostic);
+        return;
+      }
 
-        if (
-          queryMatcher &&
-          isEnabled("unanalyzable") &&
-          ((!assertion.knownExpect && query) || throwingQueryName(assertion.actual, context, true))
-        ) {
-          reportedAssertions.add(node);
-          report(node, "unanalyzable");
-        }
+      if (
+        queryMatcher &&
+        isEnabled("unanalyzable") &&
+        ((!assertion.knownExpect && query) || throwingQueryName(assertion.actual, context, true))
+      ) {
+        reportedAssertions.add(node);
+        report(node, "unanalyzable");
+      }
+    },
+    ExpressionStatement(node) {
+      if (
+        isEnabled("discarded-locator") &&
+        typeCtx &&
+        isDiscardedPlaywrightLocator(node, typeCtx)
+      ) {
+        report(node, "discarded-locator");
+      }
+    },
+    "Program:exit"(node) {
+      checkStatements(node.body);
+    },
+    "BlockStatement:exit"(node) {
+      checkStatements(node.body);
+    },
+    "SwitchCase:exit"(node) {
+      checkStatements(node.consequent);
+    },
+  };
+}
+
+module.exports = oxlint.attachOxlintCreateOnce(
+  rule(
+    {
+      type: "problem",
+      fixable: "code",
+      docs: {
+        description: "disallow assertions that cannot fail",
+        recommended: false,
       },
-      ExpressionStatement(node) {
-        if (
-          isEnabled("discarded-locator") &&
-          typeCtx &&
-          isDiscardedPlaywrightLocator(node, typeCtx)
-        ) {
-          report(node, "discarded-locator");
-        }
+      schema: [
+        {
+          type: "object",
+          properties: {
+            severities: {
+              type: "object",
+              properties: Object.fromEntries(
+                Object.keys(DEFAULT_SEVERITIES).map((code) => [code, SEVERITY_SCHEMA]),
+              ),
+              additionalProperties: false,
+            },
+            jestDomSetup: { type: "boolean" },
+            report: { enum: ["all", "error", "advisory"] },
+          },
+          additionalProperties: false,
+        },
+      ],
+      messages: {
+        "defined-by-type":
+          "{{prefix}}Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
+        "same-value":
+          "{{prefix}}Assertion cannot fail: it compares a literal or the same value against itself. Assert on the behavior under test instead.",
+        "truthy-by-type":
+          "{{prefix}}Assertion cannot fail: the checked value's type is always truthy. Assert on a concrete property or outcome instead.",
+        "throwing-query":
+          "{{prefix}}Testing Library '{{query}}' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
+        unanalyzable:
+          "{{prefix}}Cannot verify whether this local query or expect helper makes the assertion redundant. Use a direct Testing Library query and framework expect to make the assertion analyzable.",
+        "discarded-locator":
+          "{{prefix}}Playwright locator is created and discarded without asserting or acting on it. Await an assertion or action on the locator.",
+        "defined-then-deref":
+          "{{prefix}}Redundant defined check: a subsequent assertion already dereferences this value. Remove the extra toBeDefined() check or narrow with an explicit guard.",
       },
-      "Program:exit"(node) {
-        checkStatements(node.body);
-      },
-      "BlockStatement:exit"(node) {
-        checkStatements(node.body);
-      },
-      "SwitchCase:exit"(node) {
-        checkStatements(node.consequent);
-      },
-    };
-  },
+    },
+    (context) => createVisitor(context),
+  ),
+  createVisitor,
 );

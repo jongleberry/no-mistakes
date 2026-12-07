@@ -887,6 +887,9 @@ jobs:
       - name: Install pnpm dependencies
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install ast-grep
+        timeout-minutes: 3
+        uses: ./.github/actions/install-ast-grep
       - name: Run JavaScript tests
         if: ${{ github.event_name == 'pull_request' }}
         timeout-minutes: 4

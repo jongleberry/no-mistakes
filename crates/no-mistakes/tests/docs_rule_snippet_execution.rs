@@ -44,38 +44,37 @@ fn collect_rust_files(dir: &Path, paths: &mut Vec<PathBuf>) {
 }
 
 fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
-    let rules_dir = root.join("crates/no-mistakes/src/codebase/rules");
-    let mut sources = rust_sources(&rules_dir);
-    sources.extend(rust_sources(
-        &root.join("crates/no-mistakes-rules-actions/src"),
-    ));
-    sources.extend([
+    [
+        "crates/no-mistakes/src/codebase/rules",
+        "crates/no-mistakes-postgres-rules/src",
+        "crates/no-mistakes-rules-actions/src",
+    ]
+    .into_iter()
+    .flat_map(|dir| rust_sources(&root.join(dir)))
+    .chain([
         root.join("crates/no-mistakes/src/codebase/unique_exports.rs"),
         root.join("crates/no-mistakes/src/playwright/rules.rs"),
-    ]);
-
-    sources
-        .into_iter()
-        .flat_map(|path| {
-            read(&path)
-                .lines()
-                .filter_map(|line| {
-                    let line = line.trim();
-                    let is_rule_constant = line.starts_with("pub const RULE_ID: &str = \"")
-                        || line.starts_with("pub const REQUIRED_DOC_SECTION_RULE_ID: &str = \"")
-                        || line.starts_with("pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = \"")
-                        || line.starts_with(
-                            "pub(crate) const TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID: &str = \"",
-                        )
-                        || line.starts_with("pub const PLAYWRIGHT_");
-                    is_rule_constant
-                        .then(|| line.split_once("= \"")?.1.split_once('"').map(|(id, _)| id))
-                        .flatten()
-                        .map(str::to_string)
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect()
+    ])
+    .flat_map(|path| {
+        read(&path)
+            .lines()
+            .filter_map(|line| {
+                let line = line.trim();
+                let is_rule_constant = line.starts_with("pub const RULE_ID: &str = \"")
+                    || line.starts_with("pub const REQUIRED_DOC_SECTION_RULE_ID: &str = \"")
+                    || line.starts_with("pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = \"")
+                    || line.starts_with(
+                        "pub(crate) const TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID: &str = \"",
+                    )
+                    || line.starts_with("pub const PLAYWRIGHT_");
+                is_rule_constant
+                    .then(|| line.split_once("= \"")?.1.split_once('"').map(|(id, _)| id))
+                    .flatten()
+                    .map(str::to_string)
+            })
+            .collect::<Vec<_>>()
+    })
+    .collect()
 }
 
 #[test]

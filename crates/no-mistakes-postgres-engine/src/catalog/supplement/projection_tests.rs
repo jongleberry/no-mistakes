@@ -190,3 +190,7 @@ fn missing_catalog_table_preserves_proven_replay_categories() {
 
 #[path = "projection_tests/regressions.rs"]
 mod regressions;
+#[path = "projection_tests/regressions_check.rs"]
+mod regressions_check;
+#[path = "projection_tests/regressions_skip.rs"]
+mod regressions_skip;

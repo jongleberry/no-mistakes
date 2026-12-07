@@ -15,6 +15,7 @@ pub mod pipeline_facts;
 pub mod pipeline_finish;
 pub mod pipeline_occurrences;
 pub mod pipeline_options;
+pub mod pipeline_routes;
 pub mod pipeline_selectors;
 mod pipeline_selectors_core;
 pub mod pipeline_setup;

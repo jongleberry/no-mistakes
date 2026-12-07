@@ -13,13 +13,11 @@
 # See crates/AGENTS.md's "Edge producer smell" note for the historical
 # `collect_playwright_route_edges` bug.
 #
-# `edge_playwright_routes.rs` is the one producer that legitimately computes
-# routes when no shared facts are available. Its call lives inside the
-# `compute_routes` closure passed to `facts.get_or_compute_playwright_routes`,
-# with a `None`-facts fallback that calls the same closure. ast-grep cannot
-# require the name to sit inside that closure, so the whole file is
-# allowlisted. A second use anywhere else in that file is not caught. Review
-# that file's diff by hand for this regression.
+# `edge_playwright_routes.rs` legitimately computes routes when no shared
+# facts are available, but it delegates that cache/fallback decision to the
+# Playwright analysis pipeline's shared route helper rather than naming a
+# scan directly. The helper passes the scan through
+# `facts.get_or_compute_playwright_routes` whenever facts exist.
 id: no-direct-playwright-route-scan
 language: rust
 severity: error
@@ -36,5 +34,3 @@ rule:
 files:
   - "crates/no-mistakes/src/codebase/dependencies/graph/**"
   - "crates/no-mistakes/src/playwright/graph/**"
-ignores:
-  - "crates/no-mistakes/src/playwright/graph/edge_playwright_routes.rs"

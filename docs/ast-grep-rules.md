@@ -149,13 +149,11 @@ pipeline already shares.
 covers the shared graph and Playwright graph producers so both use the
 request-scoped route cache.
 
-`edge_playwright_routes.rs` is the rule's `ignores:` entry. Its scan calls
-`collect_routes_from_visible_paths` inside the `compute_routes` closure
-passed to `facts.get_or_compute_playwright_routes`, with a `None`-facts
-fallback that calls the same closure. The whole file stays ignored because
-ast-grep cannot require the name to sit inside that closure, so a later use
-anywhere else in the file would not be caught. Review that file's diffs by
-hand for this regression.
+`edge_playwright_routes.rs` delegates the cache/fallback decision to the
+Playwright analysis pipeline's shared route helper. That helper passes the
+scan through `facts.get_or_compute_playwright_routes` whenever facts exist
+and computes the same routes directly only for a `None`-facts fallback, so
+the rule needs no file-level exception for that legitimate path.
 
 A scan function re-exported under a different name from outside `graph/**`
 never spells these identifiers, so this rule does not see that call. Keep the

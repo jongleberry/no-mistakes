@@ -146,6 +146,17 @@ fn abstains_on_skipped_tables_while_keeping_unresolved_arbiter_for_catalogued_ta
     let skipped_sql = "INSERT INTO invoices (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT (id) DO NOTHING";
     assert!(super::analysis::findings_for_sql("query.ts", 1, skipped_sql, &catalog, true).is_empty());
 
+    let commented_cols = "INSERT INTO invoices (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON /* c */ CONFLICT /* /* nested */ comment */ (id) DO NOTHING";
+    assert!(
+        super::analysis::findings_for_sql("query.ts", 1, commented_cols, &catalog, true).is_empty()
+    );
+
+    let commented_constraint = "INSERT INTO invoices (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT -- line comment\n ON /* c */ CONSTRAINT invoices_pkey DO NOTHING";
+    assert!(
+        super::analysis::findings_for_sql("query.ts", 1, commented_constraint, &catalog, true)
+            .is_empty()
+    );
+
     let targetless_sql = "INSERT INTO invoices (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT DO NOTHING";
     let targetless = super::analysis::findings_for_sql("query.ts", 1, targetless_sql, &catalog, true);
     assert_eq!(targetless.len(), 1);

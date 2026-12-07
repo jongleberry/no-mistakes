@@ -120,12 +120,16 @@ human-readable `message`. The field is omitted from reports with checks. The
 CLI is silent by default; `--diagnose-empty` opts into the exact stderr note
 `note[<code>]: <message>`. This never changes stdout or the exit status.
 
-`--generic-only` still collects and normalizes changed files and resolves any
-configured `checks.commands` `entrypoints` against the canonical graph when
-needed, but bypasses all configured test frameworks and the test-plan finish step. Its report contains
-only `generic` checks, an empty `warnings` array, and `fallback_triggered: false`.
-With timings enabled, its stable phases are `prepare`, `generic-checks`, and
-`total`.
+`--generic-only` still collects and normalizes changed files, while bypassing
+all configured test frameworks. When no `checks.commands` entry configures
+`entrypoints` (or no files changed), it also bypasses the test-plan finish
+step. When `entrypoints` are configured and at least one file changed, it runs
+the test-plan finish step during `prepare` so the shared request can resolve
+`entrypoints` against the canonical graph lazily if a changed file needs
+reverse traversal. Its report contains only `generic` checks, an empty
+`warnings` array, and `fallback_triggered: false`. With timings enabled, its
+stable phases are `prepare`, `generic-checks`, and `total` (plus `graph` when
+reverse traversal runs).
 
 `--timings` emits one deterministic diagnostics block after analysis. Stable
 phase names include `prepare`,

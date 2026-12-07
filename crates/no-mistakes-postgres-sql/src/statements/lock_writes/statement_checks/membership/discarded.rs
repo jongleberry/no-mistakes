@@ -3,6 +3,16 @@ use sqlparser::ast::{Expr, GroupByExpr, Query, SetExpr, Visitor};
 use std::{collections::BTreeSet, ops::ControlFlow};
 
 pub(crate) fn collect(expr: &Expr, queries: &mut BTreeSet<*const Query>) {
+    let mut calls = BTreeSet::new();
+    collect_with_calls(expr, queries, &mut calls, |_| false);
+}
+
+pub(crate) fn collect_with_calls(
+    expr: &Expr,
+    queries: &mut BTreeSet<*const Query>,
+    calls: &mut BTreeSet<*const Expr>,
+    scalar_call: fn(&Expr) -> bool,
+) {
     let Expr::Exists { subquery, .. } = expr else {
         return;
     };
@@ -17,7 +27,12 @@ pub(crate) fn collect(expr: &Expr, queries: &mut BTreeSet<*const Query>) {
     {
         return;
     }
-    let mut projection = Projection::default();
+    let mut projection = Projection {
+        scalar_call,
+        queries: Vec::new(),
+        calls: Vec::new(),
+        depth: 0,
+    };
     if select
         .projection
         .visit_erased(&mut projection)
@@ -33,12 +48,14 @@ pub(crate) fn collect(expr: &Expr, queries: &mut BTreeSet<*const Query>) {
             .is_continue()
     {
         queries.extend(projection.queries);
+        calls.extend(projection.calls);
     }
 }
 
-#[derive(Default)]
 struct Projection {
+    scalar_call: fn(&Expr) -> bool,
     queries: Vec<*const Query>,
+    calls: Vec<*const Expr>,
     depth: usize,
 }
 
@@ -51,7 +68,11 @@ impl Visitor for Projection {
             && matches!(expr, Expr::Function(_))
             && super::membership_query(expr).is_none()
         {
-            return ControlFlow::Break(());
+            if (self.scalar_call)(expr) {
+                self.calls.push(expr);
+            } else {
+                return ControlFlow::Break(());
+            }
         }
         ControlFlow::Continue(())
     }

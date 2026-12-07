@@ -8,7 +8,10 @@ use std::{
 };
 
 mod discarded;
-pub(crate) use discarded::collect as collect_discarded_exists_queries;
+pub(crate) use discarded::{
+    collect as collect_discarded_exists_queries,
+    collect_with_calls as collect_discarded_exists_with_calls,
+};
 mod shape;
 pub(super) use shape::{membership_query, predicates_of, unrestricted_projection};
 mod upsert;

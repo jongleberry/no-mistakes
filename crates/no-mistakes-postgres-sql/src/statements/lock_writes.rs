@@ -15,7 +15,9 @@ mod scope;
 mod sequences;
 mod settings;
 mod statement_checks;
-pub(crate) use statement_checks::collect_discarded_exists_queries;
+pub(crate) use statement_checks::{
+    collect_discarded_exists_queries, collect_discarded_exists_with_calls,
+};
 mod trigger_writes;
 use super::value::PlaceholderPositions;
 use sqlparser::ast::{BinaryOperator, Expr, Query, Statement, TableFactor, Visitor};
@@ -71,7 +73,7 @@ pub(super) fn collect<const ADVANCED: bool>(
     };
     let redundant_prelocks = redundant_prelocks && statements.len() == 1;
     for statement in statements {
-        out.has_executed_lock |= executed_lock::statement_executes_lock(statement);
+        out.has_executed_lock |= executed_lock::statement_executes_lock(statement, tokens);
         prelock::collect::<ADVANCED>(statement, &mut out, positions, redundant_prelocks, tokens);
         if matches!(statement, Statement::Prepare { .. }) {
             continue;

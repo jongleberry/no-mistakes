@@ -10,3 +10,8 @@ SELECT pg_advisory_xact_lock(1) LIMIT 0;
 SELECT * FROM pg_advisory_xact_lock(1);
 SELECT * FROM pg_catalog.pg_advisory_lock(1);
 WITH unused AS (SELECT * FROM pg_advisory_xact_lock(1)) SELECT 1;
+CREATE TABLE t_default (id int DEFAULT pg_advisory_xact_lock(1));
+CREATE MATERIALIZED VIEW mv_no_data AS SELECT pg_advisory_xact_lock(1) WITH NO DATA;
+CREATE MATERIALIZED VIEW mv_with_data AS SELECT pg_advisory_xact_lock(1);
+SELECT 1 FROM parents WHERE EXISTS (SELECT pg_advisory_xact_lock(1) FROM parents);
+SELECT 1 FROM parents WHERE EXISTS (SELECT 1 FROM parents WHERE pg_advisory_xact_lock(1) IS NOT NULL);

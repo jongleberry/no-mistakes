@@ -1,12 +1,13 @@
 use super::advisory::{is_advisory_lock_expr, is_advisory_lock_name};
-use super::collect_discarded_exists_queries;
+use super::collect_discarded_exists_with_calls;
 use crate::erased_visit::VisitErased;
 use crate::statements::{is_zero_limited, reachable_ctes};
 use sqlparser::ast::{Expr, Query, Statement, TableFactor, Visitor};
+use sqlparser::tokenizer::TokenWithSpan;
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
-pub(super) fn statement_executes_lock(statement: &Statement) -> bool {
+pub(super) fn statement_executes_lock(statement: &Statement, tokens: &[TokenWithSpan]) -> bool {
     if matches!(statement, Statement::Prepare { .. }) {
         return false;
     }
@@ -15,14 +16,22 @@ pub(super) fn statement_executes_lock(statement: &Statement) -> bool {
     let mut visitor = ExecutedLock::default();
     for statement in executed {
         match statement {
-            Statement::CreateView(view) if !view.materialized => {}
-            Statement::CreateTable(table) if table.with_data.is_some_and(|data| !data.data) => {}
-            _ => {
-                let _ = statement.visit_erased(&mut visitor);
-                if visitor.found {
-                    return true;
+            Statement::CreateView(view)
+                if !view.materialized
+                    || crate::parse::materialized_view_without_data(view, tokens) => {}
+            Statement::CreateTable(table) => {
+                if !table.with_data.is_some_and(|data| !data.data) {
+                    if let Some(query) = table.query.as_deref() {
+                        let _ = query.visit_erased(&mut visitor);
+                    }
                 }
             }
+            _ => {
+                let _ = statement.visit_erased(&mut visitor);
+            }
+        }
+        if visitor.found {
+            return true;
         }
     }
     visitor.found
@@ -32,6 +41,7 @@ pub(super) fn statement_executes_lock(statement: &Statement) -> bool {
 struct ExecutedLock {
     found: bool,
     discarded: BTreeSet<*const Query>,
+    discarded_calls: BTreeSet<*const Expr>,
     ignored: Vec<bool>,
 }
 
@@ -49,8 +59,15 @@ impl Visitor for ExecutedLock {
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         if !self.ignored.last().copied().unwrap_or(false) {
-            collect_discarded_exists_queries(expr, &mut self.discarded);
-            if is_advisory_lock_expr(expr) {
+            collect_discarded_exists_with_calls(
+                expr,
+                &mut self.discarded,
+                &mut self.discarded_calls,
+                is_advisory_lock_expr,
+            );
+            if is_advisory_lock_expr(expr)
+                && !self.discarded_calls.contains(&std::ptr::from_ref(expr))
+            {
                 self.found = true;
                 return ControlFlow::Break(());
             }

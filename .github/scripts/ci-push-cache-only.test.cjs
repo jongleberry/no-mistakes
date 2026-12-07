@@ -36,6 +36,7 @@ const NATIVE_API_STEPS = [
   "Install Rust",
   "Cache Cargo registry sources",
   "Cache native workspace artifacts by source",
+  "Discard incomplete native cache restore",
   "Build native CLI and N-API addon",
   "Save verified workspace artifacts",
   "Upload native-runtime",

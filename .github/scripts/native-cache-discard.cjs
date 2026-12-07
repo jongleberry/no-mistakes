@@ -1,0 +1,175 @@
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const { setTimeout: delay } = require("node:timers/promises");
+
+const TAR_BASENAMES = new Set(["tar", "gtar", "tar.exe"]);
+const UUID_RE = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const STOP_TIMEOUT_MS = 10_000;
+const POLL_INTERVAL_MS = 50;
+
+function normalizePath(value) {
+  return String(value).replace(/\\/g, "/").replace(/\/+$/, "");
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function extractExecutable(commandLine) {
+  if (commandLine.startsWith('"')) {
+    const end = commandLine.indexOf('"', 1);
+    if (end <= 1) return { exe: "", rest: "" };
+    return { exe: commandLine.slice(1, end), rest: commandLine.slice(end + 1) };
+  }
+  const match = commandLine.match(/^(\S+)([\s\S]*)$/);
+  return match ? { exe: match[1], rest: match[2] } : { exe: "", rest: "" };
+}
+
+function flagArgPattern(flag, valuePattern) {
+  return new RegExp(`(?:^|\\s)${flag}\\s+(?:"${valuePattern}"|${valuePattern})(?:\\s|$)`, "i");
+}
+
+function isNativeCacheExtractor(commandLine, workspace, runnerTemp) {
+  if (typeof commandLine !== "string" || !workspace || !runnerTemp) return false;
+  const normalized = commandLine.trim().replace(/\\/g, "/");
+  const { exe, rest } = extractExecutable(normalized);
+  if (!exe || !TAR_BASENAMES.has(path.posix.basename(exe).toLowerCase())) return false;
+  const normTemp = normalizePath(runnerTemp);
+  const normWorkspace = normalizePath(workspace);
+  if (!normTemp || !normWorkspace) return false;
+  const archiveRe = flagArgPattern(
+    "-x(?:f|\\s+-f)",
+    `${escapeRegex(normTemp)}/${UUID_RE}/cache\\.t[a-z0-9.]+`,
+  );
+  const dirRe = flagArgPattern("-C", escapeRegex(normWorkspace));
+  return archiveRe.test(rest) && dirRe.test(rest);
+}
+
+function parseUnixProcesses(stdout) {
+  const entries = [];
+  for (const line of String(stdout || "").split("\n")) {
+    const match = line.match(/^\s*([1-9]\d*)\s+(.+)$/);
+    if (match) entries.push({ pid: Number(match[1]), commandLine: match[2] });
+  }
+  return entries;
+}
+
+function parseWindowsProcesses(stdout) {
+  const text = String(stdout || "").trim();
+  if (!text) return [];
+  const parsed = JSON.parse(text);
+  const rows = Array.isArray(parsed) ? parsed : [parsed];
+  return rows
+    .filter((row) => row && Number.isInteger(row.ProcessId) && typeof row.CommandLine === "string")
+    .map((row) => ({ pid: row.ProcessId, commandLine: row.CommandLine }));
+}
+
+function listProcesses(options = {}) {
+  const platform = options.platform ?? process.platform;
+  const run = options.spawnSync ?? spawnSync;
+  const warn = options.warn ?? console.warn;
+  const spawnOptions = { encoding: "utf8", timeout: 10_000, maxBuffer: 16 * 1024 * 1024 };
+  if (platform === "win32") {
+    const result = run(
+      "powershell",
+      [
+        "-NoProfile",
+        "-Command",
+        "Get-CimInstance Win32_Process | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress",
+      ],
+      spawnOptions,
+    );
+    if (result.error || result.status !== 0) {
+      warn(`Unable to inspect Windows processes before cache cleanup: ${result.error?.message || result.stderr || result.status}`);
+      return [];
+    }
+    return parseWindowsProcesses(result.stdout);
+  }
+  const result = run("ps", ["-eww", "-o", "pid=,args="], spawnOptions);
+  if (result.error || result.status !== 0) {
+    warn(`Unable to inspect Unix processes before cache cleanup: ${result.error?.message || result.stderr || result.status}`);
+    return [];
+  }
+  return parseUnixProcesses(result.stdout);
+}
+
+function findExtractors(workspace, runnerTemp, options = {}) {
+  const selfPid = options.selfPid ?? process.pid;
+  return listProcesses(options)
+    .filter(
+      ({ pid, commandLine }) =>
+        pid !== selfPid && isNativeCacheExtractor(commandLine, workspace, runnerTemp),
+    )
+    .map(({ pid }) => pid);
+}
+
+function terminateProcess(pid, options = {}) {
+  const platform = options.platform ?? process.platform;
+  const run = options.spawnSync ?? spawnSync;
+  const kill = options.kill ?? process.kill;
+  if (platform === "win32") {
+    run("taskkill", ["/PID", String(pid), "/T", "/F"], { encoding: "utf8", timeout: 10_000 });
+    return;
+  }
+  try {
+    kill(pid, "SIGKILL");
+  } catch (error) {
+    if (error.code !== "ESRCH") throw error;
+  }
+}
+
+async function stopExtractors(workspace, runnerTemp, options = {}) {
+  const now = options.now ?? (() => performance.now());
+  const wait = options.delay ?? delay;
+  const log = options.log ?? console.log;
+  const timeoutMs = options.timeoutMs ?? STOP_TIMEOUT_MS;
+  const pollMs = options.pollMs ?? POLL_INTERVAL_MS;
+  const signalled = findExtractors(workspace, runnerTemp, options);
+  for (const pid of signalled) terminateProcess(pid, options);
+
+  const deadline = now() + timeoutMs;
+  let active = signalled;
+  while (active.length > 0) {
+    const running = new Set(findExtractors(workspace, runnerTemp, options));
+    active = active.filter((pid) => running.has(pid));
+    if (active.length === 0) break;
+    if (now() >= deadline)
+      throw new Error(`Native cache extractors still running: ${active.join(", ")}`);
+    await wait(pollMs);
+  }
+  for (const pid of signalled)
+    log(`Stopped unfinished native cache extraction (PID ${pid})`);
+  return signalled;
+}
+
+async function discard(env = process.env, options = {}) {
+  const { GITHUB_WORKSPACE: workspace, RUNNER_TEMP: runnerTemp } = env;
+  if (!workspace || !runnerTemp)
+    throw new Error("Expected GITHUB_WORKSPACE and RUNNER_TEMP for native cache cleanup");
+  await stopExtractors(workspace, runnerTemp, options);
+  const remove = options.rmSync ?? fs.rmSync;
+  for (const targetPath of [
+    path.join(workspace, "target", "debug"),
+    path.join(workspace, "target", ".rustc_info.json"),
+    path.join(runnerTemp, "nm-cargo-inputs"),
+  ]) {
+    remove(targetPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
+if (require.main === module) {
+  discard().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = {
+  discard,
+  isNativeCacheExtractor,
+  listProcesses,
+  parseUnixProcesses,
+  parseWindowsProcesses,
+  stopExtractors,
+};

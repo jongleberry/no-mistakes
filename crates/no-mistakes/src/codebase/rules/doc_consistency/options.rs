@@ -35,7 +35,10 @@ impl Options {
     ) {
         let skip = super::super::skip_dir_set(config);
         self.required_substrings.retain(|spec| {
-            let path = crate::codebase::ts_resolver::normalize_path(&root.join(&spec.file));
+            let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root,
+                std::path::Path::new(&spec.file),
+            ));
             filter.is_match(&path)
                 && super::super::file_allowed_by_roots_and_skip(root, &skip, &path, target_roots)
         });

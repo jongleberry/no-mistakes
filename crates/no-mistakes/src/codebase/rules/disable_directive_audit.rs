@@ -87,7 +87,7 @@ impl PreparedDisableDirectives {
         {
             let failed: BTreeSet<_> = read_failures
                 .iter()
-                .map(|finding| root.join(&finding.file))
+                .map(|finding| crate::config::resolve(root, Path::new(&finding.file)))
                 .collect();
             scopes
                 .into_keys()

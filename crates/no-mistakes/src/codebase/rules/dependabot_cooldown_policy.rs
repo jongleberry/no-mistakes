@@ -42,7 +42,7 @@ pub(crate) fn check_prepared(
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
-    let paths = FILES.map(|file| root.join(file));
+    let paths = FILES.map(|file| crate::config::resolve(root, Path::new(file)));
     rules::run_rule_applications(config, RULE_ID, |rule| {
         let options: Options = rule.try_rule_options()?;
         let (minimum_days, allowed) = compile_options(&options)?;

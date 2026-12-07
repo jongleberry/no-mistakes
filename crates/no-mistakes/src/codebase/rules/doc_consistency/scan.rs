@@ -70,7 +70,9 @@ fn required_file_findings(
     if !rel_set.contains(req_file) {
         return vec![missing_file(req_file)];
     }
-    let Some(content) = super::super::read_language_source(sources, &root.join(req_file)) else {
+    let Some(content) =
+        super::super::read_language_source(sources, &crate::config::resolve(root, Path::new(req_file)))
+    else {
         return Vec::new();
     };
     let mut local = Vec::new();

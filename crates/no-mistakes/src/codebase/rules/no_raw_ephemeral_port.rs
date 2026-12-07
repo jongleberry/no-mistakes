@@ -86,7 +86,7 @@ pub fn diagnostics_with_files_and_sources(
                         .findings
                         .extend(opts.allow.finish_missing_selected(|file| {
                             matcher.is_match(&crate::codebase::ts_resolver::normalize_path(
-                                &root.join(file),
+                                &crate::config::resolve(root, Path::new(file)),
                             ))
                         }));
                 }
@@ -102,7 +102,7 @@ pub fn diagnostics_with_files_and_sources(
         let mut findings = scan_files(root, &opts, &files, sources, defer_suppression);
         findings.extend(opts.allow.finish_selected(root, sources, |file| {
             matcher.is_match(&crate::codebase::ts_resolver::normalize_path(
-                &root.join(file),
+                &crate::config::resolve(root, Path::new(file)),
             ))
         }));
         diagnostics.append(super::file_diagnostics::application(

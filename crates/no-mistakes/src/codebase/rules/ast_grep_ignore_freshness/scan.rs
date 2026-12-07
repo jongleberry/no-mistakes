@@ -44,7 +44,9 @@ pub(super) fn load(
             .get(&relative)
             .map(|visit| visit.project.clone())
             .unwrap_or_default();
-        let (source, documents) = match sources.parse_structured_yaml_path(&root.join(&relative)) {
+        let (source, documents) = match sources.parse_structured_yaml_path(
+            &crate::config::resolve(root, Path::new(&relative)),
+        ) {
             Ok(parsed) => parsed,
             Err(error) => {
                 findings.push(super::finding(
@@ -106,7 +108,7 @@ fn project_for(relative: &str, documents: &[Value], inherited: &str) -> String {
 fn config_directory(relative: &str) -> String {
     match Path::new(relative).parent() {
         Some(parent) if !parent.as_os_str().is_empty() => {
-            parent.to_string_lossy().replace('\\', "/")
+            no_mistakes_invocation::RepoPath::slash_portable_display(parent)
         }
         _ => String::new(),
     }

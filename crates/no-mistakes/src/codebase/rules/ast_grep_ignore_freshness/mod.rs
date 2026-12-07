@@ -62,7 +62,7 @@ fn scan(
     let (parsed, mut findings) = scan::load(root, &opts.files, &tracked, &tracked_set, sources);
     let paths: Vec<PathBuf> = parsed
         .iter()
-        .map(|item| root.join(&item.relative))
+        .map(|item| crate::config::resolve(root, Path::new(&item.relative)))
         .collect();
     let allowed = super::path_filter::filter_rule_files(root, config, rule, &paths)?;
     let allowed_set: BTreeSet<_> = allowed

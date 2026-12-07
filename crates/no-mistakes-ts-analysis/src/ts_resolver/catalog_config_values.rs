@@ -59,5 +59,5 @@ fn default_excludes(dir: &Path) -> Vec<PatternInput> {
 }
 
 fn expand_config_dir(value: &str, dir: &Path) -> String {
-    value.replace("${configDir}", &RepoPath::slash_os_display(dir))
+    value.replace("${configDir}", &dir.to_string_lossy())
 }

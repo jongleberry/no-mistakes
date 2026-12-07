@@ -55,10 +55,8 @@ pub fn resolve_source(
 
 /// `package_relative` is a slash path under the package root, such as `shape.ts`.
 pub fn matches_runtime_export(exports: &Value, package_relative: &str) -> bool {
-    let Ok(relative) = RepoPath::parse(package_relative) else {
-        return false;
-    };
-    if relative.is_root()
+    if package_relative.is_empty()
+        || package_relative.starts_with(['/', '\\'])
         || package_relative
             .split(['/', '\\'])
             .any(|part| part.is_empty() || part == "..")
@@ -68,7 +66,10 @@ pub fn matches_runtime_export(exports: &Value, package_relative: &str) -> bool {
     let Some(map) = exports.as_object() else {
         return false;
     };
-    let file = format!("./{}", relative.as_str());
+    let file = format!(
+        "./{}",
+        RepoPath::slash_portable_display(Path::new(package_relative))
+    );
     if map.keys().any(|key| key.starts_with('.')) {
         return map.iter().any(|(key, value)| {
             key.starts_with('.') && key_names_file(exports, key, value, &file)

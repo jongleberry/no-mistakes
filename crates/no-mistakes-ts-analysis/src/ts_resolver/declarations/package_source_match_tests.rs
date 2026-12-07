@@ -49,9 +49,15 @@ fn exact_subpath_and_nested_star_use_the_runtime_target() {
 
 #[test]
 fn portable_slash_normalization_and_rejected_relative_inputs() {
-    let exports = json!({ ".": "./index.ts", "./*": "./*.ts", "./src": "./src\\index.ts" });
+    let exports = json!({
+        ".": "./index.ts",
+        "./*": "./*.ts",
+        "./src": "./src\\index.ts",
+        "./worker": "./x:worker.js"
+    });
     assert!(matches_runtime_export(&exports, "theme\\color.ts"));
     assert!(matches_runtime_export(&exports, "src\\index.ts"));
+    assert!(matches_runtime_export(&exports, "x:worker.js"));
     assert!(!matches_runtime_export(&exports, ""));
     assert!(!matches_runtime_export(&exports, "."));
     assert!(!matches_runtime_export(&exports, "a/../shape.ts"));

@@ -16,6 +16,8 @@ crates/no-mistakes-rule-kernel/src/paths.rs 6
 crates/no-mistakes-rule-kernel/src/suppression/paths.rs 1
 crates/no-mistakes-rules-quality/src/crap/options.rs 4
 crates/no-mistakes-rules-queues/src/wait_scope.rs 2
+crates/no-mistakes-ts-analysis/src/ts_resolver/catalog_config_values.rs 1
+crates/no-mistakes-ts-analysis/src/ts_resolver/declarations/type_config.rs 1
 crates/no-mistakes-ts-analysis/src/ts_resolver/resolve_entry.rs 3
 crates/no-mistakes/src/baseline_file_io.rs 1
 crates/no-mistakes/src/benchmark_support/language_frontends.rs 3

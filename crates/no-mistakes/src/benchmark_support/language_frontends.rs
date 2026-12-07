@@ -33,13 +33,18 @@ pub struct LanguageFrontendSummary {
 }
 
 pub fn language_frontend_fixture() -> LanguageFrontendFixture {
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lang-frontends"),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            &manifest,
+            "../../fixtures/lang-frontends",
+        ),
     );
     let repo = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(&manifest, "../.."),
     );
-    let regressions = root.join("kafka-languages/regressions");
+    let regressions =
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, "kafka-languages/regressions");
     let mut files = discover_visible_paths(&repo)
         .into_iter()
         .map(|path| crate::codebase::ts_resolver::normalize_path(&repo.join(path)))

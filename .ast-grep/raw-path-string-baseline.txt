@@ -7,16 +7,7 @@ crates/no-mistakes-postgres-engine/src/embedded/scoped_bindings_tests/delayed.rs
 crates/no-mistakes-postgres-engine/src/embedded/walk/closed_values/fixture.rs 1
 crates/no-mistakes-postgres-rules/src/column_naming/require.rs 1
 crates/no-mistakes-postgres-rules/src/relational_storage/scan.rs 1
-crates/no-mistakes-rule-kernel/src/suppression/paths.rs 1
-crates/no-mistakes-ts-analysis/src/ts_resolver/catalog_config_values.rs 1
-crates/no-mistakes-ts-analysis/src/ts_resolver/declarations/type_config.rs 1
-crates/no-mistakes-ts-analysis/src/ts_resolver/resolve_entry.rs 3
 crates/no-mistakes/src/baseline_file_io.rs 1
-crates/no-mistakes/src/benchmark_support/language_frontends.rs 3
-crates/no-mistakes/src/benchmark_support/native_frontends.rs 3
-crates/no-mistakes/src/benchmark_support/react_traits.rs 2
-crates/no-mistakes/src/benchmark_support/resolve_check.rs 4
-crates/no-mistakes/src/benchmark_support/scoped_resolver.rs 2
 crates/no-mistakes/src/changes/snapshot.rs 1
 crates/no-mistakes/src/check/analysis_policy_tests/effort.rs 1
 crates/no-mistakes/src/check/output/github.rs 1

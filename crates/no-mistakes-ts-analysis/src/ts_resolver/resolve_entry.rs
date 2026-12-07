@@ -71,7 +71,9 @@ pub fn resolve_tsconfig_from_normalized_visible_and_sources(
     sources: &dyn crate::source_access::SourceAccess,
 ) -> Result<TsConfig> {
     let path = if let Some(path) = arg {
-        Some(if path.is_absolute() { path.to_path_buf() } else { root.join(path) })
+        Some(no_mistakes_invocation::RepoPath::resolve_native_path(
+            root, path,
+        ))
     } else {
         find_tsconfig_from_normalized_visible(root, visible_paths)
     };
@@ -108,11 +110,7 @@ pub fn resolve_tsconfig_from_visible(
     visible_paths: &[PathBuf],
 ) -> Result<TsConfig> {
     if let Some(path) = arg {
-        let path = if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            root.join(path)
-        };
+        let path = no_mistakes_invocation::RepoPath::resolve_native_path(root, path);
         return load_tsconfig(&path).context(format!("loading tsconfig {}", path.display()));
     }
     if let Some(candidate) = find_tsconfig_from_visible(root, visible_paths) {
@@ -137,7 +135,9 @@ pub fn resolve_tsconfig_from_visible_and_sources(
     sources: &dyn crate::source_access::SourceAccess,
 ) -> Result<TsConfig> {
     let path = if let Some(path) = arg {
-        Some(if path.is_absolute() { path.to_path_buf() } else { root.join(path) })
+        Some(no_mistakes_invocation::RepoPath::resolve_native_path(
+            root, path,
+        ))
     } else {
         find_tsconfig_from_visible(root, visible_paths)
     };

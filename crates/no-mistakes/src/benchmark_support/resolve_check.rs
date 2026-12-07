@@ -22,17 +22,32 @@ pub struct PreparedResolveCheckFixture {
 }
 
 pub fn prepared_resolve_check_fixture() -> PreparedResolveCheckFixture {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/performance/resolve-check")
-        .canonicalize()
-        .expect("resolve-check performance fixture should exist");
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        &manifest,
+        "../../fixtures/performance/resolve-check",
+    )
+    .canonicalize()
+    .expect("resolve-check performance fixture should exist");
     let files = (0..LARGE_ROUTE_BATCH_FILE_COUNT)
-        .map(|index| root.join(format!("web/app/routes/closure-{index}/page.tsx")))
+        .map(|index| {
+            no_mistakes_invocation::RepoPath::resolve_os_path(
+                &root,
+                &format!("web/app/routes/closure-{index}/page.tsx"),
+            )
+        })
         .collect::<Vec<_>>();
     let visible_paths = (0..(LARGE_ROUTE_BATCH_VISIBLE_FILE_COUNT - files.len() - 1))
-        .map(|index| root.join(format!("web/lib/generated/module-{index}.ts")))
+        .map(|index| {
+            no_mistakes_invocation::RepoPath::resolve_os_path(
+                &root,
+                &format!("web/lib/generated/module-{index}.ts"),
+            )
+        })
         .chain(files.iter().cloned())
-        .chain(std::iter::once(root.join("tsconfig.json")))
+        .chain(std::iter::once(
+            no_mistakes_invocation::RepoPath::resolve_os_path(&root, "tsconfig.json"),
+        ))
         .collect::<Vec<_>>();
     let visible = visible_paths.iter().cloned().collect();
     let source_store = SourceStore::new(Arc::new(FileInventory::from_paths(&visible_paths)));

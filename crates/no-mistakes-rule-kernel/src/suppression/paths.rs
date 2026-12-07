@@ -21,7 +21,10 @@ pub(super) fn finding_source_candidate(
     {
         return None;
     }
-    Some((root.join(path), false))
+    Some((
+        no_mistakes_invocation::RepoPath::resolve_native_path(root, path),
+        false,
+    ))
 }
 
 #[doc(hidden)]

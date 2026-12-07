@@ -16,10 +16,13 @@ pub struct ScopedResolverSelectionSummary {
 }
 
 pub fn scoped_resolver_selection_fixture() -> ScopedResolverSelectionFixture {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/tsconfig/workspace-resolution")
-        .canonicalize()
-        .expect("scoped resolver benchmark fixture should exist");
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        &manifest,
+        "../../fixtures/tsconfig/workspace-resolution",
+    )
+    .canonicalize()
+    .expect("scoped resolver benchmark fixture should exist");
     let visible_paths = crate::codebase::ts_source::discover_visible_paths(&root);
     let catalog = crate::codebase::ts_resolver::TsConfigCatalog::from_visible(
         &root,
@@ -29,7 +32,7 @@ pub fn scoped_resolver_selection_fixture() -> ScopedResolverSelectionFixture {
     ScopedResolverSelectionFixture {
         catalog,
         visible: crate::codebase::dependencies::graph::GraphFiles::from_files(visible_paths),
-        importer: root.join("apps/web/src/entry.ts"),
+        importer: no_mistakes_invocation::RepoPath::resolve_os_path(&root, "apps/web/src/entry.ts"),
     }
 }
 

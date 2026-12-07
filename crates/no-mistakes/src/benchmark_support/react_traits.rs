@@ -21,11 +21,15 @@ pub struct ReactTraitsSummary {
 }
 
 pub fn react_traits_many_components_fixture() -> ReactTraitsFixture {
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/performance/react-traits"),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            &manifest,
+            "../../fixtures/performance/react-traits",
+        ),
     );
     ReactTraitsFixture {
-        file: root.join("many-components.tsx"),
+        file: no_mistakes_invocation::RepoPath::resolve_os_path(&root, "many-components.tsx"),
         root,
     }
 }

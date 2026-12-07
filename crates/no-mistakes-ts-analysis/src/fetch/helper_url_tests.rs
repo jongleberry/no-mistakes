@@ -36,6 +36,7 @@ fn resolves_template_literals_and_const_bindings_and_skips_unprefixed() {
                     "/v1/orders/*",
                     "/v1/orders/*/items/*",
                     "/v1/orders",
+                    "/",
                     "/v1/literal/*",
                     "/v1/paren",
                     "https://example.test/v1/orders",

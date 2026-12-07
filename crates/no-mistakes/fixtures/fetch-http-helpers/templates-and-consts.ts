@@ -26,6 +26,7 @@ export function run(base: string, id: string, itemId: string, status: string, ge
   serverApi.get(localTemplate);
   serverApi.get(`${BASE}/${id}/items/${itemId}/`);
   serverApi.get(`/v1/orders?status=${status}`);
+  serverApi.get(`/?lang=${status}`);
   serverApi.get(`/v1/${"literal"}/${id}`);
   serverApi.get(("/v1/paren" as const) satisfies string);
   serverApi.get(FULL_URL);

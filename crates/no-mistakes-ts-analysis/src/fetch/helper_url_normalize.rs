@@ -132,7 +132,7 @@ pub(crate) fn finalize_parts(
     let Some((first_seg, first_dynamic)) = segments.get(1) else {
         return Err(SkippedHttpHelperReason::DynamicUrl);
     };
-    if *first_dynamic || first_seg.is_empty() {
+    if *first_dynamic || (first_seg.is_empty() && segments.len() > 2) {
         return Err(SkippedHttpHelperReason::DynamicUrl);
     }
     let mut has_path_dynamic = false;

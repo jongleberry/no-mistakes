@@ -116,8 +116,8 @@ export function arrayMethod() {
   [function (value: unknown) { return value; }][0](read(sharedQuery));
 }
 
-export function unsupportedMethodShorthand() {
-  // Method shorthand is still outside the supported record-data projection.
+export function methodShorthand() {
+  // Method shorthand is part of the supported record-data projection.
   const object = { method(value: unknown) { return value; } };
   object.method(read(sharedQuery));
 }

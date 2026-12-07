@@ -619,6 +619,7 @@ checks:
         - "test-cases/codebase-analysis/closed-sql-identifier-domains/**"
         - "test-cases/codebase-analysis/foreign-receiver-declaration-order/fixture/**"
         - "test-cases/codebase-analysis/foreign-receiver-work-budget/fixture/**"
+        - "test-cases/codebase-analysis/value-flow-callback-bindings/fixture/**"
         - test-cases/codebase-analysis/generated-sql-identifiers/facts.ts
         - test-cases/codebase-analysis/graph-import-main/fixture/main.ts
         - "test-cases/codebase-analysis/import-facts/fixture/**"

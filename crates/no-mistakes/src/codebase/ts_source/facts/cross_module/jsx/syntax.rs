@@ -51,6 +51,15 @@ impl Collector<'_, '_> {
     }
 
     fn object_shape(&self, object: &ObjectExpression<'_>) -> Shape {
+        if object.properties.iter().any(|property| {
+            matches!(
+                property,
+                ObjectPropertyKind::MethodProperty(property)
+                    if property.kind == ObjectMethodKind::Get
+            )
+        }) {
+            return Shape::Unknown;
+        }
         Shape::Object(
             object
                 .properties
@@ -61,11 +70,17 @@ impl Collector<'_, '_> {
                         .static_name()
                         .and_then(|key| key.as_str().map(str::to_owned))
                         .map_or(Attribute::Unknown, Attribute::Key),
-                    ObjectPropertyKind::MethodProperty(property) => property
-                        .key
-                        .static_name()
-                        .and_then(|key| key.as_str().map(str::to_owned))
-                        .map_or(Attribute::Unknown, Attribute::Key),
+                    ObjectPropertyKind::MethodProperty(property) => {
+                        if property.kind != ObjectMethodKind::Method {
+                            Attribute::Unknown
+                        } else {
+                            property
+                                .key
+                                .static_name()
+                                .and_then(|key| key.as_str().map(str::to_owned))
+                                .map_or(Attribute::Unknown, Attribute::Key)
+                        }
+                    }
                     ObjectPropertyKind::SpreadProperty(spread) => Attribute::Spread {
                         offset: spread.span.start,
                         shape: self.shape(&spread.argument),

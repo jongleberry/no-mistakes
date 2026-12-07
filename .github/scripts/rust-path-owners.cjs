@@ -728,7 +728,14 @@ function resolveBareFixtureRoots(ctx) {
   if (ctx.bareRootFiles.size === 0) return;
   const categoriesByRoot = collectRootCategories(ctx.repoRoot, ctx.exactOwners, ctx.prefixOwners);
   const byCrate = groupBareFixtureRootsByCrate(ctx.bareRootFiles);
-  const targets = [...new Set([...byCrate.values()].map(({ member }) => member.dir))];
+  const crateDirs = new Map([...byCrate.values()].map(({ member }) => [member.name, member.dir]));
+  const targets = ctx.candidateFiles
+    ? ctx.candidateFiles.filter((file) => {
+        const member = memberForFile(file, ctx.members);
+        return member && crateDirs.has(member.name);
+      })
+    : [...new Set(crateDirs.values())];
+  if (targets.length === 0) return;
   const stdout = execFileSync(
     "ast-grep",
     ["scan", "--inline-rules", BARE_ROOT_CHILD_RULES, "--json=compact", ...targets],
@@ -810,6 +817,7 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     exactOwners,
     prefixOwners,
     bareRootFiles: new Map(),
+    candidateFiles,
     deferredBareOwners: new Map(),
   };
   for (const match of matches) handleAstMatch(ctx, match);

@@ -67,10 +67,7 @@ fn write_decimal(mut value: usize, buf: &mut [u8]) -> usize {
     written.len()
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Tested helper for cmp_node_sort_keys.")
-)]
+#[cfg(test)]
 fn cmp_concatenated(
     left: &[std::borrow::Cow<'_, str>; 4],
     right: &[std::borrow::Cow<'_, str>; 4],
@@ -92,10 +89,7 @@ fn cmp_concatenated(
 }
 
 /// Byte-identical to concatenating the slices, then `memcmp`.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Tested helper for cmp_node_sort_keys.")
-)]
+#[cfg(test)]
 fn cmp_concatenated_bytes(left: &[&[u8]], right: &[&[u8]]) -> std::cmp::Ordering {
     let mut left_i = 0;
     let mut right_i = 0;

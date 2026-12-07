@@ -10,10 +10,7 @@ fn add_via_kind(entry: &mut NodeEntry, kind: EdgeKind) {
 }
 
 /// Historical formatted sort key. Test oracle for `cached_node_sort_key`.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Test oracle for cached sort keys.")
-)]
+#[cfg(test)]
 fn node_sort_key(n: &NodeId) -> String {
     use no_mistakes_invocation::RepoPath;
     match n {
@@ -100,10 +97,7 @@ fn cached_node_sort_key(n: &NodeId) -> NodeSortKey {
     }
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Tested comparator oracle for NodeSortKey.")
-)]
+#[cfg(test)]
 fn cmp_node_sort_keys(left: &NodeId, right: &NodeId) -> std::cmp::Ordering {
     let mut left_step = [0u8; 32];
     let mut right_step = [0u8; 32];
@@ -113,10 +107,7 @@ fn cmp_node_sort_keys(left: &NodeId, right: &NodeId) -> std::cmp::Ordering {
     )
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Tested borrow helper for cmp_node_sort_keys.")
-)]
+#[cfg(test)]
 fn node_sort_parts<'a>(
     n: &'a NodeId,
     step_buf: &'a mut [u8; 32],

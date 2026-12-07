@@ -118,6 +118,8 @@ fn property_expression_deep_inner<'a>(
                         }
                         PropertyLookup::Invalidated => found = PropertyLookup::Invalidated,
                     }
+                } else if matches!(found, PropertyLookup::Invalidated) {
+                    found = PropertyLookup::Missing;
                 }
             }
         }

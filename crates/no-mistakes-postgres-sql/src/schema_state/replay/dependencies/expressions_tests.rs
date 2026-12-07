@@ -89,6 +89,10 @@ fn relation_argument_handles_regclass_sizes_and_invalid_arg_shapes() {
         panic!("expected function");
     };
     assert!(relation_argument(&named).is_none());
+    assert!(!extract("nextval('s' ORDER BY 1)"));
+    let mut no_args = named;
+    no_args.args = sqlparser::ast::FunctionArguments::None;
+    assert!(relation_argument(&no_args).is_none());
 }
 
 #[test]

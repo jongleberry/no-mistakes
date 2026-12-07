@@ -156,7 +156,7 @@ fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -
 fn queue_key(root: &Path, cluster: Option<&str>) -> QueueKey {
     let name = cluster.unwrap_or("default");
     QueueKey {
-        queue_file: root.join(name),
+        queue_file: no_mistakes_invocation::RepoPath::resolve_os_path(root, name),
         queue_name: name.to_string(),
     }
 }

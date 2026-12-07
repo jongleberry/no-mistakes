@@ -115,11 +115,7 @@ pub(crate) fn run_with_prepared(
     facts: &crate::codebase::ts_source::facts::TsFactMap,
     interner: &crate::codebase::analysis_session::PathInterner,
 ) -> Result<RscCallersReport> {
-    let component_abs = if component.is_absolute() {
-        component.to_path_buf()
-    } else {
-        root.join(component)
-    };
+    let component_abs = crate::config::resolve(root, component);
     if !component_abs.is_file() {
         anyhow::bail!("component file not found: {}", component_abs.display());
     }

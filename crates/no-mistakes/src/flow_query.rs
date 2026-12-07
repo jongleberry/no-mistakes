@@ -125,8 +125,8 @@ pub(crate) fn run_with_prepared_graph(
     }
 
     Ok(FlowReport {
-        root: root.to_string_lossy().into_owned(),
-        target: target.display_name(root).replace('\\', "/"),
+        root: no_mistakes_invocation::RepoPath::slash_os_display(root),
+        target: node_key(&target, root),
         nodes: nodes.into_values().collect(),
         edges: edges.into_iter().collect(),
     })
@@ -146,11 +146,7 @@ fn resolve_target_in(
     raw: &str,
 ) -> NodeId {
     let (file, symbol) = parse_entrypoint(raw);
-    let path = if file.is_absolute() {
-        file
-    } else {
-        root.join(file)
-    };
+    let path = crate::config::resolve(root, &file);
     let path = normalize_path(&path);
     match symbol {
         Some(symbol) => workflow_node_from_suffix_in(interner, &path, &symbol)

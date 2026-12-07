@@ -3,8 +3,10 @@ use super::*;
 #[test]
 fn flow_query_reports_resolved_vitest_setup_edges() {
     let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/test-plan/vitest-setup-dependencies"),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            "../../fixtures/test-plan/vitest-setup-dependencies",
+        ),
     );
     let report = run(&FlowOptions {
         target: "setup/conditional-a.ts".to_string(),
@@ -30,8 +32,10 @@ fn flow_query_reports_resolved_vitest_setup_edges() {
 #[test]
 fn import_only_flow_keeps_explicit_vitest_config_indexable() {
     let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/test-plan/vitest-setup-dependencies"),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            "../../fixtures/test-plan/vitest-setup-dependencies",
+        ),
     );
     let observer = crate::diagnostics::InvocationObserver::new(true);
     let report = {
@@ -59,7 +63,8 @@ fn import_only_flow_keeps_explicit_vitest_config_indexable() {
     let work = observer.snapshot().work;
     assert_eq!(work["discovery.roots"], 1, "{work:#?}");
     assert_eq!(
-        observer.source_read_snapshot()[&root.join("vitest.config.ts")],
+        observer.source_read_snapshot()
+            [&no_mistakes_invocation::RepoPath::resolve_os_path(&root, "vitest.config.ts")],
         1
     );
 }

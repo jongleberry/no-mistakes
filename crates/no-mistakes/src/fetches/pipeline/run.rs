@@ -23,7 +23,7 @@ pub(crate) fn run_with_base_root_and_session(
     cli: &Cli,
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
 ) -> Result<FinalReport> {
-    let requested_root = base_root.join(&cli.root);
+    let requested_root = no_mistakes::config::resolve(base_root, &cli.root);
     let root = requested_root
         .canonicalize()
         .unwrap_or_else(|_| requested_root.clone());
@@ -57,7 +57,8 @@ pub(crate) fn run_with_base_root_and_session(
     let mut reports = Vec::new();
     let mut matched_targets: HashSet<String> = HashSet::new();
     for app in &apps {
-        let frontend_root = root.join(&app.route_root);
+        let frontend_root =
+            no_mistakes_invocation::RepoPath::resolve_os_path(&root, &app.route_root);
         if !frontend_root.is_dir() {
             anyhow::bail!(
                 "frontend root directory does not exist: {} (app: {})",

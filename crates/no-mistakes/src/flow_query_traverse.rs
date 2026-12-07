@@ -191,12 +191,9 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
 include!("flow_query_traverse_trpc.rs");
 
 fn node_key(node: &NodeId, root: &Path) -> String {
-    node.display_name(root).replace('\\', "/")
+    no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&node.display_name(root)))
 }
 
 fn relative(root: &Path, path: &Path) -> String {
-    path.strip_prefix(root)
-        .unwrap_or(path)
-        .to_string_lossy()
-        .replace('\\', "/")
+    crate::codebase::ts_source::relative_slash_path(root, path)
 }

@@ -105,11 +105,7 @@ pub fn run(
 ) -> Result<EffectsReport> {
     let root = normalize_path(root);
     let root = root.canonicalize().unwrap_or(root);
-    let entry_abs = if entry.is_absolute() {
-        entry.to_path_buf()
-    } else {
-        root.join(entry)
-    };
+    let entry_abs = crate::config::resolve(&root, entry);
     let allowed = runtime_edges();
     let crate::codebase::dependencies::query::PreparedQueryGraph {
         selection,

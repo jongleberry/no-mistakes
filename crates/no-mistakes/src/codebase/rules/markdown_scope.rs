@@ -116,9 +116,9 @@ pub(crate) fn baseline_finding_key(
     let mut candidates = BTreeSet::new();
     for scope_root in scope_roots {
         let path = if scope_root.starts_with(&root) {
-            root.join(baseline_key)
+            crate::config::resolve(&root, Path::new(baseline_key))
         } else {
-            scope_root.join(baseline_key)
+            crate::config::resolve(scope_root, Path::new(baseline_key))
         };
         let path = crate::codebase::ts_resolver::normalize_path(&path);
         if path.starts_with(scope_root) {

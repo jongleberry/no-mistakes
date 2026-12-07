@@ -97,7 +97,7 @@ fn read_baseline(
     let Some(path) = path else {
         return Ok(BTreeMap::new());
     };
-    let baseline_path = crate::codebase::ts_resolver::normalize_path(&root.join(path));
+    let baseline_path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, path));
     let mut baseline_is_tracked = false;
     for file in tracked_files {
         if crate::codebase::ts_resolver::normalize_path(file) == baseline_path {

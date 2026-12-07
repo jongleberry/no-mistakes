@@ -15,7 +15,7 @@ fn scoped_states_ignore_targets_without_a_matching_scope() {
         super::super::super::path_filter::GlobMatcher::new(&[], "excludeRoots").unwrap();
     let (states, names) = scoped_states(
         &root,
-        &[root.join("docs")],
+        &[no_mistakes_invocation::RepoPath::resolve_os_path(&root, "docs")],
         &targets,
         &targets,
         ScopeOptions {
@@ -52,12 +52,12 @@ fn scope_roots_choose_the_deepest_root_and_deduplicate_exact_ties() {
     config.rules[0].projects = vec!["same-root".to_string(), "nested".to_string()];
 
     let scopes = super::super::super::markdown_scope::scope_roots(root, &config, &config.rules[0]);
-    assert_eq!(scopes, vec![root.join("docs"), root.to_path_buf()]);
+    assert_eq!(scopes, vec![no_mistakes_invocation::RepoPath::resolve_os_path(root, "docs"), root.to_path_buf()]);
     assert_eq!(
         super::super::super::markdown_scope::scope_root_for_path(
             &scopes,
-            &root.join("docs/file.md")
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, "docs/file.md")
         ),
-        Some(&root.join("docs"))
+        Some(&no_mistakes_invocation::RepoPath::resolve_os_path(root, "docs"))
     );
 }

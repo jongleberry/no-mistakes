@@ -60,7 +60,7 @@ struct LexicalPath {
 
 impl LexicalPath {
     fn parse(path: &Path) -> Self {
-        let raw = path.to_string_lossy().replace('\\', "/");
+        let raw = no_mistakes_invocation::RepoPath::slash_portable_display(path);
         let (prefix, remainder) = if let Some(remainder) = raw.strip_prefix("//") {
             let mut parts = remainder.splitn(3, '/');
             match (parts.next(), parts.next()) {

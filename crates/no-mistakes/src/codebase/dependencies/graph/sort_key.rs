@@ -13,8 +13,8 @@ impl NodeSortKey {
         name: Option<Arc<str>>,
         step: Option<usize>,
     ) -> Self {
-        // Match `node_sort_key` / `cmp_node_sort_keys` via `RepoPath::slash_portable_cow`:
-        // clean UTF-8 paths borrow without allocating, while backslashes and invalid
+        // Match `node_sort_key` via `RepoPath::slash_portable_cow`: clean UTF-8
+        // paths borrow without allocating, while backslashes and invalid
         // sequences allocate once to normalize `\` to `/` and preserve U+FFFD order.
         let path_display;
         let path_bytes: &[u8] = match path.as_ref() {

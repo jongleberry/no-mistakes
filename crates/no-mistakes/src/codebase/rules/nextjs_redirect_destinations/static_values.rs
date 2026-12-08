@@ -1,7 +1,7 @@
 use crate::codebase::ts_source::{static_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectMethodKind, ObjectPropertyKind};
 use oxc_span::GetSpan;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod bindings;
@@ -10,11 +10,26 @@ mod values;
 pub(super) use bindings::{program_environment, scope_environment};
 pub(super) use functions::parameter_environment;
 
+#[derive(Clone, Debug, Default)]
+pub(super) struct GetterState {
+    keys: BTreeSet<String>,
+    unknown: bool,
+}
+impl GetterState {
+    fn live(&self) -> bool {
+        self.unknown || !self.keys.is_empty()
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(super) enum Value {
     String(String),
     Array(Arc<Vec<Value>>),
-    Object(Arc<BTreeMap<String, (Value, u32)>>, bool, bool),
+    Object(
+        Arc<BTreeMap<String, (Value, u32)>>,
+        bool,
+        Arc<GetterState>,
+    ),
     Unknown,
 }
 pub(super) type Environment = BTreeMap<String, Value>;

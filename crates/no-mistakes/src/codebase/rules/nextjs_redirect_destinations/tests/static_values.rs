@@ -121,3 +121,8 @@ fn spread_getters_discard_copied_destinations_they_can_mutate() {
     );
     assert!(!findings[0].message.contains("missing-route"));
 }
+
+#[test]
+fn overwritten_getters_do_not_invalidate_later_static_destinations() {
+    assert!(run("static-overwritten-getter", OPTIONS).is_empty());
+}

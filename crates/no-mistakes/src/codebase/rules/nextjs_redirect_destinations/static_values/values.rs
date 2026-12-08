@@ -65,7 +65,8 @@ impl Evaluator {
     ) -> Value {
         let mut properties = BTreeMap::new();
         let mut complete = true;
-        let mut has_getter = false;
+        let mut getter_keys = BTreeSet::new();
+        let mut unknown_getter = false;
         for property in &object.properties {
             if self.remaining == 0 {
                 complete = false;
@@ -81,6 +82,7 @@ impl Evaluator {
                         complete = false;
                         continue;
                     };
+                    getter_keys.remove(key.as_ref());
                     properties.insert(
                         key.to_string(),
                         (
@@ -90,15 +92,25 @@ impl Evaluator {
                     );
                 }
                 ObjectPropertyKind::MethodProperty(property) => {
-                    has_getter |= property.kind == ObjectMethodKind::Get;
                     if property.key.is_computed() {
+                        unknown_getter |= property.kind == ObjectMethodKind::Get;
                         complete = false;
                         continue;
                     }
                     let Some(key) = static_property_key_name(&property.key) else {
+                        unknown_getter |= property.kind == ObjectMethodKind::Get;
                         complete = false;
                         continue;
                     };
+                    match property.kind {
+                        ObjectMethodKind::Get => {
+                            getter_keys.insert(key.to_string());
+                        }
+                        ObjectMethodKind::Method => {
+                            getter_keys.remove(key.as_ref());
+                        }
+                        ObjectMethodKind::Set => {}
+                    }
                     properties.insert(key.to_string(), (Value::Unknown, property.span.start));
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
@@ -107,8 +119,8 @@ impl Evaluator {
                         continue;
                     }
                     match self.expression(&spread.argument, env, depth) {
-                        Value::Object(values, known, source_has_getter) => {
-                            if source_has_getter {
+                        Value::Object(values, known, source_getters) => {
+                            if source_getters.live() {
                                 complete = false;
                                 for (key, (_, offset)) in values.iter() {
                                     properties.insert(key.clone(), (Value::Unknown, *offset));
@@ -120,6 +132,9 @@ impl Evaluator {
                                         .map(|(key, value)| (key.clone(), value.clone())),
                                 );
                             }
+                            for key in values.keys() {
+                                getter_keys.remove(key);
+                            }
                             complete &= known;
                         }
                         _ => {
@@ -130,6 +145,13 @@ impl Evaluator {
                 }
             }
         }
-        Value::Object(Arc::new(properties), complete, has_getter)
+        Value::Object(
+            Arc::new(properties),
+            complete,
+            Arc::new(GetterState {
+                keys: getter_keys,
+                unknown: unknown_getter,
+            }),
+        )
     }
 }

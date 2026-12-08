@@ -93,6 +93,7 @@ pub(super) fn merge(
             baseline,
             candidate.as_ref(),
             view.as_ref(),
+            scope.as_deref(),
             &mut conflicts,
         );
         if available.contains(&SchemaCoverageCategory::Indexes)

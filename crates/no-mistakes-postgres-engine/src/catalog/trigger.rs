@@ -11,6 +11,7 @@ pub(super) struct ParsedTrigger {
     pub(super) events: Vec<TriggerEvent>,
     pub(super) update_columns: Vec<String>,
     pub(super) for_each_row: bool,
+    pub(super) function_schema: Option<String>,
     pub(super) function: String,
     pub(super) function_identity: String,
     pub(super) arguments: Vec<String>,
@@ -47,7 +48,9 @@ pub(super) fn parse_trigger(definition: &str) -> Result<ParsedTrigger, String> {
     }
     cursor.skip_ws();
     let function_start = cursor.index;
-    let function = cursor.take_qualified()?;
+    let mut function_parts = cursor.take_qualified_parts()?;
+    let function = function_parts.pop().unwrap_or_default();
+    let function_schema = (!function_parts.is_empty()).then(|| function_parts.join("."));
     let function_identity =
         super::names::normalize_table_name(definition[function_start..cursor.index].trim());
     let arguments = cursor.take_arguments()?;
@@ -61,6 +64,7 @@ pub(super) fn parse_trigger(definition: &str) -> Result<ParsedTrigger, String> {
         events,
         update_columns,
         for_each_row,
+        function_schema,
         function,
         function_identity,
         arguments,

@@ -1,6 +1,6 @@
 use super::table::Comparison;
 use crate::catalog::expressions::normalize_expression;
-use crate::catalog::names::{normalize_identifier, normalize_table_name};
+use crate::catalog::names::normalize_identifier;
 use crate::catalog::snapshot::{SnapshotTable, SnapshotTrigger};
 use crate::catalog::trigger::{parse_trigger, ParsedTrigger};
 use no_mistakes_postgres_sql::{SchemaCoverageCategory as Category, SchemaRelation};
@@ -10,6 +10,7 @@ pub(super) fn merge(
     relation: &SchemaRelation,
     baseline: &SnapshotTable,
     candidate: &SnapshotTable,
+    catalog_schema: Option<&str>,
     context: &mut Comparison<'_>,
 ) {
     let base_by_key = index_by_key(&baseline.triggers);
@@ -25,7 +26,7 @@ pub(super) fn merge(
         let base = base_by_key.get(&key).map(|(_, trigger)| *trigger);
         let cand = cand_by_key.get(&key).map(|(_, trigger)| *trigger);
         if let (Some(base), Some(cand)) = (base, cand) {
-            if same_trigger(relation, &key, base, cand) {
+            if same_trigger(relation, &key, base, cand, catalog_schema) {
                 continue;
             }
         }
@@ -58,6 +59,7 @@ fn same_trigger(
     key: &str,
     base: &SnapshotTrigger,
     cand: &SnapshotTrigger,
+    catalog_schema: Option<&str>,
 ) -> bool {
     let Some(base_parsed) = parsed_of(base) else {
         return base.definition.trim() == cand.definition.trim();
@@ -83,7 +85,7 @@ fn same_trigger(
         && base_parsed.for_each_row == cand_parsed.for_each_row
         && base_parsed.arguments == cand_parsed.arguments
         && base_when == cand_when
-        && same_function(relation, key, &base_parsed, &cand_parsed)
+        && same_function(relation, key, &base_parsed, &cand_parsed, catalog_schema)
 }
 
 fn parsed_of(trigger: &SnapshotTrigger) -> Option<ParsedTrigger> {
@@ -98,20 +100,23 @@ fn same_function(
     key: &str,
     base: &ParsedTrigger,
     cand: &ParsedTrigger,
+    catalog_schema: Option<&str>,
 ) -> bool {
-    if let Some(replayed) = relation.triggers.get(key) {
-        let base_id = normalize_table_name(&format!(
-            "{}.{}",
-            replayed.function.schema, replayed.function.name
-        ));
-        let cand_id = normalize_table_name(&cand.function_identity);
-        if cand_id.contains('.') {
-            return base_id == cand_id;
-        }
+    let (base_schema, base_name) = relation.triggers.get(key).map_or(
+        (base.function_schema.as_deref(), base.function.as_str()),
+        |replayed| {
+            (
+                Some(replayed.function.schema.as_str()),
+                replayed.function.name.as_str(),
+            )
+        },
+    );
+    if base_name != cand.function {
+        return false;
     }
-    if base.function_identity.contains('.') && cand.function_identity.contains('.') {
-        base.function_identity == cand.function_identity
-    } else {
-        normalize_identifier(&base.function) == normalize_identifier(&cand.function)
-    }
+    let cand_schema = cand.function_schema.as_deref().or(catalog_schema);
+    base_schema == cand_schema
 }
+
+#[cfg(test)]
+mod tests;

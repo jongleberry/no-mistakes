@@ -1,0 +1,52 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "accounts_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "triggers": {
+        "same_mixed_case": {
+          "definition": "CREATE TRIGGER same_mixed_case AFTER INSERT ON public.accounts FOR EACH ROW EXECUTE PROCEDURE public.\"AuditFn\"()"
+        },
+        "same_mixed_case_unqualified": {
+          "definition": "CREATE TRIGGER same_mixed_case_unqualified AFTER INSERT ON public.accounts FOR EACH ROW EXECUTE PROCEDURE \"AuditFn\"()"
+        },
+        "same_dot_name": {
+          "definition": "CREATE TRIGGER same_dot_name AFTER INSERT ON public.accounts FOR EACH ROW EXECUTE PROCEDURE public.\"Audit.Fn\"()"
+        },
+        "same_quoted_schema": {
+          "definition": "CREATE TRIGGER same_quoted_schema AFTER INSERT ON public.accounts FOR EACH ROW EXECUTE PROCEDURE \"App\".\"AuditFn\"()"
+        },
+        "same_other_schema": {
+          "definition": "CREATE TRIGGER same_other_schema AFTER INSERT ON public.accounts FOR EACH ROW EXECUTE PROCEDURE other.\"AuditFn\"()"
+        },
+        "drift_case": {
+          "definition": "CREATE TRIGGER drift_case AFTER INSERT ON public.accounts FOR EACH ROW EXECUTE FUNCTION public.auditfn()"
+        },
+        "drift_unqualified_other_schema": {
+          "definition": "CREATE TRIGGER drift_unqualified_other_schema AFTER INSERT ON public.accounts FOR EACH ROW EXECUTE FUNCTION \"AuditFn\"()"
+        },
+        "drift_schema_case": {
+          "definition": "CREATE TRIGGER drift_schema_case AFTER INSERT ON public.accounts FOR EACH ROW EXECUTE FUNCTION app.\"AuditFn\"()"
+        }
+      }
+    }
+  }
+}

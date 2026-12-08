@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude:
+    - trigger-function-identity.sql
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: trigger-function-identity.json

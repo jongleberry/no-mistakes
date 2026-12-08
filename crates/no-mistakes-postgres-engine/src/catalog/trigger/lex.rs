@@ -2,11 +2,16 @@ use super::cursor::{is_ident_char, is_ident_start, Cursor};
 
 impl<'a> Cursor<'a> {
     pub(super) fn take_qualified(&mut self) -> Result<String, String> {
-        let mut name = self.take_ident()?;
+        self.take_qualified_parts()
+            .map(|mut parts| parts.pop().unwrap_or_default())
+    }
+
+    pub(super) fn take_qualified_parts(&mut self) -> Result<Vec<String>, String> {
+        let mut parts = vec![self.take_ident()?];
         while self.eat_char('.') {
-            name = self.take_ident()?;
+            parts.push(self.take_ident()?);
         }
-        Ok(name)
+        Ok(parts)
     }
 
     pub(super) fn take_ident(&mut self) -> Result<String, String> {

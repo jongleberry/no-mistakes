@@ -13,6 +13,7 @@ pub(super) fn merge(
     baseline: &mut SnapshotTable,
     candidate: Option<&SnapshotTable>,
     view: Option<&SnapshotView>,
+    catalog_schema: Option<&str>,
     conflicts: &mut Vec<CatalogConflict>,
 ) -> BTreeSet<Category> {
     let relation_name = format!(
@@ -65,7 +66,7 @@ pub(super) fn merge(
     indexes::merge(relation, baseline, candidate, &mut context);
     partitions::merge(relation, baseline, candidate, &mut context);
     if relation.coverage.triggers.is_proven() {
-        super::triggers::merge(relation, baseline, candidate, &mut context);
+        super::triggers::merge(relation, baseline, candidate, catalog_schema, &mut context);
     } else {
         baseline.triggers.clone_from(&candidate.triggers);
     }

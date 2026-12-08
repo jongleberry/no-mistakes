@@ -154,6 +154,9 @@ pub(super) fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snap
     for table in snapshot.tables.values_mut() {
         for index in table.indexes.values_mut() {
             withhold_index_state(index);
+            if index.primary {
+                index.static_uniqueness = true;
+            }
         }
     }
     snapshot

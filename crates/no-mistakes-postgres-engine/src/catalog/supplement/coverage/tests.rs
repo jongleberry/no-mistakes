@@ -1,7 +1,10 @@
-use crate::catalog::from_state::snapshot_from_state;
-use crate::catalog::supplement::{
-    load_saved_projection, supplement_from_file, CatalogTreatment, SavedCatalogProjection,
+use super::super::tests::fixture_root;
+use super::super::{
+    load_saved_projection, static_projection, supplement_from_file, CatalogTreatment,
+    SavedCatalogProjection,
 };
+use crate::catalog::arbiter::{CanonicalOrderKey, ResolvedArbiter};
+use crate::catalog::from_state::snapshot_from_state;
 use crate::test_support::FsSources;
 use crate::SchemaState;
 use no_mistakes_postgres_sql::{extract_migration_facts, SchemaCoverageCategory as Category};
@@ -220,4 +223,71 @@ fn scoped_database_coverage_ignores_excluded_schema_table_with_same_bare_name() 
     assert!(supplement.has_complete_database_category(Category::Rls));
     let db = supplement.project(CatalogTreatment::Database).unwrap();
     assert_eq!(db.coverage(), crate::catalog::CatalogCoverage::Complete);
+}
+
+fn load_static_pk_state() -> (PathBuf, SchemaState) {
+    let root = fixture_root();
+    let name = "static-pk.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    (root, SchemaState::from_named_files(&[(name, &facts)]))
+}
+
+#[test]
+fn static_projection_proves_immediate_primary_key_without_observed_index_state() {
+    let (_, state) = load_static_pk_state();
+    let snapshot = super::static_snapshot(&state, Some("public"));
+    let snapshot_pk = &snapshot.tables["accounts"].indexes["accounts_pkey"];
+    assert!(snapshot_pk.static_uniqueness);
+    assert!(!snapshot_pk.valid && !snapshot_pk.ready && snapshot_pk.live == Some(false));
+    assert!(!snapshot.tables["accounts"].indexes["accounts_email_idx"].static_uniqueness);
+
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    assert_eq!(catalog.unique_keys("accounts"), [vec!["id".to_string()]]);
+    assert!(catalog.columns_pin_one_row("accounts", &["id".into()]));
+    assert!(!catalog.columns_pin_one_row("accounts", &["email".into()]));
+    assert!(catalog.unique_keys("deferred_accounts").is_empty());
+
+    let idx = catalog
+        .table("accounts")
+        .unwrap()
+        .indexes
+        .iter()
+        .find(|index| index.name == "accounts_pkey")
+        .unwrap();
+    assert!(!idx.valid && !idx.ready && !idx.live);
+
+    assert_eq!(
+        catalog.resolve_columns("accounts", &["id".into()], None),
+        ResolvedArbiter::Unresolved
+    );
+    assert!(!catalog.has_canonical_prefix(
+        "accounts",
+        &[CanonicalOrderKey {
+            expression: "id".into(),
+            ascending: true,
+            nulls_first: false,
+        }]
+    ));
+}
+
+#[test]
+fn observed_invalid_primary_key_clears_static_uniqueness() {
+    let (root, state) = load_static_pk_state();
+    let result =
+        supplement_from_file(&state, None, &root, "static-pk-invalid-db.json", &FsSources).unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    assert!(!sql.columns_pin_one_row("accounts", &["id".into()]));
+}
+
+#[test]
+fn static_primary_key_deduplicates_observed_unique_key() {
+    let root = fixture_root();
+    let name = "static-pk-dedup.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let result =
+        supplement_from_file(&state, None, &root, "static-pk-dedup-db.json", &FsSources).unwrap();
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    assert_eq!(sql.unique_keys("accounts"), [vec!["id".to_string()]]);
 }

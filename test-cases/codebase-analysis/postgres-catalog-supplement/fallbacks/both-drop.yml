@@ -1,0 +1,12 @@
+postgresCatalog:
+  conflictTreatment: both
+  sqlInclude:
+    - both-drop.sql
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: both-drop.json
+      forbiddenColumnNames:
+        - pattern: "[A-Z]"
+          hint: Use snake case.

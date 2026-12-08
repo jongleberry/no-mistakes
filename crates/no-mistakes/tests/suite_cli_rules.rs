@@ -476,5 +476,7 @@ mod cli_runner_policy_control_text;
 
 #[path = "cli_check_postgres_supplement.rs"]
 mod cli_check_postgres_supplement;
+#[path = "cli_check_postgres_supplement_fallbacks.rs"]
+mod cli_check_postgres_supplement_fallbacks;
 #[path = "cli_check_selectors.rs"]
 mod cli_check_selectors;

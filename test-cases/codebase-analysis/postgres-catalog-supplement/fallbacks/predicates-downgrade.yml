@@ -1,0 +1,13 @@
+postgresCatalog:
+  sqlInclude:
+    - missing/*.sql
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      partitionKeys: require
+      relations:
+        - table: deliveries
+          requireColumns: [tenant_id]

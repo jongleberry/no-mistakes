@@ -75,6 +75,12 @@ impl Reports {
         ));
     }
 
+    pub(super) fn skipped_database_side(&mut self, rule: &str) {
+        self.warnings.insert(format!(
+            "Skipped database-side {rule} for conflictTreatment: both: PostgreSQL database catalog evidence is unavailable; regenerate the schema catalog or supply --connection-env"
+        ));
+    }
+
     pub(super) fn finish(mut self) -> (Vec<String>, Vec<String>) {
         for (key, (object, _)) in self.allowances {
             if self.compared && !self.used.contains(&key) {

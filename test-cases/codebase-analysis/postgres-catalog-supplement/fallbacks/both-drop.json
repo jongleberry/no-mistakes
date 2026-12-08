@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "deliveries": {
+      "relationKind": "table",
+      "comment": "catalog comment",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    }
+  }
+}

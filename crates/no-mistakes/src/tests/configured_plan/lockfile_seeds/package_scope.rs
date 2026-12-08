@@ -1,12 +1,12 @@
 use super::*;
 use no_mistakes::codebase::dependencies::graph::EdgeKind;
 
-pub(super) struct ScopedImporterStart {
-    pub(super) node: NodeId,
+pub(in crate::tests) struct ScopedImporterStart {
+    pub(in crate::tests) node: NodeId,
     prefix: Option<(NodeId, EdgeKind)>,
 }
 
-pub(super) fn scoped_importer_start_nodes(
+pub(in crate::tests) fn scoped_importer_start_nodes(
     graph: &DepGraph,
     package: &NodeId,
     manifest_scopes: &[PathBuf],
@@ -37,7 +37,7 @@ pub(super) fn scoped_importer_start_nodes(
         .collect()
 }
 
-pub(super) fn prefix_package_path(
+pub(in crate::tests) fn prefix_package_path(
     root: &Path,
     start: &ScopedImporterStart,
     mut path: Vec<String>,

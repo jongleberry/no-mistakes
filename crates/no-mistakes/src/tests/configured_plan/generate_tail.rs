@@ -52,13 +52,15 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             return Ok(Ok(plan));
         }
         if let Some(seed_result) = lockfile_seed_result {
-            for dependency in &seed_result.untraceable_dependencies {
-                let warning =
-                    untraceable_dependency_warning(&dependency.lockfile, &dependency.package_name);
-                if warnings_seen.insert(warning_key(&warning)) {
-                    warnings.push(warning);
-                }
-            }
+            push_unique_warnings(
+                &mut warnings,
+                seed_result.untraceable_dependencies.iter().map(|dependency| {
+                    untraceable_package_dependency_warning(
+                        &dependency.lockfile,
+                        &dependency.package_name,
+                    )
+                }),
+            );
             let fallback = if lockfile_seeds_injected {
                 if !seed_result.untraceable_dependencies.is_empty() && global_config_fallback {
                     let dependency = &seed_result.untraceable_dependencies[0];
@@ -97,6 +99,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             if let Some(mut fallback) = fallback {
                 warnings.extend(vitest_setup_fallback.into_lockfile_diagnostics(&used));
                 fallback.warnings.extend(warnings);
+                fallback.warnings = sorted_warnings(fallback.warnings);
                 return Ok(Ok(fallback));
             }
         }

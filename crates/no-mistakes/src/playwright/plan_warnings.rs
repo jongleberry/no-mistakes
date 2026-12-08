@@ -6,8 +6,48 @@ use std::path::Path;
 /// so two dynamic calls in the same consumer must remain distinct.
 pub type WarningKey = (String, String, Option<u32>);
 
+pub type WarningMessageKey = (String, String, Option<u32>, String);
+
 pub fn warning_key(warning: &Warning) -> WarningKey {
     (warning.r#type.clone(), warning.file.clone(), warning.line)
+}
+
+pub fn warning_message_key(warning: &Warning) -> WarningMessageKey {
+    (
+        warning.r#type.clone(),
+        warning.file.clone(),
+        warning.line,
+        warning.message.clone(),
+    )
+}
+
+/// Append `extra` warnings in one O(N + M) pass without duplicating an
+/// existing `(type, file, line, message)` entry, preserving per-dependency
+/// warnings on the same manifest.
+pub fn push_unique_warnings(warnings: &mut Vec<Warning>, extra: impl IntoIterator<Item = Warning>) {
+    let mut iter = extra.into_iter().peekable();
+    if iter.peek().is_none() {
+        return;
+    }
+    let mut seen: HashSet<WarningMessageKey> = warnings.iter().map(warning_message_key).collect();
+    for warning in iter {
+        if seen.insert(warning_message_key(&warning)) {
+            warnings.push(warning);
+        }
+    }
+}
+
+/// Build the standard warning for a changed package dependency with no causal
+/// path to any configured test.
+pub fn untraceable_package_dependency_warning(lockfile: &str, package_name: &str) -> Warning {
+    Warning {
+        r#type: "package-dependency-untraceable".to_string(),
+        message: format!(
+            "`{lockfile}` changed `{package_name}` without a causal path to a configured test; full-suite selection requires global fallback opt-in",
+        ),
+        file: lockfile.to_string(),
+        line: None,
+    }
 }
 
 /// Add the stable warning projection for graph edges whose targets may be

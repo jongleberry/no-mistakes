@@ -197,4 +197,4 @@ mod apply;
 pub(super) use apply::{apply_lockfile_seeds, LockfileSeedApplication, LockfileSeedSelection};
 
 #[path = "lockfile_seeds/package_scope.rs"]
-mod package_scope;
+pub(in crate::tests) mod package_scope;

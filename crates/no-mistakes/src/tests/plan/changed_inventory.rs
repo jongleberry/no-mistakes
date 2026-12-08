@@ -1,6 +1,6 @@
 use super::{generate_plan_with_prepared_inner, PlanArgs, Result, TestPlan};
 use crate::codebase::rules::path_filter::GlobMatcher;
-use crate::tests::{warning_key, SelectedTest, Warning};
+use crate::tests::{push_unique_warnings, SelectedTest, Warning};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -43,15 +43,7 @@ pub(crate) fn generate_plan_with_prepared(
 }
 
 fn append_unique_warnings(target: &mut Vec<Warning>, extra: &[Warning]) {
-    for warning in extra {
-        let key = warning_key(warning);
-        if !target
-            .iter()
-            .any(|existing| warning_key(existing) == key && existing.message == warning.message)
-        {
-            target.push(warning.clone());
-        }
-    }
+    push_unique_warnings(target, extra.iter().cloned());
 }
 
 /// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.

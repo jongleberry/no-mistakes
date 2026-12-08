@@ -45,7 +45,8 @@ mod plan_types;
 pub use plan_types::*;
 
 pub use crate::playwright::plan_warnings::{
-    push_edge_warning, push_resource_diagnostics, via_details_from_edges, warning_key, WarningKey,
+    push_edge_warning, push_resource_diagnostics, push_unique_warnings,
+    untraceable_package_dependency_warning, via_details_from_edges, warning_key, WarningKey,
 };
 
 pub fn run(args: TestsArgs) -> Result<ExitCode> {

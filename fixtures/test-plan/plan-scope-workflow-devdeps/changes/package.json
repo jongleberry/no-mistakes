@@ -1,0 +1,14 @@
+{
+  "name": "plan-scope-workflow-devdeps",
+  "private": true,
+  "scripts": {
+    "lint": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "dep-alpha": "2.0.0",
+    "dep-beta": "2.0.0",
+    "dep-delta": "2.0.0",
+    "dep-epsilon": "2.0.0",
+    "dep-gamma": "2.0.0"
+  }
+}

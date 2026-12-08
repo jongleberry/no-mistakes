@@ -2,8 +2,9 @@ use super::configured_plan_candidates::CandidateContext;
 use super::diff_parser::DiffFile;
 use super::plan::relative_path;
 use super::{
-    push_resource_diagnostics, warning_key, PlanArgs, SelectedTest, TestFramework, TestPlan,
-    TestPlanGroupResult, Warning, WarningKey,
+    push_resource_diagnostics, push_unique_warnings, untraceable_package_dependency_warning,
+    warning_key, PlanArgs, SelectedTest, TestFramework, TestPlan, TestPlanGroupResult, Warning,
+    WarningKey,
 };
 use crate::playwright::coverage_warnings as playwright_coverage_warnings;
 use anyhow::Result;
@@ -45,7 +46,6 @@ use environment::{
 use fallback::{fallback_plan, FallbackRequest};
 use finalize::{
     append_native_fallback_picks, attach_targets, sorted_selected_tests, sorted_warnings,
-    untraceable_dependency_warning,
 };
 use group_selection::select_configured_groups;
 use group_selection_types::GroupSelectionInputs;

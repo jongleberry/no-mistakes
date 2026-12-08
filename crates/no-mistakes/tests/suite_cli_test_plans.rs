@@ -24,6 +24,8 @@ mod cli_test_plan_sample_when_limited;
 mod cli_test_plan_scope;
 #[path = "cli_test_plan_scope_playwright.rs"]
 mod cli_test_plan_scope_playwright;
+#[path = "cli_test_plan_scope_workflow_devdeps.rs"]
+mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]
 mod cli_test_plan_selector_grouping;
 #[path = "cli_test_plan_swift_native_fallback.rs"]

@@ -104,6 +104,17 @@ directories from discovery, resource targets, and the planner graph. When no
 `projects` are declared, `tests plan` uses the non-skipped repository discovery
 universe (`scope: "repository"`).
 
+CI directories (`ci.workflowDirs` and `ci.actionDirs`, such as
+`.github/workflows` and `.github/actions`) follow the same project-scope
+boundary: when `projects` are declared, workflow and local-action files enter
+the planner graph only if covered by a configured project or supplied as an
+explicit input. When a valid dependency baseline is available, each untraced
+changed JS/TS dependency in `package.json` or a lockfile (excluding pnpm
+transitive packages already covered through a direct importer probe) emits its
+own `package-dependency-untraceable` warning; Swift and .NET dependency changes
+emit `swift-dependency-untraceable` and `dotnet-dependency-untraceable`, and
+missing baselines are reported via `incomplete`.
+
 JSON plans include `inventory` (optional on saved legacy plans) so consumers can
 verify what the planner analyzed without inspecting `--verbose-timings`:
 

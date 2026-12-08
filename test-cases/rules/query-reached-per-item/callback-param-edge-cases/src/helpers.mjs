@@ -37,3 +37,13 @@ export function batchViaNamedIteratorStep(rows, cb) {
   const step = (row) => cb(row);
   return rows.map(step);
 }
+
+export function makeUncalledGenerator(rows, cb) {
+  function* run() {
+    for (const row of rows) {
+      cb(row);
+      yield row;
+    }
+  }
+  return run();
+}

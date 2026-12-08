@@ -6,6 +6,7 @@ import {
   forwardToExempted,
   getBatch,
   makeUncalledClosure,
+  makeUncalledGenerator,
 } from "./helpers.mjs";
 
 mutableApi.write = safeNoop;
@@ -68,4 +69,12 @@ export function runNamedIteratorClean(rows) {
 
 export function runNamedIteratorDirty(rows) {
   return batchViaNamedIteratorStep(rows, writeRow);
+}
+
+export function runUncalledGenerator(rows) {
+  return makeUncalledGenerator(rows, writeRow);
+}
+
+export function runUncalledGeneratorClean(rows) {
+  return makeUncalledGenerator(rows, safeNoop);
 }

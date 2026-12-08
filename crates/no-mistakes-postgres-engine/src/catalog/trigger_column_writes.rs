@@ -70,6 +70,7 @@ pub(super) fn plpgsql_assigns_new_column(body: &str, column: &str) -> bool {
         .filter(|token| !matches!(token, Token::Whitespace(_)))
         .collect();
     let mut at_stmt_start = true;
+    let mut after_end_closer = false;
     let mut blocks: Vec<BlockKind> = Vec::new();
     for index in 0..tokens.len() {
         let token = &tokens[index];
@@ -90,41 +91,46 @@ pub(super) fn plpgsql_assigns_new_column(body: &str, column: &str) -> bool {
                 }
             }
         }
-        let prev = index.checked_sub(1).and_then(|i| tokens.get(i));
         let next = tokens.get(index + 1);
         if matches!(token, Token::SemiColon) {
             at_stmt_start = true;
-        } else if word_eq(Some(token), "IF") && !word_eq(prev, "END") {
+            after_end_closer = false;
+        } else if word_eq(Some(token), "IF") && !after_end_closer {
             blocks.push(BlockKind::If);
             at_stmt_start = false;
-        } else if word_eq(Some(token), "CASE") && !word_eq(prev, "END") {
+            after_end_closer = false;
+        } else if word_eq(Some(token), "CASE") && !after_end_closer {
             blocks.push(if at_stmt_start {
                 BlockKind::CaseStmt
             } else {
                 BlockKind::CaseExpr
             });
             at_stmt_start = false;
+            after_end_closer = false;
         } else if word_eq(Some(token), "END") {
-            if word_eq(next, "IF") {
-                if matches!(blocks.last(), Some(BlockKind::If)) {
-                    blocks.pop();
-                }
-            } else if word_eq(next, "CASE") {
-                if matches!(blocks.last(), Some(BlockKind::CaseStmt)) {
-                    blocks.pop();
-                }
-            } else if !word_eq(next, "LOOP") && matches!(blocks.last(), Some(BlockKind::CaseExpr)) {
+            if matches!(blocks.last(), Some(BlockKind::CaseExpr)) {
                 blocks.pop();
+                after_end_closer = false;
+            } else {
+                if (word_eq(next, "IF") && matches!(blocks.last(), Some(BlockKind::If)))
+                    || (word_eq(next, "CASE") && matches!(blocks.last(), Some(BlockKind::CaseStmt)))
+                {
+                    blocks.pop();
+                }
+                after_end_closer = true;
             }
             at_stmt_start = false;
         } else if word_eq(Some(token), "BEGIN")
-            || (word_eq(Some(token), "LOOP") && !word_eq(prev, "END"))
+            || (word_eq(Some(token), "LOOP") && !after_end_closer)
         {
             at_stmt_start = true;
+            after_end_closer = false;
         } else if word_eq(Some(token), "THEN") || word_eq(Some(token), "ELSE") {
             at_stmt_start = !matches!(blocks.last(), Some(BlockKind::CaseExpr));
+            after_end_closer = false;
         } else {
             at_stmt_start = false;
+            after_end_closer = false;
         }
     }
     false

@@ -57,7 +57,12 @@ impl PerItemParamIndex {
                         .push(site.file.clone());
                     if site.invocation == InvocationKind::Call {
                         if let Some(caller) = site.caller_id {
-                            if key.0 == site.file && key.1 != caller {
+                            if key.0 == site.file
+                                && key.1 != caller
+                                && !usable_ts(facts, &site.file).is_some_and(|ts| {
+                                    ts.value_flow.generator_callables.contains(&key.1)
+                                })
+                            {
                                 let parents = file_eager
                                     .entry(site.file.clone())
                                     .or_default()
@@ -170,7 +175,7 @@ fn build_eager_parents(ts: &TsFileFacts) -> FxHashMap<CallableId, Vec<CallableId
             }
             _ => None,
         };
-        if let Some(cb_id) = cb_id {
+        if let Some(cb_id) = cb_id.filter(|id| !ts.value_flow.generator_callables.contains(id)) {
             let parents = map.entry(cb_id).or_default();
             if !parents.contains(&parent) {
                 parents.push(parent);

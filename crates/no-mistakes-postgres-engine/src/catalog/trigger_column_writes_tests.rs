@@ -195,4 +195,14 @@ fn detects_moddatetime_quoted_unquoted_and_tg_argv_triggers() {
             .before_update_column_trigger(case_stmt_assign.table("orders").unwrap(), "updated_at"),
         Some("case_stmt")
     );
+
+    let for_case_loop = catalog_with_triggers(
+        r#"{ "for_case_loop": { "definition": "CREATE TRIGGER for_case_loop BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.for_case_loop()" } }"#,
+        r#"{ "public.for_case_loop()": { "definition": "CREATE FUNCTION public.for_case_loop() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN FOR stamp IN SELECT CASE WHEN NEW.active THEN now() ELSE OLD.updated_at END LOOP NEW.updated_at := stamp; END LOOP; RETURN NEW; END; $$" } }"#,
+    );
+    assert_eq!(
+        for_case_loop
+            .before_update_column_trigger(for_case_loop.table("orders").unwrap(), "updated_at"),
+        Some("for_case_loop")
+    );
 }

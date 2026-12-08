@@ -144,6 +144,13 @@ fn explicit_gitignored_route_input_remains_a_route_seed() {
             "backend/api/ignored.ts",
         ],
     );
+    let backend_inventory = plan["inventory"]["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|project| project["name"] == "backend")
+        .unwrap();
+    assert_eq!(backend_inventory["files"], 2, "{plan:#}");
     assert_eq!(
         plan["selected_tests"][0]["test_file"], "e2e/ignored.spec.ts",
         "{plan:#}"

@@ -1,6 +1,14 @@
 use super::names::normalize_table_name;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Foreign key constraint omitted from the catalog by `CatalogTreatment::Skip`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DroppedForeignKey {
+    pub columns: Vec<String>,
+    pub referenced_table: String,
+    pub referenced_columns: Vec<String>,
+}
+
 /// Objects or derived properties omitted by `CatalogTreatment::Skip` conflict resolution.
 #[derive(Debug, Default, Clone)]
 pub struct SkippedCatalogObjects {
@@ -9,6 +17,7 @@ pub struct SkippedCatalogObjects {
     pub(super) dropped_primary_keys: BTreeSet<String>,
     pub(super) dropped_primary_key_columns: BTreeMap<String, BTreeSet<String>>,
     pub(super) dropped_foreign_key_columns: BTreeMap<String, BTreeSet<String>>,
+    pub(super) dropped_foreign_keys: BTreeMap<String, Vec<DroppedForeignKey>>,
     pub(super) dropped_check_columns: BTreeMap<String, BTreeSet<String>>,
     pub(super) dropped_all_checks: BTreeSet<String>,
     pub(super) dropped_partitions: BTreeSet<String>,
@@ -43,6 +52,12 @@ impl SkippedCatalogObjects {
         self.dropped_foreign_key_columns
             .get(&normalize_table_name(table))
             .is_some_and(|columns| columns.contains(column))
+    }
+
+    pub fn dropped_foreign_keys(&self, table: &str) -> &[DroppedForeignKey] {
+        self.dropped_foreign_keys
+            .get(&normalize_table_name(table))
+            .map_or(&[], Vec::as_slice)
     }
 
     pub fn dropped_check_for_column(&self, table: &str, column: &str) -> bool {

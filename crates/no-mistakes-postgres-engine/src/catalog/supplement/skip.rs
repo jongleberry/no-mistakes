@@ -3,7 +3,7 @@ mod exprs;
 
 use super::CatalogConflict;
 use crate::catalog::names::{normalize_table_name, split_key};
-use crate::catalog::skipped::SkippedCatalogObjects;
+use crate::catalog::skipped::{DroppedForeignKey, SkippedCatalogObjects};
 use crate::catalog::snapshot::Snapshot;
 use columns::{column_name, remove_columns};
 use std::collections::{BTreeMap, BTreeSet};
@@ -100,6 +100,15 @@ impl SkippedObjects {
                     });
                 if !keep {
                     dropped_fks.extend(foreign_key.columns.iter().cloned());
+                    skipped
+                        .dropped_foreign_keys
+                        .entry(norm_key.clone())
+                        .or_default()
+                        .push(DroppedForeignKey {
+                            columns: foreign_key.columns.clone(),
+                            referenced_table: foreign_key.referenced_table.clone(),
+                            referenced_columns: foreign_key.referenced_columns.clone(),
+                        });
                 }
                 keep
             });

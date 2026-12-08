@@ -1,6 +1,6 @@
 use super::{intersects, CatalogConflict};
 use crate::catalog::names::decoded_parts;
-use crate::catalog::skipped::SkippedCatalogObjects;
+use crate::catalog::skipped::{DroppedForeignKey, SkippedCatalogObjects};
 use crate::catalog::snapshot::SnapshotTable;
 use no_mistakes_postgres_sql::SchemaCoverageCategory;
 use std::collections::BTreeSet;
@@ -87,6 +87,15 @@ pub(super) fn remove_columns(
                     dropped_fks.insert(col.clone());
                 }
             }
+            skipped
+                .dropped_foreign_keys
+                .entry(norm_key.to_string())
+                .or_default()
+                .push(DroppedForeignKey {
+                    columns: key.columns.clone(),
+                    referenced_table: key.referenced_table.clone(),
+                    referenced_columns: key.referenced_columns.clone(),
+                });
         }
         keep
     });

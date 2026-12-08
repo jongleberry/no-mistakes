@@ -10,12 +10,6 @@ pub(super) fn reserved_texts(
     catalog: &SchemaCatalog,
     compiled: &Compiled,
 ) -> Vec<String> {
-    if catalog
-        .skipped()
-        .dropped_foreign_key(&table.name, &column.name)
-    {
-        return Vec::new();
-    }
     compiled
         .reserved
         .iter()
@@ -40,13 +34,19 @@ fn satisfied(
     compiled: &Compiled,
     entry: &ReservedCheck,
 ) -> bool {
-    let sole = table.foreign_keys.iter().any(|foreign_key| {
-        sole(foreign_key, &column.name)
-            && entry
-                .tables
-                .iter()
-                .any(|name| name == &foreign_key.referenced_table)
-    });
+    let matches_target = |columns: &[String], referenced_table: &str| {
+        sole_columns(columns, &column.name)
+            && entry.tables.iter().any(|name| name == referenced_table)
+    };
+    let sole = table
+        .foreign_keys
+        .iter()
+        .any(|fk| matches_target(&fk.columns, &fk.referenced_table))
+        || catalog
+            .skipped()
+            .dropped_foreign_keys(&table.name)
+            .iter()
+            .any(|fk| matches_target(&fk.columns, &fk.referenced_table));
     sole || (compiled.follow && leads_to(catalog, &table.name, &column.name, &entry.tables))
 }
 
@@ -114,5 +114,9 @@ fn first_composite<'a>(table: &'a CatalogTable, column: &str) -> Option<&'a Cata
 }
 
 fn sole(foreign_key: &CatalogForeignKey, column: &str) -> bool {
-    foreign_key.columns.len() == 1 && foreign_key.columns[0] == column
+    sole_columns(&foreign_key.columns, column)
+}
+
+fn sole_columns(columns: &[String], column: &str) -> bool {
+    columns.len() == 1 && columns[0] == column
 }

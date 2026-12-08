@@ -1,5 +1,7 @@
 CREATE TABLE public.users (
-  id bigint PRIMARY KEY
+  tenant_id integer NOT NULL,
+  id bigint PRIMARY KEY,
+  UNIQUE (tenant_id, id)
 );
 
 CREATE TABLE public.orders (
@@ -14,6 +16,12 @@ CREATE TABLE public.order_items (
   order_id integer NOT NULL,
   user_id integer NOT NULL,
   FOREIGN KEY (order_id, user_id) REFERENCES public.orders (id, user_id)
+);
+
+CREATE TABLE public.composite_links (
+  tenant_id integer NOT NULL,
+  user_id integer NOT NULL,
+  FOREIGN KEY (tenant_id, user_id) REFERENCES public.users (tenant_id, id)
 );
 
 DROP TYPE IF EXISTS public.order_status CASCADE;

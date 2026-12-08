@@ -39,7 +39,7 @@ mod row_security;
 mod scalar_functions;
 mod search_path;
 mod skipped;
-pub use skipped::SkippedCatalogObjects;
+pub use skipped::{DroppedForeignKey, SkippedCatalogObjects};
 mod snapshot;
 pub mod supplement;
 mod table_scope;

@@ -17,44 +17,63 @@ fn walk(
     targets: &[String],
     stack: &mut Vec<(String, String)>,
 ) -> bool {
-    if catalog.skipped().dropped_foreign_key(table, column) {
-        return true;
-    }
     let pair = (table.to_string(), column.to_string());
     if stack.contains(&pair) {
         return false;
     }
     stack.push(pair);
-    let found = catalog.table(table).is_some_and(|relation| {
-        relation.foreign_keys.iter().any(|foreign_key| {
-            let Some(position) = foreign_key.columns.iter().position(|name| name == column) else {
-                return false;
-            };
-            if foreign_key.columns.len() == 1 {
-                return targets
-                    .iter()
-                    .any(|target| target == &foreign_key.referenced_table);
-            }
-            if targets
-                .iter()
-                .any(|target| target == &foreign_key.referenced_table)
-            {
-                return true;
-            }
-            foreign_key
-                .referenced_columns
-                .get(position)
-                .is_some_and(|referenced| {
-                    walk(
-                        catalog,
-                        &foreign_key.referenced_table,
-                        referenced,
-                        targets,
-                        stack,
-                    )
-                })
+    let retained = catalog.table(table).is_some_and(|relation| {
+        relation.foreign_keys.iter().any(|fk| {
+            edge_leads_to(
+                catalog,
+                &fk.columns,
+                &fk.referenced_table,
+                &fk.referenced_columns,
+                column,
+                targets,
+                stack,
+            )
         })
     });
+    let found = retained
+        || catalog
+            .skipped()
+            .dropped_foreign_keys(table)
+            .iter()
+            .any(|fk| {
+                edge_leads_to(
+                    catalog,
+                    &fk.columns,
+                    &fk.referenced_table,
+                    &fk.referenced_columns,
+                    column,
+                    targets,
+                    stack,
+                )
+            });
     stack.pop();
     found
+}
+
+fn edge_leads_to(
+    catalog: &SchemaCatalog,
+    columns: &[String],
+    referenced_table: &str,
+    referenced_columns: &[String],
+    column: &str,
+    targets: &[String],
+    stack: &mut Vec<(String, String)>,
+) -> bool {
+    let Some(position) = columns.iter().position(|name| name == column) else {
+        return false;
+    };
+    if columns.len() == 1 {
+        return targets.iter().any(|target| target == referenced_table);
+    }
+    if targets.iter().any(|target| target == referenced_table) {
+        return true;
+    }
+    referenced_columns
+        .get(position)
+        .is_some_and(|referenced| walk(catalog, referenced_table, referenced, targets, stack))
 }

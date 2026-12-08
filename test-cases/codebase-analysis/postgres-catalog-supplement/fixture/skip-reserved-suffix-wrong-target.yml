@@ -1,0 +1,16 @@
+postgresCatalog:
+  schema: public
+  conflictTreatment: skip
+  sqlInclude:
+    - skip-reserved-suffix-fk.sql
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: skip-reserved-suffix-fk.json
+      unanalyzable: error
+      foreignKeys:
+        followCompositeForeignKeys: true
+        reservedSuffixes:
+          - suffix: _user_id
+            tables: [order_items]

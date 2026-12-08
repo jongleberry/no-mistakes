@@ -1,0 +1,16 @@
+{
+  "units": [
+    {
+      "package_id": "registry+x#serde@1.0.0",
+      "filenames": ["target/debug/build/serde/1111111111111111/out/libserde-1111111111111111.rlib"]
+    },
+    {
+      "package_id": "path+file:///repo/crates/no-mistakes#0.1.0",
+      "filenames": ["target/debug/no-mistakes"]
+    },
+    {
+      "package_id": "path+file:///repo/crates/unmatched#0.1.0",
+      "filenames": ["target/debug/libunmatched.so"]
+    }
+  ]
+}

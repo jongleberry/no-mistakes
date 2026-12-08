@@ -73,6 +73,51 @@ selected and retains deleted paths plus both sides of detected renames and
 copies. Non-JSON formats other than `explain` continue to render selected tests
 only.
 
+## Planner scope and inventory
+
+When `projects` are declared in `.no-mistakes.yml`, `tests plan` bounds its
+graph to those configured project scopes instead of parsing every tracked file in
+the repository. The planner seeds its graph from:
+
+- `projects.<name>.{root, include, exclude}` — non-skipped files matching each
+  declared project. When a project declares a non-empty `include` that matches no
+  files, `tests plan` keeps the graph bounded and emits a `project-include-empty`
+  warning instead of falling back to the full repository.
+- Active runner test discovery — tests discovered from `tests.<framework>.*`
+  and runner configs (`vitest.config.*`, `playwright.config.*`, `jest.config.*`,
+  `tests.dotnet`, `tests.swift`, `tests.rust`, and language test config), bounded
+  by `testPlan.<framework>.environments.<env>.{include, exclude}` and
+  `--include-glob`.
+- Vitest `setupFiles` and `globalSetup` modules plus explicit framework-scope
+  roots (`tests.playwright.{frontendRoot, selectorRoots, routeCoverageSources}`,
+  `tests.dotnet.{projects, solutions}`, `tests.swift.packages`,
+  `tests.rust.packages`, and language package/module roots).
+- Static import closure — files outside `projects` reached by static imports,
+  re-exports, `require(...)`, or `vi.importActual`/`vi.importMock` from the seed
+  files are followed transitively without pulling in unreferenced siblings.
+- Explicit `--changed-file` / `--changed-files` / `--entrypoint` inputs (unless
+  excluded by `filesystem.skipDirectories`).
+
+`filesystem.skipDirectories` accepts both directory names (e.g. `archive`) and
+repository-relative directory paths (e.g. `api/migrations`), removing matching
+directories from discovery, resource targets, and the planner graph. When no
+`projects` are declared, `tests plan` uses the non-skipped repository discovery
+universe (`scope: "repository"`).
+
+JSON plans include `inventory` (optional on saved legacy plans) so consumers can
+verify what the planner analyzed without inspecting `--verbose-timings`:
+
+- `scope`: `"projects"` or `"repository"`
+- `total_files`: total files included in the planner universe
+- `skipped_files`: discovered files excluded by `filesystem.skipDirectories`
+- `sources`: disjoint per-source counts (`repository`, `projects`, `runner_tests`,
+  `runner_setups`, `framework_scope`, `imports`, `explicit_inputs`)
+- `projects`: per-project `{ name, files }` counts (present when `projects` are
+  configured)
+
+`--format explain` renders the same `Inventory (<scope>): <N> file(s) (...)`
+summary line.
+
 Manual `--changed-file` and `--changed-files` entries must remain within
 `--root`, both lexically and after resolving an existing symlink. A symlink to
 an in-root target keeps its lexical path in `changed_files`, while dependency

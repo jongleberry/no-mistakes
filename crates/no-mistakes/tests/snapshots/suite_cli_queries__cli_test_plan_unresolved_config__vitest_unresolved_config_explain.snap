@@ -5,6 +5,7 @@ expression: stdout(&output)
 Test plan: 1 selected test(s)
 Fallback: triggered
 Fallback reason: Vitest setup dependencies could not be resolved statically; selected owning project tests
+Inventory (repository): 8 file(s) (repository: 8)
 
 Changed files (1):
 - unit/setup.ts

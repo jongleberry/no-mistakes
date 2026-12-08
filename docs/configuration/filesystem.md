@@ -1,7 +1,10 @@
 # Filesystem Configuration
 
 `filesystem.skipDirectories` removes directories from discovery unless a rule
-target root intentionally preserves them.
+target root intentionally preserves them. Entries may be single directory names
+(such as `dist`) or repository-relative directory paths (such as
+`backend/migrations`). `tests plan` excludes matching directories from
+discovery, resource candidates, and graph construction.
 
 ```yaml
 filesystem:

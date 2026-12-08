@@ -8,7 +8,10 @@ pub(super) struct PreliminaryGraphInputs {
         Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
     pub(super) framework_plan: no_mistakes::codebase::test_discovery::FrameworkPreparationPlan,
     pub(super) discovery_files: Vec<PathBuf>,
-    pub(super) graph_files: GraphFiles,
+    pub(super) skipped_files: usize,
+    pub(super) excluded_configs: HashSet<PathBuf>,
+    pub(super) resource_candidates: Vec<PathBuf>,
+    pub(super) runner_graph_indexable: Vec<PathBuf>,
     pub(super) graph_plan: GraphBuildPlan,
     pub(super) codebase_config: no_mistakes::codebase::config::Config,
     pub(super) runner_graph_plan: no_mistakes::codebase::ts_source::facts::TsFactPlan,
@@ -18,6 +21,8 @@ pub(super) struct PreliminaryGraphInputs {
 
 pub(super) struct FinalizeGraphInputs<'a> {
     pub(super) root: &'a Path,
+    pub(super) args: &'a PlanArgs,
+    pub(super) tsconfig: &'a TsConfig,
     pub(super) config: &'a NoMistakesConfig,
     pub(super) visible_paths: &'a Arc<VisiblePathSnapshot>,
     pub(super) root_visible_paths: &'a [PathBuf],
@@ -41,6 +46,8 @@ pub(super) fn finalize_resolver_and_config(
 )> {
     let FinalizeGraphInputs {
         root,
+        args,
+        tsconfig,
         config,
         visible_paths,
         root_visible_paths,
@@ -58,13 +65,13 @@ pub(super) fn finalize_resolver_and_config(
         preliminary_tsconfig_roots,
         &mut tsconfig_candidate_roots,
         |candidate_roots| {
-            Arc::new(
-                no_mistakes::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(
-                    root,
-                    candidate_roots,
-                    root_visible_paths,
-                    sources,
-                ),
+            super::helpers::build_tsconfig_catalog(
+                root,
+                args.tsconfig.as_deref(),
+                tsconfig,
+                candidate_roots,
+                root_visible_paths,
+                sources,
             )
         },
     );

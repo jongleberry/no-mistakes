@@ -17,7 +17,6 @@ use std::{
 
 #[path = "edge_playwright_route_layouts.rs"]
 mod playwright_route_layouts;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_set;
 use playwright_route_layouts::route_and_layout_edges;
 

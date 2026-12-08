@@ -1,5 +1,6 @@
 use super::*;
-use no_mistakes::codebase::dependencies::graph::PreparedGraphBuild;
+use crate::tests::{PlanInventory, Warning};
+use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_discovery::TestRunner;
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -37,83 +38,26 @@ impl PreparedTestPlanRequest {
         self.config_path.as_deref()
     }
 
+    pub(crate) fn plan_inventory(&self) -> PlanInventory {
+        if let Some(Ok(prepared)) = self.graph.get() {
+            return prepared.inventory.clone();
+        }
+        self.seed_inventory.inventory.clone()
+    }
+
+    pub(crate) fn inventory_warnings(&self) -> &[Warning] {
+        &self.seed_inventory.warnings
+    }
+
     pub(crate) fn graph(&self) -> Result<&DepGraph> {
+        self.prepared_graph().map(|prepared| &prepared.graph)
+    }
+
+    fn prepared_graph(&self) -> Result<&closure::PreparedGraph> {
         self.graph
             .get_or_init(|| {
                 self.graph_builds.fetch_add(1, Ordering::Relaxed);
-                let facts = crate::perf_trace::trace("tests_plan.facts", || {
-                    let (fact_plan, mut fact_context) =
-                        no_mistakes::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
-                            &self.root,
-                            self.graph_plan,
-                            &self.prepared_graph_config,
-                        );
-                    fact_context.set_fixture_reads(
-                        self.changes_input.as_ref().and_then(
-                            super::super::plan::changes::ChangesInput::fixture_reads,
-                        ),
-                    );
-                    let graph_visible_paths =
-                        VisiblePathSnapshot::from_paths(&self.root, self.graph_files.all());
-                    let playwright = self
-                        .prepared_graph_config
-                        .playwright_fact_plan(&self.root, &self.tsconfig, &graph_visible_paths)
-                        .map_err(|error| format!("{error:#}"))?;
-                    let facts: Box<dyn no_mistakes::codebase::dependencies::graph::TsFactLookup> =
-                        if let Some(playwright) = playwright {
-                            Box::new(no_mistakes::codebase::check_facts::collect_check_facts_with_precollected_graph_facts(
-                                &self.root,
-                                self.graph_files.iter_visible().cloned().collect(),
-                                no_mistakes::codebase::check_facts::CheckFactPlan {
-                                    graph: fact_plan,
-                                    graph_context: fact_context,
-                                    ..Default::default()
-                                },
-                                playwright,
-                                self.prepared_test_projects.graph_facts().clone(),
-                                self.prepared_test_projects.graph_route_occurrences().clone(),
-                            ))
-                        } else {
-                            let mut facts = self.prepared_test_projects.graph_facts().clone();
-                            let remaining = self
-                                .graph_files
-                                .indexable()
-                                .iter()
-                                .filter(|path| !facts.contains_key(path))
-                                .cloned()
-                                .collect::<Vec<_>>();
-                            facts.extend(no_mistakes::codebase::ts_source::facts::collect_ts_facts_with_context_and_sources(
-                                &remaining,
-                                fact_plan,
-                                &fact_context,
-                                &self.sources,
-                            ));
-                            Box::new(facts)
-                        };
-                    Ok::<_, String>(facts)
-                })?;
-                crate::perf_trace::trace("tests_plan.graph_build", || {
-                    let graph = DepGraph::build_with_plan_files_prepared_config_and_all_facts(
-                        PreparedGraphBuild {
-                            root: &self.root,
-                            tsconfig: &self.tsconfig,
-                            tsconfig_catalog: Some(&self.tsconfig_catalog),
-                            plan: self.graph_plan,
-                            graph_files: &self.graph_files,
-                            config_path: self.args.config.as_deref(),
-                            prepared: &self.prepared_graph_config,
-                            facts: Some(facts.as_ref()),
-                            import_resolution_cache: None,
-                            dotnet_facts: self.prepared_test_projects.dotnet_facts(),
-                            swift_facts: self.prepared_test_projects.swift_facts(),
-                            visible_paths: None,
-                        },
-                    )
-                    .map_err(|error| format!("{error:#}"))?;
-                    Ok(graph.with_vitest_setup_projects(
-                        self.prepared_test_projects.vitest_setup_projects(),
-                    ))
-                })
+                closure::build_prepared_graph(self)
             })
             .as_ref()
             .map_err(|error| anyhow::Error::msg(error.clone()))
@@ -124,16 +68,16 @@ impl PreparedTestPlanRequest {
     }
 
     pub(crate) fn deleted_import_dependents(&self, deleted: &Path) -> Result<Vec<PathBuf>> {
-        let graph = self.graph()?;
+        let prepared = self.prepared_graph()?;
         let target = no_mistakes::codebase::ts_resolver::normalize_path(deleted);
         let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(None);
         let resolver = no_mistakes::codebase::ts_resolver::ScopedImportResolver::new_in_session(
             &self.tsconfig_catalog,
-            &self.graph_files,
+            &prepared.graph_files,
             session.as_ref(),
         );
         let mut importers = std::collections::BTreeSet::new();
-        for (importer, specifier) in graph.unresolved_imports() {
+        for (importer, specifier) in prepared.graph.unresolved_imports() {
             if resolver
                 .resolution_candidates(specifier, importer)
                 .contains(&target)

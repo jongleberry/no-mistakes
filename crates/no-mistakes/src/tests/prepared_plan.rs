@@ -6,30 +6,59 @@ use super::swift_manifest_changes::SwiftManifestAnalysis;
 use super::swift_resolved_changes::SwiftResolvedAnalysis;
 use super::{PlanArgs, TestFramework};
 use anyhow::Result;
-use no_mistakes::codebase::dependencies::graph::{
-    DepGraph, GraphBuildPlan, GraphFiles, PreparedGraphConfig,
-};
+use no_mistakes::codebase::dependencies::graph::{GraphBuildPlan, PreparedGraphConfig};
 use no_mistakes::codebase::test_discovery::{DiscoveredTests, TestRunner};
 use no_mistakes::codebase::ts_resolver::TsConfig;
 use no_mistakes::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use no_mistakes::codebase::workspaces::WorkspaceMap;
 use no_mistakes::config::v2::NoMistakesConfig;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex, OnceLock};
 
+mod closure;
+mod closure_edges;
+mod closure_playwright;
+mod closure_repo;
 mod graph_inputs;
 mod graph_inputs_finalize;
 mod helpers;
 mod inputs;
 mod request;
-use helpers::{test_framework, test_runner};
+mod scope;
+mod scope_frameworks;
+mod scope_playwright;
+mod scope_projects;
+mod scope_runner_tests;
+use helpers::test_runner;
 pub(crate) mod revisions;
 
-pub(super) struct GraphInputs {
+pub(super) fn test_framework(runner: TestRunner) -> TestFramework {
+    match runner {
+        TestRunner::Dotnet => TestFramework::Dotnet,
+        TestRunner::Playwright => TestFramework::Playwright,
+        TestRunner::Vitest => TestFramework::Vitest,
+        TestRunner::Swift => TestFramework::Swift,
+        TestRunner::Python => TestFramework::Python,
+        TestRunner::Go => TestFramework::Go,
+        TestRunner::Cargo => TestFramework::Cargo,
+        TestRunner::Rails => TestFramework::Rails,
+        TestRunner::Php => TestFramework::Php,
+        TestRunner::Java => TestFramework::Java,
+        TestRunner::Kotlin => TestFramework::Kotlin,
+        TestRunner::Elixir => TestFramework::Elixir,
+        TestRunner::Dart => TestFramework::Dart,
+        TestRunner::Jest => TestFramework::Jest,
+    }
+}
+
+pub(in crate::tests::prepared_plan) struct GraphInputs {
     pub(super) tsconfig_catalog: Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
-    pub(super) graph_files: GraphFiles,
+    pub(super) discovery_files: Vec<PathBuf>,
+    pub(super) excluded_configs: HashSet<PathBuf>,
+    pub(super) resource_candidates: Vec<PathBuf>,
+    pub(super) seed_inventory: scope::SeedInventory,
     pub(super) graph_plan: GraphBuildPlan,
     pub(super) prepared_graph_config: PreparedGraphConfig,
     pub(super) prepared_test_projects:
@@ -90,12 +119,15 @@ pub(crate) struct PreparedTestPlanRequest {
     pub(crate) dotnet_dependency_analysis: DotnetDependencyAnalysis,
     pub(crate) lockfile_changed_packages: Vec<LockfileChangedPackage>,
     pub(crate) workspace_map: WorkspaceMap,
-    graph_files: GraphFiles,
+    discovery_files: Vec<PathBuf>,
+    excluded_configs: HashSet<PathBuf>,
+    resource_candidates: Vec<PathBuf>,
+    seed_inventory: scope::SeedInventory,
     graph_plan: GraphBuildPlan,
     prepared_graph_config: PreparedGraphConfig,
     prepared_test_projects: Arc<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
     test_filter: no_mistakes::codebase::test_filter::TestFileFilter,
-    graph: OnceLock<std::result::Result<DepGraph, String>>,
+    graph: OnceLock<std::result::Result<closure::PreparedGraph, String>>,
     discovered_tests: Mutex<HashMap<TestFramework, std::result::Result<DiscoveredTests, String>>>,
     changes_input: Option<super::plan::changes::ChangesInput>,
     config_invalidation: OnceLock<

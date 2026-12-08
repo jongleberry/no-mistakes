@@ -1,6 +1,12 @@
 # Projects
 
-Projects scope rules and framework analysis.
+Projects scope rules, framework analysis, and `tests plan` graph construction.
+When `projects` are configured, `tests plan` seeds its graph from each
+project's `root`, `include`, and `exclude` (plus runner-discovered tests,
+framework roots, explicit inputs, and static import closure) rather than
+building a graph over every tracked file in the repository. A non-empty `include`
+that matches no files emits a `project-include-empty` warning and keeps the
+graph bounded.
 
 ```yaml
 projects:

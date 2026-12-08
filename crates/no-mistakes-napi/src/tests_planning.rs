@@ -7,6 +7,7 @@ include!("tests_planning/direct_test_owner.rs");
 include!("tests_planning/direct_import_limit.rs");
 include!("tests_planning/target_scoped_triggers.rs");
 include!("tests_planning/unresolved_config.rs");
+include!("tests_planning/plan_scope.rs");
 
 #[test]
 fn tests_plan_json_union_applies_vitest_setup_fallback() {

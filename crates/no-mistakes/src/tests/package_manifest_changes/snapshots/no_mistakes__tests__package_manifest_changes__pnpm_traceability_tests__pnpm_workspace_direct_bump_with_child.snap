@@ -74,5 +74,19 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
         "app/src/index.test.ts"
       ]
     }
-  ]
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 9,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 9,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
 }

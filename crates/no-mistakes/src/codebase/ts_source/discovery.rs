@@ -29,22 +29,23 @@ fn sort_dedup(mut files: Vec<PathBuf>) -> Vec<PathBuf> {
 }
 
 fn walk_non_ignored_files(root: &Path, extra_skip: &HashSet<String>) -> Vec<PathBuf> {
-    let entry_extra_skip = extra_skip.clone();
-    let file_extra_skip: HashSet<&str> = extra_skip.iter().map(String::as_str).collect();
+    let entry_matcher =
+        std::sync::Arc::new(SkipDirMatcher::from_iter(extra_skip.iter().map(String::as_str)));
+    let file_matcher = std::sync::Arc::clone(&entry_matcher);
+    let entry_root = root.to_path_buf();
     ignore_walk_builder(root)
         .hidden(true)
         .filter_entry(move |e| {
-            let name = e.file_name().to_str().unwrap_or("");
             !(e.depth() > 0
                 && e.file_type().is_some_and(|ft| ft.is_dir())
-                && (SKIP_DIRS.contains(&name) || entry_extra_skip.contains(name)))
+                && entry_matcher.matches(&entry_root, e.path(), true))
         })
         .build()
         .take_while(|_| crate::invocation::check_timeout().is_ok())
         .filter_map(|e| e.ok())
         .filter(|e| e.file_type().is_some_and(|ft| ft.is_file()))
         .map(|e| normalize_discovery_path(e.path()))
-        .filter(|path| !is_under_skipped_dir(root, path, &file_extra_skip))
+        .filter(|path| !file_matcher.matches(root, path, true))
         .collect()
 }
 
@@ -57,16 +58,16 @@ fn walk_github_workflow_files(root: &Path, extra_skip: &HashSet<String>) -> Vec<
         return Vec::new();
     }
 
-    let extra_skip = extra_skip.clone();
+    let entry_matcher = SkipDirMatcher::from_iter(extra_skip.iter().map(String::as_str));
+    let entry_root = root.to_path_buf();
     let filter_root = root.to_path_buf();
     let file_root = root.to_path_buf();
     ignore_walk_builder(root)
         .hidden(false)
         .filter_entry(move |e| {
-            let name = e.file_name().to_str().unwrap_or("");
             let allowed_directory = !(e.depth() > 0
                 && e.file_type().is_some_and(|ft| ft.is_dir())
-                && (SKIP_DIRS.contains(&name) || extra_skip.contains(name)));
+                && entry_matcher.matches(&entry_root, e.path(), true));
             allowed_directory
                 && (e.depth() == 0 || is_github_workflows_prefix(&filter_root, e.path()))
         })
@@ -108,13 +109,13 @@ pub fn discover_files_from_visible(
     visible_paths: &[PathBuf],
 ) -> Vec<PathBuf> {
     let root = normalize_discovery_path(root);
-    let extra_skip: HashSet<&str> = extra_skip.iter().map(String::as_str).collect();
+    let matcher = SkipDirMatcher::from_slice(extra_skip);
     visible_paths
         .iter()
         .take_while(|_| crate::invocation::check_timeout().is_ok())
         .map(|path| normalized_visible_path(path))
         .filter(|path| path.starts_with(&root))
-        .filter(|path| !is_under_skipped_dir(&root, path, &extra_skip))
+        .filter(|path| !matcher.matches(&root, path, true))
         .collect()
 }
 
@@ -126,16 +127,7 @@ pub fn filter_discovered_files_by_skip_directories(
     extra_skip: &[String],
     files: &[PathBuf],
 ) -> Vec<PathBuf> {
-    if extra_skip.is_empty() {
-        return files.to_vec();
-    }
-    let root = normalize_discovery_path(root);
-    let extra_skip: HashSet<&str> = extra_skip.iter().map(String::as_str).collect();
-    files
-        .iter()
-        .filter(|path| !is_under_skipped_dir(&root, path, &extra_skip))
-        .cloned()
-        .collect()
+    filter_paths_by_configured_skip_directories(root, extra_skip, files)
 }
 
 // Git paths use `/` even on Windows. Normalize native separators before

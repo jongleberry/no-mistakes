@@ -157,6 +157,45 @@ fn explain_and_markdown_render_missing_dependency_baselines() {
     assert!(markdown.contains("**Fallback Triggered**"));
 }
 
+#[test]
+fn explain_renders_inventory_with_and_without_sources() {
+    let populated = TestPlan {
+        inventory: Some(crate::tests::PlanInventory {
+            scope: crate::tests::PlanInventoryScope::Repository,
+            total_files: 14,
+            skipped_files: 2,
+            sources: crate::tests::PlanInventorySources {
+                repository: 5,
+                projects: 2,
+                runner_tests: 1,
+                runner_setups: 1,
+                framework_scope: 1,
+                imports: 3,
+                explicit_inputs: 1,
+            },
+            projects: Vec::new(),
+        }),
+        ..Default::default()
+    };
+    let rendered = super::super::render(&populated, PlanFormat::Explain, "tests plan").unwrap();
+    assert!(rendered.contains(
+        "Inventory (repository): 14 file(s) (repository: 5, projects: 2, runner-tests: 1, runner-setups: 1, framework-scope: 1, imports: 3, explicit: 1, skipped: 2)"
+    ));
+
+    let empty = TestPlan {
+        inventory: Some(crate::tests::PlanInventory {
+            scope: crate::tests::PlanInventoryScope::Projects,
+            total_files: 0,
+            skipped_files: 0,
+            sources: crate::tests::PlanInventorySources::default(),
+            projects: Vec::new(),
+        }),
+        ..Default::default()
+    };
+    let empty_rendered = super::super::render(&empty, PlanFormat::Explain, "tests plan").unwrap();
+    assert!(empty_rendered.contains("Inventory (projects): 0 file(s)\n"));
+}
+
 fn selected(
     test_file: &str,
     confidence: Confidence,

@@ -35,7 +35,10 @@ fn partial_test_helper_selects_owning_csproj_without_bare_target() {
         .iter()
         .map(|entry| entry["test_file"].as_str().unwrap())
         .collect();
-    assert_eq!(selected, vec!["dotnet-clients/tests/Core.Tests/GreeterTests.cs"]);
+    assert_eq!(
+        selected,
+        vec!["dotnet-clients/tests/Core.Tests/GreeterTests.cs"]
+    );
     assert_eq!(
         plan["selected_tests"][0]["targets"][0]["config"],
         "dotnet-clients/tests/Core.Tests/Core.Tests.csproj"
@@ -134,7 +137,10 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
             "commands",
         ]);
         assert!(unreferenced.status.success(), "{unreferenced_file}");
-        assert!(stdout(&unreferenced).trim().is_empty(), "{unreferenced_file}");
+        assert!(
+            stdout(&unreferenced).trim().is_empty(),
+            "{unreferenced_file}"
+        );
     }
 
     for file in [

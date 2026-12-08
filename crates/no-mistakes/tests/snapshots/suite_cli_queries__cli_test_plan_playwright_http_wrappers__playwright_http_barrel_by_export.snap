@@ -125,7 +125,31 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
           "e2e/orders.spec.ts"
         ]
       }
-    ]
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 18,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 14,
+        "runner_tests": 4,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "backend",
+          "files": 4
+        },
+        {
+          "name": "web",
+          "files": 10
+        }
+      ]
+    }
   },
   "users": {
     "changed_files": [
@@ -211,7 +235,31 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
           "e2e/users.spec.ts"
         ]
       }
-    ]
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 18,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 14,
+        "runner_tests": 4,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "backend",
+          "files": 4
+        },
+        {
+          "name": "web",
+          "files": 10
+        }
+      ]
+    }
   },
   "billing": {
     "changed_files": [
@@ -297,7 +345,31 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
           "e2e/billing.spec.ts"
         ]
       }
-    ]
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 18,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 14,
+        "runner_tests": 4,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "backend",
+          "files": 4
+        },
+        {
+          "name": "web",
+          "files": 10
+        }
+      ]
+    }
   },
   "orphan": {
     "changed_files": [
@@ -326,6 +398,30 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
       }
     ],
     "fallback_triggered": false,
-    "fallback_reason": null
+    "fallback_reason": null,
+    "inventory": {
+      "scope": "projects",
+      "total_files": 18,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 14,
+        "runner_tests": 4,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "backend",
+          "files": 4
+        },
+        {
+          "name": "web",
+          "files": 10
+        }
+      ]
+    }
   }
 }

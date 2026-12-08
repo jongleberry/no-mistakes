@@ -73,6 +73,7 @@ pub use tests::audit::{
 };
 pub use tests::{
     run as tests_run, Confidence, GroupedExecutionTarget, ImpactEdgeDetail, ImpactReason,
+    PlanInventory, PlanInventoryProject, PlanInventoryScope, PlanInventorySources,
     ResourceCallSite, SelectedTest, TestPlan, TestPlanGroupResult, TestsArgs, Warning,
 };
 

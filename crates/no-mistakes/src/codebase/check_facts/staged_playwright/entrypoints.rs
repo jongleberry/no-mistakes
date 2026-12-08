@@ -10,29 +10,6 @@ pub(crate) struct PrecollectedRouteFacts {
     >,
 }
 
-pub(crate) fn collect_with_precollected_ts(
-    root: &Path,
-    files: Vec<PathBuf>,
-    graph_files: Vec<PathBuf>,
-    graph_files_complete: bool,
-    plan: CheckFactPlan,
-    playwright: PlaywrightFactPlan,
-    precollected: PrecollectedRouteFacts,
-) -> CheckFactMap {
-    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    let sources =
-        super::super::collect::request_sources(&files, &graph_files, &plan, Some(&playwright));
-    collect_precollected_route_facts(
-        &session,
-        root,
-        (files, graph_files, graph_files_complete),
-        plan,
-        playwright,
-        precollected,
-        sources,
-    )
-}
-
 pub(crate) fn collect_precollected_route_facts(
     session: &crate::codebase::analysis_session::AnalysisSession,
     root: &Path,

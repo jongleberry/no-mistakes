@@ -1,0 +1,13 @@
+projects:
+  web:
+    root: web
+    type: nextjs
+    include:
+      - src/**
+tests:
+  playwright:
+    configs: playwright.config.ts
+    selectorRoots:
+      - .
+    selectorInclude:
+      - web/components/**

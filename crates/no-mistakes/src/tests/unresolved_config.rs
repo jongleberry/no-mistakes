@@ -32,6 +32,22 @@ pub(super) fn diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ 
         })
 }
 
+pub(super) fn stderr_diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
+    plan.warnings
+        .iter()
+        .filter(|warning| {
+            warning.r#type == WARNING_TYPE || warning.r#type == "project-include-empty"
+        })
+        .map(|warning| {
+            format!(
+                "{}:{}: {}",
+                warning.file,
+                warning.line.unwrap_or(1),
+                warning.message
+            )
+        })
+}
+
 pub(super) fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,

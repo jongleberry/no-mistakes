@@ -1,0 +1,321 @@
+// no-mistakes-disable-file test-correspondence: unit tests for prepared_plan scope modules under src/tests/
+use super::*;
+use no_mistakes::codebase::analysis_session::AnalysisSession;
+use no_mistakes::codebase::dependencies::extract::{
+    CallTargetIdentity, ExtractedImport, FunctionCall, ImportKind, ImportedBinding,
+    ImportedBindingKind, InvocationKind,
+};
+use no_mistakes::codebase::dependencies::graph::GraphFiles;
+use no_mistakes::codebase::test_discovery::TestRunner;
+use no_mistakes::codebase::ts_resolver::ScopedImportResolver;
+use no_mistakes::codebase::ts_source::{facts::TsFileFacts, FileInventory, SourceStore};
+use no_mistakes::config::v2::schema::{Project, ProjectType};
+use no_mistakes::fx::PathSet;
+use std::path::PathBuf;
+
+#[test]
+fn test_framework_maps_every_runner_variant() {
+    let cases = [
+        (TestRunner::Dotnet, TestFramework::Dotnet),
+        (TestRunner::Playwright, TestFramework::Playwright),
+        (TestRunner::Vitest, TestFramework::Vitest),
+        (TestRunner::Swift, TestFramework::Swift),
+        (TestRunner::Python, TestFramework::Python),
+        (TestRunner::Go, TestFramework::Go),
+        (TestRunner::Cargo, TestFramework::Cargo),
+        (TestRunner::Rails, TestFramework::Rails),
+        (TestRunner::Php, TestFramework::Php),
+        (TestRunner::Java, TestFramework::Java),
+        (TestRunner::Kotlin, TestFramework::Kotlin),
+        (TestRunner::Elixir, TestFramework::Elixir),
+        (TestRunner::Dart, TestFramework::Dart),
+        (TestRunner::Jest, TestFramework::Jest),
+    ];
+    for (runner, expected) in cases {
+        assert_eq!(super::super::test_framework(runner), expected);
+    }
+}
+
+#[test]
+fn collect_project_seeds_covers_default_config_missing_root_and_dot_display_root() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/plan-scope-inventory"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+
+    let mut config = NoMistakesConfig::default();
+    config.projects.insert(
+        "missing-root".to_string(),
+        Project {
+            type_: Some(ProjectType::Nextjs),
+            ..Default::default()
+        },
+    );
+    config.projects.insert(
+        "vite-missing".to_string(),
+        Project {
+            type_: Some(ProjectType::Vitejs),
+            include: vec!["src/**".to_string()],
+            ..Default::default()
+        },
+    );
+    config.projects.insert(
+        "root-empty".to_string(),
+        Project {
+            root: Some(".".to_string()),
+            include: vec!["does-not-match/**".to_string()],
+            ..Default::default()
+        },
+    );
+
+    let discovery_files = vec![root.join("app/src/core/calc.ts")];
+    let mut seen = PathSet::default();
+    let mut seed_files = Vec::new();
+    let output = super::super::scope_projects::collect_project_seeds(
+        &root,
+        &config,
+        None,
+        &SourceStore::new(Arc::new(FileInventory::from_paths(&[]))),
+        &discovery_files,
+        &mut seen,
+        &mut seed_files,
+    )
+    .unwrap();
+
+    assert_eq!(output.added_count, 0);
+    assert!(output.projects.iter().all(|project| project.files == 0));
+    assert_eq!(output.warnings.len(), 2);
+    assert!(output
+        .warnings
+        .iter()
+        .all(|w| w.r#type == "project-include-empty" && w.file == ".no-mistakes.yml"));
+    assert!(output
+        .warnings
+        .iter()
+        .any(|w| w.message.contains("vite-missing")));
+    assert!(output
+        .warnings
+        .iter()
+        .any(|w| w.message.contains("root-empty") && w.message.contains("`.`")));
+}
+
+#[test]
+fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoints() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/plan-scope-inventory"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let empty_collected = crate::tests::changed_files::ChangedFiles {
+        files: Vec::new(),
+        inventory_files: Vec::new(),
+        deleted: Vec::new(),
+        git_files: Vec::new(),
+        manual_files: Vec::new(),
+        authoritative_files: Vec::new(),
+        diff_files: Vec::new(),
+    };
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    args.entrypoints = vec![
+        "shared/format.ts#format".to_string(),
+        "app/src/core/calc.ts#add".to_string(),
+        "shared/unused.ts".to_string(),
+    ];
+    args.entrypoint_symbols = vec![None, Some("add".to_string()), Some("unused".to_string())];
+
+    let inputs = super::super::scope::collect_explicit_inputs(
+        &root,
+        &args,
+        &NoMistakesConfig::default(),
+        &empty_collected,
+    );
+    assert!(inputs.contains(&root.join("shared/format.ts")));
+    assert!(inputs.contains(&root.join("shared/unused.ts")));
+    assert!(!inputs.contains(&root.join("app/src/core/calc.ts")));
+}
+
+#[test]
+fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_calls() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/plan-scope-inventory"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    args.changed_file = vec![root.join("app/src/core/calc.ts")];
+    let prepared = PreparedTestPlanRequest::prepare(&args).unwrap();
+
+    let discovery_lookup = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
+        prepared.discovery_files.clone(),
+        Vec::new(),
+        &prepared.excluded_configs,
+    );
+    let session = AnalysisSession::disabled();
+    let resolver = ScopedImportResolver::new_in_session(
+        &prepared.tsconfig_catalog,
+        &discovery_lookup,
+        session.as_ref(),
+    );
+
+    let entry = root.join("vitest.config.ts");
+    let missing = root.join("missing.ts");
+    let facts = TsFileFacts {
+        imports: vec![
+            ExtractedImport {
+                specifier: "./dyn".to_string(),
+                kind: ImportKind::Dynamic,
+                line: 1,
+                function_scope: None,
+                function_scope_id: None,
+                side_effect_only: false,
+                re_export: false,
+                runtime_reachable: true,
+                computed: true,
+            },
+            ExtractedImport {
+                specifier: "./app/docs.md".to_string(),
+                kind: ImportKind::Static,
+                line: 2,
+                function_scope: None,
+                function_scope_id: None,
+                side_effect_only: false,
+                re_export: false,
+                runtime_reachable: false,
+                computed: false,
+            },
+            ExtractedImport {
+                specifier: "/abs/asset.css".to_string(),
+                kind: ImportKind::Static,
+                line: 3,
+                function_scope: None,
+                function_scope_id: None,
+                side_effect_only: false,
+                re_export: false,
+                runtime_reachable: false,
+                computed: false,
+            },
+            ExtractedImport {
+                specifier: "./app/src/core/calc.ts".to_string(),
+                kind: ImportKind::Static,
+                line: 4,
+                function_scope: None,
+                function_scope_id: None,
+                side_effect_only: false,
+                re_export: false,
+                runtime_reachable: false,
+                computed: false,
+            },
+        ],
+        imported_bindings: vec![ImportedBinding {
+            specifier: "vitest".to_string(),
+            local: "vi".to_string(),
+            imported: "vi".to_string(),
+            kind: ImportedBindingKind::Named,
+            is_type_only: false,
+        }],
+        function_calls: vec![
+            FunctionCall {
+                caller: None,
+                caller_id: None,
+                syntactic_caller: None,
+                callee: "vi.importActual".to_string(),
+                line: 5,
+                offset: 0,
+                is_callback: false,
+                invocation: InvocationKind::Call,
+                target_identity: CallTargetIdentity::Unknown,
+                callee_binding_scope: None,
+                static_arg: Some("./shared/format.ts".to_string()),
+                static_cwd: None,
+            },
+            FunctionCall {
+                caller: None,
+                caller_id: None,
+                syntactic_caller: None,
+                callee: "vi.importMock".to_string(),
+                line: 6,
+                offset: 0,
+                is_callback: false,
+                invocation: InvocationKind::Call,
+                target_identity: CallTargetIdentity::Unknown,
+                callee_binding_scope: None,
+                static_arg: None,
+                static_cwd: None,
+            },
+        ],
+        ..Default::default()
+    };
+
+    let explicit_set = PathSet::default();
+    let mut included_set = PathSet::default();
+    let mut final_files = Vec::new();
+    let mut closure_count = 0usize;
+    let next = super::super::closure_edges::advance_frontier(
+        &[missing.clone(), entry.clone()],
+        |path| (path == &entry).then_some(&facts),
+        &resolver,
+        prepared.prepared_graph_config.workspace(),
+        &discovery_lookup,
+        &explicit_set,
+        &prepared.excluded_configs,
+        &mut included_set,
+        &mut final_files,
+        &mut closure_count,
+    );
+
+    assert!(final_files.contains(&root.join("app/docs.md")));
+    assert!(final_files.contains(&root.join("app/src/core/calc.ts")));
+    assert!(final_files.contains(&root.join("shared/format.ts")));
+    assert!(next.contains(&root.join("app/src/core/calc.ts")));
+    assert!(next.contains(&root.join("shared/format.ts")));
+    assert!(!next.contains(&root.join("app/docs.md")));
+}
+
+#[test]
+fn scoped_project_plan_parses_only_in_scope_files_once() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/plan-scope-inventory"),
+    );
+
+    for (framework, changed_rel) in [
+        (TestFramework::Vitest, "app/src/core/calc.ts"),
+        (TestFramework::Playwright, "e2e/home.spec.ts"),
+    ] {
+        let fixture = crate::test_support::materialize_saved_fixture(&source);
+        let root = fixture.path().canonicalize().unwrap();
+        let mut args = framework_args(&root, framework);
+        args.changed_file = vec![root.join(changed_rel)];
+        crate::ast::begin_parse_count(&root);
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let counts = crate::ast::finish_parse_count(&root);
+
+        assert!(!plan.selected_tests.is_empty(), "{framework:?}: {plan:#?}");
+        assert!(
+            counts.values().all(|count| *count == 1),
+            "{framework:?} must parse each analyzed file at most once: {counts:#?}"
+        );
+        for excluded in [
+            "unrelated/noise-a.ts",
+            "unrelated/noise-b.ts",
+            "unrelated/noise-c.ts",
+            "shared/unused.ts",
+            "archive/legacy.ts",
+            "archive/legacy.test.ts",
+            "api/migrations/001_init.ts",
+        ] {
+            assert!(
+                !counts.contains_key(&root.join(excluded)),
+                "{framework:?} must not parse out-of-scope or skipped file {excluded}: {counts:#?}"
+            );
+        }
+        assert!(
+            counts.contains_key(&root.join("shared/format.ts")),
+            "{framework:?} must follow imported dependency shared/format.ts: {counts:#?}"
+        );
+    }
+}

@@ -10,7 +10,7 @@ pub(super) fn effective_global_config_fallback(env: &TestPlanEnvironment, args: 
         .unwrap_or(false)
 }
 
-pub(super) fn configured_environment(
+pub(crate) fn configured_environment(
     args: &PlanArgs,
     framework: TestFramework,
     config: &NoMistakesConfig,

@@ -46,6 +46,58 @@ fn discover_files_preserving_roots_walks_preserved_skip_dir_subtrees() {
 }
 
 #[test]
+fn preserved_roots_keep_repo_anchored_multi_segment_skips_inside_the_root() {
+    let dir = saved_fixture("discovery-preserved-nested-skip");
+    let root = dir.path();
+    let skip = &["mods/app/generated".to_string()];
+    let preserved = &[root.join("mods/app")];
+
+    let files = crate::codebase::ts_source::discover_files_preserving_roots(root, skip, preserved);
+
+    // The repo-anchored skip entry still excludes its exact subtree inside the
+    // preserved root, but does not gain any-component matching there.
+    assert!(!files.contains(&root.join("mods/app/generated/bad.ts")));
+    assert!(files.contains(&root.join("mods/app/src/keep.ts")));
+    assert!(files.contains(&root.join("mods/app/sub/generated/nested.ts")));
+    assert!(files.contains(&root.join("src/main.mts")));
+
+    let mut skip_set = std::collections::HashSet::new();
+    skip_set.insert("mods/app/generated");
+    assert!(
+        crate::codebase::ts_source::is_under_skipped_dir_within_preserved(
+            root,
+            &root.join("mods/app"),
+            &root.join("mods/app/generated/bad.ts"),
+            &skip_set,
+        )
+    );
+    assert!(
+        !crate::codebase::ts_source::is_under_skipped_dir_within_preserved(
+            root,
+            &root.join("mods/app"),
+            &root.join("mods/app/sub/generated/nested.ts"),
+            &skip_set,
+        )
+    );
+}
+
+#[test]
+fn preserved_roots_rescind_skips_targeting_the_root_itself() {
+    let dir = saved_fixture("discovery-preserved-nested-skip");
+    let root = dir.path();
+
+    let files = crate::codebase::ts_source::discover_files_preserving_roots(
+        root,
+        &["mods/app".to_string()],
+        &[root.join("mods/app")],
+    );
+
+    assert!(files.contains(&root.join("mods/app/src/keep.ts")));
+    assert!(files.contains(&root.join("mods/app/generated/bad.ts")));
+    assert!(files.contains(&root.join("src/main.mts")));
+}
+
+#[test]
 fn preserving_roots_from_visible_reuses_the_supplied_snapshot() {
     let dir = saved_fixture("discovery-frozen-visible");
     git_init(dir.path());
@@ -413,5 +465,41 @@ fn visible_snapshot_contains_path_probes_os_str_bytes() {
         snapshot_path_view.contains("sort_os_str_paths")
             && !snapshot_path_view.contains("tracked_paths.sort();"),
         "discovery tracked_paths must sort with the same OsStr comparator"
+    );
+}
+
+#[test]
+fn skip_directories_supports_relative_multi_segment_paths_without_prefix_bleed() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/plan-scope-inventory");
+    let dir = crate::test_support::materialize_saved_fixture(&source);
+    let root = dir.path();
+    let skip = vec!["archive".to_string(), "api/migrations".to_string()];
+
+    // Both Git-backed discovery and non-Git fallback walk prune single- and multi-segment skips.
+    for with_git in [false, true] {
+        if with_git {
+            git_init(root);
+            git_add_all(root);
+        }
+        let files = crate::codebase::ts_source::discover_files(root, &skip);
+        assert!(files.contains(&root.join("api/src/handler.ts")));
+        assert!(!files.contains(&root.join("api/migrations/001_init.ts")));
+        assert!(!files.contains(&root.join("archive/legacy.ts")));
+    }
+
+    assert!(
+        !crate::codebase::ts_source::is_under_configured_skip_directories(
+            root,
+            &root.join("api/migrations-v2/001_init.ts"),
+            &skip,
+        )
+    );
+    assert!(
+        crate::codebase::ts_source::is_under_configured_skip_directories(
+            root,
+            &root.join("api/migrations/001_init.ts"),
+            &skip,
+        )
     );
 }

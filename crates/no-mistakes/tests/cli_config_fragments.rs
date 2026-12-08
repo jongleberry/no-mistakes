@@ -107,16 +107,24 @@ fn split_and_single_file_trigger_plans_are_identical() {
         "--format",
         "json",
     ];
-    let single = report(&base.join("target-scoped-triggers"), &command);
-    let split = report(&base.join("config-fragments"), &command);
-    assert_eq!(single, split);
-    assert_eq!(split.0, Some(0));
-    assert_eq!(
-        split.1["selected_tests"][0]["test_file"],
-        "src/db/db.test.ts"
+    let (single_status, mut single) = report(&base.join("target-scoped-triggers"), &command);
+    let (split_status, mut split) = report(&base.join("config-fragments"), &command);
+    assert_eq!(single_status, Some(0));
+    assert_eq!(split_status, Some(0));
+    // `target-scoped-triggers` hosts many extra test config variants in `configs/`,
+    // so unfiltered `root: .` inventory totals differ even though trigger plans match.
+    assert_eq!(single["inventory"]["scope"], "projects");
+    assert_eq!(split["inventory"]["scope"], "projects");
+    assert!(
+        single["inventory"]["total_files"].as_u64().unwrap()
+            > split["inventory"]["total_files"].as_u64().unwrap()
     );
+    single.as_object_mut().unwrap().remove("inventory");
+    split.as_object_mut().unwrap().remove("inventory");
+    assert_eq!(single, split);
+    assert_eq!(split["selected_tests"][0]["test_file"], "src/db/db.test.ts");
     assert_eq!(
-        split.1["selected_tests"][0]["targets"][0]["project"],
+        split["selected_tests"][0]["targets"][0]["project"],
         "database"
     );
 }

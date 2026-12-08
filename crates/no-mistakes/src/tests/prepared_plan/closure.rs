@@ -1,0 +1,147 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
+use super::closure_edges::{advance_frontier, initial_frontier};
+use super::closure_playwright::collect_playwright_closure;
+use super::closure_repo::{build_dep_graph, build_final_graph_files, build_repository_graph};
+use super::PreparedTestPlanRequest;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::dependencies::graph::{
+    ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles, TsFactLookup,
+};
+use crate::codebase::ts_resolver::ScopedImportResolver;
+use crate::codebase::ts_source::facts::{
+    collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
+};
+use crate::codebase::ts_source::VisiblePathSnapshot;
+use crate::fx::PathSet;
+use crate::tests::PlanInventory;
+use std::path::PathBuf;
+
+pub(crate) struct PreparedGraph {
+    pub(super) graph: DepGraph,
+    pub(super) graph_files: GraphFiles,
+    pub(super) inventory: PlanInventory,
+}
+
+pub(super) fn build_prepared_graph(
+    request: &PreparedTestPlanRequest,
+) -> Result<PreparedGraph, String> {
+    let (fact_plan, mut fact_context) = ts_fact_plan_and_context_for_plan_with_prepared(
+        &request.root,
+        request.graph_plan,
+        &request.prepared_graph_config,
+    );
+    fact_context.set_fixture_reads(
+        request
+            .changes_input
+            .as_ref()
+            .and_then(super::super::plan::changes::ChangesInput::fixture_reads),
+    );
+    if !request.seed_inventory.needs_import_closure {
+        return build_repository_graph(request, fact_plan, fact_context);
+    }
+    build_scoped_graph(request, fact_plan, fact_context)
+}
+
+fn build_scoped_graph(
+    request: &PreparedTestPlanRequest,
+    fact_plan: TsFactPlan,
+    fact_context: TsFactContext,
+) -> Result<PreparedGraph, String> {
+    let discovery_lookup = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
+        request.discovery_files.clone(),
+        Vec::new(),
+        &request.excluded_configs,
+    );
+    let session = AnalysisSession::disabled();
+    let resolver = ScopedImportResolver::new_in_session(
+        &request.tsconfig_catalog,
+        &discovery_lookup,
+        session.as_ref(),
+    );
+    let discovery_playwright =
+        if request.graph_plan.playwright_routes || request.graph_plan.playwright_selectors {
+            let discovery_visible =
+                VisiblePathSnapshot::from_paths(&request.root, &request.discovery_files);
+            request
+                .prepared_graph_config
+                .playwright_fact_plan(&request.root, &request.tsconfig, &discovery_visible)
+                .map_err(|error| format!("{error:#}"))?
+        } else {
+            None
+        };
+
+    let explicit_set: PathSet = request
+        .seed_inventory
+        .explicit_inputs
+        .iter()
+        .cloned()
+        .collect();
+    let mut included_set: PathSet = request.seed_inventory.seed_files.iter().cloned().collect();
+    let mut final_files = request.seed_inventory.seed_files.clone();
+    let mut closure_count = 0usize;
+    let mut frontier = initial_frontier(&final_files, &explicit_set, &request.excluded_configs);
+
+    let (final_graph_files, facts): (GraphFiles, Box<dyn TsFactLookup>) = crate::perf_trace::trace(
+        "tests_plan.facts",
+        || -> Result<(GraphFiles, Box<dyn TsFactLookup>), String> {
+            if let Some(discovery_playwright) = discovery_playwright {
+                collect_playwright_closure(
+                    request,
+                    fact_plan,
+                    fact_context,
+                    discovery_playwright,
+                    &discovery_lookup,
+                    &resolver,
+                    &explicit_set,
+                    &mut included_set,
+                    &mut final_files,
+                    &mut closure_count,
+                    frontier,
+                )
+            } else {
+                let mut ts_facts = request.prepared_test_projects.graph_facts().clone();
+                while !frontier.is_empty() {
+                    let to_parse: Vec<PathBuf> = frontier
+                        .iter()
+                        .filter(|path| !ts_facts.contains_key(path))
+                        .cloned()
+                        .collect();
+                    if !to_parse.is_empty() {
+                        ts_facts.extend(collect_ts_facts_with_context_and_sources(
+                            &to_parse,
+                            fact_plan,
+                            &fact_context,
+                            &request.sources,
+                        ));
+                    }
+                    frontier = advance_frontier(
+                        &frontier,
+                        |path| ts_facts.get(path),
+                        &resolver,
+                        request.prepared_graph_config.workspace(),
+                        &discovery_lookup,
+                        &explicit_set,
+                        &request.excluded_configs,
+                        &mut included_set,
+                        &mut final_files,
+                        &mut closure_count,
+                    );
+                }
+                Ok((
+                    build_final_graph_files(request, final_files),
+                    Box::new(ts_facts) as Box<dyn TsFactLookup>,
+                ))
+            }
+        },
+    )?;
+
+    let graph = build_dep_graph(request, &final_graph_files, facts.as_ref())?;
+    let mut inventory = request.seed_inventory.inventory.clone();
+    inventory.sources.imports = closure_count;
+    inventory.total_files = final_graph_files.all().len();
+    Ok(PreparedGraph {
+        graph,
+        graph_files: final_graph_files,
+        inventory,
+    })
+}

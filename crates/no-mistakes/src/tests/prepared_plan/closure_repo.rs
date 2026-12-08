@@ -1,0 +1,115 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
+use super::closure::PreparedGraph;
+use super::PreparedTestPlanRequest;
+use crate::codebase::check_facts::{
+    collect_check_facts_with_precollected_graph_facts_and_sources, CheckFactPlan,
+};
+use crate::codebase::dependencies::graph::{
+    DepGraph, GraphFiles, PreparedGraphBuild, TsFactLookup,
+};
+use crate::codebase::ts_source::facts::{
+    collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
+};
+use crate::codebase::ts_source::VisiblePathSnapshot;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub(super) fn build_repository_graph(
+    request: &PreparedTestPlanRequest,
+    fact_plan: TsFactPlan,
+    fact_context: TsFactContext,
+) -> Result<PreparedGraph, String> {
+    let graph_files = build_final_graph_files(request, request.seed_inventory.seed_files.clone());
+    let graph_visible_paths = VisiblePathSnapshot::from_paths(&request.root, graph_files.all());
+    let playwright = request
+        .prepared_graph_config
+        .playwright_fact_plan(&request.root, &request.tsconfig, &graph_visible_paths)
+        .map_err(|error| format!("{error:#}"))?;
+    let facts: Box<dyn TsFactLookup> = crate::perf_trace::trace("tests_plan.facts", || {
+        if let Some(playwright) = playwright {
+            Box::new(
+                collect_check_facts_with_precollected_graph_facts_and_sources(
+                    &request.root,
+                    graph_files.iter_visible().cloned().collect(),
+                    CheckFactPlan {
+                        graph: fact_plan,
+                        graph_context: fact_context,
+                        ..Default::default()
+                    },
+                    playwright,
+                    request.prepared_test_projects.graph_facts().clone(),
+                    request
+                        .prepared_test_projects
+                        .graph_route_occurrences()
+                        .clone(),
+                    Arc::clone(&request.sources),
+                ),
+            )
+        } else {
+            let mut facts = request.prepared_test_projects.graph_facts().clone();
+            let remaining: Vec<PathBuf> = graph_files
+                .indexable()
+                .iter()
+                .filter(|path| !facts.contains_key(path))
+                .cloned()
+                .collect();
+            facts.extend(collect_ts_facts_with_context_and_sources(
+                &remaining,
+                fact_plan,
+                &fact_context,
+                &request.sources,
+            ));
+            Box::new(facts) as Box<dyn TsFactLookup>
+        }
+    });
+    let graph = build_dep_graph(request, &graph_files, facts.as_ref())?;
+    Ok(PreparedGraph {
+        graph,
+        graph_files,
+        inventory: request.seed_inventory.inventory.clone(),
+    })
+}
+
+pub(super) fn build_final_graph_files(
+    request: &PreparedTestPlanRequest,
+    files: Vec<PathBuf>,
+) -> GraphFiles {
+    let mut graph_files = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
+        files,
+        request.resource_candidates.clone(),
+        &request.excluded_configs,
+    );
+    for path in &request.seed_inventory.explicit_inputs {
+        graph_files.add_explicit_root(path);
+    }
+    graph_files
+}
+
+pub(super) fn build_dep_graph(
+    request: &PreparedTestPlanRequest,
+    graph_files: &GraphFiles,
+    facts: &dyn TsFactLookup,
+) -> Result<DepGraph, String> {
+    crate::perf_trace::trace("tests_plan.graph_build", || {
+        let graph =
+            DepGraph::build_with_plan_files_prepared_config_and_all_facts(PreparedGraphBuild {
+                root: &request.root,
+                tsconfig: &request.tsconfig,
+                tsconfig_catalog: Some(&request.tsconfig_catalog),
+                plan: request.graph_plan,
+                graph_files,
+                config_path: request.args.config.as_deref(),
+                prepared: &request.prepared_graph_config,
+                facts: Some(facts),
+                import_resolution_cache: None,
+                dotnet_facts: request.prepared_test_projects.dotnet_facts(),
+                swift_facts: request.prepared_test_projects.swift_facts(),
+                visible_paths: None,
+            })
+            .map_err(|error| format!("{error:#}"))?;
+        Ok(
+            graph
+                .with_vitest_setup_projects(request.prepared_test_projects.vitest_setup_projects()),
+        )
+    })
+}

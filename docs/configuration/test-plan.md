@@ -36,6 +36,28 @@ Group types:
 Global full-suite fallback is explicit opt-in through config or
 `--global-config-fallback true`.
 
+## Planner scope
+
+`tests plan` bounds its dependency graph by configuration rather than indexing
+every git-tracked file:
+
+- `filesystem.skipDirectories` — excludes matching directory names and
+  repository-relative paths (e.g. `backend/migrations`) from discovery, resource
+  candidates, and graph construction.
+- `projects.<name>.{root, include, exclude}` — when any project is configured,
+  only files matching configured projects (plus runner-discovered tests,
+  Vitest setups, explicit framework-scope roots, explicit inputs, and their
+  transitive static import closure) enter the graph. A non-empty `include` that
+  matches zero files emits `project-include-empty` and keeps the graph bounded.
+- `tests.<framework>.*` and runner configs — bound test discovery and native or
+  Playwright framework roots.
+- `testPlan.<framework>.environments.<env>.{include, exclude}` — bounds the
+  discovered tests seeded for that framework plan.
+
+When `projects` is empty, `tests plan` uses the non-skipped repository discovery
+universe (`inventory.scope: "repository"`). See [`tests plan`](../cli/tests-plan.md#planner-scope-and-inventory)
+for the `inventory` JSON schema.
+
 Configuration loading validates environment and legacy trigger globs. A legacy
 project trigger must name a project declared at the root. An environment or
 group percentage limit accepts a number from 0 to 100 or a string such as

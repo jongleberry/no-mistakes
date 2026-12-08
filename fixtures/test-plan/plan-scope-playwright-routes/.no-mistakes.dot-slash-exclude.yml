@@ -1,0 +1,12 @@
+projects:
+  repo:
+    root: .
+    include:
+      - src/**
+tests:
+  playwright:
+    configs: playwright.config.ts
+    selectorRoots:
+      - components
+    selectorExclude:
+      - ./components/**

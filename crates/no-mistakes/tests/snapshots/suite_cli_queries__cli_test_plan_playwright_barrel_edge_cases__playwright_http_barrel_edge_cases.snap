@@ -126,7 +126,31 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
           "e2e/unresolved.spec.ts"
         ]
       }
-    ]
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 31,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 25,
+        "runner_tests": 6,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "backend",
+          "files": 5
+        },
+        {
+          "name": "web",
+          "files": 20
+        }
+      ]
+    }
   },
   "inner": {
     "changed_files": [
@@ -204,7 +228,31 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
           "e2e/outer-orders.spec.ts"
         ]
       }
-    ]
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 31,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 25,
+        "runner_tests": 6,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "backend",
+          "files": 5
+        },
+        {
+          "name": "web",
+          "files": 20
+        }
+      ]
+    }
   },
   "boot": {
     "changed_files": [
@@ -290,7 +338,31 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
           "e2e/side-effect.spec.ts"
         ]
       }
-    ]
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 31,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 25,
+        "runner_tests": 6,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "backend",
+          "files": 5
+        },
+        {
+          "name": "web",
+          "files": 20
+        }
+      ]
+    }
   },
   "shadowed": {
     "changed_files": [
@@ -378,7 +450,31 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
           "e2e/shadowed.spec.ts"
         ]
       }
-    ]
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 31,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 25,
+        "runner_tests": 6,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "backend",
+          "files": 5
+        },
+        {
+          "name": "web",
+          "files": 20
+        }
+      ]
+    }
   },
   "default_only": {
     "changed_files": [
@@ -466,6 +562,30 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
           "e2e/default-only.spec.ts"
         ]
       }
-    ]
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 31,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 25,
+        "runner_tests": 6,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "backend",
+          "files": 5
+        },
+        {
+          "name": "web",
+          "files": 20
+        }
+      ]
+    }
   }
 }

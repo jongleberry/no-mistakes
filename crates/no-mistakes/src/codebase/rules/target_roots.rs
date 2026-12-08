@@ -48,12 +48,17 @@ pub(crate) fn file_allowed_by_roots_and_skip(
         return true;
     }
 
-    if !crate::codebase::ts_source::is_under_skipped_dir(first_root, path, skip) {
+    if !crate::codebase::ts_source::is_under_skipped_dir_within_preserved(
+        root, first_root, path, skip,
+    ) {
         return true;
     }
 
-    matching_roots
-        .any(|rule_root| !crate::codebase::ts_source::is_under_skipped_dir(rule_root, path, skip))
+    matching_roots.any(|rule_root| {
+        !crate::codebase::ts_source::is_under_skipped_dir_within_preserved(
+            root, rule_root, path, skip,
+        )
+    })
 }
 
 pub(crate) fn skip_dir_set(config: &crate::config::v2::NoMistakesConfig) -> HashSet<&str> {

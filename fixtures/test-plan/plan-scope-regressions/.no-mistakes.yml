@@ -1,0 +1,34 @@
+filesystem:
+  skipDirectories:
+    - api/migrations
+projects:
+  web:
+    root: web
+    include:
+      - src/**
+checks:
+  commands:
+    - name: verify-script
+      command:
+        - node
+        - scripts/verify.ts
+      entrypoints:
+        - scripts/verify.ts
+    - name: verify-tools
+      command:
+        - node
+        - tools/check.ts
+      entrypoints:
+        - tools/*.ts
+tests:
+  vitest:
+    configs: vitest.config.ts
+  playwright:
+    configs: playwright.config.ts
+    frontendRoot: web/app
+testPlan:
+  vitest:
+    environments:
+      ci:
+        exclude:
+          - ./unit/**

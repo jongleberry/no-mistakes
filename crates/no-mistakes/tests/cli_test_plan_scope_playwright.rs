@@ -1,0 +1,254 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use crate::common;
+
+use common::{run, stdout};
+use crate::saved_fixture::materialize;
+use std::path::PathBuf;
+
+fn apps_fixture() -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/plan-scope-playwright-apps"),
+    )
+}
+
+fn routes_fixture() -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/plan-scope-playwright-routes"),
+    )
+}
+
+fn default_selectors_fixture() -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/plan-scope-playwright-default-selectors"),
+    )
+}
+
+fn run_plan(args: &[&str]) -> serde_json::Value {
+    let output = run(args);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "command failed ({args:?}):\nstderr: {stderr}\nstdout: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    serde_json::from_str(&stdout(&output))
+        .unwrap_or_else(|err| panic!("invalid JSON ({err}): {}", stdout(&output)))
+}
+
+#[test]
+fn legacy_react_frontend_root_does_not_suppress_nextjs_route_fallback() {
+    let root = apps_fixture();
+    let root_str = root.to_str().unwrap();
+
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--changed-file",
+        "web/src/users.ts",
+        "--format",
+        "json",
+    ]);
+    let selected: Vec<&str> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert!(selected.contains(&"e2e/users.spec.ts"), "{plan:#}");
+}
+
+#[test]
+fn dot_selector_roots_with_selector_include_keeps_components_and_bounds_inventory() {
+    let root = apps_fixture();
+    let root_str = root.to_str().unwrap();
+
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--config",
+        ".no-mistakes.dot-selector.yml",
+        "--changed-file",
+        "web/src/save.ts",
+        "--format",
+        "json",
+    ]);
+    let selected: Vec<&str> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert!(selected.contains(&"e2e/save.spec.ts"), "{plan:#}");
+
+    let noise_plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--config",
+        ".no-mistakes.dot-selector.yml",
+        "--changed-file",
+        "unrelated/noise.ts",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        noise_plan["selected_tests"].as_array().unwrap().is_empty(),
+        "{noise_plan:#}"
+    );
+    // Excluded unrelated/noise.ts adds 1 explicit input when passed directly, whereas save.ts did not include noise.ts.
+    assert!(
+        plan["inventory"]["total_files"].as_u64().unwrap()
+            < noise_plan["inventory"]["total_files"].as_u64().unwrap(),
+        "{plan:#} vs {noise_plan:#}"
+    );
+}
+
+#[test]
+fn partially_bound_multi_app_playwright_keeps_default_app_routes_in_scope() {
+    let root = apps_fixture();
+    let root_str = root.to_str().unwrap();
+
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--config",
+        ".no-mistakes.multi-app.yml",
+        "--changed-file",
+        "admin/src/admin-users.ts",
+        "--format",
+        "json",
+    ]);
+    let selected: Vec<&str> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert!(selected.contains(&"e2e/admin.spec.ts"), "{plan:#}");
+}
+
+#[test]
+fn fallback_route_dir_dot_frontend_boundaries_and_dot_slash_selector_exclude_match_graph() {
+    let root = routes_fixture();
+    let root_str = root.to_str().unwrap();
+
+    // 1. Default fallback `app` directory still seeds route pages when no Next.js app is configured.
+    let fallback_plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--changed-file",
+        "src/orders.ts",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        fallback_plan["selected_tests"][0]["test_file"], "e2e/orders.spec.ts",
+        "{fallback_plan:#}"
+    );
+
+    // 2. `frontendRoot: .` seeds route boundary files (`loading.tsx`) alongside `page.tsx`.
+    let boundary_plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--config",
+        ".no-mistakes.dot-frontend.yml",
+        "--changed-file",
+        "src/spinner.ts",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        boundary_plan["selected_tests"][0]["test_file"], "e2e/orders.spec.ts",
+        "{boundary_plan:#}"
+    );
+
+    // 3. `selectorExclude: ["./components/**"]` keeps `./` literal behavior matching fact collection.
+    let selector_plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--config",
+        ".no-mistakes.dot-slash-exclude.yml",
+        "--changed-file",
+        "src/badge.ts",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        selector_plan["selected_tests"][0]["test_file"], "e2e/orders.spec.ts",
+        "{selector_plan:#}"
+    );
+}
+
+#[test]
+fn default_selector_roots_seed_app_components_when_only_shared_project_configured() {
+    let root = default_selectors_fixture();
+    let root_str = root.to_str().unwrap();
+
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--changed-file",
+        "shared/label.ts",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/save.spec.ts",
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn explicit_gitignored_input_keeps_final_playwright_selector_facts() {
+    let fixture = materialize("test-plan", "plan-scope-playwright-explicit-ignored");
+    let root = fixture.path();
+    let root_str = root.to_str().unwrap();
+
+    let plan = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--changed-file",
+        "app/generated.tsx",
+        "--format",
+        "json",
+    ]);
+
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/generated.spec.ts",
+        "{plan:#}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"][0]["via"],
+        serde_json::json!(["selector"]),
+        "{plan:#}"
+    );
+}

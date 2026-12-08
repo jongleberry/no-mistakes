@@ -1,4 +1,4 @@
-use super::helpers::framework_graph_plan;
+use super::helpers::{build_tsconfig_catalog, discover_plan_scope_files, framework_graph_plan};
 use super::*;
 
 impl PreparedTestPlanInputs {
@@ -34,22 +34,14 @@ impl PreparedTestPlanInputs {
                 ),
             );
             let preliminary_tsconfig_roots = tsconfig_candidate_roots.clone();
-            let preliminary_tsconfig_catalog =
-                Arc::new(if let Some(path) = args.tsconfig.as_deref() {
-                    let path = crate::config::resolve(root, path);
-                    no_mistakes::codebase::ts_resolver::TsConfigCatalog::forced(
-                        root,
-                        tsconfig.clone(),
-                        Some(no_mistakes::codebase::ts_resolver::normalize_path(&path)),
-                    )
-                } else {
-                    no_mistakes::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(
-                        root,
-                        &tsconfig_candidate_roots,
-                        root_visible_paths,
-                        sources,
-                    )
-                });
+            let preliminary_tsconfig_catalog = build_tsconfig_catalog(
+                root,
+                args.tsconfig.as_deref(),
+                tsconfig,
+                &tsconfig_candidate_roots,
+                root_visible_paths,
+                sources,
+            );
             let framework_plan = args.framework.map_or_else(
                 no_mistakes::codebase::test_discovery::FrameworkPreparationPlan::all,
                 |framework| {
@@ -60,31 +52,19 @@ impl PreparedTestPlanInputs {
             );
             let excluded_configs =
                 framework_plan.excluded_config_paths(root, config, root_visible_paths);
-            let graph_all_files = no_mistakes::codebase::ts_source::discover_files_from_visible(
+            let super::helpers::PlanScopeFiles {
+                discovery_files,
+                skipped_files,
+                resource_candidates,
+                runner_graph_indexable,
+            } = discover_plan_scope_files(
                 root,
-                &[],
+                config,
+                visible_paths,
                 root_visible_paths,
+                collected,
+                &excluded_configs,
             );
-            let discovery_files =
-                no_mistakes::codebase::ts_source::filter_discovered_files_by_skip_directories(
-                    root,
-                    &config.filesystem.skip_directories,
-                    &graph_all_files,
-                );
-            let mut resource_candidates = visible_paths.tracked_paths_for(root).as_ref().clone();
-            // Include deleted resources so reverse impact can follow their phantom nodes.
-            resource_candidates.extend(collected.deleted.iter().cloned());
-            let mut graph_files =
-                GraphFiles::from_files_with_resource_candidates_excluding_indexable(
-                    graph_all_files.clone(),
-                    // Preserve tracked runtime inputs under source-skipped directories
-                    // such as `fixtures/`; they are resource targets, not parse roots.
-                    resource_candidates,
-                    &excluded_configs,
-                );
-            for path in &collected.authoritative_files {
-                graph_files.add_explicit_root(path);
-            }
             // Only generic plans opt into symbol edges.
             let mut graph_plan = args
                 .framework
@@ -132,7 +112,10 @@ impl PreparedTestPlanInputs {
                 preliminary_tsconfig_catalog,
                 framework_plan,
                 discovery_files,
-                graph_files,
+                skipped_files,
+                excluded_configs,
+                resource_candidates,
+                runner_graph_indexable,
                 graph_plan,
                 codebase_config,
                 runner_graph_plan,
@@ -149,7 +132,7 @@ impl PreparedTestPlanInputs {
                 no_mistakes::codebase::test_discovery::PreparedTestProjectRequest {
                     discovery_files: &prelim.discovery_files,
                     graph: (
-                        prelim.graph_files.indexable(),
+                        &prelim.runner_graph_indexable,
                         prelim.runner_graph_plan,
                         prelim.runner_graph_context,
                     ),
@@ -165,6 +148,8 @@ impl PreparedTestPlanInputs {
                 super::graph_inputs_finalize::finalize_resolver_and_config(
                     super::graph_inputs_finalize::FinalizeGraphInputs {
                         root,
+                        args,
+                        tsconfig,
                         config,
                         visible_paths,
                         root_visible_paths,
@@ -179,9 +164,30 @@ impl PreparedTestPlanInputs {
                 )
             })?;
 
+        let seed_inventory = crate::perf_trace::trace("tests_plan.resolver", || {
+            scope::build_seed_inventory(scope::SeedScopeRequest {
+                root,
+                args,
+                config,
+                config_path: self.config_path.as_deref(),
+                tsconfig,
+                visible_paths,
+                root_visible_paths,
+                sources,
+                discovery_files: &prelim.discovery_files,
+                skipped_files: prelim.skipped_files,
+                prepared_graph_config: &prepared_graph_config,
+                prepared_test_projects: &prepared_test_projects,
+                collected,
+            })
+        })?;
+
         Ok(GraphInputs {
             tsconfig_catalog,
-            graph_files: prelim.graph_files,
+            discovery_files: prelim.discovery_files,
+            excluded_configs: prelim.excluded_configs,
+            resource_candidates: prelim.resource_candidates,
+            seed_inventory,
             graph_plan: prelim.graph_plan,
             prepared_graph_config,
             prepared_test_projects,

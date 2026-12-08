@@ -7,6 +7,15 @@ fn impacted_fanout_prepares_and_builds_the_graph_once() {
         include_str!("../tests/prepared_plan/inputs.rs"),
         include_str!("../tests/prepared_plan/request.rs"),
         include_str!("../tests/prepared_plan/graph_inputs.rs"),
+        include_str!("../tests/prepared_plan/closure.rs"),
+        include_str!("../tests/prepared_plan/closure_edges.rs"),
+        include_str!("../tests/prepared_plan/closure_playwright.rs"),
+        include_str!("../tests/prepared_plan/closure_repo.rs"),
+        include_str!("../tests/prepared_plan/scope.rs"),
+        include_str!("../tests/prepared_plan/scope_projects.rs"),
+        include_str!("../tests/prepared_plan/scope_runner_tests.rs"),
+        include_str!("../tests/prepared_plan/scope_frameworks.rs"),
+        include_str!("../tests/prepared_plan/scope_playwright.rs"),
         include_str!("../tests/prepared_plan_discovery.rs"),
     );
     let plan = concat!(

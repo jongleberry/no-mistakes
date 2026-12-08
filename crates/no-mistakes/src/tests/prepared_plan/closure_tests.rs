@@ -46,6 +46,18 @@ fn playwright_scoped_plan_reuses_snapshot_and_source_store_without_reclassifying
         reads > 0 && reads <= requests,
         "expected observed source reads from the shared SourceStore (reads={reads}, requests={requests})"
     );
+    let per_file_reads = observer.source_read_snapshot();
+    assert!(
+        !per_file_reads.is_empty(),
+        "expected per-file read counts from the shared SourceStore"
+    );
+    for (path, count) in &per_file_reads {
+        assert!(
+            *count <= 1,
+            "{} was read {count} times from the shared SourceStore",
+            path.display()
+        );
+    }
 }
 
 #[test]

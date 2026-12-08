@@ -1,6 +1,6 @@
 use super::values_equal;
 use crate::runner_policy::matrix::{scalar_string, LookupBudget, LookupError};
-use crate::runner_policy::workflow_yaml::{is_literal_merge_like_key, key_as_str};
+use crate::runner_policy::workflow_yaml::is_literal_merge_like_key;
 use rustc_hash::FxHashMap;
 use serde_yaml::{Mapping, Value};
 
@@ -67,17 +67,10 @@ fn charge_static(
     }
 }
 
-#[derive(Hash, PartialEq, Eq)]
-enum FoldedKey<'a> {
-    Str(String),
-    Other(&'a Value),
-}
-
-fn folded_key(key: &Value) -> FoldedKey<'_> {
-    match key_as_str(key) {
-        Some(text) => FoldedKey::Str(text.to_ascii_lowercase()),
-        None => FoldedKey::Other(key),
-    }
+fn folded_key(key: &Value) -> String {
+    scalar_string(key)
+        .map(|text| text.to_ascii_lowercase())
+        .unwrap_or_default()
 }
 
 fn filter_conflicts(left: &Value, right: &Value, scalar_keys: bool) -> bool {
@@ -97,7 +90,7 @@ fn filter_conflicts(left: &Value, right: &Value, scalar_keys: bool) -> bool {
 }
 
 fn mapping_conflicts(left: &Mapping, right: &Mapping, scalar_keys: bool) -> bool {
-    let mut index: FxHashMap<FoldedKey<'_>, Option<&Value>> = FxHashMap::default();
+    let mut index: FxHashMap<String, Option<&Value>> = FxHashMap::default();
     for (key, value) in left {
         index
             .entry(folded_key(key))

@@ -138,11 +138,11 @@ pub(super) fn check_comment_line(
         let start = search_from + pos;
         let end = start + DIRECTIVE.len();
         search_from = end;
-        let valid_before = start == 0
-            || !comment[..start]
-                .chars()
-                .next_back()
-                .is_some_and(is_rule_char);
+        let line_start = comment[..start].rfind('\n').map_or(0, |n| n + 1);
+        let directive_line = line + comment[..line_start].bytes().filter(|b| *b == b'\n').count();
+        let valid_before = !comment[line_start..start]
+            .chars()
+            .any(char::is_alphanumeric);
         let after = &comment[end..];
         let valid_after = after.is_empty()
             || after.starts_with(':')
@@ -158,7 +158,7 @@ pub(super) fn check_comment_line(
         loop {
             cursor = cursor.trim_start();
             let token_end = cursor
-                .find(|ch: char| ch == ',' || ch.is_whitespace() || ch == ':')
+                .find(|ch: char| ch == ',' || ch.is_whitespace())
                 .unwrap_or(cursor.len());
             let token = &cursor[..token_end];
             if token.is_empty() || token == "--" {
@@ -168,7 +168,7 @@ pub(super) fn check_comment_line(
             if !suppress_unknown && known_ids.is_some_and(|ids| !ids.contains(token)) {
                 out.push(super::finding(
                     rel,
-                    line,
+                    directive_line,
                     format!(
                         "ast-grep-ignore references unknown rule `{token}`. Remove the stale directive or fix the rule ID."
                     ),
@@ -184,14 +184,10 @@ pub(super) fn check_comment_line(
         if !saw_id {
             out.push(super::finding(
                 rel,
-                line,
+                directive_line,
                 "ast-grep-ignore directive names no rule ID. Name one or more configured rule IDs or remove the colon.".to_string(),
                 Some(DIRECTIVE.to_string()),
             ));
         }
     }
-}
-
-fn is_rule_char(ch: char) -> bool {
-    ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_')
 }

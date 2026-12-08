@@ -1,0 +1,15 @@
+effects:
+  postgres:
+    targets:
+      - { module: './sink.mjs', export: writeRow, category: query }
+      - { module: './sink.mjs', export: 'api.v1.write', category: query }
+    batchFunctions:
+      - exemptedForwarder
+  audit:
+    targets:
+      - { module: './sink.mjs', export: writeAudit, category: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres, audit]

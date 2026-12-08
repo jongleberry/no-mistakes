@@ -1,11 +1,10 @@
 use super::super::{CheckFactMap, DepGraph};
-use super::propagate::{propagate_transitive, PropagateCtx};
-use super::{node_callable_key, usable_ts, PerItemParamIndex};
+use super::{node_callable_key, usable_ts, DirectParamSite, PerItemParamIndex};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::FxHashMap;
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 pub(super) type FileParamTargets = BTreeMap<PathBuf, FxHashMap<(usize, String), (CallableId, usize)>>;
 pub(super) type FileEagerParents = BTreeMap<PathBuf, FxHashMap<CallableId, CallableId>>;
@@ -16,9 +15,9 @@ const EAGER_ITERATORS: &[&str] = &[
 
 impl PerItemParamIndex {
     pub(in super::super) fn build(graph: &DepGraph, facts: &CheckFactMap) -> Self {
-        let mut params: BTreeMap<(PathBuf, CallableId), BTreeSet<usize>> = BTreeMap::new();
-        let mut param_call_sites = BTreeSet::new();
+        let mut direct_params = Vec::new();
         let mut file_params: FileParamTargets = BTreeMap::new();
+        let mut param_defaults = BTreeMap::new();
         let mut file_call_indices: BTreeMap<PathBuf, FxHashMap<u32, usize>> = BTreeMap::new();
         let mut file_eager: FileEagerParents = BTreeMap::new();
         for file in facts.graph_file_universe() {
@@ -33,17 +32,19 @@ impl PerItemParamIndex {
                 .map(|(idx, call)| (call.offset, idx))
                 .collect();
             let eager = build_eager_parents(ts);
-            let param_map = build_param_map(ts);
+            let param_map = build_param_map(file, ts, &mut param_defaults);
             if !param_map.is_empty() {
                 for pos in &ts.per_item_calls {
-                    if let Some((owner, idx)) =
+                    if let Some((owner, param_idx)) =
                         direct_param_at(ts, &param_map, &call_indices, &eager, pos)
                     {
-                        params
-                            .entry((file.to_path_buf(), owner))
-                            .or_default()
-                            .insert(idx);
-                        param_call_sites.insert((file.to_path_buf(), pos.offset));
+                        direct_params.push(DirectParamSite {
+                            file: file.to_path_buf(),
+                            offset: pos.offset,
+                            owner,
+                            param_idx,
+                            callee: pos.callee.clone(),
+                        });
                     }
                 }
                 file_params.insert(file.to_path_buf(), param_map);
@@ -64,30 +65,36 @@ impl PerItemParamIndex {
                 }
             }
         }
-        let ctx = PropagateCtx {
-            graph,
-            facts,
-            file_params: &file_params,
-            file_calls: &file_call_indices,
-            file_eager: &file_eager,
-        };
-        propagate_transitive(&ctx, &mut params, &mut param_call_sites);
         Self {
-            params,
-            param_call_sites,
+            direct_params,
+            file_params,
+            param_defaults,
             callers_by_target,
             file_call_indices,
+            file_eager,
         }
     }
 }
 
-fn build_param_map(ts: &TsFileFacts) -> FxHashMap<(usize, String), (CallableId, usize)> {
-    ts.value_flow
-        .parameters
-        .iter()
-        .filter(|p| p.projection.is_empty() && p.invalidated_at.is_none())
-        .map(|p| ((p.scope, p.name.clone()), (p.owner, p.index)))
-        .collect()
+fn build_param_map(
+    file: &Path,
+    ts: &TsFileFacts,
+    defaults: &mut BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,
+) -> FxHashMap<(usize, String), (CallableId, usize)> {
+    let mut map = FxHashMap::default();
+    for p in &ts.value_flow.parameters {
+        if !p.projection.is_empty() || p.invalidated_at.is_some() {
+            continue;
+        }
+        if !matches!(
+            p.default,
+            ValueExpression::Undefined | ValueExpression::Unknown
+        ) {
+            defaults.insert((file.to_path_buf(), p.owner, p.index), p.default.clone());
+        }
+        map.insert((p.scope, p.name.clone()), (p.owner, p.index));
+    }
+    map
 }
 
 fn build_eager_parents(ts: &TsFileFacts) -> FxHashMap<CallableId, CallableId> {

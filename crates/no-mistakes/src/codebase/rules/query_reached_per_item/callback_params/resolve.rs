@@ -1,7 +1,8 @@
 use super::super::config::{sink, Sinks};
 use super::super::{DepGraph, NodeId};
+use super::{find_local_callable, local_callable_node, ArgOutcome};
 use crate::codebase::dependencies::extract::{
-    CallableId, ImportedBindingKind, InvocationKind, ValueExpression,
+    ImportedBindingKind, InvocationKind, ValueExpression,
 };
 use crate::codebase::dependencies::graph::ImportTarget;
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -15,27 +16,6 @@ pub(super) struct ResolveContext<'a> {
     pub sinks: &'a Sinks<'a>,
     pub effect: &'a EffectKindConfig,
     pub excluded: &'a [NodeId],
-}
-
-#[derive(Default)]
-pub(super) struct ArgOutcome {
-    pub arg_nodes: Vec<NodeId>,
-    pub direct_sink: Option<(String, bool)>,
-}
-
-impl ArgOutcome {
-    fn push_node(&mut self, excluded: &[NodeId], node: NodeId) {
-        if excluded.binary_search(&node).is_err() {
-            self.arg_nodes.push(node);
-        }
-    }
-
-    fn merge_direct(&mut self, name: &str, transaction: bool) {
-        match &self.direct_sink {
-            Some((_, existing_tx)) if !*existing_tx => {}
-            _ => self.direct_sink = Some((name.to_string(), transaction)),
-        }
-    }
 }
 
 pub(super) fn resolve_arg(ctx: &ResolveContext<'_>, arg: &ValueExpression, out: &mut ArgOutcome) {
@@ -66,11 +46,14 @@ pub(super) fn resolve_arg(ctx: &ResolveContext<'_>, arg: &ValueExpression, out: 
             }
         }
         ValueExpression::Member(base, member) => {
-            if let ValueExpression::Named { name, scope, .. } = base.as_ref() {
-                resolve_member(ctx, name, *scope, member, out);
+            if let Some((name, scope, members)) = collect_member_chain(base.as_ref(), member) {
+                resolve_member(ctx, name, scope, &members, out);
             }
         }
-        ValueExpression::Default(inner, _) => resolve_arg(ctx, inner, out),
+        ValueExpression::Default(inner, fallback) => {
+            resolve_arg(ctx, inner, out);
+            resolve_arg(ctx, fallback, out);
+        }
         ValueExpression::Either(left, right) => {
             resolve_arg(ctx, left, out);
             resolve_arg(ctx, right, out);
@@ -105,14 +88,51 @@ fn resolve_named(ctx: &ResolveContext<'_>, name: &str, scope: Option<usize>, out
     check_imported(ctx, name, &binding.specifier, export_path, out);
 }
 
+fn collect_member_chain<'a>(
+    mut expr: &'a ValueExpression,
+    tail: &'a str,
+) -> Option<(&'a str, Option<usize>, Vec<&'a str>)> {
+    let mut parts = vec![tail];
+    while let ValueExpression::Member(base, member) = expr {
+        parts.push(member.as_str());
+        expr = base.as_ref();
+    }
+    let ValueExpression::Named { name, scope, .. } = expr else {
+        return None;
+    };
+    parts.reverse();
+    Some((name.as_str(), *scope, parts))
+}
+
+fn has_receiver_mutation(ts: &TsFileFacts, name: &str, scope: Option<usize>) -> bool {
+    let scope_id = scope.unwrap_or(0);
+    ts.value_flow
+        .receiver_mutations
+        .as_ref()
+        .is_some_and(|scopes| scopes.get(&scope_id).is_some_and(|m| m.contains_key(name)))
+        || ts
+            .value_flow
+            .possible_receiver_mutations
+            .as_ref()
+            .is_some_and(|scopes| scopes.get(&scope_id).is_some_and(|m| m.contains_key(name)))
+        || ts
+            .value_flow
+            .replacements
+            .as_ref()
+            .is_some_and(|replacements| replacements.writes.iter().any(|write| write.receiver == name))
+}
+
 fn resolve_member(
     ctx: &ResolveContext<'_>,
     name: &str,
     scope: Option<usize>,
-    member: &str,
+    members: &[&str],
     out: &mut ArgOutcome,
 ) {
-    if !matches!(scope, None | Some(0)) || find_local_callable(ctx.ts, name, scope).is_some() {
+    if !matches!(scope, None | Some(0))
+        || find_local_callable(ctx.ts, name, scope).is_some()
+        || has_receiver_mutation(ctx.ts, name, scope)
+    {
         return;
     }
     let Some(binding) = ctx
@@ -123,12 +143,13 @@ fn resolve_member(
     else {
         return;
     };
+    let tail = members.join(".");
     let export_path = match binding.kind {
-        ImportedBindingKind::Namespace => member.to_string(),
-        ImportedBindingKind::Named => format!("{}.{member}", binding.imported),
-        ImportedBindingKind::Default => format!("default.{member}"),
+        ImportedBindingKind::Namespace => tail.clone(),
+        ImportedBindingKind::Named => format!("{}.{tail}", binding.imported),
+        ImportedBindingKind::Default => format!("default.{tail}"),
     };
-    let display = format!("{name}.{member}");
+    let display = format!("{name}.{tail}");
     check_imported(ctx, &display, &binding.specifier, &export_path, out);
 }
 
@@ -155,32 +176,4 @@ fn check_imported(
             }
         }
     }
-}
-
-fn find_local_callable(ts: &TsFileFacts, name: &str, scope: Option<usize>) -> Option<CallableId> {
-    let mut current = scope;
-    while let Some(id) = current {
-        if let Some((_, _, cb_id)) = ts
-            .callable_bindings
-            .iter()
-            .find(|(binding_scope, binding_name, _)| *binding_scope == id && binding_name == name)
-        {
-            return Some(*cb_id);
-        }
-        current = ts
-            .lexical_scope_parents
-            .iter()
-            .find(|(child, _)| *child == id)
-            .and_then(|(_, parent)| *parent);
-    }
-    None
-}
-
-fn local_callable_node(ts: &TsFileFacts, file: &Path, cb_id: CallableId) -> Option<NodeId> {
-    let scope = ts
-        .callable_scope_ids
-        .iter()
-        .find(|(id, _)| *id == cb_id)
-        .map(|(_, scope)| scope.as_str())?;
-    Some(NodeId::callable(file, scope, cb_id))
 }

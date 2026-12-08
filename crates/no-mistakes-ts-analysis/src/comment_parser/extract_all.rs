@@ -97,7 +97,7 @@ pub fn line_comment_and_block_bodies<'a>(
             out.push(&line[idx + 2..]);
             break;
         }
-        if ch == '#' && comment_prefix_can_start(line, idx) {
+        if ch == '#' && (state.hash_comments_anywhere || comment_prefix_can_start(line, idx)) {
             out.push(&line[idx + 1..]);
             break;
         }

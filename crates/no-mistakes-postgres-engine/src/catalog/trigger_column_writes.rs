@@ -33,10 +33,7 @@ impl SchemaCatalog {
                 }
             }
             if trigger.function.eq_ignore_ascii_case("moddatetime")
-                && trigger
-                    .arguments
-                    .iter()
-                    .any(|arg| arg_matches_column(arg, column))
+                && trigger.arguments.iter().any(|arg| arg == column)
                 && match function {
                     None => true,
                     Some(func) => matches!(func.language.as_deref(), Some("c" | "internal")),
@@ -46,15 +43,6 @@ impl SchemaCatalog {
             }
         }
         None
-    }
-}
-
-fn arg_matches_column(arg: &str, column: &str) -> bool {
-    let trimmed = arg.trim();
-    if let Some(inner) = trimmed.strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
-        inner.replace("\"\"", "\"") == column
-    } else {
-        trimmed.eq_ignore_ascii_case(column)
     }
 }
 

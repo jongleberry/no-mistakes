@@ -1,10 +1,72 @@
-use super::super::{CheckFactMap, DepGraph};
+use super::super::config::exempt;
+use super::super::traces::source_node;
+use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::index::{caller_executes_within, FileEagerParents, FileParamTargets};
-use super::{node_callable_key, usable_ts};
+use super::{node_callable_key, usable_ts, EffectParamIndex, PerItemParamIndex};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
+use crate::config::v2::schema::EffectKindConfig;
 use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+
+impl PerItemParamIndex {
+    pub(in super::super) fn has_any(&self) -> bool {
+        !self.direct_params.is_empty()
+    }
+
+    pub(in super::super) fn for_effect<'a>(
+        &'a self,
+        graph: &DepGraph,
+        facts: &CheckFactMap,
+        effect: &EffectKindConfig,
+        excluded: &[NodeId],
+    ) -> EffectParamIndex<'a> {
+        let excluded_sites: BTreeSet<(PathBuf, u32)> = graph
+            .resolved_call_sites()
+            .iter()
+            .filter(|site| {
+                exempt(effect, &site.source_callee)
+                    || excluded.binary_search(&source_node(site)).is_ok()
+                    || (!site.targets().is_empty()
+                        && site.targets().all(|candidate| {
+                            candidate
+                                .node
+                                .is_some_and(|node| excluded.binary_search(node).is_ok())
+                        }))
+            })
+            .map(|site| (site.file.clone(), site.offset))
+            .collect();
+        let mut params: BTreeMap<(PathBuf, CallableId), BTreeSet<usize>> = BTreeMap::new();
+        let mut param_call_sites = BTreeSet::new();
+        for site in &self.direct_params {
+            if exempt(effect, &site.callee)
+                || excluded_sites.contains(&(site.file.clone(), site.offset))
+            {
+                continue;
+            }
+            params
+                .entry((site.file.clone(), site.owner))
+                .or_default()
+                .insert(site.param_idx);
+            param_call_sites.insert((site.file.clone(), site.offset));
+        }
+        let ctx = PropagateCtx {
+            graph,
+            facts,
+            file_params: &self.file_params,
+            file_calls: &self.file_call_indices,
+            file_eager: &self.file_eager,
+            excluded_sites: &excluded_sites,
+            excluded,
+        };
+        propagate_transitive(&ctx, &mut params, &mut param_call_sites);
+        EffectParamIndex {
+            shared: self,
+            params,
+            param_call_sites,
+        }
+    }
+}
 
 pub(super) struct PropagateCtx<'a> {
     pub graph: &'a DepGraph,
@@ -12,6 +74,8 @@ pub(super) struct PropagateCtx<'a> {
     pub file_params: &'a FileParamTargets,
     pub file_calls: &'a BTreeMap<PathBuf, FxHashMap<u32, usize>>,
     pub file_eager: &'a FileEagerParents,
+    pub excluded_sites: &'a BTreeSet<(PathBuf, u32)>,
+    pub excluded: &'a [NodeId],
 }
 
 pub(super) fn propagate_transitive(
@@ -23,6 +87,9 @@ pub(super) fn propagate_transitive(
     while changed {
         changed = false;
         for site in ctx.graph.resolved_call_sites() {
+            if ctx.excluded_sites.contains(&(site.file.clone(), site.offset)) {
+                continue;
+            }
             let (Some(param_map), Some(ts), Some(calls)) = (
                 ctx.file_params.get(&site.file),
                 usable_ts(ctx.facts, &site.file),
@@ -37,6 +104,7 @@ pub(super) fn propagate_transitive(
             let eager = ctx.file_eager.get(&site.file);
             let forwarded: Vec<usize> = site
                 .target_nodes()
+                .filter(|node| ctx.excluded.binary_search(node).is_err())
                 .filter_map(|node| node_callable_key(ctx.facts, node))
                 .filter_map(|key| params.get(&key))
                 .flatten()

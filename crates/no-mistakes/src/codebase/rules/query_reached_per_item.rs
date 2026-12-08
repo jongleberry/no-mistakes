@@ -94,7 +94,8 @@ pub(crate) fn check_with_graph_and_session(
                 .copied()
                 .filter(|(site, position)| policy.includes(site, position))
                 .collect();
-            let arg_candidates = param_index.collect_candidates(
+            let effect_params = param_index.for_effect(graph, facts, effect, &excluded);
+            let arg_candidates = effect_params.collect_candidates(
                 graph, facts, &filter, &configured_sinks, effect, &excluded,
             );
             let mut roots: Vec<_> = candidates
@@ -115,7 +116,7 @@ pub(crate) fn check_with_graph_and_session(
             let message = application.message.as_deref().unwrap_or("per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression");
             let mut reported_offsets = BTreeSet::new();
             for (site, position) in candidates {
-                if param_index.suppresses_callee_body(facts, site, position.offset, &filter) {
+                if effect_params.suppresses_callee_body(facts, site, position.offset, &filter) {
                     continue;
                 }
                 let direct = configured_sinks.match_site(site).map(|transaction| Reach {

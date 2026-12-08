@@ -416,3 +416,41 @@ fn multi_caller_callback_helper_reports_only_effect_reaching_call_sites() {
         "{rule_findings:#?}"
     );
 }
+
+#[test]
+fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/query-reached-per-item/callback-param-edge-cases");
+    let findings = crate::codebase::rules::run_check(&root, None, None).unwrap();
+    let entries: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.rule == RULE_ID)
+        .map(|finding| (finding.file.as_str(), finding.line, finding.target.as_deref()))
+        .collect();
+    assert_eq!(
+        entries,
+        vec![
+            (
+                "src/entry.mjs",
+                7,
+                Some("postgres: runDefaultOmitted → forEachWithDefault → writeRow")
+            ),
+            (
+                "src/entry.mjs",
+                11,
+                Some("postgres: runDefaultUndefined → forEachWithDefault → writeRow")
+            ),
+            (
+                "src/entry.mjs",
+                19,
+                Some("postgres: runNestedMember → forEachWithDefault → api.v1.write")
+            ),
+            (
+                "src/entry.mjs",
+                31,
+                Some("audit: runNonExemptedAudit → forwardToExempted → writeAudit")
+            ),
+        ],
+        "{findings:#?}"
+    );
+}

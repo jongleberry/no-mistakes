@@ -147,4 +147,18 @@ fn detects_moddatetime_quoted_unquoted_and_tg_argv_triggers() {
         unknown_fn.before_update_column_trigger(unknown_fn.table("orders").unwrap(), "updated_at"),
         None
     );
+
+    let moddatetime_mixed_case = catalog_with_triggers(
+        r#"{ "events_moddatetime_camel": { "definition": "CREATE TRIGGER events_moddatetime_camel BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION moddatetime('UpdatedAt')" } }"#,
+        "{}",
+    );
+    let table = moddatetime_mixed_case.table("orders").unwrap();
+    assert_eq!(
+        moddatetime_mixed_case.before_update_column_trigger(table, "UpdatedAt"),
+        Some("events_moddatetime_camel")
+    );
+    assert_eq!(
+        moddatetime_mixed_case.before_update_column_trigger(table, "updatedat"),
+        None
+    );
 }

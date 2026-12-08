@@ -25,8 +25,7 @@ fn host_comment_extractor_covers_ts_markdown_and_rust() {
         ts_comments,
         vec![
             (2, " ast-grep-ignore: real-ts".to_string()),
-            (3, " ast-grep-ignore: block-a".to_string()),
-            (4, " * ast-grep-ignore: block-b ".to_string()),
+            (3, " ast-grep-ignore: block-a\n * ast-grep-ignore: block-b ".to_string()),
         ]
     );
 
@@ -74,19 +73,48 @@ fn host_comment_extractor_covers_ts_markdown_and_rust() {
     assert_eq!(broken_findings[0].line, 11);
     assert_eq!(broken_findings[0].target.as_deref(), Some("ast-grep-ignore"));
 
+    let find_targets = |rel: &str, comments: &[(usize, String)]| {
+        let mut out = Vec::new();
+        for (line, body) in comments {
+            check_comment_line(rel, *line, body, Some(&known), false, &mut out);
+        }
+        out.into_iter()
+            .map(|f| (f.line, f.target))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        find_targets("src/app.ts", &ts_comments),
+        vec![
+            (2, Some("real-ts".into())),
+            (3, Some("block-a".into())),
+            (4, Some("block-b".into())),
+        ]
+    );
+
     let html_comments = host_comments_for_path(
         "<!--\n ast-grep-ignore: multi-a\n ast-grep-ignore: multi-b\n-->\n",
         Path::new("src/view.html"),
     );
     assert_eq!(
-        html_comments
-            .into_iter()
-            .filter(|(_, text)| !text.trim().is_empty())
-            .collect::<Vec<_>>(),
-        vec![
-            (2, " ast-grep-ignore: multi-a".to_string()),
-            (3, " ast-grep-ignore: multi-b".to_string()),
-        ]
+        html_comments,
+        vec![(1, "\n ast-grep-ignore: multi-a\n ast-grep-ignore: multi-b\n".to_string())]
+    );
+    assert_eq!(
+        find_targets("src/view.html", &html_comments),
+        vec![(2, Some("multi-a".into())), (3, Some("multi-b".into()))]
+    );
+
+    let py_comments = host_comments_for_path("x = 1# ast-grep-ignore: py:stale\n", Path::new("app.py"));
+    assert_eq!(py_comments, vec![(1, " ast-grep-ignore: py:stale".to_string())]);
+    assert_eq!(
+        find_targets(
+            "src/app.ts",
+            &[
+                (5, " note: ast-grep-ignore: ignored-prose".into()),
+                (6, " * ast-grep-ignore: team:rule".into()),
+            ]
+        ),
+        vec![(6, Some("team:rule".into()))]
     );
 
     assert_eq!(

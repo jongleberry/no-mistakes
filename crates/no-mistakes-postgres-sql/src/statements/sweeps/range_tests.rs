@@ -104,3 +104,44 @@ fn ignores_non_range_and_uncapped_queries() {
     assert_eq!(direct.len(), 1);
     assert_eq!(direct[0].range_columns, vec!["updated_at".to_string()]);
 }
+
+#[test]
+fn preserves_table_identity_alias_schema_and_join_unqualified_columns() {
+    let quoted = extract_sql_statement_facts(
+        r#"SELECT id FROM app."OrderEvents" WHERE "UpdatedAt" > $1 ORDER BY "UpdatedAt" LIMIT $2;"#,
+    );
+    assert_eq!(quoted.range_sweeps.len(), 1);
+    assert_eq!(quoted.range_sweeps[0].table, r#"app."OrderEvents""#);
+    assert_eq!(
+        quoted.range_sweeps[0].range_columns,
+        vec!["UpdatedAt".to_string()]
+    );
+
+    let aliased = extract_sql_statement_facts(
+        "SELECT o.id FROM app.orders o WHERE orders.updated_at > $1 AND app.o.updated_at > $2 LIMIT $3;",
+    );
+    assert!(aliased.range_sweeps.is_empty());
+
+    let wrong_schema = extract_sql_statement_facts(
+        "SELECT id FROM app.orders WHERE other.orders.updated_at > $1 LIMIT $2;",
+    );
+    assert!(wrong_schema.range_sweeps.is_empty());
+
+    let right_schema = extract_sql_statement_facts(
+        "SELECT id FROM app.orders WHERE app.orders.updated_at > $1 LIMIT $2;",
+    );
+    assert_eq!(right_schema.range_sweeps.len(), 1);
+    assert_eq!(
+        right_schema.range_sweeps[0].range_columns,
+        vec!["updated_at".to_string()]
+    );
+
+    let joined_bare = extract_sql_statement_facts(
+        "SELECT o.id FROM orders o JOIN accounts a ON a.id = o.account_id WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
+    );
+    assert_eq!(joined_bare.range_sweeps.len(), 2);
+    assert_eq!(
+        joined_bare.range_sweeps[0].unqualified_columns,
+        vec!["updated_at".to_string()]
+    );
+}

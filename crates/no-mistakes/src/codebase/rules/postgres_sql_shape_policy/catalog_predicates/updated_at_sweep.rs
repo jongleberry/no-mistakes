@@ -47,6 +47,7 @@ impl Checks<'_> {
                 .filter(|col| {
                     sweep.range_columns.iter().any(|c| c == col)
                         || sweep.order_columns.iter().any(|c| c == col)
+                        || sweep.unqualified_columns.iter().any(|c| c == col)
                 })
                 .collect();
             if matching.is_empty() {

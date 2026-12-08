@@ -45,23 +45,18 @@ pub(super) fn load(
     let mut queue = VecDeque::new();
     let mut parsed = Vec::new();
     for relative in seeds {
-        remember(&mut seen, &mut queue, &mut parsed, relative, String::new());
+        remember(&mut seen, &mut queue, &mut parsed, relative, None);
     }
     while let Some(relative) = queue.pop_front() {
         let inherited = seen
             .get(&relative)
-            .map(|visit| visit.project.clone())
-            .unwrap_or_default();
+            .and_then(|visit| visit.project.clone());
         let (source, documents) = match sources.parse_structured_yaml_path(
             &crate::config::resolve(root, Path::new(&relative)),
         ) {
             Ok(parsed) => parsed,
             Err(error) => {
-                let broken = if inherited.is_empty() {
-                    config_directory(&relative)
-                } else {
-                    inherited
-                };
+                let broken = inherited.unwrap_or_else(|| config_directory(&relative));
                 broken_projects.insert(broken);
                 findings.push(super::finding(
                     &relative,
@@ -73,18 +68,16 @@ pub(super) fn load(
             }
         };
         for (line, message) in &documents.errors {
-            let broken = if inherited.is_empty() {
-                config_directory(&relative)
-            } else {
-                inherited.clone()
-            };
+            let broken = inherited
+                .clone()
+                .unwrap_or_else(|| config_directory(&relative));
             broken_projects.insert(broken);
             findings.push(super::finding(&relative, *line, message.clone(), None));
         }
         if documents.values.is_empty() {
             continue;
         }
-        let project = project_for(&relative, &documents.values, &inherited);
+        let project = project_for(&relative, &documents.values, inherited.as_deref().unwrap_or(""));
         if !documents.errors.is_empty() {
             broken_projects.insert(project.clone());
         }
@@ -93,8 +86,9 @@ pub(super) fn load(
             .get_mut(&relative)
             .expect("queued config was remembered");
         visit.parsed = Some(index);
-        if visit.project.is_empty() && !project.is_empty() {
-            visit.project = project.clone();
+        if visit.project.is_none() || (visit.project.as_deref() == Some("") && !project.is_empty())
+        {
+            visit.project = Some(project.clone());
         }
         for value in &documents.values {
             enqueue_rule_dirs(
@@ -142,7 +136,7 @@ fn config_directory(relative: &str) -> String {
 }
 
 struct Visit {
-    project: String,
+    project: Option<String>,
     parsed: Option<usize>,
 }
 
@@ -161,7 +155,13 @@ fn enqueue_rule_dirs(
         };
         for candidate in tracked {
             if candidate.starts_with(&prefix) && select::is_yaml(candidate) {
-                remember(seen, queue, parsed, candidate.clone(), project.to_string());
+                remember(
+                    seen,
+                    queue,
+                    parsed,
+                    candidate.clone(),
+                    Some(project.to_string()),
+                );
             }
         }
     }
@@ -172,24 +172,24 @@ fn remember(
     queue: &mut VecDeque<String>,
     parsed: &mut [ParsedConfig],
     relative: String,
-    project: String,
+    project: Option<String>,
 ) {
     if let Some(visit) = seen.get_mut(&relative) {
-        if visit.project.is_empty() && !project.is_empty() {
-            visit.project = project.clone();
-            if let Some(index) = visit.parsed {
-                parsed[index].project = project;
+        if let Some(new_project) = project {
+            if visit
+                .project
+                .as_deref()
+                .is_none_or(|old| old.is_empty() && !new_project.is_empty())
+            {
+                visit.project = Some(new_project.clone());
+                if let Some(index) = visit.parsed {
+                    parsed[index].project = new_project;
+                }
             }
         }
         return;
     }
-    seen.insert(
-        relative.clone(),
-        Visit {
-            project,
-            parsed: None,
-        },
-    );
+    seen.insert(relative.clone(), Visit { project, parsed: None });
     queue.push_back(relative);
 }
 

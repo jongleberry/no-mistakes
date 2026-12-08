@@ -239,3 +239,90 @@ fn apply_matches_qualified_and_bare_relation_targets_directly() {
     assert!(result.dropped_foreign_key("fk_child", "target_code"));
     assert!(!result.dropped_foreign_key("fk_child", "ok_id"));
 }
+
+#[test]
+fn apply_preserves_case_distinct_catalog_keys() {
+    let mut snapshot = Snapshot {
+        schema: Some("public".into()),
+        tables: BTreeMap::from([
+            ("Orders".into(), SnapshotTable::default()),
+            ("orders".into(), SnapshotTable::default()),
+            (
+                "upper_leaf".into(),
+                SnapshotTable {
+                    partition_of: Some("public.\"Orders\"".into()),
+                    ..Default::default()
+                },
+            ),
+            (
+                "lower_leaf".into(),
+                SnapshotTable {
+                    partition_of: Some("public.orders".into()),
+                    ..Default::default()
+                },
+            ),
+            (
+                "links".into(),
+                SnapshotTable {
+                    inherited_from: vec!["public.Orders".into(), "orders".into()],
+                    foreign_keys: BTreeMap::from([
+                        (
+                            "fk_upper".into(),
+                            SnapshotForeignKey {
+                                columns: vec!["upper_id".into()],
+                                referenced_table: "public.Orders".into(),
+                                referenced_columns: vec!["id".into()],
+                                ..Default::default()
+                            },
+                        ),
+                        (
+                            "fk_lower".into(),
+                            SnapshotForeignKey {
+                                columns: vec!["lower_id".into()],
+                                referenced_table: "orders".into(),
+                                referenced_columns: vec!["id".into()],
+                                ..Default::default()
+                            },
+                        ),
+                    ]),
+                    ..Default::default()
+                },
+            ),
+        ]),
+        ..Default::default()
+    };
+
+    let mut skipped_objects = SkippedObjects::default();
+    skipped_objects.record(
+        "Orders",
+        &[CatalogConflict {
+            object: "table:public.\"Orders\"".into(),
+            relation: "public.\"Orders\"".into(),
+            category: None,
+            migration: SchemaProvenance::new("01.sql", 1),
+            field: "comment",
+            migration_value: serde_json::json!("a"),
+            catalog_value: serde_json::json!("b"),
+        }],
+    );
+
+    let result = skipped_objects.apply(&mut snapshot);
+    assert!(!snapshot.tables.contains_key("Orders"));
+    assert!(snapshot.tables.contains_key("orders"));
+    assert!(!snapshot.tables.contains_key("upper_leaf"));
+    assert!(snapshot.tables.contains_key("lower_leaf"));
+    assert_eq!(
+        snapshot.tables["links"].inherited_from,
+        vec!["orders".to_string()]
+    );
+    assert_eq!(
+        snapshot.tables["links"]
+            .foreign_keys
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>(),
+        vec!["fk_lower".to_string()]
+    );
+    assert!(result.dropped_foreign_key("links", "upper_id"));
+    assert!(!result.dropped_foreign_key("links", "lower_id"));
+}

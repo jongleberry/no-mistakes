@@ -2,7 +2,7 @@ mod columns;
 mod exprs;
 
 use super::CatalogConflict;
-use crate::catalog::names::{normalize_table_name, split_name};
+use crate::catalog::names::{normalize_table_name, split_key};
 use crate::catalog::skipped::SkippedCatalogObjects;
 use crate::catalog::snapshot::Snapshot;
 use columns::{column_name, remove_columns};
@@ -112,7 +112,7 @@ impl SkippedObjects {
 }
 
 fn relation_id(name: &str, schema: Option<&str>) -> (Option<String>, String) {
-    let (qualifier, bare) = split_name(name);
+    let (qualifier, bare) = split_key(name);
     (qualifier.or_else(|| schema.map(str::to_owned)), bare)
 }
 

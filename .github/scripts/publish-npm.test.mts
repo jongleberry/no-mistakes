@@ -164,3 +164,13 @@ for (const { name, publishStatus, verifyStatus, attempts, status } of [
     if (verifyStatus) assert.match(result.stderr, /no-mistakes@0\.109\.8 tarball verification failed/);
   });
 }
+
+test("publish-npm CLI rejects missing package or version", () => {
+  const result = spawnSync(
+    process.execPath,
+    [path.join(import.meta.dirname, "publish-npm.mts")],
+    { encoding: "utf8" },
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Usage: publish-npm\.mts/);
+});

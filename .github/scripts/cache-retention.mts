@@ -412,8 +412,8 @@ function summary(result) {
   const gib = (bytes) => (bytes / 1024 ** 3).toFixed(3);
   return `## Cache retention\n\nSnapshot: ${gib(result.before)} GiB. Projected after ${result.applied ? "deletions" : "planned deletions"}: ${gib(result.after)} GiB; budget ${gib(result.budget)} GiB.\n\n${result.remove.length} obsolete records (${result.remove.filter((cache) => cache.reason === "budget-workspace").length} budget-workspace evictions); ${result.kept.length} current main families retained. Open pull request records are preserved.\n\n${result.withinBudget ? "Within snapshot budget." : "Budget remains exceeded; remaining families, open pull requests and unrecognized records are protected."} New saves after the listing are not included.\n`;
 }
-async function main(env = process.env) {
-  if (process.argv.slice(2).some((arg) => arg !== "--apply"))
+async function main(env = process.env, argv = process.argv.slice(2)) {
+  if (argv.some((arg) => arg !== "--apply"))
     throw new Error("Usage: cache-retention.mts [--apply]");
   const repository = env.GITHUB_REPOSITORY;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository || "") || !env.GH_TOKEN)
@@ -459,4 +459,4 @@ if (import.meta.main)
     console.error(error.message);
     process.exitCode = 1;
   });
-export { plan, family, collect, retain, trustedEvent, summary, failureSummary, BUDGET };
+export { plan, family, collect, main, retain, trustedEvent, summary, failureSummary, BUDGET };

@@ -198,3 +198,13 @@ test("mergeRawProfiles fails closed by default when a corrupt profraw file is pr
     rmSync(scenario.temp, { recursive: true, force: true });
   }
 });
+
+test("CLI rejects missing positional arguments with usage", () => {
+  const result = spawnSync(
+    process.execPath,
+    [join(import.meta.dirname, "export-tests-dir-lcov.mts")],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /usage: export-tests-dir-lcov\.mts/);
+});

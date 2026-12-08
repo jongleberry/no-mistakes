@@ -5,7 +5,8 @@ import criticalPathBudget from "../../test-cases/cache-retention/critical-path-b
 import orphanCoverageExecutables from "../../test-cases/cache-retention/orphan-coverage-executables.json" with { type: "json" };
 import supersededWorkspaceExecutable from "../../test-cases/cache-retention/superseded-workspace-executable.json" with { type: "json" };
 import unusedLinuxRuntimeVariants from "../../test-cases/cache-retention/unused-linux-runtime-variants.json" with { type: "json" };
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { readWorkflow } from "./workflow-contract.mts";
@@ -13,6 +14,7 @@ import benchmark from "../../test-cases/cache-retention/benchmark-completed.json
 import {
   plan,
   collect,
+  main,
   retain,
   trustedEvent,
   summary,
@@ -743,4 +745,29 @@ test("consumer-check dependency and workspace caches deduplicate and evict at Li
   // Rank 0 evicts consumer-check-workspace-v1 (last_accessed 01:30) and linux-runtime-workspace-v2 (02:00) before Windows/coverage/macOS.
   const evicted = plan([...caches, consumerWsCurrent], {}, 3.2 * gib).remove.map(({ id }) => id);
   assert.deepEqual(evicted, [13, 45]);
+});
+
+test("main validates CLI flags, required env vars, and trusted event provenance", async () => {
+  await assert.rejects(() => main({}, ["--invalid"]), /Usage: cache-retention\.mts/);
+  await assert.rejects(() => main({}, []), /GITHUB_REPOSITORY and GH_TOKEN are required/);
+  const eventPath = path.join(tmpdir(), `cache-retention-untrusted-${process.pid}.json`);
+  writeFileSync(eventPath, JSON.stringify({}), "utf8");
+  try {
+    await assert.rejects(
+      () =>
+        main(
+          {
+            GITHUB_REPOSITORY: "jongleberry/no-mistakes",
+            GH_TOKEN: "tok",
+            GITHUB_EVENT_PATH: eventPath,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_REF: "refs/pull/1/merge",
+          },
+          [],
+        ),
+      /requires a trusted main workflow/,
+    );
+  } finally {
+    rmSync(eventPath, { force: true });
+  }
 });

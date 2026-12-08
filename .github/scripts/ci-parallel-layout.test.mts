@@ -398,4 +398,11 @@ test("timeout-policy-browser-tests gates on its computed path scope and tests-ga
     gateStep.env.TIMEOUT_POLICY_BROWSER_REQUIRED,
     "${{ needs.changes.outputs.timeout-policy-browser }}",
   );
+  const cli = spawnSync(
+    process.execPath,
+    [path.join(import.meta.dirname, "timeout-policy-browser-scope.mts"), "--all"],
+    { encoding: "utf8" },
+  );
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.equal(cli.stdout, "changed=true\n");
 });

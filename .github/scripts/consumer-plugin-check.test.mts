@@ -245,3 +245,13 @@ test("the summary requires every job", () => {
     assert.match(run, new RegExp(`"\\$${name.toUpperCase()}_RESULT" != success`));
   }
 });
+
+test("CLI exits 2 with usage on unknown subcommand", () => {
+  const result = spawnSync(
+    process.execPath,
+    [path.join(import.meta.dirname, "consumer-plugin-check.mts"), "unknown"],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /usage: consumer-plugin-check\.mts/);
+});

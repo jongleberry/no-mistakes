@@ -184,6 +184,7 @@ export {
   CHECK_ARGS,
   TIMEOUT_ARGS,
   COLLECTION_DEADLINE_SECONDS,
+  measure,
   parseTime,
   successful,
   aggregate,

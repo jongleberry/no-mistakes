@@ -209,3 +209,13 @@ test("native API jobs run the same CLI cases with the platform runtime on every 
     assert.ok(body.includes(`smoke.mts ${os} cli ./target/debug/${binary}`));
   }
 });
+
+test("smoke CLI rejects unknown mode with usage", () => {
+  const result = spawnSync(
+    process.execPath,
+    [path.join(import.meta.dirname, "smoke.mts"), "linux", "unknown"],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /usage: smoke\.mts/);
+});

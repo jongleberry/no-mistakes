@@ -229,3 +229,45 @@ test("native job timing reports the split compile phases and rejects incomplete 
   assert.match(markdown, /base run incomplete/);
 });
 
+test("commands rejects unknown modes with usage", () => {
+  assert.throws(() => commands("unknown", "Windows"), /usage: native-rust-tests\.mts/);
+});
+
+test("report-native-job-timing main writes markdown and appends step summary", async () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "native-job-timing-main-"));
+  const summaryPath = path.join(work, "summary.md");
+  try {
+    await assert.rejects(() => reporter.main({}), /missing GITHUB_REPOSITORY/);
+    const job = {
+      name: "Native Rust tests (windows-2025, 1/1)",
+      conclusion: "success",
+      started_at: "2026-12-01T00:00:00Z",
+      completed_at: "2026-12-01T00:05:00Z",
+      steps: [],
+    };
+    let written = "";
+    await reporter.main(
+      {
+        GITHUB_REPOSITORY: "jongleberry/no-mistakes",
+        GITHUB_RUN_ID: "123",
+        JOB_NAME: job.name,
+        BASE_SHA: "aaaaaaa",
+        BASE_REF: "main",
+        HEAD_SHA: "bbbbbbb",
+        GITHUB_STEP_SUMMARY: summaryPath,
+      },
+      {
+        loadJobs: async () => [job],
+        findBeforeJob: async () => ({ job, sha: "aaaaaaa" }),
+        write: (text) => {
+          written += text;
+        },
+      },
+    );
+    assert.match(written, /Native Rust tests/);
+    assert.equal(fs.readFileSync(summaryPath, "utf8"), `${written}\n`);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+

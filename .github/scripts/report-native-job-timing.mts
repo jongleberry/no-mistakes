@@ -239,26 +239,29 @@ async function findBeforeJob({ repository, workflow, jobName, baseSha, baseRef }
   return { job: null, sha: null };
 }
 
-async function main() {
-  const repository = process.env.GITHUB_REPOSITORY;
-  const runId = process.env.GITHUB_RUN_ID;
-  const jobName = process.env.JOB_NAME;
-  const baseSha = process.env.BASE_SHA;
-  const baseRef = process.env.BASE_REF;
-  const workflow = process.env.WORKFLOW_NAME || "Test CI";
-  const headSha = process.env.HEAD_SHA;
+async function main(
+  env = process.env,
+  deps = { loadJobs, findBeforeJob, write: (text) => process.stdout.write(text) },
+) {
+  const repository = env.GITHUB_REPOSITORY;
+  const runId = env.GITHUB_RUN_ID;
+  const jobName = env.JOB_NAME;
+  const baseSha = env.BASE_SHA;
+  const baseRef = env.BASE_REF;
+  const workflow = env.WORKFLOW_NAME || "Test CI";
+  const headSha = env.HEAD_SHA;
 
   if (!repository || !runId || !jobName || !baseSha || !baseRef) {
     throw new Error("missing GITHUB_REPOSITORY, GITHUB_RUN_ID, JOB_NAME, BASE_SHA, or BASE_REF");
   }
 
-  const afterJobs = await loadJobs(repository, runId);
+  const afterJobs = await deps.loadJobs(repository, runId);
   const afterJob = findJobByName(afterJobs, jobName);
   if (!afterJob) {
     throw new Error(`current run has no job named ${jobName}`);
   }
 
-  const before = await findBeforeJob({
+  const before = await deps.findBeforeJob({
     repository,
     workflow,
     jobName,
@@ -273,12 +276,12 @@ async function main() {
     beforeSha: before.sha ?? baseSha,
   });
 
-  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  const summaryPath = env.GITHUB_STEP_SUMMARY;
   if (summaryPath) {
     appendFileSync(summaryPath, `${markdown}\n`);
   }
 
-  process.stdout.write(markdown);
+  deps.write(markdown);
 }
 
 export {
@@ -288,6 +291,7 @@ export {
   durationSeconds,
   findJobByName,
   findSuccessfulJob,
+  main,
   formatDelta,
   formatDuration,
   compileWorkloadFailed,

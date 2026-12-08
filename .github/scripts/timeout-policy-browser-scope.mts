@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readChangedFiles } from "./pr-diff-scope.mts";
 
 const TRACKED_PACKAGES = [
   "vitest",
@@ -81,23 +81,6 @@ function timeoutPolicyBrowserChanged(changes, compared = {}) {
     (pkgTouched && snapshotsDiffer(pkg.base, pkg.head, packageFingerprint)) ||
     (lockTouched && snapshotsDiffer(lock.base, lock.head, lockfileFingerprint))
   );
-}
-
-function readChangedFiles() {
-  const fields = readFileSync(0).toString("utf8").split("\0");
-  if (fields.pop() !== "" || fields.length % 2 !== 0) {
-    throw new Error("Expected NUL-terminated git diff name-status pairs");
-  }
-  const changes = [];
-  for (let index = 0; index < fields.length; index += 2) {
-    const status = fields[index];
-    const path = fields[index + 1];
-    if (!/^[ADMT]$/.test(status) || !path) {
-      throw new Error("Expected added, deleted, modified, or type-changed git diff path");
-    }
-    changes.push({ status, path });
-  }
-  return changes;
 }
 
 function gitShow(sha, path) {

@@ -80,3 +80,94 @@ fn completed_partition_index_after_detach_keeps_proof_and_reports_drift() {
         "{direct_conflicts:?}"
     );
 }
+
+#[test]
+fn incomplete_partition_attachment_still_reports_structural_drift() {
+    let state = replay(
+        "
+        CREATE TABLE p (id bigint NOT NULL, tag text NOT NULL) PARTITION BY RANGE (id);
+        CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (1) TO (100);
+        CREATE INDEX p_complete_idx ON p (id);
+        CREATE INDEX p_incomplete_idx ON ONLY p (tag);
+        ",
+    );
+    let catalog = |indexes: serde_json::Value| {
+        supplement_from_value(
+            &state,
+            Some("public"),
+            serde_json::json!({
+                "formatVersion": 2,
+                "coverage": "complete",
+                "schema": "public",
+                "tables": {
+                    "p": {
+                        "relationKind": "partitioned table",
+                        "columns": {
+                            "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+                            "tag": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+                        },
+                        "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false },
+                        "indexes": indexes
+                    },
+                    "p1": {
+                        "partitionOf": "p",
+                        "columns": {
+                            "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+                            "tag": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+                        },
+                        "indexes": {
+                            "p1_id_idx": {
+                                "accessMethod": "btree",
+                                "definition": "CREATE INDEX p1_id_idx ON public.p1 USING btree (id)",
+                                "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+                                "partitionOf": "p_complete_idx",
+                                "valid": true, "ready": true, "live": true
+                            }
+                        }
+                    }
+                }
+            }),
+        )
+        .unwrap()
+    };
+
+    let missing = catalog(serde_json::json!({
+        "p_complete_idx": {
+            "accessMethod": "btree",
+            "definition": "CREATE INDEX p_complete_idx ON public.p USING btree (id)",
+            "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+            "valid": true, "ready": true, "live": true
+        }
+    }));
+    assert!(
+        missing
+            .conflicts
+            .iter()
+            .any(|c| c.object == "index:public.p.p_incomplete_idx" && c.field == "structure"),
+        "{:?}",
+        missing.conflicts
+    );
+
+    let wrong_column = catalog(serde_json::json!({
+        "p_complete_idx": {
+            "accessMethod": "btree",
+            "definition": "CREATE INDEX p_complete_idx ON public.p USING btree (id)",
+            "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+            "valid": true, "ready": true, "live": true
+        },
+        "p_incomplete_idx": {
+            "accessMethod": "btree",
+            "definition": "CREATE INDEX p_incomplete_idx ON ONLY public.p USING btree (id)",
+            "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+            "valid": true, "ready": true, "live": true
+        }
+    }));
+    assert!(
+        wrong_column
+            .conflicts
+            .iter()
+            .any(|c| c.object == "index:public.p.p_incomplete_idx" && c.field == "structure"),
+        "{:?}",
+        wrong_column.conflicts
+    );
+}

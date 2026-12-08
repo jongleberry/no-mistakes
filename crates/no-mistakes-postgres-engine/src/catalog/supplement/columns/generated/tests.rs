@@ -92,21 +92,33 @@ fn generated_expression_tolerates_type_justified_casts_and_rejects_drift() {
         Some("boolean"),
         col_type,
     ));
-    assert!(equivalent_generated_expression(
+    assert!(!equivalent_generated_expression(
         &Some("length(label)".into()),
         &Some("length((label)::text)".into()),
         Some("integer"),
         col_type,
     ));
     assert!(!equivalent_generated_expression(
-        &Some("length(code)".into()),
-        &Some("length((code)::text)".into()),
+        &Some("public.f(label)".into()),
+        &Some("public.f((label)::text)".into()),
+        Some("integer"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("pg_catalog.length(label)".into()),
+        &Some("pg_catalog.length((label)::text)".into()),
         Some("integer"),
         col_type,
     ));
     assert!(!equivalent_generated_expression(
-        &Some("length(id)".into()),
-        &Some("length((id)::text)".into()),
+        &Some("pg_catalog.length(code)".into()),
+        &Some("pg_catalog.length((code)::text)".into()),
+        Some("integer"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("pg_catalog.length(id)".into()),
+        &Some("pg_catalog.length((id)::text)".into()),
         Some("integer"),
         col_type,
     ));
@@ -344,4 +356,83 @@ fn generated_expression_covers_options_compound_forms_and_function_variants() {
         None,
         col_type,
     ));
+}
+
+#[test]
+fn builtin_text_function_casts_and_quoted_cast_case() {
+    for (known, supplied) in [
+        (
+            "pg_catalog.btrim(label, label)",
+            "pg_catalog.btrim((label)::text, (label)::text)",
+        ),
+        (
+            "pg_catalog.left(label, 2)",
+            "pg_catalog.left((label)::text, 2)",
+        ),
+        (
+            "pg_catalog.substr(label, 1, 2)",
+            "pg_catalog.substr((label)::text, 1, 2)",
+        ),
+        (
+            "pg_catalog.lpad(label, 4, label)",
+            "pg_catalog.lpad((label)::text, 4, (label)::text)",
+        ),
+        (
+            "pg_catalog.strpos(label, label)",
+            "pg_catalog.strpos((label)::text, (label)::text)",
+        ),
+        (
+            "pg_catalog.replace(label, 'a', 'b')",
+            "pg_catalog.replace((label)::text, 'a'::text, 'b'::text)",
+        ),
+        (
+            "pg_catalog.split_part(label, ',', 1)",
+            "pg_catalog.split_part((label)::text, ','::text, 1)",
+        ),
+        (
+            "pg_catalog.regexp_replace(label, 'a', 'b')",
+            "pg_catalog.regexp_replace((label)::text, 'a'::text, 'b'::text)",
+        ),
+        (
+            "public.f('x'::PUBLIC.\"Foo\")",
+            "public.f('x'::public.\"Foo\")",
+        ),
+        ("(cents)::BIGINT", "(cents)::pg_catalog.int8"),
+    ] {
+        assert!(
+            equivalent_generated_expression(
+                &Some(known.into()),
+                &Some(supplied.into()),
+                None,
+                col_type
+            ),
+            "expected equivalent: {known} vs {supplied}"
+        );
+    }
+    for (known, supplied) in [
+        (
+            "pg_catalog.unknown_fn(label)",
+            "pg_catalog.unknown_fn((label)::text)",
+        ),
+        (
+            "pg_catalog.lower(DISTINCT label)",
+            "pg_catalog.lower(DISTINCT (label)::text)",
+        ),
+        (
+            "public.f('x'::public.\"Foo\")",
+            "public.f('x'::public.\"foo\")",
+        ),
+        ("(cents)::\"bigint\"", "(cents)::pg_catalog.int8"),
+        ("'x'::public.\"Foo\"[]", "'x'::public.\"foo\"[]"),
+    ] {
+        assert!(
+            !equivalent_generated_expression(
+                &Some(known.into()),
+                &Some(supplied.into()),
+                None,
+                col_type
+            ),
+            "expected drift: {known} vs {supplied}"
+        );
+    }
 }

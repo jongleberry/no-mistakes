@@ -3,8 +3,10 @@ use sqlparser::ast::{CaseWhen, CastKind, Expr};
 
 mod binary;
 mod casts;
-use binary::{eq_binary, eq_function};
+mod functions;
+use binary::eq_binary;
 use casts::{infer_expr_type, is_string_literal_cast, strip_matching_cast, unwrap_nested};
+use functions::eq_function;
 
 #[cfg(test)]
 mod tests;
@@ -162,13 +164,29 @@ pub(super) fn eq_expr<'a>(
         ) if matches!(k1, CastKind::Cast | CastKind::DoubleColon)
             && matches!(k2, CastKind::Cast | CastKind::DoubleColon) =>
         {
-            super::equivalent_type(
-                &t1.to_string().to_ascii_lowercase(),
-                &t2.to_string().to_ascii_lowercase(),
-            ) && eq_expr(e1, e2, cols)
+            super::equivalent_type(&normalize_cast_type(t1), &normalize_cast_type(t2))
+                && eq_expr(e1, e2, cols)
         }
         _ => {
             normalize_expression(&known.to_string()) == normalize_expression(&supplied.to_string())
         }
     }
+}
+
+fn normalize_cast_type(data_type: &sqlparser::ast::DataType) -> String {
+    let mut in_quotes = false;
+    data_type
+        .to_string()
+        .chars()
+        .map(|ch| {
+            if ch == '"' {
+                in_quotes = !in_quotes;
+                ch
+            } else if in_quotes {
+                ch
+            } else {
+                ch.to_ascii_lowercase()
+            }
+        })
+        .collect()
 }

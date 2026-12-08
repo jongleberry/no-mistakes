@@ -96,7 +96,7 @@ pub(super) fn infer_expr_type<'a>(
             }
             _ => None,
         },
-        Expr::Function(func) => super::binary::infer_function_type(func, column_type),
+        Expr::Function(func) => super::functions::infer_function_type(func, column_type),
         Expr::Trim { expr, .. } | Expr::Substring { expr, .. } => {
             let infer = |e: &Expr| infer_expr_type(e, column_type);
             is_scalar_string_expr(expr, &infer).then(|| "text".to_string())

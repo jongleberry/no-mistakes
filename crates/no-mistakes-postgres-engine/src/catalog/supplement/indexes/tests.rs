@@ -424,7 +424,7 @@ fn incomplete_partition_attachment_keeps_sibling_index_proven() {
     let parent = state.relation("public", "p").unwrap();
     assert!(!parent.coverage.indexes.is_proven());
     assert!(parent.indexes["p_complete_idx"].proven);
-    assert!(!parent.indexes["p_incomplete_idx"].proven);
+    assert!(parent.indexes["p_incomplete_idx"].proven);
 
     let drift = supplement_from_value(
         &state,

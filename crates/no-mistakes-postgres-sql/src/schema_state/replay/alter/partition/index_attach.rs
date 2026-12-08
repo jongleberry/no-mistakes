@@ -117,9 +117,12 @@ pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaS
             .relations
             .get_mut(&(schema, table))
             .expect("index owner");
-        let index = relation.indexes.get_mut(&name).expect("incomplete index");
-        index.proven = false;
-        let provenance = index.provenance.clone();
+        let provenance = relation
+            .indexes
+            .get(&name)
+            .expect("incomplete index")
+            .provenance
+            .clone();
         relation.coverage.mark_unknown(
             Cat::Indexes,
             "partitioned index has incomplete partition attachments",

@@ -94,18 +94,19 @@ pub(in crate::schema_state::replay) fn retain_incomplete_parent_coverage(
         }
         current = next;
     }
-    for (schema, table, name) in incomplete_indexes(state) {
+    for (schema, table, _) in incomplete_indexes(state) {
         let key = (schema, table);
         if ancestors.contains(&key) {
-            let relation = state.relations.get_mut(&key).expect("known index owner");
-            if let Some(index) = relation.indexes.get_mut(&name) {
-                index.proven = false;
-            }
-            relation.coverage.mark_unknown(
-                Cat::Indexes,
-                "partitioned index may remain invalid after removing a partition",
-                provenance,
-            );
+            state
+                .relations
+                .get_mut(&key)
+                .expect("known index owner")
+                .coverage
+                .mark_unknown(
+                    Cat::Indexes,
+                    "partitioned index may remain invalid after removing a partition",
+                    provenance,
+                );
         }
     }
 }

@@ -108,6 +108,38 @@ pub(super) fn max_numeric_type(left: Option<&str>, right: Option<&str>) -> Optio
     })
 }
 
+pub(super) fn strip_concat_text_cast<'a>(
+    known: &Expr,
+    supplied: &'a Expr,
+    infer: &impl Fn(&Expr) -> Option<String>,
+) -> &'a Expr {
+    if matches!(known, Expr::Cast { .. }) {
+        return supplied;
+    }
+    let Expr::Cast {
+        kind: CastKind::Cast | CastKind::DoubleColon,
+        expr,
+        data_type,
+        format: None,
+    } = supplied
+    else {
+        return supplied;
+    };
+    if canonical_cast_type(data_type).as_deref() == Some("text")
+        && infer(known).is_some_and(|from| is_concat_string_type(&from))
+    {
+        return unwrap_nested(expr);
+    }
+    supplied
+}
+
+fn is_concat_string_type(ty: &str) -> bool {
+    matches!(
+        normalize_base_type(ty).as_str(),
+        "character varying" | "varchar" | "character" | "bpchar" | "char"
+    )
+}
+
 pub(super) fn is_varchar_type(ty: &str) -> bool {
     matches!(
         normalize_base_type(ty).as_str(),

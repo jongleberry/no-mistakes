@@ -1,6 +1,7 @@
 use super::{
     casts::{
-        infer_expr_type, is_varchar_type, max_numeric_type, strip_matching_cast, unwrap_nested,
+        infer_expr_type, is_varchar_type, max_numeric_type, strip_concat_text_cast,
+        strip_matching_cast, unwrap_nested,
     },
     eq_expr,
 };
@@ -36,18 +37,8 @@ pub(super) fn eq_binary<'a>(
             })
         }
         BinaryOperator::StringConcat => {
-            let l_ok = infer(l1).is_some_and(|t| is_varchar_type(&t));
-            let r_ok = infer(r1).is_some_and(|t| is_varchar_type(&t));
-            let l2s = if l_ok {
-                strip_matching_cast(unwrap_nested(l1), unwrap_nested(l2), Some("text"), &infer)
-            } else {
-                l2
-            };
-            let r2s = if r_ok {
-                strip_matching_cast(unwrap_nested(r1), unwrap_nested(r2), Some("text"), &infer)
-            } else {
-                r2
-            };
+            let l2s = strip_concat_text_cast(unwrap_nested(l1), unwrap_nested(l2), &infer);
+            let r2s = strip_concat_text_cast(unwrap_nested(r1), unwrap_nested(r2), &infer);
             return eq_expr(l1, l2s, cols) && eq_expr(r1, r2s, cols);
         }
         _ => None,

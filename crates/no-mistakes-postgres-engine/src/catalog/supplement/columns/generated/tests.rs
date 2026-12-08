@@ -103,4 +103,16 @@ fn generated_expression_tolerates_type_justified_casts_and_rejects_drift() {
         Some("integer"),
         col_type,
     ));
+    assert!(equivalent_generated_expression(
+        &Some("code || 'x'".into()),
+        &Some("(code)::text || 'x'::text".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("code = 'ab'".into()),
+        &Some("((code)::text = 'ab'::text)".into()),
+        Some("boolean"),
+        col_type,
+    ));
 }

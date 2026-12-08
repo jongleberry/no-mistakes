@@ -10,6 +10,31 @@ pub fn warning_key(warning: &Warning) -> WarningKey {
     (warning.r#type.clone(), warning.file.clone(), warning.line)
 }
 
+/// Append a warning unless an identical `(type, file, line, message)` entry is
+/// already present, preserving per-dependency warnings on the same manifest.
+pub fn push_unique_warning(warnings: &mut Vec<Warning>, warning: Warning) {
+    let key = warning_key(&warning);
+    if !warnings
+        .iter()
+        .any(|existing| warning_key(existing) == key && existing.message == warning.message)
+    {
+        warnings.push(warning);
+    }
+}
+
+/// Build the standard warning for a changed package dependency with no causal
+/// path to any configured test.
+pub fn untraceable_package_dependency_warning(lockfile: &str, package_name: &str) -> Warning {
+    Warning {
+        r#type: "package-dependency-untraceable".to_string(),
+        message: format!(
+            "`{lockfile}` changed `{package_name}` without a causal path to a configured test; full-suite selection requires global fallback opt-in",
+        ),
+        file: lockfile.to_string(),
+        line: None,
+    }
+}
+
 /// Add the stable warning projection for graph edges whose targets may be
 /// unresolved at analysis time.
 pub fn push_edge_warning(

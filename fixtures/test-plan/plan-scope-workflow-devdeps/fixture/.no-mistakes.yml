@@ -1,0 +1,18 @@
+projects:
+  app:
+    root: app
+ci:
+  workflowDirs:
+    - .github/workflows
+  actionDirs:
+    - .github/actions
+tests:
+  vitest:
+    configs: vitest.config.ts
+testPlan:
+  vitest:
+    environments:
+      pullRequest:
+        groups:
+          - type: direct
+          - type: dependencies

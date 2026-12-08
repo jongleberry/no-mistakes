@@ -1,0 +1,7 @@
+name: Setup backend
+description: Local composite action used by workflow fixture.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: pnpm run lint

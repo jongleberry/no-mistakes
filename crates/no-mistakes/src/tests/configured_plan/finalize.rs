@@ -86,17 +86,6 @@ pub(super) fn select_limited_direct_candidates(
     picked
 }
 
-pub(super) fn untraceable_dependency_warning(lockfile: &str, package_name: &str) -> Warning {
-    Warning {
-        r#type: "package-dependency-untraceable".to_string(),
-        message: format!(
-            "`{lockfile}` changed `{package_name}` without a causal path to a configured test; full-suite selection requires global fallback opt-in",
-        ),
-        file: lockfile.to_string(),
-        line: None,
-    }
-}
-
 pub(super) fn append_native_fallback_picks(
     root: &Path,
     all_tests: &[PathBuf],

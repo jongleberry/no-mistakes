@@ -148,6 +148,10 @@ mod pnpm_installation_sections_tests;
 #[path = "package_manifest_changes/pnpm_traceability_tests.rs"]
 mod pnpm_traceability_tests;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "package_manifest_changes/workflow_devdeps_tests.rs"]
+mod workflow_devdeps_tests;
+
 #[cfg(test)]
 #[path = "package_manifest_changes/dependency_baseline_incomplete_tests.rs"]
 mod dependency_baseline_incomplete_tests;

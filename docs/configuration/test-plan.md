@@ -55,7 +55,11 @@ every git-tracked file:
   discovered tests seeded for that framework plan.
 
 When `projects` is empty, `tests plan` uses the non-skipped repository discovery
-universe (`inventory.scope: "repository"`). See [`tests plan`](../cli/tests-plan.md#planner-scope-and-inventory)
+universe (`inventory.scope: "repository"`). When `projects` is non-empty,
+`ci.workflowDirs` and `ci.actionDirs` (`.github/workflows`, `.github/actions`)
+are only graphed when covered by a declared project or an explicit input; any
+untraced dependency in a changed manifest or lockfile emits its own
+`package-dependency-untraceable` warning. See [`tests plan`](../cli/tests-plan.md#planner-scope-and-inventory)
 for the `inventory` JSON schema.
 
 Configuration loading validates environment and legacy trigger globs. A legacy

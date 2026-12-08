@@ -104,6 +104,14 @@ directories from discovery, resource targets, and the planner graph. When no
 `projects` are declared, `tests plan` uses the non-skipped repository discovery
 universe (`scope: "repository"`).
 
+CI directories (`ci.workflowDirs` and `ci.actionDirs`, such as
+`.github/workflows` and `.github/actions`) follow the same project-scope
+boundary: when `projects` are declared, workflow and local-action files enter
+the planner graph only if covered by a configured project or supplied as an
+explicit input. Every changed dependency in a manifest or lockfile that cannot
+be traced to a configured test emits its own `package-dependency-untraceable`
+warning.
+
 JSON plans include `inventory` (optional on saved legacy plans) so consumers can
 verify what the planner analyzed without inspecting `--verbose-timings`:
 

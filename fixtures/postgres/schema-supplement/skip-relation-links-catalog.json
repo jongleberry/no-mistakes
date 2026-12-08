@@ -1,0 +1,191 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "parents": {
+      "relationKind": "table",
+      "comment": "catalog comment",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "parents_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "part_parent": {
+      "relationKind": "partitioned table",
+      "comment": "catalog comment",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 }
+      },
+      "physicalPartition": { "key": "RANGE (id)" },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "part_child": {
+      "relationKind": "table",
+      "partitionOf": "part_parent",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "part_child_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "kept_parent": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "kept_parent_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "inh_child": {
+      "relationKind": "table",
+      "inheritedFrom": ["parents", "kept_parent"],
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 },
+        "extra": { "dataType": "text", "nullable": true, "ordinalPosition": 2 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "col_target": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+        "code": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "uniqueConstraints": {
+        "col_target_code_key": { "columns": ["code"] }
+      },
+      "indexes": {
+        "col_target_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "col_target_code_key": {
+          "unique": true,
+          "primary": false,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "code", "expression": "code" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "fk_child": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+        "parent_id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 2 },
+        "target_code": { "dataType": "text", "nullable": true, "ordinalPosition": 3 },
+        "ok_id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 4 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "foreignKeys": {
+        "fk_parent": {
+          "columns": ["parent_id"],
+          "referencedTable": "parents",
+          "referencedColumns": ["id"],
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "validated": true
+        },
+        "fk_target_code": {
+          "columns": ["target_code"],
+          "referencedTable": "col_target",
+          "referencedColumns": ["code"],
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "validated": true
+        },
+        "fk_ok": {
+          "columns": ["ok_id"],
+          "referencedTable": "col_target",
+          "referencedColumns": ["id"],
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION",
+          "validated": true
+        }
+      },
+      "indexes": {
+        "fk_child_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "include_pk": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "payload": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "checkConstraints": {
+        "include_pk_id_check": {
+          "definition": "CHECK (id > 0)",
+          "validated": true
+        }
+      },
+      "indexes": {
+        "include_pk_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }],
+          "includedColumns": ["payload"]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    }
+  }
+}

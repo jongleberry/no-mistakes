@@ -1,0 +1,14 @@
+postgresCatalog:
+  conflictTreatment: skip
+  sqlInclude:
+    - skip-include-pk.sql
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: skip-include-pk.json
+      shapes:
+        - name: accounts_bigint_pk
+          tablePattern: '^accounts$'
+          primaryKeyTypes:
+            - bigint

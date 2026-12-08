@@ -1,0 +1,41 @@
+use std::path::PathBuf;
+use std::process::Command;
+
+fn fixture() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/fixture")
+}
+
+#[test]
+fn postgres_supplement_skip_keeps_primary_key_when_only_include_column_drifts() {
+    let root = fixture();
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("skip-include-pk.yml"))
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let rules = report["rules"].as_array().unwrap();
+    assert!(
+        rules.iter().any(|finding| {
+            finding["rule"] == "postgres-table-shape" && finding["target"] == "table:accounts"
+        }),
+        "{report}"
+    );
+    assert!(
+        report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| {
+                warning
+                    .as_str()
+                    .is_some_and(|text| text.contains("column:public.accounts.payload"))
+            }),
+        "{report}"
+    );
+}

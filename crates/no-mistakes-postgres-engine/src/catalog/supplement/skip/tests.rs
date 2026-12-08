@@ -1,0 +1,153 @@
+use super::super::tests::fixture_root;
+use super::super::{supplement_from_file, CatalogTreatment};
+use super::{CatalogConflict, SkippedObjects};
+use crate::catalog::snapshot::{Snapshot, SnapshotForeignKey, SnapshotTable};
+use crate::{test_support::FsSources, SchemaProvenance, SchemaState};
+use no_mistakes_postgres_sql::{extract_migration_facts, SchemaCoverageCategory};
+use std::collections::BTreeMap;
+
+#[test]
+fn skip_treatment_clears_dangling_hierarchy_links_matches_fk_identities_and_keeps_include_pk() {
+    let root = fixture_root();
+    let file = "skip-relation-links.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(file)).unwrap());
+    let state = SchemaState::from_named_files(&[(file, &facts)]);
+    let result = supplement_from_file(
+        &state,
+        Some("public"),
+        &root,
+        "skip-relation-links-catalog.json",
+        &FsSources,
+    )
+    .unwrap();
+    let skipped = result.project(CatalogTreatment::Skip).unwrap();
+
+    assert!(skipped.table("parents").is_none());
+    assert!(skipped.table("part_parent").is_none());
+    assert_eq!(skipped.table("part_child").unwrap().partition_of, None);
+    assert_eq!(
+        skipped.table("inh_child").unwrap().inherited_from,
+        vec!["kept_parent".to_string()]
+    );
+
+    let fk_child = skipped.table("fk_child").unwrap();
+    let remaining_fks: Vec<_> = fk_child
+        .foreign_keys
+        .iter()
+        .map(|fk| fk.name.as_str())
+        .collect();
+    assert_eq!(remaining_fks, ["fk_ok"], "{:?}", fk_child.foreign_keys);
+    let skipped_objs = skipped.skipped();
+    assert!(skipped_objs.dropped_foreign_key("fk_child", "parent_id"));
+    assert!(skipped_objs.dropped_foreign_key("fk_child", "target_code"));
+    assert!(!skipped_objs.dropped_foreign_key("fk_child", "ok_id"));
+
+    let include_pk = skipped.table("include_pk").unwrap();
+    assert_eq!(include_pk.primary_key, Some(vec!["id".to_string()]));
+    assert!(!skipped_objs.dropped_primary_key("include_pk"));
+    assert!(include_pk.indexes.is_empty(), "{:?}", include_pk.indexes);
+    assert_eq!(include_pk.check_constraints.len(), 1);
+}
+
+#[test]
+fn apply_matches_qualified_and_bare_relation_targets_directly() {
+    let mut snapshot = Snapshot {
+        schema: Some("public".into()),
+        tables: BTreeMap::from([
+            (
+                "part_child".into(),
+                SnapshotTable {
+                    partition_of: Some("public.parents".into()),
+                    ..Default::default()
+                },
+            ),
+            (
+                "inh_child".into(),
+                SnapshotTable {
+                    inherited_from: vec!["public.parents".into(), "kept_parent".into()],
+                    ..Default::default()
+                },
+            ),
+            (
+                "fk_child".into(),
+                SnapshotTable {
+                    foreign_keys: BTreeMap::from([
+                        (
+                            "fk_parent".into(),
+                            SnapshotForeignKey {
+                                columns: vec!["parent_id".into()],
+                                referenced_table: "public.parents".into(),
+                                referenced_columns: vec!["id".into()],
+                                ..Default::default()
+                            },
+                        ),
+                        (
+                            "fk_col".into(),
+                            SnapshotForeignKey {
+                                columns: vec!["target_code".into()],
+                                referenced_table: "public.col_target".into(),
+                                referenced_columns: vec!["code".into()],
+                                ..Default::default()
+                            },
+                        ),
+                        (
+                            "fk_ok".into(),
+                            SnapshotForeignKey {
+                                columns: vec!["ok_id".into()],
+                                referenced_table: "public.col_target".into(),
+                                referenced_columns: vec!["id".into()],
+                                ..Default::default()
+                            },
+                        ),
+                    ]),
+                    ..Default::default()
+                },
+            ),
+        ]),
+        ..Default::default()
+    };
+
+    let mut skipped_objects = SkippedObjects::default();
+    skipped_objects.record(
+        "parents",
+        &[CatalogConflict {
+            object: "table:public.parents".into(),
+            relation: "public.parents".into(),
+            category: None,
+            migration: SchemaProvenance::new("01.sql", 1),
+            field: "comment",
+            migration_value: serde_json::json!("a"),
+            catalog_value: serde_json::json!("b"),
+        }],
+    );
+    skipped_objects.record(
+        "col_target",
+        &[CatalogConflict {
+            object: "column:public.col_target.code".into(),
+            relation: "public.col_target".into(),
+            category: Some(SchemaCoverageCategory::Columns),
+            migration: SchemaProvenance::new("01.sql", 2),
+            field: "dataType",
+            migration_value: serde_json::json!("text"),
+            catalog_value: serde_json::json!("integer"),
+        }],
+    );
+
+    let result = skipped_objects.apply(&mut snapshot);
+    assert_eq!(snapshot.tables["part_child"].partition_of, None);
+    assert_eq!(
+        snapshot.tables["inh_child"].inherited_from,
+        vec!["kept_parent".to_string()]
+    );
+    assert_eq!(
+        snapshot.tables["fk_child"]
+            .foreign_keys
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>(),
+        vec!["fk_ok".to_string()]
+    );
+    assert!(result.dropped_foreign_key("fk_child", "parent_id"));
+    assert!(result.dropped_foreign_key("fk_child", "target_code"));
+    assert!(!result.dropped_foreign_key("fk_child", "ok_id"));
+}

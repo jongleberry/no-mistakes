@@ -86,10 +86,12 @@ pub(super) fn split_sql_statements(
     use sqlparser::tokenizer::Token;
 
     let mut out = Vec::new();
-    let (mut start, mut is_create, mut in_routine, mut begin_depth) =
-        (0usize, false, false, 0usize);
+    let (mut start, mut is_create, mut in_routine, mut begin_depth, mut paren_depth) =
+        (0usize, false, false, 0usize, 0usize);
     for (index, token) in tokens.iter().enumerate() {
         match &token.token {
+            Token::LParen => paren_depth += 1,
+            Token::RParen => paren_depth = paren_depth.saturating_sub(1),
             Token::Word(word) if word.quote_style.is_none() => {
                 if !is_create && !in_routine && word.value.eq_ignore_ascii_case("create") {
                     is_create = true;
@@ -98,15 +100,22 @@ pub(super) fn split_sql_statements(
                         || word.value.eq_ignore_ascii_case("procedure"))
                 {
                     in_routine = true;
-                } else if in_routine && word.value.eq_ignore_ascii_case("begin") {
+                } else if in_routine
+                    && ((begin_depth == 0
+                        && paren_depth == 0
+                        && word.value.eq_ignore_ascii_case("begin"))
+                        || (begin_depth > 0
+                            && (word.value.eq_ignore_ascii_case("begin")
+                                || word.value.eq_ignore_ascii_case("case"))))
+                {
                     begin_depth += 1;
-                } else if in_routine && word.value.eq_ignore_ascii_case("end") {
-                    begin_depth = begin_depth.saturating_sub(1);
+                } else if in_routine && begin_depth > 0 && word.value.eq_ignore_ascii_case("end") {
+                    begin_depth -= 1;
                 }
             }
             Token::SemiColon if begin_depth == 0 => {
                 out.push(&tokens[start..index]);
-                (start, is_create, in_routine) = (index + 1, false, false);
+                (start, is_create, in_routine, paren_depth) = (index + 1, false, false, 0);
             }
             _ => {}
         }

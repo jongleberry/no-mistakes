@@ -233,8 +233,8 @@ fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
         collect_routine_gap(comment_apostrophe_b)
     );
 
-    let proc_a = "CREATE PROCEDURE p() AS BEGIN SELECT 1; SELECT 2; END;";
-    let proc_b = "CREATE PROCEDURE p() AS BEGIN SELECT 1; SELECT 3; END;";
+    let proc_a = "CREATE PROCEDURE p() AS BEGIN SELECT CASE WHEN 1=1 THEN 1 END; SELECT 2; END;";
+    let proc_b = "CREATE PROCEDURE p() AS BEGIN SELECT CASE WHEN 1=1 THEN 1 END; SELECT 3; END;";
     assert_ne!(collect_routine_gap(proc_a), collect_routine_gap(proc_b));
 
     assert_eq!(raw_sql_tail("SELECT 1", 9, 1), "");

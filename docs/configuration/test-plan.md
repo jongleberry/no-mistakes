@@ -57,10 +57,11 @@ every git-tracked file:
 When `projects` is empty, `tests plan` uses the non-skipped repository discovery
 universe (`inventory.scope: "repository"`). When `projects` is non-empty,
 `ci.workflowDirs` and `ci.actionDirs` (`.github/workflows`, `.github/actions`)
-are only graphed when covered by a declared project or an explicit input; any
-untraced dependency in a changed manifest or lockfile emits its own
-`package-dependency-untraceable` warning. See [`tests plan`](../cli/tests-plan.md#planner-scope-and-inventory)
-for the `inventory` JSON schema.
+are only graphed when covered by a declared project or an explicit input; when a
+valid baseline is available, each untraced changed JS/TS dependency in
+`package.json` or a lockfile (excluding covered pnpm transitive probes) emits its
+own `package-dependency-untraceable` warning. See [`tests plan`](../cli/tests-plan.md#planner-scope-and-inventory)
+for the `inventory` JSON schema and native/baseline warning details.
 
 Configuration loading validates environment and legacy trigger globs. A legacy
 project trigger must name a project declared at the root. An environment or

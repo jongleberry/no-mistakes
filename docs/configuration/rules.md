@@ -675,6 +675,13 @@ Configure `options.allowedExpressions` for approved `${{ ... }}` workflow
 expressions and `options.excludePaths` for excluded files; unresolved arguments
 or unlisted expressions follow `options.unanalyzable`.
 
+Use [`dependency-license-policy`](../rules/dependency-license-policy.md) to
+evaluate a local `pnpm licenses list --json` report at `options.inputPath`
+against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`,
+`options.licenseAliases`, and reasoned `options.exceptions`, with
+`options.reportStaleExceptions` (default `true`). Missing, unreadable, or
+malformed JSON input follows `options.unanalyzable`.
+
 Use [`docker-build-secrets`](../rules/docker-build-secrets.md) to report secrets
 matching `options.secretNames` or `${{ secrets.* }}` expressions (controlled by
 `options.reportSecretExpressions`) reaching Docker image layers via

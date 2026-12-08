@@ -1,0 +1,7 @@
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    options:
+      inputPath: missing-licenses.json
+      deniedLicensePrefixes:
+        - GPL

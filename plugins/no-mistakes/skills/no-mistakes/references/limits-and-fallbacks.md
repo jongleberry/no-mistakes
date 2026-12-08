@@ -230,6 +230,12 @@ across workflows, composite actions, and configured Dockerfiles. Unlisted
 `${{ ... }}` workflow expressions and unresolved Dockerfile `ARG` expansions
 follow `options.unanalyzable`.
 
+Use [`dependency-license-policy`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/dependency-license-policy.md)
+to audit local `pnpm licenses list --json` output at `options.inputPath` against
+denied SPDX IDs/prefixes, `options.licenseAliases`, and reasoned
+`options.exceptions` with no network lookups. Missing or malformed JSON input
+follows `options.unanalyzable`.
+
 Use [`docker-build-secrets`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/docker-build-secrets.md)
 to report secrets reaching Docker image layers through `build-args:`,
 `--build-arg`, or Dockerfile `ARG`/`ENV`. Secret files copied into an image via

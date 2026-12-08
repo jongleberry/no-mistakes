@@ -1,0 +1,29 @@
+{
+  "MIT": [
+    {
+      "name": "safe-mit",
+      "versions": ["1.0.0"],
+      "license": "MIT"
+    }
+  ],
+  "(MIT AND Apache-2.0)": [
+    {
+      "name": "safe-and",
+      "versions": ["2.0.0"],
+      "license": "(MIT AND Apache-2.0)"
+    }
+  ],
+  "Apache 2.0": [
+    {
+      "name": "aliased-apache",
+      "versions": ["1.1.0"],
+      "license": "Apache 2.0"
+    }
+  ],
+  "ISC": [
+    {
+      "name": "group-key-only",
+      "versions": ["1.0.0"]
+    }
+  ]
+}

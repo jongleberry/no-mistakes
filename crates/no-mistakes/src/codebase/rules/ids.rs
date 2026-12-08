@@ -12,6 +12,7 @@ pub use super::csharp_no_async_void_delegate::RULE_ID as CSHARP_NO_ASYNC_VOID_DE
 pub use super::csp_allowed_origins::RULE_ID as CSP_ALLOWED_ORIGINS;
 pub use super::declared_payload_compatibility::RULE_ID as DECLARED_PAYLOAD_COMPATIBILITY;
 pub use super::dependabot_cooldown_policy::RULE_ID as DEPENDABOT_COOLDOWN_POLICY;
+pub use super::dependency_license_policy::RULE_ID as DEPENDENCY_LICENSE_POLICY;
 pub use super::doc_consistency::RULE_ID as DOC_CONSISTENCY;
 pub use super::docker_build_secrets::RULE_ID as DOCKER_BUILD_SECRETS;
 pub use super::duplication::RULE_ID as DUPLICATION;

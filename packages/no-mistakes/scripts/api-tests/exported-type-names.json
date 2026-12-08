@@ -114,6 +114,8 @@
   "DependabotCooldownPolicyOptions",
   "DependencyBoundOptions",
   "DependencyFile",
+  "DependencyLicenseException",
+  "DependencyLicensePolicyOptions",
   "DependencyResult",
   "DiagnosticArguments",
   "DiagnosticFilePass",

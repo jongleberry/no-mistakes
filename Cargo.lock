@@ -1502,6 +1502,7 @@ dependencies = [
  "serde_path_to_error",
  "serde_yaml",
  "signal-hook",
+ "spdx",
  "sqlparser",
  "syn 3.0.10",
  "tempfile",
@@ -2812,6 +2813,15 @@ name = "smawk"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b7c388c1b5e93756d0c740965c41e8822f866621d41acbdf6336a6a168f8840c"
+
+[[package]]
+name = "spdx"
+version = "0.13.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "25ee68a0bcb4ca2153e4ddaafe134777134e46913edbb2707e139ab5225959f6"
+dependencies = [
+ "smallvec",
+]
 
 [[package]]
 name = "sqlparser"

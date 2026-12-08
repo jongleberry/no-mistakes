@@ -50,7 +50,7 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
     {
         ServerRouteProjects::default()
     } else {
-        ServerRouteProjects::collect(request.root, request.config, request.sources)?
+        ServerRouteProjects::collect(request.root, request.config)?
     };
     let explicit_inputs = collect_explicit_inputs(
         request.root,

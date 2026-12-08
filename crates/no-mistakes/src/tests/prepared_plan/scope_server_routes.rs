@@ -1,8 +1,7 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use crate::codebase::rules::path_filter::GlobMatcher;
-use crate::codebase::rules::target_roots::target_project_root;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -23,23 +22,19 @@ pub(super) struct ServerRouteProject {
 }
 
 impl ServerRouteProjects {
-    pub(super) fn collect(
-        root: &Path,
-        config: &NoMistakesConfig,
-        sources: &SourceStore,
-    ) -> Result<Self> {
-        let mut inferred = sources.inferred_roots_for_projects(root, config.projects.values());
+    pub(super) fn collect(root: &Path, config: &NoMistakesConfig) -> Result<Self> {
         let mut projects = Vec::new();
         for (name, project) in &config.projects {
             if project.type_.as_ref() != Some(&ProjectType::Server) || project.routes.is_empty() {
                 continue;
             }
-            let Some(raw_project_root) = target_project_root(root, project, &mut inferred) else {
-                continue;
-            };
+            let project_root = project.root.as_deref().map_or_else(
+                || root.to_path_buf(),
+                |project_root| crate::config::resolve(root, Path::new(project_root)),
+            );
             projects.push(ServerRouteProject {
                 name: name.clone(),
-                root: normalize_path(&raw_project_root),
+                root: normalize_path(&project_root),
                 include: GlobMatcher::new(&project.include, &format!("project `{name}` include"))?,
                 exclude: GlobMatcher::new(&project.exclude, &format!("project `{name}` exclude"))?,
                 routes: GlobMatcher::new(&project.routes, &format!("project `{name}` routes"))?,

@@ -13,8 +13,9 @@ pub(crate) fn walk_files_from_snapshot(
     snapshot: &VisiblePathSnapshot,
 ) -> Vec<PathBuf> {
     let visible_paths = snapshot.paths_for(root);
+    let classifier = snapshot.classifier_for(root);
     let mut files = visible_matching_files(root, &visible_paths, |path| {
-        snapshot.classification_for(root, path)
+        classifier.classification_for(path)
     });
     files.sort();
     files

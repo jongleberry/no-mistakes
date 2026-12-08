@@ -10,22 +10,42 @@ struct ProjectedSnapshotPaths {
     git_index: Arc<Vec<PathBuf>>,
 }
 
-impl VisiblePathSnapshot {
-    /// Complete prepared Git index file membership, including sparse or locally
-    /// deleted entries. These path names do not imply readable source text.
-    #[doc(hidden)]
-    pub fn classification_for(&self, root: &Path, path: &Path) -> Option<FileClassification> {
-        let view = self.path_view_for(root);
-        view.sources
+/// Pre-resolved classification lookup for one snapshot scope.
+/// Avoids repeating root normalization, scope-root mutex locks, and view
+/// clones when classifying many paths under the same root.
+pub(crate) struct SnapshotClassifier {
+    view: Arc<SnapshotPathView>,
+}
+
+impl SnapshotClassifier {
+    pub(crate) fn classification_for(&self, path: &Path) -> Option<FileClassification> {
+        self.view
+            .sources
             .inventory()
             .classification_for_path(path)
             .or_else(|| {
-                view.extra_classifications
+                self.view
+                    .extra_classifications
                     .as_deref()
                     .and_then(|extra| extra.classification_for_path(path))
             })
     }
+}
 
+impl VisiblePathSnapshot {
+    pub(crate) fn classifier_for(&self, root: &Path) -> SnapshotClassifier {
+        SnapshotClassifier {
+            view: self.path_view_for(root),
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn classification_for(&self, root: &Path, path: &Path) -> Option<FileClassification> {
+        self.classifier_for(root).classification_for(path)
+    }
+
+    /// Complete prepared Git index file membership, including sparse or locally
+    /// deleted entries. These path names do not imply readable source text.
     #[doc(hidden)]
     pub fn git_index_paths_for(&self, root: &Path) -> Arc<Vec<PathBuf>> {
         let view = self.path_view_for(root);

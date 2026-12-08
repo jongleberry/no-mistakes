@@ -10,8 +10,9 @@ pub(crate) fn collect_routes_from_snapshot(
     snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
 ) -> Vec<Route> {
     let visible_paths = snapshot.paths_for(frontend_root);
+    let classifier = snapshot.classifier_for(frontend_root);
     collect_routes(frontend_root, &visible_paths, |file| {
-        snapshot.classification_for(frontend_root, file)
+        classifier.classification_for(file)
     })
 }
 

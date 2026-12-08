@@ -60,8 +60,9 @@ pub(super) fn find_default_playwright_configs_from_snapshot(
     snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
 ) -> Result<Vec<PathBuf>> {
     let visible_paths = snapshot.paths_for(root);
+    let classifier = snapshot.classifier_for(root);
     find_default_playwright_configs(root, &visible_paths, |path| {
-        snapshot.classification_for(root, path)
+        classifier.classification_for(path)
     })
 }
 

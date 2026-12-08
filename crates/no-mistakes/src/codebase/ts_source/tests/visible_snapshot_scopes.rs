@@ -162,7 +162,11 @@ fn with_request_paths_reuses_source_store_and_skips_inventory_classify() {
     let observer = crate::diagnostics::InvocationObserver::new(true);
     let snapshot = VisiblePathSnapshot::new_observed(&repo, Some(observer.clone()));
     let alpha = repo.join("packages/alpha/src/a.ts");
-    let beta = repo.join("packages/beta/src/b.ts");
+    let outside = root.join("request/root.ts");
+    assert!(
+        snapshot.classification_for(&repo, &outside).is_none(),
+        "fixture path outside the repo must be absent from the parent inventory"
+    );
     let subset = crate::diagnostics::with_observer(Some(observer.clone()), || {
         snapshot.with_request_paths(&repo, std::slice::from_ref(&alpha))
     });
@@ -190,8 +194,9 @@ fn with_request_paths_reuses_source_store_and_skips_inventory_classify() {
     );
 
     // An explicit path absent from the parent inventory still gets classified.
-    let outside_subset = snapshot.with_request_paths(&repo, &[alpha, beta.clone()]);
+    let outside_subset = snapshot.with_request_paths(&repo, &[alpha, outside.clone()]);
     assert!(outside_subset
-        .classification_for(&repo, &beta)
+        .classifier_for(&repo)
+        .classification_for(&outside)
         .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file));
 }

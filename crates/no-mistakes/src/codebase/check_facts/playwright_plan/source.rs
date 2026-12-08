@@ -40,12 +40,13 @@ impl PlaywrightFactPlan {
             .map(|path| crate::codebase::ts_resolver::normalize_path(path))
             .collect::<HashSet<_>>();
         Arc::make_mut(&mut self.config_files).extend(playwright_configs.iter().cloned());
+        let classifier = snapshot.classifier_for(root);
         let source_files = visible_files
             .iter()
             .filter(|path| {
                 crate::codebase::dependencies::extract::is_indexable(path)
-                    && snapshot
-                        .classification_for(root, path)
+                    && classifier
+                        .classification_for(path)
                         .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
                     && !playwright_configs.contains(*path)
             })

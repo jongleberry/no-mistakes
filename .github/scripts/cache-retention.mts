@@ -444,7 +444,7 @@ async function main(env = process.env, argv = process.argv.slice(2)) {
       );
     return response.json();
   };
-  const result = await retain(request, process.argv.includes("--apply"));
+  const result = await retain(request, argv.includes("--apply"));
   const report = summary(result);
   if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, report);
   console.log(report);

@@ -143,5 +143,16 @@ fn collect_pure_barrel_consumer(
             }
         }
     }
+    for specifier in &file_facts.namespaces.created_require_specifiers {
+        let Some(target) = selector_target(&inputs, specifier) else {
+            continue;
+        };
+        if pure_barrel_set.contains(target.as_path()) {
+            sites.unknown_symbol_targets.insert((
+                importer_file.clone(),
+                FileNode::new(inputs.interner.intern_path(&target)),
+            ));
+        }
+    }
     (edges, sites)
 }

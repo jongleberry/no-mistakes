@@ -347,12 +347,15 @@ fn barrel_reexport_selectors_cover_type_reexports_namespaces_and_inline_type_imp
     let beta = FileNode::new(fixture_root.join("beta.ts").into());
     let consumer = FileNode::new(fixture_root.join("consumer.ts").into());
     let dynamic_consumer = FileNode::new(fixture_root.join("dynamic-consumer.ts").into());
+    let created_require_consumer =
+        FileNode::new(fixture_root.join("created-require-consumer.ts").into());
 
     assert!(index.is_pure_reexport(&barrel, &beta));
     assert!(!index.is_pure_reexport(&barrel, &alpha));
     assert!(index.has_unknown_import(&consumer, &barrel));
     assert!(index.has_side_effect_import(&consumer, &barrel));
     assert!(index.has_unknown_import(&dynamic_consumer, &barrel));
+    assert!(index.has_unknown_import(&created_require_consumer, &barrel));
     assert!(graph
         .traversal_edges()
         .edges()

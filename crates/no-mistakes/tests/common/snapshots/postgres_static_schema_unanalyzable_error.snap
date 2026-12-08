@@ -195,6 +195,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partial_category_gap_fk_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unanalyzable-static-partial-category-catalog.json",
+          "line": 9,
+          "message": "unanalyzable-static-partial-category-catalog.json: column:accounts.displayName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"displayName\": { \"dataType\": \"text\", \"nullable\": false, \"ordinalPosition\": 2 },",
+          "target": "column:accounts.displayName"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

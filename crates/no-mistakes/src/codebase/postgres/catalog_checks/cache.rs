@@ -169,8 +169,11 @@ fn can_bind(
     }
     let satisfied = match spec.coverage {
         CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys => {
-            rule.options.get("foreignKeys").is_none()
-                && catalog.tables().any(|table| !table.columns.is_empty())
+            if rule.options.get("foreignKeys").is_some() {
+                evidence.columns_complete && evidence.constraints_complete
+            } else {
+                catalog.tables().any(|table| !table.columns.is_empty())
+            }
         }
         CatalogCoverageRequirement::CompleteColumnsAndPartitions => {
             evidence.columns_complete && evidence.partitions_complete

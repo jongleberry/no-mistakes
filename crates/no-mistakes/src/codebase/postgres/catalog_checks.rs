@@ -43,6 +43,7 @@ struct Projection {
 #[derive(Clone, Copy)]
 struct Evidence {
     columns_complete: bool,
+    constraints_complete: bool,
     partitions_complete: bool,
     supplemental_keys_complete: bool,
     database_indexes_complete: bool,

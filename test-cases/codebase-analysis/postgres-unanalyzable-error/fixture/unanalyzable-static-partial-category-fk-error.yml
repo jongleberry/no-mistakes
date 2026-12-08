@@ -1,0 +1,15 @@
+reportUnusedDisableDirectives: ignore
+postgresCatalog:
+  schema: public
+  sqlInclude: [unanalyzable-static-partial-category.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: unanalyzable-static-partial-category-catalog.json
+      unanalyzable: error
+      foreignKeys:
+        targetMatch: last-word
+      forbiddenColumnNames:
+        - pattern: "[A-Z]"
+          hint: Use snake case.

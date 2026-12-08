@@ -89,6 +89,11 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
             root.clone(),
             root.join("unanalyzable-static-partial-category-error.yml"),
         ),
+        (
+            "partial_category_gap_fk_error",
+            root.clone(),
+            root.join("unanalyzable-static-partial-category-fk-error.yml"),
+        ),
     ];
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_static_schema_unanalyzable_error",
@@ -257,4 +262,18 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
             .as_str()
             .unwrap()
             .contains("some PostgreSQL column inventories are unavailable")));
+
+    let partial_category_fk = &reports["partial_category_gap_fk_error"];
+    assert!(partial_category_fk["report"].get("incomplete").is_none());
+    let partial_fk_rules = partial_category_fk["report"]["rules"].as_array().unwrap();
+    assert!(partial_fk_rules
+        .iter()
+        .any(|finding| finding["target"] == "column:accounts.displayName"));
+    assert!(partial_fk_rules
+        .iter()
+        .all(|finding| finding["target"] != "unanalyzable"));
+    assert!(partial_category_fk["report"]["warnings"]
+        .as_array()
+        .unwrap()
+        .is_empty());
 }

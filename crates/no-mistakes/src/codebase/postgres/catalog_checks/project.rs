@@ -58,6 +58,7 @@ pub(super) fn project(
                     alternate: None,
                     evidence: Evidence {
                         columns_complete: complete,
+                        constraints_complete: complete,
                         partitions_complete: complete,
                         supplemental_keys_complete: complete,
                         database_indexes_complete: true,
@@ -79,6 +80,11 @@ pub(super) fn project(
             alternate: None,
             evidence: Evidence {
                 columns_complete: static_category_complete(state, schema, Category::Columns),
+                constraints_complete: static_category_complete(
+                    state,
+                    schema,
+                    Category::Constraints,
+                ),
                 partitions_complete: static_category_complete(state, schema, Category::Partitions),
                 supplemental_keys_complete: false,
                 database_indexes_complete: false,
@@ -98,6 +104,7 @@ pub(super) fn project(
     };
     let evidence = |selected| Evidence {
         columns_complete: complete_category(selected, Category::Columns),
+        constraints_complete: complete_category(selected, Category::Constraints),
         partitions_complete: complete_category(selected, Category::Partitions),
         supplemental_keys_complete: [Category::Columns, Category::Constraints, Category::Indexes]
             .into_iter()
@@ -120,6 +127,8 @@ pub(super) fn project(
             Arc::new(catalog),
             Evidence {
                 columns_complete: supplement.has_complete_observed_category(Category::Columns),
+                constraints_complete: supplement
+                    .has_complete_observed_category(Category::Constraints),
                 partitions_complete: supplement
                     .has_complete_observed_category(Category::Partitions),
                 supplemental_keys_complete: [

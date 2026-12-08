@@ -57,13 +57,8 @@ pub struct ScopedImportResolver<'a> {
 }
 
 impl<'a> ScopedImportResolver<'a> {
-    pub fn with_shared_cache(mut self, cache: &'a ImportResolutionCache) -> Self {
-        self.importer_selections = cache.selections_or(self.importer_selections);
-        if let Some(resolver) = self.fixed_resolver.as_mut() {
-            resolver.shared_cache = Some(cache);
-        }
-        self.shared_cache = Some(cache);
-        self
+    pub fn with_shared_cache(self, cache: &'a ImportResolutionCache) -> Self {
+        cache.attach_to(self)
     }
 
     /// None means no matching paths pattern; Some(None) means its target is unresolved.

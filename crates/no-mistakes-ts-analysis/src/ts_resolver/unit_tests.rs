@@ -132,5 +132,7 @@ mod aliases;
 mod catalog_config;
 #[path = "tests/config_loading_and_relative.rs"]
 mod config_loading_and_relative;
+#[path = "tests/exact_scope_cache.rs"]
+mod exact_scope_cache;
 #[path = "tests/extends.rs"]
 mod extends;

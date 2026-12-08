@@ -49,6 +49,7 @@ pub struct ImportResolutionCache {
     shares_exact_scopes: bool,
     // Catalog selection depends only on the importer, so exact-scope sharers reuse it.
     importer_selections: Arc<ImporterSelectionCache>,
+    catalog: std::sync::atomic::AtomicUsize,
 }
 
 impl ImportResolutionCache {
@@ -67,12 +68,30 @@ impl ImportResolutionCache {
         self.shares_exact_scopes
     }
 
-    fn selections_or(&self, own: Arc<ImporterSelectionCache>) -> Arc<ImporterSelectionCache> {
-        if self.shares_exact_scopes {
-            Arc::clone(&self.importer_selections)
-        } else {
-            own
+    /// Exact-scope caches hold catalog selection indexes and resolutions, so
+    /// they bind to the first catalog that attaches and refuse any other.
+    fn binds_catalog(&self, catalog: &TsConfigCatalog) -> bool {
+        use std::sync::atomic::Ordering::{AcqRel, Acquire};
+        let address = std::ptr::from_ref(catalog) as usize;
+        !self.shares_exact_scopes
+            || self
+                .catalog
+                .compare_exchange(0, address, AcqRel, Acquire)
+                .map_or_else(|bound| bound == address, |_| true)
+    }
+
+    fn attach_to<'a>(&'a self, mut scoped: ScopedImportResolver<'a>) -> ScopedImportResolver<'a> {
+        if !self.binds_catalog(scoped.catalog) {
+            return scoped;
         }
+        if self.shares_exact_scopes {
+            scoped.importer_selections = Arc::clone(&self.importer_selections);
+        }
+        if let Some(resolver) = scoped.fixed_resolver.as_mut() {
+            resolver.shared_cache = Some(self);
+        }
+        scoped.shared_cache = Some(self);
+        scoped
     }
 
     pub fn clear(&self) {

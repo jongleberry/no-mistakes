@@ -1,3 +1,4 @@
+// ci-tag: windows-native
 import assert from "node:assert/strict";
 import casesFixture from "../../test-cases/native-test-artifacts/fixture/cases.json" with { type: "json" };
 import batchesFixture from "../../test-cases/native-test-artifacts/batches.json" with { type: "json" };

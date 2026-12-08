@@ -1,3 +1,4 @@
+// ci-tag: windows-native
 import { workflowJob } from "./workflow-contract.mts";
 import assert from "node:assert/strict";
 import { platformFiles } from "./native-api-files.mts";

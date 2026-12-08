@@ -1581,7 +1581,7 @@ jobs:
       - name: Test native build diagnostics
         if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (steps.pnpm-setup.outcome == 'success' || steps.pnpm-retry.outcome == 'success') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/build-native.test.mts .github/scripts/cargo-cache-inputs.test.mts
+        run: node .github/scripts/node-test-lcov.mts run native-diagnostics --tag windows-native --no-lcov -- '.github/scripts/**/*.test.mts'
 
   # Keep the cold-build and test budgets on one runner. The existing step deadlines still apply.
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.

@@ -1,3 +1,4 @@
+// ci-tag: windows-native
 import assert from "node:assert/strict";
 import macosProfile from "../../test-cases/native-build-diagnostics/reports/macos-profile.json" with { type: "json" };
 import { spawn, spawnSync } from "node:child_process";
@@ -31,7 +32,10 @@ test("native workflow retains failure artifacts, literal deadlines and shared bu
   assert.match(native, /node \.github\/scripts\/build-native.mts/);
   assert.doesNotMatch(native, /crate-type = \["rlib", "cdylib"\]/);
   assert.match(native, /cp "\$\{\{ matrix.addon \}\}" target\/debug\/no-mistakes.node/);
-  assert.match(workflow, /node --test[^\n]*\.github\/scripts\/build-native.test.mts/);
+  assert.match(
+    workflow,
+    /node \.github\/scripts\/node-test-lcov\.mts run native-diagnostics --tag windows-native --no-lcov -- '\.github\/scripts\/\*\*\/\*\.test\.mts'/,
+  );
 });
 
 function assertSignalTermination(completed, platform = process.platform) {

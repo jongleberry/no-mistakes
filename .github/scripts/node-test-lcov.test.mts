@@ -251,8 +251,37 @@ test("glob discovery filters by ci-suite tag, skips fixtures by default, and fai
   assert.deepEqual(parseRunArgs(["scripts", "--suite", "rust-coverage", "--", "*.test.mts"]), {
     part: "scripts",
     suite: "rust-coverage",
+    tag: null,
+    noLcov: false,
     inputs: ["*.test.mts"],
   });
+  assert.deepEqual(
+    parseRunArgs(["native-diagnostics", "--tag", "windows-native", "--no-lcov", "--", "*.test.mts"]),
+    {
+      part: "native-diagnostics",
+      suite: null,
+      tag: "windows-native",
+      noLcov: true,
+      inputs: ["*.test.mts"],
+    },
+  );
+  const windowsNative = resolveTestFiles([".github/scripts/**/*.test.mts"], null, "windows-native");
+  assert.ok(windowsNative.includes(".github/scripts/build-native.test.mts"));
+  assert.ok(windowsNative.includes(".github/scripts/cargo-cache-inputs.test.mts"));
+  assert.ok(windowsNative.includes(".github/scripts/native-build-output.test.mts"));
+  assert.throws(
+    () => resolveTestFiles([".github/scripts/**/*.test.mts"], null, "nonexistent-tag"),
+    /No test files matched tag/,
+  );
+  let capturedArgs = null;
+  runNodeTests(["native-diagnostics", "--tag", "windows-native", "--no-lcov", "--", ".github/scripts/build-native.test.mts"], {
+    env: { GITHUB_EVENT_NAME: "pull_request" },
+    spawn: (_exec, args) => {
+      capturedArgs = args;
+      return { status: 0, signal: null };
+    },
+  });
+  assert.deepEqual(capturedArgs, ["--test", ".github/scripts/build-native.test.mts"]);
   assert.throws(() => parseRunArgs(["scripts", "--bad", "x", "--", "a.mts"]), /usage:/);
   assert.throws(() => resolveTestFiles([".github/scripts/does-not-exist-*.test.mts"]), /No test files matched/);
   assert.throws(() => resolveTestFiles([".github/scripts/**/*.test.mts"], "nonexistent-suite"), /No test files matched suite/);

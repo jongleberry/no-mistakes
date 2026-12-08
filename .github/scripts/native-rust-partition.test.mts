@@ -1,3 +1,4 @@
+// ci-tag: windows-native
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { partition } from "./native-rust-partition.mts";

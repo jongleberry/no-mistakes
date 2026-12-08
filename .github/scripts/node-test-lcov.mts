@@ -10,6 +10,7 @@ const DATA_RECORD_RE = /^(?:DA|BRDA|FN|FNDA):/;
 const PART_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const GLOB_META_RE = /[*?[\]{}]/;
 const SUITE_TAG_RE = /^\/\/\s*ci-suite:\s*([A-Za-z0-9._-]+)\s*$/m;
+const TEST_TAG_RE = /^\/\/\s*ci-tag:\s*([A-Za-z0-9._-]+)\s*$/gm;
 const SUITE_HEADER_BYTES = 512;
 
 function validatePartName(part) {
@@ -39,16 +40,24 @@ function buildTestArgs(part, testFiles, lcovDir) {
   ];
 }
 
-function readSuiteTag(file: string): string | null {
+function readHeader(file: string): string {
   const fd = fs.openSync(file, "r");
   try {
     const buffer = Buffer.alloc(SUITE_HEADER_BYTES);
     const bytesRead = fs.readSync(fd, buffer, 0, SUITE_HEADER_BYTES, 0);
-    const match = buffer.toString("utf8", 0, bytesRead).match(SUITE_TAG_RE);
-    return match ? match[1] : null;
+    return buffer.toString("utf8", 0, bytesRead);
   } finally {
     fs.closeSync(fd);
   }
+}
+
+function readSuiteTag(file: string): string | null {
+  const match = readHeader(file).match(SUITE_TAG_RE);
+  return match ? match[1] : null;
+}
+
+function readTestTags(file: string): string[] {
+  return [...readHeader(file).matchAll(TEST_TAG_RE)].map((match) => match[1]);
 }
 
 function isFixturePath(file: string): boolean {
@@ -56,7 +65,18 @@ function isFixturePath(file: string): boolean {
   return posix.includes("/fixtures/") || posix.startsWith("fixtures/");
 }
 
-function resolveTestFiles(inputs: string[], suite: string | null = null): string[] {
+function resolveTestFiles(
+  inputs: string[],
+  suite: string | null = null,
+  tag: string | null = null,
+): string[] {
+  const matchesFilter = (file: string, isGlob: boolean) => {
+    if (isGlob || suite !== null) {
+      if (readSuiteTag(file) !== suite) return false;
+    }
+    if (tag !== null && !readTestTags(file).includes(tag)) return false;
+    return true;
+  };
   const selected = new Set<string>();
   for (const input of inputs) {
     if (GLOB_META_RE.test(input)) {
@@ -68,41 +88,63 @@ function resolveTestFiles(inputs: string[], suite: string | null = null): string
         .sort();
       if (matches.length === 0) throw new Error(`No test files matched: ${input}`);
       for (const file of matches) {
-        if (readSuiteTag(file) === suite) selected.add(file);
+        if (matchesFilter(file, true)) selected.add(file);
       }
       continue;
     }
     if (!fs.existsSync(input)) throw new Error(`Missing test file: ${input}`);
-    if (suite === null || readSuiteTag(input) === suite) selected.add(input);
+    if (matchesFilter(input, false)) selected.add(input);
   }
   const files = [...selected].sort();
   if (files.length === 0) {
-    throw new Error(suite ? `No test files matched suite: ${suite}` : "No test files selected");
+    throw new Error(
+      tag
+        ? `No test files matched tag: ${tag}`
+        : suite
+          ? `No test files matched suite: ${suite}`
+          : "No test files selected",
+    );
   }
   return files;
 }
 
-function parseRunArgs(argv: string[]): { part: string; suite: string | null; inputs: string[] } {
+function parseRunArgs(argv: string[]): {
+  part: string;
+  suite: string | null;
+  tag: string | null;
+  noLcov: boolean;
+  inputs: string[];
+} {
+  const usage =
+    "usage: node-test-lcov.mts run <part> [--suite <name>] [--tag <name>] [--no-lcov] -- <test-files...>";
   const separator = argv.indexOf("--");
-  if (separator < 1 || separator === argv.length - 1) {
-    throw new Error("usage: node-test-lcov.mts run <part> [--suite <name>] -- <test-files...>");
-  }
+  if (separator < 1 || separator === argv.length - 1) throw new Error(usage);
   const part = validatePartName(argv[0]);
   let suite: string | null = null;
-  for (let i = 1; i < separator; i += 2) {
-    if (argv[i] !== "--suite" || i + 1 >= separator) {
-      throw new Error("usage: node-test-lcov.mts run <part> [--suite <name>] -- <test-files...>");
+  let tag: string | null = null;
+  let noLcov = false;
+  for (let i = 1; i < separator; ) {
+    if (argv[i] === "--no-lcov") {
+      noLcov = true;
+      i += 1;
+    } else if (argv[i] === "--suite" && i + 1 < separator) {
+      suite = validatePartName(argv[i + 1]);
+      i += 2;
+    } else if (argv[i] === "--tag" && i + 1 < separator) {
+      tag = validatePartName(argv[i + 1]);
+      i += 2;
+    } else {
+      throw new Error(usage);
     }
-    suite = validatePartName(argv[i + 1]);
   }
-  return { part, suite, inputs: argv.slice(separator + 1) };
+  return { part, suite, tag, noLcov, inputs: argv.slice(separator + 1) };
 }
 
 function runNodeTests(argv: string[], options: Record<string, any> = {}) {
-  const { part, suite, inputs } = parseRunArgs(argv);
-  const testFiles = resolveTestFiles(inputs, suite);
+  const { part, suite, tag, noLcov, inputs } = parseRunArgs(argv);
+  const testFiles = resolveTestFiles(inputs, suite, tag);
   const { env = process.env, execPath = process.execPath, spawn = spawnSync } = options;
-  const lcovDir = resolveLcovDir(env);
+  const lcovDir = noLcov ? null : resolveLcovDir(env);
   if (lcovDir) fs.mkdirSync(lcovDir, { recursive: true });
   const result = spawn(execPath, buildTestArgs(part, testFiles, lcovDir), {
     env,

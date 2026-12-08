@@ -26,28 +26,38 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
         vec![
             (
                 "src/barrel_entry.mjs",
-                15,
+                17,
                 Some("postgres: runRenamedReexport → forEachWithDefault → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
-                19,
+                21,
                 Some("postgres: runStarReexport → forEachWithDefault → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
-                31,
+                33,
                 Some("postgres: runReexportedDefault → forEachWithDefault → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
-                35,
+                37,
                 Some("postgres: runImportedThenExported → forEachWithDefault → repo/save → writeRow")
             ),
             (
                 "src/barrel_entry.mjs",
-                43,
+                45,
                 Some("postgres: runNamespaceMember → forEachWithDefault → writeRow")
+            ),
+            (
+                "src/barrel_entry.mjs",
+                75,
+                Some("postgres: runDefaultImportMember → forEachWithDefault → writeRow")
+            ),
+            (
+                "src/barrel_entry.mjs",
+                79,
+                Some("postgres: runDefaultImportCallback → forEachWithDefault → defaultWrite → writeRow")
             ),
             (
                 "src/entry.mjs",

@@ -1,4 +1,6 @@
-import { api } from "./sink.mjs";
+import { api, writeRow } from "./sink.mjs";
+import defaultApi from "./default_api.mjs";
+import defaultWrite from "./default_fn.mjs";
 import * as barrel from "./barrel.mjs";
 import {
   ambiguousApi,
@@ -53,4 +55,26 @@ export function runMissingMember(rows) {
 
 export function runPastLeafMember(rows) {
   return forEachWithDefault(rows, api.v1.write.deeper);
+}
+
+const localApi = { write: () => {} };
+
+export function runNullishDefault(rows, cb) {
+  return forEachWithDefault(rows, cb ?? writeRow);
+}
+
+export function runUnknownGlobal(rows) {
+  return forEachWithDefault(rows, someGlobalCallback);
+}
+
+export function runLocalObjectMember(rows) {
+  return forEachWithDefault(rows, localApi.write);
+}
+
+export function runDefaultImportMember(rows) {
+  return forEachWithDefault(rows, defaultApi.write);
+}
+
+export function runDefaultImportCallback(rows) {
+  return forEachWithDefault(rows, defaultWrite);
 }

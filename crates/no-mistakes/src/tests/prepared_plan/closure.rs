@@ -7,7 +7,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::{
     ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles, TsFactLookup,
 };
-use crate::codebase::ts_resolver::ScopedImportResolver;
+use crate::codebase::ts_resolver::{ImportResolutionCache, ScopedImportResolver};
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
 };
@@ -60,11 +60,13 @@ fn build_scoped_graph(
         &request.excluded_configs,
     );
     let session = AnalysisSession::disabled();
+    let import_cache = ImportResolutionCache::sharing_exact_scopes();
     let resolver = ScopedImportResolver::new_in_session(
         &request.tsconfig_catalog,
         &discovery_lookup,
         session.as_ref(),
-    );
+    )
+    .with_shared_cache(&import_cache);
     let discovery_playwright =
         if request.graph_plan.playwright_routes || request.graph_plan.playwright_selectors {
             let discovery_visible = request
@@ -162,7 +164,18 @@ fn build_scoped_graph(
             .visible_paths
             .with_request_paths(&request.root, final_graph_files.all())
     });
-    let graph = build_dep_graph(request, &final_graph_files, &final_visible, facts.as_ref())?;
+    // Closure classifications are exact for the final graph only when its
+    // visible universe adds nothing the closure resolver could not see.
+    let share_resolutions = final_graph_files
+        .iter_visible()
+        .all(|path| discovery_lookup.contains_visible(path));
+    let graph = build_dep_graph(
+        request,
+        &final_graph_files,
+        &final_visible,
+        facts.as_ref(),
+        share_resolutions.then_some(&import_cache),
+    )?;
     let mut inventory = request.seed_inventory.inventory.clone();
     inventory.sources.imports = closure_count;
     inventory.total_files = final_graph_files.all().len();

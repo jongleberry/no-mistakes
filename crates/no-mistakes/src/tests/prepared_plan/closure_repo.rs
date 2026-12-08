@@ -7,6 +7,7 @@ use crate::codebase::check_facts::{
 use crate::codebase::dependencies::graph::{
     DepGraph, GraphFiles, PreparedGraphBuild, TsFactLookup,
 };
+use crate::codebase::ts_resolver::ImportResolutionCache;
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
 };
@@ -64,7 +65,13 @@ pub(super) fn build_repository_graph(
             Box::new(facts) as Box<dyn TsFactLookup>
         }
     });
-    let graph = build_dep_graph(request, &graph_files, &graph_visible_paths, facts.as_ref())?;
+    let graph = build_dep_graph(
+        request,
+        &graph_files,
+        &graph_visible_paths,
+        facts.as_ref(),
+        None,
+    )?;
     Ok(PreparedGraph {
         graph,
         graph_files,
@@ -93,6 +100,7 @@ pub(super) fn build_dep_graph(
     graph_files: &GraphFiles,
     graph_visible_paths: &VisiblePathSnapshot,
     facts: &dyn TsFactLookup,
+    import_resolution_cache: Option<&ImportResolutionCache>,
 ) -> Result<DepGraph, String> {
     crate::perf_trace::trace("tests_plan.graph_build", || {
         let graph =
@@ -105,7 +113,7 @@ pub(super) fn build_dep_graph(
                 config_path: request.args.config.as_deref(),
                 prepared: &request.prepared_graph_config,
                 facts: Some(facts),
-                import_resolution_cache: None,
+                import_resolution_cache,
                 dotnet_facts: request.prepared_test_projects.dotnet_facts(),
                 swift_facts: request.prepared_test_projects.swift_facts(),
                 visible_paths: Some(graph_visible_paths),

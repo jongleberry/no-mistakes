@@ -46,9 +46,34 @@ pub struct ImportResolutionCache {
     final_entries: DashMap<ClassificationKey, ImportClassification, rustc_hash::FxBuildHasher>,
     classifications: std::sync::atomic::AtomicUsize,
     requests: std::sync::atomic::AtomicUsize,
+    shares_exact_scopes: bool,
+    // Catalog selection depends only on the importer, so exact-scope sharers reuse it.
+    importer_selections: Arc<ImporterSelectionCache>,
 }
 
 impl ImportResolutionCache {
+    /// Share raw results between resolvers whose exact visibility scopes differ.
+    /// Callers must prove the later scope is a subset of the earlier one, so a
+    /// first-visible candidate in the earlier scope stays first in the later.
+    pub fn sharing_exact_scopes() -> Self {
+        Self {
+            shares_exact_scopes: true,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn shares_exact_scopes(&self) -> bool {
+        self.shares_exact_scopes
+    }
+
+    fn selections_or(&self, own: Arc<ImporterSelectionCache>) -> Arc<ImporterSelectionCache> {
+        if self.shares_exact_scopes {
+            Arc::clone(&self.importer_selections)
+        } else {
+            own
+        }
+    }
+
     pub fn clear(&self) {
         self.raw_entries.clear();
         self.final_entries.clear();

@@ -7,6 +7,7 @@ use crate::codebase::ts_resolver::{normalize_path, ImportClassification, ScopedI
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::fx::PathSet;
+use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -24,7 +25,7 @@ pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLo
 )]
 pub(super) fn advance_frontier<'a>(
     frontier: &[PathBuf],
-    facts_for: impl Fn(&PathBuf) -> Option<&'a TsFileFacts>,
+    facts_for: impl Fn(&PathBuf) -> Option<&'a TsFileFacts> + Sync,
     resolver: &ScopedImportResolver<'_>,
     workspace: &IndexedWorkspaceMap,
     lookup: &GraphFiles,
@@ -35,19 +36,22 @@ pub(super) fn advance_frontier<'a>(
     closure_count: &mut usize,
 ) -> Vec<PathBuf> {
     let mut next = Vec::new();
-    for path in frontier {
-        let Some(file_facts) = facts_for(path) else {
-            continue;
-        };
-        for target in extract_resolved_targets(path, file_facts, resolver, workspace, lookup) {
-            if included_set.insert(target.clone()) {
-                final_files.push(target.clone());
-                *closure_count += 1;
-                if is_indexable(&target)
-                    && (explicit_set.contains(&target) || !excluded_configs.contains(&target))
-                {
-                    next.push(target);
-                }
+    let per_file: Vec<Vec<PathBuf>> = frontier
+        .par_iter()
+        .map(|path| {
+            facts_for(path).map_or_else(Vec::new, |file_facts| {
+                extract_resolved_targets(path, file_facts, resolver, workspace, lookup)
+            })
+        })
+        .collect();
+    for target in per_file.into_iter().flatten() {
+        if included_set.insert(target.clone()) {
+            final_files.push(target.clone());
+            *closure_count += 1;
+            if is_indexable(&target)
+                && (explicit_set.contains(&target) || !excluded_configs.contains(&target))
+            {
+                next.push(target);
             }
         }
     }

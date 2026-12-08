@@ -1,0 +1,6 @@
+projects:
+  packages:
+    root: packages
+tests:
+  vitest:
+    configs: vitest.config.ts

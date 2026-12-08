@@ -3,7 +3,6 @@ use dashmap::mapref::entry::Entry as ScopedEntry;
 use std::path::{Path as ScopedPath, PathBuf as ScopedPathBuf};
 use std::sync::Arc as ScopedArc;
 use std::sync::atomic::{AtomicUsize as ScopedAtomicUsize, Ordering as ScopedOrdering};
-
 #[path = "scoped_facade.rs"]
 mod facade;
 #[path = "scoped_paths_alias.rs"]
@@ -33,6 +32,7 @@ impl ScopedResolverSelectionKey {
     }
 }
 
+#[derive(Default)]
 struct ImporterSelectionCache {
     selections: ScopedDashMap<ScopedPathBuf, Option<usize>>,
     builds: ScopedAtomicUsize,
@@ -58,6 +58,7 @@ pub struct ScopedImportResolver<'a> {
 
 impl<'a> ScopedImportResolver<'a> {
     pub fn with_shared_cache(mut self, cache: &'a ImportResolutionCache) -> Self {
+        self.importer_selections = cache.selections_or(self.importer_selections);
         if let Some(resolver) = self.fixed_resolver.as_mut() {
             resolver.shared_cache = Some(cache);
         }

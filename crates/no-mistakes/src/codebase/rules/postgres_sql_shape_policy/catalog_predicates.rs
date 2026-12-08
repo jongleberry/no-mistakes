@@ -12,8 +12,10 @@ use std::path::Path;
 mod advisory;
 mod locations;
 mod scalar_types;
+mod updated_at_sweep;
 mod upsert_overwrites;
 use scalar_types::non_row_type;
+pub(super) use updated_at_sweep::compile_updated_at_columns;
 
 pub(super) struct Checks<'a> {
     catalog: &'a SchemaCatalog,
@@ -56,6 +58,9 @@ impl<'a> Checks<'a> {
             self.advise_upserts(file, source, statements, fragment);
         }
         let mut findings = Vec::new();
+        if self.opts.shapes.updated_at_sweep {
+            findings.extend(self.check_updated_at_sweeps(file, source, statements, fragment));
+        }
         for (index, select) in statements.selects.iter().enumerate() {
             for (ordinal, predicate) in select.catalog_predicates.iter().enumerate() {
                 let site = SqlFactSite::CatalogPredicate(index, ordinal);

@@ -55,6 +55,8 @@ impl<'a> CatalogSite<'a> {
                         .map(|predicate| (predicate.line, predicate.column)),
                     SqlFactSite::Insert(index) => statements.inserts.get(*index)
                         .map(|insert| (insert.line, insert.column)),
+                    SqlFactSite::RangeSweep(index) => statements.range_sweeps.get(*index)
+                        .map(|sweep| (sweep.line, sweep.column)),
                     _ => None,
                 },
                 owner_line: (statements.origin_line > 0).then_some(statements.origin_line as u32),

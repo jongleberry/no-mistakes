@@ -57,11 +57,18 @@ needs the proof and is discarded after the analysis.
 Arrow and function arguments also retain reachability when the resolved helper
 invokes the corresponding parameter, such as
 `both(() => query(sqlA), () => query(sqlB))` where `both(a, b)` calls `a()` and
-`b()`. Merely passing, retaining, or storing a callback does not execute it.
-Unknown or conflicting callback arguments remain unresolved. Keep callback
-invocation statically visible, or call the query helper directly in the loop.
+`b()`. When a helper invokes a callback parameter inside a loop or array iterator
+(directly or through another forwarding helper such as `runOuter(rows, fn)`
+calling `runBatch(rows, fn)`), each caller's callback argument is resolved
+independently—even when multiple callers pass different callbacks to the same
+helper—and findings report at the call site where an effect-reaching callback is
+passed rather than inside the shared helper body. Merely passing, retaining, or
+storing a callback does not execute it. Unknown or dynamically computed callback
+arguments remain unresolved. Keep callback invocation statically visible, or
+call the query helper directly in the loop.
 
-With a configured `query` sink, both loop calls below report:
+With a configured `query` sink, both the loop calls and the shared per-item
+helper call sites below report:
 
 ```ts
 const stages = [{ run: () => query('SELECT a') }];
@@ -72,6 +79,14 @@ async function both(a: () => Promise<unknown>, b: () => Promise<unknown>) {
   await b();
 }
 for (const id of ids) await both(() => query('SELECT a'), () => query('SELECT b'));
+
+async function runBatch(items: string[], fn: (id: string) => Promise<void>) {
+  await Promise.all(items.map((id) => fn(id)));
+}
+// Clean caller: does not reach an effect sink
+await runBatch(ids, (id) => log(id));
+// Flagged caller: reports here with trace runDirty → runBatch → anonymous → query
+await runBatch(ids, (id) => query('UPDATE items SET seen = true WHERE id = $1', [id]));
 ```
 
 This callback is only stored, so the loop call does not report:
@@ -80,6 +95,15 @@ This callback is only stored, so the loop call does not report:
 const callbacks: (() => Promise<unknown>)[] = [];
 function store(callback: () => Promise<unknown>) { callbacks.push(callback); }
 for (const id of ids) store(() => query('SELECT a'));
+```
+
+To fix a per-item callback call site, pass a batch helper or replace the callback
+iteration with a single bulk query before `runBatch`. For an intentional
+per-item callback call, suppress at the call site with a reason:
+
+```ts
+// no-mistakes-disable-next-line query-reached-per-item -- bounded batch repair
+await runBatch(ids, (id) => query('UPDATE items SET seen = true WHERE id = $1', [id]));
 ```
 
 Batch the queries behind the invoked stage or helper before applying it to the

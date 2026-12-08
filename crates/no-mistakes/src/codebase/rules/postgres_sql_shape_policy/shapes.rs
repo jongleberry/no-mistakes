@@ -9,6 +9,7 @@ pub(super) const CONSTANT_MATERIALIZED_CTE: &str = "constant-materialized-cte";
 pub(super) const COUNT_BOOLEAN_EXPRESSION: &str = "count-boolean-expression";
 pub(super) const LITERAL_LIMIT: &str = "literal-limit";
 pub(super) const KEYSET_ONLY_SWEEP: &str = "keyset-only-sweep";
+pub(super) const UPDATED_AT_SWEEP: &str = "updated-at-sweep";
 pub(super) const DISJOINT_TARGET_OR: &str = "disjoint-target-or";
 pub(super) const VACUOUS_NOT_NULL_OR: &str = "vacuous-not-null-or";
 pub(super) const UPSERT_OVERWRITES_ALL: &str = "upsert-overwrites-all";
@@ -27,6 +28,7 @@ pub(crate) struct BannedShapes {
     pub(super) count_boolean_expression: bool,
     pub(super) literal_limit: bool,
     pub(super) keyset_only_sweep: bool,
+    pub(super) updated_at_sweep: bool,
     pub(super) banned_function_call: bool,
     pub(super) noop_upsert: bool,
     pub(super) self_assignment_update: bool,
@@ -44,7 +46,10 @@ pub(crate) fn requires_schema_catalog(rule: &RuleDef) -> Result<bool> {
 
 impl BannedShapes {
     pub(super) fn requires_schema_catalog(&self) -> bool {
-        self.disjoint_target_or || self.vacuous_not_null_or || self.upsert_overwrites_all
+        self.updated_at_sweep
+            || self.disjoint_target_or
+            || self.vacuous_not_null_or
+            || self.upsert_overwrites_all
     }
 
     pub(super) fn unanalyzable_target(&self) -> &'static str {
@@ -62,6 +67,8 @@ impl BannedShapes {
             LITERAL_LIMIT
         } else if self.keyset_only_sweep {
             KEYSET_ONLY_SWEEP
+        } else if self.updated_at_sweep {
+            UPDATED_AT_SWEEP
         } else if self.noop_upsert {
             NOOP_UPSERT
         } else if self.self_assignment_update {
@@ -104,6 +111,8 @@ pub(super) fn banned_shapes(values: &[String]) -> Result<BannedShapes> {
             shapes.literal_limit = true;
         } else if shape.eq_ignore_ascii_case(KEYSET_ONLY_SWEEP) {
             shapes.keyset_only_sweep = true;
+        } else if shape.eq_ignore_ascii_case(UPDATED_AT_SWEEP) {
+            shapes.updated_at_sweep = true;
         } else if shape.eq_ignore_ascii_case(BANNED_FUNCTION_CALL) {
             shapes.banned_function_call = true;
         } else if shape.eq_ignore_ascii_case(NOOP_UPSERT) {

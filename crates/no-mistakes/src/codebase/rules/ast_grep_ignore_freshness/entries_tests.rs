@@ -189,3 +189,14 @@ fn inherited_glob_keeps_its_definition_line() {
     assert!(entries[1].invalid_shape);
     assert_eq!(entries[2].pattern, "src/own.ts");
 }
+
+#[test]
+fn rule_ids_read_sequence_mapping_and_ignore_other_documents() {
+    let source = "- id: first\n- name: no-id\n- id: second\n---\nid: third\n---\njust a scalar\n";
+    let documents = crate::codebase::structured_value::parse_yaml_documents(source);
+    assert!(documents.errors.is_empty());
+    assert_eq!(
+        super::rule_ids(documents.indexed_values()),
+        ["first", "second", "third"]
+    );
+}

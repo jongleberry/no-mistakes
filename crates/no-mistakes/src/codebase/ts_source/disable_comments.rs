@@ -193,3 +193,8 @@ pub use directive_inventory::{disable_directives, NamedDisableDirective};
 #[path = "disable_comments/path_inventory.rs"]
 mod path_inventory;
 pub(crate) use path_inventory::audit_directives_for_path;
+
+use no_mistakes_ts_analysis::comment_parser::line_comment_and_block_bodies;
+#[path = "disable_comments/host_comments.rs"]
+mod host_comments;
+pub(crate) use host_comments::host_comments_for_path;

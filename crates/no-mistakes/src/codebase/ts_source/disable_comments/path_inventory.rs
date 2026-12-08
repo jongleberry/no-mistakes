@@ -75,7 +75,7 @@ fn markdown_comments(source: &str) -> String {
     String::from_utf8(output).expect("mask preserves UTF-8")
 }
 
-fn rust_comments(source: &str) -> (String, Vec<std::ops::Range<usize>>) {
+pub(super) fn rust_comments(source: &str) -> (String, Vec<std::ops::Range<usize>>) {
     let mut docs = Vec::new();
     let bytes = source.as_bytes();
     let mut output = bytes.to_vec();

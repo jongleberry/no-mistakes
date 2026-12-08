@@ -92,7 +92,7 @@ rules:
 
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to
 `[correlated-exists-set-operation]`. `not-in-subquery`, `count-for-existence`,
-`literal-limit`, `keyset-only-sweep`, `banned-function-call`, `noop-upsert`,
+`literal-limit`, `keyset-only-sweep`, `updated-at-sweep`, `banned-function-call`, `noop-upsert`,
 `self-assignment-update`, `constant-materialized-cte`, `count-boolean-expression`,
 `disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`,
 `union-arm-per-item`, and `lookup-insert-before-read` are opt-in.
@@ -169,7 +169,7 @@ equality predicate can keep those rows. Preserve the intended NULL behavior.
 `sqlInclude` defaults to `**/*.sql`. `bannedShapes` defaults to
 `[correlated-exists-set-operation]`. Also accepted, and off unless listed:
 `not-in-subquery`, `count-for-existence`, `literal-limit`, `keyset-only-sweep`,
-`banned-function-call`, `noop-upsert`, `self-assignment-update`,
+`updated-at-sweep`, `banned-function-call`, `noop-upsert`, `self-assignment-update`,
 `constant-materialized-cte`, `count-boolean-expression`,
 `disjoint-target-or`, `vacuous-not-null-or`, `upsert-overwrites-all`,
 `union-arm-per-item`, and `lookup-insert-before-read`.

@@ -6,9 +6,10 @@ use crate::codebase::dependencies::graph::{DepGraph, NodeId, ResolvedCallSite, T
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 mod allow;
+mod callback_params;
 mod candidate_policy;
 mod candidates;
 pub(in crate::codebase::rules) mod config;
@@ -16,7 +17,7 @@ mod languages;
 mod traces;
 pub(crate) use config::graph_plan;
 use config::{exempt, Options, Sinks};
-use traces::{prefer_nontransaction, source_node, Reach};
+use traces::{build_finding, prefer_nontransaction, source_node, Reach, SiteFinding};
 pub const RULE_ID: &str = "query-reached-per-item";
 const SINK_SITES_METRIC: &str = "query_reached_per_item.sink_sites";
 pub(crate) fn check_with_graph_and_session(
@@ -44,8 +45,9 @@ pub(crate) fn check_with_graph_and_session(
         );
         prerequisites::require_sources(graph, facts, &filter, session)?;
         let scoped_sites = candidates::select(graph, facts, &filter);
+        let param_index = callback_params::PerItemParamIndex::build(graph, facts);
         let observer = crate::diagnostics::current();
-        let effects = if scoped_sites.is_empty() {
+        let effects = if scoped_sites.is_empty() && !param_index.has_any() {
             if let Some(observer) = &observer {
                 observer.increment(SINK_SITES_METRIC, 0);
             }
@@ -92,21 +94,31 @@ pub(crate) fn check_with_graph_and_session(
                 .copied()
                 .filter(|(site, position)| policy.includes(site, position))
                 .collect();
-            let mut roots = candidates
+            let effect_params = param_index.for_effect(graph, facts, effect, &excluded);
+            let arg_candidates = effect_params.collect_candidates(
+                graph, facts, &filter, &configured_sinks, effect, &excluded,
+            );
+            let mut roots: Vec<_> = candidates
                 .iter()
                 .flat_map(|(site, _)| site.target_nodes().cloned())
-                .collect::<Vec<_>>();
+                .chain(arg_candidates.iter().flat_map(|c| c.arg_nodes.iter().cloned()))
+                .collect();
             roots.sort();
             roots.dedup();
             roots.retain(|node| excluded.binary_search(node).is_err());
             prerequisites::require_reachable(
                 graph,
-                candidates.iter().map(|(site, _)| *site),
+                candidates.iter().map(|(s, _)| *s).chain(arg_candidates.iter().map(|c| c.site)),
                 &excluded,
                 session,
             )?;
             let reachable = traces::reachable(graph, &roots, &sinks, &excluded);
+            let message = application.message.as_deref().unwrap_or("per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression");
+            let mut reported_offsets = BTreeSet::new();
             for (site, position) in candidates {
+                if effect_params.suppresses_callee_body(facts, site, position.offset, &filter) {
+                    continue;
+                }
                 let direct = configured_sinks.match_site(site).map(|transaction| Reach {
                     path: vec![site.source_callee.clone()],
                     transaction,
@@ -117,53 +129,40 @@ pub(crate) fn check_with_graph_and_session(
                     .filter_map(|node| reachable.get(node).cloned().flatten())
                     .reduce(prefer_nontransaction);
                 let reach = if site.targets().len() > 1 {
-                    direct
-                        .into_iter()
-                        .chain(transitive)
-                        .reduce(prefer_nontransaction)
+                    direct.into_iter().chain(transitive).reduce(prefer_nontransaction)
                 } else {
                     direct.or(transitive)
                 };
-                let Some(reach) = reach else {
-                    continue;
-                };
+                let Some(reach) = reach else { continue; };
                 let file = relative_slash_path(root, &site.file);
                 if audit.usage.suppress(
-                    options
-                        .allow
-                        .iter()
-                        .map(|entry| allow::matches(entry, &file, site, position.line)),
+                    options.allow.iter().map(|entry| allow::matches(entry, &file, site, position.line)),
                 ) {
                     continue;
                 }
-                let mut path = reach.path.clone();
-                if let Some(caller) = &site.caller {
-                    path.insert(0, caller.clone());
-                }
-                let path = path.join(" → ");
-                let transaction = if reach.transaction {
-                    " (transaction client only; merge statements instead of parallelizing)"
-                } else {
-                    ""
-                };
-                let message = application.message.as_deref().unwrap_or("per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression");
-                findings.push((
-                    position.offset,
-                    RuleFinding {
-                        causes: Vec::new(),
-                        uncovered_lines: Vec::new(),
-                        rule: RULE_ID.to_string(),
+                reported_offsets.insert((site.file.clone(), position.offset));
+                findings.push(build_finding(
+                    SiteFinding {
                         file,
-                        line: position.line as usize,
-                        message: format!(
-                            "{message}: {} `{}` reaches `{kind}` via {path}{transaction}",
-                            position.construct, site.source_callee
-                        ),
-                        import: Some(site.source_callee.clone()),
-                        target: Some(format!("{kind}: {path}")),
+                        line: position.line,
+                        offset: position.offset,
+                        construct: &position.construct,
+                        callee: &site.source_callee,
+                        kind,
+                        caller: site.caller.as_deref(),
+                        base_message: message,
                     },
+                    &reach,
                 ));
             }
+            callback_params::emit_findings(
+                &callback_params::EmitContext {
+                    root, options: &options, audit: &audit, kind, message,
+                    excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets,
+                },
+                arg_candidates,
+                &mut findings,
+            );
         }
         findings.extend(
             allow::finish(root, facts, sources, &filter, &options, &audit)

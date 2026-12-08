@@ -17,6 +17,13 @@ pub(crate) struct ShapeOptions {
     pub(super) banned_function_call: super::functions::BannedFunctionCall,
     literal_limit: LiteralLimit,
     pub(super) keyset_only_sweep: KeysetOnlySweep,
+    updated_at_sweep: UpdatedAtSweep,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+struct UpdatedAtSweep {
+    columns: Vec<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -39,6 +46,8 @@ pub(crate) struct IterationOptions {
     non_selective: Vec<String>,
     /// Decoded SQL name parts of tables that may be walked whole.
     ignore_tables: Vec<Vec<String>>,
+    /// Column names treated as trigger-maintained sweep keys (default: `updated_at`).
+    pub(super) updated_at_columns: Vec<String>,
 }
 
 pub(super) fn compile(options: &ShapeOptions) -> Result<IterationOptions> {
@@ -66,11 +75,14 @@ pub(super) fn compile(options: &ShapeOptions) -> Result<IterationOptions> {
         .iter()
         .map(|name| crate::codebase::postgres::decoded_parts(name))
         .collect();
+    let updated_at_columns =
+        super::catalog_predicates::compile_updated_at_columns(&options.updated_at_sweep.columns)?;
     Ok(IterationOptions {
         audit: None,
         allowed_limits,
         non_selective,
         ignore_tables,
+        updated_at_columns,
     })
 }
 

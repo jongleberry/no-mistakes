@@ -1,0 +1,11 @@
+rules:
+  - rule: ast-grep-ignore-freshness
+    scope: repository
+    options:
+      files:
+        - sgconfig.yml
+      sourceInclude:
+        - src/**
+        - docs/**
+      sourceExclude:
+        - src/excluded/**

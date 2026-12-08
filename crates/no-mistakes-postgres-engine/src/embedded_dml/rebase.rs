@@ -179,6 +179,9 @@ fn rebase_source_lines(
     for sweep in &mut facts.sweeps {
         sweep.line = source_line(sweep.line, sweep.column);
     }
+    for sweep in &mut facts.range_sweeps {
+        sweep.line = source_line(sweep.line, sweep.column);
+    }
     for bound in &mut facts.bounds {
         bound.map_lines(source_line);
     }

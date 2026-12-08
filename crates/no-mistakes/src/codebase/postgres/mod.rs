@@ -57,7 +57,7 @@ pub use catalog::{
     CatalogForeignKey, CatalogFunction, CatalogIndexInfo, CatalogIndexKey, CatalogObjectRef,
     CatalogTable, CatalogTrigger, CatalogUnique, CatalogView, GeneratedKind, PartitionKey,
     PartitionKeyElement, PartitionStrategy, RelationKind, ResolvedArbiter, SchemaCatalog,
-    TriggerEvent, TriggerTiming,
+    TriggerColumnWrite, TriggerEvent, TriggerTiming,
 };
 pub(crate) use catalog::{CatalogTriggerWrite, CatalogTriggerWrites};
 pub use collect::{

@@ -48,7 +48,14 @@ mod test_json;
 mod tests;
 mod trigger;
 mod trigger_body_kinds;
+mod trigger_column_writes;
+pub use trigger_column_writes::TriggerColumnWrite;
+#[cfg(test)]
+mod trigger_column_writes_tests;
+#[cfg(test)]
+mod trigger_column_writes_unanalyzable_tests;
 mod trigger_functions;
+mod trigger_new_use;
 mod trigger_writes;
 mod view_columns;
 mod view_definition;

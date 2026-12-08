@@ -1,0 +1,23 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "tables": {
+    "orders": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "status": { "dataType": "text", "nullable": false, "ordinalPosition": 2 },
+        "updated_at": {
+          "dataType": "timestamp with time zone",
+          "nullable": false,
+          "ordinalPosition": 3
+        }
+      },
+      "triggers": {
+        "orders_touch_updated_at": {
+          "definition": "CREATE TRIGGER orders_touch_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at()"
+        }
+      }
+    }
+  }
+}

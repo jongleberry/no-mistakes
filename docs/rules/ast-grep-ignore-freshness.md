@@ -60,13 +60,33 @@ and shared across rule applications. This retains the existing parser,
 including merge keys and partial-document errors; selection, strict UTF-8
 read errors, and freshness findings keep the same semantics.
 
+## Inline `ast-grep-ignore:` source comments
+
+When `sourceInclude` is configured, the rule also scans matching tracked source
+files (excluding `sourceExclude`) for host-language comment directives of the
+form `ast-grep-ignore: <rule-id[, ...]>` whose rule ID does not exist among the
+loaded ast-grep YAML rules.
+
+- Bare `ast-grep-ignore` (without `:`) suppresses the next node for all rules and is valid.
+- An empty list (`ast-grep-ignore:` with no rule ID) is reported.
+- Comma-separated lists check each rule ID individually (`ast-grep-ignore: list-widgets, retired-rule` reports `retired-rule`).
+- Trailing `-- reason` explanations after rule IDs are allowed and ignored during parsing.
+- Directives inside string literals or Markdown fenced code blocks are ignored; HTML `<!-- ast-grep-ignore: ... -->`, `//`, `/* ... */`, and Rust comments are extracted.
+- If any ast-grep rule YAML file in the project fails to parse, unknown-ID source-comment findings for that project are suppressed so broken YAML does not trigger false stale-ID noise alongside the YAML parse finding.
+
 ## Options
 
 `files` defaults to empty, which selects root `sgconfig.yml` / `sgconfig.yaml`.
 
+`sourceInclude` defaults to empty (`[]`, inline source-comment scan disabled).
+Set glob patterns such as `['src/**', 'docs/**/*.md']` to opt in.
+
+`sourceExclude` defaults to empty (`[]`) and filters paths out of `sourceInclude`.
+
 ## Valid example
 
-`src/items.ts` and `src/orders/widget.ts` are tracked, so both ignores match.
+`src/items.ts` and `src/orders/widget.ts` are tracked, so both ignores match, and
+`src/app.ts` references the active `list-widgets` rule.
 
 ```yaml
 # sgconfig.yml
@@ -89,6 +109,12 @@ export const items = [];
 export const widget = [];
 ```
 
+```ts
+// src/app.ts
+// ast-grep-ignore: list-widgets -- intentional call here
+listWidgets();
+```
+
 ## Counterexample
 
 ```yaml
@@ -106,26 +132,40 @@ ignores:
   - 'retired/**/*.ts'
 ```
 
+```ts
+// src/app.ts
+// ast-grep-ignore: deleted-rule
+// ast-grep-ignore:
+listWidgets();
+```
+
 ## Fix
 
-Delete the stale ignore entry, or restore a tracked file that matches it.
-Creating an untracked or gitignored file does not satisfy the entry. A dotfile
-path such as `.widgets/items.ts` is a normal tracked path when Git tracks it.
-Remove a leading `./` from an ignore when the tracked path does not include
-it. Write paths relative to the `sgconfig` directory, not the repository root,
-when that config is nested.
+Delete the stale ignore entry or stale inline `ast-grep-ignore:` directive, or
+restore the matching tracked file or rule ID. Creating an untracked or
+gitignored file does not satisfy an `ignores` entry. A dotfile path such as
+`.widgets/items.ts` is a normal tracked path when Git tracks it. Remove a
+leading `./` from an ignore when the tracked path does not include it. Write
+paths relative to the `sgconfig` directory, not the repository root, when that
+config is nested.
 
 ## Suppression
 
-Use `no-mistakes-disable-next-line ast-grep-ignore-freshness` on the ignore
-entry, or `no-mistakes-disable-file ast-grep-ignore-freshness` at the top of a
-rule file.
+Use `no-mistakes-disable-next-line ast-grep-ignore-freshness` above the
+ignore entry or source-file directive, or `no-mistakes-disable-file ast-grep-ignore-freshness`
+at the top of a rule or source file.
 
 ```yaml
 # rules/widgets.yml
 ignores:
   # no-mistakes-disable-next-line ast-grep-ignore-freshness
   - src/missing.ts
+```
+
+```ts
+// no-mistakes-disable-next-line ast-grep-ignore-freshness
+// ast-grep-ignore: legacy-rule
+listWidgets();
 ```
 
 ## Analysis

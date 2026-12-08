@@ -143,6 +143,14 @@ impl<'a> Sinks<'a> {
             .chain(resolved)
             .reduce(|left, right| left && right)
     }
+
+    pub(super) fn matches_target(&self, specifier: &str, export: &str) -> bool {
+        self.targets.get(specifier).is_some_and(|exports| exports.contains(export))
+    }
+
+    pub(super) fn contains_node(&self, node: &crate::codebase::dependencies::graph::NodeId) -> bool {
+        self.nodes.contains(node)
+    }
 }
 
 pub(super) fn sink(config: &EffectKindConfig, name: &str) -> Option<bool> {
@@ -178,10 +186,10 @@ pub(super) fn exempt(config: &EffectKindConfig, name: &str) -> bool {
 }
 
 include!("config_validation.rs");
-
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
         calls: true,
+        imports: true,
         effect_selectors: config
             .effects
             .values()

@@ -20,6 +20,28 @@ pub(super) fn rule_directories(value: &Value) -> Vec<String> {
     }
 }
 
+pub(super) fn rule_ids<'a>(documents: impl IntoIterator<Item = (usize, &'a Value)>) -> Vec<String> {
+    let mut ids = Vec::new();
+    for (_, value) in documents {
+        match value {
+            Value::Sequence(items) => {
+                for item in items {
+                    if let Some(id) = item.get("id").and_then(Value::as_str) {
+                        ids.push(id.to_string());
+                    }
+                }
+            }
+            Value::Mapping(_) => {
+                if let Some(id) = value.get("id").and_then(Value::as_str) {
+                    ids.push(id.to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    ids
+}
+
 pub(super) fn ignores_all<'a>(
     documents: impl IntoIterator<Item = (usize, &'a Value)>,
     source: &str,

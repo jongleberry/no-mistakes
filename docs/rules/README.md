@@ -89,7 +89,7 @@ and `--skip group:<name>` selectors (see [`check`](../cli/check.md#selecting-rul
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | [`agents-md-max-size`](agents-md-max-size.md)                                 | Keep agent instruction files small enough for context.                          |
 | [`assert-no-fetch`](assert-no-fetch.md)                                       | Report a React component whose render path fetches.                             |
-| [`ast-grep-ignore-freshness`](ast-grep-ignore-freshness.md)                   | Report ast-grep ignore entries that match no tracked path.                      |
+| [`ast-grep-ignore-freshness`](ast-grep-ignore-freshness.md)                   | Report ast-grep ignore entries matching no tracked path and inline `ast-grep-ignore:` comments referencing unknown rule IDs. |
 | [`banned-paths`](banned-paths.md)                                             | Ban tracked files matching configured path globs.                               |
 | [`banned-renamed-files`](banned-renamed-files.md)                             | Ban legacy filenames that should be renamed.                                    |
 | [`complexity`](complexity.md)                                                 | Enforce per-function cyclomatic complexity limits with per-folder thresholds and baseline ratchets. |

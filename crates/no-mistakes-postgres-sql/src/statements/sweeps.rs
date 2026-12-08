@@ -5,14 +5,17 @@ use crate::erased_visit::VisitErased;
 use bind_identity::Int4Bindings;
 mod page;
 mod probes;
+mod range;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod range_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
 use super::limit::{is_empty_page, limit_site_at, next_table_fetch, Tokens};
-use super::{walk_executed, SqlLimitFact, SqlSweepFact};
+use super::{walk_executed, SqlLimitFact, SqlRangeSweepFact, SqlSweepFact};
 use crate::idents::ident_key;
 use sqlparser::ast::{Query, Statement, Visitor};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::ControlFlow;
 
 /// Every `LIMIT` / `FETCH FIRST` in the executed statements, and each limited single-table
@@ -23,7 +26,7 @@ pub(super) fn collect(
     recovered_placeholder_positions: &[(u32, u32)],
     embedded: bool,
     probes: Option<&mut std::collections::BTreeMap<(usize, usize), Vec<String>>>,
-) -> (Vec<SqlLimitFact>, Vec<SqlSweepFact>) {
+) -> (Vec<SqlLimitFact>, Vec<SqlSweepFact>, Vec<SqlRangeSweepFact>) {
     let mut collector = Collector::new(tokens, recovered_placeholder_positions, embedded);
     collector.probes = probes;
     for statement in statements {
@@ -38,13 +41,18 @@ pub(super) fn collect(
         .limits
         .sort_by_key(|fact| (fact.line, fact.column));
     collector.sweeps.sort_by_key(|fact| fact.line);
-    (collector.limits, collector.sweeps)
+    collector
+        .range_sweeps
+        .sort_by(|a, b| (a.line, a.column, &a.table).cmp(&(b.line, b.column, &b.table)));
+    (collector.limits, collector.sweeps, collector.range_sweeps)
 }
 
 struct Collector<'a, 'sql> {
     probes: Option<&'a mut std::collections::BTreeMap<(usize, usize), Vec<String>>>,
     limits: Vec<SqlLimitFact>,
     sweeps: Vec<SqlSweepFact>,
+    range_sweeps: Vec<SqlRangeSweepFact>,
+    cursor_queries: HashSet<*const Query>,
     tokens: &'a Tokens<'sql>,
     /// The CTE names visible inside each open query: those of its enclosing queries, plus its own
     /// WITH clause for everything but the CTE bodies.
@@ -67,6 +75,8 @@ impl<'a, 'sql> Collector<'a, 'sql> {
             probes: None,
             limits: Vec::new(),
             sweeps: Vec::new(),
+            range_sweeps: Vec::new(),
+            cursor_queries: HashSet::new(),
             tokens,
             scopes: Vec::new(),
             bodies: HashMap::new(),
@@ -111,6 +121,17 @@ impl<'a, 'sql> Collector<'a, 'sql> {
 impl Visitor for Collector<'_, '_> {
     type Break = ();
 
+    fn pre_visit_statement(&mut self, statement: &Statement) -> ControlFlow<()> {
+        if let Statement::Declare { stmts, .. } = statement {
+            for cursor in stmts {
+                if let Some(query) = cursor.for_query.as_deref() {
+                    self.cursor_queries.insert(query as *const Query);
+                }
+            }
+        }
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         self.enter(query);
         let table_fetch = next_table_fetch(query, self.tokens, &mut self.table_fetch_cursor);
@@ -135,16 +156,26 @@ impl Visitor for Collector<'_, '_> {
                 probes,
             );
         }
-        if super::limit::is_limited_at(query, positions) && !empty {
+        let is_cursor = self.cursor_queries.remove(&(query as *const Query));
+        let is_limited = super::limit::is_limited_at(query, positions) && !empty;
+        if is_limited || is_cursor {
             let visible = self.scopes.last().map_or(&[][..], Vec::as_slice);
-            if let Some(sweep) = page::sweep(
+            if is_limited {
+                if let Some(sweep) = page::sweep(
+                    query,
+                    visible,
+                    &self.int4_bindings,
+                    self.recovered_placeholder_positions,
+                ) {
+                    self.sweeps.push(sweep);
+                }
+            }
+            range::collect_query(
                 query,
                 visible,
-                &self.int4_bindings,
                 self.recovered_placeholder_positions,
-            ) {
-                self.sweeps.push(sweep);
-            }
+                &mut self.range_sweeps,
+            );
         }
         ControlFlow::Continue(())
     }

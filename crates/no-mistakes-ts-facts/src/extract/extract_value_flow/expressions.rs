@@ -142,6 +142,7 @@ pub(super) fn unwrap_value_wrappers<'a>(mut expr: &'a Expression<'a>) -> &'a Exp
         expr = match expr {
             Expression::ParenthesizedExpression(parenthesized) => &parenthesized.expression,
             Expression::TSAsExpression(assertion) => &assertion.expression,
+            Expression::TSTypeAssertion(assertion) => &assertion.expression,
             Expression::TSSatisfiesExpression(assertion) => &assertion.expression,
             Expression::TSNonNullExpression(assertion) => &assertion.expression,
             Expression::TSInstantiationExpression(instantiation) => &instantiation.expression,

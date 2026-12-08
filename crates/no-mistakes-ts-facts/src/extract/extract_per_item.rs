@@ -76,7 +76,9 @@ impl ImportCollector {
         ) {
             return None;
         }
-        let callback = call.arguments.first().and_then(Argument::as_expression)?;
+        let callback = crate::syntax_helpers::unwrap_ts_wrappers(
+            call.arguments.first().and_then(Argument::as_expression)?,
+        );
         let bounded = self.closed_callback(call, callback);
         let construct = format!("{method} callback");
         match callback {

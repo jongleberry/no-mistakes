@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      include: ['sweeps/**']
+      sqlInclude: ['sweeps/**/*.sql']
+      schemaCatalogPath: schema.json
+      importSpecifier: '@example/db'
+      trustedSqlTags:
+        - module: '@example/db'
+          name: sql
+      bannedShapes: [updated-at-sweep]

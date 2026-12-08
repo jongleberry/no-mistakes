@@ -84,7 +84,7 @@ fn static_access(text: &str, mut at: usize) -> Option<(String, usize)> {
         at += 1;
         skip_space(bytes, &mut at);
         let start = at;
-        while bytes.get(at).is_some_and(|byte| identifier(*byte)) {
+        while bytes.get(at).is_some_and(|byte| property_identifier(*byte)) {
             at += 1;
         }
         return (at > start).then(|| (text[start..at].to_owned(), at));
@@ -134,6 +134,10 @@ fn has_disqualifying_prefix(bytes: &[u8], at: usize) -> bool {
 
 fn identifier(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
+}
+
+fn property_identifier(byte: u8) -> bool {
+    identifier(byte) || byte == b'-'
 }
 
 fn quoted_end(bytes: &[u8], start: usize) -> usize {

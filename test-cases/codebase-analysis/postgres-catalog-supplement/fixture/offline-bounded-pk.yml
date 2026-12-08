@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude:
+    - offline-bounded-pk.sql
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude:
+        - offline-bounded-query.sql

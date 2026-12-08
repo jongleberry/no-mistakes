@@ -1,0 +1,72 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": false,
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+        "email": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "accounts_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "immediate": true,
+          "valid": false,
+          "ready": true,
+          "live": true,
+          "keys": [
+            { "column": "id", "expression": "id", "orderingSupported": true }
+          ],
+          "definition": "CREATE UNIQUE INDEX accounts_pkey ON public.accounts USING btree (id)"
+        },
+        "accounts_email_idx": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "immediate": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            { "column": "email", "expression": "email", "orderingSupported": true }
+          ],
+          "definition": "CREATE UNIQUE INDEX accounts_email_idx ON public.accounts USING btree (email)"
+        }
+      }
+    },
+    "deferred_accounts": {
+      "relationKind": "table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": false,
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "deferred_accounts_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "immediate": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            { "column": "id", "expression": "id", "orderingSupported": true }
+          ],
+          "definition": "CREATE UNIQUE INDEX deferred_accounts_pkey ON public.deferred_accounts USING btree (id)"
+        }
+      }
+    }
+  }
+}

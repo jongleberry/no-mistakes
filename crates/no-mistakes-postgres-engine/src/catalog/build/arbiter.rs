@@ -54,6 +54,29 @@ pub(super) fn arbiter_table(table: &SnapshotTable) -> ArbiterTable {
             )
         })
         .collect();
+    let static_unique_keys = table
+        .indexes
+        .values()
+        .filter(|index| {
+            index.static_uniqueness
+                && index.primary
+                && index.immediate.unwrap_or(true)
+                && index.predicate.is_none()
+                && index.access_method.eq_ignore_ascii_case("btree")
+                && !index.keys.is_empty()
+                && index
+                    .keys
+                    .iter()
+                    .all(|key| key.ordering_supported.unwrap_or(true))
+        })
+        .filter_map(|index| {
+            index
+                .keys
+                .iter()
+                .map(|key| super::super::names::plain_column(&key.expression))
+                .collect::<Option<Vec<_>>>()
+        })
+        .collect();
     ArbiterTable {
         indexes,
         bounded_indexes: table
@@ -61,6 +84,7 @@ pub(super) fn arbiter_table(table: &SnapshotTable) -> ArbiterTable {
             .iter()
             .filter_map(|(name, index)| super::super::bounded::from_snapshot(name, index))
             .collect(),
+        static_unique_keys,
         unique_constraints,
     }
 }

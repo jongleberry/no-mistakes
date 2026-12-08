@@ -112,7 +112,7 @@ impl SchemaCatalog {
         else {
             return Vec::new();
         };
-        table
+        let mut keys: Vec<Vec<String>> = table
             .indexes
             .iter()
             // A key whose operator class or collation is not the column's default may treat
@@ -127,7 +127,13 @@ impl SchemaCatalog {
                     .map(|key| plain_column(&key.expression))
                     .collect::<Option<Vec<_>>>()
             })
-            .collect()
+            .collect();
+        for key in &table.static_unique_keys {
+            if !keys.contains(key) {
+                keys.push(key.clone());
+            }
+        }
+        keys
     }
     /// Preparsed unique index evidence for bounded-row proofs, including partial and expression
     /// indexes. Ordinary `unique_keys` intentionally retains its unconditional column contract.

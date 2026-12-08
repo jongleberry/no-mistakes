@@ -120,6 +120,8 @@ pub(super) struct SnapshotIndex {
     pub(super) include_columns: Vec<String>,
     pub(super) predicate: Option<String>,
     pub(super) definition: String,
+    #[serde(skip)]
+    pub(super) static_uniqueness: bool,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, serde::Serialize, PartialEq)]

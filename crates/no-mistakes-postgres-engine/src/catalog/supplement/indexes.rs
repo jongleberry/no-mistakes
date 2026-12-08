@@ -38,6 +38,7 @@ pub(super) fn merge(
             known.valid = supplied.valid;
             known.ready = supplied.ready;
             known.live = supplied.live.or(known.live);
+            known.static_uniqueness = false;
             known.attached_partition = supplied.attached_partition;
             for (left, right) in known.keys.iter_mut().zip(&supplied.keys) {
                 left.ordering_supported = right.ordering_supported.or(left.ordering_supported);

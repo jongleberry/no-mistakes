@@ -50,6 +50,7 @@ pub(in crate::catalog) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
         include_columns: index.include_columns.clone(),
         predicate: index.predicate.clone(),
         definition: index.definition.clone(),
+        static_uniqueness: false,
     }
 }
 

@@ -17,9 +17,9 @@ mod replay;
 pub use auxiliary::*;
 pub use events::auxiliary::*;
 pub use events::{
-    SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaColumnDef, SqlSchemaConstraintDef,
-    SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind,
-    SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
+    OpaqueTablePresence, SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaColumnDef,
+    SqlSchemaConstraintDef, SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaEvent,
+    SqlSchemaEventKind, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,

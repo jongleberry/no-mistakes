@@ -129,12 +129,12 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                         continue;
                     }
                 }
-                let (target, categories, may_recreate_tables) = conditional_scope(kind);
+                let (target, categories, table_presence) = conditional_scope(kind);
                 event.kind = Kind::Opaque {
                     target: target.cloned(),
                     categories,
                     reason: "conditional schema statement may execute".to_string(),
-                    may_recreate_tables,
+                    table_presence,
                 };
             }
         }

@@ -1,5 +1,5 @@
 //! Extract ordered `SqlSchemaEvent` records from sqlparser AST statements.
-use super::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
+use super::events::{OpaqueTablePresence, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
 use super::model::SchemaCoverageCategory;
 use sqlparser::ast::{ObjectType, SequenceOptions, Statement};
 
@@ -90,7 +90,7 @@ pub(crate) fn record_statement(
                             ],
                             reason: "unsupported table constraint is not statically modeled"
                                 .to_string(),
-                            may_recreate_tables: false,
+                            table_presence: OpaqueTablePresence::None,
                         },
                     });
                 }

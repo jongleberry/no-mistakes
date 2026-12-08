@@ -1,5 +1,6 @@
 use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEventKind as Kind,
+    OpaqueTablePresence, SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary,
+    SqlSchemaEventKind as Kind,
 };
 
 pub(super) fn make_named_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
@@ -42,29 +43,49 @@ pub(super) fn conditional_scope(
 ) -> (
     Option<&crate::schema_state::SqlQualifiedName>,
     Vec<Cat>,
-    bool,
+    OpaqueTablePresence,
 ) {
     match kind {
         Kind::CreateTable(create) => {
-            let target = (!create.temporary).then_some(&create.table);
-            (target, Cat::ALL.to_vec(), !create.temporary)
+            if create.temporary {
+                (None, Cat::ALL.to_vec(), OpaqueTablePresence::None)
+            } else {
+                (
+                    Some(&create.table),
+                    Cat::ALL.to_vec(),
+                    OpaqueTablePresence::CreatedTable(create.table.clone()),
+                )
+            }
         }
-        Kind::Auxiliary(event) => (event.relation(), event.affected_categories(), false),
+        Kind::Auxiliary(event) => (
+            event.relation(),
+            event.affected_categories(),
+            OpaqueTablePresence::None,
+        ),
         Kind::AddColumnIdentity { table, .. } => (
             Some(table),
             vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
-            false,
+            OpaqueTablePresence::None,
         ),
         Kind::CommentTable { table, .. } | Kind::CommentColumn { table, .. } => {
-            (Some(table), vec![Cat::Columns], false)
+            (Some(table), vec![Cat::Columns], OpaqueTablePresence::None)
         }
         Kind::DropTable {
             table,
             cascade: false,
             ..
-        } => (Some(table), Cat::ALL.to_vec(), false),
-        Kind::CreateIndex(index) => (Some(&index.table), vec![Cat::Indexes], false),
-        _ => (None, Cat::ALL.to_vec(), true),
+        } => (Some(table), Cat::ALL.to_vec(), OpaqueTablePresence::None),
+        Kind::DropTable { cascade: true, .. }
+        | Kind::DropIndex { .. }
+        | Kind::DropSequence { .. }
+        | Kind::CreateSequence { .. }
+        | Kind::AlterSequenceOwner { .. } => (None, Cat::ALL.to_vec(), OpaqueTablePresence::None),
+        Kind::CreateIndex(index) => (
+            Some(&index.table),
+            vec![Cat::Indexes],
+            OpaqueTablePresence::None,
+        ),
+        _ => (None, Cat::ALL.to_vec(), OpaqueTablePresence::All),
     }
 }
 

@@ -98,26 +98,33 @@ fn apply_event<'a>(
             }
             Kind::AlterTable {
                 table,
+                if_exists,
                 mutation: super::events::SqlSchemaTableMutation::RenameTable { new },
                 ..
+            } => {
+                if !(*if_exists
+                    && table.schema.is_some()
+                    && apply_table::is_proven_absent(state, table))
+                {
+                    apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
+                }
             }
-            | Kind::OpaqueAlter {
+            Kind::OpaqueAlter {
                 table,
+                if_exists,
                 rename_target: Some(new),
                 ..
-            } => apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new),
-            Kind::Opaque {
-                target,
-                may_recreate_tables: true,
-                ..
-            } => match target {
-                Some(target) => apply_table::invalidate_dropped_name(
-                    state,
-                    target.schema.as_deref(),
-                    &target.name,
-                ),
-                None => state.dropped_tables.clear(),
-            },
+            } => {
+                if !(*if_exists
+                    && table.schema.is_some()
+                    && apply_table::is_proven_absent(state, table))
+                {
+                    apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
+                }
+            }
+            Kind::Opaque { table_presence, .. } => {
+                apply_table::invalidate_opaque_presence(state, table_presence, true);
+            }
             _ => {}
         }
         if let Kind::Auxiliary(event) = &event.kind {

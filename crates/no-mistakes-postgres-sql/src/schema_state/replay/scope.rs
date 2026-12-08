@@ -38,11 +38,15 @@ pub(super) fn opaque_alter(
     };
     let key = relation_key(state, table);
     if let Some(new_name) = rename_target {
-        let schema = key
-            .as_ref()
-            .map(|(schema, _)| schema.as_str())
-            .or(table.schema.as_deref());
-        super::apply_table::invalidate_dropped_name(state, schema, new_name);
+        let proven_absent =
+            *if_exists && key.is_none() && super::apply_table::is_proven_absent(state, table);
+        if !proven_absent {
+            let schema = key
+                .as_ref()
+                .map(|(schema, _)| schema.as_str())
+                .or(table.schema.as_deref());
+            super::apply_table::invalidate_dropped_name(state, schema, new_name);
+        }
     }
     if *if_exists && key.is_none() {
         return;

@@ -134,12 +134,20 @@ pub enum SqlSchemaEventKind {
         target: Option<SqlQualifiedName>,
         categories: Vec<SchemaCoverageCategory>,
         reason: String,
-        may_recreate_tables: bool,
+        table_presence: OpaqueTablePresence,
     },
     OpaqueIndex {
         name: SqlQualifiedName,
         reason: String,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OpaqueTablePresence {
+    None,
+    All,
+    Schema(String),
+    CreatedTable(SqlQualifiedName),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

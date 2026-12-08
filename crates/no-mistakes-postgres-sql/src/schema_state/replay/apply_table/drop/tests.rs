@@ -143,6 +143,16 @@ fn uncertain_recreation_invalidates_dropped_table_markers() {
         crate::schema_state::SchemaRelationKind::Table,
         &provenance,
     );
+    super::drop_table(
+        &mut state,
+        &crate::schema_state::SqlQualifiedName {
+            schema: Some("pg_temp".into()),
+            name: "temp_only".into(),
+        },
+        true,
+        false,
+        &provenance,
+    );
     assert!(
         state.dropped_tables.is_empty(),
         "{:?}",
@@ -223,5 +233,109 @@ fn temp_drops_opaque_schema_renames_conditional_ddl_and_catalog_only_renames_kee
         temp_or_noop_rename.dropped_tables.is_empty(),
         "{:?}",
         temp_or_noop_rename.dropped_tables
+    );
+}
+
+#[test]
+fn narrows_opaque_drop_invalidation_to_destination_schemas_known_creates_and_live_sources() {
+    let unrelated_schema_rename = replay(
+        "
+        DROP TABLE public.items;
+        ALTER SCHEMA staging RENAME TO archive;
+        ALTER SCHEMA public OWNER TO admin;
+        ",
+    );
+    assert!(unrelated_schema_rename
+        .dropped_tables
+        .contains_key(&("public".into(), "items".into())));
+
+    let conditional_cascade_drop = replay(
+        "
+        DROP TABLE public.legacy;
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                DROP TABLE IF EXISTS public.scratch CASCADE;
+            END IF;
+        END $$;
+        ",
+    );
+    assert!(conditional_cascade_drop
+        .dropped_tables
+        .contains_key(&("public".into(), "legacy".into())));
+
+    let known_unqualified_create = replay(
+        "
+        SET search_path TO public;
+        DROP TABLE archive.items;
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                CREATE TABLE items (id int);
+            END IF;
+        END $$;
+        ",
+    );
+    assert!(known_unqualified_create
+        .dropped_tables
+        .contains_key(&("archive".into(), "items".into())));
+
+    let uncertain_user_create = replay(
+        "
+        SET search_path TO \"$user\", public;
+        DROP TABLE archive.items;
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                CREATE TABLE items (id int);
+            END IF;
+        END $$;
+        ",
+    );
+    assert!(
+        uncertain_user_create.dropped_tables.is_empty(),
+        "{:?}",
+        uncertain_user_create.dropped_tables
+    );
+
+    let guarded_absent_conditional_rename = replay(
+        "
+        DROP TABLE public.legacy;
+        DROP TABLE public.items;
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                ALTER TABLE IF EXISTS public.legacy RENAME TO items;
+            END IF;
+        END $$;
+        ",
+    );
+    assert!(guarded_absent_conditional_rename
+        .dropped_tables
+        .contains_key(&("public".into(), "items".into())));
+
+    let guarded_absent_direct_rename = replay(
+        "
+        DROP TABLE public.legacy;
+        DROP TABLE public.items;
+        ALTER TABLE IF EXISTS public.legacy RENAME TO items;
+        ",
+    );
+    assert!(guarded_absent_direct_rename
+        .dropped_tables
+        .contains_key(&("public".into(), "items".into())));
+
+    let guarded_catalog_only_conditional_rename = replay(
+        "
+        DROP TABLE public.items;
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                ALTER TABLE IF EXISTS public.catalog_only RENAME TO items;
+            END IF;
+        END $$;
+        ",
+    );
+    assert!(
+        !guarded_catalog_only_conditional_rename
+            .dropped_tables
+            .contains_key(&("public".into(), "items".into())),
+        "{:?}",
+        guarded_catalog_only_conditional_rename.dropped_tables
     );
 }

@@ -81,18 +81,9 @@ pub(super) fn apply_object_event(
             target,
             categories,
             reason,
-            may_recreate_tables,
+            table_presence,
         } => {
-            if *may_recreate_tables {
-                match target {
-                    Some(target) => apply_table::invalidate_dropped_name(
-                        state,
-                        target.schema.as_deref(),
-                        &target.name,
-                    ),
-                    None => state.dropped_tables.clear(),
-                }
-            }
+            apply_table::invalidate_opaque_presence(state, table_presence, false);
             resolve::apply_opaque(state, target.as_ref(), categories, reason, provenance);
         }
         Kind::OpaqueIndex { name, reason } => {

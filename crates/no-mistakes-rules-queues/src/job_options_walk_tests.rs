@@ -38,6 +38,18 @@ fn cyclic_option_keys_are_resolved_from_each_seed() {
 }
 
 #[test]
+fn method_keys_and_retention_methods_make_option_evidence_open() {
+    with_resolver(|mut resolver, at| {
+        let spread = JobOptionSpread {
+            name: "memberMethods".into(),
+            at,
+        };
+        assert!(resolver.option_keys(&spread).open);
+        assert!(resolver.opts_member(&spread).unwrap().open);
+    });
+}
+
+#[test]
 fn cyclic_template_members_stay_uncached_and_absence_is_cached() {
     with_resolver(|mut resolver, at| {
         let absent = JobOptionSpread {

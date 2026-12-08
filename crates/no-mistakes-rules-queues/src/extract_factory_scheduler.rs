@@ -145,11 +145,12 @@ fn collect<'expr, 'arena: 'expr>(
                 active_spreads.remove(&start);
             }
             ObjectPropertyKind::MethodProperty(property) => {
-                if let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key) {
-                    if forbidden(key.as_ref()) {
-                        hits.push((key.into_owned(), line_number(source, property.span.start)));
-                    }
-                }
+                hits.extend(
+                    no_mistakes_ts_facts::ast::property_key_name(&property.key).and_then(|key| {
+                        forbidden(key.as_ref())
+                            .then(|| (key.into_owned(), line_number(source, property.span.start)))
+                    }),
+                );
             }
             ObjectPropertyKind::ObjectProperty(property) => {
                 let key = no_mistakes_ts_facts::ast::property_key_name(&property.key)?;

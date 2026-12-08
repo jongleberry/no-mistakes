@@ -189,3 +189,7 @@ fn is_explicitly_absent(expr: &Expression<'_>) -> bool {
         _ => false,
     }
 }
+
+#[cfg(test)]
+#[path = "job_options_retention_read_tests.rs"]
+mod tests;

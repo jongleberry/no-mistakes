@@ -12,25 +12,29 @@ impl Evaluator<'_, '_> {
                     let name = crate::integration_tests::test_config::shared::property_key_name(
                         &property.key,
                     );
-                    if property.key.is_computed() || name.is_none() {
-                        properties.clear();
-                        opaque = true;
-                        continue;
-                    }
-                    if let Some(name) = name {
-                        properties.insert(name, self.eval(&property.value));
+                    match name {
+                        Some(name) if !property.key.is_computed() => {
+                            properties.insert(name, self.eval(&property.value));
+                        }
+                        _ => {
+                            properties.clear();
+                            opaque = true;
+                        }
                     }
                 }
                 ObjectPropertyKind::MethodProperty(property) => {
                     let name = crate::integration_tests::test_config::shared::property_key_name(
                         &property.key,
                     );
-                    if property.key.is_computed() || name.is_none() {
-                        properties.clear();
-                        opaque = true;
-                    } else if let Some(name) = name {
-                        properties.remove(&name);
-                        opaque = true;
+                    match name {
+                        Some(name) if !property.key.is_computed() => {
+                            properties.remove(&name);
+                            opaque = true;
+                        }
+                        _ => {
+                            properties.clear();
+                            opaque = true;
+                        }
                     }
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {

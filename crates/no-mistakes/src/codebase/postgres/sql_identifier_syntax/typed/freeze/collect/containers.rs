@@ -66,32 +66,42 @@ pub(super) fn array(array: &ArrayExpression<'_>) -> Node {
 }
 
 pub(super) fn methods(tracker: &mut Tracker, object: &ObjectExpression<'_>) {
-    if object.properties.iter().any(|property| !match property {
-        ObjectPropertyKind::ObjectProperty(property) => property_key(&property.key).is_some(),
-        ObjectPropertyKind::MethodProperty(property) => property_key(&property.key).is_some(),
-        ObjectPropertyKind::SpreadProperty(_) => false,
-    }) {
-        return;
-    }
+    let mut entries = Vec::new();
     for property in &object.properties {
-        match property {
+        let (key, replacement) = match property {
             ObjectPropertyKind::ObjectProperty(property) => {
-                let key = (span(object.span), property_key(&property.key).unwrap());
-                tracker.methods.remove(&key);
-                if let Expression::FunctionExpression(function) =
+                let Some(key) = property_key(&property.key) else {
+                    return;
+                };
+                let replacement = if let Expression::FunctionExpression(function) =
                     unwrap_ts_wrappers(&property.value)
                 {
-                    tracker.methods.insert(key, span(function.span));
-                }
+                    Some(span(function.span))
+                } else {
+                    None
+                };
+                (key, replacement)
             }
             ObjectPropertyKind::MethodProperty(property) => {
-                let key = (span(object.span), property_key(&property.key).unwrap());
-                tracker.methods.remove(&key);
-                if property.kind == ObjectMethodKind::Method {
-                    tracker.methods.insert(key, span(property.value.span));
-                }
+                let Some(key) = property_key(&property.key) else {
+                    return;
+                };
+                let replacement =
+                    (property.kind == ObjectMethodKind::Method).then(|| span(property.value.span));
+                (key, replacement)
             }
-            ObjectPropertyKind::SpreadProperty(_) => {}
+            ObjectPropertyKind::SpreadProperty(_) => return,
+        };
+        entries.push(((span(object.span), key), replacement));
+    }
+    for (key, replacement) in entries {
+        tracker.methods.remove(&key);
+        if let Some(replacement) = replacement {
+            tracker.methods.insert(key, replacement);
         }
     }
 }
+
+#[cfg(test)]
+#[path = "containers_tests.rs"]
+mod tests;

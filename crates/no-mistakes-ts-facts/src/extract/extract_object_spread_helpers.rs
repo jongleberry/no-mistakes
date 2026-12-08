@@ -49,11 +49,10 @@ fn object_literal_member_target(
                 target = collector.callable_alias_target(&property.value);
             }
             ObjectPropertyKind::MethodProperty(property) => {
-                if crate::syntax_helpers::static_property_key_name(&property.key).as_deref()
-                    == Some(member)
-                {
-                    target = None;
-                }
+                let shadows = crate::syntax_helpers::static_property_key_name(&property.key)
+                    .as_deref()
+                    == Some(member);
+                target = target.filter(|_| !shadows);
             }
         }
     }

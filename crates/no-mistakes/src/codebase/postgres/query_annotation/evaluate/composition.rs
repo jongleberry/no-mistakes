@@ -90,6 +90,7 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
             .collect::<Vec<_>>()
             .into();
         if self.files[path].facts.precise_records {
+            self.rewrite_exposed_record_values(&mut values);
             self.refresh_arguments(&mut values);
         }
         match expr {

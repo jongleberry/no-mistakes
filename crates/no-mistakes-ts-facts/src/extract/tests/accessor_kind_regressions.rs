@@ -195,3 +195,48 @@ fn getter_calls_and_cross_kind_accessors_stay_unresolved_or_unknown() {
             && call.target_identity == CallTargetIdentity::RepositoryFunction
     }));
 }
+
+#[test]
+fn object_accessor_callback_arguments_retain_both_accessor_bodies_as_dynamic() {
+    let source = "function consume(callbacks) {} consume({ cb: () => 1, get cb() { return () => import('./get.mts'); }, set cb(next) { import('./set.mts'); } });";
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    let facts = extract_import_facts_from_program_with_source_and_demands(
+        &parsed.program,
+        source,
+        false,
+        false,
+        true,
+    );
+    assert!(facts.value_flow.callbacks.arguments.values().any(|value| {
+        matches!(
+            value,
+            ValueExpression::OpenObject(_, _, dynamic)
+                if dynamic.len() == 2
+        )
+    }));
+}
+
+#[test]
+fn ordinary_object_methods_bind_destructured_callbacks() {
+    let source = "const {cb} = { cb() { import('./method.mts'); } }; consume(cb);";
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    let facts = extract_import_facts_from_program_with_source_and_demands(
+        &parsed.program,
+        source,
+        false,
+        false,
+        true,
+    );
+    assert!(facts
+        .value_flow
+        .callbacks
+        .bindings
+        .values()
+        .any(|bindings| {
+            bindings
+                .get("cb")
+                .is_some_and(|value| matches!(value, ValueExpression::Callable(_)))
+        }));
+}

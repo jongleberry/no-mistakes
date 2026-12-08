@@ -71,6 +71,12 @@ where
                     unknown = false;
                 }
             }
+            ObjectPropertyKind::MethodProperty(property) => {
+                let name = no_mistakes_ts_facts::ast::property_key_name(&property.key);
+                if (property.key.is_computed() && name.is_none()) || name.as_deref() == Some(key) {
+                    unknown = true;
+                }
+            }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 match extract_member_from_expr(
                     &spread.argument,

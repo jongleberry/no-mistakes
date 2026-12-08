@@ -24,6 +24,7 @@
         );
         self.rebuild_fresh_mapped_argument_bindings();
         self.invalidated_builders = original;
+        self.exposed_record_identities = original_exposed_records;
         self.deleted_argument_slots = deleted_changed;
         // Recreation inside one arm must not make a deleted property in
         // another arm look live. A write after the branch records its own.
@@ -33,6 +34,8 @@
         // These identities already represent actual arm effects. Replaying an
         // arguments escape would wrongly taint values assigned after that escape.
         self.invalidated_builders.extend(changed.iter().copied());
+        self.exposed_record_identities
+            .extend(changed_exposed_records.iter().copied());
         super::values::apply_taint(&mut self.scopes, &changed);
         // Restored bindings must retain any prior opaque parameter update before
         // the common deletion disconnects them from future argument mutations.

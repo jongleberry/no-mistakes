@@ -32,3 +32,16 @@ function literalEffects(options) {
   options['root'].push('child');
   inspect(options, 'literal-effects');
 }
+
+function overwrittenGetter() {
+  readdirSync(({ path: 'fixtures/input', get path() { return process.cwd(); } }).path, 'overwritten-getter');
+}
+function overwrittenMethod() {
+  readdirSync(({ path: 'fixtures/input', path() { return process.cwd(); } }).path, 'overwritten-method');
+}
+function dataAfterGetter() {
+  readdirSync(({ get path() { return process.cwd(); }, path: 'fixtures/input' }).path, 'data-after-getter');
+}
+function protoDataAfterGetter() {
+  readdirSync(({ get __proto__() { return process.cwd(); }, __proto__: 'fixtures/input' }).__proto__, 'proto-data-after-getter');
+}

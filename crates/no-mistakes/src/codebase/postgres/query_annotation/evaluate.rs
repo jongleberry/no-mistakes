@@ -62,6 +62,7 @@ pub(super) struct Evaluator<'a, F> {
     pub next_builder: u64,
     pub builder_tags: FxHashMap<u64, (super::module_ids::ModuleId, usize)>,
     pub invalidated_builders: FxHashSet<u64>,
+    pub exposed_record_identities: FxHashSet<*const ()>,
     pub builder_updates: FxHashMap<u64, Value>,
     pub captured_bindings: CapturedBindings,
     pub captured_binding_readers: FxHashMap<Environment, FxHashMap<String, FxHashSet<Environment>>>,

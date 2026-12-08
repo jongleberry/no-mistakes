@@ -69,6 +69,7 @@ pub(super) fn object_is_csp_source_map(obj: &ObjectExpression<'_>) -> bool {
                 && property_key_text(&prop.key)
                     .is_some_and(|key| CspDirective::parse(key.trim()).is_some())
         }
+        ObjectPropertyKind::MethodProperty(_) => false,
         ObjectPropertyKind::SpreadProperty(_) => false,
     })
 }
@@ -106,6 +107,7 @@ pub(super) fn object_contains_csp_source_map(obj: &ObjectExpression<'_>) -> bool
     object_is_csp_source_map(obj)
         || obj.properties.iter().any(|prop| match prop {
             ObjectPropertyKind::ObjectProperty(prop) => expr_contains_csp_fragment(&prop.value),
+            ObjectPropertyKind::MethodProperty(_) => false,
             ObjectPropertyKind::SpreadProperty(spread) => {
                 expr_contains_csp_fragment(&spread.argument)
             }

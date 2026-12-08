@@ -152,6 +152,7 @@ enum Prop<'a> {
 fn property<'a>(object: &'a ObjectExpression<'a>, name: &str, tolerate_spread: bool) -> Prop<'a> {
     let mut found = None;
     let mut replaced = false;
+    let mut method_dynamic = false;
     for prop in &object.properties {
         match prop {
             ObjectPropertyKind::SpreadProperty(_) if !tolerate_spread => return Prop::Dynamic,
@@ -161,6 +162,9 @@ fn property<'a>(object: &'a ObjectExpression<'a>, name: &str, tolerate_spread: b
                     replaced = true;
                 }
             }
+            ObjectPropertyKind::MethodProperty(prop) => {
+                method_dynamic |= property_key_name(&prop.key).as_deref() == Some(name);
+            }
             ObjectPropertyKind::ObjectProperty(prop) => {
                 if property_key_name(&prop.key).as_deref() == Some(name) {
                     found = Some(&prop.value);
@@ -169,7 +173,7 @@ fn property<'a>(object: &'a ObjectExpression<'a>, name: &str, tolerate_spread: b
             }
         }
     }
-    if replaced {
+    if method_dynamic || replaced {
         Prop::Dynamic
     } else {
         found.map_or(Prop::Missing, Prop::Found)

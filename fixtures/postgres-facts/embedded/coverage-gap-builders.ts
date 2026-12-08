@@ -7,7 +7,11 @@ function project(select: SQLStatement): SQLStatement {
 }
 
 declare const mystery: SQLStatement;
+declare function consume(value: unknown): void;
 
 write(project(sql`SELECT 1`).append());
 write(project(sql`SELECT 1`).append(...[]));
 write(project(mystery));
+
+write(project({ method() { return mystery; } } as unknown as SQLStatement));
+consume({ method() { return mystery; } });

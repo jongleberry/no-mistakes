@@ -8,6 +8,15 @@ fn walk_object_values_with_parent_scope<'a>(
             ObjectPropertyKind::ObjectProperty(property) => {
                 walk_object_property_value_with_parent_scope(collector, parent, property);
             }
+            ObjectPropertyKind::MethodProperty(property) => {
+                collector.push_function_scope(
+                    Some(parent.to_string()),
+                    CallableId(property.value.span.start),
+                );
+                walk::walk_property_key(collector, &property.key);
+                walk_function_property_value(collector, &property.key, &property.value);
+                collector.pop_function_scope(true);
+            }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 collector.mark_member_object_registry(&spread.argument);
                 collector.visit_expression(&spread.argument);

@@ -97,3 +97,57 @@ fn unknown_rewrite_groups_are_incomplete() {
     assert_eq!(findings.len(), 1);
     assert!(findings[0].message.contains("extraction is incomplete"));
 }
+
+#[test]
+fn accessor_overrides_invalidate_spread_destinations_without_checking_stale_defaults() {
+    let findings = run("static-object-accessor", OPTIONS);
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(!findings[0].message.contains("missing-route"));
+    assert!(
+        findings[0].message.contains("extracted no string destinations")
+            || findings[0].message.contains("extraction is incomplete"),
+        "{findings:?}"
+    );
+}
+
+#[test]
+fn spread_getters_discard_copied_destinations_they_can_mutate() {
+    let findings = run("static-spread-getter-mutation", OPTIONS);
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(
+        findings[0].message.contains("extracted no string destinations")
+            || findings[0].message.contains("extraction is incomplete"),
+        "{findings:?}"
+    );
+    assert!(!findings[0].message.contains("missing-route"));
+}
+
+#[test]
+fn inherited_rewrite_prototypes_fail_closed() {
+    let findings = run(
+        "static-proto-rewrite",
+        "configPath: web/next.config.ts\nappRoot: web/app\nincludeRewrites: true",
+    );
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(findings[0].message.contains("extraction is incomplete"));
+    assert!(!findings[0].message.contains("missing-route"));
+}
+
+#[test]
+fn overwritten_getters_do_not_invalidate_later_static_destinations() {
+    assert!(run("static-overwritten-getter", OPTIONS).is_empty());
+}
+
+#[test]
+fn surviving_getters_do_not_emit_stale_spread_destinations() {
+    for fixture in ["static-spread-getter-delete", "static-proto-getter"] {
+        let findings = run(fixture, OPTIONS);
+        assert_eq!(findings.len(), 1, "{fixture}: {findings:?}");
+        assert!(
+            findings[0].message.contains("extracted no string destinations")
+                || findings[0].message.contains("extraction is incomplete"),
+            "{fixture}: {findings:?}"
+        );
+        assert!(!findings[0].message.contains("missing-route"));
+    }
+}

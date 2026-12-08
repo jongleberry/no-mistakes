@@ -45,6 +45,7 @@ fn captured_snapshot_tracks_only_live_semantic_state_and_bounded_revisits() {
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),

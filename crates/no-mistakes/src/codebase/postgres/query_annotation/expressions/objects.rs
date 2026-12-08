@@ -1,13 +1,21 @@
-use super::{expression, Expr};
-use oxc_ast::ast::{ObjectExpression, ObjectPropertyKind};
+use super::{expression, functions::function_expression, Expr};
+use oxc_ast::ast::{ObjectExpression, ObjectMethodKind, ObjectPropertyKind};
 
 pub(super) fn object(value: &ObjectExpression<'_>, source: &str) -> Expr {
     let precise = value.properties.iter().all(|property| {
-        matches!(property, ObjectPropertyKind::ObjectProperty(property)
-            if !property.key.is_computed()
-                && !property.method
-                && property.kind == oxc_ast::ast::PropertyKind::Init
-                && crate::ast::property_key_name(&property.key).is_some_and(|name| name != "__proto__"))
+        let key = match property {
+            ObjectPropertyKind::ObjectProperty(property) => &property.key,
+            ObjectPropertyKind::MethodProperty(property)
+                if property.kind == ObjectMethodKind::Method =>
+            {
+                &property.key
+            }
+            ObjectPropertyKind::MethodProperty(_) | ObjectPropertyKind::SpreadProperty(_) => {
+                return false;
+            }
+        };
+        !key.is_computed()
+            && crate::ast::property_key_name(key).is_some_and(|name| name != "__proto__")
     });
     if precise {
         let (keys, values) = value
@@ -17,6 +25,10 @@ pub(super) fn object(value: &ObjectExpression<'_>, source: &str) -> Expr {
                 ObjectPropertyKind::ObjectProperty(property) => Some((
                     crate::ast::property_key_name(&property.key)?.into_owned(),
                     expression(&property.value, source),
+                )),
+                ObjectPropertyKind::MethodProperty(property) => Some((
+                    crate::ast::property_key_name(&property.key)?.into_owned(),
+                    function_expression(&property.value, source),
                 )),
                 ObjectPropertyKind::SpreadProperty(_) => None,
             })
@@ -33,6 +45,18 @@ pub(super) fn object(value: &ObjectExpression<'_>, source: &str) -> Expr {
                     if property.key.is_computed() {
                         // Computed keys run first, but do not become property values.
                         let key = property.key.as_expression().expect("computed property key");
+                        Expr::Sequence(vec![
+                            Expr::Discard(Box::new(expression(key, source))),
+                            value,
+                        ])
+                    } else {
+                        value
+                    }
+                }
+                ObjectPropertyKind::MethodProperty(property) => {
+                    let value = function_expression(&property.value, source);
+                    if property.key.is_computed() {
+                        let key = property.key.as_expression().expect("computed method key");
                         Expr::Sequence(vec![
                             Expr::Discard(Box::new(expression(key, source))),
                             value,

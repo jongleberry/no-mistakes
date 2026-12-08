@@ -8,12 +8,13 @@ use oxc_ast::ast::{
     ExportFromDeclaration, ExportNamedDeclaration, ExportSpecifier, Expression, ForStatementLeft,
     FormalParameters, Function, IdentifierReference, ImportDeclaration, ImportDeclarationSpecifier,
     ImportExpression, JSXOpeningElement, MethodDefinition, MethodDefinitionKind, ModuleExportName,
-    NewExpression, ObjectExpression, ObjectProperty, ObjectPropertyKind, Program,
-    PropertyDefinition, PropertyKind, Statement, StaticBlock, StaticMemberExpression,
-    TSEnumDeclaration, TSImportType, TSInterfaceDeclaration, TSModuleBlock, TSModuleReference,
-    TSNamespaceDeclaration, TSNamespaceDeclarationBody, TSQualifiedName, TSTypeAliasDeclaration,
-    TSTypeName, TSTypeParameter, TSTypeParameterDeclaration, TSTypeReference,
-    TaggedTemplateExpression, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+    NewExpression, ObjectExpression, ObjectMethodKind, ObjectMethodProperty, ObjectProperty,
+    ObjectPropertyKind, Program, PropertyDefinition, Statement, StaticBlock,
+    StaticMemberExpression, TSEnumDeclaration, TSImportType, TSInterfaceDeclaration, TSModuleBlock,
+    TSModuleReference, TSNamespaceDeclaration, TSNamespaceDeclarationBody, TSQualifiedName,
+    TSTypeAliasDeclaration, TSTypeName, TSTypeParameter, TSTypeParameterDeclaration,
+    TSTypeReference, TaggedTemplateExpression, VariableDeclaration, VariableDeclarationKind,
+    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;

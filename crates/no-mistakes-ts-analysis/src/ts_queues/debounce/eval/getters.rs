@@ -1,7 +1,7 @@
 use super::fold::visit_spread_object;
 use crate::ts_queues::debounce::DebounceEvaluator;
 use oxc_ast::ast::{
-    Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind, PropertyKind,
+    Expression, ObjectExpression, ObjectMethodKind, ObjectProperty, ObjectPropertyKind,
 };
 use oxc_span::GetSpan;
 use rustc_hash::FxHashSet;
@@ -13,24 +13,27 @@ pub(super) fn has_effective_getter<'a>(
     active: &mut FxHashSet<u32>,
     budget: &mut u16,
 ) -> bool {
-    if !object
-        .properties
-        .iter()
-        .any(|p| matches!(p, ObjectPropertyKind::ObjectProperty(p) if p.kind == PropertyKind::Get))
-    {
+    if !object.properties.iter().any(
+        |p| matches!(p, ObjectPropertyKind::MethodProperty(p) if p.kind == ObjectMethodKind::Get),
+    ) {
         return false;
     }
     let mut getters = FxHashSet::default();
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
-                if property.kind == PropertyKind::Get {
+                if let Some(key) = own_data_key(property) {
+                    getters.remove(&key);
+                }
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                if property.kind == ObjectMethodKind::Get {
                     let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key)
                     else {
                         return true;
                     };
                     getters.insert(key.into_owned());
-                } else if let Some(key) = own_data_key(property) {
+                } else if let Some(key) = method_own_key(property) {
                     getters.remove(&key);
                 }
             }
@@ -78,7 +81,12 @@ fn collect_spread_keys<'a>(
             for property in &object.properties {
                 match property {
                     ObjectPropertyKind::ObjectProperty(property) => {
-                        if let Some(key) = spread_own_key(property) {
+                        if let Some(key) = own_data_key(property) {
+                            out.insert(key);
+                        }
+                    }
+                    ObjectPropertyKind::MethodProperty(property) => {
+                        if let Some(key) = spread_method_key(property) {
                             out.insert(key);
                         }
                     }
@@ -101,24 +109,23 @@ fn collect_spread_keys<'a>(
     )
 }
 
-// A setter-only spread copies an own `undefined` data property, replacing an earlier getter.
-fn spread_own_key(property: &ObjectProperty<'_>) -> Option<String> {
-    if property.kind == PropertyKind::Set {
-        return no_mistakes_ts_facts::ast::property_key_name(&property.key).map(Cow::into_owned);
-    }
-    own_data_key(property)
+fn spread_method_key(property: &oxc_ast::ast::ObjectMethodProperty<'_>) -> Option<String> {
+    (property.kind != ObjectMethodKind::Get)
+        .then(|| no_mistakes_ts_facts::ast::property_key_name(&property.key))
+        .flatten()
+        .map(Cow::into_owned)
+}
+
+fn method_own_key(property: &oxc_ast::ast::ObjectMethodProperty<'_>) -> Option<String> {
+    (property.kind == ObjectMethodKind::Method)
+        .then(|| no_mistakes_ts_facts::ast::property_key_name(&property.key))
+        .flatten()
+        .map(Cow::into_owned)
 }
 
 // A setter preserves a getter for the same key, and a prototype initializer is not an own property.
 fn own_data_key(property: &ObjectProperty<'_>) -> Option<String> {
-    (property.kind == PropertyKind::Init)
-        .then(|| no_mistakes_ts_facts::ast::property_key_name(&property.key))
-        .flatten()
-        .filter(|key| {
-            key != "__proto__"
-                || property.key.is_computed()
-                || property.shorthand
-                || property.method
-        })
+    no_mistakes_ts_facts::ast::property_key_name(&property.key)
+        .filter(|key| key != "__proto__" || property.key.is_computed() || property.shorthand)
         .map(Cow::into_owned)
 }

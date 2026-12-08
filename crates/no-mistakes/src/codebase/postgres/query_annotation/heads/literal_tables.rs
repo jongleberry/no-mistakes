@@ -78,11 +78,7 @@ fn collect(
                 let ObjectPropertyKind::ObjectProperty(property) = property else {
                     return None;
                 };
-                if property.key.is_computed()
-                    || property.method
-                    || property.shorthand
-                    || property.kind != PropertyKind::Init
-                {
+                if property.key.is_computed() || property.shorthand {
                     return None;
                 }
                 let PropertyKey::StaticIdentifier(key) = &property.key else {

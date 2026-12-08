@@ -95,6 +95,22 @@ fn parser_rejects_unsupported_required_values() {
         Path::new("/repo")
     )
     .is_err());
+    for source in [
+        "export default { testDir: './stale', get testDir() { return './tests'; } }",
+        "export default { testDir() { return './tests'; } }",
+        "export default { projects: [{ name: 'getter', get testDir() { return './tests'; } }] }",
+    ] {
+        let error = parse(source, Path::new("/repo")).err().unwrap();
+        assert!(error
+            .to_string()
+            .contains("unsupported method or accessor for testDir"));
+    }
+    let parsed = parse(
+        "export default { get testDir() { return './dynamic'; }, testDir: './static' }",
+        Path::new("/repo"),
+    )
+    .unwrap();
+    assert_eq!(parsed.projects[0].test_dir, "./static");
 }
 
 #[test]

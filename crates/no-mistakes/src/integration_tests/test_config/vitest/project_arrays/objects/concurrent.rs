@@ -1,5 +1,5 @@
 use super::{expression_object, shared, Ctx};
-use oxc_ast::ast::{Expression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{Expression, ObjectPropertyKind};
 
 pub(super) fn sequence(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<bool> {
     let Some(object) = expression_object(value, &ctx.bindings) else {
@@ -16,9 +16,7 @@ pub(super) fn sequence(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<bool
             concurrent = Some(true);
         } else if name.as_deref() == Some("concurrent") {
             concurrent = Some(
-                property.method
-                    || property.kind != PropertyKind::Init
-                    || !matches!(shared::expression_value(&property.value, &ctx.bindings),
+                !matches!(shared::expression_value(&property.value, &ctx.bindings),
                     Expression::BooleanLiteral(value) if !value.value),
             );
         }

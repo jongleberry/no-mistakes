@@ -2,6 +2,7 @@ import React from "react";
 
 const list = [1, 2, 3];
 const object = { a: 1, b: 2 };
+const methodObject = { method() { return counter; } };
 let counter = 0;
 const optional = object?.["a"];
 const optionalCall = object?.missing?.(counter);
@@ -99,7 +100,7 @@ export class ExportedBox {
 
 export default class DefaultBox {
   render() {
-    return <section>{optional}{optionalCall}{spreadObject.a}{spreadArray[0]}{asserted}{tagged}</section>;
+    return <section>{optional}{optionalCall}{methodObject.method()}{spreadObject.a}{spreadArray[0]}{asserted}{tagged}</section>;
   }
 }
 

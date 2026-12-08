@@ -1,6 +1,6 @@
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{Expression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{Expression, ObjectPropertyKind};
 
 pub(super) fn literal_map(init: &Expression<'_>) -> Option<FxHashMap<String, (String, u32)>> {
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) else {
@@ -11,11 +11,7 @@ pub(super) fn literal_map(init: &Expression<'_>) -> Option<FxHashMap<String, (St
         let ObjectPropertyKind::ObjectProperty(property) = item else {
             return None;
         };
-        if property.key.is_computed()
-            || property.method
-            || property.shorthand
-            || property.kind != PropertyKind::Init
-        {
+        if property.key.is_computed() || property.shorthand {
             return None;
         }
         let key = static_property_key_name(&property.key)?.to_string();
@@ -30,7 +26,7 @@ pub(super) fn literal_map(init: &Expression<'_>) -> Option<FxHashMap<String, (St
             let ObjectPropertyKind::ObjectProperty(field) = item else {
                 return None;
             };
-            if field.key.is_computed() || field.method || field.kind != PropertyKind::Init {
+            if field.key.is_computed() {
                 return None;
             }
             let name = static_property_key_name(&field.key)?;

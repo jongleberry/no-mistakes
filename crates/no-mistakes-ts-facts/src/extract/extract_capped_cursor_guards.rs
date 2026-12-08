@@ -111,6 +111,7 @@ fn cursor_argument_reads(expression: &Expression<'_>, cursor: &str) -> bool {
                     ObjectPropertyKind::ObjectProperty(property) => {
                         cursor_argument_reads(&property.value, cursor)
                     }
+                    ObjectPropertyKind::MethodProperty(_) => false,
                     ObjectPropertyKind::SpreadProperty(spread) => {
                         cursor_argument_reads(&spread.argument, cursor)
                     }
@@ -151,6 +152,13 @@ fn cursor_object_keys(expression: &Expression<'_>, keys: &mut FxHashSet<String>)
                                 .is_some_and(|name| keys.insert(name.to_string()))
                         })
                 }
+                ObjectPropertyKind::MethodProperty(property) => {
+                    !property.key.is_computed()
+                        && property.key.static_name().is_some_and(|key| {
+                            key.as_str()
+                                .is_some_and(|name| keys.insert(name.to_string()))
+                        })
+                }
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     cursor_object_keys(&spread.argument, keys)
                 }
@@ -163,3 +171,4 @@ fn cursor_object_keys(expression: &Expression<'_>, keys: &mut FxHashSet<String>)
         _ => false,
     }
 }
+

@@ -4,11 +4,21 @@ use crate::{
         dependencies::extract::ImportKind,
         postgres::query_annotation::{Expr, Step},
     },
-    fx::fx_map,
+    fx::{fx_map, FxHashSet},
 };
 use std::path::{Path, PathBuf};
 
 impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
+    fn alternative_module_record_exposures(
+        &self,
+        module_id: crate::codebase::postgres::query_annotation::module_ids::ModuleId,
+    ) -> Option<FxHashSet<*const ()>> {
+        self.active_module_initials
+            .iter()
+            .rev()
+            .find_map(|snapshot| snapshot.exposed_records.get(&module_id).cloned())
+    }
+
     // demand::roots mirrors file reach through runtime import/re-export edges.
     // Any new non-import route into another file must also be represented there
     // before executor-free roots can safely be pruned.
@@ -18,9 +28,12 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     ) -> Environment {
         self.modules.sources.consult(path);
         let module_id = self.module_ids().id(path);
-        if let Some(env) = self.modules.get(&module_id) {
+        if let Some(&env) = self.modules.get(&module_id) {
+            if let Some(records) = self.alternative_module_record_exposures(module_id) {
+                self.replay_exposed_records(&records);
+            }
             self.modules.sources.replay(path);
-            return *env;
+            return env;
         }
         if let Some(env) = self.try_install_shared_module(path, module_id) {
             return env;
@@ -35,6 +48,7 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     }
 
     fn initialize_module(&mut self, path: &Path) -> Environment {
+        let exposure_base = self.exposed_record_identities.clone();
         let module_id = self.module_ids().id(path);
         let mut env = self.environment(fx_map());
         // Publish before initialization: cycles and TDZ references share the
@@ -113,7 +127,12 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
                 _ => {}
             }
         }
-        self.record_alternative_module_initial(path, env);
+        let exposed_records: FxHashSet<*const ()> = self
+            .exposed_record_identities
+            .difference(&exposure_base)
+            .copied()
+            .collect();
+        self.record_alternative_module_initial(path, env, exposed_records);
         if let Some(guard) = shared_guard {
             self.finish_shared_capture(module_id, env, guard);
         }

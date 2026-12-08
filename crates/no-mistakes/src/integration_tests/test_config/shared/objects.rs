@@ -66,8 +66,25 @@ pub(in crate::integration_tests) fn property_expression_deep<'a>(
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<&'a Expression<'a>> {
+    match property_lookup_deep(object, name, bindings) {
+        PropertyLookup::Value(expression) => Some(expression),
+        PropertyLookup::Missing | PropertyLookup::Invalidated(_) => None,
+    }
+}
+
+pub(in crate::integration_tests) fn property_lookup_deep<'a>(
+    object: &'a ObjectExpression<'a>,
+    name: &str,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> PropertyLookup<'a> {
     let mut seen = BTreeSet::new();
     property_expression_deep_inner(object, name, bindings, &mut seen)
+}
+
+pub(in crate::integration_tests) enum PropertyLookup<'a> {
+    Missing,
+    Value(&'a Expression<'a>),
+    Invalidated(usize),
 }
 
 fn property_expression_deep_inner<'a>(
@@ -75,24 +92,33 @@ fn property_expression_deep_inner<'a>(
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     seen: &mut BTreeSet<String>,
-) -> Option<&'a Expression<'a>> {
-    let mut found = None;
-    for property in &object.properties {
+) -> PropertyLookup<'a> {
+    let mut found = PropertyLookup::Missing;
+    for (index, property) in object.properties.iter().enumerate() {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
-                if property.key.is_computed() || property.method {
+                if property.key.is_computed() {
                     continue;
                 }
                 if property_key_name(&property.key).as_deref() == Some(name) {
-                    found = Some(&property.value);
+                    found = PropertyLookup::Value(&property.value);
+                }
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                if property_key_name(&property.key).as_deref() == Some(name) {
+                    found = PropertyLookup::Invalidated(index);
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 if let Some(object) = expression_config_object(&spread.argument, bindings, seen) {
-                    if let Some(expression) =
-                        property_expression_deep_inner(object, name, bindings, seen)
-                    {
-                        found = Some(expression);
+                    match property_expression_deep_inner(object, name, bindings, seen) {
+                        PropertyLookup::Missing => {}
+                        PropertyLookup::Value(expression) => {
+                            found = PropertyLookup::Value(expression);
+                        }
+                        PropertyLookup::Invalidated(_) => {
+                            found = PropertyLookup::Invalidated(index)
+                        }
                     }
                 }
             }

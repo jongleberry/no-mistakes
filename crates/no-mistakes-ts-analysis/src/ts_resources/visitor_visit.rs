@@ -3,8 +3,8 @@ use super::ResourceVisitor;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CatchClause, Class,
     ExportDefaultDeclaration, ForInStatement, ForOfStatement, ForStatement, ForStatementInit,
-    ForStatementLeft, Function, ImportDeclaration, MethodDefinition, ObjectProperty,
-    PropertyDefinition, SwitchStatement, TSModuleBlock, VariableDeclaration,
+    ForStatementLeft, Function, ImportDeclaration, MethodDefinition, ObjectMethodProperty,
+    ObjectProperty, PropertyDefinition, SwitchStatement, TSModuleBlock, VariableDeclaration,
     VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -51,6 +51,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
 
     fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
         self.visit_object_property_impl(property);
+    }
+
+    fn visit_object_method_property(&mut self, property: &ObjectMethodProperty<'a>) {
+        self.visit_object_method_property_impl(property);
     }
 
     fn visit_property_definition(&mut self, property: &PropertyDefinition<'a>) {

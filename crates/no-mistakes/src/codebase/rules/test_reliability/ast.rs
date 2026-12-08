@@ -1,7 +1,7 @@
 use super::{Location, Origin, Shape, SourceDemand};
 use crate::ast::{js_literal, property_key_name};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, Program};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
@@ -82,24 +82,43 @@ impl Collector<'_, '_> {
     fn property_retry(
         &mut self,
         shape: &'static str,
-        property: &ObjectProperty<'_>,
+        property: ConfigProperty<'_>,
         project: Option<&str>,
     ) {
         self.record(
-            Shape::Retry(shape, retry_count(&property.value)),
-            property.key.span(),
+            Shape::Retry(shape, property.value.and_then(retry_count)),
+            property.key_span,
             project,
         );
     }
 }
 
-fn property<'a>(object: &'a ObjectExpression<'a>, name: &str) -> Option<&'a ObjectProperty<'a>> {
-    object
-        .properties
-        .iter()
-        .rev()
-        .filter_map(|prop| prop.as_property())
-        .find(|prop| property_key_name(&prop.key).as_deref() == Some(name))
+#[derive(Clone, Copy)]
+pub(crate) struct ConfigProperty<'a> {
+    pub key_span: Span,
+    pub value: Option<&'a Expression<'a>>,
+}
+
+fn property<'a>(object: &'a ObjectExpression<'a>, name: &str) -> Option<ConfigProperty<'a>> {
+    object.properties.iter().rev().find_map(|prop| match prop {
+        ObjectPropertyKind::ObjectProperty(property)
+            if property_key_name(&property.key).as_deref() == Some(name) =>
+        {
+            Some(ConfigProperty {
+                key_span: property.key.span(),
+                value: Some(&property.value),
+            })
+        }
+        ObjectPropertyKind::MethodProperty(property)
+            if property_key_name(&property.key).as_deref() == Some(name) =>
+        {
+            Some(ConfigProperty {
+                key_span: property.key.span(),
+                value: None,
+            })
+        }
+        _ => None,
+    })
 }
 
 fn literal_object<'a>(expression: &'a Expression<'a>) -> Option<&'a ObjectExpression<'a>> {

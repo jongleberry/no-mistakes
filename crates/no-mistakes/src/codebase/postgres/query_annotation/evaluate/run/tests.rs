@@ -1,4 +1,4 @@
-use super::super::{Evaluator, File};
+use super::super::{value::Values, Evaluator, File, Value};
 use crate::codebase::postgres::query_annotation::modules::Module;
 use crate::codebase::postgres::{query_annotation, EmbeddedSqlOptions};
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -40,6 +40,7 @@ fn run_prunes_dead_argument_objects_before_speculative_snapshots() {
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),
@@ -62,6 +63,14 @@ fn run_prunes_dead_argument_objects_before_speculative_snapshots() {
         evaluator.argument_objects.len() <= 1,
         "dead argument objects must not accumulate in run snapshots"
     );
+
+    let values = Values::from(vec![Value::Primitive]);
+    let identity = values.identity();
+    evaluator.exposed_record_identities.insert(identity);
+    let snapshot = super::RunSnapshot::capture(&evaluator);
+    evaluator.exposed_record_identities.clear();
+    snapshot.restore(&mut evaluator);
+    assert!(evaluator.exposed_record_identities.contains(&identity));
 }
 
 #[test]
@@ -137,6 +146,7 @@ fn run_drops_dead_frames_before_later_imported_module_initialization() {
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),
@@ -235,6 +245,7 @@ fn missing_prepared_eager_and_runtime_modules_remain_observed_on_cache_hits() {
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),
@@ -328,6 +339,7 @@ fn promote_reused_captures_pure_without_extra_init_and_skips_impure() {
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),

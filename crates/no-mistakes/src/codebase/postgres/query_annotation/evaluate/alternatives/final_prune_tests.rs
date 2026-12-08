@@ -49,6 +49,7 @@ fn evaluator<'a>(files: &'a FxHashMap<PathBuf, File<'a>>) -> TestEvaluator<'a> {
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),
@@ -194,6 +195,6 @@ fn final_live_guard_keeps_captures_and_moved_transient_environments_conservative
     evaluator.scopes[0].insert("arguments".into(), Value::Arguments(7));
     evaluator.argument_objects.insert(7, vec![Value::Unknown]);
     evaluator.begin_alternative_module_snapshot(0);
-    evaluator.record_alternative_module_initial(&path, 0);
+    evaluator.record_alternative_module_initial(&path, 0, Default::default());
     assert!(!evaluator.can_reuse_final_live(1, true, true, &identity));
 }

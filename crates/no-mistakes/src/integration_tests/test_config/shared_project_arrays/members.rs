@@ -3,12 +3,14 @@ use super::{
     imported_reexport, named_export_object, sourced_reexport, top_level_function_bodies, Context,
     ImportBinding,
 };
-use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared;
 use anyhow::Result;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program, Statement};
+use oxc_ast::ast::{Expression, Program, Statement};
 use std::collections::BTreeSet;
 use std::path::Path;
+
+mod imported_spread;
+use imported_spread::imported_spread_member_options;
 
 pub(in crate::integration_tests::test_config) fn namespace_member_options<T>(
     member: &oxc_ast::ast::StaticMemberExpression<'_>,
@@ -41,49 +43,26 @@ pub(in crate::integration_tests::test_config) fn namespace_member_options<T>(
         .get(object.name.as_str())
         .and_then(|expression| (ops.expression_object)(expression, &ctx.bindings))
     {
-        match shared::property_expression_deep(object, member.property.name.as_str(), &ctx.bindings)
-        {
-            Some(expression) => (ops.expression_options)(expression, ctx),
-            None => imported_spread_member_options(object, member.property.name.as_str(), ctx, ops),
+        match shared::property_lookup_deep(object, member.property.name.as_str(), &ctx.bindings) {
+            shared::PropertyLookup::Value(expression) => (ops.expression_options)(expression, ctx),
+            shared::PropertyLookup::Missing => imported_spread_member_options(
+                object,
+                member.property.name.as_str(),
+                None,
+                ctx,
+                ops,
+            ),
+            shared::PropertyLookup::Invalidated(invalidated_at) => imported_spread_member_options(
+                object,
+                member.property.name.as_str(),
+                Some(invalidated_at),
+                ctx,
+                ops,
+            ),
         }
     } else {
         Ok(Vec::new())
     }
-}
-
-fn imported_spread_member_options<T>(
-    object: &ObjectExpression<'_>,
-    member: &str,
-    ctx: &mut Context<'_, '_>,
-    ops: &MemberOps<T>,
-) -> Result<Vec<T>> {
-    let mut found = Vec::new();
-    for property in &object.properties {
-        let ObjectPropertyKind::SpreadProperty(spread) = property else {
-            continue;
-        };
-        let Expression::Identifier(identifier) = unwrap_ts_wrappers(&spread.argument) else {
-            continue;
-        };
-        let Some(import) = ctx.imports.get(identifier.name.as_str()).cloned() else {
-            continue;
-        };
-        let options = if import.imported == "*" {
-            (ops.imported_options)(
-                &ImportBinding {
-                    source: import.source,
-                    imported: member.to_string(),
-                },
-                ctx,
-            )?
-        } else {
-            imported_member_options_from(&import, member, ctx.path, ctx, ops)?
-        };
-        if !options.is_empty() {
-            found = options;
-        }
-    }
-    Ok(found)
 }
 
 fn imported_options_from_base<T>(

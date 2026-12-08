@@ -53,6 +53,17 @@ fn object_literal_spread_method_call_resolves_to_the_source_member() {
 }
 
 #[test]
+fn direct_object_methods_shadow_spread_members() {
+    let facts = facts(
+        "function target() {} const source = { run: target }; ({ ...source, run() {} }).run();",
+    );
+    assert!(facts
+        .function_calls
+        .iter()
+        .any(|call| call.callee == "<unknown>.run"));
+}
+
+#[test]
 fn object_spread_copies_accessor_members() {
     let facts = facts(
         "const source = { get value() {}, set value(next) {} }; const api = { ...source }; api.value; api.value = 1;",

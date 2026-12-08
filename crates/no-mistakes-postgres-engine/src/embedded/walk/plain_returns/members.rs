@@ -10,6 +10,10 @@ impl<'a> ScopeVisitor<'a> {
                 self.plain.member_spans.insert(method.value.span.start);
                 return;
             }
+            AstKind::ObjectMethodProperty(property) => {
+                self.plain.member_spans.insert(property.value.span.start);
+                return;
+            }
             AstKind::ObjectProperty(property) => Some(&property.value),
             AstKind::PropertyDefinition(property) => property.value.as_ref(),
             _ => None,

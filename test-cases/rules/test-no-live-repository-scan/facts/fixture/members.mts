@@ -16,6 +16,13 @@ const method = { root() { return mkdtempSync('case-') } }
 readdirSync(method.root)
 const accessor = { get root() { return mkdtempSync('case-') } }
 readdirSync(accessor.root)
+
+const siblingEffect = {
+  root: mkdtempSync('case-'),
+  get touch() { this.root = '.'; return 0 },
+}
+const ignoredSiblingEffect = siblingEffect.touch
+readdirSync(siblingEffect.root)
 const { root: restRoot, ...rest } = workspace()
 readdirSync(restRoot)
 const { root: defaultRoot = '/repository' } = workspace()

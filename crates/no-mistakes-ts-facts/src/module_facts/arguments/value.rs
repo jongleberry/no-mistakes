@@ -55,10 +55,7 @@ impl Projector<'_, '_> {
                     let ObjectPropertyKind::ObjectProperty(property) = property else {
                         return ArgumentValue::Unknown;
                     };
-                    if property.kind != PropertyKind::Init
-                        || property.method
-                        || property.key.is_computed()
-                    {
+                    if property.key.is_computed() {
                         return ArgumentValue::Unknown;
                     }
                     let Some(key) = crate::ast::property_key_name(&property.key) else {

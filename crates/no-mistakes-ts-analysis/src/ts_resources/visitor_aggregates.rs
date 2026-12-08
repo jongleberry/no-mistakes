@@ -1,5 +1,7 @@
 use super::ResourceVisitor;
-use oxc_ast::ast::{Class, Expression, MethodDefinition, ObjectProperty, PropertyDefinition};
+use oxc_ast::ast::{
+    Class, Expression, MethodDefinition, ObjectMethodProperty, ObjectProperty, PropertyDefinition,
+};
 use oxc_ast_visit::walk;
 
 impl<'a> ResourceVisitor<'a> {
@@ -57,6 +59,20 @@ impl<'a> ResourceVisitor<'a> {
             }
             _ => walk::walk_object_property(self, property),
         }
+    }
+
+    pub(super) fn visit_object_method_property_impl(
+        &mut self,
+        property: &ObjectMethodProperty<'a>,
+    ) {
+        walk::walk_property_key(self, &property.key);
+        let name = no_mistakes_ts_facts::syntax_helpers::static_property_key_name(&property.key)
+            .map(std::borrow::Cow::into_owned);
+        self.visit_scoped_function(
+            self.aggregate_member_scope(name),
+            &property.value,
+            oxc_syntax::scope::ScopeFlags::empty(),
+        );
     }
 
     pub(super) fn visit_property_definition_impl(&mut self, property: &PropertyDefinition<'a>) {

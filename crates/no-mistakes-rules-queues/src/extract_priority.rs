@@ -100,6 +100,14 @@ fn own_key(
                 found = None;
                 open = true;
             }
+            ObjectPropertyKind::MethodProperty(property) => {
+                if no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref()
+                    == Some(key)
+                {
+                    found = None;
+                    open = true;
+                }
+            }
             ObjectPropertyKind::ObjectProperty(property) => {
                 match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
                     Some(name) if name == key => {

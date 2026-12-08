@@ -38,6 +38,7 @@ fn pristine_module_snapshots_restore_and_remap_sloppy_argument_callback_state() 
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),
@@ -57,7 +58,7 @@ fn pristine_module_snapshots_restore_and_remap_sloppy_argument_callback_state() 
         .active_module_initials
         .push(super::Initials::default());
     let root = evaluator.module_environment(&path);
-    evaluator.record_alternative_module_initial(&path, root);
+    evaluator.record_alternative_module_initial(&path, root, Default::default());
     let mut initial = evaluator.active_module_initials.pop().unwrap();
     assert!(!initial.objects.is_empty());
     assert!(

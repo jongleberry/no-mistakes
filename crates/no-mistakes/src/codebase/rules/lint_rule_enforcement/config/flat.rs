@@ -1,6 +1,6 @@
 use super::{allowed_keys, layer, Layer, Object};
 use anyhow::{bail, ensure, Context, Result};
-use oxc_ast::ast::{Expression, ObjectPropertyKind, PropertyKind, Statement};
+use oxc_ast::ast::{Expression, ObjectPropertyKind, Statement};
 use serde_json::Value;
 use std::path::Path;
 
@@ -61,14 +61,13 @@ fn literal(expression: &Expression<'_>, depth: usize) -> Result<Value> {
         Expression::ObjectExpression(value) => {
             let mut object = Object::new();
             for prop in &value.properties {
-                let ObjectPropertyKind::ObjectProperty(prop) = prop else {
-                    bail!("unsupported object spread");
+                let prop = match prop {
+                    ObjectPropertyKind::ObjectProperty(prop) => prop,
+                    ObjectPropertyKind::SpreadProperty(_) => bail!("unsupported object spread"),
+                    ObjectPropertyKind::MethodProperty(_) => bail!("unsupported object property"),
                 };
                 ensure!(
-                    !prop.key.is_computed()
-                        && !prop.method
-                        && !prop.shorthand
-                        && prop.kind == PropertyKind::Init,
+                    !prop.key.is_computed() && !prop.shorthand,
                     "unsupported object property"
                 );
                 let key = prop

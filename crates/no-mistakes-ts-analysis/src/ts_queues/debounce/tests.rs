@@ -141,6 +141,8 @@ fn evaluates_saved_enqueue_options_with_scoping_and_spread_order() {
                 "spread-getter-opaque-spread",
                 "spread-getter-nested-opaque-spread",
                 "spread-direct-setter-keeps-getter",
+                "mode-method",
+                "ttl-method",
             ][..],
         ),
     ] {

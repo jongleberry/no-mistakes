@@ -267,7 +267,16 @@ fn unresolved_flow_spread_still_judges_later_children() {
         .filter(|finding| finding.kind == "missing-job-option")
         .map(|finding| finding.job.as_deref().unwrap())
         .collect::<Vec<_>>();
-    assert_eq!(jobs, ["opaque-child", "known-child"]);
+    assert_eq!(
+        jobs,
+        [
+            "opaque-child",
+            "known-child",
+            "unrelated-child",
+            "accessor-child",
+            "computed-method-child"
+        ]
+    );
     let rows = report
         .check
         .iter()

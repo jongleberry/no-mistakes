@@ -1,7 +1,7 @@
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrayExpression, ArrayExpressionElement, Expression, ObjectExpression, ObjectProperty,
-    ObjectPropertyKind, PropertyKey, PropertyKind,
+    ArrayExpression, ArrayExpressionElement, Expression, ObjectExpression, ObjectPropertyKind,
+    PropertyKey,
 };
 use oxc_span::Span;
 
@@ -29,20 +29,20 @@ pub(super) fn length_expression<'a>(
 ) -> Option<&'a Expression<'a>> {
     let mut length = None;
     for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
+        match property {
+            ObjectPropertyKind::ObjectProperty(property) => match length_key(&property.key) {
+                LengthKey::Other => {}
+                LengthKey::Dynamic => length = None,
+                LengthKey::Named => {
+                    length = Some(unwrap_ts_wrappers(&property.value));
+                }
+            },
+            ObjectPropertyKind::MethodProperty(property) => match length_key(&property.key) {
+                LengthKey::Other => {}
+                LengthKey::Dynamic | LengthKey::Named => length = None,
+            },
             // A spread can replace `length` at runtime.
-            length = None;
-            continue;
-        };
-        match length_key(property) {
-            LengthKey::Other => {}
-            LengthKey::Dynamic => length = None,
-            LengthKey::Named => {
-                length = match property.kind {
-                    PropertyKind::Init => Some(unwrap_ts_wrappers(&property.value)),
-                    PropertyKind::Get | PropertyKind::Set => None,
-                };
-            }
+            ObjectPropertyKind::SpreadProperty(_) => length = None,
         }
     }
     length
@@ -54,8 +54,8 @@ enum LengthKey {
     Other,
 }
 
-fn length_key(property: &ObjectProperty) -> LengthKey {
-    match &property.key {
+fn length_key(key: &PropertyKey) -> LengthKey {
+    match key {
         PropertyKey::StaticIdentifier(identifier) => named_length(identifier.name.as_str()),
         PropertyKey::StaticStringLiteral(literal) | PropertyKey::StringLiteral(literal)
             if literal.value == "length" =>
@@ -67,7 +67,7 @@ fn length_key(property: &ObjectProperty) -> LengthKey {
         | PropertyKey::StaticNumericLiteral(_)
         | PropertyKey::NumericLiteral(_)
         | PropertyKey::PrivateIdentifier(_) => LengthKey::Other,
-        _ if property.key.is_computed() => LengthKey::Dynamic,
+        _ if key.is_computed() => LengthKey::Dynamic,
         _ => LengthKey::Other,
     }
 }

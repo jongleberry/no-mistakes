@@ -7,7 +7,6 @@ use crate::embedded::helpers::program::{Entry, Expr};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     BinaryOperator, ChainElement, Expression, LogicalOperator, ObjectPropertyKind, PropertyKey,
-    PropertyKind,
 };
 
 pub(super) fn member_expression(scope: &mut Scope<'_, '_>, node: &Expression<'_>) -> Expr {
@@ -106,6 +105,7 @@ pub(super) fn object_literal(
     let mut entries = Vec::with_capacity(object.properties.len());
     for property in &object.properties {
         match property {
+            ObjectPropertyKind::MethodProperty(_) => return Expr::Opaque,
             ObjectPropertyKind::SpreadProperty(spread) => {
                 entries.push(Entry::Spread(lower(scope, &spread.argument)));
             }
@@ -120,9 +120,6 @@ pub(super) fn object_literal(
                     }
                     _ => return Expr::Opaque,
                 };
-                if property.kind != PropertyKind::Init || property.method {
-                    return Expr::Opaque;
-                }
                 entries.push(Entry::Prop(key, lower(scope, &property.value)));
             }
         }

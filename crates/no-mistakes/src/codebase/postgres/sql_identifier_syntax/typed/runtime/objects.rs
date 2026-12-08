@@ -30,9 +30,26 @@ pub(super) fn visit(runtime: &mut Runtime<'_>, object: &ObjectExpression<'_>) {
     let fields = field_names(object, runtime.possible);
     for property in &object.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
-            if let ObjectPropertyKind::SpreadProperty(spread) = property {
-                runtime.this_fields = outer_fields.clone();
-                runtime.visit_expression(&spread.argument);
+            match property {
+                ObjectPropertyKind::MethodProperty(property) => {
+                    runtime.this_fields = outer_fields.clone();
+                    runtime.visit_property_key(&property.key);
+                    let enabled = runtime.enabled;
+                    runtime.enabled = None;
+                    runtime.this_fields = Some(fields.clone());
+                    walk::walk_function(
+                        runtime,
+                        &property.value,
+                        oxc_syntax::scope::ScopeFlags::Function,
+                    );
+                    runtime.enabled = enabled;
+                    runtime.this_fields = outer_fields.clone();
+                }
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    runtime.this_fields = outer_fields.clone();
+                    runtime.visit_expression(&spread.argument);
+                }
+                ObjectPropertyKind::ObjectProperty(_) => unreachable!(),
             }
             continue;
         };

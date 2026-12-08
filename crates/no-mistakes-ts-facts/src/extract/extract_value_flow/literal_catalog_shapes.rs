@@ -1,4 +1,4 @@
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 
 type Paths = Vec<Vec<String>>;
 
@@ -60,11 +60,7 @@ fn object_paths(object: &ObjectExpression<'_>) -> Option<Paths> {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        if property.key.is_computed()
-            || property.method
-            || property.shorthand
-            || property.kind != PropertyKind::Init
-        {
+        if property.key.is_computed() || property.shorthand {
             return None;
         }
         let key = crate::syntax_helpers::static_property_key_name(&property.key)?.into_owned();

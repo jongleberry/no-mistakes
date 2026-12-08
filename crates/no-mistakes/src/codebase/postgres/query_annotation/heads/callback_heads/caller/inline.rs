@@ -2,7 +2,7 @@
 use super::Span;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::fx::FxHashSet;
-use oxc_ast::ast::{self, BindingPattern, Expression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{self, BindingPattern, Expression, ObjectPropertyKind};
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 mod endpoint;
@@ -163,10 +163,9 @@ fn options(value: &Expression<'_>) -> bool {
                 Expression::Identifier(_)
             )
         }
+        ObjectPropertyKind::MethodProperty(_) => false,
         ObjectPropertyKind::ObjectProperty(property) => {
             !property.key.is_computed()
-                && !property.method
-                && property.kind == PropertyKind::Init
                 && matches!(
                     unwrap_ts_wrappers(&property.value),
                     Expression::BooleanLiteral(_)

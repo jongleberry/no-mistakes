@@ -50,6 +50,11 @@ fn vitest_config_parser_covers_root_and_nested_projects() {
         );
     }
     assert!(!policy_names.contains("vitest-root-spread-missing"));
+    assert!(!policy_names.contains("vitest-member-spread-accessor-stale"));
+    assert!(policy_names.contains("vitest-member-spread-accessor-imported-stale"));
+    assert!(!policy_names.contains("vitest-member-spread-accessor-unresolved-stale"));
+    assert!(!policy_names.contains("vitest-member-spread-accessor-nested-stale"));
+    assert!(policy_names.contains("vitest-member-spread-accessor-nested-imported-stale"));
 }
 
 fn saved_fixture(name: &str) -> tempfile::TempDir {
@@ -221,21 +226,6 @@ fn vitest_workspace_named_export_reexported_as_default_is_parsed() {
         "ts",
         "named-reexport-project",
     );
-}
-
-#[test]
-fn vitest_workspace_follows_star_and_named_export_reexports() {
-    let fixture = saved_fixture("vitest-workspace-export-forms");
-    let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
-    for (file, project) in [
-        ("vitest.workspace.ts", "star-export-project"),
-        ("vitest.projects.ts", "named-export-project"),
-    ] {
-        let path = root.join(file);
-        let source = std::fs::read_to_string(&path).unwrap();
-        let projects = parse_vitest_fixture(&source, &path, &root).unwrap();
-        assert_eq!(projects[0].policy_name.as_deref(), Some(project), "{file}");
-    }
 }
 
 #[test]

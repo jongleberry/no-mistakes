@@ -2,7 +2,7 @@ use super::{spreads, CollectedExcludes, ExcludeArray, SpreadImport};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     CallExpression, Expression, ImportDeclarationSpecifier, ObjectExpression, ObjectProperty,
-    Program, Statement,
+    ObjectPropertyKind, Program, Statement,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SymbolId};
@@ -91,10 +91,19 @@ pub(super) fn property<'a>(
     name: &str,
 ) -> Option<&'a ObjectProperty<'a>> {
     for property in object.properties.iter().rev() {
-        // A later spread or dynamic key can replace the property being queried.
-        let property = property.as_property()?;
-        if property.key.static_name()? == name {
-            return Some(property);
+        match property {
+            ObjectPropertyKind::ObjectProperty(property) => {
+                if property.key.static_name()? == name {
+                    return Some(property);
+                }
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                if property.key.static_name()? == name {
+                    return None;
+                }
+            }
+            // A later spread or dynamic key can replace the property being queried.
+            ObjectPropertyKind::SpreadProperty(_) => return None,
         }
     }
     None

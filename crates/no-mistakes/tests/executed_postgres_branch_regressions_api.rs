@@ -138,13 +138,13 @@ fn ordered_operand_effects_precede_nested_executor_events() {
     assert_eq!(rows.len(), 30, "{rows:?}");
     assert_eq!(
         rows.iter().filter(|row| row.complete).count(),
-        11,
+        12,
         "{rows:?}"
     );
     for row in rows {
         let pure = matches!(
             row.line,
-            25 | 29 | 57 | 65 | 77 | 82 | 102 | 106 | 112 | 116 | 127
+            25 | 29 | 57 | 65 | 77 | 82 | 102 | 106 | 112 | 116 | 122 | 127
         );
         assert_eq!(row.complete, pure, "{row:?}");
         assert!(!row.only_value_placeholders, "{row:?}");

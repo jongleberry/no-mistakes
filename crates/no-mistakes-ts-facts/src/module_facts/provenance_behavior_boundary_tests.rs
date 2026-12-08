@@ -112,3 +112,18 @@ fn member_paths_keep_disjoint_reads_but_reject_escaping_or_mutated_roots() {
     assert_eq!(effects[0].1.path, ["root"]);
     assert!(effects[0].1.escaped);
 }
+
+#[test]
+fn object_literal_methods_and_accessors_overwrite_earlier_fixture_paths() {
+    let read = fixture("3304-prov-member-effects.mjs");
+    for case in [
+        "overwritten-getter",
+        "overwritten-method",
+        "proto-data-after-getter",
+    ] {
+        let origin = read.origin(case);
+        assert_eq!(origin.anchor, PathAnchor::Unknown, "{case}: {origin:?}");
+    }
+    let overwritten = read.origin("data-after-getter");
+    assert_eq!(overwritten.anchor, PathAnchor::Relative, "{overwritten:?}");
+}

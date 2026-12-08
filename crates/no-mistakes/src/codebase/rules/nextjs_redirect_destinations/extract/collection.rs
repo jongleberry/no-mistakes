@@ -16,7 +16,7 @@ impl BodyFinder<'_, '_> {
                     self.collect_bounded(value, remaining, depth + 1);
                 }
             }
-            Value::Object(properties, complete) => {
+            Value::Object(properties, complete, _) => {
                 let mut properties = (*properties).clone();
                 self.incomplete |= !complete;
                 if let Some((destination, offset)) = properties.remove("destination") {

@@ -127,6 +127,12 @@ fn flow_opts(
                     None => return None,
                 }
             }
+            ObjectPropertyKind::MethodProperty(property) => {
+                match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
+                    Some("opts") | None => return None,
+                    Some(_) => {}
+                }
+            }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 match spread.argument.get_inner_expression() {
                     Expression::ObjectExpression(inner) => {

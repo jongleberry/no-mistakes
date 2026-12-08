@@ -6,7 +6,7 @@ use crate::embedded::helpers::{LiteralArg, SiteArg};
 use crate::embedded::EmbeddedSqlKind;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind, PropertyKey, PropertyKind};
+use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind, PropertyKey};
 
 /// Every argument must be a value the projection can reason about; at most one
 /// may be a SQL builder.
@@ -108,7 +108,7 @@ fn object_literal(
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
-        if property.kind != PropertyKind::Init || property.method || property.key.is_computed() {
+        if property.key.is_computed() {
             return None;
         }
         let key = match &property.key {

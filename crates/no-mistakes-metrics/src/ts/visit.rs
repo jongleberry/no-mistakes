@@ -6,8 +6,8 @@ use oxc_ast::ast::{
     AccessorProperty, ArrowFunctionExpression, AssignmentExpression, AssignmentOperator,
     BindingPattern, CallExpression, CatchClause, Class, ComputedMemberExpression,
     ConditionalExpression, DoWhileStatement, ForInStatement, ForOfStatement, ForStatement,
-    Function, IfStatement, LogicalExpression, MethodDefinition, ObjectProperty,
-    PrivateFieldExpression, PropertyDefinition, StaticMemberExpression, SwitchCase,
+    Function, IfStatement, LogicalExpression, MethodDefinition, ObjectMethodProperty,
+    ObjectProperty, PrivateFieldExpression, PropertyDefinition, StaticMemberExpression, SwitchCase,
     TSNamespaceDeclaration, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -48,6 +48,20 @@ impl<'a> Visit<'a> for TsComplexityCollector<'_> {
         walk::walk_property_key(self, &it.key);
         let key_name = property_key_name(&it.key, self.source);
         self.walk_named_expression(key_name, &it.value);
+    }
+
+    fn visit_object_method_property(&mut self, it: &ObjectMethodProperty<'a>) {
+        if it.key.is_computed() {
+            walk::walk_property_key(self, &it.key);
+        }
+        let Some(body) = it.value.body.as_ref() else {
+            return;
+        };
+        let local = property_key_name(&it.key, self.source).unwrap_or_else(|| "method".to_string());
+        self.enter_scoped(local, it.value.span.start, it.value.span.end, |this| {
+            walk::walk_formal_parameters(this, &it.value.params);
+            walk::walk_function_body(this, body);
+        });
     }
 
     fn visit_property_definition(&mut self, it: &PropertyDefinition<'a>) {

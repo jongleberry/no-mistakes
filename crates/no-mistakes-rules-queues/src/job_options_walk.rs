@@ -35,6 +35,14 @@ pub(super) fn read_object(
                     None => out.open = true,
                 }
             }
+            ObjectPropertyKind::MethodProperty(property) => {
+                match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
+                    Some(name) => {
+                        out.keys.insert(name.into_owned());
+                    }
+                    None => out.open = true,
+                }
+            }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 match spread.argument.get_inner_expression() {
                     Expression::ObjectExpression(inner) => {
@@ -78,6 +86,13 @@ pub(super) fn read_member_with(
             ObjectPropertyKind::ObjectProperty(property) => {
                 match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
                     Some(name) if name == key => Some(read(&property.value, bindings)),
+                    Some(_) => None,
+                    None => Some(JobOptionEvidence::open()),
+                }
+            }
+            ObjectPropertyKind::MethodProperty(property) => {
+                match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
+                    Some(name) if name == key => Some(JobOptionEvidence::open()),
                     Some(_) => None,
                     None => Some(JobOptionEvidence::open()),
                 }

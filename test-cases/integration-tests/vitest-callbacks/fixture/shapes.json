@@ -258,5 +258,10 @@
     "name": "global-option-value",
     "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(()=>({test:{include:['tests/*.test.mts'],other:globalThis.runtimeValue}}));",
     "recovered": true
+  },
+  {
+    "name": "method-property",
+    "source": "import { defineConfig } from 'vitest/config';\nexport default defineConfig(()=>({test:{include:['tests/*.test.mts']}, helper() { return true; }}));",
+    "recovered": true
   }
 ]

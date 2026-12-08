@@ -3,7 +3,7 @@ use crate::embedded::helpers::program::{FrozenEntry, FrozenField};
 use crate::embedded::helpers::sentinel;
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKind};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 
 #[derive(Clone)]
 pub(super) enum Values {
@@ -76,7 +76,7 @@ fn field<'a>(property: &'a ObjectPropertyKind<'a>) -> Option<(String, &'a Expres
     let ObjectPropertyKind::ObjectProperty(property) = property else {
         return None;
     };
-    if property.key.is_computed() || property.method || property.kind != PropertyKind::Init {
+    if property.key.is_computed() {
         return None;
     }
     let key = static_property_key_name(&property.key)?;

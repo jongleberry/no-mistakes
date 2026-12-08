@@ -480,7 +480,9 @@ Table inheritance (`INHERITS`) is modeled for key uniqueness: when an ordinary t
 `INHERITS` descendants, its primary key, unique indexes, and `ctid` bound a scan only when
 written with `ONLY`, because PostgreSQL does not enforce a parent's unique constraints across
 inherited child tables. Declaratively partitioned tables (`PARTITION BY …`) remain bounded by
-their primary and unique keys across partitions.
+their primary and unique keys across partitions. When a non-complete catalog omits descendant
+metadata (`hasDescendants` absent, as in `--coverage ordering`), unproven descendant presence
+remains silent rather than emitting a separate diagnostic.
 
 Relations the catalog does not describe (relations created in the same script) and
 relations spelled with another schema (`audit.accounts` when the catalog is for `public`)

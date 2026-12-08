@@ -1,4 +1,4 @@
-use crate::{CatalogIndexInfo, CatalogTable};
+use crate::{CatalogIndexInfo, CatalogTable, SchemaCatalog};
 
 pub(super) fn indexed_column(table: &CatalogTable, column: &str) -> bool {
     constraint_column(table, column)
@@ -8,12 +8,13 @@ pub(super) fn indexed_column(table: &CatalogTable, column: &str) -> bool {
             .any(|index| index_column(index, column))
 }
 
-pub(super) fn key_column(table: &CatalogTable, column: &str) -> bool {
-    constraint_column(table, column)
-        || table
-            .indexes
-            .iter()
-            .any(|index| index.unique && index_column(index, column))
+pub(super) fn key_column(catalog: &SchemaCatalog, table: &CatalogTable, column: &str) -> bool {
+    !catalog.has_inheritance_descendants(&table.name)
+        && (constraint_column(table, column)
+            || table
+                .indexes
+                .iter()
+                .any(|index| index.unique && index_column(index, column)))
 }
 
 fn constraint_column(table: &CatalogTable, column: &str) -> bool {

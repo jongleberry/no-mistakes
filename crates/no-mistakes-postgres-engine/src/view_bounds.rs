@@ -141,7 +141,7 @@ impl Projection for Bounds<'_> {
                 ..
             } => {
                 other.is_some_and(|value| scalar::configured_function(value, self.functions))
-                    && keys::key_column(table, &column)
+                    && keys::key_column(self.catalog, table, &column)
             }
             Expr::BinaryOp {
                 op:
@@ -154,7 +154,7 @@ impl Projection for Bounds<'_> {
                 other.is_some_and(|value| {
                     scalar::scalar(value, self.functions)
                         && (!scalar::uses_configured_function(value, self.functions)
-                            || keys::key_column(table, &column))
+                            || keys::key_column(self.catalog, table, &column))
                 }) && keys::indexed_column(table, &column)
             }
             Expr::Between {
@@ -167,7 +167,7 @@ impl Projection for Bounds<'_> {
                     && scalar::scalar(high, self.functions)
                     && (!(scalar::uses_configured_function(low, self.functions)
                         || scalar::uses_configured_function(high, self.functions))
-                        || keys::key_column(table, &column))
+                        || keys::key_column(self.catalog, table, &column))
                     && keys::indexed_column(table, &column)
             }
             _ => false,

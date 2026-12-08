@@ -33,3 +33,40 @@ fn inheritance_parent_unique_keys_require_only_scans_while_partitioned_tables_ke
 
     assert!(!catalog.has_inheritance_descendants("legacy_accounts"));
 }
+
+#[test]
+fn view_bounds_rejects_inheritance_parent_key_predicates_while_keeping_partitioned_and_leaf_keys() {
+    let raw = std::fs::read_to_string(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-materialized-view-shape/issue-6225/fixture/schema.json",
+    ))
+    .unwrap();
+    let catalog = SchemaCatalog::from_json(&raw).unwrap();
+    let functions = vec![
+        "fn_min_uuidv7".to_string(),
+        "fn_current_account_id".to_string(),
+    ];
+    let is_bounded = |view_name: &str| {
+        let view = catalog.view_relation(view_name).unwrap();
+        let selects = no_mistakes_postgres_engine::view_bounds::bounded_view_selects(
+            view,
+            &functions,
+            &catalog,
+            |_, _, _| {},
+        )
+        .unwrap();
+        selects.iter().all(|select| {
+            select.relations.iter().all(|rel| {
+                rel.constrained_columns
+                    .iter()
+                    .any(|col| col == no_mistakes_postgres_engine::view_bounds::BOUNDED_VIEW_MARKER)
+            })
+        })
+    };
+
+    assert!(!is_bounded("mv_parent_eq"));
+    assert!(!is_bounded("mv_parent_window_range"));
+    assert!(!is_bounded("mv_parent_between"));
+    assert!(is_bounded("mv_partitioned_window"));
+    assert!(is_bounded("mv_child_eq"));
+    assert!(is_bounded("mv_ordinary_eq"));
+}

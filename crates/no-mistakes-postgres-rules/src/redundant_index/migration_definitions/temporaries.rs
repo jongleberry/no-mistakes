@@ -43,4 +43,13 @@ impl Temporaries {
         self.names.clear();
         self.unknown = true;
     }
+
+    /// Cascading drops cannot create temporary relations; they only cast doubt on
+    /// temporary names the session is still tracking.
+    pub(super) fn drop_unknown(&mut self) {
+        if !self.names.is_empty() {
+            self.names.clear();
+            self.unknown = true;
+        }
+    }
 }

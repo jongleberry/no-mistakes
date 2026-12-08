@@ -120,7 +120,9 @@ only in SQL-file mode (`useSchemaCatalog: false`); combining it with
 `useSchemaCatalog: true` is a configuration error. The check compares
 fully qualified index names and function signatures in migration order.
 Unqualified names use the default `public` schema. Unquoted identifiers
-fold to lowercase and quoted identifiers retain their case. Argument type
+fold to lowercase and quoted identifiers retain their case. Names longer than
+63 bytes are cut at a character boundary, as PostgreSQL stores them, so two
+names that share their first 63 bytes are the same definition. Argument type
 modifiers do not affect a signature, and equivalent built-in spellings such
 as `int[]`, `integer[]`, and `pg_catalog._int4` share a key. A definition
 with an unresolved key is skipped.
@@ -143,10 +145,34 @@ signatures. Altering a function clears tracked function
 identities, and renaming an index clears tracked index identities. Non-cascading
 view, materialized view, or type drops, view renames or schema moves, and type
 renames clear tracked definitions while preserving resolved table relationships.
-Broader boundaries include schema renames or drops, cascading
-drops, executable `DO` blocks, and
-`EXECUTE` and `CALL` statements. Unrecognized schema statements clear tracking
-as well. Indexes on temporary tables and functions in temporary schemas (`pg_temp`,
+Broader boundaries include schema renames or drops and cascading
+drops, including `DROP FOREIGN TABLE ... CASCADE`. Unrecognized schema
+statements clear tracking as well. Code the rule cannot see is opaque:
+executable `DO` blocks, `EXECUTE` and `CALL` statements, and a query, DML
+statement, or `CREATE TABLE ... AS` that calls a function outside the
+built-in inventory (bare built-in names, any `pg_catalog` function, and
+session-neutral helpers such as `nextval` and `setval`). So is `set_config`
+whose parameter name is not a string literal. An opaque statement clears
+tracked definitions and makes `search_path` and temporary tables unknown.
+Comparisons stay suspended until `RESET search_path` or
+`SET search_path TO DEFAULT`. Indexes on unqualified tables also wait for
+`DISCARD TEMP`, `DISCARD ALL`, or the end of a `perFile` session. `COPY ...
+FROM STDIN` data is payload, not statements. In this sequence, `0003.sql` is
+not reported because `public.rebuild_items()` may have changed anything.
+Adding `RESET search_path;` before the last statement does not change that,
+because the opaque call also cleared the earlier definition:
+
+```sql
+-- 0001.sql
+CREATE INDEX items_a_idx ON public.items (a);
+-- 0002.sql
+SELECT public.rebuild_items();
+-- 0003.sql
+CREATE INDEX IF NOT EXISTS items_a_idx ON public.items (a);
+```
+
+With built-in calls such as `SELECT setval('items_seq', 1);` in `0002.sql`,
+`0003.sql` is reported. Indexes on temporary tables and functions in temporary schemas (`pg_temp`,
 `pg_temp_*`) are excluded from cross-migration comparison; see
 [migration runner sessions](#migration-runner-sessions).
 A change to `search_path` suspends tracking across files until the default

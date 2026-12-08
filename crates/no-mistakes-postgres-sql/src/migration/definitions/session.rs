@@ -1,5 +1,4 @@
-use super::{identifier_parts, Event};
-use crate::idents::ident_key;
+use super::{identifier_parts, stored_key, Event};
 use sqlparser::ast::{ContextModifier, DiscardObject, Expr, ObjectName, Reset, Set, Statement};
 
 pub(super) fn record(statement: &Statement, out: &mut Vec<Event>) -> bool {
@@ -44,9 +43,9 @@ pub(super) fn record(statement: &Statement, out: &mut Vec<Event>) -> bool {
         Statement::Rollback {
             savepoint: Some(name),
             ..
-        } => Event::RollbackToSavepoint(ident_key(name)),
-        Statement::Savepoint { name } => Event::Savepoint(ident_key(name)),
-        Statement::ReleaseSavepoint { name } => Event::ReleaseSavepoint(ident_key(name)),
+        } => Event::RollbackToSavepoint(stored_key(name)),
+        Statement::Savepoint { name } => Event::Savepoint(stored_key(name)),
+        Statement::ReleaseSavepoint { name } => Event::ReleaseSavepoint(stored_key(name)),
         _ => return false,
     };
     out.push(event);

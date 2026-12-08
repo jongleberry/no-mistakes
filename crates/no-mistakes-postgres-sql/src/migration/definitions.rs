@@ -1,4 +1,4 @@
-use crate::idents::{ident_key, is_temporary_schema};
+use crate::idents::{ident_key, is_temporary_schema, truncate_identifier};
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
 use sqlparser::ast::{
     AlterTypeOperation, AlterViewOperation, CreateFunction, DropBehavior, DropFunction, ObjectName,
@@ -8,6 +8,7 @@ use sqlparser::ast::{
 mod alter_table;
 mod barriers;
 mod drops;
+mod opaque;
 mod session;
 mod signature;
 pub(super) use barriers::Barriers;
@@ -16,6 +17,12 @@ pub(crate) use signature::pg_catalog_type_alias;
 
 pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
     if session::record(statement, out) {
+        return;
+    }
+    if opaque::calls_opaque_function(statement) {
+        out.push(Event::OpaqueExecution {
+            can_end_transaction: false,
+        });
         return;
     }
     match statement {
@@ -74,9 +81,13 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         {
             out.push(Event::ResetDefinitions);
         }
-        Statement::AlterSchema(_) | Statement::Execute { .. } | Statement::Call(_) => {
-            out.push(Event::Reset)
-        }
+        Statement::AlterSchema(_) => out.push(Event::Reset),
+        Statement::Execute { .. } => out.push(Event::OpaqueExecution {
+            can_end_transaction: false,
+        }),
+        Statement::Call(_) => out.push(Event::OpaqueExecution {
+            can_end_transaction: true,
+        }),
         _ => {}
     }
 }
@@ -118,10 +129,15 @@ fn record_drop_function(drop: &DropFunction, out: &mut Vec<Event>) {
     }
 }
 
+/// The name PostgreSQL stores: folded, then cut to 63 bytes.
+fn stored_key(ident: &sqlparser::ast::Ident) -> String {
+    truncate_identifier(ident_key(ident))
+}
+
 fn identifier_parts<const N: usize>(name: &ObjectName) -> Option<[String; N]> {
     name.0
         .iter()
-        .map(|part| part.as_ident().map(ident_key))
+        .map(|part| part.as_ident().map(stored_key))
         .collect::<Option<Vec<_>>>()?
         .try_into()
         .ok()
@@ -135,5 +151,7 @@ fn qualified_name(name: &ObjectName) -> Option<[String; 2]> {
     }
 }
 
+#[cfg(test)]
+mod opaque_tests;
 #[cfg(test)]
 mod tests;

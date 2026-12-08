@@ -1,9 +1,6 @@
-use super::{identifier_parts, qualified_name, Event};
+use super::{identifier_parts, qualified_name, stored_key, Event};
 use crate::erased_visit::VisitErased;
-use crate::{
-    idents::ident_key,
-    types::{SqlMigrationIndexEffect as Effect, SqlMigrationIndexOwner},
-};
+use crate::types::{SqlMigrationIndexEffect as Effect, SqlMigrationIndexOwner};
 use sqlparser::ast::{
     AlterTable, AlterTableOperation as Operation, CreateIndex, CreateTable, DropBehavior, Expr,
     ObjectName, RenameTableNameKind, TableConstraint, Visitor,
@@ -11,7 +8,7 @@ use sqlparser::ast::{
 use std::{collections::BTreeSet, ops::ControlFlow};
 
 pub(super) fn index_owner(index: &CreateIndex, table: [String; 2]) -> SqlMigrationIndexOwner {
-    let mut visitor = IndexColumns(index.include.iter().map(ident_key).collect());
+    let mut visitor = IndexColumns(index.include.iter().map(stored_key).collect());
     for column in &index.columns {
         let _ = column.column.expr.visit_erased(&mut visitor);
     }
@@ -35,7 +32,7 @@ impl Visitor for IndexColumns {
             Expr::CompoundIdentifier(names) => names.last(),
             _ => None,
         };
-        self.0.extend(name.map(ident_key));
+        self.0.extend(name.map(stored_key));
         ControlFlow::Continue(())
     }
 }
@@ -118,15 +115,15 @@ pub(super) fn record(alter: &AlterTable, out: &mut Vec<Event>) {
                 continue;
             }
             Operation::DropColumn { column_names, .. } => Effect::DropColumns {
-                names: column_names.iter().map(ident_key).collect(),
+                names: column_names.iter().map(stored_key).collect(),
                 only: alter.only,
             },
             Operation::RenameColumn {
                 old_column_name,
                 new_column_name,
             } => Effect::RenameColumn {
-                from: ident_key(old_column_name),
-                to: ident_key(new_column_name),
+                from: stored_key(old_column_name),
+                to: stored_key(new_column_name),
             },
             Operation::RenameTable {
                 table_name: RenameTableNameKind::To(name),
@@ -139,7 +136,7 @@ pub(super) fn record(alter: &AlterTable, out: &mut Vec<Event>) {
             }
             Operation::DropConstraint { name, .. }
             | Operation::RenameConstraint { old_name: name, .. } => {
-                Effect::InvalidateName(ident_key(name))
+                Effect::InvalidateName(stored_key(name))
             }
             Operation::AddConstraint {
                 constraint:
@@ -149,9 +146,9 @@ pub(super) fn record(alter: &AlterTable, out: &mut Vec<Event>) {
             } if index
                 .name
                 .as_ref()
-                .is_some_and(|name| ident_key(name) != ident_key(&index.index_name)) =>
+                .is_some_and(|name| stored_key(name) != stored_key(&index.index_name)) =>
             {
-                Effect::InvalidateName(ident_key(&index.index_name))
+                Effect::InvalidateName(stored_key(&index.index_name))
             }
             _ => continue,
         };

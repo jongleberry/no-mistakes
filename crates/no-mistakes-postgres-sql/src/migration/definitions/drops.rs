@@ -60,6 +60,8 @@ fn record_object(
         ObjectType::Schema | ObjectType::MaterializedView | ObjectType::Type | ObjectType::View => {
             out.push(Event::Reset);
         }
+        // A cascade can drop functions that take the foreign table's row type.
+        ObjectType::ForeignTable if cascade => out.push(Event::Reset),
         _ => {}
     }
 }

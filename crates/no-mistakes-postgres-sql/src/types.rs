@@ -1,14 +1,15 @@
+mod migration_definitions;
+#[doc(hidden)]
+pub use migration_definitions::{
+    SqlMigrationDefinition, SqlMigrationDefinitionEvent, SqlMigrationIndexEffect,
+    SqlMigrationIndexOwner,
+};
 mod table_events;
 pub use table_events::{SqlCreationNamespace, SqlTableSchemaEvent};
 mod schema_file;
 pub use schema_file::{
     SqlColumnMetadata, SqlCreateTableMetadata, SqlDeclaredIdentifier, SqlSchemaFileFacts,
     SqlUnanalyzableStatement,
-};
-#[doc(hidden)]
-pub use schema_file::{
-    SqlMigrationDefinition, SqlMigrationDefinitionEvent, SqlMigrationIndexEffect,
-    SqlMigrationIndexOwner,
 };
 
 use std::fmt;

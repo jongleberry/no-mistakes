@@ -8,7 +8,7 @@ pub use collect::{collect_column_identities, collect_ident_names};
 pub use identity::{
     catalog_name_key, is_temporary_schema, object_name_identity, parse_relation_identity,
     relation_part_key, relation_suffix_key, relation_suffix_name, resolve_live_relation_key,
-    resolve_relation_key,
+    resolve_relation_key, truncate_identifier,
 };
 pub(crate) use named_arguments::{named_argument_labels, table_factor_named_argument_labels};
 pub use pg_quote::pg_quote_ident;

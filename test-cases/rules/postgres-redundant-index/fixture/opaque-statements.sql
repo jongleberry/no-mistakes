@@ -1,0 +1,12 @@
+SELECT count(*) FROM public.items;
+SELECT public.rebuild();
+SELECT * FROM public.load();
+SELECT set_config('work_mem', '1MB', false);
+SELECT set_config(current_setting('app.name'), 'tenant', false);
+SELECT nextval('public.items_seq');
+CALL public.refresh();
+DROP FOREIGN TABLE public.remote CASCADE;
+DROP FOREIGN TABLE public.archive;
+INSERT INTO public.items SELECT public.make_id();
+CREATE TABLE public.copied AS SELECT public.f();
+CREATE INDEX aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ON public.items (id);

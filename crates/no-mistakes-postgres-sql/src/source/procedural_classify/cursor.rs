@@ -156,17 +156,11 @@ fn same_label(open: &LabelId, close: &LabelId) -> bool {
 
 pub(crate) fn stored_plpgsql_label(name: &str, quoted: bool) -> String {
     // PostgreSQL folds unquoted names, then truncates either form to 63 UTF-8 bytes.
-    let mut value = if quoted {
+    crate::idents::truncate_identifier(if quoted {
         name.to_owned()
     } else {
         name.to_ascii_lowercase()
-    };
-    let mut end = value.len().min(63);
-    while !value.is_char_boundary(end) {
-        end -= 1;
-    }
-    value.truncate(end);
-    value
+    })
 }
 
 fn label_id(token: &Token) -> Option<LabelId> {

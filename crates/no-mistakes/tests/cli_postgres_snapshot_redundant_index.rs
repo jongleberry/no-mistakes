@@ -438,7 +438,8 @@ fn postgres_redundant_index_repeated_relationships_and_barriers() {
             ("migrations/0006.sql", 1),
             ("migrations/0008.sql", 1),
             ("migrations/0013.sql", 1),
-            ("migrations/0016.sql", 1),
+            // The executable DO block in 0014.sql may change search_path, so 0015-0016
+            // stay suspended until 0019.sql resets it.
             ("migrations/0018.sql", 2),
             ("migrations/0020.sql", 1),
         ]

@@ -224,7 +224,11 @@ targets the locked relation and the same stable key in the transaction
 can produce an `unanalyzable` diagnostic under `unanalyzableSql`. The
 redundancy advisory requires a single-row upsert. It accepts `FROM ONLY` or a
 plain `FROM` for an upsert when a complete catalog proves the table has no
-descendants. The conditional `UPDATE` advisory requires `FROM ONLY`.
+descendants. The conditional `UPDATE` advisory requires `FROM ONLY`. For an
+ordinary inheritance parent (`INHERITS`), parent unique-key proofs likewise
+require `FROM ONLY`; catalogs that omit descendant metadata (`hasDescendants`
+absent, as in `--coverage ordering`) stay silent on descendant presence under
+the existing `Ordering` contract.
 The rule abstains when it cannot prove that the selected values are
 unused, the key predicates match, the key binds stay unchanged, and both calls
 belong to the same known transaction. An awaited write can be the first

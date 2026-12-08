@@ -91,6 +91,10 @@ A redundant row `DISTINCT` over grouping sets, `ROLLUP`, or `CUBE` can be remove
 while retaining `GROUP BY` and its subtotal rows.
 Nullable unique keys also need non-null proof unless the index declares `NULLS
 NOT DISTINCT`; ordinary uniqueness permits repeated NULL values.
+For an ordinary inheritance parent (`INHERITS`), the parent's primary and unique
+keys prove uniqueness only on `FROM ONLY` scans; declaratively partitioned parents
+(`PARTITION BY`) keep their key proofs, and catalogs that omit descendant metadata
+(`hasDescendants` absent) stay silent.
 For `COUNT(DISTINCT expression)`, repeated NULL values do not prevent dropping
 `DISTINCT`: `COUNT(expression)` also ignores them. Retain the counted expression
 and any aggregate filter.

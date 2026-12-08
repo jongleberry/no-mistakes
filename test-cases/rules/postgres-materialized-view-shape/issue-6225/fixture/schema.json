@@ -1,0 +1,222 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "hasDescendants": true,
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "created_at": { "dataType": "timestamp with time zone", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "accounts_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX accounts_pkey ON accounts (id)",
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "accounts_created_at_idx": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE INDEX accounts_created_at_idx ON accounts (created_at)",
+          "keys": [{ "column": "created_at", "expression": "created_at" }]
+        }
+      }
+    },
+    "legacy_accounts": {
+      "relationKind": "table",
+      "hasDescendants": false,
+      "inheritedFrom": ["accounts"],
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "legacy_accounts_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX legacy_accounts_pkey ON legacy_accounts (id)",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "events": {
+      "relationKind": "partitioned table",
+      "hasDescendants": true,
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "events_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX events_pkey ON ONLY events (id)",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "physicalPartition": { "key": "RANGE (id)" }
+    },
+    "profiles": {
+      "relationKind": "table",
+      "hasDescendants": false,
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "profiles_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX profiles_pkey ON profiles (id)",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    }
+  },
+  "views": {
+    "mv_parent_eq": {
+      "materialized": true,
+      "definition": "SELECT id FROM accounts WHERE id = fn_current_account_id()",
+      "indexes": {
+        "mv_parent_eq_id": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "mv_parent_window_range": {
+      "materialized": true,
+      "definition": "SELECT id FROM accounts WHERE id >= fn_min_uuidv7(now() - interval '7 days')",
+      "indexes": {
+        "mv_parent_window_range_id": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "mv_parent_between": {
+      "materialized": true,
+      "definition": "SELECT id FROM accounts WHERE id BETWEEN fn_min_uuidv7(now() - interval '7 days') AND fn_min_uuidv7(now())",
+      "indexes": {
+        "mv_parent_between_id": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "mv_parent_join_lookup": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM profiles p JOIN accounts a ON a.id = p.id WHERE p.id >= fn_min_uuidv7(now() - interval '7 days')",
+      "indexes": {
+        "mv_parent_join_lookup_id": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "mv_partitioned_window": {
+      "materialized": true,
+      "definition": "SELECT id FROM events WHERE id >= fn_min_uuidv7(now() - interval '7 days')",
+      "indexes": {
+        "mv_partitioned_window_id": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "mv_child_eq": {
+      "materialized": true,
+      "definition": "SELECT id FROM legacy_accounts WHERE id = fn_current_account_id()",
+      "indexes": {
+        "mv_child_eq_id": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "mv_ordinary_eq": {
+      "materialized": true,
+      "definition": "SELECT id FROM profiles WHERE id = fn_current_account_id()",
+      "indexes": {
+        "mv_ordinary_eq_id": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    }
+  }
+}

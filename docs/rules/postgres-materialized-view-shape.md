@@ -55,7 +55,11 @@ A bounded CTE or
 derived SELECT can also drive these lookups; aggregate and LIMIT output caps
 do not establish bounded base-table reads. An incomplete key,
 a join without a unique key, or an unbounded driver still leaves the lookup
-unbounded. An ordinary equality, a limit, or
+unbounded. Ordinary table inheritance parents (`INHERITS`) do not enforce their
+primary or unique keys across child tables, so a parent's key does not establish
+a `windowFunctions` key predicate or key-lookup join bound on non-`ONLY` view
+scans; declaratively partitioned parents (`PARTITION BY`), leaf child tables,
+and ordinary tables without descendants keep their key proofs. An ordinary equality, a limit, or
 an arbitrary function name does not establish a window. Plain time ranges may
 use `now`, `current_timestamp`, `current_date`, or `localtimestamp`. Definitions use the existing SQL view parser and
 required-predicate analysis; the request catalog shares parsed definitions with other view checks. Unsupported definitions are reported for review.

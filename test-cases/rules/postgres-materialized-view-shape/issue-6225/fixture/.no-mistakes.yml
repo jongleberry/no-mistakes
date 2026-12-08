@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      minAdditionalIndexes: 0
+      windowFunctions: [fn_min_uuidv7, fn_current_account_id]

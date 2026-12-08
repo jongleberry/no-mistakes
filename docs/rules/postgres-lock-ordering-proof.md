@@ -62,7 +62,7 @@ table, so a filter such as
 narrow it. Equalities inside `OR` or `NOT`, an equality in an outer join's `ON`, an unqualified column in a join, a pin
 on a table the lock does not name, or a self-join do not pin a column. A partially pinned composite key does not
 prove a single-row lock: with no `ORDER BY`, or with one that does not start with the remaining catalog key, it still
-fails closed. Without a catalog no key is known to be unique,
+fails closed. When the catalog records `INHERITS` descendants for an ordinary table (`hasDescendants: true` or a child's `inheritedFrom`), its unique keys prove a single-row lock only when every scan of that table in the query uses `FROM ONLY`; declaratively partitioned parents (`PARTITION BY`) keep their key proofs. When a catalog omits descendant metadata (`hasDescendants` absent, as in `--coverage ordering`), unproven descendant presence stays silent to preserve the existing `Ordering` contract. Without a catalog no key is known to be unique,
 so the original check applies.
 
 ```ts

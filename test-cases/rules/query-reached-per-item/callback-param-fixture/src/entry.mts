@@ -50,3 +50,16 @@ export async function runSuppressed() {
   // no-mistakes-disable-next-line query-reached-per-item: intentional per-item callback
   await runBatch(rows, (id) => write(sql`UPDATE t SET suppressed = true WHERE id = ${id}`));
 }
+
+function makeRunner(items: Row[], fn: (id: string) => Promise<void>) {
+  return () => {
+    for (const row of items) {
+      void fn(row.id);
+    }
+  };
+}
+
+export function runReturnedClosure() {
+  void makeRunner(rows, log);
+  return makeRunner(rows, write);
+}

@@ -1,15 +1,17 @@
 use super::config::{exempt, Sinks};
 use super::traces::source_node;
 use super::{CheckFactMap, DepGraph, NodeId, ResolvedCallSite, TsFactLookup};
-use crate::codebase::dependencies::extract::CallableId;
+use crate::codebase::dependencies::extract::{CallableId, ValueCall};
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::schema::EffectKindConfig;
+use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod emit;
 mod index;
+mod propagate;
 mod resolve;
 
 pub(super) use emit::{emit_findings, EmitContext};
@@ -18,6 +20,7 @@ pub(super) struct PerItemParamIndex {
     params: BTreeMap<(PathBuf, CallableId), BTreeSet<usize>>,
     param_call_sites: BTreeSet<(PathBuf, u32)>,
     callers_by_target: BTreeMap<(PathBuf, CallableId), Vec<PathBuf>>,
+    file_call_indices: BTreeMap<PathBuf, FxHashMap<u32, usize>>,
 }
 
 pub(super) struct CallbackArgCandidate<'a> {
@@ -96,12 +99,7 @@ impl PerItemParamIndex {
             let Some(ts) = usable_ts(facts, &site.file) else {
                 continue;
             };
-            let Some(call) = ts
-                .value_flow
-                .calls
-                .iter()
-                .find(|call| call.offset == site.offset)
-            else {
+            let Some(call) = self.call_at(&site.file, ts, site.offset) else {
                 continue;
             };
             let ctx = resolve::ResolveContext {
@@ -130,6 +128,16 @@ impl PerItemParamIndex {
             }
         }
         candidates
+    }
+
+    fn call_at<'a>(
+        &self,
+        file: &Path,
+        ts: &'a TsFileFacts,
+        offset: u32,
+    ) -> Option<&'a ValueCall> {
+        let index = self.file_call_indices.get(file)?.get(&offset)?;
+        ts.value_flow.calls.get(*index)
     }
 
     fn target_param_indices(

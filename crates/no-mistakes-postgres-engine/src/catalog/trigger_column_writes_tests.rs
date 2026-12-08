@@ -129,17 +129,22 @@ fn detects_moddatetime_quoted_unquoted_and_tg_argv_triggers() {
         None
     );
 
-    let tg_argv = catalog_with_triggers(
-        r#"{ "dyn_touch": { "definition": "CREATE TRIGGER dyn_touch BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_ts('updated_at')" } }"#,
-        r#"{ "public.set_ts()": { "definition": "CREATE FUNCTION public.set_ts() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM TG_ARGV[0]; RETURN NEW; END; $$" } }"#,
-    );
-    let dyn_table = tg_argv.table("orders").unwrap();
-    assert_eq!(
-        tg_argv.before_update_column_trigger(dyn_table, "updated_at"),
-        Some("dyn_touch")
+    let readonly_tg_argv = catalog_with_triggers(
+        r#"{ "dyn_audit": { "definition": "CREATE TRIGGER dyn_audit BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.audit_tg_argv('updated_at')" } }"#,
+        r#"{ "public.audit_tg_argv()": { "definition": "CREATE FUNCTION public.audit_tg_argv() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM TG_ARGV[0]; RETURN NEW; END; $$" } }"#,
     );
     assert_eq!(
-        tg_argv.before_update_column_trigger(dyn_table, "created_at"),
+        readonly_tg_argv
+            .before_update_column_trigger(readonly_tg_argv.table("orders").unwrap(), "updated_at"),
+        None
+    );
+
+    let unknown_fn = catalog_with_triggers(
+        r#"{ "audit_fn": { "definition": "CREATE TRIGGER audit_fn BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.audit_column('updated_at')" } }"#,
+        "{}",
+    );
+    assert_eq!(
+        unknown_fn.before_update_column_trigger(unknown_fn.table("orders").unwrap(), "updated_at"),
         None
     );
 }

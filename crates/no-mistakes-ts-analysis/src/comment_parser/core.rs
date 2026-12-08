@@ -16,6 +16,7 @@ pub fn leading_comment_text(line: &str) -> Option<&str> {
 #[derive(Default)]
 pub struct LineCommentScanState {
     pub in_block_comment: bool,
+    pub in_html_comment: bool,
     pub quote: Option<char>,
     pub template_braces: Vec<usize>,
     /// Off for Markdown prose so an apostrophe cannot hide a later HTML disable-line.

@@ -20,7 +20,7 @@ pub(crate) fn audit_directives_for_path(
         return ordinary(disable_directives(&markdown_comments(source), false));
     }
     if extension.eq_ignore_ascii_case("rs") {
-        let (comments, blocks) = rust_comments(source, false);
+        let (comments, blocks) = rust_comments(source);
         let mut found = ordinary(disable_directives(&comments, false));
         found.extend(
             rust_docs::directives(&comments, source, &blocks)
@@ -75,10 +75,7 @@ fn markdown_comments(source: &str) -> String {
     String::from_utf8(output).expect("mask preserves UTF-8")
 }
 
-pub(super) fn rust_comments(
-    source: &str,
-    keep_block_bodies: bool,
-) -> (String, Vec<std::ops::Range<usize>>) {
+pub(super) fn rust_comments(source: &str) -> (String, Vec<std::ops::Range<usize>>) {
     let mut docs = Vec::new();
     let bytes = source.as_bytes();
     let mut output = bytes.to_vec();
@@ -125,9 +122,6 @@ pub(super) fn rust_comments(
             }
             if doc {
                 docs.push(start..index);
-            }
-            if keep_block_bodies {
-                output[start..index].copy_from_slice(&bytes[start..index]);
             }
         } else if let Some(end) = rust_literal_end(bytes, index) {
             index = end;

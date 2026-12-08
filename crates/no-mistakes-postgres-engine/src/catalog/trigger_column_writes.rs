@@ -7,7 +7,7 @@ use sqlparser::tokenizer::{Token, Tokenizer};
 impl SchemaCatalog {
     /// Returns the name of a `BEFORE UPDATE FOR EACH ROW` trigger on `table` that
     /// assigns `column`, either in a resolved PL/pgSQL body (`NEW.<column> := ...`)
-    /// or via a trigger argument (`moddatetime(<column>)`).
+    /// or via `moddatetime(<column>)`.
     pub fn before_update_column_trigger<'a>(
         &'a self,
         table: &'a CatalogTable,
@@ -32,16 +32,14 @@ impl SchemaCatalog {
                     return Some(trigger.name.as_str());
                 }
             }
-            if trigger
-                .arguments
-                .iter()
-                .any(|arg| arg_matches_column(arg, column))
+            if trigger.function.eq_ignore_ascii_case("moddatetime")
+                && trigger
+                    .arguments
+                    .iter()
+                    .any(|arg| arg_matches_column(arg, column))
                 && match function {
                     None => true,
-                    Some(func) => {
-                        matches!(func.language.as_deref(), Some("c" | "internal"))
-                            || func.body.as_deref().is_some_and(references_tg_argv)
-                    }
+                    Some(func) => matches!(func.language.as_deref(), Some("c" | "internal")),
                 }
             {
                 return Some(trigger.name.as_str());
@@ -113,14 +111,4 @@ fn is_statement_boundary(token: &Token) -> bool {
         }
         _ => false,
     }
-}
-
-fn references_tg_argv(body: &str) -> bool {
-    let dialect = PostgreSqlDialect {};
-    let Ok(tokens) = Tokenizer::new(&dialect, body).tokenize() else {
-        return false;
-    };
-    tokens.into_iter().any(|token| {
-        matches!(token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case("TG_ARGV"))
-    })
 }

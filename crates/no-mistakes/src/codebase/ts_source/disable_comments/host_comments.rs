@@ -2,7 +2,8 @@ use super::{line_comment_and_block_bodies, LineCommentScanState};
 use std::path::Path;
 
 /// Extract host-language comment bodies with 1-based physical line numbers,
-/// ignoring string literals, regex literals, and Markdown code blocks.
+/// using dedicated parsers for Markdown (`pulldown_cmark`) and Rust
+/// (`ra_ap_rustc_lexer`) and `comment_parser` for other host languages.
 pub(crate) fn host_comments_for_path(source: &str, path: &Path) -> Vec<(usize, String)> {
     let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
     if ["md", "markdown", "mdx"]
@@ -12,10 +13,40 @@ pub(crate) fn host_comments_for_path(source: &str, path: &Path) -> Vec<(usize, S
         return markdown_html_comments(source);
     }
     if extension.eq_ignore_ascii_case("rs") {
-        let (comments, _) = super::path_inventory::rust_comments(source, true);
-        return scan_lines(&comments, false);
+        return rust_lexer_comments(source);
     }
     scan_lines(source, true)
+}
+
+fn rust_lexer_comments(source: &str) -> Vec<(usize, String)> {
+    use ra_ap_rustc_lexer::{tokenize, FrontmatterAllowed, TokenKind};
+    let mut out = Vec::new();
+    let mut offset = 0usize;
+    let mut line = 1usize;
+    for token in tokenize(source, FrontmatterAllowed::No) {
+        let len = token.len as usize;
+        let text = &source[offset..offset + len];
+        match token.kind {
+            TokenKind::LineComment { .. } => {
+                out.push((line, text.trim_start_matches("//").to_string()));
+            }
+            TokenKind::BlockComment { terminated, .. } => {
+                let inner = text.strip_prefix("/*").unwrap_or(text);
+                let inner = if terminated {
+                    inner.strip_suffix("*/").unwrap_or(inner)
+                } else {
+                    inner
+                };
+                for (delta, segment) in inner.lines().enumerate() {
+                    out.push((line + delta, segment.to_string()));
+                }
+            }
+            _ => {}
+        }
+        line += text.bytes().filter(|byte| *byte == b'\n').count();
+        offset += len;
+    }
+    out
 }
 
 fn scan_lines(source: &str, track_quotes: bool) -> Vec<(usize, String)> {

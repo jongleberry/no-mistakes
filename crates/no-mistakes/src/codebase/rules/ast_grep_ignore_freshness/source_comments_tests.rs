@@ -46,11 +46,48 @@ fn host_comment_extractor_covers_ts_markdown_and_rust() {
         "src/app.ts",
         7,
         "ast-grep-ignore: known-rule, stale-rule",
-        &known,
+        Some(&known),
+        false,
         &mut direct_findings,
     );
     assert_eq!(direct_findings.len(), 1);
     assert_eq!(direct_findings[0].target.as_deref(), Some("stale-rule"));
+
+    let mut broken_findings = Vec::new();
+    check_comment_line(
+        "src/app.ts",
+        10,
+        "ast-grep-ignore: stale-rule",
+        None,
+        true,
+        &mut broken_findings,
+    );
+    check_comment_line(
+        "src/app.ts",
+        11,
+        "ast-grep-ignore:",
+        None,
+        true,
+        &mut broken_findings,
+    );
+    assert_eq!(broken_findings.len(), 1);
+    assert_eq!(broken_findings[0].line, 11);
+    assert_eq!(broken_findings[0].target.as_deref(), Some("ast-grep-ignore"));
+
+    let html_comments = host_comments_for_path(
+        "<!--\n ast-grep-ignore: multi-a\n ast-grep-ignore: multi-b\n-->\n",
+        Path::new("src/view.html"),
+    );
+    assert_eq!(
+        html_comments
+            .into_iter()
+            .filter(|(_, text)| !text.trim().is_empty())
+            .collect::<Vec<_>>(),
+        vec![
+            (2, " ast-grep-ignore: multi-a".to_string()),
+            (3, " ast-grep-ignore: multi-b".to_string()),
+        ]
+    );
 
     assert_eq!(
         rs_comments

@@ -29,7 +29,7 @@ pub(super) fn scan(ctx: &SourceScan<'_>) -> Result<Vec<RuleFinding>> {
         let entry = project_rules.entry(item.project.clone()).or_default();
         entry.extend(entries::rule_ids(item.documents.indexed_values()));
     }
-    if project_rules.is_empty() {
+    if project_rules.is_empty() && ctx.broken_projects.is_empty() {
         return Ok(Vec::new());
     }
     let candidates: Vec<PathBuf> = ctx
@@ -57,12 +57,8 @@ pub(super) fn scan(ctx: &SourceScan<'_>) -> Result<Vec<RuleFinding>> {
             let Some(project) = owning_project(rel, &project_rules, ctx.broken_projects) else {
                 return Vec::new();
             };
-            if ctx.broken_projects.contains(project) {
-                return Vec::new();
-            }
-            let Some(known_ids) = project_rules.get(project) else {
-                return Vec::new();
-            };
+            let suppress_unknown = ctx.broken_projects.contains(project);
+            let known_ids = project_rules.get(project);
             let source = match ctx
                 .sources
                 .read_source_path(&crate::config::resolve(ctx.root, Path::new(rel)))
@@ -80,7 +76,7 @@ pub(super) fn scan(ctx: &SourceScan<'_>) -> Result<Vec<RuleFinding>> {
             if !source.contains(DIRECTIVE) {
                 return Vec::new();
             }
-            scan_comments(rel, &source, known_ids)
+            scan_comments(rel, &source, known_ids, suppress_unknown)
         })
         .collect();
     findings.sort();
@@ -106,13 +102,25 @@ fn owning_project<'a>(
         .map(String::as_str)
 }
 
-fn scan_comments(rel: &str, source: &str, known_ids: &BTreeSet<String>) -> Vec<RuleFinding> {
+fn scan_comments(
+    rel: &str,
+    source: &str,
+    known_ids: Option<&BTreeSet<String>>,
+    suppress_unknown: bool,
+) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for (line, comment) in host_comments_for_path(source, Path::new(rel)) {
         if !comment.contains(DIRECTIVE) {
             continue;
         }
-        check_comment_line(rel, line, &comment, known_ids, &mut findings);
+        check_comment_line(
+            rel,
+            line,
+            &comment,
+            known_ids,
+            suppress_unknown,
+            &mut findings,
+        );
     }
     findings
 }
@@ -121,7 +129,8 @@ pub(super) fn check_comment_line(
     rel: &str,
     line: usize,
     comment: &str,
-    known_ids: &BTreeSet<String>,
+    known_ids: Option<&BTreeSet<String>>,
+    suppress_unknown: bool,
     out: &mut Vec<RuleFinding>,
 ) {
     let mut search_from = 0;
@@ -156,7 +165,7 @@ pub(super) fn check_comment_line(
                 break;
             }
             saw_id = true;
-            if !known_ids.contains(token) {
+            if !suppress_unknown && known_ids.is_some_and(|ids| !ids.contains(token)) {
                 out.push(super::finding(
                     rel,
                     line,

@@ -214,6 +214,10 @@ fn normalize_expression_preserves_token_boundaries() {
         normalize_expression("score >= -1")
     );
     assert_eq!(
+        normalize_expression("score >=- 1"),
+        normalize_expression("score >= -1")
+    );
+    assert_eq!(
         normalize_expression("foo(score>=-1"),
         normalize_expression("foo(score >= -1")
     );
@@ -259,6 +263,10 @@ fn normalize_expression_preserves_token_boundaries() {
     let catalog = super::super::build::from_snapshot("test.json", snapshot).unwrap();
     assert!(matches!(
         catalog.resolve_columns("items", &["id".to_owned()], Some("score>=-1")),
+        super::super::ResolvedArbiter::Exact(_)
+    ));
+    assert!(matches!(
+        catalog.resolve_columns("items", &["id".to_owned()], Some("score >=- 1")),
         super::super::ResolvedArbiter::Exact(_)
     ));
 }

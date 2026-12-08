@@ -69,7 +69,8 @@ pub use offset::{
 };
 pub use order::{canonical_order_keys, order_by_ascending, CanonicalOrderKey};
 pub use parse::{
-    parse_postgres_expression, parse_postgres_sql, separate_operator_boundaries, PostgresParseError,
+    parse_postgres_expression, parse_postgres_sql, separate_trailing_sign_operators,
+    PostgresParseError,
 };
 pub use schema::extract_create_table_metadata;
 pub use schema_state::{

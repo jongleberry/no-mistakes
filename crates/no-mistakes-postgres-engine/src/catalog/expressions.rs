@@ -60,15 +60,12 @@ pub fn expression_matches(left: &str, right: &str, ignore_qualifiers: bool) -> b
     }
 }
 pub fn normalize_expression(expression: &str) -> String {
-    parse_postgres_expression(expression)
+    let separated = no_mistakes_postgres_sql::separate_trailing_sign_operators(expression);
+    parse_postgres_expression(&separated)
         .map(|expression| {
             normalize_sql_display(&super::nesting::strip_redundant_nesting(expression).to_string())
         })
-        .unwrap_or_else(|| {
-            normalize_sql_display(&no_mistakes_postgres_sql::separate_operator_boundaries(
-                expression,
-            ))
-        })
+        .unwrap_or_else(|| normalize_sql_display(&separated))
 }
 pub use no_mistakes_postgres_sql::parse_postgres_expression;
 fn normalize_sql_display(sql: &str) -> String {

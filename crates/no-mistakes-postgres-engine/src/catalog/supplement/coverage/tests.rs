@@ -43,7 +43,12 @@ fn omitted_partition_leaf_opaque_statement_removes_database_column_coverage() {
         .get_mut("parent_events")
         .unwrap()
         .omitted_partition_leaves = Some(1);
-    let database_categories = super::database(&state, &sql_snap, &observed, Some("public"));
+    let database_categories = super::database(
+        &state,
+        &sql_snap,
+        &super::ObservedCoverage::from_snapshot(&observed),
+        Some("public"),
+    );
     assert!(
         !database_categories.contains(&Category::Columns),
         "{database_categories:?}"
@@ -80,4 +85,101 @@ fn saved_entrypoints_preserve_none_schema_and_detect_function_only_migrations() 
     let fn_loaded =
         load_saved_projection(&fn_only, None, &root, "catalog.json", &FsSources).unwrap();
     assert!(matches!(fn_loaded, SavedCatalogProjection::Supplement(_)));
+}
+
+#[test]
+fn lagging_ctas_removed_from_database_projection_preserves_complete_database_columns() {
+    let sql = "
+        CREATE TABLE public.accounts (id integer PRIMARY KEY);
+        CREATE TABLE public.opaque_notes AS SELECT id FROM public.accounts;
+    ";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let observed = serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "schema": "public",
+        "tables": {
+            "accounts": {
+                "relationKind": "table",
+                "columns": { "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 } },
+                "primaryKey": { "columns": ["id"] },
+                "indexes": {
+                    "accounts_pkey": {
+                        "unique": true, "primary": true, "constraintBacked": true,
+                        "valid": true, "ready": true, "accessMethod": "btree",
+                        "keys": [{ "column": "id", "expression": "id" }]
+                    }
+                },
+                "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+            }
+        }
+    });
+    let supplement =
+        crate::catalog::supplement::supplement_from_value(&state, None, observed).unwrap();
+    assert!(!supplement.has_complete_category(Category::Columns));
+    assert!(supplement.has_complete_database_category(Category::Columns));
+    let db = supplement.project(CatalogTreatment::Database).unwrap();
+    assert_eq!(db.coverage(), crate::catalog::CatalogCoverage::Complete);
+}
+
+#[test]
+fn mixed_schema_preserves_scalar_and_array_local_enum_column_types_without_conflict() {
+    let sql = "
+        CREATE TYPE public.status AS ENUM ('draft', 'open');
+        CREATE SCHEMA shared;
+        CREATE TYPE shared.ext_state AS ENUM ('pending', 'done');
+        CREATE TABLE public.orders (
+            id bigint PRIMARY KEY,
+            state public.status NOT NULL,
+            tags public.status[] NOT NULL,
+            ext shared.ext_state NOT NULL
+        );
+        CREATE SCHEMA app;
+        CREATE TABLE app.items (id integer PRIMARY KEY);
+    ";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let observed = serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "schema": "public",
+        "enums": {
+            "status": { "values": ["draft", "open"] },
+            "shared.ext_state": { "values": ["pending", "done"] }
+        },
+        "tables": {
+            "orders": {
+                "relationKind": "table",
+                "columns": {
+                    "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+                    "state": { "dataType": "status", "nullable": false, "ordinalPosition": 2 },
+                    "tags": { "dataType": "status[]", "nullable": false, "ordinalPosition": 3 },
+                    "ext": { "dataType": "shared.ext_state", "nullable": false, "ordinalPosition": 4 }
+                },
+                "primaryKey": { "columns": ["id"] },
+                "indexes": {
+                    "orders_pkey": {
+                        "unique": true, "primary": true, "constraintBacked": true,
+                        "valid": true, "ready": true, "accessMethod": "btree",
+                        "keys": [{ "column": "id", "expression": "id" }]
+                    }
+                },
+                "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+            }
+        }
+    });
+    let supplement =
+        crate::catalog::supplement::supplement_from_value(&state, None, observed).unwrap();
+    assert!(
+        !supplement
+            .conflicts
+            .iter()
+            .any(|conflict| conflict.field == "dataType"),
+        "{:?}",
+        supplement.conflicts
+    );
+    let sql_catalog = supplement.project(CatalogTreatment::Sql).unwrap();
+    assert!(sql_catalog.enum_type("public.status").is_some());
+    assert!(sql_catalog.enum_type("shared.ext_state").is_some());
 }

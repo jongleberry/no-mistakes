@@ -46,8 +46,7 @@ pub(super) fn merge(
     let mut resolved = BTreeMap::new();
     let mut database_index_tables = BTreeSet::new();
     let mut coverage = super::coverage_state::SupplementCoverage::new(&source, schema);
-    let database_complete_categories =
-        super::coverage::database(state, &sql, &source, scope.as_deref());
+    let observed_coverage = super::coverage::ObservedCoverage::from_snapshot(&source);
     let parent_omitted_leaves: BTreeMap<String, u32> = source
         .tables
         .iter()
@@ -160,7 +159,7 @@ pub(super) fn merge(
         observed_complete_categories: coverage.observed_complete,
         skip_complete_categories: coverage.skip_complete,
         uncatalogued_tables: coverage.uncatalogued_tables,
-        database_complete_categories,
+        database_complete_categories: BTreeSet::new(),
         database_index_tables,
         complete_database_projection_index_state: false,
     };
@@ -172,6 +171,12 @@ pub(super) fn merge(
         }
     }
     result.database_conflicts.views.extend(database_views);
+    result.database_complete_categories = super::coverage::database(
+        state,
+        &result.database_conflicts,
+        &observed_coverage,
+        scope.as_deref(),
+    );
     result.complete_database_projection_index_state = result
         .database_conflicts
         .tables

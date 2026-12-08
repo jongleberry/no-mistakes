@@ -22,7 +22,7 @@ expect("undefined" == typeof x || (typeof x === "number" && x > 0)).not.toBeFals
 const check = x === undefined || typeof x === "object";
 expect(check).toBe(true);
 
-// no-mistakes-disable-next-line test-no-unfailable-assertion -- optional field in legacy payload
+// no-mistakes-disable-next-line test-no-nullish-tolerant-assertion -- optional field in legacy payload
 expect(x === undefined || typeof x === "object").toBe(true);
 
 // Near-misses (allowed)

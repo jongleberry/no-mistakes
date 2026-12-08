@@ -14,7 +14,7 @@ const {
 const {
   isConstructedInstanceof,
   isLocalFunction,
-} = require("./test-no-unfailable-assertion-instanceof");
+} = require("./test-no-nullish-tolerant-assertion-instanceof");
 
 const SAME_CALL_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
 
@@ -54,7 +54,6 @@ function isSyntacticFunctionOrError(node, context) {
 
 function isResolvesNotToThrow(assertion, context) {
   if (
-    assertion.asyncModifier !== "resolves" ||
     !assertion.negated ||
     (assertion.matcher !== "toThrow" && assertion.matcher !== "toThrowError")
   ) {
@@ -82,7 +81,6 @@ function sameCallArg(leftArg, rightArg, context) {
 function isSameCallAssertion(assertion, context) {
   if (
     assertion.negated ||
-    assertion.asyncModifier ||
     !SAME_CALL_MATCHERS.has(assertion.matcher) ||
     assertion.matcherArgs.length !== 1 ||
     assertion.matcherArgs[0].type === "SpreadElement"
@@ -107,17 +105,4 @@ function isSameCallAssertion(assertion, context) {
   );
 }
 
-function findCallShapeDiagnostic(assertion, context, isEnabled) {
-  if (isEnabled("constructed-instanceof") && isConstructedInstanceof(assertion, context)) {
-    return { messageId: "constructed-instanceof", extra: {} };
-  }
-  if (isEnabled("resolves-not-to-throw") && isResolvesNotToThrow(assertion, context)) {
-    return { messageId: "resolves-not-to-throw", extra: {} };
-  }
-  if (isEnabled("same-call") && isSameCallAssertion(assertion, context)) {
-    return { messageId: "same-call", extra: {} };
-  }
-  return null;
-}
-
-module.exports = { findCallShapeDiagnostic };
+module.exports = { isConstructedInstanceof, isResolvesNotToThrow, isSameCallAssertion };

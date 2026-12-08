@@ -13,13 +13,8 @@ export const unfailableOptions: TestNoUnfailableAssertionOptions = {
   severities: {
     [code]: severity,
     "non-negative-bound": "off",
-    "nullish-membership": "off",
-    "nullish-disjunction": "off",
     "render-container-in-document": "off",
     "null-returning-query": "off",
-    "constructed-instanceof": "off",
-    "resolves-not-to-throw": "off",
-    "same-call": "error",
     "defined-then-deref": "off",
   },
   report,
@@ -30,3 +25,13 @@ export const defaultUnfailableOptions: pluginRequire.TestNoUnfailableAssertionOp
 export const invalidSeverity: TestNoUnfailableAssertionSeverity = "warn";
 // @ts-expect-error Report filter must be all, error, or advisory.
 export const invalidReport: TestNoUnfailableAssertionReport = "warn";
+// @ts-expect-error Nullish membership moved to test-no-nullish-tolerant-assertion.
+export const movedMembershipCode: TestNoUnfailableAssertionCode = "nullish-membership";
+// @ts-expect-error Nullish disjunction moved to test-no-nullish-tolerant-assertion.
+export const movedDisjunctionCode: TestNoUnfailableAssertionCode = "nullish-disjunction";
+// @ts-expect-error Constructed instanceof moved to test-no-nullish-tolerant-assertion.
+export const movedInstanceofCode: TestNoUnfailableAssertionCode = "constructed-instanceof";
+// @ts-expect-error Resolves not-to-throw moved to test-no-nullish-tolerant-assertion.
+export const movedResolvesCode: TestNoUnfailableAssertionCode = "resolves-not-to-throw";
+// @ts-expect-error Same-call moved to test-no-nullish-tolerant-assertion.
+export const movedSameCallCode: TestNoUnfailableAssertionCode = "same-call";

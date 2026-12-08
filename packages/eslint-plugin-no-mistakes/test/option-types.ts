@@ -83,6 +83,9 @@ export const rule = plugin.rules?.["postgres-no-executor-adapter"];
 export const commonJsRule = pluginRequire.rules?.["postgres-no-executor-adapter"];
 export const styleClassRule = plugin.rules?.["test-no-style-class-assertion"];
 export const commonJsStyleClassRule = pluginRequire.rules?.["test-no-style-class-assertion"];
+export const nullishTolerantRule = plugin.rules?.["test-no-nullish-tolerant-assertion"];
+export const commonJsNullishTolerantRule =
+  pluginRequire.rules?.["test-no-nullish-tolerant-assertion"];
 
 export const poolListenerOptions: PostgresPoolRequiresErrorListenerOptions = {
   extraModules: ["@example/pg-compatible"],

@@ -69,6 +69,7 @@ const rules = {
   "test-no-config-mirror-assertion": require("./rules/test-no-config-mirror-assertion"),
   "test-no-error-message-matching": require("./rules/test-no-error-message-matching"),
   "test-no-fixed-temp-paths": require("./rules/test-no-fixed-temp-paths"),
+  "test-no-nullish-tolerant-assertion": require("./rules/test-no-nullish-tolerant-assertion"),
   "test-no-wall-time-assertions": require("./rules/test-no-wall-time-assertions"),
   "test-no-delayed-rejects": require("./rules/test-no-delayed-rejects"),
   "test-no-skips": require("./rules/test-no-skips"),

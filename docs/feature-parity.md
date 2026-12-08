@@ -125,6 +125,7 @@ imported services.
 The ESLint plugin provides opt-in, file-local test hygiene checks for
 [config-mirror assertions](eslint-rules/test-no-config-mirror-assertion.md),
 [fixed temporary paths](eslint-rules/test-no-fixed-temp-paths.md),
+[nullish-tolerant assertions](eslint-rules/test-no-nullish-tolerant-assertion.md),
 [style class assertions](eslint-rules/test-no-style-class-assertion.md),
 [typed enqueue fakes](eslint-rules/test-no-typed-enqueue-fake.md),
 [unfailable assertions](eslint-rules/test-no-unfailable-assertion.md), and

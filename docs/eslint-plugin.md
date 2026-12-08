@@ -459,6 +459,19 @@ defaults to `"finding"` when an `fs` binding comes from a non-static
 `require`. See
 [the rule reference](eslint-rules/test-no-fixed-temp-paths.md).
 
+### `test-no-nullish-tolerant-assertion`
+
+Opt-in syntactic rule (no options) with ESLint and Oxlint parity. Reports
+`nullish-membership` (`expect([..., null/undefined]).toContain(...)` or
+`.toContainEqual(...)` mixing nullish and concrete members),
+`nullish-disjunction` (`expect(x === undefined || ...)` or `x == null` /
+`typeof x === "undefined"` disjunction asserted true/truthy),
+`constructed-instanceof` (`expect(new ...).toBeInstanceOf(...)`),
+`resolves-not-to-throw` (`expect(...).resolves.not.toThrow()`), and `same-call`
+(`expect(fn(args)).toBe(fn(args))`). Disable comments require a non-empty
+`-- <reason>`. See
+[the rule reference](eslint-rules/test-no-nullish-tolerant-assertion.md).
+
 ### `test-no-shared-state`
 
 `allowBeforeAllAssignments?: boolean` (default `false`) and
@@ -503,10 +516,8 @@ Opt-in, type-aware, autofixable for `throwing-query` under both `eslint --fix`
 and `oxlint --fix`.
 `severities?: Partial<Record<TestNoUnfailableAssertionCode, "error" | "advisory" | "off">>`
 configures per-code severity for `defined-by-type`, `same-value`,
-`truthy-by-type`, `non-negative-bound`, `nullish-membership`,
-`nullish-disjunction`, `render-container-in-document`, `null-returning-query`,
-`constructed-instanceof`, `resolves-not-to-throw`, `same-call`,
-`throwing-query`, `unanalyzable`, `discarded-locator`,
+`truthy-by-type`, `non-negative-bound`, `render-container-in-document`,
+`null-returning-query`, `throwing-query`, `unanalyzable`, `discarded-locator`,
 and `defined-then-deref`. `report?: "all" | "error" | "advisory"` defaults to
 `"all"` and filters reported findings by configured severity.
 `jestDomSetup?: boolean` explicitly declares matcher registration for the

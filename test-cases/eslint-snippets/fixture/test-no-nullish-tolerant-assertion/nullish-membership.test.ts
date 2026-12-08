@@ -21,7 +21,7 @@ const allowedOutcomes = [bannedUser.id, null];
 expect(allowedOutcomes).toContain(result.sourceUserId);
 expect([bannedUser.id, null]).toContain(null);
 
-// no-mistakes-disable-next-line test-no-unfailable-assertion -- transition allows null sourceUserId
+// no-mistakes-disable-next-line test-no-nullish-tolerant-assertion -- transition allows null sourceUserId
 expect([bannedUser.id, null]).toContain(result.sourceUserId);
 
 // Near-misses (allowed)

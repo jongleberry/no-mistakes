@@ -115,3 +115,8 @@ Opt-in client contracts: [`no-consecutive-unbatched-reads`](../../docs/eslint-ru
 
 `no-top-level-await` is an opt-in rule for asynchronous module evaluation.
 See [options and examples](../../docs/eslint-rules/no-top-level-await.md).
+
+`test-no-nullish-tolerant-assertion` is an opt-in rule for nullish-tolerant
+fallbacks, constructed `toBeInstanceOf`, `.resolves.not.toThrow()`, and
+same-call assertions.
+See [options and examples](../../docs/eslint-rules/test-no-nullish-tolerant-assertion.md).

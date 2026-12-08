@@ -144,7 +144,6 @@ function classExtendsMatch(classNode, expected, context) {
 function isConstructedInstanceof(assertion, context) {
   if (
     assertion.negated ||
-    assertion.asyncModifier ||
     assertion.matcher !== "toBeInstanceOf" ||
     assertion.matcherArgs.length !== 1 ||
     assertion.matcherArgs[0].type === "SpreadElement"

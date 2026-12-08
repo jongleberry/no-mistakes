@@ -64,7 +64,11 @@ pub fn normalize_expression(expression: &str) -> String {
         .map(|expression| {
             normalize_sql_display(&super::nesting::strip_redundant_nesting(expression).to_string())
         })
-        .unwrap_or_else(|| normalize_sql_display(expression))
+        .unwrap_or_else(|| {
+            normalize_sql_display(&no_mistakes_postgres_sql::separate_operator_boundaries(
+                expression,
+            ))
+        })
 }
 pub use no_mistakes_postgres_sql::parse_postgres_expression;
 fn normalize_sql_display(sql: &str) -> String {
@@ -109,7 +113,29 @@ fn normalize_sql_display(sql: &str) -> String {
 }
 fn needs_token_space(prev: char, next: char) -> bool {
     (is_word_char(prev) && is_word_char(next))
-        || matches!((prev, next), ('-', '-') | ('/', '*') | ('*', '/'))
+        || (is_operator_char(prev) && is_operator_char(next))
+        || matches!((prev, next), (':', ':') | (':', '=') | ('.', '.'))
+}
+fn is_operator_char(character: char) -> bool {
+    matches!(
+        character,
+        '+' | '-'
+            | '*'
+            | '/'
+            | '<'
+            | '='
+            | '>'
+            | '~'
+            | '!'
+            | '@'
+            | '#'
+            | '%'
+            | '^'
+            | '&'
+            | '|'
+            | '`'
+            | '?'
+    )
 }
 fn is_word_char(character: char) -> bool {
     character.is_alphanumeric() || matches!(character, '_' | '$')

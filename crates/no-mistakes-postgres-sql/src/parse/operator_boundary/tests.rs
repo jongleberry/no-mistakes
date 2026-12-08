@@ -229,3 +229,58 @@ fn unterminated_escape_literal_stops_at_eof() {
     assert_eq!(prepared.sql(), sql);
     assert!(tokenize_with_location(&PostgreSqlDialect {}, sql).is_err());
 }
+
+#[test]
+fn splits_trailing_sign_operators_while_keeping_qualified_operators_and_locations() {
+    let score_sql = "score>=-1";
+    let tokens = tokenize_with_location(&PostgreSqlDialect {}, score_sql).unwrap();
+    let minus = tokens
+        .iter()
+        .find(|token| token.token == Token::Minus)
+        .expect("unary minus token");
+    assert_eq!(minus.span.start, Location { line: 1, column: 8 });
+    let one = tokens
+        .iter()
+        .find(|token| matches!(&token.token, Token::Number(number, _) if number == "1"))
+        .expect("number token");
+    assert_eq!(one.span.start, Location { line: 1, column: 9 });
+
+    let multi_sign = tokenize_with_location(&PostgreSqlDialect {}, "a>=-+1").unwrap();
+    let plus = multi_sign
+        .iter()
+        .find(|token| token.token == Token::Plus)
+        .expect("plus token");
+    assert_eq!(plus.span.start, Location { line: 1, column: 5 });
+
+    assert_eq!(Prepared::new("flags #- mask").sql(), "flags #- mask");
+    assert_eq!(Prepared::new("flags # -mask").sql(), "flags # -mask");
+
+    let comment_tokens = tokenize_with_location(&PostgreSqlDialect {}, "a>=-/*gap*/1").unwrap();
+    assert!(comment_tokens
+        .iter()
+        .any(|token| token.token == Token::GtEq));
+    assert!(comment_tokens
+        .iter()
+        .any(|token| token.token == Token::Minus));
+    let comment = comment_tokens
+        .iter()
+        .find(|token| {
+            matches!(
+                &token.token,
+                Token::Whitespace(Whitespace::MultiLineComment(_))
+            )
+        })
+        .expect("comment token");
+    assert_eq!(comment.span.start, Location { line: 1, column: 5 });
+    let trailing_one = comment_tokens
+        .iter()
+        .find(|token| matches!(&token.token, Token::Number(number, _) if number == "1"))
+        .expect("number after comment");
+    assert_eq!(
+        trailing_one.span.start,
+        Location {
+            line: 1,
+            column: 12
+        }
+    );
+}

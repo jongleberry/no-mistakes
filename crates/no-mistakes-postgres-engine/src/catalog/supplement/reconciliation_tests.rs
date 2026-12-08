@@ -167,3 +167,40 @@ fn proven_rls_preserves_sql_state_and_reports_row_security_conflict() {
     let catalog = result.project(CatalogTreatment::Sql).unwrap();
     assert!(catalog.relation_row_security("accounts").unwrap().enabled);
 }
+
+#[test]
+fn separate_and_merged_check_operators_report_constraint_drift() {
+    let sql = "CREATE TABLE flags_tbl (id bigint PRIMARY KEY, flags integer, mask integer, CONSTRAINT flags_check CHECK ((flags # -mask) > 0));";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let result = super::supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "flags_tbl": {
+                    "columns": {
+                        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+                        "flags": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 },
+                        "mask": { "dataType": "integer", "nullable": true, "ordinalPosition": 3 }
+                    },
+                    "primaryKey": { "columns": ["id"] },
+                    "indexes": { "flags_tbl_pkey": { "unique": true, "primary": true, "constraintBacked": true, "valid": true, "ready": true, "accessMethod": "btree", "keys": [{ "column": "id", "expression": "id" }] } },
+                    "checkConstraints": { "flags_check": { "expression": "(flags #- mask) > 0" } }
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(
+        result
+            .conflicts
+            .iter()
+            .any(|c| c.object == "constraint:public.flags_tbl.flags_check"),
+        "{:?}",
+        result.conflicts
+    );
+}

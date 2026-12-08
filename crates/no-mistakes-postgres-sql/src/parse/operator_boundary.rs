@@ -1,22 +1,14 @@
-//! Keep PostgreSQL comments out of adjacent custom operator tokens.
-use super::distinct_group::{
-    skip_comment_source as skip_comment, skip_opaque_source as skip_opaque,
-};
-use sqlparser::{
-    dialect::{Dialect, PostgreSqlDialect},
-    tokenizer::{Location, Token, TokenWithSpan, TokenizerError, Whitespace},
-};
+//! Keep PostgreSQL comments and trailing +/- signs out of adjacent custom operator tokens.
+use sqlparser::tokenizer::{Location, Token, TokenWithSpan, TokenizerError, Whitespace};
 use std::{borrow::Cow, collections::BTreeMap};
+
+mod scan;
+use scan::{separator_locations, Insertion};
 
 pub(super) struct Prepared<'a> {
     sql: Cow<'a, str>,
     inserted_spaces: Vec<Insertion>,
     columns_by_line: BTreeMap<u64, Vec<u64>>,
-}
-
-struct Insertion {
-    offset: usize,
-    prepared: Location,
 }
 
 impl<'a> Prepared<'a> {
@@ -54,6 +46,10 @@ impl<'a> Prepared<'a> {
         &self.sql
     }
 
+    pub(in crate::parse) fn into_sql(self) -> Cow<'a, str> {
+        self.sql
+    }
+
     /// Remove inserted separators and map tokenizer locations back to `sql`.
     pub(super) fn restore(&self, tokens: &mut Vec<TokenWithSpan>) {
         if self.inserted_spaces.is_empty() {
@@ -87,69 +83,6 @@ impl<'a> Prepared<'a> {
         if !self.inserted_spaces.is_empty() {
             remap(&mut error.location, &self.columns_by_line);
         }
-    }
-}
-
-fn separator_locations(sql: &str) -> Vec<Insertion> {
-    let mut insertions = Vec::new();
-    let mut columns_by_line = BTreeMap::<u64, Vec<u64>>::new();
-    let mut line = 1;
-    let mut column = 1;
-    let mut at = 0;
-    let mut previous_character = None;
-    while at < sql.len() {
-        if sql[at..].starts_with("/*") || sql[at..].starts_with("--") {
-            let end = skip_comment(sql, at).expect("comment opener");
-            if previous_character
-                .is_some_and(|character| PostgreSqlDialect {}.is_custom_operator_part(character))
-            {
-                let prepared_column = column
-                    + columns_by_line
-                        .get(&line)
-                        .map_or(0, |columns| columns.len() as u64);
-                let prepared = Location {
-                    line,
-                    column: prepared_column,
-                };
-                columns_by_line
-                    .entry(line)
-                    .or_default()
-                    .push(prepared_column);
-                insertions.push(Insertion {
-                    offset: at,
-                    prepared,
-                });
-            }
-            advance(&sql[at..end], &mut line, &mut column);
-            previous_character = sql[at..end].chars().next_back();
-            at = end;
-        } else if let Some(end) = skip_opaque(sql, at) {
-            let end = end.min(sql.len());
-            advance(&sql[at..end], &mut line, &mut column);
-            previous_character = sql[at..end].chars().next_back();
-            at = end;
-        } else {
-            let character = sql[at..].chars().next().expect("valid character boundary");
-            advance_char(character, &mut line, &mut column);
-            previous_character = Some(character);
-            at += character.len_utf8();
-        }
-    }
-    insertions
-}
-
-fn advance(text: &str, line: &mut u64, column: &mut u64) {
-    for character in text.chars() {
-        advance_char(character, line, column);
-    }
-}
-
-fn advance_char(character: char, line: &mut u64, column: &mut u64) {
-    if character == '\n' {
-        *line += 1;
-        *column = 1;
-    } else {
-        *column += 1;
     }
 }
 

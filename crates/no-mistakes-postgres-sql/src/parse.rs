@@ -67,6 +67,11 @@ pub(super) fn is_plpgsql_language(token: &sqlparser::tokenizer::Token) -> bool {
             || language.quote_style.is_none() && language.value.eq_ignore_ascii_case("plpgsql"))
 }
 
+/// Insert spaces where PostgreSQL operator tokens end at an adjacent comment or unary +/-.
+pub fn separate_operator_boundaries(sql: &str) -> std::borrow::Cow<'_, str> {
+    operator_boundary::Prepared::new(sql).into_sql()
+}
+
 /// Parse `sql` with the PostgreSQL dialect.
 pub fn parse_postgres_sql(sql: &str) -> Result<Vec<Statement>, PostgresParseError> {
     PreparedSql::new(sql).parse()

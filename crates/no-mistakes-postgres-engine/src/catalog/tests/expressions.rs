@@ -213,6 +213,18 @@ fn normalize_expression_preserves_token_boundaries() {
         normalize_expression("score>=-1"),
         normalize_expression("score >= -1")
     );
+    assert_eq!(
+        normalize_expression("foo(score>=-1"),
+        normalize_expression("foo(score >= -1")
+    );
+    assert_ne!(
+        normalize_expression("flags # -mask"),
+        normalize_expression("flags #- mask")
+    );
+    assert_ne!(
+        normalize_expression("(flags # -mask) > 0"),
+        normalize_expression("(flags #- mask) > 0")
+    );
 
     let snapshot = super::super::snapshot::Snapshot {
         tables: [(

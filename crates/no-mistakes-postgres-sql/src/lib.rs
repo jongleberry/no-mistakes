@@ -68,7 +68,9 @@ pub use offset::{
     sql_file_offset_uses, sql_has_offset_clause, sql_offset_uses, OffsetUse, SqlOffsetFact,
 };
 pub use order::{canonical_order_keys, order_by_ascending, CanonicalOrderKey};
-pub use parse::{parse_postgres_expression, parse_postgres_sql, PostgresParseError};
+pub use parse::{
+    parse_postgres_expression, parse_postgres_sql, separate_operator_boundaries, PostgresParseError,
+};
 pub use schema::extract_create_table_metadata;
 pub use schema_state::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCheckConstraint, SchemaColumn,

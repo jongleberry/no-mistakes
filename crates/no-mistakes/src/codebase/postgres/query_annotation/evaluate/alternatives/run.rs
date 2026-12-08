@@ -37,6 +37,8 @@ impl<F: Fn(&str, &Path) -> Option<std::path::PathBuf>> Evaluator<'_, F> {
         let mut joined_untrusted = untrusted;
         let original_ids = self.next_builder;
         let original = self.invalidated_builders.clone();
+        let original_exposed_records = self.exposed_record_identities.clone();
+        let mut changed_exposed_records = FxHashSet::default();
         let objects = self.argument_objects.clone();
         let definite = self.definite_deleted_argument_slots.clone();
         let (baselines, mut joined_updates) = (self.alternative_builder_baselines(path), None);
@@ -75,6 +77,8 @@ impl<F: Fn(&str, &Path) -> Option<std::path::PathBuf>> Evaluator<'_, F> {
                 self.captured_bindings.extend(captured.clone());
             }
             self.invalidated_builders.clone_from(&original);
+            self.exposed_record_identities
+                .clone_from(&original_exposed_records);
             self.deleted_argument_slots.clone_from(&deleted);
             self.definite_deleted_argument_slots.clone_from(&definite);
             self.recreated_argument_slots.clone_from(&recreated);
@@ -96,6 +100,7 @@ impl<F: Fn(&str, &Path) -> Option<std::path::PathBuf>> Evaluator<'_, F> {
             joined_untrusted |= self.untrusted_array_intrinsics;
             deleted_changed.extend(self.deleted_argument_slots.iter().copied());
             changed.extend(self.invalidated_builders.iter().copied());
+            changed_exposed_records.extend(self.exposed_record_identities.iter().copied());
             self.merge_alternative_masks(
                 &objects,
                 &mut definite_common,

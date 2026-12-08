@@ -68,7 +68,7 @@ pub(in crate::integration_tests) fn property_expression_deep<'a>(
 ) -> Option<&'a Expression<'a>> {
     match property_lookup_deep(object, name, bindings) {
         PropertyLookup::Value(expression) => Some(expression),
-        PropertyLookup::Missing | PropertyLookup::Invalidated => None,
+        PropertyLookup::Missing | PropertyLookup::Invalidated(_) => None,
     }
 }
 
@@ -84,7 +84,7 @@ pub(in crate::integration_tests) fn property_lookup_deep<'a>(
 pub(in crate::integration_tests) enum PropertyLookup<'a> {
     Missing,
     Value(&'a Expression<'a>),
-    Invalidated,
+    Invalidated(usize),
 }
 
 fn property_expression_deep_inner<'a>(
@@ -94,7 +94,7 @@ fn property_expression_deep_inner<'a>(
     seen: &mut BTreeSet<String>,
 ) -> PropertyLookup<'a> {
     let mut found = PropertyLookup::Missing;
-    for property in &object.properties {
+    for (index, property) in object.properties.iter().enumerate() {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 if property.key.is_computed() {
@@ -106,7 +106,7 @@ fn property_expression_deep_inner<'a>(
             }
             ObjectPropertyKind::MethodProperty(property) => {
                 if property_key_name(&property.key).as_deref() == Some(name) {
-                    found = PropertyLookup::Invalidated;
+                    found = PropertyLookup::Invalidated(index);
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
@@ -116,7 +116,9 @@ fn property_expression_deep_inner<'a>(
                         PropertyLookup::Value(expression) => {
                             found = PropertyLookup::Value(expression);
                         }
-                        PropertyLookup::Invalidated => found = PropertyLookup::Invalidated,
+                        PropertyLookup::Invalidated(_) => {
+                            found = PropertyLookup::Invalidated(index)
+                        }
                     }
                 }
             }

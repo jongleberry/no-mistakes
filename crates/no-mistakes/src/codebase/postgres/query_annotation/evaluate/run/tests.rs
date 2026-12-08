@@ -1,4 +1,4 @@
-use super::super::{Evaluator, File};
+use super::super::{value::Values, Evaluator, File, Value};
 use crate::codebase::postgres::query_annotation::modules::Module;
 use crate::codebase::postgres::{query_annotation, EmbeddedSqlOptions};
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -63,6 +63,14 @@ fn run_prunes_dead_argument_objects_before_speculative_snapshots() {
         evaluator.argument_objects.len() <= 1,
         "dead argument objects must not accumulate in run snapshots"
     );
+
+    let values = Values::from(vec![Value::Primitive]);
+    let identity = values.identity();
+    evaluator.exposed_record_identities.insert(identity);
+    let snapshot = super::RunSnapshot::capture(&evaluator);
+    evaluator.exposed_record_identities.clear();
+    snapshot.restore(&mut evaluator);
+    assert!(evaluator.exposed_record_identities.contains(&identity));
 }
 
 #[test]

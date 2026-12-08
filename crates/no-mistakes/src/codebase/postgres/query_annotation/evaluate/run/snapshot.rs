@@ -14,6 +14,7 @@ pub(super) struct RunSnapshot {
     pub(super) scopes: Vec<Scope>,
     pub(super) modules: ModuleCache,
     invalidated: FxHashSet<u64>,
+    exposed_records: FxHashSet<*const ()>,
     deleted: FxHashSet<(u64, Option<usize>)>,
     mapped: FxHashMap<Environment, Vec<(u64, Vec<String>)>>,
     fresh: FxHashMap<Environment, FxHashSet<String>>,
@@ -37,6 +38,7 @@ impl RunSnapshot {
             scopes: evaluator.scopes.clone(),
             modules: evaluator.modules.clone(),
             invalidated: evaluator.invalidated_builders.clone(),
+            exposed_records: evaluator.exposed_record_identities.clone(),
             deleted: evaluator.deleted_argument_slots.clone(),
             mapped: evaluator.mapped_arguments.clone(),
             fresh: evaluator.fresh_mapped_parameters.clone(),
@@ -64,6 +66,9 @@ impl RunSnapshot {
         evaluator.scopes.clone_from(&self.scopes);
         evaluator.modules.clone_from(&self.modules);
         evaluator.invalidated_builders.clone_from(&self.invalidated);
+        evaluator
+            .exposed_record_identities
+            .clone_from(&self.exposed_records);
         evaluator.deleted_argument_slots.clone_from(&self.deleted);
         evaluator.mapped_arguments.clone_from(&self.mapped);
         evaluator.fresh_mapped_parameters.clone_from(&self.fresh);

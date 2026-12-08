@@ -53,6 +53,8 @@ fn vitest_config_parser_covers_root_and_nested_projects() {
     assert!(!policy_names.contains("vitest-member-spread-accessor-stale"));
     assert!(policy_names.contains("vitest-member-spread-accessor-imported-stale"));
     assert!(!policy_names.contains("vitest-member-spread-accessor-unresolved-stale"));
+    assert!(!policy_names.contains("vitest-member-spread-accessor-nested-stale"));
+    assert!(policy_names.contains("vitest-member-spread-accessor-nested-imported-stale"));
 }
 
 fn saved_fixture(name: &str) -> tempfile::TempDir {

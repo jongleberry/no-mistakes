@@ -4,6 +4,8 @@ use no_mistakes_postgres_engine::{
 use no_mistakes_postgres_sql::extract_migration_facts;
 use std::path::{Path, PathBuf};
 
+#[path = "schema_state_adapter/inheritance_keys.rs"]
+mod inheritance_keys;
 #[path = "schema_state_adapter/review_safety.rs"]
 mod review_safety;
 #[path = "schema_state_adapter/view_binding_review.rs"]

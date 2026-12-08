@@ -77,6 +77,7 @@ pub(super) fn compact(bound: &SqlBoundQuery, at: (usize, usize)) -> SqlBoundQuer
                         .collect();
                     if let Some((previous, blocking)) = found.get_mut(name) {
                         previous.pins.retain(|pin| pins.contains(pin));
+                        previous.only &= item.only;
                         *blocking |= mandatory;
                     } else {
                         let mut table = SqlBoundItem::new(
@@ -84,6 +85,7 @@ pub(super) fn compact(bound: &SqlBoundQuery, at: (usize, usize)) -> SqlBoundQuer
                             None,
                             (item.line, item.column),
                         );
+                        table.only = item.only;
                         table.pins = pins;
                         found.insert(name.clone(), (table, mandatory));
                     }

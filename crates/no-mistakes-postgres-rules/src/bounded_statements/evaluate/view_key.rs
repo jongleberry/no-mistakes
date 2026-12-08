@@ -31,7 +31,9 @@ pub fn visible_key(catalog: &SchemaCatalog, name: &str) -> Option<Vec<String>> {
 fn base_key(select: &Select, catalog: &SchemaCatalog) -> Option<(Vec<String>, Vec<String>, bool)> {
     let from = select.from.first()?;
     let (base_name, base_quals) = plain_table(&from.relation)?;
-    if catalog.view_relation(&base_name).is_some() {
+    if catalog.view_relation(&base_name).is_some()
+        || catalog.has_inheritance_descendants(&base_name)
+    {
         return None;
     }
     let primary_key = catalog

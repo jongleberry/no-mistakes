@@ -70,7 +70,7 @@ fn project_table(
         return;
     };
     let partial = catalog
-        .bounded_unique_indexes(name)
+        .bounded_unique_indexes_for_scan(name, item.only)
         .iter()
         .flat_map(|index| index.keys.iter())
         .filter_map(|key| match unwrap_expr(key) {
@@ -78,7 +78,7 @@ fn project_table(
             _ => None,
         });
     let unique_columns: Vec<String> = catalog
-        .unique_keys(name)
+        .unique_keys_for_scan(name, item.only)
         .into_iter()
         .flatten()
         .chain(partial)

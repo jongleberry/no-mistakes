@@ -17,7 +17,7 @@ pub(super) fn preserves_rows(join: &Join, base_quals: &[String], catalog: &Schem
     let Some((name, quals)) = plain_table(&join.relation) else {
         return false;
     };
-    if catalog.view_relation(&name).is_some() {
+    if catalog.view_relation(&name).is_some() || catalog.has_inheritance_descendants(&name) {
         return false;
     }
     let Some(primary_key) = catalog

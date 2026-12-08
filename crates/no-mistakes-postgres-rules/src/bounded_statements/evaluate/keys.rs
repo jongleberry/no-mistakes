@@ -54,7 +54,7 @@ pub(super) fn prepare(
         );
     };
     let mut specs: Vec<domain_rows::Spec> = catalog
-        .unique_keys(name)
+        .unique_keys_for_scan(name, item.only)
         .into_iter()
         .filter_map(|key| domain_rows::spec(table, &item.column_aliases, key, true))
         .chain(views.keys.columns(&table.name).filter_map(|column| {
@@ -62,6 +62,7 @@ pub(super) fn prepare(
         }))
         .collect();
     if table.relation_kind != RelationKind::PartitionedTable
+        && (item.only || !catalog.has_inheritance_descendants(name))
         && !item.column_aliases.iter().any(|alias| alias == "ctid")
     {
         specs.push(domain_rows::Spec {

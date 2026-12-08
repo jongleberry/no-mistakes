@@ -91,6 +91,7 @@ pub struct SchemaCatalog {
     model_tables: BTreeMap<String, CatalogTable>,
     row_security: BTreeMap<String, CatalogRowSecurity>,
     descendant_presence: BTreeMap<String, bool>,
+    inheritance_parents: BTreeSet<String>,
     relation_fallback: std::sync::OnceLock<fallback::RelationFallback>,
     functions: BTreeMap<String, CatalogFunction>,
     trigger_function_identities: BTreeMap<String, BTreeMap<String, String>>,

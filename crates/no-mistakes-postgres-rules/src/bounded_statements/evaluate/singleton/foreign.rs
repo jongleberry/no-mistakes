@@ -72,7 +72,11 @@ pub(super) fn imply(
                         &query.items[source].column_aliases,
                         &equated_visible,
                     );
-                    if catalog.columns_pin_one_row(&source_table.name, &pinned) {
+                    if catalog.columns_pin_one_row_for_scan(
+                        &source_table.name,
+                        &pinned,
+                        query.items[source].only,
+                    ) {
                         for column in &key.columns {
                             if let Some(name) = visible(table, &item.column_aliases, column) {
                                 columns[index].insert(name.to_owned());

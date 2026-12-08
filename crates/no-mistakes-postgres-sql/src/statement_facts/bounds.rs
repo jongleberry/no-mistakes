@@ -97,6 +97,8 @@ pub struct SqlBoundItem {
     pub lateral_reads: Vec<SqlBareRead>,
     /// Schema-qualified reads which may name preceding `LATERAL` items.
     pub lateral_qualified_reads: Vec<SqlQualifiedRead>,
+    /// Whether the scan was written with PostgreSQL `ONLY` (excluding `INHERITS` descendants).
+    pub only: bool,
     /// A synthetic transparent wrapper for one `UNION` / `INTERSECT` / `EXCEPT` arm.
     #[doc(hidden)]
     pub set_operation_arm: bool,

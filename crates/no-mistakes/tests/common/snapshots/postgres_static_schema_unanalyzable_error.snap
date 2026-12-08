@@ -276,5 +276,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
       ]
     }
+  },
+  "view_error": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+      ]
+    }
+  },
+  "view_report": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+      ]
+    }
   }
 }

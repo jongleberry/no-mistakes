@@ -95,6 +95,15 @@ pub fn replay_gaps_in_scope(
             continue;
         }
         for category in SchemaCoverageCategory::ALL {
+            if category == SchemaCoverageCategory::Columns
+                && matches!(
+                    relation.kind,
+                    no_mistakes_postgres_sql::SchemaRelationKind::View
+                        | no_mistakes_postgres_sql::SchemaRelationKind::MaterializedView
+                )
+            {
+                continue;
+            }
             if let CategoryCoverage::Unknown { reason, file, line } =
                 relation.coverage.category(category)
             {

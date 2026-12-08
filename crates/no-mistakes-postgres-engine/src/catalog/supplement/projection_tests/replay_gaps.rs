@@ -37,3 +37,18 @@ fn replay_gaps_and_static_coverage_keep_out_of_scope_targets() {
         crate::CatalogCoverage::Complete
     );
 }
+
+#[test]
+fn replay_gaps_ignore_view_output_type_coverage_not_projected_as_columns() {
+    let state = state(
+        "CREATE TABLE public.accounts (id integer); CREATE VIEW public.account_ids AS SELECT id FROM public.accounts;",
+    );
+
+    assert!(replay_gaps_in_scope(&state, Some("public")).is_empty());
+    assert_eq!(
+        static_projection(&state, Some("public"))
+            .unwrap()
+            .coverage(),
+        crate::CatalogCoverage::Complete
+    );
+}

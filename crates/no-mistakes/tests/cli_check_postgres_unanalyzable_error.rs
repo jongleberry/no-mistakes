@@ -55,6 +55,16 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
             root.join("unanalyzable-static-supplement-out-of-scope-error.yml"),
         ),
         (
+            "view_report",
+            root.clone(),
+            root.join("unanalyzable-static-view-report.yml"),
+        ),
+        (
+            "view_error",
+            root.clone(),
+            root.join("unanalyzable-static-view-error.yml"),
+        ),
+        (
             "custom_message",
             root.clone(),
             root.join("unanalyzable-static-custom-message.yml"),
@@ -151,6 +161,21 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
         .unwrap()
         .iter()
         .any(|finding| finding["target"] == "column:accounts.displayName"));
+
+    for name in ["view_report", "view_error"] {
+        assert!(
+            reports[name]["report"].get("incomplete").is_none(),
+            "{name}"
+        );
+        assert!(
+            reports[name]["report"]["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|finding| finding["target"] != "unanalyzable"),
+            "{name}"
+        );
+    }
 
     assert!(reports["custom_message"]["report"]["rules"]
         .as_array()

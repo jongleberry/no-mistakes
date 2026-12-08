@@ -91,7 +91,7 @@ fn has_unknown_relation(
             catalog.bounded_relation(name).is_none()
                 && catalog.builtin_relation(name).is_none()
                 && views.get(name, catalog).is_none()
-                && super::super::evaluate::visible_key(catalog, name).is_none()
+                && !super::super::evaluate::has_reportable_shape(catalog, name)
         }
         SqlBoundItemKind::Query(inner) => has_unknown_relation(inner, catalog, views),
         _ => false,

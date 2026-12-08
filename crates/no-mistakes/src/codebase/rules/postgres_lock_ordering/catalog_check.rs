@@ -48,7 +48,7 @@ fn has_pinned_key(
         }
     }
     catalog
-        .unique_keys(table)
+        .unique_keys_for_scan(table, lock.only_tables.contains(table))
         .iter()
         .any(|key| !key.is_empty() && key.iter().all(|column| pinned.contains(column.as_str())))
 }

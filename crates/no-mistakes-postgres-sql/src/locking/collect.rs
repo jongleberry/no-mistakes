@@ -71,6 +71,9 @@ pub(crate) fn metadata_for_query(
             join_equalities: locked_tables
                 .as_ref()
                 .map_or_else(Vec::new, |tables| tables.joins.clone()),
+            only_tables: locked_tables
+                .as_ref()
+                .map_or_else(Default::default, |tables| tables.only_tables.clone()),
             table_qualifiers: locked_tables.map(|tables| tables.qualifiers),
             order: query.order_by.as_ref().and_then(order_keys),
         })

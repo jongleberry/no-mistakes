@@ -5,6 +5,7 @@ use sqlparser::ast::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+#[derive(Default)]
 pub(super) struct LockedTables {
     pub(super) names: Vec<String>,
     pub(super) qualifiers: BTreeMap<String, Vec<String>>,
@@ -12,6 +13,7 @@ pub(super) struct LockedTables {
     /// can be pinned through a join to an unlocked one.
     pub(super) pinned: BTreeMap<String, Vec<String>>,
     pub(super) joins: Vec<JoinEquality>,
+    pub(super) only_tables: BTreeSet<String>,
 }
 
 pub(super) fn locked_tables(
@@ -25,17 +27,13 @@ pub(super) fn locked_tables(
         .filter(|lock| lock.lock_type == LockType::Update)
         .collect();
     if update_locks.is_empty() {
-        return Some(LockedTables {
-            names: Vec::new(),
-            qualifiers: BTreeMap::new(),
-            pinned: BTreeMap::new(),
-            joins: Vec::new(),
-        });
+        return Some(LockedTables::default());
     }
     let pins = analyze(&relations, select, positions);
+    let only_tables = only_scanned_tables(&relations);
     if update_locks.iter().any(|lock| lock.of.is_none()) {
         // Without `OF`, every FROM item is locked, so each must be a base table.
-        return selected_tables(&relations.iter().collect::<Vec<_>>(), pins);
+        return selected_tables(&relations.iter().collect::<Vec<_>>(), pins, only_tables);
     }
     let mut tables = Vec::new();
     for target_name in update_locks.iter().filter_map(|lock| lock.of.as_ref()) {
@@ -49,7 +47,7 @@ pub(super) fn locked_tables(
         }
         tables.push(matches[0]);
     }
-    selected_tables(&tables, pins)
+    selected_tables(&tables, pins, only_tables)
 }
 
 #[derive(Debug)]
@@ -58,6 +56,7 @@ pub(super) struct Relation {
     /// joined but is not a base table a lock (or catalog key) can name.
     pub(super) table: Option<String>,
     pub(super) names: BTreeSet<String>,
+    pub(super) only: bool,
 }
 
 fn relations(body: &SetExpr) -> Option<(&sqlparser::ast::Select, Vec<Relation>)> {
@@ -80,7 +79,12 @@ fn collect_table_with_joins(table: &TableWithJoins, relations: &mut Vec<Relation
 
 fn collect_table_factor(factor: &TableFactor, relations: &mut Vec<Relation>) {
     match factor {
-        TableFactor::Table { name, alias, .. } => {
+        TableFactor::Table {
+            name,
+            alias,
+            inheritance,
+            ..
+        } => {
             let table = qualified_relation_name(name);
             let mut names = BTreeSet::from([
                 normalize(&table),
@@ -102,6 +106,10 @@ fn collect_table_factor(factor: &TableFactor, relations: &mut Vec<Relation>) {
             relations.push(Relation {
                 table: Some(table),
                 names,
+                only: matches!(
+                    inheritance,
+                    Some(sqlparser::ast::TableInheritance::Only { .. })
+                ),
             });
         }
         TableFactor::NestedJoin {
@@ -111,6 +119,7 @@ fn collect_table_factor(factor: &TableFactor, relations: &mut Vec<Relation>) {
             relations.push(Relation {
                 table: None,
                 names: opaque_names(other),
+                only: false,
             });
         }
     }
@@ -129,7 +138,27 @@ fn opaque_names(factor: &TableFactor) -> BTreeSet<String> {
     }
 }
 
-fn selected_tables(selected: &[&Relation], pins: Pins) -> Option<LockedTables> {
+fn only_scanned_tables(relations: &[Relation]) -> BTreeSet<String> {
+    let only: BTreeSet<_> = relations
+        .iter()
+        .filter(|r| r.only)
+        .filter_map(|r| r.table.clone())
+        .collect();
+    let non_only: BTreeSet<_> = relations
+        .iter()
+        .filter(|r| !r.only)
+        .filter_map(|r| r.table.as_deref())
+        .collect();
+    only.into_iter()
+        .filter(|t| !non_only.contains(t.as_str()))
+        .collect()
+}
+
+fn selected_tables(
+    selected: &[&Relation],
+    pins: Pins,
+    only_tables: BTreeSet<String>,
+) -> Option<LockedTables> {
     let mut qualifiers = BTreeMap::new();
     for relation in selected {
         let table = relation.table.clone()?;
@@ -148,6 +177,7 @@ fn selected_tables(selected: &[&Relation], pins: Pins) -> Option<LockedTables> {
         qualifiers,
         pinned: pins.bound,
         joins: pins.joins,
+        only_tables,
     })
 }
 

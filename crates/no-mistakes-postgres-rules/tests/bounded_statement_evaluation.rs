@@ -16,6 +16,8 @@ mod issue_3436;
 mod issue_3437;
 #[path = "bounded_statements/issue_3452.rs"]
 mod issue_3452;
+#[path = "bounded_statements/issue_6181.rs"]
+mod issue_6181;
 #[path = "bounded_statements/recursive_depth.rs"]
 mod recursive_depth;
 #[path = "bounded_statements/view_key_evidence.rs"]

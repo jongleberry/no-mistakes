@@ -440,3 +440,12 @@ fn postgres_bounded_statements_bodies_check_json_snapshot() {
     }
     assert_saved_fixture("postgres_bounded_statements_bodies", &cases);
 }
+
+#[test]
+fn postgres_bounded_statements_issue_6181_snapshot() {
+    let root = repo_rel("test-cases/rules/postgres-bounded-statements/issue-6181/fixture");
+    assert_saved_fixture(
+        "postgres_bounded_statements_issue_6181",
+        &[("issue_6181", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

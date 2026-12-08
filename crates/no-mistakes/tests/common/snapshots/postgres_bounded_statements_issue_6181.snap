@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "issue_6181": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM accounts WHERE id = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM accounts WHERE email = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM accounts WHERE ctid = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: UPDATE can change every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE accounts SET email = $2 WHERE id = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id = $1;",
+          "target": "table:accounts"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

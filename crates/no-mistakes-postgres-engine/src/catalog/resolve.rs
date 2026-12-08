@@ -99,13 +99,17 @@ impl SchemaCatalog {
                 })
         })
     }
+    /// Column sets that hold at most one row per value on a default (non-`ONLY`) scan.
+    pub fn unique_keys(&self, table: &str) -> Vec<Vec<String>> {
+        self.unique_keys_for_scan(table, false)
+    }
     /// Column sets that hold at most one row per value: valid, ready, live, immediate,
     /// non-partial unique or primary indexes whose keys are all plain columns.
-    ///
-    /// A partial index only covers some rows and a deferrable one may hold duplicates
-    /// inside a transaction, so neither proves uniqueness. Expression keys are not columns.
-    pub fn unique_keys(&self, table: &str) -> Vec<Vec<String>> {
-        // The same relation `relation()` finds, so a bare name reaches a schema-qualified entry.
+    /// Ordinary inheritance parents enforce these only on `ONLY` scans.
+    pub fn unique_keys_for_scan(&self, table: &str, only: bool) -> Vec<Vec<String>> {
+        if !only && self.has_inheritance_descendants(table) {
+            return Vec::new();
+        }
         let Some(table) = self
             .relation(table)
             .and_then(|relation| self.arbiter_table(&relation.name))
@@ -135,31 +139,23 @@ impl SchemaCatalog {
         }
         keys
     }
-    /// Preparsed unique index evidence for bounded-row proofs, including partial and expression
-    /// indexes. Ordinary `unique_keys` intentionally retains its unconditional column contract.
+    /// Preparsed unique index evidence for default (non-`ONLY`) bounded-row proofs.
     pub fn bounded_unique_indexes(&self, table: &str) -> &[super::BoundedUniqueIndex] {
+        self.bounded_unique_indexes_for_scan(table, false)
+    }
+    /// Preparsed unique index evidence for bounded-row proofs, respecting `ONLY` on
+    /// ordinary inheritance parents.
+    pub fn bounded_unique_indexes_for_scan(
+        &self,
+        table: &str,
+        only: bool,
+    ) -> &[super::BoundedUniqueIndex] {
+        if !only && self.has_inheritance_descendants(table) {
+            return &[];
+        }
         self.relation(table)
             .and_then(|relation| self.arbiter_table(&relation.name))
             .map_or(&[], |table| table.bounded_indexes.as_slice())
-    }
-    /// Whether equality on `columns` holds `table` to at most one row: some unique key of
-    /// [`Self::unique_keys`] lies wholly among them.
-    pub fn columns_pin_one_row(&self, table: &str, columns: &[String]) -> bool {
-        let pinned: Vec<String> = columns.iter().map(|c| normalize_identifier(c)).collect();
-        self.unique_keys(table)
-            .iter()
-            .any(|key| !key.is_empty() && key.iter().all(|column| pinned.contains(column)))
-    }
-    /// Whether `column` of a base table cannot hold NULL. `ctid` never does.
-    /// Any other column uses the base-table identity, so a view that shares the name does not count.
-    pub fn column_is_not_null(&self, table: &str, column: &str) -> bool {
-        column == "ctid"
-            || self.bounded_relation(table).is_some_and(|table| {
-                table
-                    .columns
-                    .iter()
-                    .any(|candidate| candidate.name == column && !candidate.nullable)
-            })
     }
     fn arbiter_table(&self, table: &str) -> Option<&ArbiterTable> {
         let key = normalize_table_name(table);

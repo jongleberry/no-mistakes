@@ -1,0 +1,142 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "hasDescendants": true,
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "email": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "accounts_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX accounts_pkey ON accounts (id)",
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "accounts_email_key": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX accounts_email_key ON accounts (email)",
+          "keys": [{ "column": "email", "expression": "email" }]
+        }
+      }
+    },
+    "legacy_accounts": {
+      "relationKind": "table",
+      "hasDescendants": false,
+      "inheritedFrom": ["accounts"],
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "email": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "legacy_accounts_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX legacy_accounts_pkey ON legacy_accounts (id)",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "events": {
+      "relationKind": "partitioned table",
+      "hasDescendants": true,
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "events_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX events_pkey ON ONLY events (id)",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "physicalPartition": {
+        "key": "RANGE (id)"
+      }
+    },
+    "events_2026": {
+      "relationKind": "table",
+      "partitionOf": "events",
+      "hasDescendants": false,
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "events_2026_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX events_2026_pkey ON events_2026 (id)",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "profiles": {
+      "relationKind": "table",
+      "hasDescendants": false,
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "profiles_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX profiles_pkey ON profiles (id)",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    }
+  }
+}

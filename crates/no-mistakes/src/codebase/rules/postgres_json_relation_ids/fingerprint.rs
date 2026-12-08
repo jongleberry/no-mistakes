@@ -69,7 +69,7 @@ fn unique_keys<'a>(
         )
         .chain(
             catalog
-                .bounded_unique_indexes(&table.name)
+                .bounded_unique_indexes_for_scan(&table.name, true)
                 .iter()
                 .filter(|index| {
                     index

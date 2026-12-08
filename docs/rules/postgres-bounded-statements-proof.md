@@ -179,8 +179,8 @@ is non-null only for a catalog base table, not a view.
   the target rows with a `LIMIT` bounds it when the target's key is matched against it
   (`FROM c WHERE t.id = c.id`, or `WHERE t.id IN (SELECT id … LIMIT n)`). `ctid` identifies
   one row of a plain table, so `WHERE ctid IN (SELECT ctid … LIMIT n)` bounds a statement,
-  except on a partitioned table, whose leaves repeat `ctid` values, and on a relation the
-  catalog does not describe, which may be one. The relations joined to the target only
+  except on a partitioned table, on an ordinary table with `INHERITS` descendants when
+  scanned without `ONLY`, and on a relation the catalog does not describe, which may be one. The relations joined to the target only
   feed it values: each target row changes once. A bound on a joined source can also bound
   the target when it pins the target's whole unique key, and that proof can pass through
   several unique-key joins. An unbounded source cannot pin the target through an equality,
@@ -476,9 +476,11 @@ multiple levels. `NO ACTION` or `RESTRICT` does not change this scope. Audit ref
 actions and trigger bodies separately; a bound on the parent does not bound their work.
 There is currently no option to include those implicit rows.
 
-Table inheritance (`INHERITS`) is not modeled: the unique key of a parent is assumed to
-hold across its children, although PostgreSQL does not enforce it there. Partitioning is
-modeled; use it instead of inheritance, or keep inheritance parents out of this rule.
+Table inheritance (`INHERITS`) is modeled for key uniqueness: when an ordinary table has
+`INHERITS` descendants, its primary key, unique indexes, and `ctid` bound a scan only when
+written with `ONLY`, because PostgreSQL does not enforce a parent's unique constraints across
+inherited child tables. Declaratively partitioned tables (`PARTITION BY …`) remain bounded by
+their primary and unique keys across partitions.
 
 Relations the catalog does not describe (relations created in the same script) and
 relations spelled with another schema (`audit.accounts` when the catalog is for `public`)

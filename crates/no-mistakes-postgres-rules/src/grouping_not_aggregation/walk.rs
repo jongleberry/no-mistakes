@@ -4,6 +4,7 @@ pub(super) struct Relation {
     pub name: String,
     pub cte: Option<String>,
     pub alias: String,
+    pub only: bool,
 }
 pub(super) fn relation(factor: &TableFactor) -> Option<Relation> {
     match factor {
@@ -13,6 +14,7 @@ pub(super) fn relation(factor: &TableFactor) -> Option<Relation> {
             args: None,
             sample: None,
             version: None,
+            inheritance,
             ..
         } if alias.as_ref().is_none_or(|alias| alias.columns.is_empty()) => {
             let table = name.to_string();
@@ -28,6 +30,7 @@ pub(super) fn relation(factor: &TableFactor) -> Option<Relation> {
                 cte: (name.0.len() == 1)
                     .then(|| no_mistakes_postgres_sql::idents::object_name_key(name)),
                 name: table,
+                only: matches!(inheritance, Some(TableInheritance::Only { .. })),
             })
         }
         _ => None,

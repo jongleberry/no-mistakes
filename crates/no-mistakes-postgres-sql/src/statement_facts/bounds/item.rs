@@ -24,6 +24,7 @@ impl SqlBoundItem {
             lateral: false,
             lateral_reads: Vec::new(),
             lateral_qualified_reads: Vec::new(),
+            only: false,
             set_operation_arm: false,
         }
     }

@@ -15,6 +15,7 @@ fn lock(table: &str) -> LockingSelectMetadata {
         order: None,
         pinned_columns: None,
         join_equalities: Vec::new(),
+        only_tables: Default::default(),
     }
 }
 

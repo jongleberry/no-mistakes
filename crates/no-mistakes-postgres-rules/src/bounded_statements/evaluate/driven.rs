@@ -33,18 +33,21 @@ fn explained(item: &SqlBoundItem, query: &SqlBoundQuery, catalog: &SchemaCatalog
     let SqlBoundItemKind::Table(name) = &item.kind else {
         return false;
     };
-    catalog.unique_keys(name).into_iter().any(|key| {
-        !key.is_empty()
-            && key.iter().all(|column| {
-                item.pins.iter().any(|pin| {
-                    pin.column == *column
-                        && pin.alternative.is_none()
-                        && pin.expression.is_none()
-                        && !pin.unqualified_candidate
-                        && opaque_queries(&pin.source, query)
+    catalog
+        .unique_keys_for_scan(name, item.only)
+        .into_iter()
+        .any(|key| {
+            !key.is_empty()
+                && key.iter().all(|column| {
+                    item.pins.iter().any(|pin| {
+                        pin.column == *column
+                            && pin.alternative.is_none()
+                            && pin.expression.is_none()
+                            && !pin.unqualified_candidate
+                            && opaque_queries(&pin.source, query)
+                    })
                 })
-            })
-    })
+        })
 }
 
 fn opaque_queries(source: &SqlPinSource, query: &SqlBoundQuery) -> bool {

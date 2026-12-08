@@ -30,7 +30,7 @@ mod statement;
 mod target;
 mod view_key;
 use outer_reads::reads_outer;
-pub use view_key::visible_key;
+pub use view_key::{has_reportable_shape, visible_key};
 
 /// A catalog relation that a statement can read or change in unbounded numbers.
 #[derive(Debug, Clone, PartialEq, Eq)]

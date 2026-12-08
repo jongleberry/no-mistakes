@@ -34,7 +34,7 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
         model_tables.insert(key, model);
     }
     let functions = functions(snapshot.functions, snapshot.schema.as_deref());
-    Ok(SchemaCatalog {
+    let mut catalog = SchemaCatalog {
         coverage: snapshot.coverage,
         schema: snapshot.schema,
         search_path_evidence: snapshot.search_path_evidence,
@@ -43,6 +43,7 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
         model_tables,
         row_security,
         descendant_presence,
+        inheritance_parents: std::collections::BTreeSet::new(),
         trigger_function_identities,
         relation_fallback: Default::default(),
         functions,
@@ -52,7 +53,29 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
         view_fallback: Default::default(),
         locations: Default::default(),
         skipped: Default::default(),
-    })
+    };
+    catalog.inheritance_parents = inheritance_parents(&catalog);
+    Ok(catalog)
+}
+
+fn inheritance_parents(catalog: &SchemaCatalog) -> std::collections::BTreeSet<String> {
+    let mut parents = std::collections::BTreeSet::new();
+    for table in catalog.model_tables.values() {
+        if table.relation_kind == super::RelationKind::Table
+            && catalog.has_descendants(&table.name) == Some(true)
+        {
+            parents.insert(normalize_table_name(&table.name));
+        }
+        for parent in &table.inherited_from {
+            if let Some(parent_rel) = catalog
+                .relation(parent)
+                .filter(|rel| rel.relation_kind == super::RelationKind::Table)
+            {
+                parents.insert(normalize_table_name(&parent_rel.name));
+            }
+        }
+    }
+    parents
 }
 
 fn functions(

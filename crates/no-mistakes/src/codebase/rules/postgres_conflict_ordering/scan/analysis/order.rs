@@ -109,7 +109,7 @@ pub(super) fn pins_one_row(insert: &SqlConflictInsertFact, catalog: &SchemaCatal
     let unique_keys: Vec<Vec<Vec<String>>> = source
         .relations
         .iter()
-        .map(|relation| catalog.unique_keys(&relation.table))
+        .map(|relation| catalog.unique_keys_for_scan(&relation.table, relation.only))
         .collect();
     let equalities: Vec<(usize, String, usize, String)> = source
         .join_equalities

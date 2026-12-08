@@ -13,7 +13,11 @@ impl<'a> Builder<'a> {
         let target = std::mem::take(&mut self.target_next);
         match factor {
             TableFactor::Table {
-                name, alias, args, ..
+                name,
+                alias,
+                args,
+                inheritance,
+                ..
             } => {
                 let kind = if let Some(args) = args {
                     function_kind_at(name, args, self.positions)
@@ -34,6 +38,10 @@ impl<'a> Builder<'a> {
                 let mut item = SqlBoundItem::new(kind, alias, start(name.span()));
                 item.alias_explicit = alias_explicit;
                 item.column_aliases = column_aliases;
+                item.only = matches!(
+                    inheritance,
+                    Some(sqlparser::ast::TableInheritance::Only { .. })
+                );
                 self.items.push(item);
             }
             TableFactor::Derived {

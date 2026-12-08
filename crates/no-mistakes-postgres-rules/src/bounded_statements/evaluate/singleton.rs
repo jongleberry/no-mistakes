@@ -77,7 +77,7 @@ fn rows(
             continue;
         };
         let pinned = physical_pinned(table, &item.column_aliases, &columns[index]);
-        if !catalog.columns_pin_one_row(name, &pinned) {
+        if !catalog.columns_pin_one_row_for_scan(name, &pinned, item.only) {
             continue;
         }
         bounded[index] = true;

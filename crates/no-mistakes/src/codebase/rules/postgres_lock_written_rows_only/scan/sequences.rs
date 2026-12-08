@@ -134,7 +134,7 @@ fn redundant_prelocks(
                 continue;
             }
             if !write_facts.conditional_write_unique
-                && !unique::key(catalog, call, lock, unresolved)
+                && !unique::key(catalog, call, lock, unresolved, *only)
             {
                 output.unresolved(&site, "cannot prove the pre-lock predicate identifies one row; provide schemaCatalogPath with a matching unique key");
                 continue;

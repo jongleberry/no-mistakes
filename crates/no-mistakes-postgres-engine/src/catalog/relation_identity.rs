@@ -37,6 +37,53 @@ impl SchemaCatalog {
             .copied()
     }
 
+    /// Whether `relation` is an ordinary table with `INHERITS` descendants.
+    ///
+    /// Declaratively partitioned tables enforce primary and unique keys across their
+    /// partitions, so they return `false`.
+    pub fn has_inheritance_descendants(&self, relation: &str) -> bool {
+        let Some(table) = self.relation(relation) else {
+            return false;
+        };
+        table.relation_kind == super::RelationKind::Table
+            && self
+                .inheritance_parents
+                .contains(&names::normalize_table_name(&table.name))
+    }
+
+    /// Whether equality on `columns` holds `table` to at most one row on a default scan.
+    pub fn columns_pin_one_row(&self, table: &str, columns: &[String]) -> bool {
+        self.columns_pin_one_row_for_scan(table, columns, false)
+    }
+
+    /// Whether equality on `columns` holds `table` to at most one row, respecting `ONLY`.
+    pub fn columns_pin_one_row_for_scan(
+        &self,
+        table: &str,
+        columns: &[String],
+        only: bool,
+    ) -> bool {
+        let pinned: Vec<String> = columns
+            .iter()
+            .map(|column| names::normalize_identifier(column))
+            .collect();
+        self.unique_keys_for_scan(table, only)
+            .iter()
+            .any(|key| !key.is_empty() && key.iter().all(|column| pinned.contains(column)))
+    }
+
+    /// Whether `column` of a base table cannot hold NULL. `ctid` never does.
+    /// Any other column uses the base-table identity, so a view that shares the name does not count.
+    pub fn column_is_not_null(&self, table: &str, column: &str) -> bool {
+        column == "ctid"
+            || self.bounded_relation(table).is_some_and(|table| {
+                table
+                    .columns
+                    .iter()
+                    .any(|candidate| candidate.name == column && !candidate.nullable)
+            })
+    }
+
     /// Whether two SQL names have the same catalog identity. Equating a bare name with a
     /// schema-qualified one requires explicit evidence for the selected schema.
     pub fn same_relation(&self, left: &str, right: &str) -> bool {

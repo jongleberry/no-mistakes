@@ -9,6 +9,7 @@ pub(super) struct RelationSpec {
     pub(super) table: String,
     pub(super) qualifier: String,
     pub(super) qualified_table: Option<(String, String)>,
+    pub(super) only: bool,
 }
 
 pub(super) fn collect_pins(

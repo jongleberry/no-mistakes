@@ -15,7 +15,7 @@ pub(super) fn keys(
 ) -> Option<KeyChoices> {
     let assignments = predicate::assignments(pins.item, alternative, pins.table, catalog)?;
     let indexes: Vec<_> = catalog
-        .bounded_unique_indexes(name)
+        .bounded_unique_indexes_for_scan(name, pins.item.only)
         .iter()
         .filter(|index| index.predicate.is_empty() || pins.item.column_aliases.is_empty())
         .collect();

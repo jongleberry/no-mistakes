@@ -1,6 +1,6 @@
 use super::{
     casts::{
-        canonical_cast_type, infer_expr_type, is_scalar_string_expr, is_scalar_string_type,
+        canonical_cast_type, infer_expr_type, is_non_text_string_type, is_scalar_string_expr,
         is_varchar_type, max_numeric_type, strip_matching_cast, unwrap_nested,
     },
     eq_expr,
@@ -78,7 +78,7 @@ fn strip_concat_text_cast<'a>(
         return supplied;
     };
     if canonical_cast_type(data_type).as_deref() == Some("text")
-        && infer(known).is_some_and(|from| is_scalar_string_type(&from))
+        && infer(known).is_some_and(|from| is_non_text_string_type(&from))
     {
         return unwrap_nested(expr);
     }
@@ -92,7 +92,7 @@ pub(super) fn infer_function_type<'a>(
     if func.filter.is_some() || func.over.is_some() || !func.within_group.is_empty() {
         return None;
     }
-    let name = builtin_fn_name(func)?;
+    let (qualified, name) = builtin_fn_name(func)?;
     let FunctionArguments::List(list) = &func.args else {
         return None;
     };
@@ -112,12 +112,6 @@ pub(super) fn infer_function_type<'a>(
     }
     let infer = |expr: &Expr| infer_expr_type(expr, column_type);
     match name.as_str() {
-        "concat" | "concat_ws" => Some("text".to_string()),
-        "lower" | "upper" | "initcap" | "btrim" | "ltrim" | "rtrim" | "trim" | "substring"
-        | "substr" | "left" | "right" | "replace" | "regexp_replace" | "reverse" | "split_part"
-        | "lpad" | "rpad" | "repeat" => {
-            is_scalar_string_expr(exprs[0], &infer).then(|| "text".to_string())
-        }
         "coalesce" | "nullif" => {
             let has_str = exprs.iter().any(|e| is_scalar_string_expr(e, &infer));
             let all_ok = exprs.iter().all(|e| {
@@ -126,19 +120,27 @@ pub(super) fn infer_function_type<'a>(
             });
             (has_str && all_ok).then(|| "text".to_string())
         }
+        "concat" | "concat_ws" if qualified => Some("text".to_string()),
+        "lower" | "upper" | "initcap" | "btrim" | "ltrim" | "rtrim" | "trim" | "substring"
+        | "substr" | "left" | "right" | "replace" | "regexp_replace" | "reverse" | "split_part"
+        | "lpad" | "rpad" | "repeat"
+            if qualified =>
+        {
+            is_scalar_string_expr(exprs[0], &infer).then(|| "text".to_string())
+        }
         _ => None,
     }
 }
 
-fn builtin_fn_name(func: &Function) -> Option<String> {
+fn builtin_fn_name(func: &Function) -> Option<(bool, String)> {
     match func.name.0.as_slice() {
-        [part] => part.as_ident().map(ident_key),
+        [part] => part.as_ident().map(|ident| (false, ident_key(ident))),
         [schema, part]
             if schema
                 .as_ident()
                 .is_some_and(|ident| ident_key(ident) == "pg_catalog") =>
         {
-            part.as_ident().map(ident_key)
+            part.as_ident().map(|ident| (true, ident_key(ident)))
         }
         _ => None,
     }

@@ -117,11 +117,15 @@ pub(super) fn max_numeric_type(left: Option<&str>, right: Option<&str>) -> Optio
     })
 }
 
-pub(super) fn is_scalar_string_type(ty: &str) -> bool {
+pub(super) fn is_non_text_string_type(ty: &str) -> bool {
     matches!(
         normalize_base_type(ty).as_str(),
-        "text" | "character varying" | "varchar" | "character" | "bpchar" | "char"
+        "character varying" | "varchar" | "character" | "bpchar" | "char"
     )
+}
+
+pub(super) fn is_scalar_string_type(ty: &str) -> bool {
+    normalize_base_type(ty) == "text" || is_non_text_string_type(ty)
 }
 
 pub(super) fn is_scalar_string_expr(expr: &Expr, infer: &impl Fn(&Expr) -> Option<String>) -> bool {

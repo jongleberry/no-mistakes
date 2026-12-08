@@ -268,3 +268,50 @@ fn completed_partition_index_after_detach_keeps_proof_and_reports_drift() {
         drifted.conflicts
     );
 }
+
+#[test]
+fn local_unqualified_overload_in_generated_expression_still_reports_drift() {
+    let sql = "
+        CREATE FUNCTION public.lower(varchar) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$ SELECT ARRAY[$1::text] $$;
+        CREATE TABLE public.t (
+            prefix text,
+            handle varchar(20),
+            flag boolean GENERATED ALWAYS AS ((prefix || lower(handle)) IS NULL) STORED
+        );
+    ";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let drifted = super::supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "t": {
+                    "columns": {
+                        "prefix": { "dataType": "text", "nullable": true, "ordinalPosition": 1 },
+                        "handle": { "dataType": "character varying(20)", "nullable": true, "ordinalPosition": 2 },
+                        "flag": {
+                            "dataType": "boolean",
+                            "nullable": true,
+                            "ordinalPosition": 3,
+                            "generated": "stored",
+                            "generatedExpression": "((prefix || (lower(handle))::text) IS NULL)"
+                        }
+                    }
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(
+        drifted
+            .conflicts
+            .iter()
+            .any(|c| c.object == "column:public.t.flag" && c.field == "generatedExpression"),
+        "{:?}",
+        drifted.conflicts
+    );
+}

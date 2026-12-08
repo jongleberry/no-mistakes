@@ -137,7 +137,7 @@ fn generated_expression_tolerates_type_justified_casts_and_rejects_drift() {
         Some("text"),
         col_type,
     ));
-    assert!(equivalent_generated_expression(
+    assert!(!equivalent_generated_expression(
         &Some("prefix || lower(handle)".into()),
         &Some("((prefix)::text || lower(handle))".into()),
         Some("text"),
@@ -150,14 +150,44 @@ fn generated_expression_tolerates_type_justified_casts_and_rejects_drift() {
         col_type,
     ));
     assert!(equivalent_generated_expression(
+        &Some("prefix || trim(both from handle)".into()),
+        &Some("((prefix)::text || TRIM(BOTH FROM handle))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("prefix || substring(handle from 1 for 2)".into()),
+        &Some("((prefix)::text || SUBSTRING(handle FROM 1 FOR 2))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
         &Some("prefix || coalesce(handle, 'x')".into()),
         &Some("((prefix)::text || COALESCE(handle, 'x'::text))".into()),
         Some("text"),
         col_type,
     ));
-    assert!(equivalent_generated_expression(
+    assert!(!equivalent_generated_expression(
         &Some("prefix || concat(id, handle)".into()),
         &Some("((prefix)::text || concat(id, handle))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("prefix || pg_catalog.concat(id, handle)".into()),
+        &Some("((prefix)::text || pg_catalog.concat(id, handle))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("(handle || lower(prefix)) IS NULL".into()),
+        &Some("(handle || (lower(prefix))::text) IS NULL".into()),
+        Some("boolean"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("code || lower(prefix)".into()),
+        &Some("((code)::text || lower(prefix))".into()),
         Some("text"),
         col_type,
     ));

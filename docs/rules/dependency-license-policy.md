@@ -139,7 +139,8 @@ or contains malformed JSON (including `pnpm` error JSON objects).
 - Remove stale entries from `exceptions` once the excepted package is upgraded
   or removed.
 - Generate the input file in CI before running `no-mistakes check`:
-  `pnpm licenses list --json > licenses.json`.
+  `pnpm licenses list --recursive --json > licenses.json` (use `--recursive`
+  to cover all workspace projects).
 
 ## Suppression
 

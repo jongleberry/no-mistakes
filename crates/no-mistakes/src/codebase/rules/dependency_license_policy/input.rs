@@ -47,7 +47,8 @@ pub(super) fn load_packages(
     };
 
     let body = source.strip_prefix('\u{FEFF}').unwrap_or(&source);
-    let parsed_value = match jsonc_parser::parse_to_serde_value(body, &Default::default()) {
+    let parse_options = crate::config::jsonc_parse_options();
+    let parsed_value = match jsonc_parser::parse_to_serde_value(body, &parse_options) {
         Ok(Some(value)) => value,
         Ok(None) => {
             diagnostics.unanalyzable(

@@ -35,11 +35,15 @@ pub fn diagnostics_with_files_and_sources(
         let opts = options::compile(raw)?;
         let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        let path = crate::config::resolve(root, Path::new(&opts.input_path));
-        if path.strip_prefix(root).is_ok() && !filter.is_match(&path) {
+        let normalized_root = crate::codebase::ts_resolver::normalize_path(root);
+        let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+            &normalized_root,
+            Path::new(&opts.input_path),
+        ));
+        if path.strip_prefix(&normalized_root).is_ok() && !filter.is_match(&path) {
             continue;
         }
-        let rel = relative_slash_path(root, &path);
+        let rel = relative_slash_path(&normalized_root, &path);
 
         let mut app = AnalysisDiagnostics::default();
         if let Some(packages) = input::load_packages(&path, &rel, sources, unanalyzable, &mut app) {

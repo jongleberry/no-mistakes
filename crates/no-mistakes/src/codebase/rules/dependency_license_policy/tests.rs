@@ -266,6 +266,23 @@ fn unanalyzable_missing_malformed_and_pnpm_error_follow_policy() {
     assert!(pnpm_err.advisories[0]
         .message
         .contains("could not parse pnpm licenses JSON"));
+
+    let empty_root = fixture_dir("empty");
+    let empty_err =
+        diagnostics_with_files_and_sources(&empty_root, &advise_cfg, &[], &sources, false).unwrap();
+    assert!(empty_err.findings.is_empty());
+    assert_eq!(empty_err.advisories.len(), 1);
+    assert!(empty_err.advisories[0].message.contains("empty input"));
+
+    let missing_comma_root = fixture_dir("missing-comma");
+    let missing_comma_err =
+        diagnostics_with_files_and_sources(&missing_comma_root, &advise_cfg, &[], &sources, false)
+            .unwrap();
+    assert!(missing_comma_err.findings.is_empty());
+    assert_eq!(missing_comma_err.advisories.len(), 1);
+    assert!(missing_comma_err.advisories[0]
+        .message
+        .contains("could not parse pnpm licenses JSON"));
 }
 
 #[test]
@@ -306,6 +323,11 @@ fn explicit_input_path_outside_root_and_in_skip_dir_is_still_evaluated() {
         serde_yaml::Value::String(external_report.to_string_lossy().into_owned());
     let external_findings = check(&clean_root, &config).unwrap();
     assert_eq!(external_findings.len(), 8);
+
+    config.rules[0].options["inputPath"] =
+        serde_yaml::Value::String("../main/licenses.json".to_owned());
+    let relative_external_findings = check(&clean_root, &config).unwrap();
+    assert_eq!(relative_external_findings.len(), 8);
 
     let parent_root = repo_root().join("test-cases/rules/dependency-license-policy/fixture");
     let mut skip_config = load_v2_config(&parent_root, Some(&config_file("default.yml"))).unwrap();

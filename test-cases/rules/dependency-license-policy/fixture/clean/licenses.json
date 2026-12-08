@@ -19,5 +19,11 @@
       "versions": ["1.1.0"],
       "license": "Apache 2.0"
     }
+  ],
+  "ISC": [
+    {
+      "name": "group-key-only",
+      "versions": ["1.0.0"]
+    }
   ]
 }

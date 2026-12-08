@@ -453,3 +453,39 @@ fn same_name_project_coverage_does_not_hide_env_document_update() {
         "env-document package change must stay unscoped: {impact:?}"
     );
 }
+
+#[test]
+fn covered_transitive_closure_retains_intermediate_optional_seeds() {
+    let old = "\
+lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      parent:
+        specifier: ^1.0.0
+        version: 1.0.0
+packages:
+  parent@1.0.0:
+    resolution: {integrity: sha512-parent}
+  middle@1.0.0:
+    resolution: {integrity: sha512-middle}
+  leaf@1.0.0:
+    resolution: {integrity: sha512-leaf1}
+snapshots:
+  parent@1.0.0:
+    dependencies:
+      middle: 1.0.0
+  middle@1.0.0:
+    dependencies:
+      leaf: 1.0.0
+  leaf@1.0.0: {}
+";
+    let new = old.replace("sha512-leaf1", "sha512-leaf2");
+    let impact = plan_impact(old, &new, changed(old, &new));
+    assert_eq!(impact.names, vec!["parent".to_string()], "{impact:?}");
+    assert_eq!(
+        impact.optional_names,
+        vec!["leaf".to_string(), "middle".to_string()],
+        "{impact:?}"
+    );
+}

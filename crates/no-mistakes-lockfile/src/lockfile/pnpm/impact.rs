@@ -42,6 +42,7 @@ pub fn plan_impact(
 
     let mut names = BTreeSet::new();
     let mut covered_names = BTreeSet::new();
+    let mut optional_candidates = BTreeSet::new();
     let mut paths: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
     for entry in changed_locator_closures(old, new) {
@@ -69,6 +70,7 @@ pub fn plan_impact(
         }
         if covered {
             covered_names.insert(entry.locator.name);
+            optional_candidates.extend(entry.closure.into_iter().map(|locator| locator.name));
         } else {
             names.extend(entry.closure.into_iter().map(|locator| locator.name));
         }
@@ -106,7 +108,7 @@ pub fn plan_impact(
         }
     }
 
-    let optional_names = covered_names
+    let optional_names = optional_candidates
         .into_iter()
         .filter(|name| !names.contains(name))
         .collect();

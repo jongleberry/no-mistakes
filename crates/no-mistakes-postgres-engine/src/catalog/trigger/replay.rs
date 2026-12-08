@@ -50,6 +50,7 @@ impl ParsedTrigger {
             events,
             update_columns,
             for_each_row: trigger.row_level,
+            function_schema: Some(trigger.function.schema.clone()),
             function: trigger.function.name.clone(),
             function_identity: super::super::names::normalize_table_name(
                 &function_desc.name.to_string(),

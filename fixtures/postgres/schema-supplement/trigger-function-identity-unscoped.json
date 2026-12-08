@@ -1,0 +1,36 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "public.orders": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "orders_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "triggers": {
+        "qual_match": {
+          "definition": "CREATE TRIGGER qual_match AFTER INSERT ON public.orders FOR EACH ROW EXECUTE PROCEDURE public.\"AuditFn\"()"
+        },
+        "unqual_match": {
+          "definition": "CREATE TRIGGER unqual_match AFTER INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION \"AuditFn\"()"
+        },
+        "unqual_case_drift": {
+          "definition": "CREATE TRIGGER unqual_case_drift AFTER INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION auditfn()"
+        }
+      }
+    }
+  }
+}

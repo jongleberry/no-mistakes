@@ -33,7 +33,10 @@ pub(super) fn load(
             ));
             continue;
         }
-        let path = crate::codebase::ts_resolver::normalize_path(&root.join(&spec.module));
+        let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+            root,
+            Path::new(&spec.module),
+        ));
         let file = relative_slash_path(root, &path);
         match sources.read_source_path(&path) {
             Ok(source) => match parse_include_source(&path, &source, &spec.export) {

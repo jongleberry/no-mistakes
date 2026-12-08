@@ -191,5 +191,5 @@ fn config_gap(file: &str, line: usize, reason: &str) -> RuleFinding {
 
 fn resolve(root: &Path, value: &str) -> PathBuf {
     // `Path::join` keeps an absolute configured path instead of prefixing root.
-    crate::codebase::ts_resolver::normalize_path(&root.join(value))
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(value)))
 }

@@ -69,7 +69,8 @@ impl Selection {
             if entry.file.trim().is_empty() || Path::new(&entry.file).has_root() {
                 bail!("{RULE_ID}: options.platformConsumedExports file must be a nonempty root-relative file path");
             }
-            let file = normalize_path(&root.join(&entry.file));
+            let file =
+                normalize_path(&crate::config::resolve(root, Path::new(&entry.file)));
             if !is_within(&file, root) {
                 bail!("{RULE_ID}: options.platformConsumedExports file must stay within the root");
             }
@@ -132,6 +133,6 @@ impl Selection {
 fn roots(root: &Path, values: Vec<String>) -> Vec<PathBuf> {
     values
         .into_iter()
-        .map(|value| normalize_path(&root.join(value)))
+        .map(|value| normalize_path(&crate::config::resolve(root, Path::new(&value))))
         .collect()
 }

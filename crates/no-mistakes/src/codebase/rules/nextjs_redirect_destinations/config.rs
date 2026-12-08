@@ -15,7 +15,10 @@ pub(super) fn resolve_config_path(
             .cloned();
     }
     for name in DEFAULT_CONFIG_NAMES {
-        let candidate = crate::codebase::ts_resolver::normalize_path(&target_root.join(name));
+        let candidate = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+            target_root,
+            Path::new(name),
+        ));
         if let Some(path) = files
             .iter()
             .find(|path| crate::codebase::ts_resolver::normalize_path(path) == candidate)
@@ -27,17 +30,18 @@ pub(super) fn resolve_config_path(
 }
 
 fn normalize_option_path(target_root: &Path, rel: &str) -> PathBuf {
-    let path = Path::new(rel);
-    if path.is_absolute() {
-        crate::codebase::ts_resolver::normalize_path(path)
-    } else {
-        crate::codebase::ts_resolver::normalize_path(&target_root.join(path))
-    }
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        target_root,
+        Path::new(rel),
+    ))
 }
 
 pub(super) fn resolved_app_root(target_root: &Path, app_root: Option<&str>) -> PathBuf {
     let app_root = normalize_app_root(app_root);
-    crate::codebase::ts_resolver::normalize_path(&target_root.join(app_root))
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        target_root,
+        Path::new(app_root),
+    ))
 }
 
 pub(super) fn display_app_root(app_root: Option<&str>) -> String {
@@ -45,7 +49,7 @@ pub(super) fn display_app_root(app_root: Option<&str>) -> String {
     if app_root.is_empty() {
         DEFAULT_APP_ROOT.to_string()
     } else {
-        app_root.replace('\\', "/")
+        no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(app_root))
     }
 }
 

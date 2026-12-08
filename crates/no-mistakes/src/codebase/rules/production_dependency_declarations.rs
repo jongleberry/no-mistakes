@@ -142,7 +142,7 @@ fn workspace_roots(root: &Path, opts: &Options) -> Result<Vec<PathBuf>, String> 
     Ok(opts
         .workspace_roots
         .iter()
-        .map(|relative| normalize_path(&root.join(relative)))
+        .map(|relative| normalize_path(&crate::config::resolve(root, Path::new(relative))))
         .collect())
 }
 

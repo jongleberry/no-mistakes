@@ -119,9 +119,10 @@ fn try_resolve(candidate: &Path, visible: &crate::fx::PathSet) -> Option<PathBuf
     if visible.contains(candidate) {
         return Some(candidate.to_path_buf());
     }
-    let base = candidate.to_string_lossy();
     for ext in RESOLVE_EXTENSIONS {
-        let with_ext = PathBuf::from(format!("{base}{ext}"));
+        let mut with_ext = candidate.as_os_str().to_os_string();
+        with_ext.push(ext);
+        let with_ext = PathBuf::from(with_ext);
         if visible.contains(&with_ext) {
             return Some(with_ext);
         }

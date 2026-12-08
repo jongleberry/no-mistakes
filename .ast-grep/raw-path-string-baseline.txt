@@ -27,7 +27,6 @@ crates/no-mistakes/src/codebase/rules/github_actions_job_timeouts.rs 1
 crates/no-mistakes/src/codebase/rules/github_actions_step_timeouts.rs 1
 crates/no-mistakes/src/codebase/rules/github_actions_test_timeout_literals.rs 1
 crates/no-mistakes/src/codebase/rules/github_actions_workflow_script_paths/composites.rs 1
-crates/no-mistakes/src/codebase/rules/nextjs_redirect_destinations/config.rs 4
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/bodies.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/column_bound_advice.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/scan/groups.rs 1
@@ -47,19 +46,7 @@ crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests
 crates/no-mistakes/src/codebase/rules/postgres_required_predicates/columns_tests/options.rs 2
 crates/no-mistakes/src/codebase/rules/postgres_sql_cross_file.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_sql_fragment_escape/mod.rs 1
-crates/no-mistakes/src/codebase/rules/production_dependency_declarations.rs 1
-crates/no-mistakes/src/codebase/rules/production_dependency_declarations/reachability.rs 1
-crates/no-mistakes/src/codebase/rules/production_exports_test_only/config.rs 2
-crates/no-mistakes/src/codebase/rules/query_reached_per_item/languages/selection.rs 1
-crates/no-mistakes/src/codebase/rules/require_files_in_subdirs.rs 1
-crates/no-mistakes/src/codebase/rules/require_test_per_subdir.rs 1
-crates/no-mistakes/src/codebase/rules/required_entrypoint_reachability/paths.rs 1
-crates/no-mistakes/src/codebase/rules/server_route_client_boundary/selection.rs 1
 crates/no-mistakes/src/codebase/rules/test_reliability/scope.rs 2
-crates/no-mistakes/src/codebase/rules/unconstructed_error_class/analysis.rs 1
-crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/closure.rs 3
-crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/include_source.rs 1
-crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/scan.rs 1
 crates/no-mistakes/src/codebase/rules/workflow_topology_policy/prepare.rs 1
 crates/no-mistakes/src/codebase/swift.rs 1
 crates/no-mistakes/src/codebase/swift/manifest/read.rs 1

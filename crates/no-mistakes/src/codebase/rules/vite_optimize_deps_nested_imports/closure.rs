@@ -111,14 +111,9 @@ pub(super) fn is_script_module(path: &Path) -> bool {
 }
 
 fn absolute_file(root: &Path, path: &Path) -> PathBuf {
-    let joined = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        root.join(path)
-    };
-    ts_resolver::normalize_path(&joined)
+    ts_resolver::normalize_path(&crate::config::resolve(root, path))
 }
 
 fn slash_relative(path: &Path) -> String {
-    path.to_string_lossy().replace('\\', "/")
+    no_mistakes_invocation::RepoPath::slash_portable_display(path)
 }

@@ -9,7 +9,7 @@ use std::path::Path;
 /// Declaration files describe code that lives outside the analyzed source, so
 /// a class they declare is never a dead export of this project.
 pub(super) fn is_declaration_file(path: &Path) -> bool {
-    let name = path.to_string_lossy();
+    let name = no_mistakes_invocation::RepoPath::slash_os_display(path);
     [".d.ts", ".d.mts", ".d.cts"]
         .iter()
         .any(|extension| name.ends_with(extension))

@@ -5,6 +5,7 @@ use super::{
     },
     eq_expr,
 };
+use crate::catalog::normalize_expression;
 use no_mistakes_postgres_sql::idents::ident_key;
 use sqlparser::ast::{
     BinaryOperator, CastKind, Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments,
@@ -144,4 +145,38 @@ fn builtin_fn_name(func: &Function) -> Option<(bool, String)> {
         }
         _ => None,
     }
+}
+
+pub(super) fn eq_function<'a>(
+    f1: &Function,
+    f2: &Function,
+    cols: &impl Fn(&str) -> Option<&'a str>,
+) -> bool {
+    if normalize_expression(&f1.name.to_string()) != normalize_expression(&f2.name.to_string())
+        || f1.filter != f2.filter
+        || f1.null_treatment != f2.null_treatment
+        || f1.over != f2.over
+        || f1.within_group != f2.within_group
+    {
+        return false;
+    }
+    let (FunctionArguments::List(a1), FunctionArguments::List(a2)) = (&f1.args, &f2.args) else {
+        return normalize_expression(&f1.to_string()) == normalize_expression(&f2.to_string());
+    };
+    a1.duplicate_treatment == a2.duplicate_treatment
+        && a1.clauses == a2.clauses
+        && a1.args.len() == a2.args.len()
+        && a1.args.iter().zip(&a2.args).all(|(x, y)| match (x, y) {
+            (
+                FunctionArg::Unnamed(FunctionArgExpr::Expr(e1)),
+                FunctionArg::Unnamed(FunctionArgExpr::Expr(e2)),
+            ) => {
+                let e2 =
+                    strip_matching_cast(unwrap_nested(e1), unwrap_nested(e2), Some("text"), &|e| {
+                        infer_expr_type(e, cols)
+                    });
+                eq_expr(e1, e2, cols)
+            }
+            _ => normalize_expression(&x.to_string()) == normalize_expression(&y.to_string()),
+        })
 }

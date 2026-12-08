@@ -53,19 +53,10 @@ pub(super) fn apply_opaque(
 
 pub(super) fn apply_additive_index_opaque(
     state: &mut SchemaState,
-    target: &SqlQualifiedName,
+    key: (String, String),
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    let Some(key) = relation_key(state, target) else {
-        poison_all_defined(
-            state,
-            &[SchemaCoverageCategory::Indexes],
-            reason,
-            provenance,
-        );
-        return;
-    };
     let relation = state.relations.get_mut(&key).expect("resolved DDL target");
     relation
         .coverage

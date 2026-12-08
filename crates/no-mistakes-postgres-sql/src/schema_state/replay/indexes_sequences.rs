@@ -24,7 +24,7 @@ pub(super) fn create_index(
     {
         resolve::apply_additive_index_opaque(
             state,
-            &index.table,
+            key,
             "unnamed expression index name cannot be inferred statically",
             provenance,
         );
@@ -38,7 +38,7 @@ pub(super) fn create_index(
     } else {
         resolve::apply_additive_index_opaque(
             state,
-            &index.table,
+            key,
             "unnamed index name may collide with a view dropped by CASCADE",
             provenance,
         );

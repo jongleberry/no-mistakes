@@ -1,9 +1,9 @@
 use crate::catalog::{normalize_expression, parse_postgres_expression};
-use sqlparser::ast::{CastKind, Expr, FunctionArg, FunctionArgExpr, FunctionArguments};
+use sqlparser::ast::{CaseWhen, CastKind, Expr};
 
 mod binary;
 mod casts;
-use binary::eq_binary;
+use binary::{eq_binary, eq_function};
 use casts::{infer_expr_type, is_string_literal_cast, strip_matching_cast, unwrap_nested};
 
 #[cfg(test)]
@@ -45,13 +45,7 @@ fn eq_opt<'a>(k: Option<&Expr>, s: Option<&Expr>, cols: &impl Fn(&str) -> Option
     }
 }
 
-pub(super) fn eq_expr<'a>(
-    known: &Expr,
-    supplied: &Expr,
-    cols: &impl Fn(&str) -> Option<&'a str>,
-) -> bool {
-    let known = unwrap_nested(known);
-    let mut supplied = unwrap_nested(supplied);
+fn strip_literal_cast<'a>(known: &Expr, supplied: &'a Expr) -> &'a Expr {
     if !matches!(known, Expr::Cast { .. }) {
         if let Expr::Cast {
             kind: CastKind::Cast | CastKind::DoubleColon,
@@ -61,10 +55,37 @@ pub(super) fn eq_expr<'a>(
         } = supplied
         {
             if is_string_literal_cast(expr, data_type) {
-                supplied = unwrap_nested(expr);
+                return unwrap_nested(expr);
             }
         }
     }
+    supplied
+}
+
+fn eq_case<'a>(
+    o1: Option<&Expr>,
+    c1: &[CaseWhen],
+    e1: Option<&Expr>,
+    o2: Option<&Expr>,
+    c2: &[CaseWhen],
+    e2: Option<&Expr>,
+    cols: &impl Fn(&str) -> Option<&'a str>,
+) -> bool {
+    eq_opt(o1, o2, cols)
+        && c1.len() == c2.len()
+        && c1.iter().zip(c2).all(|(a, b)| {
+            eq_expr(&a.condition, &b.condition, cols) && eq_expr(&a.result, &b.result, cols)
+        })
+        && eq_opt(e1, e2, cols)
+}
+
+pub(super) fn eq_expr<'a>(
+    known: &Expr,
+    supplied: &Expr,
+    cols: &impl Fn(&str) -> Option<&'a str>,
+) -> bool {
+    let known = unwrap_nested(known);
+    let supplied = strip_literal_cast(known, unwrap_nested(supplied));
     match (known, supplied) {
         (
             Expr::BinaryOp {
@@ -115,14 +136,15 @@ pub(super) fn eq_expr<'a>(
                 else_result: e2,
                 ..
             },
-        ) => {
-            eq_opt(o1.as_deref(), o2.as_deref(), cols)
-                && c1.len() == c2.len()
-                && c1.iter().zip(c2).all(|(a, b)| {
-                    eq_expr(&a.condition, &b.condition, cols) && eq_expr(&a.result, &b.result, cols)
-                })
-                && eq_opt(e1.as_deref(), e2.as_deref(), cols)
-        }
+        ) => eq_case(
+            o1.as_deref(),
+            c1,
+            e1.as_deref(),
+            o2.as_deref(),
+            c2,
+            e2.as_deref(),
+            cols,
+        ),
         (Expr::Function(f1), Expr::Function(f2)) => eq_function(f1, f2, cols),
         (
             Expr::Cast {
@@ -148,46 +170,5 @@ pub(super) fn eq_expr<'a>(
         _ => {
             normalize_expression(&known.to_string()) == normalize_expression(&supplied.to_string())
         }
-    }
-}
-
-fn eq_function<'a>(
-    f1: &sqlparser::ast::Function,
-    f2: &sqlparser::ast::Function,
-    cols: &impl Fn(&str) -> Option<&'a str>,
-) -> bool {
-    if normalize_expression(&f1.name.to_string()) != normalize_expression(&f2.name.to_string())
-        || f1.filter != f2.filter
-        || f1.null_treatment != f2.null_treatment
-        || f1.over != f2.over
-        || f1.within_group != f2.within_group
-    {
-        return false;
-    }
-    match (&f1.args, &f2.args) {
-        (FunctionArguments::None, FunctionArguments::None) => true,
-        (FunctionArguments::List(a1), FunctionArguments::List(a2)) => {
-            a1.duplicate_treatment == a2.duplicate_treatment
-                && a1.clauses == a2.clauses
-                && a1.args.len() == a2.args.len()
-                && a1.args.iter().zip(&a2.args).all(|(x, y)| match (x, y) {
-                    (
-                        FunctionArg::Unnamed(FunctionArgExpr::Expr(e1)),
-                        FunctionArg::Unnamed(FunctionArgExpr::Expr(e2)),
-                    ) => {
-                        let e2 = strip_matching_cast(
-                            unwrap_nested(e1),
-                            unwrap_nested(e2),
-                            Some("text"),
-                            &|expr| infer_expr_type(expr, cols),
-                        );
-                        eq_expr(e1, e2, cols)
-                    }
-                    _ => {
-                        normalize_expression(&x.to_string()) == normalize_expression(&y.to_string())
-                    }
-                })
-        }
-        _ => normalize_expression(&f1.to_string()) == normalize_expression(&f2.to_string()),
     }
 }

@@ -260,3 +260,88 @@ fn local_unqualified_overload_in_generated_expression_still_reports_drift() {
         drifted.conflicts
     );
 }
+
+#[test]
+fn generated_expression_covers_options_compound_forms_and_function_variants() {
+    assert!(equivalent_generated_expression(
+        &None, &None, None, col_type
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("cents".into()),
+        &None,
+        None,
+        col_type
+    ));
+    assert!(!equivalent_generated_expression(
+        &None,
+        &Some("cents".into()),
+        None,
+        col_type
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("cents + 1".into()),
+        &Some("cents + 1".into()),
+        None,
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("cents +".into()),
+        &Some("cents + 1".into()),
+        None,
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("-(cents / 100.0)".into()),
+        &Some("-((cents)::numeric / 100.0)".into()),
+        Some("numeric"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("(cents / 100.0, 'a')".into()),
+        &Some("(((cents)::numeric / 100.0), 'a'::text)".into()),
+        None,
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("cents / 100.0 BETWEEN 0 AND 10".into()),
+        &Some("((cents)::numeric / 100.0) BETWEEN 0 AND 10".into()),
+        Some("boolean"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("CASE WHEN status = 'open' THEN 'y' ELSE 'n' END".into()),
+        &Some("CASE WHEN ((status)::text = 'open'::text) THEN 'y'::text ELSE 'n'::text END".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("CASE status WHEN 'open' THEN 1 END".into()),
+        &Some("CASE status WHEN 'open' THEN 1 ELSE 0 END".into()),
+        Some("integer"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("length(label)".into()),
+        &Some("lower((label)::text)".into()),
+        Some("integer"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("count(*) + cents / 100.0".into()),
+        &Some("count(*) + ((cents)::numeric / 100.0)".into()),
+        Some("numeric"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("foo(a)".into()),
+        &Some("foo(DISTINCT a)".into()),
+        None,
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("foo()".into()),
+        &Some("foo(a)".into()),
+        None,
+        col_type,
+    ));
+}

@@ -189,7 +189,7 @@ fn separate_and_merged_check_operators_report_constraint_drift() {
                     },
                     "primaryKey": { "columns": ["id"] },
                     "indexes": { "flags_tbl_pkey": { "unique": true, "primary": true, "constraintBacked": true, "valid": true, "ready": true, "accessMethod": "btree", "keys": [{ "column": "id", "expression": "id" }] } },
-                    "checkConstraints": { "flags_check": { "expression": "(flags #- mask) > 0" } }
+                    "checkConstraints": { "flags_check": { "definition": "CHECK (((flags #- mask) > 0))", "validated": true } }
                 }
             }
         }),

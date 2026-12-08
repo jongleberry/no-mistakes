@@ -273,7 +273,8 @@ fn unresolved_flow_spread_still_judges_later_children() {
             "opaque-child",
             "known-child",
             "unrelated-child",
-            "accessor-child"
+            "accessor-child",
+            "computed-method-child"
         ]
     );
     let rows = report

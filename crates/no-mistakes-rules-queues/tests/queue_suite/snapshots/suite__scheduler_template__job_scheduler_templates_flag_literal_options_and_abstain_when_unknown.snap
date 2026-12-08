@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/src/queue/tests/scheduler_template.rs
+source: crates/no-mistakes-rules-queues/tests/queue_suite/scheduler_template.rs
 expression: "render(&root, &findings)"
 ---
 arrow-scope.ts:4: `delay` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | const options = { delay: 1 };
@@ -26,7 +26,8 @@ orders.ts:24: `jobId` is set on a job-scheduler template. The scheduler's repeat
 orders.ts:31: `delay` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | delay: 4,
 orders.ts:32: `delay` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | opts: { delay: 5 },
 orders.ts:74: `delay` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | ...{ delay: 3 },
-orders.ts:79: `deduplication` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | opts: { deduplication: { id: "pack" } },
+orders.ts:79: `deduplication` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | opts: { deduplication: { id: "pack" }, jobId() { return "method"; } },
+orders.ts:79: `jobId` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | opts: { deduplication: { id: "pack" }, jobId() { return "method"; } },
 orders.ts:90: `deduplication` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | const localOpts = { deduplication: { id: "local" } };
 orders.ts:100: `delay` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | opts: { delay: 6 },
 orders.ts:107: `delay` is set on a job-scheduler template. The scheduler's repeat settings control timing and identity. | opts: { delay: 7 },

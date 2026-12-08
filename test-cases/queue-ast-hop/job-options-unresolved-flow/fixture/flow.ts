@@ -12,10 +12,29 @@ flow.add({
 });
 
 flow.add({
+  queueName() { return "shadowed"; },
+  name() { return "shadowed"; },
+  children() { return []; },
   name: "known-parent",
-  opts: { priority: 1 },
+  opts: {
+    priority() { return 0; },
+    removeOnComplete() { return true; },
+    removeOnFail() { return false; },
+    count() { return 1; },
+    age() { return 1; },
+    priority: 1,
+  },
   queueName: "items",
-  children: [{ queueName: "items", name: "known-child", opts: {} }],
+  children: [{
+    queueName() { return "shadowed"; },
+    name() { return "shadowed"; },
+    queueName: "items",
+    name: "known-child",
+    opts: {
+      removeOnComplete() { return true; },
+      removeOnFail() { return false; },
+    },
+  }],
 });
 
 flow.add({
@@ -32,4 +51,15 @@ flow.add({
   queueName: "items",
   get name() { return "dynamic-parent"; },
   children: [{ queueName: "items", name: "accessor-child", opts: {} }],
+});
+
+flow.add({
+  [Symbol("opaque")]() { return true; },
+  name: "computed-method-parent",
+  opts: {
+    [Symbol("opaque")]() { return true; },
+    priority: 1,
+  },
+  queueName: "items",
+  children: [{ queueName: "items", name: "computed-method-child", opts: {} }],
 });

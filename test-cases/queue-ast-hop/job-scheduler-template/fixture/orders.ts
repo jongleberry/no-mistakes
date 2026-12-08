@@ -76,7 +76,7 @@ orders.upsertJobScheduler("hourly", { every: 1000 }, {
 
 orders["upsertJobScheduler"]("hourly", { every: 1000 }, {
   name: "pack",
-  opts: { deduplication: { id: "pack" } },
+  opts: { deduplication: { id: "pack" }, jobId() { return "method"; } },
 });
 
 orders.upsertJobScheduler("weekly", { every: 1000 }, widgetTemplate);

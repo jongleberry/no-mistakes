@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/src/queue/tests/job_options.rs
+source: crates/no-mistakes-rules-queues/tests/queue_suite/job_options.rs
 expression: "serde_json::to_string_pretty(&rows).unwrap()"
 ---
 [
@@ -12,23 +12,30 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "file": "flow.ts",
-    "line": 18,
+    "line": 28,
     "job": "known-child",
     "message": "job options missing priority",
-    "sourceLine": "children: [{ queueName: \"items\", name: \"known-child\", opts: {} }],"
+    "sourceLine": "children: [{"
   },
   {
     "file": "flow.ts",
-    "line": 26,
+    "line": 45,
     "job": "unrelated-child",
     "message": "job options missing priority",
     "sourceLine": "children: [{ queueName: \"items\", name: \"unrelated-child\", opts: {} }],"
   },
   {
     "file": "flow.ts",
-    "line": 34,
+    "line": 53,
     "job": "accessor-child",
     "message": "job options missing priority",
     "sourceLine": "children: [{ queueName: \"items\", name: \"accessor-child\", opts: {} }],"
+  },
+  {
+    "file": "flow.ts",
+    "line": 64,
+    "job": "computed-method-child",
+    "message": "job options missing priority",
+    "sourceLine": "children: [{ queueName: \"items\", name: \"computed-method-child\", opts: {} }],"
   }
 ]

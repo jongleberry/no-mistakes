@@ -92,7 +92,7 @@ test("shared producer artifact contracts run before dependency installation", ()
 
 test("AST analysis downloads only the verified CLI through the bounded helper", () => {
   const ast = workflow.jobs["ast-analysis"];
-  assert.equal(ast.needs, "linux-runtime");
+  assert.deepEqual(ast.needs, ["changes", "linux-runtime"]);
   const downloads = ast.steps.filter((step) => step.name === "Download Linux runtime");
   assert.equal(downloads.length, 1);
   const download = downloads[0];

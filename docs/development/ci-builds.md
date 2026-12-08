@@ -121,9 +121,10 @@ The current validation graph is organized as follows:
   suites, platform packaging, Cargo/toolchain/build scripts, and native
   CI/release wiring (#5818). Non-platform Rust crates, non-native fixtures, and
   docs skip macOS and Windows jobs on `pull_request` (non-platform Rust inputs
-  keep full Linux Rust coverage and API tests, while Markdown outside the Rust
-  input allowlist also skips Linux Rust jobs and keeps Linux runtime and
-  JavaScript checks), and the merge queue and `main` pushes still select
+  keep full Linux Rust coverage and API tests, while docs-only pull requests
+  outside `FULL_TEST_PREFIXES` and `FULL_TEST_FILES` also skip Linux runtime
+  builds, JavaScript shards, and package checks), and the merge queue and `main`
+  pushes still select
   native jobs for any Rust change. Pull requests compare against their merge
   base; pushes compare against the last successful CI ancestor; and manual
   dispatch runs the full suites because it has no diff base. Missing or empty
@@ -373,9 +374,11 @@ runs Linux Rust test and quality jobs only when a changed path is on the
 native macOS and Windows suites only when `isNativeInput` matches (empty or
 unavailable diffs fail open to both). Any other path skips them, including a path
 the selector has never seen. Unavailable or empty diffs run full validation.
-The `Tests with coverage` gate accepts intentional skips, and `AST analysis`
-still runs the repository checks using the Linux runtime. The Linux runtime and
-JavaScript jobs also run for documentation-only changes.
+The `Tests with coverage` and `AST analysis` required gates accept intentional
+skips, including docs-only pull requests (`needs.changes.outputs.docs-only ==
+'true'`), which skip Linux runtime builds, JavaScript shards, and package checks
+while still running documentation links, source policy, and JavaScript policy
+(cspell). Merge-queue runs and pushes to `main` keep the full suite.
 
 When Rust validation runs, the [crate selector](../../.github/scripts/rust-crate-scope.cjs)
 maps changed paths and AST-derived crate-owned fixtures (from [rust-path-owners.cjs](../../.github/scripts/rust-path-owners.cjs)) onto Cargo workspace members,

@@ -63,7 +63,8 @@ test("native suites use only the path scope to decide which jobs run", () => {
     source,
     /node \.github\/scripts\/node-test-lcov\.cjs run [^\n]*-- [^\n]*pr-diff-scope\.test\.cjs/,
   );
-  assert.doesNotMatch(source, /needs\.changes\.outputs\.docs-only/);
+  for (const name of [...macosJobs, ...windowsJobs])
+    assert.doesNotMatch(workflowJob(source, name), /needs\.changes\.outputs\.docs-only/, name);
   const release = readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8");
   assert.doesNotMatch(release, /pr-diff-scope|outputs\.macos/);
 });
@@ -144,8 +145,13 @@ test("pull requests compare Rust paths from the merge base", () => {
     source.indexOf("      - name: Check docs-only paths"),
     source.indexOf("      - name: Check Rust paths"),
   );
-  assert.match(docs, /git diff --no-renames --name-status -z "\$BASE_SHA" "\$HEAD_SHA"/);
-  assert.doesNotMatch(docs, /merge-base|--diff-base/);
+  assert.match(docs, /git merge-base "\$BASE_SHA" "\$HEAD_SHA"/);
+  assert.match(
+    docs,
+    /pr-diff-scope\.cjs --diff-base "\$GITHUB_EVENT_NAME" "\$BASE_SHA" "\$HEAD_SHA"/,
+  );
+  assert.match(docs, /git diff --no-renames --name-status -z "\$DIFF_BASE" "\$HEAD_SHA"/);
+  assert.match(docs, /node \.github\/scripts\/docs-only-scope\.cjs --all/);
 
   const repo = mkdtempSync(path.join(tmpdir(), "pr-diff-scope-"));
   try {

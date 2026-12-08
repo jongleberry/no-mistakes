@@ -11,10 +11,13 @@ const root = path.resolve(__dirname, "../..");
 const saved = path.join(root, "test-cases/ci/lychee-gateway");
 const read = (name) => readFileSync(path.join(saved, name), "utf8");
 
-test("only an all-gateway lychee report is retried", () => {
+test("only retryable gateway or external timeout lychee reports are retried", () => {
   assert.deepEqual(classify(read("gateway.md")), { errors: 1, codes: ["502"] });
   assert.equal(gatewayOnly(read("gateway.md")), true);
+  assert.equal(gatewayOnly(read("timeout-only.md")), true);
   assert.equal(gatewayOnly(read("not-found.md")), false);
+  assert.equal(gatewayOnly(read("local-404.md")), false);
+  assert.equal(gatewayOnly(read("timeout-with-404.md")), false);
   assert.equal(gatewayOnly(read("mixed.md")), false);
   assert.equal(gatewayOnly(read("unparsed.md")), false);
   assert.equal(gatewayOnly(read("clean.md")), false);
@@ -43,6 +46,7 @@ test("documentation links retry the saved checker only for gateway failures", ()
   assert.equal(initial.with.token, "${{ github.token }}");
   assert.equal(retry.env.GITHUB_TOKEN, initial.with.token);
   assert.notEqual(retry["continue-on-error"], true);
+  assert.ok(retry["timeout-minutes"] >= 5, "retry step must allow two timeout reruns plus waits");
   assert.equal(job.steps.filter((step) => step["continue-on-error"] === true).length, 1);
   assert.equal(job.env.LYCHEE_GATEWAY_WAIT, "10,20");
   const preserve = job.steps.find(
@@ -97,16 +101,49 @@ test("narrative performance notes name expired actions runs without linking them
   assert.match(receiver, /38654992458/);
 });
 
-test("a timeout in a selected document still fails the link check", () => {
-  const result = run("timeout-only.md", { LYCHEE_ARGS: "--no-progress docs/unchanged.md" });
+test(
+  "an external timeout is retried and can pass",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = run("timeout-only.md", {
+      LYCHEE_ARGS: "--no-progress docs/unchanged.md",
+      LYCHEE_GATEWAY_WAIT: "0,0",
+      LYCHEE_FAKE_SUCCEED_ON: "1",
+    });
+    assert.equal(result.status, 0);
+    assert.equal(result.count, "1");
+    assert.match(result.argv, /--output \S+ --no-progress docs\/unchanged\.md/);
+    assert.match(result.report, /Errors\s+\|\s+0/);
+  },
+);
+
+test(
+  "a persisting external timeout still fails after bounded retries",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = run("timeout-only.md", {
+      LYCHEE_ARGS: "--no-progress docs/unchanged.md",
+      LYCHEE_GATEWAY_WAIT: "0,0",
+      LYCHEE_FAKE_FAILURE: path.join(saved, "timeout-only.md"),
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.count, "2");
+    assert.doesNotMatch(result.output, /::warning::/);
+  },
+);
+
+test("a timeout mixed with a 404 is not retried", () => {
+  const result = run("timeout-with-404.md", { LYCHEE_ARGS: "--no-progress README.md" });
   assert.equal(result.status, 2);
   assert.equal(result.count, "");
 });
 
 test("a rejected page is not checked again", () => {
-  const result = run("not-found.md", { LYCHEE_ARGS: "--no-progress README.md" });
-  assert.equal(result.status, 2);
-  assert.equal(result.count, "");
+  for (const report of ["not-found.md", "local-404.md"]) {
+    const result = run(report, { LYCHEE_ARGS: "--no-progress README.md" });
+    assert.equal(result.status, 2);
+    assert.equal(result.count, "");
+  }
 });
 
 test(

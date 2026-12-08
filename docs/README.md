@@ -55,13 +55,14 @@ Lychee report and warns immediately when it contains the reported GitHub
 HTTP/2 protocol error, every other error is a GitHub HTTP 5xx response or the
 same protocol error, and there are zero timeouts. The warning lists the URLs
 whose validity remains unknown. It uses the existing bounded retry schedule
-for reports containing only retryable HTTP responses. A fresh report with only
-GitHub HTTP 5xx errors also warns once those attempts are exhausted.
+for reports containing only retryable HTTP responses or external URL timeouts.
+A fresh report with only GitHub HTTP 5xx errors also warns once those attempts
+are exhausted.
 
 The selector tests require the same `yq` v4 executable used on the CI runner.
 
-HTTP 404 and other client errors, persisting failures from other hosts,
-timeouts, incomplete reports, and checker execution errors still fail the
+HTTP 404 and other client errors, persisting failures or timeouts from external
+hosts, incomplete reports, and checker execution errors still fail the
 gate. The wrapper removes the previous report before each existing retry so a
 checker crash cannot reuse stale results. The final report stays in the job
 summary.

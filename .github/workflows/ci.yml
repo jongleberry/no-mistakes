@@ -67,7 +67,8 @@ jobs:
       actions: read
     outputs:
       timeout-policy-browser: ${{ steps.timeout-policy-browser-paths.outputs.changed }}
-      # Path metadata only; Rust and macOS use their own conservative scopes.
+      # Pull requests touching only docs outside FULL_TEST_PREFIXES / FULL_TEST_FILES
+      # skip Linux runtime builds, JavaScript shards, and package checks.
       docs-only: ${{ github.event_name == 'pull_request' && steps.docs-only-paths.outputs.docs-only == 'true' }}
       # On pull requests, native macOS and Windows jobs run only when platform,
       # N-API, packaging, or release inputs change (#5818). Merge groups, main
@@ -165,13 +166,38 @@ jobs:
           fi
 
           for sha in "$BASE_SHA" "$HEAD_SHA"; do
-            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
-              git fetch --no-tags --depth=1 origin "$sha"
+            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null &&
+               ! git fetch --no-tags --depth=1 origin "$sha"; then
+              node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+              exit 0
             fi
           done
 
-          git diff --no-renames --name-status -z "$BASE_SHA" "$HEAD_SHA" |
-            node .github/scripts/docs-only-scope.cjs >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            attempts=0
+            while ! git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1; do
+              attempts=$((attempts + 1))
+              if (( attempts > 4 )); then
+                node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              if ! git fetch --no-tags --deepen=300 origin "$BASE_SHA" "$HEAD_SHA"; then
+                node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+          fi
+
+          if ! DIFF_BASE=$(node .github/scripts/pr-diff-scope.cjs --diff-base "$GITHUB_EVENT_NAME" "$BASE_SHA" "$HEAD_SHA"); then
+            node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! git diff --no-renames --name-status -z "$DIFF_BASE" "$HEAD_SHA" |
+            node .github/scripts/docs-only-scope.cjs >> "$GITHUB_OUTPUT"; then
+            node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
       - name: Install ast-grep
         timeout-minutes: 3
@@ -585,7 +611,7 @@ jobs:
     name: Documentation links
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-slim
-    timeout-minutes: 8
+    timeout-minutes: 11
     env:
       LYCHEE_REPORT: lychee/out.md
       LYCHEE_GATEWAY_WAIT: "10,20"
@@ -648,7 +674,7 @@ jobs:
           output: lychee/out.md
       - name: Retry transient gateway errors
         if: ${{ steps.links.outcome == 'failure' }}
-        timeout-minutes: 2
+        timeout-minutes: 5
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node .github/scripts/lychee-gateway.cjs
@@ -676,7 +702,7 @@ jobs:
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
   packages:
     name: Package checks
-    if: ${{ github.event_name != 'merge_group' }}
+    if: ${{ github.event_name != 'merge_group' && needs.changes.outputs.docs-only != 'true' }}
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -755,6 +781,8 @@ jobs:
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
   linux-runtime:
     name: Build Linux runtime (${{ matrix.role }})
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -852,7 +880,8 @@ jobs:
           retention-days: 1
   javascript-shards:
     name: JavaScript shard (${{ matrix.shard }}/2)
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    needs: changes
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
@@ -918,8 +947,8 @@ jobs:
           retention-days: 1
   javascript-coverage:
     name: Merge JavaScript coverage
-    needs: javascript-shards
-    if: ${{ github.event_name == 'pull_request' && !cancelled() }}
+    needs: [changes, javascript-shards]
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-slim
     timeout-minutes: 8
     permissions:
@@ -3174,6 +3203,7 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           PATCH_REQUIRED: ${{ github.event_name == 'pull_request' }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
           ACTIONS_RULES_REQUIRED: ${{ needs.changes.outputs.rust-actions-rules }}
           LOCKFILE_REQUIRED: ${{ needs.changes.outputs.rust-lockfile }}
@@ -3192,33 +3222,40 @@ jobs:
         run: node .github/scripts/tests-gate.cjs
   ast-analysis:
     name: AST analysis
-    needs: linux-runtime
+    needs: [changes, linux-runtime]
+    if: >-
+      ${{ !cancelled() &&
+          needs.changes.result == 'success' &&
+          (needs.linux-runtime.result == 'success' ||
+           (needs.linux-runtime.result == 'skipped' && needs.changes.outputs.docs-only == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 11
 
     steps:
       - name: Checkout
+        if: ${{ needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download Linux runtime
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 6
         env:
           NATIVE_RUNTIME_RUN_ID: ${{ needs.linux-runtime.outputs.artifact-run-id }}
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/download-native-runtime.py linux-runtime-cli
       - name: Restore CLI executable mode
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 3
         run: chmod +x target/debug/no-mistakes
       - name: Run no-mistakes check
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 2
         run: target/debug/no-mistakes check --timeout 90
 
       - name: Restore ast-grep release zip
         id: ast-grep-cache
+        if: ${{ needs.changes.outputs.docs-only != 'true' }}
         continue-on-error: true
         timeout-minutes: 2
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -3227,6 +3264,7 @@ jobs:
           path: ${{ runner.temp }}/ast-grep-zip
 
       - name: Install ast-grep
+        if: ${{ needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
@@ -3261,12 +3299,12 @@ jobs:
           path: ${{ runner.temp }}/ast-grep-zip
 
       - name: Run ast-grep rule tests
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 2
         run: ast-grep test --skip-snapshot-tests
 
       - name: Run ast-grep scan
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         id: fixture-baseline
         timeout-minutes: 2
         env:
@@ -3297,7 +3335,7 @@ jobs:
           python3 .ast-grep/check-inline-fixture-writes.py "${baseline_args[@]}"
 
       - name: Verify raw path string baseline
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 2
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.fixture-baseline.outputs.base-sha }}
@@ -3316,7 +3354,7 @@ jobs:
           python3 .ast-grep/check-raw-path-strings.py "${baseline_args[@]}"
 
       - name: Verify test correspondence baseline
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 2
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.fixture-baseline.outputs.base-sha }}
@@ -3332,6 +3370,11 @@ jobs:
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
           fi
           node .github/scripts/test-correspondence-baseline.cjs "$BASE_SHA"
+
+      - name: Skip AST analysis for docs-only pull request
+        if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs-only == 'true' }}
+        timeout-minutes: 1
+        run: echo "Docs-only pull request; skipping AST analysis."
   shadow-test-plan:
     name: Shadow test planning
     needs: [changes, linux-runtime]

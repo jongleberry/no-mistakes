@@ -304,8 +304,8 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
     "tests",
   ])
     assert.ok(gate.includes(job));
-  const workflow = readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8");
-  assert.doesNotMatch(workflow, /needs\.changes\.outputs\.docs-only/);
+  for (const id of ["linux-runtime", "javascript-shards", "javascript-coverage", "packages"])
+    assert.match(workflowJob(id), /needs\.changes\.outputs\.docs-only != 'true'/, id);
 });
 
 test("the coverage producer retains content-verified workspace caches without raw profiles", () => {

@@ -26,6 +26,8 @@ pub struct LockingSelectMetadata {
     /// Equalities between columns of two distinct base relations (top-level `AND` of `WHERE`
     /// or an inner join's `ON`): a relation pinned through one is as single-row as the other.
     pub join_equalities: Vec<JoinEquality>,
+    /// Base relations in `FROM` scanned exclusively with `ONLY`.
+    pub only_tables: std::collections::BTreeSet<String>,
 }
 
 /// Parse `sql` and return one record per `SELECT` that uses `FOR UPDATE`.

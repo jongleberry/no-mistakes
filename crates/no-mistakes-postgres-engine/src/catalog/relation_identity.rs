@@ -42,10 +42,7 @@ impl SchemaCatalog {
     /// Declaratively partitioned tables enforce primary and unique keys across their
     /// partitions, so they return `false`.
     pub fn has_inheritance_descendants(&self, relation: &str) -> bool {
-        let Some(table) = self
-            .relation(relation)
-            .filter(|table| self.same_relation(relation, &table.name))
-        else {
+        let Some(table) = self.relation(relation) else {
             return false;
         };
         table.relation_kind == super::RelationKind::Table

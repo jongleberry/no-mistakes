@@ -1,15 +1,28 @@
 //! A view key exists only when the definition projects one base primary key 1:1.
 mod join;
+use join::plain_table;
 use no_mistakes_postgres_engine::SchemaCatalog;
-use no_mistakes_postgres_sql::idents::{
-    ident_key, object_name_ident, object_name_key, unwrap_expr,
-};
+use no_mistakes_postgres_sql::idents::{ident_key, object_name_ident, unwrap_expr};
 use sqlparser::ast::{
-    Expr, GroupByExpr, ObjectName, ObjectNamePart, Select, SelectItem,
-    SelectItemQualifiedWildcardKind, SetExpr, TableAlias, TableFactor, WildcardAdditionalOptions,
+    Expr, GroupByExpr, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr,
+    WildcardAdditionalOptions,
 };
 
 pub fn visible_key(catalog: &SchemaCatalog, name: &str) -> Option<Vec<String>> {
+    visible_key_inner(catalog, name, true)
+}
+
+/// Whether `name` is a supported view shape whose uncapped reads should be reported,
+/// even when an inheritance parent prevents proving a unique key on it.
+pub fn has_reportable_shape(catalog: &SchemaCatalog, name: &str) -> bool {
+    visible_key_inner(catalog, name, false).is_some()
+}
+
+fn visible_key_inner(
+    catalog: &SchemaCatalog,
+    name: &str,
+    reject_inheritance_parents: bool,
+) -> Option<Vec<String>> {
     let query = catalog.view_query(name)?;
     if query.with.is_some()
         || query.limit_clause.is_some()
@@ -24,15 +37,20 @@ pub fn visible_key(catalog: &SchemaCatalog, name: &str) -> Option<Vec<String>> {
     if !one_relation(select) {
         return None;
     }
-    let (base_quals, primary_key, bare_columns) = base_key(select, catalog)?;
+    let (base_quals, primary_key, bare_columns) =
+        base_key(select, catalog, reject_inheritance_parents)?;
     projected(select, &base_quals, &primary_key, bare_columns)
 }
 
-fn base_key(select: &Select, catalog: &SchemaCatalog) -> Option<(Vec<String>, Vec<String>, bool)> {
+fn base_key(
+    select: &Select,
+    catalog: &SchemaCatalog,
+    reject_inheritance_parents: bool,
+) -> Option<(Vec<String>, Vec<String>, bool)> {
     let from = select.from.first()?;
     let (base_name, base_quals) = plain_table(&from.relation)?;
     if catalog.view_relation(&base_name).is_some()
-        || catalog.has_inheritance_descendants(&base_name)
+        || (reject_inheritance_parents && catalog.has_inheritance_descendants(&base_name))
     {
         return None;
     }
@@ -44,7 +62,7 @@ fn base_key(select: &Select, catalog: &SchemaCatalog) -> Option<(Vec<String>, Ve
     if !from
         .joins
         .iter()
-        .all(|join| join::preserves_rows(join, &base_quals, catalog))
+        .all(|join| join::preserves_rows(join, &base_quals, catalog, reject_inheritance_parents))
     {
         return None;
     }
@@ -64,51 +82,6 @@ fn one_relation(select: &Select) -> bool {
         && select.lateral_views.is_empty()
         && select.connect_by.is_empty()
         && select.from.len() == 1
-}
-
-pub(super) fn plain_table(factor: &TableFactor) -> Option<(String, Vec<String>)> {
-    let TableFactor::Table {
-        name,
-        alias,
-        args: None,
-        with_hints,
-        version: None,
-        with_ordinality: false,
-        partitions,
-        json_path: None,
-        sample: None,
-        index_directives,
-        inheritance: None,
-    } = factor
-    else {
-        return None;
-    };
-    if !with_hints.is_empty()
-        || !partitions.is_empty()
-        || !index_directives.is_empty()
-        || alias
-            .as_ref()
-            .is_some_and(|alias| !alias.columns.is_empty() || alias.at.is_some())
-        || name
-            .0
-            .iter()
-            .any(|part| !matches!(part, ObjectNamePart::Identifier(_)))
-    {
-        return None;
-    }
-    let key = object_name_key(name);
-    (!key.is_empty()).then(|| (key, qualifiers(name, alias.as_ref())))
-}
-
-fn qualifiers(name: &ObjectName, alias: Option<&TableAlias>) -> Vec<String> {
-    let mut names = Vec::new();
-    if let Some(ident) = object_name_ident(name) {
-        names.push(ident_key(ident));
-    }
-    if let Some(alias) = alias {
-        names.push(ident_key(&alias.name));
-    }
-    names
 }
 
 fn projected(

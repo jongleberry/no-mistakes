@@ -1,9 +1,64 @@
-use super::{plain_table, qualified_column};
+use super::qualified_column;
 use no_mistakes_postgres_engine::SchemaCatalog;
-use no_mistakes_postgres_sql::idents::unwrap_expr;
-use sqlparser::ast::{BinaryOperator, Expr, Join, JoinConstraint, JoinOperator, Value};
+use no_mistakes_postgres_sql::idents::{
+    ident_key, object_name_ident, object_name_key, unwrap_expr,
+};
+use sqlparser::ast::{
+    BinaryOperator, Expr, Join, JoinConstraint, JoinOperator, ObjectName, ObjectNamePart,
+    TableAlias, TableFactor, Value,
+};
 
-pub(super) fn preserves_rows(join: &Join, base_quals: &[String], catalog: &SchemaCatalog) -> bool {
+pub(super) fn plain_table(factor: &TableFactor) -> Option<(String, Vec<String>)> {
+    let TableFactor::Table {
+        name,
+        alias,
+        args: None,
+        with_hints,
+        version: None,
+        with_ordinality: false,
+        partitions,
+        json_path: None,
+        sample: None,
+        index_directives,
+        inheritance: None,
+    } = factor
+    else {
+        return None;
+    };
+    if !with_hints.is_empty()
+        || !partitions.is_empty()
+        || !index_directives.is_empty()
+        || alias
+            .as_ref()
+            .is_some_and(|alias| !alias.columns.is_empty() || alias.at.is_some())
+        || name
+            .0
+            .iter()
+            .any(|part| !matches!(part, ObjectNamePart::Identifier(_)))
+    {
+        return None;
+    }
+    let key = object_name_key(name);
+    (!key.is_empty()).then(|| (key, qualifiers(name, alias.as_ref())))
+}
+
+fn qualifiers(name: &ObjectName, alias: Option<&TableAlias>) -> Vec<String> {
+    let mut names = Vec::new();
+    if let Some(ident) = object_name_ident(name) {
+        names.push(ident_key(ident));
+    }
+    if let Some(alias) = alias {
+        names.push(ident_key(&alias.name));
+    }
+    names
+}
+
+pub(super) fn preserves_rows(
+    join: &Join,
+    base_quals: &[String],
+    catalog: &SchemaCatalog,
+    reject_inheritance_parents: bool,
+) -> bool {
     if join.global {
         return false;
     }
@@ -17,7 +72,9 @@ pub(super) fn preserves_rows(join: &Join, base_quals: &[String], catalog: &Schem
     let Some((name, quals)) = plain_table(&join.relation) else {
         return false;
     };
-    if catalog.view_relation(&name).is_some() || catalog.has_inheritance_descendants(&name) {
+    if catalog.view_relation(&name).is_some()
+        || (reject_inheritance_parents && catalog.has_inheritance_descendants(&name))
+    {
         return false;
     }
     let Some(primary_key) = catalog

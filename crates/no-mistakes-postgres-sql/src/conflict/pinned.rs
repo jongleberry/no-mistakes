@@ -44,6 +44,7 @@ pub(super) fn pinned_source(query: &Query, binds: &[(u32, u32)]) -> Option<SqlPi
         .map(|spec| SqlPinnedRelation {
             table: spec.table.clone(),
             columns: Vec::new(),
+            only: spec.only,
         })
         .collect();
     let mut join_equalities = Vec::new();
@@ -105,6 +106,7 @@ fn relation_spec(factor: &TableFactor) -> Option<RelationSpec> {
         name,
         alias,
         args: None,
+        inheritance,
         ..
     } = factor
     else {
@@ -125,6 +127,10 @@ fn relation_spec(factor: &TableFactor) -> Option<RelationSpec> {
         table: name.to_string(),
         qualifier,
         qualified_table,
+        only: matches!(
+            inheritance,
+            Some(sqlparser::ast::TableInheritance::Only { .. })
+        ),
     })
 }
 
@@ -142,6 +148,7 @@ fn two_part_name(name: &ObjectName) -> Option<(String, String)> {
 pub struct SqlPinnedRelation {
     pub table: String,
     pub columns: Vec<String>,
+    pub only: bool,
 }
 
 /// An equality between columns of two distinct relations in a pinned source.

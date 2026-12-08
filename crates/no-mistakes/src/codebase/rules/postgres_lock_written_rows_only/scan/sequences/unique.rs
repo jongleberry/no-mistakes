@@ -12,6 +12,7 @@ pub(super) fn key(
     call: &EmbeddedSqlCall,
     lock: &RowAccess,
     unresolved: &BTreeSet<u32>,
+    only: bool,
 ) -> bool {
     let (Some(relation), Some((column, _))) = (lock.relation.as_deref(), &lock.key) else {
         return false;
@@ -19,7 +20,11 @@ pub(super) fn key(
     CatalogInvalidations::for_lock(context, call, Some(relation), unresolved).is_some_and(
         |catalog| {
             catalog.coverage() == CatalogCoverage::Complete
-                && catalog.columns_pin_one_row(relation, std::slice::from_ref(column))
+                && catalog.columns_pin_one_row_for_scan(
+                    relation,
+                    std::slice::from_ref(column),
+                    only,
+                )
         },
     )
 }

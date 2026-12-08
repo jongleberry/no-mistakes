@@ -116,16 +116,20 @@ pub(super) fn key_covers(
                     _ => false,
                 })
     };
-    if catalog.unique_keys(&relation.name).iter().any(|keys| {
-        !keys.is_empty()
-            && keys
-                .iter()
-                .all(|name| qualifies(&Expr::Identifier(Ident::new(name)), false))
-    }) {
+    if catalog
+        .unique_keys_for_scan(&relation.name, relation.only)
+        .iter()
+        .any(|keys| {
+            !keys.is_empty()
+                && keys
+                    .iter()
+                    .all(|name| qualifies(&Expr::Identifier(Ident::new(name)), false))
+        })
+    {
         return true;
     }
     catalog
-        .bounded_unique_indexes(&relation.name)
+        .bounded_unique_indexes_for_scan(&relation.name, relation.only)
         .iter()
         .any(|index| {
             !index.keys.is_empty()

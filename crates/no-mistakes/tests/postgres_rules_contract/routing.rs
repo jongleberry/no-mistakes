@@ -52,6 +52,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes-postgres-rules/src/polymorphic_target/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/scan.rs",
         "crates/no-mistakes-postgres-rules/src/redundant_index/catalog.rs",
+        "crates/no-mistakes-postgres-rules/src/redundant_index/twins.rs",
         "crates/no-mistakes-postgres-rules/src/relational_storage/scan.rs",
         "crates/no-mistakes-postgres-rules/src/required_comments/scan.rs",
         "crates/no-mistakes-postgres-rules/src/status_with_lifecycle_timestamps/scan.rs",
@@ -65,6 +66,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "test-cases/rules/postgres-relational-storage/configs/stale.yml",
         "test-cases/rules/postgres-relational-storage/fixture/stale/schema.json",
         "test-cases/rules/postgres-redundant-index/fixture/catalog-view-locations/schema.json",
+        "test-cases/rules/postgres-redundant-index/fixture/narrower-partial-twins/schema.json",
         "test-cases/rules/postgres-finite-text-columns/fixture/fail/schema.json",
         "test-cases/rules/postgres-fk-index/fixture/fail/migrations/001.sql",
         "test-cases/rules/postgres-no-add-column/fixture/fail/migrations/001.sql",
@@ -122,6 +124,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs",
+        "crates/no-mistakes/src/codebase/rules/postgres_redundant_index.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_required_comments.rs",
         "crates/no-mistakes/src/codebase/rules/postgres_status_with_lifecycle_timestamps.rs",
     ] {

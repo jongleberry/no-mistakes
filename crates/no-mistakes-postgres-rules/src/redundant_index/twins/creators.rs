@@ -1,9 +1,18 @@
-use super::{Context, SchemaCatalog};
-use crate::codebase::postgres::postgres_sql_paths;
+use super::RULE_ID;
+use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_sql::idents::catalog_name_key;
+use no_mistakes_postgres_sql::SqlSchemaFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::{read_failure, RuleSources};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
+
+#[derive(Clone, Copy)]
+pub enum SchemaInput<'a> {
+    Facts(&'a SqlSchemaFileFacts),
+    Unreadable(&'a Path),
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct Creator<'a> {
@@ -13,23 +22,24 @@ pub(super) struct Creator<'a> {
     pub last_on_line: bool,
 }
 
-type Sites<'a> = BTreeMap<(String, String), Vec<Creator<'a>>>;
+pub(super) type Sites<'a> = BTreeMap<(String, String), Vec<Creator<'a>>>;
 
 pub(super) fn collect<'a>(
-    context: &Context<'a>,
+    root: &Path,
+    schema_inputs: &[SchemaInput<'a>],
     catalog: &SchemaCatalog,
+    sources: &impl RuleSources,
     failures: &mut Vec<RuleFinding>,
-) -> anyhow::Result<Sites<'a>> {
+) -> Sites<'a> {
     let mut creators = Sites::new();
-    if context.options.schema.sql_include.is_empty() {
-        return Ok(creators);
-    }
-    for path in postgres_sql_paths(context.root, context.files, &context.options.schema)? {
-        let Some(file) = context.facts.postgres_readable_schema(&path)? else {
-            let _ = read_source(context, &path, failures);
-            continue;
+    for input in schema_inputs {
+        let file = match input {
+            SchemaInput::Facts(file) => file.ddl_facts(),
+            SchemaInput::Unreadable(path) => {
+                let _ = read_source(root, sources, path, failures);
+                continue;
+            }
         };
-        let file = file.ddl_facts();
         let mut index_order = BTreeMap::<usize, (usize, usize)>::new();
         for index in &file.indexes {
             let (first, last) = index_order
@@ -59,11 +69,11 @@ pub(super) fn collect<'a>(
                 });
         }
     }
-    Ok(creators)
+    creators
 }
 
 pub(super) fn unique<'a>(sites: &Sites<'a>, relation: &str, stored: &str) -> Option<Creator<'a>> {
-    let name = no_mistakes_postgres_sql::idents::catalog_name_key(stored);
+    let name = catalog_name_key(stored);
     match sites.get(&(relation.to_owned(), name))?.as_slice() {
         [creator] => Some(*creator),
         _ => None,
@@ -71,19 +81,15 @@ pub(super) fn unique<'a>(sites: &Sites<'a>, relation: &str, stored: &str) -> Opt
 }
 
 pub(super) fn read_source(
-    context: &Context<'_>,
+    root: &Path,
+    sources: &impl RuleSources,
     path: &Path,
     failures: &mut Vec<RuleFinding>,
 ) -> Option<Arc<str>> {
-    match context.sources.read_source_path(path) {
+    match sources.read_source_path(path) {
         Ok(source) => Some(source),
         Err(error) => {
-            failures.push(crate::codebase::rules::source_access::read_failure(
-                context.root,
-                path,
-                super::RULE_ID,
-                &error,
-            ));
+            failures.push(read_failure(root, path, RULE_ID, &error));
             None
         }
     }

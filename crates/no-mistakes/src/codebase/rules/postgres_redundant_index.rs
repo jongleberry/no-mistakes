@@ -1,34 +1,16 @@
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::PostgresSchemaOptions;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::codebase::postgres::{postgres_sql_paths, PostgresSchemaOptions, SchemaCatalog};
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use no_mistakes_postgres_rules::redundant_index::{
-    catalog, MigrationRunner, Options as EvalOptions,
+    catalog, twins, Options as EvalOptions, RuleOptions,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-mod twins;
-
+pub(crate) use no_mistakes_postgres_rules::redundant_index::RuleOptions as Options;
 pub use no_mistakes_postgres_rules::redundant_index::RULE_ID;
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) schema_catalog_path: String,
-    pub(crate) use_schema_catalog: bool,
-    pub(crate) sql_include: Vec<String>,
-    #[serde(default)]
-    pub(crate) sql_include_locked: bool,
-    pub(crate) allow_directive: String,
-    pub(crate) allowed_indexes: Vec<String>,
-    pub(crate) advise_narrower_partial_twins: bool,
-    pub(crate) narrower_partial_twin_reasons: BTreeMap<String, String>,
-    pub(crate) detect_repeated_definitions: bool,
-    pub(crate) migration_runner: Option<MigrationRunner>,
-}
 
 struct CompiledOptions {
     schema: PostgresSchemaOptions,
@@ -45,34 +27,12 @@ pub(crate) fn check_with_files_sources_and_facts(
     sources: &SourceStore,
     facts: &CheckFactMap,
 ) -> anyhow::Result<Vec<RuleFinding>> {
-    let mut catalog_findings = std::collections::BTreeMap::new();
+    let mut catalog_findings = BTreeMap::new();
     super::run_rule_applications(config, RULE_ID, |rule| {
-        let options: Options = rule.try_rule_options()?;
+        let options: RuleOptions = rule.try_rule_options()?;
+        options.validate()?;
         let compiled = compile_options(&options);
         let path = &options.schema_catalog_path;
-        anyhow::ensure!(
-            !options.use_schema_catalog || !path.is_empty(),
-            "{RULE_ID}: useSchemaCatalog requires schemaCatalogPath"
-        );
-        anyhow::ensure!(
-            !options.advise_narrower_partial_twins || options.use_schema_catalog,
-            "{RULE_ID}: adviseNarrowerPartialTwins requires useSchemaCatalog"
-        );
-        anyhow::ensure!(
-            !options.detect_repeated_definitions || !options.use_schema_catalog,
-            "{RULE_ID}: detectRepeatedDefinitions requires SQL-file mode (useSchemaCatalog: false)"
-        );
-        anyhow::ensure!(
-            options.migration_runner.is_none() || options.detect_repeated_definitions,
-            "{RULE_ID}: migrationRunner requires detectRepeatedDefinitions: true"
-        );
-        anyhow::ensure!(
-            options
-                .narrower_partial_twin_reasons
-                .iter()
-                .all(|(name, reason)| !name.trim().is_empty() && !reason.trim().is_empty()),
-            "{RULE_ID}: narrowerPartialTwinReasons requires an index name and a nonempty reason"
-        );
         if !options.use_schema_catalog {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
@@ -84,14 +44,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         let mut findings = if options.advise_narrower_partial_twins {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
-            twins::Context {
-                root,
-                files: &files,
-                sources,
-                facts,
-                options: &compiled,
-            }
-            .advise(path, schema)?
+            advise_narrower_twins(root, path, schema, &files, sources, facts, &compiled)?
         } else {
             Vec::new()
         };
@@ -109,6 +62,51 @@ pub(crate) fn check_with_files_sources_and_facts(
         ));
         Ok(findings)
     })
+}
+
+fn advise_narrower_twins(
+    root: &Path,
+    catalog_path: &str,
+    schema: &SchemaCatalog,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+    compiled: &CompiledOptions,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    let sql_paths = if compiled.schema.sql_include.is_empty() {
+        Vec::new()
+    } else {
+        postgres_sql_paths(root, files, &compiled.schema)?
+    };
+    let mut inputs = Vec::with_capacity(sql_paths.len());
+    for path in &sql_paths {
+        inputs.push(match facts.postgres_readable_schema(path)? {
+            Some(facts) => twins::SchemaInput::Facts(facts),
+            None => twins::SchemaInput::Unreadable(path.as_path()),
+        });
+    }
+    let projection = facts
+        .catalog_projection_path(catalog_path)
+        .unwrap_or(Some(catalog_path));
+    let report_path = projection.unwrap_or_else(|| facts.catalog_report_path(catalog_path));
+    let catalog_file =
+        projection.map(|path| no_mistakes_invocation::RepoPath::resolve_os_path(root, path));
+    let evaluation = twins::evaluate(
+        root,
+        twins::CatalogInput {
+            path: report_path,
+            file: catalog_file.as_deref(),
+            schema,
+        },
+        &inputs,
+        sources,
+        &compiled.eval.allow_directive,
+        &compiled.narrower_partial_twin_reasons,
+    )?;
+    for advisory in evaluation.advisories {
+        facts.record_sql_advisory(advisory);
+    }
+    Ok(evaluation.failures)
 }
 
 fn scan_sql(
@@ -135,22 +133,12 @@ fn scan_sql(
     ))
 }
 
-fn compile_options(opts: &Options) -> CompiledOptions {
-    let mut eval = EvalOptions::new(
-        &opts.allow_directive,
-        opts.allowed_indexes.iter().cloned(),
-        opts.detect_repeated_definitions,
-    );
-    eval.migration_runner = opts.migration_runner.unwrap_or_default();
+fn compile_options(opts: &RuleOptions) -> CompiledOptions {
     CompiledOptions {
         schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
-        eval,
+        eval: opts.eval_options(),
         narrower_partial_twin_reasons: opts.narrower_partial_twin_reasons.clone(),
     }
-}
-
-fn sql_rel(root: &Path, path: &Path) -> String {
-    relative_slash_path(root, path)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

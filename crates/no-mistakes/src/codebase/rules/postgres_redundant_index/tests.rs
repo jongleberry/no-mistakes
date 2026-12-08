@@ -33,14 +33,15 @@ fn partial_index_advice_uses_the_origin_of_a_catalog_projection() {
             &BTreeMap::from([(key.into(), origin.map(str::to_owned))]),
             BTreeMap::from([(key.into(), catalog.clone())]),
         );
-        let findings = twins::Context {
-            root: &root,
-            files: &[],
-            sources: &sources,
-            facts: &facts,
-            options: &options,
-        }
-        .advise(key, &catalog)
+        let findings = advise_narrower_twins(
+            &root,
+            key,
+            &catalog,
+            &[],
+            &sources,
+            &facts,
+            &options,
+        )
         .unwrap();
         assert!(findings.is_empty());
         let verdicts = facts.sql_verdicts();

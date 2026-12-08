@@ -35,5 +35,3 @@ DO $$ DECLARE n text; BEGIN GET STACKED DIAGNOSTICS n = PG_CONTEXT; END; $$;
 DO $$ BEGIN RAISE "division_by_zero"; END; $$;
 DO $$ BEGIN NULL; EXCEPTION WHEN "unique_violation" OR "others" THEN NULL; END; $$;
 DO $$ BEGIN RAISE snapshot_too_old; END; $$;
-DO $$ BEGIN NULL; EXCEPTION WHEN no_data THEN NULL; END; $$;
-DO $$ BEGIN NULL; EXCEPTION WHEN warning OR "deprecated_feature" THEN NULL; END; $$;

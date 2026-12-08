@@ -80,9 +80,15 @@ graph to those configured project scopes instead of parsing every tracked file i
 the repository. The planner seeds its graph from:
 
 - `projects.<name>.{root, include, exclude}` — non-skipped files matching each
-  declared project. When a project declares a non-empty `include` that matches no
-  files, `tests plan` keeps the graph bounded and emits a `project-include-empty`
-  warning instead of falling back to the full repository.
+  declared project. In a Playwright plan, a `type: server` project that declares
+  `routes` instead contributes only the files matched by those route globs or by
+  a backend route glob active in the planned graph; their static import closure
+  is still included. An HTTP backend glob is active only when backend prefixes
+  activate HTTP edge construction, while a `route-consistency` backend glob is
+  active independently because route references still use it. When a
+  project declares a non-empty `include` that matches no files, `tests plan`
+  keeps the graph bounded and emits a `project-include-empty` warning instead of
+  falling back to the full repository.
 - Active runner test discovery — tests discovered from `tests.<framework>.*`
   and runner configs (`vitest.config.*`, `playwright.config.*`, `jest.config.*`,
   `tests.dotnet`, `tests.swift`, `tests.rust`, and language test config), bounded
@@ -96,7 +102,13 @@ the repository. The planner seeds its graph from:
   re-exports, `require(...)`, or `vi.importActual`/`vi.importMock` from the seed
   files are followed transitively without pulling in unreferenced siblings.
 - Explicit `--changed-file` / `--changed-files` / `--entrypoint` inputs (unless
-  excluded by `filesystem.skipDirectories`).
+  excluded by `filesystem.skipDirectories`). In a Playwright plan, changed files
+  inside a `type: server` project that declares `routes` do not seed the graph
+  directly when they are indexable TypeScript/JavaScript sources unless they
+  match a route glob or an active backend route glob. Other server
+  sources are present only when the route import closure reaches them. An
+  explicitly named route file still seeds the graph when repository discovery
+  ignores it. Explicit entrypoints still seed the graph.
 
 `filesystem.skipDirectories` accepts both directory names (e.g. `archive`) and
 repository-relative directory paths (e.g. `api/migrations`), removing matching
@@ -123,8 +135,10 @@ verify what the planner analyzed without inspecting `--verbose-timings`:
 - `skipped_files`: discovered files excluded by `filesystem.skipDirectories`
 - `sources`: disjoint per-source counts (`repository`, `projects`, `runner_tests`,
   `runner_setups`, `framework_scope`, `imports`, `explicit_inputs`)
-- `projects`: per-project `{ name, files }` counts (present when `projects` are
-  configured)
+- `projects`: per-project `{ name, files }` counts of non-skipped files matching
+  the configured project scope (present when `projects` are configured). For a
+  route-scoped server project, `sources.projects` counts only the route files
+  used as graph seeds, while this row still describes the configured scope.
 
 `--format explain` renders the same `Inventory (<scope>): <N> file(s) (...)`
 summary line.
@@ -466,8 +480,14 @@ spec imports rather than fanning out to every consumer of the barrel.
 
 `playwright-backend-unreachable` means a changed runtime server source file
 (an analyzable JS/TS module still present on disk) in scope of a configured
-`type: server` project has no path to a discovered spec. Files excluded by the
-server project's `exclude` globs or outside its `include` globs (see
+`type: server` project has no path to a discovered spec. When that project
+declares `routes`, a changed server file outside the routes' static import
+closure is absent from the Playwright graph and does not warn; a changed file
+inside the closure warns when no discovered spec reaches it. If a file in that
+closure cannot be read, the closure is incomplete and the project keeps the
+prior project-scope warning eligibility. Projects without `routes` keep the
+project-scope graph and warning behavior. Files excluded by the server
+project's `exclude` globs or outside its `include` globs (see
 [Projects](../configuration/projects.md)) are skipped, along with deleted files,
 non-code files (such as `.md`, `.sql`, `.json`, or `.yml`), `.d.ts`
 declarations, test files, test-helper/mock/fixture directories (`test-helpers`,

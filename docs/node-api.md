@@ -1472,7 +1472,10 @@ test-framework planning and report only matching `checks.commands` entries.
 `testsPlan({ root, framework: "playwright", changedFiles })` can report
 `playwright-http-helper-skipped` in `warnings`. Each warning gives the file,
 line, and reason a configured HTTP helper call could not be linked to a
-backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
+backend route. A `type: server` project with `routes` seeds the Playwright
+server graph only from those route files and their static import closure, so
+changed server files outside that closure do not emit
+`playwright-backend-unreachable`. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
 
 `testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
 when unresolved Vitest setup adds a test to the impact report.

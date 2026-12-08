@@ -53,6 +53,15 @@ impl PreparedTestPlanRequest {
         self.prepared_graph().map(|prepared| &prepared.graph)
     }
 
+    pub(crate) fn server_route_closures(
+        &self,
+    ) -> Option<&crate::fx::FxHashMap<String, crate::fx::PathSet>> {
+        self.graph
+            .get()
+            .and_then(|prepared| prepared.as_ref().ok())
+            .map(|prepared| &prepared.server_route_closures)
+    }
+
     fn prepared_graph(&self) -> Result<&closure::PreparedGraph> {
         self.graph
             .get_or_init(|| {

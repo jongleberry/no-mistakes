@@ -1,0 +1,286 @@
+use crate::common::{fixture, run, stdout};
+use crate::saved_fixture;
+use serde_json::{json, Value};
+
+fn report(args: &[&str]) -> Value {
+    report_for("playwright-backend-route-closure", args)
+}
+
+fn report_for(fixture_name: &str, args: &[&str]) -> Value {
+    let root = fixture(fixture_name);
+    report_at_root(&root, args)
+}
+
+fn report_at_root(root: &std::path::Path, args: &[&str]) -> Value {
+    let mut args = args.to_vec();
+    args.extend(["--root", root.to_str().unwrap(), "--json"]);
+    let output = run(&args);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn changed_backend_files(config: Option<&str>) -> Value {
+    let mut args = vec!["tests", "plan", "playwright"];
+    if let Some(config) = config {
+        args.extend(["--config", config]);
+    }
+    args.extend([
+        "--changed-file",
+        "backend/workers/email.ts",
+        "--changed-file",
+        "backend/services/billing.ts",
+    ]);
+    report(&args)
+}
+
+#[test]
+fn scopes_server_graph_and_backend_warnings_to_route_import_closure() {
+    let plan = changed_backend_files(None);
+    let warnings = plan["warnings"].as_array().unwrap();
+    let unreachable: Vec<_> = warnings
+        .iter()
+        .filter(|warning| warning["type"] == "playwright-backend-unreachable")
+        .collect();
+    assert_eq!(unreachable.len(), 1);
+    assert_eq!(unreachable[0]["file"], "backend/services/billing.ts");
+    assert!(warnings
+        .iter()
+        .all(|warning| warning["file"] != "backend/workers/email.ts"));
+    insta::assert_snapshot!(
+        "playwright_backend_route_closure_scoped",
+        serde_json::to_string_pretty(&plan).unwrap()
+    );
+}
+
+#[test]
+fn keeps_project_scope_graph_and_warnings_without_routes() {
+    let scoped = changed_backend_files(None);
+    let unscoped = changed_backend_files(Some("no-routes.yml"));
+    let warnings = unscoped["warnings"].as_array().unwrap();
+    let unreachable_files: Vec<_> = warnings
+        .iter()
+        .filter(|warning| warning["type"] == "playwright-backend-unreachable")
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        unreachable_files,
+        vec!["backend/services/billing.ts", "backend/workers/email.ts"]
+    );
+    assert!(
+        scoped["inventory"]["total_files"].as_u64().unwrap()
+            < unscoped["inventory"]["total_files"].as_u64().unwrap()
+    );
+    assert!(
+        scoped["inventory"]["sources"]["projects"].as_u64().unwrap()
+            < unscoped["inventory"]["sources"]["projects"]
+                .as_u64()
+                .unwrap()
+    );
+    insta::assert_snapshot!(
+        "playwright_backend_route_closure_unscoped",
+        serde_json::to_string_pretty(&unscoped).unwrap()
+    );
+}
+
+#[test]
+fn route_closure_membership_not_graph_membership_controls_the_warning() {
+    let plan = changed_backend_files(Some("overlapping-library.yml"));
+    let unreachable_files: Vec<_> = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|warning| warning["type"] == "playwright-backend-unreachable")
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(unreachable_files, vec!["backend/services/billing.ts"]);
+}
+
+#[test]
+fn effective_http_backend_pattern_seeds_handlers_outside_project_routes() {
+    let plan = report_for(
+        "playwright-backend-route-closure-http",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/handlers/catalog.ts",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/catalog.spec.ts",
+        "{plan:#}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"],
+        json!([{
+            "changed_file": "backend/handlers/catalog.ts",
+            "path": [
+                "backend/handlers/catalog.ts",
+                "web/http/catalog.ts",
+                "web/app/catalog/page.tsx",
+                "e2e/catalog.spec.ts",
+            ],
+            "via": ["http", "dependency", "route"],
+        }])
+    );
+}
+
+#[test]
+fn explicit_gitignored_route_input_remains_a_route_seed() {
+    let source = fixture("playwright-backend-route-closure-http");
+    let materialized = saved_fixture::materialize_path(&source);
+    let plan = report_at_root(
+        materialized.path(),
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/api/ignored.ts",
+        ],
+    );
+    let backend_inventory = plan["inventory"]["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|project| project["name"] == "backend")
+        .unwrap();
+    assert_eq!(backend_inventory["files"], 2, "{plan:#}");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/ignored.spec.ts",
+        "{plan:#}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"],
+        json!([{
+            "changed_file": "backend/api/ignored.ts",
+            "path": [
+                "backend/api/ignored.ts",
+                "web/http/ignored.ts",
+                "web/app/ignored/page.tsx",
+                "e2e/ignored.spec.ts",
+            ],
+            "via": ["http", "dependency", "route"],
+        }])
+    );
+}
+
+#[test]
+fn inactive_http_backend_pattern_does_not_seed_handlers_outside_project_routes() {
+    let plan = report_for(
+        "playwright-backend-route-closure-http",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--config",
+            "no-backend-prefixes.yml",
+            "--changed-file",
+            "backend/handlers/catalog.ts",
+        ],
+    );
+    assert_eq!(plan["selected_tests"], json!([]), "{plan:#}");
+    assert!(plan["warnings"].as_array().unwrap().iter().all(|warning| {
+        warning["type"] != "playwright-backend-unreachable"
+            || warning["file"] != "backend/handlers/catalog.ts"
+    }));
+}
+
+#[test]
+fn prefixless_route_consistency_backend_pattern_seeds_handlers_outside_project_routes() {
+    let plan = report_for(
+        "playwright-backend-route-closure-http",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--config",
+            "no-backend-prefixes-route-consistency.yml",
+            "--changed-file",
+            "backend/handlers/catalog.ts",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/catalog.spec.ts",
+        "{plan:#}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"],
+        json!([{
+            "changed_file": "backend/handlers/catalog.ts",
+            "path": [
+                "backend/handlers/catalog.ts",
+                "web/app/catalog/page.tsx",
+                "e2e/catalog.spec.ts",
+            ],
+            "via": ["route", "route"],
+        }])
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_route_closure_falls_back_to_project_scope_warnings() {
+    use std::os::unix::fs::PermissionsExt;
+
+    struct RestorePermissions(std::path::PathBuf, std::fs::Permissions);
+    impl Drop for RestorePermissions {
+        fn drop(&mut self) {
+            std::fs::set_permissions(&self.0, self.1.clone()).unwrap();
+        }
+    }
+
+    let source = fixture("playwright-backend-route-closure");
+    let materialized = saved_fixture::materialize_path(&source);
+    let route = materialized.path().join("backend/api/billing.ts");
+    let restore = RestorePermissions(
+        route.clone(),
+        std::fs::metadata(&route).unwrap().permissions(),
+    );
+    std::fs::set_permissions(&route, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&route).is_ok() {
+        return;
+    }
+
+    let plan = report_at_root(
+        materialized.path(),
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/services/billing.ts",
+        ],
+    );
+    drop(restore);
+    let unreachable_files: Vec<_> = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|warning| warning["type"] == "playwright-backend-unreachable")
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        unreachable_files,
+        vec!["backend/services/billing.ts"],
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn vitest_keeps_project_scope_seeding_for_server_projects_with_routes() {
+    let plan = report(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--changed-file",
+        "backend/workers/email.ts",
+    ]);
+    assert_eq!(plan["inventory"]["sources"]["projects"], 104);
+    assert_eq!(plan["inventory"]["total_files"], 104);
+}

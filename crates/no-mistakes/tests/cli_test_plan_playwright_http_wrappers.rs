@@ -237,7 +237,7 @@ fn single_segment_params_do_not_match_multi_segment_calls_and_native_fetch_is_ex
 }
 
 #[test]
-fn warns_about_skipped_helpers_and_unreachable_changes_with_a_rootless_server() {
+fn warns_about_skipped_helpers_with_a_route_scoped_rootless_server() {
     let plan_with_jobs = |jobs| {
         report_in(
             "playwright-http-wrappers-skipped",

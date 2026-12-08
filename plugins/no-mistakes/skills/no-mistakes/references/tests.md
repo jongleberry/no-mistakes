@@ -179,10 +179,18 @@ plus both sides of detected renames and copies. They also expose `inventory`
 and `projects`) showing the files analyzed by the planner; when `projects` are
 configured, the graph is bounded by `projects.<name>.{root,include,exclude}`,
 `filesystem.skipDirectories` (single names or relative paths), active runner
-configs/framework roots, and transitive static imports from those seeds.
-Existing, non-skipped `--changed-file` inputs and entrypoints also seed the
-graph, including their transitive static imports, even when they are outside
-the listed roots.
+configs/framework roots, and transitive static imports from those seeds. In a
+Playwright plan, a `type: server` project that declares `routes` contributes
+only files matched by those route globs or by a backend route glob active in
+the planned graph. An HTTP backend glob applies only when backend prefixes
+activate HTTP edge construction, while a `route-consistency` backend glob is
+active independently because route references still use it. Changed server files
+outside their static import closure do not seed the graph or emit
+`playwright-backend-unreachable`. If a closure file cannot be read, warning
+eligibility falls back to the project scope. Other existing, non-skipped
+`--changed-file` inputs outside that exception, and all entrypoints, also seed
+the graph, including their transitive static imports, even when they are
+outside the listed roots.
 
 In a TypeScript/JavaScript workspace, omit `tsconfig` so test impact follows
 the config that owns each importing file among the discovered configs;

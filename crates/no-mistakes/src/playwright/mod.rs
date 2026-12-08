@@ -3,6 +3,7 @@ mod ast;
 mod cli;
 pub mod config;
 pub(crate) mod coverage_warnings;
+pub(crate) mod coverage_warnings_scope;
 pub mod fsutil;
 pub mod graph;
 pub mod integration_routes;

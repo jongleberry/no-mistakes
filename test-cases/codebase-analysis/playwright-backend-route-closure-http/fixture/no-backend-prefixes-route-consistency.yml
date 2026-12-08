@@ -1,0 +1,30 @@
+version: 2
+projects:
+  web:
+    type: nextjs
+    root: web
+  backend:
+    type: server
+    root: backend
+    routes: ["api/**"]
+rules:
+- rule: route-consistency
+  scope: repository
+  options:
+    backendPattern: backend/**/*.ts
+    backendRegisterObject: httpApp
+    backendExactPaths: ["/api/catalog"]
+tests:
+  playwright:
+    configs: playwright.config.ts
+    navigationHelpers: [navigateTo]
+    httpClientHelpers:
+      - module: "./client"
+        export: serverApi
+        method: get
+test_plan:
+  playwright:
+    environments:
+      prePush:
+        groups:
+          - type: coverage

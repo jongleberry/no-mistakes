@@ -28,9 +28,11 @@ mod inputs;
 mod request;
 mod scope;
 mod scope_frameworks;
+mod scope_inputs;
 mod scope_playwright;
 mod scope_projects;
 mod scope_runner_tests;
+mod scope_server_routes;
 use helpers::test_runner;
 pub(crate) mod revisions;
 

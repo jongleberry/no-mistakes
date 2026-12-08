@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-use super::closure_edges::{advance_frontier, initial_frontier};
+use super::closure_edges::{advance_frontier, frontier_facts_complete, initial_frontier};
 use super::closure_playwright::collect_playwright_closure;
 use super::closure_repo::{build_dep_graph, build_final_graph_files, build_repository_graph};
 use super::PreparedTestPlanRequest;
@@ -12,7 +12,7 @@ use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
 };
 use crate::codebase::ts_source::VisiblePathSnapshot;
-use crate::fx::PathSet;
+use crate::fx::{fx_map, FxHashMap, PathSet};
 use crate::tests::PlanInventory;
 use std::path::PathBuf;
 
@@ -20,6 +20,7 @@ pub(crate) struct PreparedGraph {
     pub(super) graph: DepGraph,
     pub(super) graph_files: GraphFiles,
     pub(super) inventory: PlanInventory,
+    pub(super) server_route_closures: FxHashMap<String, PathSet>,
 }
 
 pub(super) fn build_prepared_graph(
@@ -135,6 +136,13 @@ fn build_scoped_graph(
         },
     )?;
 
+    let server_route_closures = collect_server_route_closures(
+        request,
+        facts.as_ref(),
+        &resolver,
+        &discovery_lookup,
+        &explicit_set,
+    );
     let graph = build_dep_graph(request, &final_graph_files, facts.as_ref())?;
     let mut inventory = request.seed_inventory.inventory.clone();
     inventory.sources.imports = closure_count;
@@ -143,5 +151,45 @@ fn build_scoped_graph(
         graph,
         graph_files: final_graph_files,
         inventory,
+        server_route_closures,
     })
+}
+
+fn collect_server_route_closures(
+    request: &PreparedTestPlanRequest,
+    facts: &dyn TsFactLookup,
+    resolver: &ScopedImportResolver<'_>,
+    discovery_lookup: &GraphFiles,
+    explicit_set: &PathSet,
+) -> FxHashMap<String, PathSet> {
+    let mut closures = fx_map();
+    for (project, seeds) in &request.seed_inventory.server_route_seeds {
+        let mut included: PathSet = seeds.iter().cloned().collect();
+        let mut frontier = initial_frontier(seeds, explicit_set, &request.excluded_configs);
+        let mut scratch_files = Vec::new();
+        let mut scratch_count = 0usize;
+        let mut complete = true;
+        while !frontier.is_empty() {
+            if !frontier_facts_complete(&frontier, facts) {
+                complete = false;
+                break;
+            }
+            frontier = advance_frontier(
+                &frontier,
+                |path| facts.get_ts_facts(path),
+                resolver,
+                request.prepared_graph_config.workspace(),
+                discovery_lookup,
+                explicit_set,
+                &request.excluded_configs,
+                &mut included,
+                &mut scratch_files,
+                &mut scratch_count,
+            );
+        }
+        if complete {
+            closures.insert(project.clone(), included);
+        }
+    }
+    closures
 }

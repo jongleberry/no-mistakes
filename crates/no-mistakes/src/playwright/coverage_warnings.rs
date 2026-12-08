@@ -4,11 +4,12 @@ use crate::codebase::testing_analysis::test_filter::TestFileFilter;
 use crate::codebase::ts_source::is_test_file;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
 use crate::fetch::types::SkippedHttpHelperReason;
+use crate::fx::{FxHashMap, PathSet};
+use crate::playwright::coverage_warnings_scope::ServerWarningProjects;
 use crate::playwright::selectors;
 use crate::tests::plan::relative_path;
 use crate::tests::Warning;
 use anyhow::Result;
-use no_mistakes_rule_kernel::path_filter::{ProjectScope, RulePathFilter, RuleScope};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -19,37 +20,15 @@ pub(crate) fn for_plan(
     changed_files: &[PathBuf],
     discovered: &DiscoveredTests,
     test_filter: &TestFileFilter,
+    route_closures: Option<&FxHashMap<String, PathSet>>,
 ) -> Result<Vec<Warning>> {
     let mut warnings = Vec::new();
-    let server_projects = config
-        .projects
-        .iter()
-        .filter(|(_, project)| project.type_ == Some(ProjectType::Server))
-        .map(|(name, project)| ProjectScope {
-            name: name.as_str(),
-            root: no_mistakes_invocation::RepoPath::resolve_os_path(
-                root,
-                project.root.as_deref().unwrap_or("."),
-            ),
-            include: &project.include,
-            exclude: &project.exclude,
-        });
-    let server_filter = RulePathFilter::new(
-        root,
-        RuleScope {
-            id: "playwright-backend-unreachable",
-            include: &[],
-            exclude: &[],
-            repository: false,
-            allow_external_projects: true,
-        },
-        server_projects,
-    )?;
+    let server_projects = ServerWarningProjects::new(root, config)?;
     let discovered_specs: HashSet<&Path> = discovered.tests.iter().map(PathBuf::as_path).collect();
     let backend_changes: Vec<_> = changed_files
         .iter()
         .filter(|path| {
-            server_filter.is_match(path)
+            server_projects.includes_change(path, route_closures)
                 && is_runtime_backend_source(root, path, test_filter, &discovered_specs)
         })
         .collect();

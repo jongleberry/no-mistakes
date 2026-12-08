@@ -135,7 +135,7 @@ impl<'a> ConfigView<'a> {
     }
 }
 
-fn project_relative_glob(root: &str, pattern: &str) -> String {
+pub(crate) fn project_relative_glob(root: &str, pattern: &str) -> String {
     let root = root.trim().trim_matches('/').trim_start_matches("./");
     let pattern = pattern
         .trim()

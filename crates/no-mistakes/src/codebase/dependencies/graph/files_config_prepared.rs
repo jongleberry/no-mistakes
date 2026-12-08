@@ -2,6 +2,8 @@
 #[doc(hidden)]
 pub struct PreparedGraphConfig {
     options: Option<GraphConfigOptions>,
+    plan_http: bool,
+    plan_routes: bool,
     playwright_failed: bool,
     playwright_preparation_failures: Vec<PlaywrightPreparationFailure>,
     playwright_settings: Vec<crate::codebase::playwright_facts::Settings>,
@@ -58,6 +60,13 @@ impl PreparedGraphConfig {
 
     pub(crate) fn workspace(&self) -> &crate::codebase::workspace_resolution::IndexedWorkspaceMap {
         self.workspace.as_ref()
+    }
+
+    /// Backend route globs active in the planned graph. Test planning seeds
+    /// those route-handler files so HTTP and route edge construction can
+    /// extract their routes.
+    pub(crate) fn backend_route_seed_globset(&self) -> Option<GlobSet> {
+        compile_backend_route_seed_globset(self.options.as_ref()?, self.plan_http, self.plan_routes)
     }
 
     pub fn workflow_documents(
@@ -125,6 +134,8 @@ fn prepare_graph_config_inner(
         prepare_playwright(root, plan, config, visible_paths, partial)?;
     Ok(PreparedGraphConfig {
         options,
+        plan_http: plan.http,
+        plan_routes: plan.routes,
         playwright_failed: playwright_settings.is_empty()
             && !playwright_preparation_failures.is_empty(),
         playwright_preparation_failures,

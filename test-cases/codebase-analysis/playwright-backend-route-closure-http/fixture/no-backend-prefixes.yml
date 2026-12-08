@@ -1,0 +1,29 @@
+version: 2
+projects:
+  web:
+    type: nextjs
+    root: web
+  backend:
+    type: server
+    root: backend
+    routes: ["api/**"]
+rules:
+- rule: http-route-static-paths
+  scope: repository
+  options:
+    backendPattern: backend/**/*.ts
+    registerObject: httpApp
+tests:
+  playwright:
+    configs: playwright.config.ts
+    navigationHelpers: [navigateTo]
+    httpClientHelpers:
+      - module: "./client"
+        export: serverApi
+        method: get
+test_plan:
+  playwright:
+    environments:
+      prePush:
+        groups:
+          - type: coverage

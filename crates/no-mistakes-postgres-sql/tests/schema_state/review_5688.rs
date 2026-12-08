@@ -363,3 +363,36 @@ fn conditional_index_blocks_later_conditional_table_create() {
         .iter()
         .any(|stmt| { stmt.line == 13 && stmt.target == Some(("public".into(), "ix".into())) }));
 }
+
+#[test]
+fn conditional_sequence_blocks_later_conditional_table_create() {
+    let state = replay("conditional-sequence-blocks-create-table-if-not-exists.sql");
+    assert!(state.relation("public", "seq").is_none());
+}
+
+#[test]
+fn unrecoverable_create_index_blocks_later_conditional_table_create() {
+    let state = replay("unrecoverable-index-blocks-create-table-if-not-exists.sql");
+    assert!(state.relation("public", "ix").is_none());
+}
+
+#[test]
+fn conditional_temp_create_does_not_block_next_file_persistent_create() {
+    let loaded = load_sql_files(
+        &fixture_dir("review-5688-followups"),
+        &[
+            "conditional-temp-create-keeps-persistent-create.sql",
+            "conditional-temp-create-next-file.sql",
+        ],
+    );
+    let files: Vec<_> = loaded
+        .iter()
+        .map(|(name, facts)| (name.as_str(), facts))
+        .collect();
+    let state = SchemaState::from_named_files(&files);
+    assert!(
+        state.relation("public", "jobs").is_some(),
+        "{:#?}",
+        state.opaque_statements
+    );
+}

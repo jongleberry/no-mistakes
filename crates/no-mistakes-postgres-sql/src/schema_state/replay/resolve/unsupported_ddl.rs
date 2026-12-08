@@ -7,7 +7,8 @@ pub(in crate::schema_state::replay) fn unanalyzable_may_create_relation(
     let Some(categories) = unanalyzable_categories(stmt) else {
         return false;
     };
-    if !categories.contains(&SchemaCoverageCategory::Columns) {
+    let creates_index = stmt.valid_unsupported && is_create_index(&stmt.head);
+    if !creates_index && !categories.contains(&SchemaCoverageCategory::Columns) {
         return false;
     }
     !(stmt.valid_unsupported
@@ -16,6 +17,27 @@ pub(in crate::schema_state::replay) fn unanalyzable_may_create_relation(
             .split_whitespace()
             .next()
             .is_some_and(|word| word.eq_ignore_ascii_case("DROP")))
+}
+
+pub(in crate::schema_state::replay) fn unanalyzable_creates_temp_only(
+    stmt: &SqlUnanalyzableStatement,
+) -> bool {
+    let mut words = stmt.head.split_whitespace().map(str::to_ascii_uppercase);
+    words.next().as_deref() == Some("CREATE")
+        && matches!(words.next().as_deref(), Some("TEMP" | "TEMPORARY"))
+        && words.next().as_deref() == Some("TABLE")
+}
+
+fn is_create_index(head: &str) -> bool {
+    let mut words = head.split_whitespace().map(str::to_ascii_uppercase);
+    if words.next().as_deref() != Some("CREATE") {
+        return false;
+    }
+    match words.next().as_deref() {
+        Some("INDEX") => true,
+        Some("UNIQUE") => words.next().as_deref() == Some("INDEX"),
+        _ => false,
+    }
 }
 
 pub(super) fn unanalyzable_categories(

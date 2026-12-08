@@ -10,7 +10,9 @@ pub(in crate::schema_state::replay) use inheritance_order::{
 
 mod unsupported_ddl;
 use unsupported_ddl::unanalyzable_categories;
-pub(in crate::schema_state::replay) use unsupported_ddl::unanalyzable_may_create_relation;
+pub(in crate::schema_state::replay) use unsupported_ddl::{
+    unanalyzable_creates_temp_only, unanalyzable_may_create_relation,
+};
 
 pub(super) fn apply_unanalyzable(
     state: &mut SchemaState,

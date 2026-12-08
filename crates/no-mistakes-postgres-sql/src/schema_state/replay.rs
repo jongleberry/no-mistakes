@@ -69,7 +69,9 @@ fn replay_file(
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
             Step::Unanalyzable(stmt) => {
                 resolve::apply_unanalyzable(state, file, stmt);
-                if resolve::unanalyzable_may_create_relation(stmt) {
+                if resolve::unanalyzable_creates_temp_only(stmt) {
+                    ctx.note_opaque_temp_create();
+                } else if resolve::unanalyzable_may_create_relation(stmt) {
                     ctx.note_opaque_create();
                 }
             }
@@ -149,8 +151,10 @@ fn apply_event<'a>(
             }
         }
         Kind::Opaque { table_presence, .. } => {
-            if *table_presence != super::events::OpaqueTablePresence::None {
-                ctx.note_opaque_create();
+            match table_presence {
+                super::events::OpaqueTablePresence::None => {}
+                super::events::OpaqueTablePresence::TempTable(_) => ctx.note_opaque_temp_create(),
+                _ => ctx.note_opaque_create(),
             }
             dispatch::apply_object_event(state, &event.kind, &provenance);
         }

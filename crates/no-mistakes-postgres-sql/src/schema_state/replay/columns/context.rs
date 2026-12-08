@@ -65,6 +65,11 @@ impl ReplayContext {
         self.proven_absent.clear();
     }
 
+    pub(in crate::schema_state::replay) fn note_opaque_temp_create(&mut self) {
+        self.temp_opaque_create = true;
+        self.proven_absent.retain(|(schema, _)| schema != "pg_temp");
+    }
+
     pub(in crate::schema_state::replay) fn note_table_absent(&mut self, key: (String, String)) {
         self.possible_relations.remove(&key);
         self.proven_absent.insert(key);

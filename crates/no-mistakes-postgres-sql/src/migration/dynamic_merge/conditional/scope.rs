@@ -78,8 +78,17 @@ pub(super) fn conditional_scope(
         Kind::DropTable { cascade: true, .. }
         | Kind::DropIndex { .. }
         | Kind::DropSequence { .. }
-        | Kind::CreateSequence { .. }
         | Kind::AlterSequenceOwner { .. } => (None, Cat::ALL.to_vec(), OpaqueTablePresence::None),
+        Kind::CreateSequence {
+            name, temporary, ..
+        } => {
+            let presence = if *temporary || name.schema.as_deref() == Some("pg_temp") {
+                OpaqueTablePresence::TempTable(Some(name.name.clone()))
+            } else {
+                OpaqueTablePresence::CreatedTable(name.clone())
+            };
+            (None, Cat::ALL.to_vec(), presence)
+        }
         Kind::CreateIndex(index) => {
             let presence = index
                 .name

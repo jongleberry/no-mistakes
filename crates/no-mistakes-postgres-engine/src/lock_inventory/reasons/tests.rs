@@ -42,6 +42,10 @@ fn sql_markers_survive_lexer_errors_and_ignore_string_decoys() {
 
     let copy = fixture_sql("reason-lexer-error/copy.sql");
     assert_eq!(sql_markers(&copy, "deadlock-safe:"), vec![(5, 4)]);
+
+    let multi_target =
+        "SELECT * FROM jobs j, queues q\nFOR UPDATE /* lock-reason: join locks */ OF j, q;\n";
+    assert_eq!(sql_markers(multi_target, "lock-reason:"), vec![(2, 15)]);
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use sqlparser::ast::Statement;
+use sqlparser::tokenizer::{TokenWithSpan, TokenizerError};
 
 mod copy_data;
 mod ddl_compat;
@@ -110,10 +111,7 @@ pub(crate) fn prepare_postgres_tokens_for_walk(sql: &str) -> PreparedPostgresTok
     prepare_postgres_tokens_inner(sql, true)
 }
 
-fn prepare_postgres_tokens_inner(
-    sql: &str,
-    retain_occurrence_tokens: bool,
-) -> PreparedPostgresTokens {
+pub(super) fn lex_postgres_tokens(sql: &str) -> (Vec<TokenWithSpan>, Option<TokenizerError>) {
     let normalized = normalize_copy_data(sql);
     let separated = distinct_group::separate_distinct_grouping(&normalized);
     let escaped = source_escape::prepare(&separated, false);
@@ -129,7 +127,17 @@ fn prepare_postgres_tokens_inner(
     }
     escaped.restore(&mut tokens);
     source_unicode::prepare(&mut tokens);
-    let mut tokens = radix_numbers::repair(&tokens).unwrap_or(tokens);
+    (
+        radix_numbers::repair(&tokens).unwrap_or(tokens),
+        lexical_error,
+    )
+}
+
+fn prepare_postgres_tokens_inner(
+    sql: &str,
+    retain_occurrence_tokens: bool,
+) -> PreparedPostgresTokens {
+    let (mut tokens, lexical_error) = lex_postgres_tokens(sql);
     let occurrence_tokens = if retain_occurrence_tokens {
         tokens.clone()
     } else {

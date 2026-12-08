@@ -93,6 +93,13 @@ fn same_function_falls_back_to_parsed_triggers_when_replayed_trigger_is_absent()
         &unqualified_upper,
         None,
     ));
+    assert!(super::same_function(
+        relation,
+        "missing_trigger",
+        &unqualified_upper,
+        &unqualified_upper,
+        None,
+    ));
     assert!(!super::same_function(
         relation,
         "missing_trigger",

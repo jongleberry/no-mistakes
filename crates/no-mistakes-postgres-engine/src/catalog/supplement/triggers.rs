@@ -114,8 +114,14 @@ fn same_function(
     if base_name != cand.function {
         return false;
     }
-    let cand_schema = cand.function_schema.as_deref().or(catalog_schema);
-    base_schema == cand_schema
+    let cand_schema = match cand.function_schema.as_deref() {
+        Some(schema) => return base_schema == Some(schema),
+        None => catalog_schema,
+    };
+    match cand_schema {
+        Some(schema) => matches!(base_schema, Some(base) if base == schema || base == "pg_catalog"),
+        None => base_schema.is_none(),
+    }
 }
 
 #[cfg(test)]

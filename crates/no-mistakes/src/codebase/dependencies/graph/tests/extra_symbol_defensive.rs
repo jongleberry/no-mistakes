@@ -68,9 +68,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         graph_files: &graph_files,
         interner: &crate::codebase::analysis_session::PathInterner::new(),
     };
-    let mut candidates = Vec::new();
-    let mut visited = HashSet::new();
-    collect_nested_star_reexport(
+    assert!(resolve_nested_star_reexport(
         &inputs,
         &current,
         &non_reexport,
@@ -79,10 +77,8 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
             export_is_type_only: false,
             source_kind: EdgeKind::Import,
         },
-        &mut candidates,
-        &mut visited,
-    );
-    assert!(candidates.is_empty());
+    )
+    .is_none());
 
     let direct_symbols = FileSymbols {
         exports: vec![non_reexport],
@@ -377,4 +373,128 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         &[(source.clone(), "/api/:id".to_string())],
     )
     .is_empty());
+}
+
+#[test]
+fn star_reexport_dense_cycle_completes_and_preserves_intermediate_provenance() {
+    use crate::codebase::ts_source::facts::{TsFactMap, TsFileFacts};
+    use crate::codebase::ts_symbols::{Export, FileSymbols};
+
+    let star = |source: String, line| Export {
+        name: "*".to_string(),
+        local: None,
+        kind: ExportKind::ReExport {
+            source,
+            imported: "*".to_string(),
+        },
+        line,
+        is_type_only: false,
+    };
+    let make_facts = |exports| TsFileFacts {
+        symbols: Some(std::sync::Arc::new(FileSymbols {
+            exports,
+            imports: vec![],
+        })),
+        ..TsFileFacts::default()
+    };
+
+    let entry = p("/repo/src/entry.mts");
+    let leaf = p("/repo/src/leaf.mts");
+    let clique: Vec<PathBuf> = (0..12).map(|i| p(&format!("/repo/src/b{i}.mts"))).collect();
+    let mut visible = crate::fx::fx_set();
+    visible.extend([entry.clone(), leaf.clone()]);
+    visible.extend(clique.iter().cloned());
+
+    let tsconfig = TsConfig {
+        dir: p("/repo"),
+        paths: vec![],
+        paths_dir: p("/repo"),
+        base_url: None,
+    };
+    let resolver = ImportResolver::new(&tsconfig).with_visible(&visible);
+    let workspace = Default::default();
+    let graph_files = GraphFiles::from_files(visible.iter().cloned().collect());
+    let interner = crate::codebase::analysis_session::PathInterner::new();
+    let mut facts = TsFactMap::new();
+    facts.insert(entry.clone(), make_facts(vec![star("./b0.mts".into(), 1)]));
+    facts.insert(
+        leaf.clone(),
+        make_facts(vec![Export {
+            name: "fetchOrders".to_string(),
+            local: None,
+            kind: ExportKind::Function,
+            line: 1,
+            is_type_only: false,
+        }]),
+    );
+    for (idx, file) in clique.iter().enumerate() {
+        let mut exports: Vec<_> = (0..clique.len())
+            .filter(|&other| other != idx)
+            .map(|other| star(format!("./b{other}.mts"), (other + 1) as u32))
+            .collect();
+        if idx == clique.len() - 1 {
+            exports.push(star("./leaf.mts".into(), (clique.len() + 1) as u32));
+        }
+        facts.insert(file.clone(), make_facts(exports));
+    }
+
+    let entry_symbols = facts.get_ts_facts(&entry).unwrap().symbols.as_ref().unwrap();
+    let inputs = ExportEdgeInputs {
+        path: &entry,
+        symbols: entry_symbols,
+        facts: &facts,
+        resolver: &resolver,
+        workspace: &workspace,
+        visible_files: &visible,
+        graph_files: &graph_files,
+        interner: &interner,
+    };
+    let mut edges = Vec::new();
+    let mut provenance = StarReexportProvenance::default();
+    collect_star_reexport_edges_with_provenance(&inputs, &mut edges, Some(&mut provenance));
+
+    let entry_symbol = NodeId::symbol_in(&interner, &entry, "fetchOrders");
+    assert!(edges.contains(&(
+        entry_symbol.clone(),
+        NodeId::symbol_in(&interner, &leaf, "fetchOrders"),
+        EdgeKind::Import,
+    )));
+    for barrel in &clique {
+        assert!(provenance
+            .intermediates
+            .contains(&(FileNode::new(interner.intern_path(barrel)), entry_symbol.clone())));
+    }
+
+    // DFS source order keeps the first (deeper) star branch ahead of a shallower alias.
+    let (mid, deep, alias) = (p("/repo/src/m.mts"), p("/repo/src/d.mts"), p("/repo/src/a.mts"));
+    visible.extend([mid.clone(), deep.clone(), alias.clone()]);
+    let resolver = ImportResolver::new(&tsconfig).with_visible(&visible);
+    let graph_files = GraphFiles::from_files(visible.iter().cloned().collect());
+    facts.insert(entry.clone(), make_facts(vec![star("./m.mts".into(), 1)]));
+    facts.insert(mid, make_facts(vec![star("./d.mts".into(), 1), star("./a.mts".into(), 2)]));
+    facts.insert(deep, make_facts(vec![star("./leaf.mts".into(), 1)]));
+    let mut aliased = star("./leaf.mts".into(), 1);
+    aliased.name = "fetchOrders".into();
+    aliased.kind = ExportKind::ReExport { source: "./leaf.mts".into(), imported: "fetchOrders".into() };
+    facts.insert(alias.clone(), make_facts(vec![aliased]));
+    let entry_symbols = facts.get_ts_facts(&entry).unwrap().symbols.as_ref().unwrap();
+    let dfs_inputs = ExportEdgeInputs {
+        path: &entry, symbols: entry_symbols, facts: &facts, resolver: &resolver,
+        workspace: &workspace, visible_files: &visible, graph_files: &graph_files, interner: &interner,
+    };
+    let mut dfs_edges = Vec::new();
+    let mut dfs_provenance = StarReexportProvenance::default();
+    collect_star_reexport_edges_with_provenance(
+        &dfs_inputs,
+        &mut dfs_edges,
+        Some(&mut dfs_provenance),
+    );
+    assert!(dfs_edges.contains(&(
+        entry_symbol.clone(),
+        NodeId::symbol_in(&interner, &leaf, "fetchOrders"),
+        EdgeKind::Import,
+    )));
+    assert!(dfs_provenance
+        .intermediates
+        .contains(&(FileNode::new(interner.intern_path(&alias)), entry_symbol)));
 }

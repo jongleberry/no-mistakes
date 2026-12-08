@@ -5,6 +5,12 @@ use std::path::PathBuf;
 pub type ReverseBfsPaths = Vec<(NodeId, Vec<EdgeKind>)>;
 pub type ReverseBfsParents = HashMap<NodeId, (NodeId, EdgeKind)>;
 
+fn enqueue(visited: &mut HashSet<NodeId>, queue: &mut VecDeque<NodeId>, node: NodeId) {
+    if visited.insert(node.clone()) {
+        queue.push_back(node);
+    }
+}
+
 impl DepGraph {
     /// Forward reachability from `starts` that narrows pure barrel re-exports
     /// to the exports actually imported by consumers.
@@ -14,9 +20,7 @@ impl DepGraph {
         let mut visited: HashSet<NodeId> = HashSet::new();
         let mut files: HashSet<PathBuf> = HashSet::new();
         for start in starts {
-            if visited.insert(start.clone()) {
-                queue.push_back(start.clone());
-            }
+            enqueue(&mut visited, &mut queue, start.clone());
         }
         while let Some(current) = queue.pop_front() {
             if let Some(path) = current.as_file() {
@@ -37,19 +41,14 @@ impl DepGraph {
                                 continue;
                             }
                             let expand = !is_barrel_import_edge(*kind)
-                                || barrels.has_unknown_import(current_file, target_file)
-                                || !barrels.has_any_symbol_edge(current_file, target_file);
+                                || barrels.triggers_fallback(current_file, target_file);
                             if expand {
                                 for sym in barrels.barrel_reexport_symbols(target_file) {
-                                    if visited.insert(sym.clone()) {
-                                        queue.push_back(sym.clone());
-                                    }
+                                    enqueue(&mut visited, &mut queue, sym.clone());
                                 }
                             }
                         }
-                        if visited.insert(neighbor.clone()) {
-                            queue.push_back(neighbor.clone());
-                        }
+                        enqueue(&mut visited, &mut queue, neighbor.clone());
                     }
                 }
                 NodeId::Symbol { file, .. } => {
@@ -62,23 +61,19 @@ impl DepGraph {
                             EdgeKind::SymbolReexport | EdgeKind::SymbolTypeReexport
                         ) {
                             has_reexport = true;
-                            if visited.insert(neighbor.clone()) {
-                                queue.push_back(neighbor.clone());
-                            }
+                            enqueue(&mut visited, &mut queue, neighbor.clone());
                         }
                     }
+                    for intermediate in barrels.intermediate_barrels_for(&current) {
+                        enqueue(&mut visited, &mut queue, NodeId::File(intermediate.clone()));
+                    }
                     if !has_reexport {
-                        let owner = NodeId::File(file.clone());
-                        if visited.insert(owner.clone()) {
-                            queue.push_back(owner);
-                        }
+                        enqueue(&mut visited, &mut queue, NodeId::File(file.clone()));
                     }
                 }
                 _ => {
                     for (neighbor, _) in self.dependencies_of_node(&current).into_iter().flatten() {
-                        if visited.insert(neighbor.clone()) {
-                            queue.push_back(neighbor.clone());
-                        }
+                        enqueue(&mut visited, &mut queue, neighbor.clone());
                     }
                 }
             }
@@ -164,8 +159,7 @@ impl DepGraph {
                             matches!(
                                 neighbor,
                                 NodeId::File(importer)
-                                    if barrels.has_unknown_import(importer, barrel_file)
-                                        || !barrels.has_any_symbol_edge(importer, barrel_file)
+                                    if barrels.triggers_fallback(importer, barrel_file)
                             )
                         } else {
                             true

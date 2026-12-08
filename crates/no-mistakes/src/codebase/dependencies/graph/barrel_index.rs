@@ -7,8 +7,10 @@ pub struct BarrelReexportIndex {
     reexports: FxHashMap<(FileNode, FileNode), Vec<NodeId>>,
     target_reexporters: FxHashMap<FileNode, Vec<NodeId>>,
     barrel_symbols: FxHashMap<FileNode, Vec<NodeId>>,
+    symbol_intermediate_barrels: FxHashMap<NodeId, Vec<FileNode>>,
     non_barrel_edges: FxHashSet<(FileNode, FileNode)>,
     unknown_edges: FxHashSet<(FileNode, FileNode)>,
+    side_effect_imports: FxHashSet<(FileNode, FileNode)>,
     star_relay_edges: FxHashSet<(FileNode, FileNode)>,
 }
 
@@ -17,6 +19,7 @@ impl BarrelReexportIndex {
         let mut reexports: FxHashMap<(FileNode, FileNode), Vec<NodeId>> = fx_map();
         let mut target_reexporters: FxHashMap<FileNode, Vec<NodeId>> = fx_map();
         let mut barrel_symbols: FxHashMap<FileNode, Vec<NodeId>> = fx_map();
+        let mut symbol_intermediate_barrels: FxHashMap<NodeId, Vec<FileNode>> = fx_map();
         let mut non_barrel_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
         let mut unknown_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
 
@@ -57,6 +60,24 @@ impl BarrelReexportIndex {
             }
         }
 
+        for pair in graph.unknown_symbol_targets() {
+            non_barrel_edges.insert(pair.clone());
+            unknown_edges.insert(pair.clone());
+        }
+        for pair in graph.side_effect_imports() {
+            non_barrel_edges.insert(pair.clone());
+        }
+        for (intermediate, outer_symbol) in graph.star_intermediate_relays() {
+            target_reexporters
+                .entry(intermediate.clone())
+                .or_default()
+                .push(outer_symbol.clone());
+            symbol_intermediate_barrels
+                .entry(outer_symbol.clone())
+                .or_default()
+                .push(intermediate.clone());
+        }
+
         for list in reexports
             .values_mut()
             .chain(target_reexporters.values_mut())
@@ -65,13 +86,19 @@ impl BarrelReexportIndex {
             list.sort();
             list.dedup();
         }
+        for list in symbol_intermediate_barrels.values_mut() {
+            list.sort();
+            list.dedup();
+        }
 
         Self {
             reexports,
             target_reexporters,
             barrel_symbols,
+            symbol_intermediate_barrels,
             non_barrel_edges,
             unknown_edges,
+            side_effect_imports: graph.side_effect_imports().clone(),
             star_relay_edges: graph.star_reexport_relays().clone(),
         }
     }
@@ -82,7 +109,8 @@ impl BarrelReexportIndex {
 
     pub fn is_pure_reexport(&self, barrel: &FileNode, target: &FileNode) -> bool {
         let key = (barrel.clone(), target.clone());
-        !self.non_barrel_edges.contains(&key) && self.reexports.contains_key(&key)
+        !self.non_barrel_edges.contains(&key)
+            && (self.reexports.contains_key(&key) || self.star_relay_edges.contains(&key))
     }
 
     pub fn has_any_symbol_edge(&self, importer: &FileNode, target: &FileNode) -> bool {
@@ -95,6 +123,24 @@ impl BarrelReexportIndex {
     pub fn has_unknown_import(&self, importer: &FileNode, target: &FileNode) -> bool {
         self.unknown_edges
             .contains(&(importer.clone(), target.clone()))
+    }
+
+    pub fn has_side_effect_import(&self, importer: &FileNode, target: &FileNode) -> bool {
+        self.side_effect_imports
+            .contains(&(importer.clone(), target.clone()))
+    }
+
+    pub fn triggers_fallback(&self, importer: &FileNode, target: &FileNode) -> bool {
+        self.has_unknown_import(importer, target)
+            || self.has_side_effect_import(importer, target)
+            || !self.has_any_symbol_edge(importer, target)
+    }
+
+    pub fn intermediate_barrels_for(&self, symbol: &NodeId) -> &[FileNode] {
+        self.symbol_intermediate_barrels
+            .get(symbol)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
     }
 
     pub fn reexporters_of(&self, target: &FileNode) -> &[NodeId] {

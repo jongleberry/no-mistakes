@@ -76,3 +76,67 @@ fn push_dynamic_selectors(
     }
     true
 }
+
+fn collect_dynamic_and_side_effect_selectors(
+    inputs: &ExportEdgeInputs<'_>,
+    file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    exported: &FxHashSet<NodeId>,
+    edges: &mut Vec<Edge>,
+    sites: &mut SelectorImportSites,
+    imports: bool,
+) {
+    let mock_sites = typed_mock_import_sites(file_facts);
+    let proven_sites = proven_dynamic_selectors(inputs, file_facts);
+    let folded_sites = folded_import_sites(inputs, file_facts, exported, edges, sites, imports);
+    for import in &file_facts.imports {
+        if import.kind == ImportKind::Static && import.side_effect_only && !import.computed {
+            if let Some(target) = selector_target(inputs, &import.specifier) {
+                if is_indexable(&target) {
+                    sites.side_effect_imports.insert((
+                        FileNode::new(inputs.interner.intern_path(inputs.path)),
+                        FileNode::new(inputs.interner.intern_path(&target)),
+                    ));
+                }
+            }
+            continue;
+        }
+        if import.computed
+            && import.kind == ImportKind::Dynamic
+            && folded_sites.contains(&(import.specifier.as_str(), import.line))
+        {
+            continue;
+        }
+        if !import.computed
+            && import.kind == ImportKind::Dynamic
+            && mock_sites.contains(&(import.specifier.as_str(), import.line))
+        {
+            continue;
+        }
+        if !import.computed && import.kind == ImportKind::Dynamic {
+            let proven = proven_sites.get(&(import.specifier.as_str(), import.line));
+            if proven.is_some_and(|names| {
+                push_dynamic_selectors(
+                    inputs,
+                    &import.specifier,
+                    import.line as usize,
+                    names,
+                    exported,
+                    edges,
+                    sites,
+                )
+            }) {
+                continue;
+            }
+        }
+        if import.computed || matches!(import.kind, ImportKind::Dynamic | ImportKind::Require) {
+            selector_unknown(
+                inputs,
+                &import.specifier,
+                import.line as usize,
+                "dynamic or require selector",
+                edges,
+                sites,
+            );
+        }
+    }
+}

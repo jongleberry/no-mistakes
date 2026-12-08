@@ -9,13 +9,27 @@ pub(crate) struct SelectorImportSite {
 #[derive(Default)]
 struct SelectorImportSites {
     unknown_sites: FxHashMap<(PathBuf, NodeId), Vec<SelectorImportSite>>,
+    unknown_symbol_targets: FxHashSet<(FileNode, FileNode)>,
+    side_effect_imports: FxHashSet<(FileNode, FileNode)>,
     star_reexport_relays: FxHashSet<(FileNode, FileNode)>,
+    star_intermediate_relays: FxHashSet<(FileNode, NodeId)>,
 }
 
 impl SelectorImportSites {
     fn extend(&mut self, other: Self) {
         self.unknown_sites.extend(other.unknown_sites);
+        self.unknown_symbol_targets
+            .extend(other.unknown_symbol_targets);
+        self.side_effect_imports.extend(other.side_effect_imports);
         self.star_reexport_relays.extend(other.star_reexport_relays);
+        self.star_intermediate_relays
+            .extend(other.star_intermediate_relays);
+    }
+
+    fn extend_star_provenance(&mut self, provenance: StarReexportProvenance) {
+        self.star_reexport_relays.extend(provenance.relays);
+        self.star_intermediate_relays
+            .extend(provenance.intermediates);
     }
 }
 
@@ -32,8 +46,20 @@ impl DepGraph {
             .unwrap_or_default()
     }
 
+    pub(crate) fn unknown_symbol_targets(&self) -> &FxHashSet<(FileNode, FileNode)> {
+        &self.selector_import_sites.unknown_symbol_targets
+    }
+
+    pub(crate) fn side_effect_imports(&self) -> &FxHashSet<(FileNode, FileNode)> {
+        &self.selector_import_sites.side_effect_imports
+    }
+
     pub(crate) fn star_reexport_relays(&self) -> &FxHashSet<(FileNode, FileNode)> {
         &self.selector_import_sites.star_reexport_relays
+    }
+
+    pub(crate) fn star_intermediate_relays(&self) -> &FxHashSet<(FileNode, NodeId)> {
+        &self.selector_import_sites.star_intermediate_relays
     }
 }
 
@@ -56,15 +82,8 @@ fn collect_reexport_selector_sites(
     sites: &mut SelectorImportSites,
 ) {
     for export in &inputs.symbols.exports {
-        if let ExportKind::ReExport { source, imported } = &export.kind {
-            if let Some(target) = selector_target(inputs, source) {
-                if imported == "*" && export.name == "*" && is_indexable(&target) {
-                    sites.star_reexport_relays.insert((
-                        FileNode::new(inputs.interner.intern_path(inputs.path)),
-                        FileNode::new(inputs.interner.intern_path(&target)),
-                    ));
-                }
-            } else {
+        if let ExportKind::ReExport { source, .. } = &export.kind {
+            if selector_target(inputs, source).is_none() {
                 selector_unknown(
                     inputs,
                     source,

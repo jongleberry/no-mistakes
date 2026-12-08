@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-use super::closure_edges::{advance_frontier, initial_frontier};
+use super::closure_edges::{advance_frontier, frontier_facts_complete, initial_frontier};
 use super::closure_playwright::collect_playwright_closure;
 use super::closure_repo::{build_dep_graph, build_final_graph_files, build_repository_graph};
 use super::PreparedTestPlanRequest;
@@ -168,7 +168,12 @@ fn collect_server_route_closures(
         let mut frontier = initial_frontier(seeds, explicit_set, &request.excluded_configs);
         let mut scratch_files = Vec::new();
         let mut scratch_count = 0usize;
+        let mut complete = true;
         while !frontier.is_empty() {
+            if !frontier_facts_complete(&frontier, facts) {
+                complete = false;
+                break;
+            }
             frontier = advance_frontier(
                 &frontier,
                 |path| facts.get_ts_facts(path),
@@ -182,7 +187,9 @@ fn collect_server_route_closures(
                 &mut scratch_count,
             );
         }
-        closures.insert(project.clone(), included);
+        if complete {
+            closures.insert(project.clone(), included);
+        }
     }
     closures
 }

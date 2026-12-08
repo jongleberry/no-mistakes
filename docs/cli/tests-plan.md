@@ -82,10 +82,12 @@ the repository. The planner seeds its graph from:
 - `projects.<name>.{root, include, exclude}` — non-skipped files matching each
   declared project. In a Playwright plan, a `type: server` project that declares
   `routes` instead contributes only the files matched by those route globs or by
-  the effective backend route glob used for HTTP edge construction; their static
-  import closure is still included. When a project declares a non-empty
-  `include` that matches no files, `tests plan` keeps the graph bounded and emits
-  a `project-include-empty` warning instead of falling back to the full repository.
+  the effective backend route glob used for active HTTP edge construction; their
+  static import closure is still included. That HTTP backend glob does not seed
+  the planner when no backend prefixes activate HTTP edge construction. When a
+  project declares a non-empty `include` that matches no files, `tests plan`
+  keeps the graph bounded and emits a `project-include-empty` warning instead of
+  falling back to the full repository.
 - Active runner test discovery — tests discovered from `tests.<framework>.*`
   and runner configs (`vitest.config.*`, `playwright.config.*`, `jest.config.*`,
   `tests.dotnet`, `tests.swift`, `tests.rust`, and language test config), bounded
@@ -101,11 +103,11 @@ the repository. The planner seeds its graph from:
 - Explicit `--changed-file` / `--changed-files` / `--entrypoint` inputs (unless
   excluded by `filesystem.skipDirectories`). In a Playwright plan, changed files
   inside a `type: server` project that declares `routes` do not seed the graph
-  directly when they are indexable TypeScript/JavaScript sources unless they match
-  a route glob or the effective HTTP backend route glob. Other server sources are
-  present only when the route import closure reaches them. An explicitly named
-  route file still seeds the graph when repository discovery ignores it.
-  Explicit entrypoints still seed the graph.
+  directly when they are indexable TypeScript/JavaScript sources unless they
+  match a route glob or the effective active HTTP backend route glob. Other server
+  sources are present only when the route import closure reaches them. An
+  explicitly named route file still seeds the graph when repository discovery
+  ignores it. Explicit entrypoints still seed the graph.
 
 `filesystem.skipDirectories` accepts both directory names (e.g. `archive`) and
 repository-relative directory paths (e.g. `api/migrations`), removing matching
@@ -469,9 +471,11 @@ spec imports rather than fanning out to every consumer of the barrel.
 `type: server` project has no path to a discovered spec. When that project
 declares `routes`, a changed server file outside the routes' static import
 closure is absent from the Playwright graph and does not warn; a changed file
-inside the closure warns when no discovered spec reaches it. Projects without
-`routes` keep the project-scope graph and warning behavior. Files excluded by
-the server project's `exclude` globs or outside its `include` globs (see
+inside the closure warns when no discovered spec reaches it. If a file in that
+closure cannot be read, the closure is incomplete and the project keeps the
+prior project-scope warning eligibility. Projects without `routes` keep the
+project-scope graph and warning behavior. Files excluded by the server
+project's `exclude` globs or outside its `include` globs (see
 [Projects](../configuration/projects.md)) are skipped, along with deleted files,
 non-code files (such as `.md`, `.sql`, `.json`, or `.yml`), `.d.ts`
 declarations, test files, test-helper/mock/fixture directories (`test-helpers`,

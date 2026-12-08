@@ -65,6 +65,9 @@ impl PreparedGraphConfig {
     /// route-handler files so the graph can extract their routes.
     pub(crate) fn http_backend_globset(&self) -> Option<GlobSet> {
         let options = self.options.as_ref()?;
+        if resolved_backend_prefixes(options).is_empty() {
+            return None;
+        }
         resolved_backend_register_object(options)?;
         let pattern = resolved_backend_pattern(options)?;
         compile_graph_glob(&pattern)

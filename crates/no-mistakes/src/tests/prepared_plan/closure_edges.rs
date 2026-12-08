@@ -1,12 +1,22 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use crate::codebase::dependencies::extract::is_indexable;
-use crate::codebase::dependencies::graph::{vitest_import_calls, GraphFiles, VitestReceiver};
+use crate::codebase::dependencies::graph::{
+    vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,
+};
 use crate::codebase::ts_resolver::{normalize_path, ImportClassification, ScopedImportResolver};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::fx::PathSet;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+
+pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLookup) -> bool {
+    frontier.iter().all(|path| {
+        facts
+            .get_ts_facts(path)
+            .is_some_and(|facts| facts.operational_error.is_none())
+    })
+}
 
 #[expect(
     clippy::too_many_arguments,

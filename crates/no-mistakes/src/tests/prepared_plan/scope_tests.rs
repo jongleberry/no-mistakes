@@ -8,7 +8,10 @@ use no_mistakes::codebase::dependencies::extract::{
 use no_mistakes::codebase::dependencies::graph::GraphFiles;
 use no_mistakes::codebase::test_discovery::TestRunner;
 use no_mistakes::codebase::ts_resolver::ScopedImportResolver;
-use no_mistakes::codebase::ts_source::{facts::TsFileFacts, FileInventory, SourceStore};
+use no_mistakes::codebase::ts_source::{
+    facts::{TsFactMap, TsFileFacts},
+    FileInventory, SourceStore,
+};
 use no_mistakes::config::v2::schema::{Project, ProjectType};
 use no_mistakes::fx::PathSet;
 use std::path::PathBuf;
@@ -216,6 +219,36 @@ fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoi
     assert!(inputs.contains(&root.join("shared/format.ts")));
     assert!(inputs.contains(&root.join("shared/unused.ts")));
     assert!(!inputs.contains(&root.join("app/src/core/calc.ts")));
+}
+
+#[test]
+fn frontier_facts_complete_rejects_missing_and_operational_error_facts() {
+    let root = PathBuf::from("/repo");
+    let ok = root.join("backend/api/ok.ts");
+    let failed = root.join("backend/api/failed.ts");
+    let missing = root.join("backend/api/missing.ts");
+    let mut facts = TsFactMap::new();
+    facts.insert(ok.clone(), TsFileFacts::default());
+    facts.insert(
+        failed.clone(),
+        TsFileFacts {
+            operational_error: Some("read failed".to_string()),
+            ..Default::default()
+        },
+    );
+
+    assert!(super::super::closure_edges::frontier_facts_complete(
+        std::slice::from_ref(&ok),
+        &facts,
+    ));
+    assert!(!super::super::closure_edges::frontier_facts_complete(
+        &[ok.clone(), failed],
+        &facts,
+    ));
+    assert!(!super::super::closure_edges::frontier_facts_complete(
+        &[ok, missing],
+        &facts,
+    ));
 }
 
 #[test]

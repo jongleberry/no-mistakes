@@ -171,6 +171,76 @@ fn explicit_gitignored_route_input_remains_a_route_seed() {
 }
 
 #[test]
+fn inactive_http_backend_pattern_does_not_seed_handlers_outside_project_routes() {
+    let plan = report_for(
+        "playwright-backend-route-closure-http",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--config",
+            "no-backend-prefixes.yml",
+            "--changed-file",
+            "backend/handlers/catalog.ts",
+        ],
+    );
+    assert_eq!(plan["selected_tests"], json!([]), "{plan:#}");
+    assert!(plan["warnings"].as_array().unwrap().iter().all(|warning| {
+        warning["type"] != "playwright-backend-unreachable"
+            || warning["file"] != "backend/handlers/catalog.ts"
+    }));
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_route_closure_falls_back_to_project_scope_warnings() {
+    use std::os::unix::fs::PermissionsExt;
+
+    struct RestorePermissions(std::path::PathBuf, std::fs::Permissions);
+    impl Drop for RestorePermissions {
+        fn drop(&mut self) {
+            std::fs::set_permissions(&self.0, self.1.clone()).unwrap();
+        }
+    }
+
+    let source = fixture("playwright-backend-route-closure");
+    let materialized = saved_fixture::materialize_path(&source);
+    let route = materialized.path().join("backend/api/billing.ts");
+    let restore = RestorePermissions(
+        route.clone(),
+        std::fs::metadata(&route).unwrap().permissions(),
+    );
+    std::fs::set_permissions(&route, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&route).is_ok() {
+        return;
+    }
+
+    let plan = report_at_root(
+        materialized.path(),
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/services/billing.ts",
+        ],
+    );
+    drop(restore);
+    let unreachable_files: Vec<_> = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|warning| warning["type"] == "playwright-backend-unreachable")
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        unreachable_files,
+        vec!["backend/services/billing.ts"],
+        "{plan:#}"
+    );
+}
+
+#[test]
 fn vitest_keeps_project_scope_seeding_for_server_projects_with_routes() {
     let plan = report(&[
         "tests",

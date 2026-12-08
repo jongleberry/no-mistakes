@@ -47,13 +47,17 @@ backend files can trigger `playwright-backend-unreachable` in
 [`tests plan playwright`](../cli/tests-plan.md#backend-changes-in-playwright-plans).
 When the project declares `routes`, a Playwright plan seeds the server side only
 from files matched by those globs or by the effective backend route glob used for
-HTTP edge construction, plus their static import closure. Queue workers, CLI
-scripts, and other in-scope files outside that closure are not parsed for the
-Playwright graph and do not warn. Projects without `routes`, and non-Playwright
-runners, keep seeding from the whole project scope; there, exclude non-browser
-entrypoints such as CLI scripts (`scripts/**`) or queue workers (`workers/**`),
-or narrow `include`, so changes there do not warn. Patterns match both relative
-to the project `root` and relative to the repository root.
+active HTTP edge construction, plus their static import closure. The HTTP
+backend glob does not seed the planner when no backend prefixes activate HTTP
+edge construction. Queue workers, CLI scripts, and other in-scope files outside
+that closure are not parsed for the Playwright graph and do not warn. If a file
+in the closure cannot be read, warning eligibility falls back to the project
+scope because the closure is incomplete. Projects without `routes`, and
+non-Playwright runners, keep seeding from the whole project scope; there,
+exclude non-browser entrypoints such as CLI scripts (`scripts/**`) or queue
+workers (`workers/**`), or narrow `include`, so changes there do not warn.
+Patterns match both relative to the project `root` and relative to the
+repository root.
 
 `rewrites` belongs to the project that owns the routes. Each rule maps a
 browser-facing source path to the destination path used by the application;

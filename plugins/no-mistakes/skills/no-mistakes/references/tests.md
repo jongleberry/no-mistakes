@@ -182,11 +182,13 @@ configured, the graph is bounded by `projects.<name>.{root,include,exclude}`,
 configs/framework roots, and transitive static imports from those seeds. In a
 Playwright plan, a `type: server` project that declares `routes` contributes
 only files matched by those route globs or by the effective HTTP backend route
-glob as project seeds; changed server files outside their static import closure
-do not seed the graph or emit `playwright-backend-unreachable`. Other existing,
-non-skipped `--changed-file` inputs outside that exception, and
-all entrypoints, also seed the graph, including their transitive static imports,
-even when they are outside the listed roots.
+glob as project seeds; the HTTP backend glob applies only when backend prefixes
+activate HTTP edge construction. Changed server files outside their static
+import closure do not seed the graph or emit `playwright-backend-unreachable`.
+If a closure file cannot be read, warning eligibility falls back to the project
+scope. Other existing, non-skipped `--changed-file` inputs outside that
+exception, and all entrypoints, also seed the graph, including their transitive
+static imports, even when they are outside the listed roots.
 
 In a TypeScript/JavaScript workspace, omit `tsconfig` so test impact follows
 the config that owns each importing file among the discovered configs;

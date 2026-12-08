@@ -73,9 +73,13 @@ fn insert_first_sorted_alias(
             entry.insert(original);
         }
         dashmap::mapref::entry::Entry::Occupied(mut entry) => {
-            if original < *entry.get() {
+            if crate::codebase::ts_source::cmp_os_str_paths(&original, entry.get()).is_lt() {
                 entry.insert(original);
             }
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "canonical_tests.rs"]
+mod canonical_alias_order_tests;

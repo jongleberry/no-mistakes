@@ -57,8 +57,8 @@ impl<'a> ImportResolver<'a> {
         // Prepared graph scopes share the session import table. Unprepared
         // legacy lookups can remap canonical aliases differently, so retain
         // their explicit raw projection rather than inferring equivalence.
-        if !self.session_exact_visibility {
-            if let Some(cache) = self.shared_cache {
+        if let Some(cache) = self.shared_cache {
+            if !self.session_exact_visibility || cache.shares_exact_scopes() {
                 return self.resolve_cached(&cache.raw_entries, key, specifier);
             }
         }

@@ -22,6 +22,8 @@ mod cli_test_plan_resources;
 mod cli_test_plan_sample_when_limited;
 #[path = "cli_test_plan_scope.rs"]
 mod cli_test_plan_scope;
+#[path = "cli_test_plan_scope_manifests.rs"]
+mod cli_test_plan_scope_manifests;
 #[path = "cli_test_plan_scope_playwright.rs"]
 mod cli_test_plan_scope_playwright;
 #[path = "cli_test_plan_scope_workflow_devdeps.rs"]

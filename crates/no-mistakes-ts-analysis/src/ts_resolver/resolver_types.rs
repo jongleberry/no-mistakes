@@ -46,9 +46,54 @@ pub struct ImportResolutionCache {
     final_entries: DashMap<ClassificationKey, ImportClassification, rustc_hash::FxBuildHasher>,
     classifications: std::sync::atomic::AtomicUsize,
     requests: std::sync::atomic::AtomicUsize,
+    shares_exact_scopes: bool,
+    // Catalog selection depends only on the importer, so exact-scope sharers reuse it.
+    importer_selections: Arc<ImporterSelectionCache>,
+    catalog: std::sync::atomic::AtomicUsize,
 }
 
 impl ImportResolutionCache {
+    /// Share raw results between resolvers whose exact visibility scopes differ.
+    /// Callers must prove the later scope is a subset of the earlier one and
+    /// that every cached positive target stays visible in it, so a
+    /// first-visible candidate in the earlier scope stays first in the later.
+    pub fn sharing_exact_scopes() -> Self {
+        Self {
+            shares_exact_scopes: true,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn shares_exact_scopes(&self) -> bool {
+        self.shares_exact_scopes
+    }
+
+    /// Exact-scope caches hold catalog selection indexes and resolutions, so
+    /// they bind to the first catalog that attaches and refuse any other.
+    fn binds_catalog(&self, catalog: &TsConfigCatalog) -> bool {
+        use std::sync::atomic::Ordering::{AcqRel, Acquire};
+        let address = std::ptr::from_ref(catalog) as usize;
+        !self.shares_exact_scopes
+            || self
+                .catalog
+                .compare_exchange(0, address, AcqRel, Acquire)
+                .map_or_else(|bound| bound == address, |_| true)
+    }
+
+    fn attach_to<'a>(&'a self, mut scoped: ScopedImportResolver<'a>) -> ScopedImportResolver<'a> {
+        if !self.binds_catalog(scoped.catalog) {
+            return scoped;
+        }
+        if self.shares_exact_scopes {
+            scoped.importer_selections = Arc::clone(&self.importer_selections);
+        }
+        if let Some(resolver) = scoped.fixed_resolver.as_mut() {
+            resolver.shared_cache = Some(self);
+        }
+        scoped.shared_cache = Some(self);
+        scoped
+    }
+
     pub fn clear(&self) {
         self.raw_entries.clear();
         self.final_entries.clear();

@@ -46,7 +46,7 @@ pub(super) fn is_route_module(path: &Path, remix_roots: &[PathBuf]) -> bool {
 }
 
 fn is_route_rel(rel: &str) -> bool {
-    let rel = rel.replace('\\', "/");
+    let rel = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(rel));
     if is_app_root(&rel) {
         return true;
     }

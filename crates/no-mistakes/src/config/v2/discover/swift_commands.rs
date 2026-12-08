@@ -7,20 +7,20 @@ use super::super::schema::SwiftConfig;
 mod tests;
 
 pub(super) fn validate(swift: &SwiftConfig) -> Result<()> {
-    let declared: BTreeSet<&str> = swift
+    let declared: BTreeSet<String> = swift
         .packages
         .iter()
-        .map(|package| package.trim_end_matches('/'))
+        .map(|package| SwiftConfig::normalize_package_key(package))
         .collect();
     let mut seen = BTreeSet::new();
     for (package, argv) in &swift.base_commands {
-        let key = package.trim_end_matches('/');
-        if key.is_empty() || !declared.contains(key) {
+        let key = SwiftConfig::normalize_package_key(package);
+        if key.is_empty() || !declared.contains(&key) {
             anyhow::bail!(
                 "tests.swift.baseCommands.{package} is not a declared tests.swift.packages entry; declare that package or remove the override"
             );
         }
-        if !seen.insert(key) {
+        if !seen.insert(key.clone()) {
             anyhow::bail!(
                 "tests.swift.baseCommands declares `{key}` more than once after trailing-slash normalization; keep one argv array"
             );

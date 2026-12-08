@@ -186,10 +186,7 @@ impl SwiftReport {
     }
 
     fn rel(&self, path: &Path) -> String {
-        path.strip_prefix(&self.root)
-            .unwrap_or(path)
-            .display()
-            .to_string()
+        crate::codebase::ts_source::relative_slash_path(&self.root, path)
     }
 }
 

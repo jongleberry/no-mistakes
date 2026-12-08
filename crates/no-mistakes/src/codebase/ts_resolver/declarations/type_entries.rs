@@ -114,7 +114,7 @@ fn resolve_name(
 fn default_type_roots(dir: &Path) -> Vec<PathBuf> {
     dir.ancestors()
         .filter_map(|ancestor| {
-            let candidate = ancestor.join("node_modules/@types");
+            let candidate = ancestor.join("node_modules").join("@types");
             candidate.is_dir().then_some(candidate)
         })
         .collect()

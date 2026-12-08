@@ -28,11 +28,10 @@ pub(super) fn swift_projects_from_facts(
 ) -> Vec<ConfigProject> {
     let mut projects = Vec::new();
     for package in &config.tests.swift.packages {
-        let package_slash = package.trim_end_matches('/');
-        let package_root = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-            root,
-            Path::new(package_slash),
-        ));
+        let package_slash = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
+        let package_root = crate::codebase::ts_resolver::normalize_path(
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &package_slash),
+        );
         let package_projects = facts
             .packages
             .iter()
@@ -96,10 +95,23 @@ fn apply_configured_projects(
         if let Some(project) =
             configured_swift_project(root, name, policy, &config.tests.swift.packages)
         {
-            projects.retain(|candidate| candidate.policy_name.as_deref() != Some(name));
+            let normalized_name =
+                crate::config::v2::schema::SwiftConfig::normalize_package_key(name);
+            projects.retain(|candidate| retains_candidate(candidate, name, &normalized_name));
             projects.push(project);
         }
     }
+}
+
+fn retains_candidate(candidate: &ConfigProject, name: &str, normalized_name: &str) -> bool {
+    if candidate.scope.is_none() {
+        // Explicit YAML aliases are distinct keys even when their paths normalize alike.
+        return true;
+    }
+    if candidate.runner_project_arg.is_none() {
+        return candidate.policy_name.as_deref() != Some(normalized_name);
+    }
+    candidate.policy_name.as_deref() != Some(name)
 }
 
 fn configured_swift_project(
@@ -131,20 +143,25 @@ fn swift_package_for_policy(
     policy: &TestProjectPolicy,
     packages: &[String],
 ) -> Option<String> {
-    let mut best: Option<&str> = None;
+    let normalized_project =
+        crate::config::v2::schema::SwiftConfig::normalize_package_key(project_name);
+    let mut best: Option<String> = None;
     for package in packages {
-        let package = package.trim_end_matches('/');
-        if !package_matches_policy(project_name, policy, package) {
+        let package = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
+        if !package_matches_policy(&normalized_project, policy, &package) {
             continue;
         }
-        if best.is_none_or(|current| package.len() > current.len()) {
+        if best
+            .as_ref()
+            .is_none_or(|current| package.len() > current.len())
+        {
             best = Some(package);
         }
     }
-    best.map(str::to_string).or_else(|| {
+    best.or_else(|| {
         packages
             .first()
-            .map(|package| package.trim_end_matches('/').to_string())
+            .map(|package| crate::config::v2::schema::SwiftConfig::normalize_package_key(package))
     })
 }
 

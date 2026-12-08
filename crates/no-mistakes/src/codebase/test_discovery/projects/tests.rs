@@ -332,6 +332,13 @@ fn swift_project_policy_keeps_a_package_named_by_the_project_key() {
         "clients/core/Tests/**",
     );
     assert_eq!(longer.as_deref(), Some("clients/core"));
+
+    let backslash = named_policy_package(
+        vec!["clients/ui".to_string(), r"clients\core".to_string()],
+        r"clients\core",
+        "./clients/core/Tests/**/*.swift",
+    );
+    assert_eq!(backslash.as_deref(), Some("clients/core"));
 }
 
 fn named_policy_package(packages: Vec<String>, name: &str, include: &str) -> Option<String> {
@@ -467,4 +474,25 @@ fn explicit_ownership_policy_preserves_declared_deadline_provenance() {
     );
     assert_eq!(projects[0].declared_deadlines, original);
     assert_eq!(projects[0].include, vec!["new/**/*.test.ts"]);
+}
+
+#[test]
+fn swift_projects_normalize_backslash_and_slash_package_paths_identically() {
+    let fixture = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/swift-test-plan/fixture"),
+    );
+    let expected_include = ["swift-clients/core/Tests/ExampleCoreTests/**/*.swift".to_string()];
+    for declared in ["swift-clients/core", r"swift-clients\core"] {
+        let mut cfg = NoMistakesConfig::default();
+        cfg.tests.swift.packages = vec![declared.to_string()];
+        let projects = runner_projects(&fixture, &cfg, TestRunner::Swift).unwrap();
+        assert_eq!(projects.len(), 1);
+        assert_eq!(projects[0].config.as_deref(), Some("swift-clients/core"));
+        assert_eq!(
+            projects[0].scope.as_deref(),
+            Some("swift-clients/core/Tests")
+        );
+        assert_eq!(projects[0].include.as_slice(), expected_include.as_slice());
+    }
 }

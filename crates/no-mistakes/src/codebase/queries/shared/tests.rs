@@ -186,10 +186,11 @@ fn read_symbols_reports_the_source_path_for_parse_errors() {
 
 #[test]
 fn rel_str_strips_root_prefix_and_forward_slashes() {
-    let root = Path::new("/repo");
-    assert_eq!(rel_str(Path::new("/repo/src/a.ts"), root), "src/a.ts");
-    // A path outside the root is returned unchanged.
-    assert_eq!(rel_str(Path::new("/other/a.ts"), root), "/other/a.ts");
-    // Backslash separators are normalized to forward slashes (Windows output).
-    assert_eq!(rel_str(Path::new(r"/repo/src\a.ts"), root), "src/a.ts");
+    let base = Path::new("/repo");
+    let inside = base.join("src").join("a.ts");
+    assert_eq!(rel_str(&inside, base), "src/a.ts");
+    // A path outside the root is returned with normalized separators.
+    let other = Path::new("/other");
+    let outside = other.join("nested").join("a.ts");
+    assert_eq!(rel_str(&outside, base), "/other/nested/a.ts");
 }

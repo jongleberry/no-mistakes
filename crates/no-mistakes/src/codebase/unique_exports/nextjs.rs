@@ -137,7 +137,7 @@ fn convention_stem(file_name: &str) -> &str {
 }
 
 fn normalized_rel(rel: &str) -> String {
-    let rel = rel.replace('\\', "/");
+    let rel = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(rel));
     let rel = rel.trim_start_matches("./");
     rel.trim_start_matches('/').to_owned()
 }

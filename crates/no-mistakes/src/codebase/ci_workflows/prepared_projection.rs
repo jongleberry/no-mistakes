@@ -23,7 +23,7 @@ impl PreparedWorkflowTopologyInputs {
             .map(|directory| {
                 crate::codebase::ci_graph::relative_slash(
                     &self.root,
-                    &crate::codebase::ts_resolver::normalize_path(&self.root.join(directory)),
+                    &crate::codebase::ci_graph::resolve_workflow_dir(&self.root, directory),
                 )
             })
             .collect::<Vec<_>>();

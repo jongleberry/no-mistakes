@@ -28,7 +28,7 @@ impl ConfigPaths {
                 .ci
                 .workflow_dirs
                 .iter()
-                .map(|dir| normalize_path(&root.join(dir)))
+                .map(|dir| crate::codebase::ci_graph::resolve_workflow_dir(root, dir))
                 .collect(),
             playwright_test_paths: super::super::RuleGlobFilter::new(
                 PLAYWRIGHT_NO_SERIAL,
@@ -95,7 +95,11 @@ fn configured_paths(root: &Path, values: Option<&StringOrList>) -> Option<BTreeS
         value
             .values()
             .into_iter()
-            .map(|path| normalize_path(&root.join(path)))
+            .map(|path| {
+                normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                    root, &path,
+                ))
+            })
             .collect()
     })
 }

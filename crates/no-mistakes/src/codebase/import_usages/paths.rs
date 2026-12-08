@@ -62,11 +62,9 @@ fn scan_files_with_session(
     scan_roots
         .iter()
         .flat_map(|scan_root| {
-            let abs = if scan_root.is_absolute() {
-                crate::codebase::ts_resolver::normalize_path(scan_root)
-            } else {
-                crate::codebase::ts_resolver::normalize_path(&root.join(scan_root))
-            };
+            let abs = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root, scan_root,
+            ));
             let scan_snapshot = if abs.starts_with(root) {
                 std::sync::Arc::clone(&snapshot)
             } else {
@@ -94,12 +92,7 @@ fn file_filter(patterns: &[String]) -> Result<Option<GlobSet>> {
 }
 
 fn normalize_input_path(path: &Path, root: &Path, cwd: &Path) -> PathBuf {
-    let path = if path.is_absolute() {
-        path.to_path_buf()
-    } else if root.is_absolute() {
-        root.join(path)
-    } else {
-        cwd.join(root).join(path)
-    };
+    let base = crate::config::resolve(cwd, root);
+    let path = crate::config::resolve(&base, path);
     crate::codebase::ts_resolver::normalize_path(&path)
 }

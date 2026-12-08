@@ -57,12 +57,13 @@ fn action_descriptors(
         let Some(name) = path.file_name() else {
             continue;
         };
-        // Non-UTF8 names cannot be `action.yml`. Fold them into the name check.
-        let name = name.to_string_lossy();
+        // Non-UTF8 names cannot be `action.yml`.
         if name != "action.yml" && name != "action.yaml" {
             continue;
         }
-        let relative = crate::codebase::ci_graph::relative_slash(root, &path);
+        let relative = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(
+            &crate::codebase::ci_graph::relative_slash(root, &path),
+        ));
         descriptors.insert(relative, path);
     }
     descriptors
@@ -94,7 +95,8 @@ fn collect_local_uses(value: &Value, uses: &mut Vec<String>) {
 }
 
 fn local_use_relative(uses: &str) -> Option<String> {
-    let uses = uses.trim().replace('\\', "/");
+    let uses =
+        no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(uses.trim()));
     let rest = uses.strip_prefix("./")?;
     let normalized = crate::codebase::workflow_topology::posix_path::normalize(rest);
     // In-repo `.`, empty, and `..` segments collapse. Only a remaining parent

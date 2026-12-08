@@ -60,10 +60,21 @@ pub(crate) fn collect(
             .par_iter()
             .map(|entry| {
                 let facts = match &entry.value {
-                    Ok(value) => match sources.read_path(&root.join(&entry.path)) {
-                        Ok(source) => workflow::collect(value, &source, action),
-                        Err(error) => failed(error.to_string()),
-                    },
+                    Ok(value) => {
+                        let source = match entry.source.clone() {
+                            Some(source) => Ok(source),
+                            None => sources.read_path(
+                                &no_mistakes_invocation::RepoPath::resolve_os_path(
+                                    root,
+                                    &entry.path,
+                                ),
+                            ),
+                        };
+                        match source {
+                            Ok(source) => workflow::collect(value, &source, action),
+                            Err(error) => failed(error.to_string()),
+                        }
+                    }
                     Err(error) => failed(error.message.clone()),
                 };
                 (entry.path.clone(), facts)

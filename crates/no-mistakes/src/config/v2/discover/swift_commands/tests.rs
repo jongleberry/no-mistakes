@@ -98,3 +98,24 @@ fn base_command_for_prefers_exact_key_then_trimmed_key() {
     );
     assert_eq!(cfg.base_command_for("clients/core"), None);
 }
+
+#[test]
+fn validate_matches_and_deduplicates_backslash_and_slash_package_keys() {
+    let mut swift = SwiftConfig {
+        packages: vec![r"swift-clients\core".to_string()],
+        ..Default::default()
+    };
+    swift.base_commands.insert(
+        "swift-clients/core".to_string(),
+        vec!["custom-swift".to_string(), "test".to_string()],
+    );
+    super::validate(&swift).unwrap();
+
+    swift.base_commands.insert(
+        r"swift-clients\core\".to_string(),
+        vec!["other-swift".to_string(), "test".to_string()],
+    );
+    let err = super::validate(&swift).unwrap_err().to_string();
+    assert!(err.contains("swift-clients/core"), "{err}");
+    assert!(err.contains("more than once"), "{err}");
+}

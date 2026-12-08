@@ -131,7 +131,13 @@ pub struct SwiftConfig {
 }
 
 impl SwiftConfig {
-    /// Exact `baseCommands` key, otherwise a key whose trailing `/` trims to `package`.
+    pub(crate) fn normalize_package_key(package: &str) -> String {
+        no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(package))
+            .trim_end_matches('/')
+            .to_string()
+    }
+
+    /// Exact `baseCommands` key, otherwise a key whose normalized path matches `package`.
     pub(crate) fn base_command_for(&self, package: &str) -> Option<&[String]> {
         Self::base_command_in(&self.base_commands, package)
     }
@@ -143,9 +149,10 @@ impl SwiftConfig {
         if let Some(argv) = commands.get(package) {
             return Some(argv.as_slice());
         }
+        let normalized = Self::normalize_package_key(package);
         commands
             .iter()
-            .find(|(key, _)| key.trim_end_matches('/') == package)
+            .find(|(key, _)| Self::normalize_package_key(key) == normalized)
             .map(|(_, argv)| argv.as_slice())
     }
 }

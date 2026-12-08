@@ -106,6 +106,7 @@ fn apply_event<'a>(
                     && table.schema.is_some()
                     && apply_table::is_proven_absent(state, table))
                 {
+                    apply_table::mark_unmodeled_temp_rename(state, table, None);
                     apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
                 }
             }
@@ -119,6 +120,7 @@ fn apply_event<'a>(
                     && table.schema.is_some()
                     && apply_table::is_proven_absent(state, table))
                 {
+                    apply_table::mark_unmodeled_temp_rename(state, table, None);
                     apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
                 }
             }

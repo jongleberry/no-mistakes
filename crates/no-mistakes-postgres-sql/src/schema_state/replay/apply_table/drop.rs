@@ -117,11 +117,16 @@ fn remove_dropped_tables(
 }
 
 mod markers;
+mod rename;
 use markers::unambiguous_persistent_schema;
 pub(in crate::schema_state::replay) use markers::{
-    invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent, record_rename,
-    record_unresolved_rename,
+    invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,
+};
+pub(in crate::schema_state::replay) use rename::{
+    handle_opaque_rename, mark_unmodeled_temp_rename, record_rename, record_unresolved_rename,
 };
 
+#[cfg(test)]
+mod review_tests;
 #[cfg(test)]
 mod tests;

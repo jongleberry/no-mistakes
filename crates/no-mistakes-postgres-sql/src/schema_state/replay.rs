@@ -100,7 +100,24 @@ fn apply_event<'a>(
                 table,
                 mutation: super::events::SqlSchemaTableMutation::RenameTable { new },
                 ..
+            }
+            | Kind::OpaqueAlter {
+                table,
+                rename_target: Some(new),
+                ..
             } => apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new),
+            Kind::Opaque {
+                target,
+                may_recreate_tables: true,
+                ..
+            } => match target {
+                Some(target) => apply_table::invalidate_dropped_name(
+                    state,
+                    target.schema.as_deref(),
+                    &target.name,
+                ),
+                None => state.dropped_tables.clear(),
+            },
             _ => {}
         }
         if let Kind::Auxiliary(event) = &event.kind {

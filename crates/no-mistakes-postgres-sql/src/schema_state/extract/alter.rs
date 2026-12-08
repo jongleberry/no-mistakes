@@ -104,6 +104,7 @@ pub(super) fn extract_alter_table(
                 reason,
                 partition: None,
                 invalidate_incoming_foreign_keys: false,
+                rename_target: None,
             };
         }
         out.push(SqlSchemaEvent {

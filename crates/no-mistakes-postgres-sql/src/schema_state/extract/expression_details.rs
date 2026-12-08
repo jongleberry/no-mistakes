@@ -36,5 +36,6 @@ pub(super) fn opaque_alter(
         target: Some(table.clone()),
         categories,
         reason: reason.to_string(),
+        may_recreate_tables: false,
     }
 }

@@ -90,6 +90,7 @@ pub(crate) fn record_statement(
                             ],
                             reason: "unsupported table constraint is not statically modeled"
                                 .to_string(),
+                            may_recreate_tables: false,
                         },
                     });
                 }
@@ -182,18 +183,9 @@ pub(crate) fn record_statement(
             ..
         }
         | Statement::AlterSchema(_)
-        | Statement::Execute { .. } => comment::push_opaque(
-            line,
-            source_order,
-            match statement {
-                Statement::AlterSchema(_) => {
-                    "ALTER SCHEMA is not statically modeled and may affect schema-wide resolution"
-                }
-                Statement::Execute { .. } => "dynamic EXECUTE cannot be replayed statically",
-                _ => "cascading schema drop has schema-wide effects",
-            },
-            out,
-        ),
+        | Statement::Execute { .. } => {
+            comment::push_schema_opaque(statement, line, source_order, out)
+        }
         other => comment::record_unmodeled_ddl(other, line, source_order, procedural_body, out),
     }
 }

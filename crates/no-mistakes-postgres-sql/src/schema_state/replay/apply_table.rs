@@ -11,7 +11,9 @@ mod additions;
 mod copies;
 mod drop;
 pub(super) use additions::{add_column, add_constraint};
-pub(super) use drop::{drop_resolved_key, drop_table, invalidate_dropped_name, record_rename};
+pub(super) use drop::{
+    drop_resolved_key, drop_table, invalidate_dropped_name, record_rename, record_unresolved_rename,
+};
 
 pub(super) fn create_table(
     state: &mut SchemaState,

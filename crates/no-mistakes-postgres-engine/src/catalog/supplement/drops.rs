@@ -39,3 +39,6 @@ pub(super) fn reconcile(
     }
     stale.into_iter()
 }
+
+#[cfg(test)]
+mod tests;

@@ -149,3 +149,79 @@ fn uncertain_recreation_invalidates_dropped_table_markers() {
         state.dropped_tables
     );
 }
+
+#[test]
+fn temp_drops_opaque_schema_renames_conditional_ddl_and_catalog_only_renames_keep_accurate_drops() {
+    let temp_drop = replay("DROP TABLE IF EXISTS pg_temp.legacy_tbl;");
+    assert!(
+        temp_drop.dropped_tables.is_empty(),
+        "{:?}",
+        temp_drop.dropped_tables
+    );
+
+    let schema_restored = replay(
+        "
+        DROP TABLE public.items;
+        ALTER SCHEMA public RENAME TO retired;
+        ALTER SCHEMA incoming RENAME TO public;
+        ",
+    );
+    assert!(
+        schema_restored.dropped_tables.is_empty(),
+        "{:?}",
+        schema_restored.dropped_tables
+    );
+
+    let conditional_create = replay(
+        "
+        DROP TABLE public.items;
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                CREATE TABLE public.items (id int);
+            END IF;
+        END $$;
+        ",
+    );
+    assert!(
+        !conditional_create
+            .dropped_tables
+            .contains_key(&("public".into(), "items".into())),
+        "{:?}",
+        conditional_create.dropped_tables
+    );
+
+    let conditional_rename = replay(
+        "
+        DROP TABLE public.items;
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                ALTER TABLE public.other RENAME TO items;
+            END IF;
+        END $$;
+        ",
+    );
+    assert!(
+        !conditional_rename
+            .dropped_tables
+            .contains_key(&("public".into(), "items".into())),
+        "{:?}",
+        conditional_rename.dropped_tables
+    );
+
+    let catalog_only_rename = replay("ALTER TABLE public.legacy RENAME TO current_items;");
+    assert!(catalog_only_rename
+        .dropped_tables
+        .contains_key(&("public".into(), "legacy".into())));
+
+    let temp_or_noop_rename = replay(
+        "
+        ALTER TABLE pg_temp.legacy RENAME TO current_items;
+        ALTER TABLE public.same RENAME TO same;
+        ",
+    );
+    assert!(
+        temp_or_noop_rename.dropped_tables.is_empty(),
+        "{:?}",
+        temp_or_noop_rename.dropped_tables
+    );
+}

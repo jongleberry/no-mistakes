@@ -12,11 +12,11 @@ pub(in crate::schema_state::replay) fn drop_table(
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
-        let dropped_schema = table
-            .schema
-            .as_deref()
-            .filter(|schema| *schema != "pg_temp")
-            .or_else(|| unambiguous_persistent_schema(state));
+        let dropped_schema = match table.schema.as_deref() {
+            Some("pg_temp") => None,
+            Some(schema) => Some(schema),
+            None => unambiguous_persistent_schema(state),
+        };
         if let Some(schema) = dropped_schema {
             state
                 .dropped_tables
@@ -161,6 +161,26 @@ pub(in crate::schema_state::replay) fn record_rename(
         state.dropped_tables.insert(old.clone(), provenance.clone());
     }
     state.dropped_tables.remove(new);
+}
+
+pub(in crate::schema_state::replay) fn record_unresolved_rename(
+    state: &mut SchemaState,
+    table: &SqlQualifiedName,
+    new: &str,
+    provenance: &SchemaProvenance,
+) {
+    if let Some(schema) = table
+        .schema
+        .as_deref()
+        .filter(|schema| *schema != "pg_temp")
+    {
+        if table.name != new {
+            state
+                .dropped_tables
+                .insert((schema.to_string(), table.name.clone()), provenance.clone());
+        }
+    }
+    invalidate_dropped_name(state, table.schema.as_deref(), new);
 }
 
 #[cfg(test)]

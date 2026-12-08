@@ -83,6 +83,7 @@ pub(super) fn record_unmodeled_ddl(
                     ],
                     reason: "ALTER TYPE RENAME may change dependent column and index types"
                         .to_string(),
+                    may_recreate_tables: false,
                 },
             });
             return;
@@ -103,6 +104,7 @@ pub(super) fn record_unmodeled_ddl(
                 line,
                 source_order,
                 "cascading domain, extension, or routine drop has schema-wide effects",
+                false,
                 out,
             );
             return;
@@ -132,6 +134,7 @@ pub(super) fn record_unmodeled_ddl(
             target,
             categories: vec![category],
             reason: reason.to_string(),
+            may_recreate_tables: false,
         },
     });
 }
@@ -154,10 +157,28 @@ pub(super) fn push_drops(
     }
 }
 
+pub(super) fn push_schema_opaque(
+    statement: &Statement,
+    line: usize,
+    source_order: Vec<usize>,
+    out: &mut Vec<SqlSchemaEvent>,
+) {
+    let (reason, may_recreate_tables) = match statement {
+        Statement::AlterSchema(_) => (
+            "ALTER SCHEMA is not statically modeled and may affect schema-wide resolution",
+            true,
+        ),
+        Statement::Execute { .. } => ("dynamic EXECUTE cannot be replayed statically", true),
+        _ => ("cascading schema drop has schema-wide effects", false),
+    };
+    push_opaque(line, source_order, reason, may_recreate_tables, out);
+}
+
 pub(super) fn push_opaque(
     line: usize,
     source_order: Vec<usize>,
     reason: &str,
+    may_recreate_tables: bool,
     out: &mut Vec<SqlSchemaEvent>,
 ) {
     out.push(SqlSchemaEvent {
@@ -167,6 +188,7 @@ pub(super) fn push_opaque(
             target: None,
             categories: SchemaCoverageCategory::ALL.to_vec(),
             reason: reason.to_string(),
+            may_recreate_tables,
         },
     });
 }

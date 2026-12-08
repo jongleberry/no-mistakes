@@ -81,7 +81,20 @@ pub(super) fn apply_object_event(
             target,
             categories,
             reason,
-        } => resolve::apply_opaque(state, target.as_ref(), categories, reason, provenance),
+            may_recreate_tables,
+        } => {
+            if *may_recreate_tables {
+                match target {
+                    Some(target) => apply_table::invalidate_dropped_name(
+                        state,
+                        target.schema.as_deref(),
+                        &target.name,
+                    ),
+                    None => state.dropped_tables.clear(),
+                }
+            }
+            resolve::apply_opaque(state, target.as_ref(), categories, reason, provenance);
+        }
         Kind::OpaqueIndex { name, reason } => {
             indexes_sequences::opaque_index(state, name, reason, provenance)
         }

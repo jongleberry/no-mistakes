@@ -23,7 +23,7 @@ pub(super) fn apply(
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
         if let Mutation::RenameTable { new } = mutation {
-            super::apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
+            super::apply_table::record_unresolved_rename(state, table, new, provenance);
         }
         if if_exists {
             partition::mark_unresolved_attachment(state, mutation, provenance);

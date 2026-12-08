@@ -390,3 +390,85 @@ fn narrows_opaque_drop_invalidation_to_destination_schemas_known_creates_and_liv
         .dropped_tables
         .contains_key(&("archive".into(), "items".into())));
 }
+
+#[test]
+fn drop_schema_and_discard_temp_preserve_subsequent_drop_and_fallback_rename_tracking() {
+    let drop_after_schema_drop = replay(
+        "
+        DROP SCHEMA retired CASCADE;
+        SET search_path TO public;
+        DROP TABLE orders;
+        ",
+    );
+    assert!(drop_after_schema_drop
+        .dropped_tables
+        .contains_key(&("public".into(), "orders".into())));
+
+    let temp_suppressed = replay(
+        "
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                CREATE TEMP TABLE orders (id int);
+            END IF;
+        END $$;
+        DROP TABLE orders;
+        ",
+    );
+    assert!(!temp_suppressed
+        .dropped_tables
+        .contains_key(&("public".into(), "orders".into())));
+
+    let reset_by_discard = replay(
+        "
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                CREATE TEMP TABLE orders (id int);
+            END IF;
+        END $$;
+        DISCARD ALL;
+        DROP TABLE orders;
+        ",
+    );
+    assert!(reset_by_discard
+        .dropped_tables
+        .contains_key(&("public".into(), "orders".into())));
+
+    let first = extract_migration_facts(
+        "
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                CREATE TEMP TABLE orders (id int);
+            END IF;
+        END $$;
+        ",
+    );
+    let second = extract_migration_facts("DROP TABLE orders;");
+    let reset_across_files =
+        SchemaState::from_named_files(&[("01.sql", &first), ("02.sql", &second)]);
+    assert!(reset_across_files
+        .dropped_tables
+        .contains_key(&("public".into(), "orders".into())));
+
+    let fallback_rename = replay(
+        "
+        SET search_path TO app, public, pg_temp;
+        DROP TABLE app.orders;
+        CREATE TABLE public.orders (id int);
+        ALTER TABLE orders RENAME TO orders_v2;
+        ",
+    );
+    assert!(fallback_rename
+        .dropped_tables
+        .contains_key(&("public".into(), "orders".into())));
+
+    let unconfirmed_preceding_rename = replay(
+        "
+        SET search_path TO app, public, pg_temp;
+        CREATE TABLE public.orders (id int);
+        ALTER TABLE orders RENAME TO orders_v2;
+        ",
+    );
+    assert!(!unconfirmed_preceding_rename
+        .dropped_tables
+        .contains_key(&("public".into(), "orders".into())));
+}

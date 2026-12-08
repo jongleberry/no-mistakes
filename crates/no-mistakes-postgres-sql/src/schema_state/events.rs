@@ -146,6 +146,7 @@ pub enum SqlSchemaEventKind {
 pub enum OpaqueTablePresence {
     None,
     All,
+    TempTable,
     Schema(String),
     CreatedTable(SqlQualifiedName),
 }

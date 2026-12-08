@@ -20,6 +20,7 @@ pub(super) fn apply_unanalyzable(
         return;
     };
     if categories.contains(&SchemaCoverageCategory::Columns) {
+        state.has_unmodeled_temp_tables = true;
         state.dropped_tables.clear();
     }
     let provenance = SchemaProvenance::new(file, stmt.line);

@@ -3,9 +3,7 @@ use crate::schema_state::{
 };
 
 pub(super) fn unambiguous_persistent_schema(state: &SchemaState) -> Option<&str> {
-    if !state.opaque_statements.is_empty()
-        || state.search_path.iter().any(|schema| schema == "$user")
-    {
+    if state.has_unmodeled_temp_tables || state.search_path.iter().any(|schema| schema == "$user") {
         return None;
     }
     let mut schemas = state
@@ -40,7 +38,11 @@ pub(in crate::schema_state::replay) fn invalidate_opaque_presence(
 ) {
     match presence {
         OpaqueTablePresence::None => {}
-        OpaqueTablePresence::All => state.dropped_tables.clear(),
+        OpaqueTablePresence::All => {
+            state.has_unmodeled_temp_tables = true;
+            state.dropped_tables.clear();
+        }
+        OpaqueTablePresence::TempTable => state.has_unmodeled_temp_tables = true,
         OpaqueTablePresence::Schema(schema) => {
             state.dropped_tables.retain(|(s, _), _| s != schema);
         }
@@ -85,13 +87,33 @@ pub(in crate::schema_state::replay) fn is_proven_absent(
     !state.relations.contains_key(&key) && state.dropped_tables.contains_key(&key)
 }
 
-fn rename_target_is_unambiguous(state: &SchemaState, target_schema: &str) -> bool {
-    state.opaque_statements.is_empty()
-        && state
-            .search_path
-            .iter()
-            .find(|schema| !matches!(schema.as_str(), "pg_catalog" | "pg_temp"))
-            .is_some_and(|first| first == target_schema)
+fn rename_target_is_unambiguous(
+    state: &SchemaState,
+    target_schema: &str,
+    target_name: &str,
+) -> bool {
+    if state.has_unmodeled_temp_tables {
+        return false;
+    }
+    for schema in &state.search_path {
+        if schema == "$user" {
+            return false;
+        }
+        if matches!(schema.as_str(), "pg_catalog" | "pg_temp") {
+            continue;
+        }
+        if schema == target_schema {
+            return true;
+        }
+        let key = (schema.clone(), target_name.to_string());
+        if state.relations.contains_key(&key)
+            || state.sequences.contains_key(&key)
+            || !state.dropped_tables.contains_key(&key)
+        {
+            return false;
+        }
+    }
+    false
 }
 
 pub(in crate::schema_state::replay) fn record_rename(
@@ -109,7 +131,7 @@ pub(in crate::schema_state::replay) fn record_rename(
     if old.0 != "pg_temp"
         && old != new
         && is_table
-        && (qualified || rename_target_is_unambiguous(state, &old.0))
+        && (qualified || rename_target_is_unambiguous(state, &old.0, &old.1))
     {
         state.dropped_tables.insert(old.clone(), provenance.clone());
     }

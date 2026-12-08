@@ -191,3 +191,44 @@ fn conditional_unqualified_create_under_fallback_search_path_retains_recreated_s
         .table("items")
         .is_some());
 }
+
+#[test]
+fn drop_schema_cascade_before_unqualified_drop_reports_presence_conflict_and_removes_table() {
+    let sql = "
+        DROP SCHEMA retired CASCADE;
+        SET search_path TO public;
+        DROP TABLE orders;
+    ";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "orders": {
+                    "columns": { "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 } },
+                    "primaryKey": { "columns": ["id"] },
+                    "indexes": { "orders_pkey": { "unique": true, "primary": true, "constraintBacked": true, "valid": true, "ready": true, "accessMethod": "btree", "keys": [{ "column": "id", "expression": "id" }] } }
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(
+        result
+            .conflicts
+            .iter()
+            .any(|c| c.field == "presence" && c.object == "table:public.orders"),
+        "{:?}",
+        result.conflicts
+    );
+    assert!(result
+        .project(CatalogTreatment::Sql)
+        .unwrap()
+        .table("orders")
+        .is_none());
+}

@@ -53,6 +53,8 @@ pub struct SchemaState {
     #[doc(hidden)]
     #[serde(default)]
     pub next_index_order: usize,
+    #[serde(skip)]
+    pub(crate) has_unmodeled_temp_tables: bool,
 }
 
 impl SchemaState {

@@ -48,7 +48,7 @@ pub(super) fn conditional_scope(
     match kind {
         Kind::CreateTable(create) => {
             if create.temporary {
-                (None, Cat::ALL.to_vec(), OpaqueTablePresence::None)
+                (None, Cat::ALL.to_vec(), OpaqueTablePresence::TempTable)
             } else {
                 (
                     Some(&create.table),

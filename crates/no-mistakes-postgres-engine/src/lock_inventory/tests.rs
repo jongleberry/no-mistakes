@@ -215,6 +215,19 @@ fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
         collect_routine_gap(unlexed_replace)
     );
 
+    let quoted_semi_old = "SELECT 1;\nSELECT 'a;old";
+    let quoted_semi_new = "SELECT 1;\nSELECT 'a;new";
+    let quoted_semi_shifted = format!("\n\n{quoted_semi_old}");
+    assert_ne!(collect_gap(quoted_semi_old), collect_gap(quoted_semi_new));
+    assert_eq!(
+        collect_gap(quoted_semi_old),
+        collect_gap(&quoted_semi_shifted)
+    );
+    assert_eq!(
+        first_unquoted_statement("SELECT 'it''s;ok'; SELECT 2"),
+        "SELECT 'it''s;ok'"
+    );
+
     let keyed: LockInventoryBaselineUnanalyzed = serde_json::from_str(
         r#"{"file":"src/repo.ts","key":"abc#1","reason":"executor SQL could not be resolved"}"#,
     )

@@ -57,6 +57,29 @@ pub(crate) fn normalize_whitespace(text: &str) -> String {
     out
 }
 
+/// Returns the prefix of `slice` up to the first `;` outside single or double quotes,
+/// keeping the entire tail when a quote is unterminated.
+pub(super) fn first_unquoted_statement(slice: &str) -> &str {
+    let mut quote = None;
+    let mut chars = slice.char_indices().peekable();
+    while let Some((index, ch)) = chars.next() {
+        match quote {
+            Some(delim) if ch == delim => {
+                if chars.peek().is_some_and(|&(_, next)| next == delim) {
+                    chars.next();
+                } else {
+                    quote = None;
+                }
+            }
+            Some(_) => {}
+            None if ch == '\'' || ch == '"' => quote = Some(ch),
+            None if ch == ';' => return &slice[..index],
+            None => {}
+        }
+    }
+    slice
+}
+
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Occurrence {
     pub line: usize,

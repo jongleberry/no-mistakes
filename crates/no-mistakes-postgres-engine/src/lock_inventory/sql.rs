@@ -113,7 +113,7 @@ impl<'a> SqlGapFingerprinter<'a> {
             slice.push('\n');
             slice.push_str(rest);
         }
-        let statement = slice.split(';').next().unwrap_or(&slice);
+        let statement = super::first_unquoted_statement(&slice);
         let normalized = normalize_whitespace(statement);
         if normalized.is_empty() {
             String::new()

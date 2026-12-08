@@ -13,8 +13,6 @@ rules:
       - 'crates/**/src/?*/**/tests/**'
       # reason: N-API Rust test modules are test code, not production source.
       - 'crates/no-mistakes-napi/src/tests/**'
-      # reason: Test submodule declared under cfg(test) in prepared_plan/tests.rs.
-      - 'crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs'
       # reason: Test support module declared under cfg(all(test, feature = "test-instrumentation")) in stage_import_origins_tests.rs.
       - 'crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/stage_import_origins_test_support.rs'
       # reason: Test submodules declared under cfg(test) in codebase/dependencies/graph/tests/edge_resources.rs.
@@ -78,7 +76,6 @@ rules:
       - 'crates/**/src/**/*_tests.rs'
       - 'crates/**/src/?*/**/tests/**/*.rs'
       - 'crates/no-mistakes-napi/src/tests/**/*.rs'
-      - 'crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs'
       - 'crates/no-mistakes/src/codebase/dependencies/graph/edge_calls/value_flow/stage_import_origins_test_support.rs'
       - 'crates/no-mistakes/src/codebase/dependencies/graph/edge_resources_tests/**/*.rs'
       - 'crates/*/build.rs'

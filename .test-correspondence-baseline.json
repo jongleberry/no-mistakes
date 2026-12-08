@@ -2094,7 +2094,6 @@
   ["crates/no-mistakes/src/tests/plan_resource_details.rs", "crates/no-mistakes/src/tests/plan_resource_details.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/tests/plan_resources_tests.rs", "crates/no-mistakes/src/tests/plan_resources_tests.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/tests/prepared_plan.rs", "crates/no-mistakes/src/tests/prepared_plan.rs: test has no corresponding source in its expected location", null],
-  ["crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs", "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/tests/prepared_plan/graph_inputs.rs", "crates/no-mistakes/src/tests/prepared_plan/graph_inputs.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/tests/prepared_plan/helpers.rs", "crates/no-mistakes/src/tests/prepared_plan/helpers.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/tests/prepared_plan/inputs.rs", "crates/no-mistakes/src/tests/prepared_plan/inputs.rs: test has no corresponding source in its expected location", null],

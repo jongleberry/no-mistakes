@@ -241,7 +241,6 @@ test("production src/tests files stay in patch scope while test directories stay
     "crates/no-mistakes/src/tests/why_tests.rs",
     "crates/no-mistakes/src/tests/args/tests.rs",
     "crates/no-mistakes/src/tests/configured_plan/tests/changed_test_policy.rs",
-    "crates/no-mistakes/src/tests/prepared_plan/cross_framework.rs",
     "crates/no-mistakes/src/ci/tests/foo.rs",
     "crates/no-mistakes/src/codebase/rules/coverage_patch/tests/foo.rs",
     "crates/no-mistakes-napi/src/tests/check.rs",

@@ -145,8 +145,13 @@ test("pull requests compare Rust paths from the merge base", () => {
     source.indexOf("      - name: Check docs-only paths"),
     source.indexOf("      - name: Check Rust paths"),
   );
-  assert.match(docs, /git diff --no-renames --name-status -z "\$BASE_SHA" "\$HEAD_SHA"/);
-  assert.doesNotMatch(docs, /merge-base|--diff-base/);
+  assert.match(docs, /git merge-base "\$BASE_SHA" "\$HEAD_SHA"/);
+  assert.match(
+    docs,
+    /pr-diff-scope\.cjs --diff-base "\$GITHUB_EVENT_NAME" "\$BASE_SHA" "\$HEAD_SHA"/,
+  );
+  assert.match(docs, /git diff --no-renames --name-status -z "\$DIFF_BASE" "\$HEAD_SHA"/);
+  assert.match(docs, /node \.github\/scripts\/docs-only-scope\.cjs --all/);
 
   const repo = mkdtempSync(path.join(tmpdir(), "pr-diff-scope-"));
   try {

@@ -1,5 +1,6 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::scope::extend_unique;
+use super::scope_server_routes::ServerRouteProjects;
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::codebase::rules::target_roots::target_project_root;
 use crate::codebase::ts_resolver::normalize_path;
@@ -14,14 +15,20 @@ pub(super) struct ProjectSeedOutput {
     pub(super) projects: Vec<PlanInventoryProject>,
     pub(super) warnings: Vec<Warning>,
     pub(super) added_count: usize,
+    pub(super) server_route_seeds: Vec<(String, Vec<PathBuf>)>,
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "project seed collection threads the shared discovery inventory and seed output through one pass"
+)]
 pub(super) fn collect_project_seeds(
     root: &Path,
     config: &NoMistakesConfig,
     config_path: Option<&Path>,
     sources: &SourceStore,
     discovery_files: &[PathBuf],
+    server_route_projects: &ServerRouteProjects,
     seen: &mut PathSet,
     seed_files: &mut Vec<PathBuf>,
 ) -> Result<ProjectSeedOutput> {
@@ -29,6 +36,7 @@ pub(super) fn collect_project_seeds(
     let mut projects = Vec::with_capacity(config.projects.len());
     let mut warnings = Vec::new();
     let mut added_count = 0usize;
+    let mut server_route_seeds = Vec::new();
     let config_file = config_path
         .map(|path| relative_slash_path(root, path))
         .unwrap_or_else(|| ".no-mistakes.yml".to_string());
@@ -88,13 +96,25 @@ pub(super) fn collect_project_seeds(
             name: name.clone(),
             files: matched_count,
         });
-        added_count += extend_unique(seen, seed_files, matched);
+        let route_project = server_route_projects.get(name);
+        let seed_paths: Vec<PathBuf> = match route_project {
+            Some(route_project) => matched
+                .into_iter()
+                .filter(|path| route_project.matches_route(root, path))
+                .collect(),
+            None => matched,
+        };
+        if route_project.is_some() {
+            server_route_seeds.push((name.clone(), seed_paths.clone()));
+        }
+        added_count += extend_unique(seen, seed_files, seed_paths);
     }
 
     Ok(ProjectSeedOutput {
         projects,
         warnings,
         added_count,
+        server_route_seeds,
     })
 }
 

@@ -67,6 +67,7 @@ pub(super) fn build_repository_graph(
         graph,
         graph_files,
         inventory: request.seed_inventory.inventory.clone(),
+        server_route_closures: Default::default(),
     })
 }
 

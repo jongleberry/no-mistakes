@@ -1,10 +1,12 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::scope_frameworks::collect_framework_scope;
+pub(super) use super::scope_inputs::collect_explicit_inputs;
 use super::scope_projects::collect_project_seeds;
 use super::scope_runner_tests::collect_runner_tests;
+use super::scope_server_routes::ServerRouteProjects;
 use crate::codebase::dependencies::graph::PreparedGraphConfig;
 use crate::codebase::test_discovery::PreparedTestProjects;
-use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+use crate::codebase::ts_resolver::TsConfig;
 use crate::codebase::ts_source::{
     is_under_configured_skip_directories, SourceStore, VisiblePathSnapshot,
 };
@@ -23,6 +25,7 @@ pub(super) struct SeedInventory {
     pub(super) explicit_inputs: Vec<PathBuf>,
     pub(super) warnings: Vec<Warning>,
     pub(super) needs_import_closure: bool,
+    pub(super) server_route_seeds: Vec<(String, Vec<PathBuf>)>,
 }
 
 pub(super) struct SeedScopeRequest<'a> {
@@ -42,11 +45,19 @@ pub(super) struct SeedScopeRequest<'a> {
 }
 
 pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<SeedInventory> {
+    let server_route_projects = if request.config.projects.is_empty()
+        || !matches!(request.args.framework, Some(TestFramework::Playwright))
+    {
+        ServerRouteProjects::default()
+    } else {
+        ServerRouteProjects::collect(request.root, request.config, request.sources)?
+    };
     let explicit_inputs = collect_explicit_inputs(
         request.root,
         request.args,
         request.config,
         request.collected,
+        &server_route_projects,
     );
     let mut seen = PathSet::default();
     let mut seed_files = Vec::new();
@@ -72,6 +83,7 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
             explicit_inputs,
             warnings: Vec::new(),
             needs_import_closure: false,
+            server_route_seeds: Vec::new(),
         });
     }
 
@@ -81,6 +93,7 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
         request.config_path,
         request.sources,
         request.discovery_files,
+        &server_route_projects,
         &mut seen,
         &mut seed_files,
     )?;
@@ -131,45 +144,8 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
         explicit_inputs,
         warnings: project_seeds.warnings,
         needs_import_closure: true,
+        server_route_seeds: project_seeds.server_route_seeds,
     })
-}
-
-pub(super) fn collect_explicit_inputs(
-    root: &Path,
-    args: &PlanArgs,
-    config: &NoMistakesConfig,
-    collected: &ChangedFiles,
-) -> Vec<PathBuf> {
-    let mut paths = Vec::new();
-    for path in &collected.authoritative_files {
-        paths.push(normalize_path(path));
-    }
-    for (index, entrypoint) in args.entrypoints.iter().enumerate() {
-        let structured = args
-            .entrypoint_symbols
-            .get(index)
-            .and_then(Option::as_ref)
-            .is_some();
-        let file_path = if structured {
-            PathBuf::from(entrypoint.trim())
-        } else {
-            no_mistakes::codebase::dependencies::parse_entrypoint(entrypoint.trim()).0
-        };
-        if !file_path.as_os_str().is_empty() {
-            paths.push(normalize_path(&crate::config::resolve(root, &file_path)));
-        }
-    }
-    paths.retain(|path| {
-        path.is_file()
-            && !is_under_configured_skip_directories(
-                root,
-                path,
-                &config.filesystem.skip_directories,
-            )
-    });
-    crate::codebase::ts_source::sort_os_str_paths(&mut paths);
-    paths.dedup();
-    paths
 }
 
 pub(super) fn extend_unique(

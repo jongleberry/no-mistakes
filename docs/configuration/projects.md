@@ -45,10 +45,14 @@ Prefer explicit `root`, `include`, `exclude`, `routes`, queue settings, and
 For `type: server` projects, `include` and `exclude` also bound which changed
 backend files can trigger `playwright-backend-unreachable` in
 [`tests plan playwright`](../cli/tests-plan.md#backend-changes-in-playwright-plans).
-Exclude non-browser entrypoints such as CLI scripts (`scripts/**`) or queue
-workers (`workers/**`) — or narrow `include` to browser-reachable directories —
-so changes there do not warn. Patterns match both relative to the project `root`
-and relative to the repository root.
+When the project declares `routes`, a Playwright plan seeds the server side only
+from files matched by those globs and their static import closure. Queue workers,
+CLI scripts, and other in-scope files outside that closure are not parsed for the
+Playwright graph and do not warn. Projects without `routes`, and non-Playwright
+runners, keep seeding from the whole project scope; there, exclude non-browser
+entrypoints such as CLI scripts (`scripts/**`) or queue workers (`workers/**`),
+or narrow `include`, so changes there do not warn. Patterns match both relative
+to the project `root` and relative to the repository root.
 
 `rewrites` belongs to the project that owns the routes. Each rule maps a
 browser-facing source path to the destination path used by the application;

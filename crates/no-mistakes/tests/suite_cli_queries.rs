@@ -77,6 +77,8 @@ mod cli_gitignore_tsconfig;
 mod cli_test_plan_playwright_barrel_edge_cases;
 #[path = "cli_test_plan_playwright_http_wrappers.rs"]
 mod cli_test_plan_playwright_http_wrappers;
+#[path = "cli_test_plan_playwright_route_scope.rs"]
+mod cli_test_plan_playwright_route_scope;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
 

@@ -1,0 +1,19 @@
+version: 2
+projects:
+  backend:
+    type: server
+    root: backend
+    routes:
+      - api/**
+  workers:
+    type: library
+    root: backend/workers
+tests:
+  playwright:
+    configs: playwright.config.ts
+test_plan:
+  playwright:
+    environments:
+      prePush:
+        groups:
+          - type: coverage

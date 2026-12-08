@@ -4,11 +4,6 @@ expression: "serde_json::to_string_pretty(&plan[\"warnings\"]).unwrap()"
 ---
 [
   {
-    "type": "playwright-backend-unreachable",
-    "message": "Backend change `backend/unlinked.ts` has no path to a discovered Playwright spec. Check the server routes, HTTP client helpers, and page navigation configuration.",
-    "file": "backend/unlinked.ts"
-  },
-  {
     "type": "http-call",
     "message": "HTTP call in `web/http/dynamic.ts` to backend `backend/users.ts`.",
     "file": "web/http/dynamic.ts"

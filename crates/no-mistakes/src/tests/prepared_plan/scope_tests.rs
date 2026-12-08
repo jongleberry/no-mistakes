@@ -79,6 +79,7 @@ fn collect_project_seeds_covers_default_config_missing_root_and_dot_display_root
         None,
         &SourceStore::new(Arc::new(FileInventory::from_paths(&[]))),
         &discovery_files,
+        &super::super::scope_server_routes::ServerRouteProjects::default(),
         &mut seen,
         &mut seed_files,
     )
@@ -131,6 +132,7 @@ fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoi
         &args,
         &NoMistakesConfig::default(),
         &empty_collected,
+        &super::super::scope_server_routes::ServerRouteProjects::default(),
     );
     assert!(inputs.contains(&root.join("shared/format.ts")));
     assert!(inputs.contains(&root.join("shared/unused.ts")));

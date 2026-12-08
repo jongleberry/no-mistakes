@@ -82,7 +82,13 @@ pub(crate) fn generate_configured_plan_with_prepared(
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings();
         if framework == TestFramework::Playwright {
             warnings.extend(playwright_coverage_warnings::for_plan(
-                root, config, graph, changed_files, discovered_tests, &test_filter,
+                root,
+                config,
+                graph,
+                changed_files,
+                discovered_tests,
+                &test_filter,
+                prepared.server_route_closures(),
             )?);
         }
         let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();

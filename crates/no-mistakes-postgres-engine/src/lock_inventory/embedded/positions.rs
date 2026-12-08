@@ -52,6 +52,10 @@ impl<'a> Positions<'a> {
         }
     }
 
+    pub fn sql(&self) -> &'a str {
+        self.sql
+    }
+
     pub fn source(&self, line: usize, column: usize) -> (Option<PathBuf>, usize, usize) {
         let (path, origin_line, offset, _) = self.origin(line, column);
         let report_line = if path.is_some() {

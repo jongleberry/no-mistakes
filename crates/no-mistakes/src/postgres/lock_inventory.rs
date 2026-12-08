@@ -22,7 +22,7 @@ pub(super) fn run(args: LockInventoryArgs) -> Result<ExitCode> {
         },
     )?;
     println!("{}", serde_json::to_string_pretty(&report)?);
-    Ok(if report.is_clean() {
+    Ok(if report.baseline_updated || report.is_clean() {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)

@@ -32,6 +32,10 @@ export interface PostgresLockInventoryRuleOptions {
    */
   baselineUnanalyzed?: boolean;
   helpers?: string[];
+  /** Comment prefix required on every inventoried lock site (`missing-reason-comment`). */
+  requireReasonComment?: string;
+  /** Number of preceding physical lines searched for `requireReasonComment`. Defaults to `1`. */
+  reasonCommentWindow?: number;
 }
 
 /** One configured PostgreSQL lock site. */
@@ -93,6 +97,8 @@ export interface LockInventoryReport {
   baselineUnanalyzed: boolean;
   added: LockInventorySite[];
   removed: LockInventoryBaselineSite[];
+  /** Inventoried lock sites missing `requireReasonComment` when enabled. */
+  unmarked?: LockInventorySite[];
   unanalyzedAdded: LockInventoryUnanalyzedDelta[];
   unanalyzedRemoved: LockInventoryUnanalyzedDelta[];
   baselineUpdated: boolean;

@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "reason-marker": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "locks.sql",
+          "line": 10,
+          "message": "PostgreSQL lock site (for-share) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT id FROM playlists WHERE id = 3 FOR SHARE;",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "locks.sql",
+          "line": 7,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "SELECT id FROM playlists WHERE id = 2 FOR UPDATE NOWAIT;",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 13,
+          "message": "PostgreSQL lock site (helper) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockAccountRow(1);",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 17,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(prepared);",
+          "target": "missing-reason-comment"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

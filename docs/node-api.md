@@ -1421,7 +1421,8 @@ directives with CLI `check`.
 the `LockInventoryReport` fields `sites`, category `counts`, `unanalyzed` SQL
 inputs, `unanalyzedByReason` and `unanalyzedByDirectory` summaries,
 `baselineFile`, `baselineUnanalyzed`, `added`, `removed`, `unanalyzedAdded`,
-`unanalyzedRemoved`, and `baselineUpdated`, plus optional invocation metadata
+`unanalyzedRemoved`, and `baselineUpdated`, plus optional `failedScans`,
+`unmarked` (when `requireReasonComment` is configured), and invocation metadata
 such as `jobsPoolWarning`. Exported contract types include
 `PostgresLockInventoryRuleOptions`, `LockInventoryBaselineUnanalyzed`, and
 `LockInventoryUnanalyzedDelta`. Site keys ignore comments and whitespace; SQL

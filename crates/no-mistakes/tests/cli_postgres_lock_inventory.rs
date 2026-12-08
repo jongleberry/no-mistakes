@@ -284,3 +284,117 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
     assert_eq!(reports["grew-and-removed"]["exitCode"], 1);
     assert_eq!(reports["default-false"], reports["default-omitted"]);
 }
+
+#[test]
+fn postgres_lock_inventory_reason_marker_snapshot_and_validation() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "reason-marker");
+    let cases = [("reason-marker", root.clone(), root.join(".no-mistakes.yml"))];
+    let reports =
+        assert_saved_fixture_report("postgres_lock_inventory_reason_marker", &cases, &[], &[]);
+    assert_eq!(reports["reason-marker"]["exitCode"], 1);
+    let mut rules: Vec<_> = reports["reason-marker"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    rules.sort_unstable();
+    assert_eq!(
+        rules,
+        [
+            ("locks.sql", 7, "missing-reason-comment"),
+            ("locks.sql", 10, "missing-reason-comment"),
+            ("src/query.ts", 13, "missing-reason-comment"),
+            ("src/query.ts", 17, "missing-reason-comment"),
+        ]
+    );
+
+    let inventory = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "postgres",
+            "lock-inventory",
+            "--root",
+        ])
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert_eq!(inventory.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&inventory.stdout).unwrap();
+    let mut unmarked: Vec<_> = report["unmarked"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|site| {
+            (
+                site["file"].as_str().unwrap(),
+                site["line"].as_u64().unwrap(),
+                site["category"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    unmarked.sort_unstable();
+    assert_eq!(
+        unmarked,
+        [
+            ("locks.sql", 7, "for-update"),
+            ("locks.sql", 10, "for-share"),
+            ("src/query.ts", 13, "helper"),
+            ("src/query.ts", 17, "for-update"),
+            ("src/query.ts", 25, "for-update"),
+            ("src/suppressed.ts", 4, "for-update"),
+        ]
+    );
+
+    for (config, needle) in [
+        (
+            "window-without-marker.yml",
+            "reasonCommentWindow requires requireReasonComment",
+        ),
+        (
+            "multiline-marker.yml",
+            "requireReasonComment must be a nonempty single-line marker",
+        ),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--lock-timeout", "0", "check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join(config))
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{config}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains(needle), "{config}: {stderr}");
+    }
+
+    let temp = git_tracked_rule::materialize_tracked(&root);
+    let written = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "postgres",
+            "lock-inventory",
+            "--root",
+        ])
+        .arg(temp.path())
+        .arg("--write-baseline")
+        .output()
+        .unwrap();
+    assert_eq!(
+        written.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&written.stderr)
+    );
+    let written_report: serde_json::Value = serde_json::from_slice(&written.stdout).unwrap();
+    assert_eq!(written_report["baselineUpdated"], true);
+    assert_eq!(written_report["unmarked"].as_array().unwrap().len(), 6);
+}

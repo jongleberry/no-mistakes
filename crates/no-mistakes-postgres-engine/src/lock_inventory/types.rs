@@ -80,6 +80,8 @@ pub struct LockInventoryReport {
     pub baseline_unanalyzed: bool,
     pub added: Vec<LockInventorySite>,
     pub removed: Vec<LockInventoryBaselineSite>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unmarked: Vec<LockInventorySite>,
     pub unanalyzed_added: Vec<LockInventoryUnanalyzedDelta>,
     pub unanalyzed_removed: Vec<LockInventoryUnanalyzedDelta>,
     pub baseline_updated: bool,
@@ -91,6 +93,9 @@ pub struct LockInventoryReport {
 
 impl LockInventoryReport {
     pub fn is_clean(&self) -> bool {
+        if !self.unmarked.is_empty() {
+            return false;
+        }
         if self.baseline_unanalyzed {
             self.added.is_empty()
                 && self.removed.is_empty()

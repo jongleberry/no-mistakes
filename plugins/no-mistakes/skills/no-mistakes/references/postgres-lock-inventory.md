@@ -11,6 +11,7 @@ no-mistakes postgres lock-inventory --root . --config .no-mistakes.yml
 ```
 
 The report includes category counts, stable site keys, added and removed sites,
+unmarked sites when `requireReasonComment` is configured (`unmarked`),
 unanalyzed SQL, grouped unresolved counts (`unanalyzedByReason` and
 `unanalyzedByDirectory`), and unresolved baseline deltas (`unanalyzedAdded` and
 `unanalyzedRemoved`). For SQL lock statements, comment-only, whitespace-only, and

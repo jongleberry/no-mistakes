@@ -8,12 +8,13 @@ no-mistakes postgres lock-inventory --root . --config .no-mistakes.yml
 ```
 
 The command emits a structured report containing category counts, stable site
-keys, baseline additions and stale entries, unresolved SQL inputs, and
+keys, baseline additions and stale entries, unmarked lock sites (`unmarked`
+when `requireReasonComment` is configured), unresolved SQL inputs, and
 unresolved summaries grouped by reason (`unanalyzedByReason`) and root-relative
 directory (`unanalyzedByDirectory`). By default (`baselineUnanalyzed: false`),
 an unresolved input is not lock-free and prevents baseline creation or pruning,
 and the exit status is 0 for a clean report or a successful baseline rewrite and
-1 when additions, stale entries, or unresolved inputs remain.
+1 when additions, stale entries, unmarked sites, or unresolved inputs remain.
 
 When the rule sets `options.baselineUnanalyzed: true`, the baseline also records
 unresolved counts by file and line, with reasons for reference. The report tracks

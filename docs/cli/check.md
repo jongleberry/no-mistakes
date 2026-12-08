@@ -516,6 +516,8 @@ can produce separate rows on one checkout.
 
 `container-image-policy` checks GitHub Actions workflows, composite actions, and configured Dockerfiles against `options.allowedRegistries` and optional `@sha256` digest pinning (`options.requireDigest`). See [container image policy](../rules/container-image-policy.md).
 
+`docker-build-secrets` reports configured `options.secretNames` and `${{ secrets.* }}` expressions reaching Docker image layers through `with.build-args`, CLI `--build-arg`, or Dockerfile `ARG`/`ENV`. See [docker build secrets](../rules/docker-build-secrets.md).
+
 `github-actions-reusable-workflow-permissions` reports scopes requested by a local reusable workflow that its calling job does not grant. See [reusable workflow permissions](../rules/github-actions-reusable-workflow-permissions.md).
 
 `github-actions-runner-policy` enforces allowed runner labels, `requiredJobs`, per-workflow `exactLabelJobs`, and `restrictedLabels` across workflows, resolving static `strategy.matrix` `runs-on` candidates and rejecting `runs-on` arrays. See [runner policy](../rules/github-actions-runner-policy.md).

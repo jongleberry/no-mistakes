@@ -16,6 +16,10 @@ const CHECKS: &[(&str, WorkflowCheck)] = &[
         rules::container_image_policy::diagnostics_with_files_and_sources,
     ),
     (
+        rules::docker_build_secrets::RULE_ID,
+        rules::docker_build_secrets::diagnostics_with_files_and_sources,
+    ),
+    (
         rules::github_actions_reusable_workflow_permissions::RULE_ID,
         rules::github_actions_reusable_workflow_permissions::diagnostics_with_files_and_sources,
     ),

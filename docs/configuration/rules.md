@@ -675,6 +675,13 @@ Configure `options.allowedExpressions` for approved `${{ ... }}` workflow
 expressions and `options.excludePaths` for excluded files; unresolved arguments
 or unlisted expressions follow `options.unanalyzable`.
 
+Use [`docker-build-secrets`](../rules/docker-build-secrets.md) to report secrets
+matching `options.secretNames` or `${{ secrets.* }}` expressions (controlled by
+`options.reportSecretExpressions`) reaching Docker image layers via
+`with.build-args` on `options.buildPushActions`, CLI `--build-arg`, or
+Dockerfile `ARG`/`ENV` in `options.dockerfileGlobs` (excluding
+`options.excludePaths`). Unanalyzable inputs follow `options.unanalyzable`.
+
 Use [`github-actions-reusable-workflow-permissions`](../rules/github-actions-reusable-workflow-permissions.md)
 to check the grants of jobs that call local reusable workflows. It follows the
 shared `options.unanalyzable` policy when it cannot compare grants.
@@ -1019,6 +1026,7 @@ statically, and `options.allowlist` entries with a `path` glob or a `project`
 name and a required `reason`.
 
 ### Rust SQLx executors
+
 <!-- cspell:ignore sqlx -->
 
 Rust SQLx is supported by `postgres-bounded-statements`, `postgres-explicit-columns`,

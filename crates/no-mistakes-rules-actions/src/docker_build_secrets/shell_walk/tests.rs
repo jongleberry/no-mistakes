@@ -1,0 +1,182 @@
+use super::super::options::CompiledOptions;
+use super::super::{check_workflow_yaml, compile_options, ActionScriptRef, Options};
+use super::ShellWalker;
+use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
+
+fn token_options() -> CompiledOptions {
+    compile_options(&Options {
+        secret_names: vec!["TOKEN".to_owned()],
+        ..Options::default()
+    })
+    .unwrap()
+}
+
+#[test]
+fn quoted_chdir_functions_pipelines_and_control_flow_scope_cd() {
+    let _ = std::any::type_name::<ShellWalker<'_, '_>>();
+    let opts = token_options();
+    let wf = "\
+on: push
+jobs:
+  flow:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          env --chdir=\"app\" ./q1.sh
+          env -C\"app2\" ./q2.sh
+          prepare() { cd app; }
+          ./root_after_fn.sh
+          helper() { echo ok; }
+          helper
+          ./after_nocd_fn.sh
+          cd app | ./pipe_root.sh
+          ./after_pipe.sh
+          if true; then echo ok; fi
+          ./after_nocd_if.sh
+          if true; then cd app; ./in_then.sh; fi
+          ./after_if.sh
+      - run: |
+          prepare() { cd app; }
+          prepare
+          ./after_called_fn.sh
+      - run: |
+          shopt -s lastpipe
+          printf '%s\\n' app | cd app
+          ./after_lastpipe.sh
+      - run: |
+          if true; then cd app; ./in_then2.sh; else ./in_else.sh; fi
+      - run: |
+          if true; then cd app; elif false; then cd app; else cd app; fi
+          ./same_dir.sh
+      - run: |
+          case x in a) cd app; ./in_case.sh;; esac
+          ./after_case.sh
+      - run: |
+          case \"$T\" in web) cd app ;& *) ./case_fallthrough.sh ;; esac
+      - run: |
+          case \"$T\" in web) echo ok ;& *) ./case_fallthrough_nocd.sh ;; esac
+      - run: |
+          for x in a; do cd app; ./in_loop.sh; done
+          ./after_loop.sh
+      - run: |
+          cd scripts && ./and_ok.sh
+          ./after_and.sh
+      - run: |
+          cd scripts && # comment
+          ./and_comment.sh
+      - run: |
+          cd app || ./or_fallback.sh
+          ./after_or.sh
+";
+    let loader = |path: &str| match path {
+        "app/q1.sh"
+        | "app2/q2.sh"
+        | "root_after_fn.sh"
+        | "after_nocd_fn.sh"
+        | "pipe_root.sh"
+        | "after_pipe.sh"
+        | "after_nocd_if.sh"
+        | "app/in_then.sh"
+        | "app/in_then2.sh"
+        | "in_else.sh"
+        | "app/same_dir.sh"
+        | "app/in_case.sh"
+        | "case_fallthrough_nocd.sh"
+        | "app/in_loop.sh"
+        | "scripts/and_ok.sh"
+        | "scripts/and_comment.sh"
+        | "or_fallback.sh" => {
+            ActionScriptRef::Found("docker build --build-arg TOKEN=1 .\n".to_owned())
+        }
+        _ => ActionScriptRef::Missing,
+    };
+    let out = check_workflow_yaml(
+        ".github/workflows/ci.yml",
+        wf,
+        false,
+        Unanalyzable::Report,
+        &opts,
+        &loader,
+    );
+    let hit_files: Vec<_> = out
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("passes secret `TOKEN`"))
+        .map(|f| f.file.as_str())
+        .collect();
+    for expected in [
+        "app/q1.sh",
+        "app2/q2.sh",
+        "root_after_fn.sh",
+        "after_nocd_fn.sh",
+        "pipe_root.sh",
+        "after_pipe.sh",
+        "after_nocd_if.sh",
+        "app/in_then.sh",
+        "app/in_then2.sh",
+        "in_else.sh",
+        "app/same_dir.sh",
+        "app/in_case.sh",
+        "case_fallthrough_nocd.sh",
+        "app/in_loop.sh",
+        "scripts/and_ok.sh",
+        "scripts/and_comment.sh",
+        "or_fallback.sh",
+    ] {
+        assert!(
+            hit_files.contains(&expected),
+            "missing {expected}: {hit_files:?}"
+        );
+    }
+    let unknown_count = out
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("cannot resolve script path"))
+        .count();
+    assert_eq!(unknown_count, 8, "{:?}", out.findings);
+}
+
+#[test]
+fn explicit_docker_subshell_function_and_case_comment_fallthrough() {
+    let opts = token_options();
+    let wf = "\
+on: push
+jobs:
+  edge:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          docker() { cd app; }
+          command docker build --build-arg TOKEN=x .
+      - run: |
+          (docker() { cd app; })
+          docker build --build-arg TOKEN=x .
+      - run: |
+          case \"$T\" in
+            web) cd app ;&
+            # comment between arms
+            *) ./after_comment_fallthrough.sh ;;
+          esac
+";
+    let loader = |_: &str| ActionScriptRef::Missing;
+    let out = check_workflow_yaml(
+        ".github/workflows/ci.yml",
+        wf,
+        false,
+        Unanalyzable::Report,
+        &opts,
+        &loader,
+    );
+    let secret_hits = out
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("passes secret `TOKEN`"))
+        .count();
+    assert_eq!(secret_hits, 2, "{:?}", out.findings);
+    let unknown_hits = out
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("cannot resolve script path"))
+        .count();
+    assert_eq!(unknown_hits, 1, "{:?}", out.findings);
+}

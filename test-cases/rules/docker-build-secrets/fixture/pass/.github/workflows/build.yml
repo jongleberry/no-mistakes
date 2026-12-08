@@ -1,0 +1,12 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/build-push-action@v6
+        with:
+          build-args: |
+            NODE_ENV=production
+          secrets: |
+            SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
+      - run: docker build --build-arg NODE_ENV=production --secret id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN .

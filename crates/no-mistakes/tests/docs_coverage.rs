@@ -40,6 +40,8 @@ mod docs_coverage_test_reliability;
 mod docs_rule_groups;
 #[path = "support/docs_rule_inventory_checks.rs"]
 mod docs_rule_inventory_checks;
+#[path = "support/docs_rule_inventory_docker_build_secrets.rs"]
+mod docs_rule_inventory_docker_build_secrets;
 
 #[test]
 fn review_found_doc_regressions_stay_fixed() {

@@ -33,6 +33,7 @@ words:
   - Dockerfiles
   - distroless
   - ONBUILD
+  - buildx
   - unstub
   - opendir
   - opendirSync

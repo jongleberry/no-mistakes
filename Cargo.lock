@@ -1706,6 +1706,7 @@ dependencies = [
  "serde_yaml",
  "tree-sitter",
  "tree-sitter-bash",
+ "tree-sitter-containerfile",
 ]
 
 [[package]]

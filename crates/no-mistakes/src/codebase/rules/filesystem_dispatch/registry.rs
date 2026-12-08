@@ -7,6 +7,7 @@ macro_rules! filesystem_rules {
             AGENTS_MD_MAX_SIZE => agents_md_max_size::check_with_files => "",
             AST_GREP_IGNORE_FRESHNESS => ast_grep_ignore_freshness::check_with_files => "",
             DEPENDABOT_COOLDOWN_POLICY => dependabot_cooldown_policy::check_with_files => "      minimumDays: 7\n",
+            DOCKER_BUILD_SECRETS => docker_build_secrets::check_with_files => "",
             GITHUB_ACTIONS_ACTION_INPUT_POLICY => github_actions_action_input_policy::check_with_files => "",
             GITHUB_ACTIONS_NO_INSTA_SNAPSHOT_UPDATES => github_actions_no_insta_snapshot_updates::check_with_files => "",
             GITHUB_ACTIONS_ENV_POLICY => github_actions_workflow_files::env_policy::check_with_files => "",

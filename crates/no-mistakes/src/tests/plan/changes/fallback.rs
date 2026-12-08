@@ -6,59 +6,75 @@ pub(super) fn unplanned_changed_file_reason(
     discovered: &DiscoveredTests,
     plan: &TestPlan,
 ) -> Option<String> {
-    let config_fallback = match framework {
-        Some(fw) => prepared.framework_config_trigger(fw).or_else(|| {
-            super::super::global_config::excluding_v2_config(
-                &prepared.root,
-                &prepared.collected.files,
-                Some(fw),
+    let (early_reason, check_lockfile_seeds) =
+        crate::perf_trace::trace("tests_plan.fallback", || {
+            let config_fallback = match framework {
+                Some(fw) => prepared.framework_config_trigger(fw).or_else(|| {
+                    super::super::global_config::excluding_v2_config(
+                        &prepared.root,
+                        &prepared.collected.files,
+                        Some(fw),
+                        prepared,
+                    )
+                }),
+                None => super::super::global_config::global_config_trigger(
+                    &prepared.root,
+                    &prepared.collected.files,
+                    None,
+                    prepared,
+                ),
+            };
+            if let Some((reason, _)) = config_fallback {
+                return (Some(reason), false);
+            }
+            if let Some(deleted) = prepared.collected.deleted.first() {
+                return (
+                    Some(format!(
+                        "Deleted file in changes report: {}",
+                        relative_path(&prepared.root, deleted)
+                    )),
+                    false,
+                );
+            }
+            if let Some(reason) = dependency_fallback_reason(prepared, framework) {
+                return (Some(reason), false);
+            }
+            if let Some(reason) = plan.warnings.iter().find_map(|warning| {
+                matches!(
+                    warning.r#type.as_str(),
+                    "fallback-warning"
+                        | "deleted-file"
+                        | "package-dependency-untraceable"
+                        | "swift-dependency-untraceable"
+                        | "dotnet-dependency-untraceable"
+                )
+                .then(|| warning.message.clone())
+            }) {
+                return (Some(reason), false);
+            }
+            let check_lockfile_seeds = plan.fallback_triggered
+                && plan.selected_tests.len() < discovered.tests.len()
+                && !plan
+                    .groups
+                    .iter()
+                    .any(|group| group.r#type == "dependencies")
+                && crate::tests::prepared_plan::javascript_dependency_framework(framework)
+                && !prepared.lockfile_changed_packages.is_empty();
+            (None, check_lockfile_seeds)
+        });
+    if early_reason.is_some() {
+        return early_reason;
+    }
+    if check_lockfile_seeds {
+        // Build the graph outside tests_plan.fallback/tests_plan.select so
+        // tests_plan.facts and tests_plan.graph_build stay top-level serial spans.
+        let _ = prepared.graph();
+        return crate::perf_trace::trace("tests_plan.fallback", || {
+            crate::tests::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
                 prepared,
+                &discovered.tests,
             )
-        }),
-        None => super::super::global_config::global_config_trigger(
-            &prepared.root,
-            &prepared.collected.files,
-            None,
-            prepared,
-        ),
-    };
-    if let Some((reason, _)) = config_fallback {
-        return Some(reason);
-    }
-    if let Some(deleted) = prepared.collected.deleted.first() {
-        return Some(format!(
-            "Deleted file in changes report: {}",
-            relative_path(&prepared.root, deleted)
-        ));
-    }
-    if let Some(reason) = dependency_fallback_reason(prepared, framework) {
-        return Some(reason);
-    }
-    if let Some(reason) = plan.warnings.iter().find_map(|warning| {
-        matches!(
-            warning.r#type.as_str(),
-            "fallback-warning"
-                | "deleted-file"
-                | "package-dependency-untraceable"
-                | "swift-dependency-untraceable"
-                | "dotnet-dependency-untraceable"
-        )
-        .then(|| warning.message.clone())
-    }) {
-        return Some(reason);
-    }
-    let skipped_dep_seeds = plan.fallback_triggered
-        && plan.selected_tests.len() < discovered.tests.len()
-        && !plan
-            .groups
-            .iter()
-            .any(|group| group.r#type == "dependencies");
-    if skipped_dep_seeds && crate::tests::prepared_plan::javascript_dependency_framework(framework)
-    {
-        return crate::tests::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
-            prepared,
-            &discovered.tests,
-        );
+        });
     }
     None
 }

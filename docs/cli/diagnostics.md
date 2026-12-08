@@ -59,11 +59,13 @@ by `--verbose-timings` or progress.
 For `tests plan`, `--verbose-timings` (and `--progress`) breaks `invocation.dispatch`
 into sequential, additive `tests_plan.*` phases: `tests_plan.inventory`,
 `tests_plan.dependencies`, `tests_plan.resolver`, `tests_plan.test_projects`,
-`tests_plan.discovery`, `tests_plan.facts`, `tests_plan.graph_build` (or
-`tests_plan.graph_and_discovery` when `--direct-test-owner` runs graph build and
-discovery in parallel), `tests_plan.fallback`, `tests_plan.select`,
-`tests_plan.assemble`, and `tests_plan.render`. On Unix, each top-level
-sequential `tests_plan.*` phase emits `[cpu]` and `[memory]` (`peak_rss_kib` and
+`tests_plan.discovery`, `tests_plan.facts`, `tests_plan.graph_build`,
+`tests_plan.fallback`, `tests_plan.select`, `tests_plan.assemble`, and
+`tests_plan.render`. Under `--direct-test-owner`, `tests_plan.graph_and_discovery`
+replaces `tests_plan.discovery`, `tests_plan.facts`, and `tests_plan.graph_build`
+as the additive serial phase, while those inner phases run concurrently and
+emit as parallel, non-additive timings. On Unix, each top-level sequential
+`tests_plan.*` phase emits `[cpu]` and `[memory]` (`peak_rss_kib` and
 `delta_kib`) samples. `--verbose-timings` also emits `read.source` as a
 parallel, non-additive timing across physical `SourceStore` reads.
 

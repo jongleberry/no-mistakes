@@ -1,6 +1,6 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 fn run_tests_plan(root: &Path, args: &[&str], jobs: &str, mode: Option<&str>) -> Output {
@@ -239,4 +239,108 @@ fn tests_plan_generic_and_direct_owner_verbose_timings_cover_dispatch() {
     assert_dispatch_covered(&direct_stderr, &direct_serial, &direct_parallel);
     #[cfg(unix)]
     assert_unix_phase_resources(&direct_stderr, &direct_serial);
+}
+
+fn git_cmd(root: &Path, args: &[&str]) -> String {
+    let output = Command::new("git")
+        .args(args)
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).trim().to_owned()
+}
+
+#[test]
+fn tests_plan_changes_late_lockfile_graph_stays_top_level_serial() {
+    let union_source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/tests-plan-changes-union");
+    let repo = super::saved_fixture::materialize_path(&union_source.join("base"));
+    git_cmd(repo.path(), &["init", "-b", "main"]);
+    git_cmd(
+        repo.path(),
+        &["config", "user.email", "test@example.invalid"],
+    );
+    git_cmd(repo.path(), &["config", "user.name", "Test"]);
+    git_cmd(repo.path(), &["add", "."]);
+    git_cmd(repo.path(), &["commit", "-m", "base"]);
+    let base_sha = git_cmd(repo.path(), &["rev-parse", "HEAD"]);
+    std::fs::copy(
+        union_source.join("patches/untraceable-pnpm-lock.yaml"),
+        repo.path().join("pnpm-lock.yaml"),
+    )
+    .unwrap();
+    git_cmd(repo.path(), &["add", "."]);
+    git_cmd(repo.path(), &["commit", "-m", "head"]);
+
+    let report_path = union_source.join("reports/lockfile-only.json");
+    let report_arg = report_path.to_str().unwrap();
+    let args = [
+        "vitest",
+        "--base",
+        &base_sha,
+        "--changes",
+        report_arg,
+        "--environment",
+        "review",
+        "--limit-files",
+        "1",
+        "--format",
+        "json",
+    ];
+    let output = run_tests_plan(repo.path(), &args, "1", Some("--verbose-timings"));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let expected_serial = [
+        "tests_plan.inventory",
+        "tests_plan.dependencies",
+        "tests_plan.resolver",
+        "tests_plan.test_projects",
+        "tests_plan.fallback",
+        "tests_plan.discovery",
+        "tests_plan.select",
+        "tests_plan.facts",
+        "tests_plan.graph_build",
+        "tests_plan.assemble",
+        "tests_plan.render",
+    ];
+    assert_dispatch_covered(&stderr, &expected_serial, &["read.source"]);
+    #[cfg(unix)]
+    assert_unix_phase_resources(&stderr, &expected_serial);
+
+    let changes_root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/tests-plan-changes");
+    let generic = run_tests_plan(
+        &changes_root,
+        &["--changes", "reports/matched.json", "--format", "json"],
+        "1",
+        Some("--verbose-timings"),
+    );
+    assert!(generic.status.success());
+    let generic_stderr = String::from_utf8_lossy(&generic.stderr);
+    assert_dispatch_covered(
+        &generic_stderr,
+        &[
+            "tests_plan.inventory",
+            "tests_plan.dependencies",
+            "tests_plan.resolver",
+            "tests_plan.test_projects",
+            "tests_plan.discovery",
+            "tests_plan.facts",
+            "tests_plan.graph_build",
+            "tests_plan.fallback",
+            "tests_plan.select",
+            "tests_plan.assemble",
+            "tests_plan.render",
+        ],
+        &["read.source"],
+    );
 }

@@ -14,11 +14,24 @@ pub(in crate::tests::plan) fn apply(
         selected: BTreeMap::new(),
         full_suite_fallback: false,
     };
-    match &input.report {
-        Ok(report) => selection.apply_categories(report, framework),
-        Err(reason) => selection.fallback(reason.clone(), None),
+    let check_unplanned = crate::perf_trace::trace("tests_plan.select", || match &input.report {
+        Ok(report) => {
+            selection.apply_categories(report, framework);
+            !report.changed_files.is_empty() && !selection.full_suite_fallback
+        }
+        Err(reason) => {
+            selection.fallback(reason.clone(), None);
+            false
+        }
+    });
+    if check_unplanned {
+        if let Some(reason) =
+            unplanned_changed_file_reason(prepared, framework, &discovered, selection.plan)
+        {
+            crate::perf_trace::trace("tests_plan.select", || selection.fallback(reason, None));
+        }
     }
-    selection.finish();
+    crate::perf_trace::trace("tests_plan.select", || selection.finish());
 }
 
 struct Selection<'a> {
@@ -48,10 +61,8 @@ impl Selection<'_> {
             let attributes = self
                 .input
                 .fixture_reads()
-                .map(|index| (index.as_ref(), &changes.attribute_paths));
-            let matches =
-                CategoryMatches::find(self.prepared, self.discovered, name, &ids, attributes);
-            match matches {
+                .map(|i| (i.as_ref(), &changes.attribute_paths));
+            match CategoryMatches::find(self.prepared, self.discovered, name, &ids, attributes) {
                 Ok(matched) => {
                     for (path, ids) in matched.tests {
                         self.select(
@@ -80,13 +91,6 @@ impl Selection<'_> {
                 Err(error) => self.fallback(error, None),
             }
         }
-        if !report.changed_files.is_empty() && !self.full_suite_fallback {
-            if let Some(reason) =
-                unplanned_changed_file_reason(self.prepared, framework, self.discovered, self.plan)
-            {
-                self.fallback(reason, None);
-            }
-        }
     }
 
     fn select(
@@ -96,20 +100,20 @@ impl Selection<'_> {
         targets: Option<&matching::RunnerTargets>,
     ) {
         let test_file = relative_path(&self.prepared.root, path);
-        let target_matches = |runner: &str, project: Option<&str>| {
-            targets.is_none_or(|targets| {
-                targets
-                    .get(runner)
-                    .is_some_and(|names| project.is_some_and(|name| names.contains(name)))
-            })
-        };
         let targets_for_test = self
             .discovered
             .targets_by_path
             .get(path)
             .into_iter()
             .flatten()
-            .filter(|target| target_matches(&target.runner, target.project.as_deref()))
+            .filter(|target| {
+                targets.is_none_or(|map| {
+                    target.project.as_deref().is_some_and(|name| {
+                        map.get(target.runner.as_str())
+                            .is_some_and(|names| names.contains(name))
+                    })
+                })
+            })
             .cloned()
             .collect::<Vec<_>>();
         if targets.is_some() && targets_for_test.is_empty() {
@@ -148,10 +152,7 @@ impl Selection<'_> {
         });
         self.plan.fallback_triggered = true;
         match &mut self.plan.fallback_reason {
-            Some(existing) => {
-                existing.push_str("; ");
-                existing.push_str(&reason);
-            }
+            Some(existing) => existing.push_str(&format!("; {reason}")),
             None => self.plan.fallback_reason = Some(reason),
         }
         for path in &self.discovered.tests {
@@ -177,23 +178,22 @@ impl Selection<'_> {
                 .or_insert(test);
         }
         self.plan.selected_tests = tests.into_values().collect();
+        let root = &self.prepared.root;
+        let selected_tests = &self.plan.selected_tests;
+        let remaining = self
+            .discovered
+            .tests
+            .iter()
+            .filter(|path| {
+                selected_tests
+                    .binary_search_by(|test| test.test_file.cmp(&relative_path(root, path)))
+                    .is_err()
+            })
+            .count();
         self.plan.groups.push(TestPlanGroupResult {
             r#type: "changes".into(),
             selected,
-            remaining: self
-                .discovered
-                .tests
-                .iter()
-                .filter(|path| {
-                    self.plan
-                        .selected_tests
-                        .binary_search_by(|test| {
-                            test.test_file
-                                .cmp(&relative_path(&self.prepared.root, path))
-                        })
-                        .is_err()
-                })
-                .count(),
+            remaining,
             limit: None,
         });
     }

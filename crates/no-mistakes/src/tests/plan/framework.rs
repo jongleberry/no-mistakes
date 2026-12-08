@@ -170,15 +170,13 @@ pub(super) fn generate_framework_plan(
         }
     });
     if let Some(input) = prepared.changes_input().filter(|input| input.has_work()) {
-        crate::perf_trace::trace("tests_plan.select", || {
-            changes::apply(
-                prepared,
-                input,
-                Some(framework),
-                discovered_tests,
-                &mut plan,
-            );
-        });
+        changes::apply(
+            prepared,
+            input,
+            Some(framework),
+            discovered_tests,
+            &mut plan,
+        );
     }
     Ok(plan)
 }

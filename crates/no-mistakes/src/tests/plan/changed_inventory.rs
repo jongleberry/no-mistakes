@@ -23,9 +23,7 @@ pub(crate) fn generate_plan_with_prepared(
         args.framework,
         prepared.changes_input().filter(|input| input.has_work()),
     ) {
-        crate::perf_trace::trace("tests_plan.select", || {
-            super::changes::apply_union(prepared, input, &mut plan)
-        })?;
+        super::changes::apply_union(prepared, input, &mut plan)?;
     }
     crate::perf_trace::trace("tests_plan.assemble", || -> Result<()> {
         // Configured framework plans apply this filter while discovering tests so

@@ -108,23 +108,25 @@ pub(super) fn apply_union(
     input: &ChangesInput,
     plan: &mut TestPlan,
 ) -> anyhow::Result<()> {
-    let mut all_tests: BTreeSet<PathBuf> =
-        super::global_config::discover_all_tests_from_prepared(prepared)
-            .into_iter()
-            .collect();
-    let mut targets_by_path: BTreeMap<_, Vec<_>> = BTreeMap::new();
-    for &framework in TestFramework::value_variants() {
-        let discovered = prepared.discover_tests(framework)?;
-        all_tests.extend(discovered.tests);
-        for (path, targets) in discovered.targets_by_path {
-            targets_by_path.entry(path).or_default().extend(targets);
+    let discovered = crate::perf_trace::trace("tests_plan.discovery", || -> anyhow::Result<_> {
+        let mut all_tests: BTreeSet<PathBuf> =
+            super::global_config::discover_all_tests_from_prepared(prepared)
+                .into_iter()
+                .collect();
+        let mut targets_by_path: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for &framework in TestFramework::value_variants() {
+            let discovered = prepared.discover_tests(framework)?;
+            all_tests.extend(discovered.tests);
+            for (path, targets) in discovered.targets_by_path {
+                targets_by_path.entry(path).or_default().extend(targets);
+            }
         }
-    }
-    let discovered = DiscoveredTests {
-        tests: all_tests.into_iter().collect(),
-        targets_by_path,
-        ..Default::default()
-    };
+        Ok(DiscoveredTests {
+            tests: all_tests.into_iter().collect(),
+            targets_by_path,
+            ..Default::default()
+        })
+    })?;
     apply(prepared, input, None, discovered, plan);
     Ok(())
 }

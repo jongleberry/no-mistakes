@@ -4,8 +4,9 @@ use sqlparser::ast::{CaseWhen, CastKind, Expr};
 mod binary;
 mod casts;
 mod functions;
+mod types;
 use binary::eq_binary;
-use casts::{infer_expr_type, is_string_literal_cast, strip_matching_cast, unwrap_nested};
+use casts::{infer_expr_type, strip_literal_cast, strip_matching_cast, unwrap_nested};
 use functions::eq_function;
 
 #[cfg(test)]
@@ -47,23 +48,6 @@ fn eq_opt<'a>(k: Option<&Expr>, s: Option<&Expr>, cols: &impl Fn(&str) -> Option
     }
 }
 
-fn strip_literal_cast<'a>(known: &Expr, supplied: &'a Expr) -> &'a Expr {
-    if !matches!(known, Expr::Cast { .. }) {
-        if let Expr::Cast {
-            kind: CastKind::Cast | CastKind::DoubleColon,
-            expr,
-            data_type,
-            format: None,
-        } = supplied
-        {
-            if is_string_literal_cast(expr, data_type) {
-                return unwrap_nested(expr);
-            }
-        }
-    }
-    supplied
-}
-
 fn eq_case<'a>(
     o1: Option<&Expr>,
     c1: &[CaseWhen],
@@ -81,13 +65,19 @@ fn eq_case<'a>(
         && eq_opt(e1, e2, cols)
 }
 
-pub(super) fn eq_expr<'a>(
+pub(super) fn eq_expr<'a>(k: &Expr, s: &Expr, cols: &impl Fn(&str) -> Option<&'a str>) -> bool {
+    let known = unwrap_nested(k);
+    let supplied = strip_literal_cast(known, unwrap_nested(s), false);
+    eq_expr_exact(known, supplied, cols)
+}
+
+pub(super) fn eq_expr_exact<'a>(
     known: &Expr,
     supplied: &Expr,
     cols: &impl Fn(&str) -> Option<&'a str>,
 ) -> bool {
     let known = unwrap_nested(known);
-    let supplied = strip_literal_cast(known, unwrap_nested(supplied));
+    let supplied = unwrap_nested(supplied);
     match (known, supplied) {
         (
             Expr::BinaryOp {

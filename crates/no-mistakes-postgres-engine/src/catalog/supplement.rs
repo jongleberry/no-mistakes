@@ -151,6 +151,8 @@ pub fn supplement_from_value(
 #[cfg(test)]
 mod generated_drift_tests;
 #[cfg(test)]
+mod index_drift_tests;
+#[cfg(test)]
 mod projection_tests;
 #[cfg(test)]
 mod reconciliation_tests;

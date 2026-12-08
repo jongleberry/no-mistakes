@@ -89,7 +89,7 @@ pub(super) fn create_index(
             definition: index.ast.to_string(),
             ast: Some(index.ast.clone()),
             partition_of: None,
-            proven: !index.if_not_exists || schema_indexes_proven,
+            proven: (index.name.is_some() && !index.if_not_exists) || schema_indexes_proven,
             provenance: provenance.clone(),
         },
     );

@@ -1,6 +1,7 @@
 use super::{
-    casts::{infer_expr_type, is_scalar_string_expr, strip_matching_cast, unwrap_nested},
-    eq_expr,
+    casts::{infer_expr_type, strip_literal_cast, strip_matching_cast, unwrap_nested},
+    eq_expr, eq_expr_exact,
+    types::is_scalar_string_expr,
 };
 use crate::catalog::normalize_expression;
 use no_mistakes_postgres_sql::idents::ident_key;
@@ -123,6 +124,10 @@ pub(super) fn eq_function<'a>(
         return false;
     }
     let builtin_name = builtin_text_function(f1, a1);
+    let allow_sql_literal_cast = matches!(
+        builtin_fn_name(f1),
+        Some((_, ref name)) if matches!(name.as_str(), "coalesce" | "nullif")
+    );
     let len = a1.args.len();
     a1.args
         .iter()
@@ -133,17 +138,23 @@ pub(super) fn eq_function<'a>(
                 FunctionArg::Unnamed(FunctionArgExpr::Expr(e1)),
                 FunctionArg::Unnamed(FunctionArgExpr::Expr(e2)),
             ) => {
-                let e2 = if builtin_name
+                if builtin_name
                     .as_deref()
                     .is_some_and(|name| is_builtin_text_arg(name, len, idx))
                 {
-                    strip_matching_cast(unwrap_nested(e1), unwrap_nested(e2), Some("text"), &|e| {
-                        infer_expr_type(e, cols)
-                    })
+                    let e2 = strip_matching_cast(
+                        unwrap_nested(e1),
+                        unwrap_nested(e2),
+                        Some("text"),
+                        &|e| infer_expr_type(e, cols),
+                    );
+                    let e2 = strip_literal_cast(unwrap_nested(e1), e2, true);
+                    eq_expr_exact(e1, e2, cols)
+                } else if allow_sql_literal_cast {
+                    eq_expr(e1, e2, cols)
                 } else {
-                    e2
-                };
-                eq_expr(e1, e2, cols)
+                    eq_expr_exact(e1, e2, cols)
+                }
             }
             _ => normalize_expression(&x.to_string()) == normalize_expression(&y.to_string()),
         })

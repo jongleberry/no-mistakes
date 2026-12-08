@@ -398,6 +398,10 @@ fn builtin_text_function_casts_and_quoted_cast_case() {
             "public.f('x'::public.\"Foo\")",
         ),
         ("(cents)::BIGINT", "(cents)::pg_catalog.int8"),
+        (
+            "public.f(cents / 100.0)",
+            "public.f(((cents)::numeric / 100.0))",
+        ),
     ] {
         assert!(
             equivalent_generated_expression(
@@ -424,6 +428,12 @@ fn builtin_text_function_casts_and_quoted_cast_case() {
         ),
         ("(cents)::\"bigint\"", "(cents)::pg_catalog.int8"),
         ("'x'::public.\"Foo\"[]", "'x'::public.\"foo\"[]"),
+        ("public.f('2020-01-01')", "public.f('2020-01-01'::date)"),
+        ("public.f('2020-01-01')", "public.f('2020-01-01'::text)"),
+        (
+            "pg_catalog.replace(label, 'a', 'b')",
+            "pg_catalog.replace((label)::text, 'a'::date, 'b'::text)",
+        ),
     ] {
         assert!(
             !equivalent_generated_expression(

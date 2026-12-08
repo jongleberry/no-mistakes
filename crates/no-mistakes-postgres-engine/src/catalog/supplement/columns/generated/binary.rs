@@ -1,9 +1,7 @@
 use super::{
-    casts::{
-        canonical_cast_type, infer_expr_type, is_non_text_string_type, is_scalar_string_expr,
-        is_varchar_type, max_numeric_type, strip_matching_cast, unwrap_nested,
-    },
+    casts::{canonical_cast_type, infer_expr_type, strip_matching_cast, unwrap_nested},
     eq_expr,
+    types::{is_non_text_string_type, is_scalar_string_expr, is_varchar_type, max_numeric_type},
 };
 use sqlparser::ast::{BinaryOperator, CastKind, Expr};
 

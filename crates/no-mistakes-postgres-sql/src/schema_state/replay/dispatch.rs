@@ -81,7 +81,26 @@ pub(super) fn apply_object_event(
             target,
             categories,
             reason,
-        } => resolve::apply_opaque(state, target.as_ref(), categories, reason, provenance),
+            table_presence,
+        } => {
+            apply_table::invalidate_opaque_presence(state, table_presence, false);
+            if matches!(
+                table_presence,
+                crate::schema_state::OpaqueTablePresence::TempTable(_)
+            ) {
+                if let Some(target) = target.as_ref() {
+                    let temp = crate::schema_state::SqlQualifiedName {
+                        schema: Some("pg_temp".to_string()),
+                        name: target.name.clone(),
+                    };
+                    if resolve::relation_key(state, &temp).is_some() {
+                        resolve::apply_opaque(state, Some(&temp), categories, reason, provenance);
+                    }
+                }
+            } else {
+                resolve::apply_opaque(state, target.as_ref(), categories, reason, provenance);
+            }
+        }
         Kind::OpaqueIndex { name, reason } => {
             indexes_sequences::opaque_index(state, name, reason, provenance)
         }

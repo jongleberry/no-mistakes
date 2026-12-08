@@ -1,5 +1,6 @@
 use super::{SchemaCoverageCategory, SqlQualifiedName, SqlSchemaEventKind};
 use crate::idents::ident_key;
+use crate::schema_state::OpaqueTablePresence;
 pub(super) fn check_naming_column(expression: &sqlparser::ast::Expr) -> Option<String> {
     use crate::erased_visit_fn::visit_expressions;
     use sqlparser::ast::Expr;
@@ -36,5 +37,6 @@ pub(super) fn opaque_alter(
         target: Some(table.clone()),
         categories,
         reason: reason.to_string(),
+        table_presence: OpaqueTablePresence::None,
     }
 }

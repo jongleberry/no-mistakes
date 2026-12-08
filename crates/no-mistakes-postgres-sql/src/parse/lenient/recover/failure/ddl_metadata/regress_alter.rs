@@ -3,31 +3,37 @@ use super::Cursor;
 use sqlparser::tokenizer::Token;
 
 pub(super) fn parse(c: &mut Cursor<'_>) -> bool {
-    if !c.word("ALTER") {
-        return false;
+    c.word("ALTER")
+        && if c.word("TABLE") {
+            table(c)
+        } else if c.word("TYPE") {
+            ty(c)
+        } else {
+            c.word("INDEX") && index(c)
+        }
+}
+
+pub(super) fn parse_column_options(c: &mut Cursor<'_>) -> bool {
+    c.words(&["ALTER", "TABLE"]) && table_header(c) && c.word("ALTER") && table_column_alter(c)
+}
+
+fn table_header(c: &mut Cursor<'_>) -> bool {
+    c.words(&["IF", "EXISTS"]);
+    c.words(&["ONLY"]);
+    let ok = c.name();
+    if ok {
+        c.token(Token::Mul);
     }
-    if c.word("TABLE") {
-        return table(c);
-    }
-    if c.word("TYPE") {
-        return ty(c);
-    }
-    if c.word("INDEX") {
-        return index(c);
-    }
-    false
+    ok
 }
 
 fn table(c: &mut Cursor<'_>) -> bool {
     if c.words(&["ALL", "IN", "TABLESPACE"]) {
         return c.identifier() && c.words(&["SET", "TABLESPACE"]) && c.identifier();
     }
-    c.words(&["IF", "EXISTS"]);
-    c.words(&["ONLY"]);
-    if !c.name() {
+    if !table_header(c) {
         return false;
     }
-    c.token(Token::Mul); // inherited descendant marker: table_name *
     if c.word("ALTER") {
         return table_alter(c);
     }
@@ -73,6 +79,10 @@ fn table_alter(c: &mut Cursor<'_>) -> bool {
     if c.word("CONSTRAINT") {
         return c.identifier() && c.word("DEFERRABLE") && c.words(&["INITIALLY", "DEFERRED"]);
     }
+    table_column_alter(c)
+}
+
+fn table_column_alter(c: &mut Cursor<'_>) -> bool {
     c.word("COLUMN");
     if !c.identifier() {
         return false;
@@ -173,10 +183,7 @@ fn option(c: &mut Cursor<'_>) -> bool {
         && (signed_integer(c)
             || c.string()
             || c.identifier()
-            || c.word("ON")
-            || c.word("OFF")
-            || c.word("TRUE")
-            || c.word("FALSE"))
+            || ["ON", "OFF", "TRUE", "FALSE"].iter().any(|w| c.word(w)))
 }
 fn partition_bound(c: &mut Cursor<'_>) -> bool {
     c.token(Token::LParen)

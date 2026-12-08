@@ -1,7 +1,7 @@
 //! Static PostgreSQL schema state replayed from shared migration schema facts.
 use crate::types::SqlSchemaFileFacts;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod auxiliary;
 pub(crate) mod call_arguments;
@@ -17,9 +17,9 @@ mod replay;
 pub use auxiliary::*;
 pub use events::auxiliary::*;
 pub use events::{
-    SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaColumnDef, SqlSchemaConstraintDef,
-    SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind,
-    SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
+    OpaqueTablePresence, SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaColumnDef,
+    SqlSchemaConstraintDef, SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaEvent,
+    SqlSchemaEventKind, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
@@ -53,6 +53,10 @@ pub struct SchemaState {
     #[doc(hidden)]
     #[serde(default)]
     pub next_index_order: usize,
+    #[serde(skip)]
+    pub(crate) has_unmodeled_temp_tables: bool,
+    #[serde(skip)]
+    pub(crate) unmodeled_temp_names: BTreeSet<String>,
 }
 
 impl SchemaState {

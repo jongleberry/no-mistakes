@@ -47,6 +47,7 @@ pub enum SqlSchemaEventKind {
         reason: String,
         partition: Option<SqlQualifiedName>,
         invalidate_incoming_foreign_keys: bool,
+        rename_target: Option<String>,
     },
     CreateTable(SqlSchemaCreateTable),
     AlterTable {
@@ -133,11 +134,21 @@ pub enum SqlSchemaEventKind {
         target: Option<SqlQualifiedName>,
         categories: Vec<SchemaCoverageCategory>,
         reason: String,
+        table_presence: OpaqueTablePresence,
     },
     OpaqueIndex {
         name: SqlQualifiedName,
         reason: String,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OpaqueTablePresence {
+    None,
+    All,
+    TempTable(Option<String>),
+    Schema(String),
+    CreatedTable(SqlQualifiedName),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

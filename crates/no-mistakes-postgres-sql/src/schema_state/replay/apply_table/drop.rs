@@ -12,10 +12,15 @@ pub(in crate::schema_state::replay) fn drop_table(
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
-        if let Some(schema) = table.schema.as_ref().filter(|schema| *schema != "pg_temp") {
+        let dropped_schema = match table.schema.as_deref() {
+            Some("pg_temp") => None,
+            Some(schema) => Some(schema),
+            None => unambiguous_persistent_schema(state, &table.name),
+        };
+        if let Some(schema) = dropped_schema {
             state
                 .dropped_tables
-                .insert((schema.clone(), table.name.clone()), provenance.clone());
+                .insert((schema.to_string(), table.name.clone()), provenance.clone());
         }
         if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
             resolve::apply_opaque(
@@ -110,3 +115,18 @@ fn remove_dropped_tables(
     }
     dependencies::remove_owned_sequences(state, &dropped)
 }
+
+mod markers;
+mod rename;
+use markers::unambiguous_persistent_schema;
+pub(in crate::schema_state::replay) use markers::{
+    invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,
+};
+pub(in crate::schema_state::replay) use rename::{
+    handle_opaque_rename, mark_unmodeled_temp_rename, record_rename, record_unresolved_rename,
+};
+
+#[cfg(test)]
+mod review_tests;
+#[cfg(test)]
+mod tests;

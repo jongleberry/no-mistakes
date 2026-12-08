@@ -31,11 +31,15 @@ pub(super) fn opaque_alter(
         reason,
         partition,
         invalidate_incoming_foreign_keys,
+        rename_target,
     } = kind
     else {
         unreachable!("only opaque ALTER events");
     };
     let key = relation_key(state, table);
+    if let Some(new_name) = rename_target {
+        super::apply_table::handle_opaque_rename(state, table, key.as_ref(), *if_exists, new_name);
+    }
     if *if_exists && key.is_none() {
         return;
     }

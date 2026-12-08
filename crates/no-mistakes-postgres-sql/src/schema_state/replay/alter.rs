@@ -22,6 +22,9 @@ pub(super) fn apply(
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
+        if let Mutation::RenameTable { new } = mutation {
+            super::apply_table::record_unresolved_rename(state, table, if_exists, new, provenance);
+        }
         if if_exists {
             partition::mark_unresolved_attachment(state, mutation, provenance);
         }
@@ -56,7 +59,9 @@ pub(super) fn apply(
             let targets = mutation_targets(state, key, only);
             columns::rename(state, &targets, old, new, provenance);
         }
-        Mutation::RenameTable { new } => rename_relation(state, key, new, provenance),
+        Mutation::RenameTable { new } => {
+            rename_relation(state, key, new, table.schema.is_some(), provenance)
+        }
         Mutation::DropConstraint {
             name,
             if_exists,
@@ -120,18 +125,18 @@ pub(super) fn rename_relation(
     state: &mut SchemaState,
     old: RelationKey,
     name: &str,
+    qualified: bool,
     provenance: &SchemaProvenance,
 ) {
-    let mut relation = state
-        .relations
-        .remove(&old)
-        .expect("existing mutation target");
+    let mut relation = state.relations.remove(&old).expect("existing target");
     let new = (old.0.clone(), name.to_string());
+    let kind = relation.kind;
     relation.name.clone_from(&new.1);
     for index in relation.indexes.values_mut() {
         expressions::render_index(index, &new);
     }
     state.relations.insert(new.clone(), relation);
+    super::apply_table::record_rename(state, &old, &new, kind, qualified, provenance);
     super::auxiliary::rename_relation_dependency(state, &old, &new, provenance);
     super::dependencies::invalidate_renamed_relation_expressions(state, old.clone(), provenance);
 

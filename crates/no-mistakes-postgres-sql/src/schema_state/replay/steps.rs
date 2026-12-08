@@ -74,6 +74,8 @@ pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
         .relations
         .retain(|(schema, _), relation| !relation.temporary && schema != "pg_temp");
     state.sequences.retain(|(schema, _), _| schema != "pg_temp");
+    state.has_unmodeled_temp_tables = false;
+    state.unmodeled_temp_names.clear();
 }
 
 pub(super) fn drop_unqualified_temp(

@@ -14,7 +14,7 @@ mod regress_create;
 mod regress_objects;
 use cursor::Cursor;
 
-pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {
+fn strip_tokens(tokens: &[TokenWithSpan]) -> Vec<TokenWithSpan> {
     let mut code: Vec<_> = tokens
         .iter()
         .filter(|t| !matches!(t.token, Token::Whitespace(_) | Token::EOF))
@@ -23,11 +23,18 @@ pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {
     if code.last().is_some_and(|t| t.token == Token::SemiColon) {
         code.pop();
     }
-    let parse = |f: fn(&mut Cursor<'_>) -> bool| {
-        let mut cursor =
-            Cursor(Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code.clone()));
-        f(&mut cursor) && cursor.0.peek_token().token == Token::EOF
-    };
+    code
+}
+
+fn matches_grammar(code: &[TokenWithSpan], f: fn(&mut Cursor<'_>) -> bool) -> bool {
+    let mut cursor =
+        Cursor(Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code.to_vec()));
+    f(&mut cursor) && cursor.0.peek_token().token == Token::EOF
+}
+
+pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {
+    let code = strip_tokens(tokens);
+    let parse = |f| matches_grammar(&code, f);
     parse(event::parse)
         || parse(definitions::parse)
         || parse(catalog::parse)
@@ -36,6 +43,10 @@ pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {
         || parse(regress_objects::parse)
         || parse(regress_create::parse)
         || regress_create::valid_native(&code)
+}
+
+pub(super) fn preserves_table_presence(tokens: &[TokenWithSpan]) -> bool {
+    matches_grammar(&strip_tokens(tokens), regress_alter::parse_column_options)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -45,3 +45,15 @@ fn uninferable_index_name_withholds_index_coverage_from_cross_schema_partitions(
     let child = state.relation("public", "c").unwrap();
     assert!(!child.coverage.indexes.is_proven());
 }
+
+#[test]
+fn uninferable_only_index_keeps_existing_partition_index_coverage() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-partition-index-naming"),
+        &["03_only_unnamed_expression.sql"],
+    );
+    let (file, facts) = &loaded[0];
+    let state = SchemaState::from_named_files(&[(file, facts)]);
+    let child = state.relation("public", "c").unwrap();
+    assert!(child.coverage.indexes.is_proven());
+}

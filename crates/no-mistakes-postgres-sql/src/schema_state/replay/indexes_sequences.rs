@@ -28,12 +28,14 @@ pub(super) fn create_index(
             "unnamed expression index name cannot be inferred statically",
             provenance,
         );
-        mark_partition_indexes_unknown(
-            state,
-            &key,
-            "unnamed expression index name cannot be inferred statically",
-            provenance,
-        );
+        if !index.only {
+            mark_partition_indexes_unknown(
+                state,
+                &key,
+                "unnamed expression index name cannot be inferred statically",
+                provenance,
+            );
+        }
         return;
     }
     let name = if let Some(explicit) = &index.name {
@@ -48,12 +50,14 @@ pub(super) fn create_index(
             "unnamed index name may collide with a view dropped by CASCADE",
             provenance,
         );
-        mark_partition_indexes_unknown(
-            state,
-            &key,
-            "unnamed index name may collide with a view dropped by CASCADE",
-            provenance,
-        );
+        if !index.only {
+            mark_partition_indexes_unknown(
+                state,
+                &key,
+                "unnamed index name may collide with a view dropped by CASCADE",
+                provenance,
+            );
+        }
         return;
     };
     if index.if_not_exists && resolve::schema_name_taken(state, &key.0, &name) {

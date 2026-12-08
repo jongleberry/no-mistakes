@@ -1,6 +1,6 @@
 use super::super::comparison::ComparisonBudget;
 use super::super::{Expansion, Row, RowBudget, ROW_ENTRY_BYTES};
-use super::{apply_includes, retain_after_comparison_limit};
+use super::{apply_includes, retain_after_base_limit};
 use crate::runner_policy::tests::fixture_root;
 use serde_yaml::Value;
 use std::sync::Arc;
@@ -57,7 +57,7 @@ fn capped_include_fallback_retains_only_rows_with_a_provably_unchanged_runner() 
             rows: vec![row.clone()],
             reason: Some("exclusion limit".into()),
         };
-        retain_after_comparison_limit(
+        retain_after_base_limit(
             &mut expanded,
             Some(&case[name]),
             paths,

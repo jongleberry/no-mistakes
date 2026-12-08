@@ -1,0 +1,12 @@
+name: Dynamic include item
+on: workflow_dispatch
+jobs:
+  verify:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [fleet-denied]
+        include:
+          - ${{ fromJSON(inputs.extra) }}
+    steps:
+      - run: echo verify

@@ -48,7 +48,7 @@ pub fn check_required_jobs(
     out: &mut WorkflowScan,
     membership_known: bool,
 ) {
-    if opts.required_jobs.is_empty() || labels.is_empty() {
+    if opts.required_jobs.is_empty() {
         return;
     }
     let keys = [
@@ -62,7 +62,17 @@ pub fn check_required_jobs(
         if membership_known {
             out.matched_required.insert(key);
         }
-        if labels.iter().any(|label| label != required) {
+        if labels.is_empty() {
+            out.diagnostics.findings.push(finding(
+                rel,
+                line,
+                &wj.job,
+                format!(
+                    "job `{}` has no surviving matrix combinations (expected on `{required}`). Ensure at least one combination runs on `{required}` or update requiredJobs.",
+                    wj.job
+                ),
+            ));
+        } else if labels.iter().any(|label| label != required) {
             let found = label_summary(labels);
             out.diagnostics.findings.push(finding(
                 rel,

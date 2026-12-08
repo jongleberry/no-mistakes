@@ -17,9 +17,10 @@ pub enum RunsOn {
         labels: BTreeSet<String>,
         reason: Option<String>,
     },
-    LiteralWithUnknownMembership {
+    LiteralWithUncertainty {
         label: String,
         reason: String,
+        membership_known: bool,
     },
     Array,
     Unanalyzable(String),
@@ -68,13 +69,15 @@ fn resolve_string(job: &Mapping, raw: &str) -> RunsOn {
         return match literal_matrix_survives(job) {
             Ok(LiteralSurvival::Exists) => RunsOn::Labels(BTreeSet::from([trimmed.to_string()])),
             Ok(LiteralSurvival::Empty) => RunsOn::Labels(BTreeSet::new()),
-            Ok(LiteralSurvival::ExistsWithUncertainty(reason)) => RunsOn::Partial {
-                labels: BTreeSet::from([trimmed.to_string()]),
-                reason,
-            },
-            Err(reason) => RunsOn::LiteralWithUnknownMembership {
+            Ok(LiteralSurvival::ExistsWithUncertainty(reason)) => RunsOn::LiteralWithUncertainty {
                 label: trimmed.to_owned(),
                 reason,
+                membership_known: true,
+            },
+            Err(reason) => RunsOn::LiteralWithUncertainty {
+                label: trimmed.to_owned(),
+                reason,
+                membership_known: false,
             },
         };
     }

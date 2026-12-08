@@ -1,0 +1,10 @@
+name: Local callee
+on:
+  workflow_call:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: fleet-small
+    steps:
+      - run: echo local

@@ -43,6 +43,7 @@ fn charge_static(
             for (key, item) in map {
                 match key {
                     Value::String(name) if name != "<<" => {}
+                    key if crate::runner_policy::workflow_yaml::is_literal_merge_like_key(key) => {}
                     Value::Bool(_) => *scalar_keys = true,
                     Value::Number(_) if scalar_string(key).is_some() => *scalar_keys = true,
                     _ => return Ok(false),
@@ -53,6 +54,12 @@ fn charge_static(
                     return Ok(false);
                 }
             }
+            Ok(true)
+        }
+        Value::Tagged(_)
+            if crate::runner_policy::workflow_yaml::is_literal_merge_like_key(value) =>
+        {
+            lookups.examine(2)?;
             Ok(true)
         }
         Value::Tagged(_) => Ok(false),

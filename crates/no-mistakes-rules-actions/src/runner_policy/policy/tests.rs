@@ -202,3 +202,90 @@ fn displayed_label_summaries_stay_bounded_at_unicode_boundaries() {
     assert!(summary.ends_with("label-15, …"));
     assert!(!summary.contains("label-16"));
 }
+
+#[test]
+fn bare_required_job_reports_proven_empty_matrix_alongside_compliant_workflow() {
+    use super::super::aggregate::aggregate_rule_application;
+    use super::super::scan::scan_loaded_workflow;
+
+    let opts = compile(Options {
+        required_jobs: BTreeMap::from([("build".into(), "fleet-small".into())]),
+        ..Options::default()
+    })
+    .unwrap();
+    let compliant = Document::parse_single_with_scalars(
+        "jobs:\n  build:\n    runs-on: fleet-small\n    steps:\n      - run: echo ok\n",
+    )
+    .ok()
+    .unwrap();
+    let empty_matrix = Document::parse_single_with_scalars(
+        "jobs:\n  build:\n    runs-on: fleet-small\n    strategy:\n      matrix:\n        os: [linux]\n        exclude: [{os: linux}]\n    steps:\n      - run: echo empty\n",
+    )
+    .ok()
+    .unwrap();
+    let scans = vec![
+        scan_loaded_workflow(
+            ".github/workflows/a.yml",
+            Ok(&compliant),
+            &opts,
+            Unanalyzable::Report,
+            Default::default(),
+            None,
+            None,
+        ),
+        scan_loaded_workflow(
+            ".github/workflows/b.yml",
+            Ok(&empty_matrix),
+            &opts,
+            Unanalyzable::Report,
+            Default::default(),
+            None,
+            None,
+        ),
+    ];
+    let (app, covered) = aggregate_rule_application(scans, &opts, &BTreeSet::new(), None);
+    assert!(covered);
+    assert_eq!(app.findings.len(), 1, "{:?}", app.findings);
+    assert_eq!(app.findings[0].file, ".github/workflows/b.yml");
+    assert_eq!(app.findings[0].line, 3);
+    assert!(app.findings[0]
+        .message
+        .contains("has no surviving matrix combinations"));
+}
+
+#[test]
+fn fixed_literal_runner_with_dynamic_include_reports_impossible_exact_label_job() {
+    use super::super::aggregate::aggregate_rule_application;
+    use super::super::scan::scan_loaded_workflow;
+
+    let opts = compile(Options {
+        exact_label_jobs: BTreeMap::from([("fleet-large".into(), vec!["ci.yml:build".into()])]),
+        ..Options::default()
+    })
+    .unwrap();
+    let doc = Document::parse_single_with_scalars(
+        "jobs:\n  build:\n    runs-on: fleet-small\n    strategy:\n      matrix:\n        os: [linux]\n        include: ${{ fromJSON(inputs.extra) }}\n    steps:\n      - run: echo build\n",
+    )
+    .ok()
+    .unwrap();
+    for mode in [Unanalyzable::Advise, Unanalyzable::Ignore] {
+        let scan = scan_loaded_workflow(
+            ".github/workflows/ci.yml",
+            Ok(&doc),
+            &opts,
+            mode,
+            Default::default(),
+            None,
+            None,
+        );
+        let (app, _) = aggregate_rule_application(vec![scan], &opts, &BTreeSet::new(), None);
+        assert_eq!(app.findings.len(), 1, "{mode:?}: {:?}", app.findings);
+        assert!(app.findings[0]
+            .message
+            .contains("exactLabelJobs expects `ci.yml:build` to run on `fleet-large`"));
+        assert_eq!(
+            app.advisories.len(),
+            usize::from(mode == Unanalyzable::Advise)
+        );
+    }
+}

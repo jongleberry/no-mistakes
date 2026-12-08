@@ -6,7 +6,9 @@ use serde_yaml::Value;
 use std::{collections::BTreeSet, sync::Arc};
 
 mod complete;
-pub(in crate::runner_policy::matrix_expand) use complete::complete_projection;
+pub(in crate::runner_policy::matrix_expand) use complete::{
+    complete_projection, uncertain_matches_preserve_projection,
+};
 use complete::{examine, terminal_text, LOOKUP_LIMIT};
 
 pub(in crate::runner_policy::matrix_expand) fn last_referenced_overlay(
@@ -23,6 +25,10 @@ pub(in crate::runner_policy::matrix_expand) fn last_referenced_overlay(
             return Ok(Some(index));
         };
         for key in map.keys() {
+            if crate::runner_policy::workflow_yaml::is_literal_merge_like_key(key) {
+                examine(lookups, 3)?;
+                continue;
+            }
             let Some(key) = key.as_str() else {
                 return Ok(Some(index));
             };

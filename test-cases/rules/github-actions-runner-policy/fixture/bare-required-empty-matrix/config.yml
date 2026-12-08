@@ -1,0 +1,6 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      requiredJobs:
+        build: fleet-small

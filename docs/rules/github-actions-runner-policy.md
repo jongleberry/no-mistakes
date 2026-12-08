@@ -74,7 +74,7 @@ exact spelling checks.
   label digits such as `007` in a matrix value. Plain numbers are converted to
   their numeric representation. Actions treats binary-looking values such as
   `0b10` and signed radix-prefixed values such as `+0x10` as text. Matrices that exceed the static analysis limits follow the
-  same `unanalyzable` policy. On exclusion comparison exhaustion, the rule keeps
+  same `unanalyzable` policy. On exclusion comparison or traversal-work exhaustion, the rule keeps
   verified labels when includes cannot change them. Dynamic includes preserve
   labels derived entirely from original matrix axes. When matrix membership is
   unresolved, the rule checks a literal runner label against the allowlist,

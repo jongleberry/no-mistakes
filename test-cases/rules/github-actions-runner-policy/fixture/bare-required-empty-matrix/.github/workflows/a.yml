@@ -1,0 +1,7 @@
+name: Workflow A
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: fleet-small
+    steps:
+      - run: echo a

@@ -1,0 +1,13 @@
+name: Uncertain include certification
+on: workflow_dispatch
+jobs:
+  deploy:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner:
+          - ${{ inputs.runner }}
+        include:
+          - runner: true
+    steps:
+      - run: echo deploy

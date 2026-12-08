@@ -4,7 +4,7 @@ jobs:
     strategy:
       matrix:
         runner: [fleet-small, fleet-large]
-        gate: [{"<<": {mode: skip}}]
+        gate: [{<<: {mode: skip}}]
         exclude:
           - runner: fleet-large
             gate: {mode: skip}

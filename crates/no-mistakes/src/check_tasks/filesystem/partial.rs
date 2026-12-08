@@ -21,6 +21,14 @@ pub(super) fn run(
         .collect();
     consumers.sort_unstable();
     consumers.dedup();
+    if config.rule_configured(rules::github_actions_runner_policy::RULE_ID) {
+        rules::github_actions_runner_policy::guard_selected_workflows(
+            root,
+            config,
+            files,
+            &prepared.sources,
+        );
+    }
     let chunks = consumers
         .par_iter()
         .map(|consumer| {
@@ -60,3 +68,6 @@ pub(super) fn run(
     output.advisories.sort();
     Ok(output)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

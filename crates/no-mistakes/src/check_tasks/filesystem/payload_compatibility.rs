@@ -53,6 +53,7 @@ pub(super) fn run(
     )?;
     output.findings.extend(rest.findings);
     output.advisories.extend(rest.advisories);
+    output.suppressed.extend(rest.suppressed);
     output.findings.sort();
     output.findings.dedup();
     output.advisories.sort();

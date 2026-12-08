@@ -108,7 +108,7 @@ fn scan_jobs(
             }
         }
     }
-    if seen.contains("<<") {
+    if doc.has_merge_key(root_id) {
         out.report_workflow(rel, 1, "workflow root uses a YAML merge key.", policy);
     }
     let Some(jobs_id) = doc.field(root_id, "jobs") else {
@@ -130,7 +130,7 @@ fn scan_jobs(
         );
         return;
     };
-    if doc.field(jobs_id, "<<").is_some() {
+    if doc.has_merge_key(jobs_id) {
         out.unresolved_workflow = true;
         let msg = "`jobs` uses a YAML merge key that may supply additional jobs.".into();
         out.diagnostics.unanalyzable(
@@ -150,7 +150,7 @@ fn scan_jobs(
             );
             continue;
         };
-        if job_id == "<<" {
+        if doc.is_merge_key(key) {
             continue;
         }
         if !seen.insert(job_id) {

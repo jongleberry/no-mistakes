@@ -139,8 +139,8 @@ fn literal_runner_membership_depends_on_matrix_survival() {
         ("literal-unresolved-include", "not a static sequence"),
     ] {
         assert!(
-            matches!(resolve(name), RunsOn::Partial { labels, reason }
-            if labels == BTreeSet::from(["fleet-small".to_owned()]) && reason.contains(expected)),
+            matches!(resolve(name), RunsOn::LiteralWithUncertainty { label, reason, membership_known: true }
+            if label == "fleet-small" && reason.contains(expected)),
             "{name}"
         );
     }
@@ -155,7 +155,7 @@ fn literal_runner_membership_depends_on_matrix_survival() {
         ("literal-strategy-merge", "YAML merge key"),
     ] {
         assert!(
-            matches!(resolve(name), RunsOn::LiteralWithUnknownMembership { label, reason }
+            matches!(resolve(name), RunsOn::LiteralWithUncertainty { label, reason, membership_known: false }
             if label == "fleet-small" && reason.contains(expected)),
             "{name}"
         );
@@ -177,5 +177,48 @@ fn unsupported_matrix_projection_keeps_literal_runs_on_label() {
     assert!(matches!(
         runner_values(&doc, job, runner),
         Ok(RunnerValues::LiteralWithUnknownMembership(ref label)) if label == "fleet-denied"
+    ));
+}
+
+#[test]
+fn quoted_merge_like_key_preserves_sibling_runner_while_plain_merge_stays_uncertain() {
+    use crate::runner_policy::matrix::{resolve_runs_on, RunsOn};
+    use std::collections::BTreeSet;
+
+    let yaml = r#"
+jobs:
+  quoted:
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      matrix:
+        target:
+          - "<<": literal
+            runner: fleet-denied
+  plain:
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      matrix:
+        target:
+          - <<: { extra: 1 }
+            runner: fleet-denied
+"#;
+    let doc = Document::parse_single_with_scalars(yaml).ok().unwrap();
+    let jobs = doc.field(doc.roots()[0], "jobs").unwrap();
+    let resolve = |name| {
+        let job = doc.field(jobs, name).unwrap();
+        let runner = doc.field(job, "runs-on").unwrap();
+        let RunnerValues::Projected(projected, runs_on) = runner_values(&doc, job, runner).unwrap()
+        else {
+            panic!("expected projected runner values for {name}");
+        };
+        resolve_runs_on(&projected, &runs_on)
+    };
+    assert!(matches!(
+        resolve("quoted"),
+        RunsOn::Labels(labels) if labels == BTreeSet::from(["fleet-denied".to_owned()])
+    ));
+    assert!(matches!(
+        resolve("plain"),
+        RunsOn::Unanalyzable(reason) if reason.contains("cannot be resolved statically")
     ));
 }

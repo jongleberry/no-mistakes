@@ -54,7 +54,7 @@ pub fn runner_values(
                 return Err("`strategy` is not a mapping");
             }
             let mut map = Mapping::new();
-            if document.field(strategy, "<<").is_some() {
+            if document.has_merge_key(strategy) {
                 map.insert(Value::String("<<".into()), Value::Null);
             } else if let Some(matrix) = unique_field(document, strategy, "matrix")
                 .map_err(|()| "`strategy` repeats the `matrix` key")?
@@ -127,7 +127,13 @@ fn value(
         Kind::Mapping(children) => {
             let mut mapping = Mapping::new();
             for &[key, item] in children.as_chunks::<2>().0 {
-                if mapping.insert(child(key)?, child(item)?).is_some() {
+                let projected_key = match child(key)? {
+                    Value::String(text) if text == "<<" && !document.is_merge_key(key) => {
+                        literal_merge_like_key()
+                    }
+                    other => other,
+                };
+                if mapping.insert(projected_key, child(item)?).is_some() {
                     return Err(ProjectionError::Unsupported);
                 }
             }
@@ -147,6 +153,29 @@ fn value(
         Kind::Other => primitive.ok_or(ProjectionError::Unsupported)?.clone(),
         Kind::Alias(_) => return Err(ProjectionError::Unsupported),
     })
+}
+
+pub(crate) fn literal_merge_like_key() -> Value {
+    Value::Tagged(Box::new(serde_yaml::value::TaggedValue {
+        tag: serde_yaml::value::Tag::new("!literal-key"),
+        value: Value::String("<<".into()),
+    }))
+}
+
+pub(crate) fn is_literal_merge_like_key(value: &Value) -> bool {
+    matches!(
+        value,
+        Value::Tagged(tagged)
+            if tagged.tag == "!literal-key" && tagged.value.as_str() == Some("<<")
+    )
+}
+
+pub(crate) fn key_as_str(value: &Value) -> Option<&str> {
+    if is_literal_merge_like_key(value) {
+        Some("<<")
+    } else {
+        value.as_str()
+    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,12 @@
+name: Quoted merge-like key
+on: workflow_dispatch
+jobs:
+  quoted-sibling:
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      matrix:
+        target:
+          - "<<": literal-value
+            runner: fleet-denied
+    steps:
+      - run: echo quoted

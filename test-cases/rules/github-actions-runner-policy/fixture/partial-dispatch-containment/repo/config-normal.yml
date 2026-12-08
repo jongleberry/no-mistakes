@@ -1,0 +1,7 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels: [fleet-small]
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository

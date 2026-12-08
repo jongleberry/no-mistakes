@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 use self::comparison::ComparisonBudget;
 use self::enumeration::base_matrix_rows;
-use self::includes::{apply_includes, retain_after_comparison_limit};
+use self::includes::{apply_includes, retain_after_base_limit};
 
 mod comparison;
 mod enumeration;
@@ -62,8 +62,8 @@ pub(in crate::runner_policy) fn expand_matrix_for_paths<'a>(
     let base = base_matrix_rows(matrix, &mut budget, &mut comparisons)?;
     let mut expanded = base.definite;
     let include = matrix.get("include");
-    if base.comparison_exhausted {
-        retain_after_comparison_limit(
+    if base.limit_exhausted {
+        retain_after_base_limit(
             &mut expanded,
             include,
             referenced_paths,
@@ -114,7 +114,7 @@ pub(super) fn literal_matrix_survives(job: &Mapping) -> Result<LiteralSurvival, 
         Err(reason) => return Err(reason),
     };
     if survives || includes_create_row {
-        if base.comparison_exhausted {
+        if base.limit_exhausted {
             if let Some(reason) = base.definite.reason {
                 return Ok(LiteralSurvival::ExistsWithUncertainty(reason));
             }
@@ -179,8 +179,7 @@ fn matrix_entry_pairs<'a>(
     entry
         .iter()
         .map(|(k, v)| {
-            let key = k
-                .as_str()
+            let key = crate::runner_policy::workflow_yaml::key_as_str(k)
                 .ok_or_else(|| format!("`strategy.matrix.{kind}` has a non-string key"))?;
             Ok((budget.key(key, Some(kind))?, v))
         })

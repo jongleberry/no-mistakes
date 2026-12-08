@@ -115,6 +115,12 @@ impl ComparisonBudget {
                     work.merge(self.metadata(item)?);
                 }
             }
+            Value::Tagged(_)
+                if crate::runner_policy::workflow_yaml::is_literal_merge_like_key(value) =>
+            {
+                self.charge(2)?;
+                work.size += 2;
+            }
             Value::Tagged(tag) => {
                 work.merge(self.metadata(&tag.value)?);
             }

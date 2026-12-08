@@ -114,6 +114,10 @@ pub(super) fn coverage_files(prefix: &str, suffix: &str) -> Vec<String> {
         .filter(|name| name.starts_with(prefix) && name.ends_with(suffix))
         .collect();
     files.sort();
+    assert!(
+        !files.is_empty(),
+        "no coverage fixtures matching {prefix}*{suffix}"
+    );
     files
 }
 

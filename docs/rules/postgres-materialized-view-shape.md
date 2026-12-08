@@ -25,8 +25,12 @@ path, and a materialized view over growing tables should not accumulate an
 unbounded history. Enable this rule when reviewing schema catalog changes. It
 needs complete catalog facts, including index state. Supply a saved
 `schemaCatalogPath` or a live database through `check --connection-env <NAME>`
-(or the Node API's `connectionEnv`); migration SQL alone cannot establish every
-input. See the [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+(or the Node API's `connectionEnv`); with a migration scope
+(`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no catalog,
+the rule skips with a warning because migration SQL alone cannot establish
+every input; with neither a catalog nor a migration scope, omitting
+`schemaCatalogPath` is a configuration error (exit 2). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for input selection and skip behavior.
 Refresh scheduling and per-view EXPLAIN checks are outside its scope.
 

@@ -4,9 +4,14 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configurat
 
 Functions whose bodies are the same once names and literals are normalized are
 reported as one cluster. A single function, a body below `minTokens`, or the
-same text in two languages produces nothing. `schemaCatalogPath` is required;
-enabling the rule without it is a configuration error. With only that path
-set, the defaults report every cluster of at least two functions.
+same text in two languages produces nothing. `schemaCatalogPath` or a live
+connection (`check --connection-env <NAME>` or the Node API `connectionEnv`)
+supplies the catalog evidence; with a migration scope
+(`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no catalog,
+the rule skips with a warning; with neither a catalog nor a migration scope,
+omitting `schemaCatalogPath` is a configuration error (exit 2). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+With only `schemaCatalogPath` set, the defaults report every cluster of at least two functions.
 
 ```yaml
 rules:
@@ -62,7 +67,9 @@ drift so a fix has to be repeated in each copy.
 
 ## Options and defaults
 
-`schemaCatalogPath` is required and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md). `minClusterSize` defaults to `2` and must be
+`schemaCatalogPath` names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
+(optional when a live connection or migration scope is configured; with neither
+a catalog nor a migration scope, omitting it fails configuration with exit 2). `minClusterSize` defaults to `2` and must be
 at least 2. `minTokens` defaults to `1` and must be at least 1.
 `normalizeIdentifiers` and `normalizeRaise` default to `true`.
 `keepIdentifiers` and `allow` default to `[]`. An empty allow reason, an

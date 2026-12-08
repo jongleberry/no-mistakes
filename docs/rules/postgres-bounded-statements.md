@@ -178,11 +178,16 @@ See [proof cases](postgres-bounded-statements-proof.md).
 `include`, `exclude`, `importSpecifier`, `executorNames` and `unanalyzableSql` match
 `postgres-explicit-columns`. `unanalyzableSql` defaults to `fail`. `sqlInclude`
 defaults to `[]`, so `.sql` files are not scanned until you set globs.
-`schemaCatalogPath` has no default and optionally names a catalog generated with
-[`no-mistakes postgres catalog`](../cli/postgres.md); it supplements migration
+`schemaCatalogPath` or a live connection (`check --connection-env <NAME>` or the
+Node API `connectionEnv`) supplies catalog evidence; when saved,
+`schemaCatalogPath` names a catalog generated with
+[`no-mistakes postgres catalog`](../cli/postgres.md) and supplements migration
 facts. An ordering-only catalog is rejected like it is for every other rule that
 needs complete facts. Migration SQL is selected through root
-`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`. `statements`
+`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`; with a
+migration scope and no catalog, the rule runs on sufficient migration evidence
+or skips with a warning; with neither a catalog nor a migration scope, omitting
+`schemaCatalogPath` is a configuration error (exit 2). `statements`
 defaults to `[select, update, delete]`; an empty list, an unknown kind or a duplicate is
 a configuration error. `allow` defaults to `[]`: each entry is `{object, reason}`
 with an object such as `table:currencies` or `view:public.small_codes`. An empty reason, an object that is not a

@@ -5,6 +5,11 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use std::path::Path;
 
+mod offline;
+mod specs;
+pub(crate) use offline::OfflineOutcome;
+pub(crate) use specs::{catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec};
+
 /// Compile each application before path filtering, then read its prepared catalog.
 pub(crate) fn run_catalog_rule<C>(
     root: &Path,
@@ -61,3 +66,6 @@ pub(crate) fn run_audited_catalog_rule<C>(
         },
     )
 }
+
+#[cfg(test)]
+mod tests;

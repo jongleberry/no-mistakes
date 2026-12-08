@@ -7,11 +7,18 @@ foreign key, index, or cascade. A reviewed `allow` entry keeps the few arrays
 an external protocol defines. `uuid[]` is never allowlisted: each reference
 belongs in a child row.
 
-The rule reads column types and enum names from the shared schema catalog. It
-does not parse migration SQL. With only `schemaCatalogPath` set, every array
+The rule reads schema facts from configured migration SQL and an optional
+saved catalog (`schemaCatalogPath`) or live connection (`check --connection-env <NAME>`
+or the Node API `connectionEnv`). With a migration scope (`postgresCatalog.sqlInclude`
+or project PostgreSQL `sqlInclude`) and no catalog, it runs when migration replay
+supplies sufficient evidence and otherwise skips with a warning; with neither a
+catalog nor a migration scope, omitting `schemaCatalogPath` is a configuration
+error (exit 2). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+With only `schemaCatalogPath` set, every array
 column is reported, and `uuid` is the element type an allow entry cannot
-excuse. An empty options object is a configuration error because
-`schemaCatalogPath` has no default.
+excuse. An empty options object is a configuration error when no migration scope
+is configured because `schemaCatalogPath` has no default.
 
 ```yaml
 rules:
@@ -52,7 +59,10 @@ not also reported stale.
 
 ## Options and defaults
 
-`schemaCatalogPath` is required and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md). `neverAllowElementTypes` defaults to `["uuid"]`. `allowElementTypes` defaults to `[]`. A type that appears in both lists is a configuration error. `allowEnumElements` defaults to `false`. `allow` defaults to `[]`. An empty reason, a duplicate object, or an object ref that is not `column:<table>.<column>` is a configuration error.
+`schemaCatalogPath` is optional when a live connection or migration scope is
+configured, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
+(with neither a catalog nor a migration scope, omitting it is a configuration
+error, exit 2). `neverAllowElementTypes` defaults to `["uuid"]`. `allowElementTypes` defaults to `[]`. A type that appears in both lists is a configuration error. `allowEnumElements` defaults to `false`. `allow` defaults to `[]`. An empty reason, a duplicate object, or an object ref that is not `column:<table>.<column>` is a configuration error.
 For example, `table:orders` is invalid in this rule's `allow` list.
 
 ## Valid example

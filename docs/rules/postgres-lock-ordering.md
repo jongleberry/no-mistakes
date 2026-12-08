@@ -67,8 +67,11 @@ rules:
 `importSpecifier` has no default. `executorNames` defaults to `query`, `read`, and `write` only when `importSpecifier` is configured. `safeDirective` defaults to `deadlock-safe`.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`; other values are a
 configuration error).
-`schemaCatalogPath` is optional; when present it must be a repository-relative
-catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md).
+`schemaCatalogPath` is optional (or pass a live connection via
+`--connection-env` / `connectionEnv`); when present it must be a
+repository-relative catalog generated with
+[`no-mistakes postgres catalog`](../cli/postgres.md) (see the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)).
 
 A multi-row lock whose relations are all absent from that catalog does not
 fail the unique-key check. A placeholder or a closed set of names the catalog

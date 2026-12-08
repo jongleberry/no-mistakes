@@ -80,10 +80,15 @@ skipped by that check. Tables matching `ignoreTablePatterns` are not checked.
 
 ## Options and defaults
 
-`schemaCatalogPath` is optional and names a catalog generated with
-[`no-mistakes postgres catalog`](../cli/postgres.md); it supplements migration
+`schemaCatalogPath` or a live connection (`check --connection-env <NAME>` or the
+Node API `connectionEnv`) supplies catalog evidence; when saved,
+`schemaCatalogPath` names a catalog generated with
+[`no-mistakes postgres catalog`](../cli/postgres.md) and supplements migration
 facts. Migration SQL is selected through root `postgresCatalog.sqlInclude` or
-project PostgreSQL `sqlInclude`. The shared
+project PostgreSQL `sqlInclude`. With a migration scope and no catalog, the rule
+runs on available migration evidence or skips with a warning; with neither a
+catalog nor a migration scope, omitting `schemaCatalogPath` is a configuration
+error (exit 2). The shared
 [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 describes unavailable-input skips. `typeRules`,
 `nameTypeRules`, `ignoreTablePatterns`, `forbiddenColumnNames`, and `allow`

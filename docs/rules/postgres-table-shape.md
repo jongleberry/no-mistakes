@@ -4,8 +4,16 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configurat
 
 Tables whose names match a configured pattern must have that concept's columns,
 primary-key types, and triggers. A banned name is reported even when no shape
-matches. With only `schemaCatalogPath` set, `shapes` and `bannedTablePatterns`
-default to empty and the rule reports nothing. `schemaCatalogPath` is required.
+matches. `schemaCatalogPath` or a live connection (`check --connection-env <NAME>`
+or the Node API `connectionEnv`) supplies catalog evidence (and can supplement
+migration SQL); with a migration scope (`postgresCatalog.sqlInclude` or project
+PostgreSQL `sqlInclude`) and no catalog, the rule runs when migration replay
+supplies sufficient evidence and otherwise skips with a warning; with neither a
+catalog nor a migration scope, omitting `schemaCatalogPath` is a configuration
+error (exit 2). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+With only `schemaCatalogPath` set, `shapes` and `bannedTablePatterns`
+default to empty and the rule reports nothing.
 
 ```yaml
 rules:
@@ -124,7 +132,10 @@ Findings use `table:<name>`. Shape texts start with `(shape <name>)`.
 The loader rejects unknown keys in `shapes` entries and their column and trigger
 requirements.
 
-`schemaCatalogPath` is required and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md). `shapes` defaults to `[]`. Each shape `name`
+`schemaCatalogPath` is optional when a live connection or migration scope is
+configured, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
+(with neither a catalog nor a migration scope, omitting it is a configuration
+error, exit 2). `shapes` defaults to `[]`. Each shape `name`
 is required and unique. `tablePattern` is a required regex. A required column
 has exactly one of `name` or `namePattern`. `references: []` is an error.
 `onDelete` is `cascade`, `restrict`, `set null`, `set default`, or `no action`.

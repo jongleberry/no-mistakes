@@ -188,8 +188,15 @@ normalization and match the full column name exactly, including case and dots.
 `postgres-table-shape` checks ambiguity before matching rendered column targets.
 Each unused entry gets a finding:
 `{catalog_path}: stale <rule-id> allow entry: <object>`, again at line 1.
-`require_catalog_path(rule_id, path)` fails with
-`<rule-id> option schemaCatalogPath: required` when the path is empty.
+`require_catalog_path(rule_id, path)` returns `MissingCatalogPath`
+(`<rule-id> option schemaCatalogPath: required`) when the path is empty.
+`schemaCatalogPath` or a live connection (`check --connection-env` or the Node
+API `connectionEnv`) supplies catalog evidence; with a migration scope
+(`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no catalog,
+rules run when migration replay supplies sufficient evidence or skip with a
+warning; with neither a catalog nor a migration scope, omitting
+`schemaCatalogPath` on a catalog-dependent rule is a configuration error
+(exit 2). See [optional schema supplements](generated-schema-catalogs.md#optional-schema-supplements).
 
 [PostgreSQL fact sources](../postgres-facts.md)
 

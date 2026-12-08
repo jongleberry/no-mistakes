@@ -1,4 +1,7 @@
 use super::{project::project, state::migration_state, *};
+use crate::codebase::rules::catalog_rule::{
+    catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec,
+};
 use std::collections::btree_map::Entry;
 
 #[derive(Default)]
@@ -58,11 +61,13 @@ impl Projections {
     }
 
     pub(super) fn can_bind(&mut self, key: &str, rule: &RuleDef) -> bool {
+        let spec = catalog_rule_spec(&rule.rule);
         can_bind(
             &self.primary[key],
             self.evidence[key],
             key,
             rule,
+            spec,
             &mut self.partial,
         )
     }
@@ -90,12 +95,14 @@ impl Projections {
     }
 
     pub(super) fn can_bind_alternate(&mut self, key: &str, rule: &RuleDef) -> bool {
+        let spec = catalog_rule_spec(&rule.rule);
         self.alternate.get(key).is_some_and(|catalog| {
             can_bind(
                 catalog,
                 self.alternate_evidence[key],
                 key,
                 rule,
+                spec,
                 &mut self.alternate_partial,
             )
         })
@@ -103,11 +110,17 @@ impl Projections {
 }
 
 fn report_partial_for_evidence(evidence: Evidence, rule: &RuleDef, reports: &mut Reports) {
-    if scope::local_column_rule(rule) && !evidence.columns_complete {
-        reports.warnings.insert("postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable".into());
-    }
-    if rule.rule == "postgres-redundant-index" && !evidence.database_indexes_complete {
-        reports.partial_indexes();
+    let spec = catalog_rule_spec(&rule.rule);
+    match spec.coverage {
+        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys
+            if rule.options.get("foreignKeys").is_none() && !evidence.columns_complete =>
+        {
+            reports.warnings.insert("postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable".into());
+        }
+        CatalogCoverageRequirement::UsableIndexes if !evidence.database_indexes_complete => {
+            reports.partial_indexes();
+        }
+        _ => {}
     }
 }
 
@@ -116,9 +129,10 @@ fn can_bind(
     evidence: Evidence,
     key: &str,
     rule: &RuleDef,
+    spec: CatalogRuleSpec,
     partial: &mut BTreeSet<String>,
 ) -> bool {
-    if rule.rule == "postgres-redundant-index"
+    if spec.coverage == CatalogCoverageRequirement::UsableIndexes
         && (!evidence.database_indexes_complete || catalog.coverage() == CatalogCoverage::Partial)
     {
         let has_usable_index = catalog.tables().any(|table| {
@@ -132,30 +146,30 @@ fn can_bind(
         }
         return has_usable_index;
     }
-    if scope::requires_database_indexes(&rule.rule) && !evidence.database_indexes_complete {
+    if spec.requires_database_indexes && !evidence.database_indexes_complete {
         return false;
     }
     match catalog.coverage() {
         CatalogCoverage::Complete => return true,
         CatalogCoverage::Ordering => {
-            return matches!(
-                rule.rule.as_str(),
-                "postgres-conflict-ordering"
-                    | "postgres-lock-ordering"
-                    | "postgres-lock-written-rows-only"
-                    | "postgres-no-generated-column-writes"
-            );
+            return spec.coverage == CatalogCoverageRequirement::Ordering;
         }
         CatalogCoverage::Partial => {}
     }
-    let has_local_columns =
-        scope::local_column_rule(rule) && catalog.tables().any(|table| !table.columns.is_empty());
-    let has_lifecycle_facts = rule.rule == "postgres-status-with-lifecycle-timestamps"
-        && evidence.columns_complete
-        && evidence.partitions_complete;
-    let has_key_facts =
-        rule.rule == "postgres-key-column-types" && evidence.supplemental_keys_complete;
-    if has_local_columns || has_lifecycle_facts || has_key_facts {
+    let satisfied = match spec.coverage {
+        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys => {
+            rule.options.get("foreignKeys").is_none()
+                && catalog.tables().any(|table| !table.columns.is_empty())
+        }
+        CatalogCoverageRequirement::CompleteColumnsAndPartitions => {
+            evidence.columns_complete && evidence.partitions_complete
+        }
+        CatalogCoverageRequirement::SupplementalKeys => evidence.supplemental_keys_complete,
+        CatalogCoverageRequirement::Complete
+        | CatalogCoverageRequirement::Ordering
+        | CatalogCoverageRequirement::UsableIndexes => false,
+    };
+    if satisfied {
         partial.insert(key.to_owned());
         return true;
     }

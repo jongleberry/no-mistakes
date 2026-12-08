@@ -14,9 +14,11 @@ module and called in scoped files.
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
-Set `schemaCatalogPath` to use column order and generated-column metadata from
+Set optional `schemaCatalogPath` or pass a live connection (`--connection-env`
+or Node API `connectionEnv`) to use column order and generated-column metadata from
 [`postgres catalog`](../cli/postgres-catalog.md) for application writes. The
-catalog supplies the migration baseline for existing tables. Writes in
+catalog supplements migration SQL and supplies the baseline for existing tables
+(see the [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)). Writes in
 schema files that contain table DDL use the state immediately before each
 write. Other writes use the state after replaying the selected schema files.
 A catalog with a declared schema qualifies its bare table keys with that

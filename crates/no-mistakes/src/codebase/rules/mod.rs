@@ -2,7 +2,7 @@ pub mod advisory_rules;
 pub mod allow_audit;
 mod byte_prefilter;
 pub(crate) mod call_policy;
-mod catalog_rule;
+pub(in crate::codebase) mod catalog_rule;
 mod config_diagnostic;
 mod configured_root;
 #[doc(hidden)]

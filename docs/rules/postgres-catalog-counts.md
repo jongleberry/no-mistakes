@@ -59,7 +59,16 @@ removing its entry.
 
 ## Options and defaults
 
-The catalog and baseline paths have no defaults. `shapes` and `exclude` default
+The catalog and baseline paths have no default values (`baselineFile` is always
+required). `schemaCatalogPath` or a live connection
+(`check --connection-env <NAME>` or the Node API `connectionEnv`) supplies the
+catalog evidence; with a migration scope (`postgresCatalog.sqlInclude` or
+project PostgreSQL `sqlInclude`) and no catalog, the rule skips with a warning;
+with neither a catalog nor a migration scope, omitting `schemaCatalogPath` is
+a configuration error (exit 2). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+for input selection and skip behavior.
+`shapes` and `exclude` default
 to empty lists. Each shape has a unique, nonempty `name` and one selector.
 The application runs when its rule-level `include` and `exclude` select
 `schemaCatalogPath`. Keep the catalog in scope when using SQL selectors, and

@@ -596,9 +596,14 @@ names. See [executor selection](../configuration/rules.md#postgresql-executor-se
 for explicit empty lists and configuration warnings. Declare these options in
 the project's PostgreSQL scope when the rule inherits one.
 
-`schemaCatalogPath` defaults to absent. When supplied, it names a root-relative
-PostgreSQL schema catalog used to connect DDL targets to locked relations
-through partitioning, inheritance, and foreign keys.
+`schemaCatalogPath` defaults to absent. When supplied (or when a live connection
+is supplied via `--connection-env` / `connectionEnv`), it provides PostgreSQL
+schema metadata used to connect DDL targets to locked relations through
+partitioning, inheritance, and foreign keys (with enabled row-security rewrite
+checks such as `redundant-subquery-lock` and `prelock-to-read-prior-value`, omitting both a
+catalog and `--connection-env` warns and skips those rewrite checks while
+continuing SQL-only checks; see the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)).
 Guard-read proofs do not require a catalog. Ordering-only catalogs are accepted,
 but absent relationship metadata cannot prove that two relations are linked.
 Only complete catalogs contribute trigger-derived write evidence and non-null

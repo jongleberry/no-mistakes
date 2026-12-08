@@ -272,7 +272,7 @@ const spreadOther = sql`SELECT 221`;
 query(sql`SELECT ${spreadCapture} LIMIT ${(unknownHelper(...[spreadOther]), 0)}`); // variants: SELECT 220 LIMIT sql_placeholder_1
 const objectSpreadCapture = sql`222`;
 const objectSpreadOther = sql`SELECT 223`;
-query(sql`SELECT ${objectSpreadCapture} LIMIT ${(unknownHelper({ ...{ builder: objectSpreadOther } }), 0)}`); // variants: SELECT 222 LIMIT sql_placeholder_1
+query(sql`SELECT ${objectSpreadCapture} LIMIT ${(unknownHelper({ ignoredMethod() {}, ...{ builder: objectSpreadOther } }), 0)}`); // variants: SELECT 222 LIMIT sql_placeholder_1
 /* Spread controls complement the original direct argument-order regressions. */
 const precedingSpreadCapture = sql`224`;
 let precedingSpreadOther = sql`SELECT 225`;

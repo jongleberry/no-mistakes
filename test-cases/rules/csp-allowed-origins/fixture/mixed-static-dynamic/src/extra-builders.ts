@@ -74,13 +74,9 @@ export const cspSourceMap = {
   "connect-src": ["'self'", ...extraOrigins],
 };
 
-export const nestedMethodCsp = {
-  ignoredMethod() {},
-  nested: "connect-src 'self'",
-};
 
 export const spreadBuilderCsp = buildCsp(...["default-src 'self'"]);
-export const spreadObjCsp = buildCsp({ ...{ "connect-src": extraOrigins } });
+export const spreadObjCsp = buildCsp({ ignoredMethod() {}, ...{ "connect-src": extraOrigins } });
 export const spreadArgInCall = buildCsp({ sources: [originsFor(...["connect-src"])] });
 
 export const dynamicHeaderObj = {

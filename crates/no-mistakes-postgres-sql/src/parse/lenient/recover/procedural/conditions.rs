@@ -1,6 +1,8 @@
 use sqlparser::tokenizer::Word;
 
 const NAMES: &str = concat!(
+    "successful_completion warning dynamic_result_sets_returned implicit_zero_bit_padding null_value_eliminated_in_set_function privilege_not_granted ",
+    "privilege_not_revoked deprecated_feature no_data no_additional_dynamic_result_sets_returned ",
     "sql_statement_not_yet_complete connection_exception connection_does_not_exist connection_failure sqlclient_unable_to_establish_sqlconnection ",
     "sqlserver_rejected_establishment_of_sqlconnection transaction_resolution_unknown protocol_violation triggered_action_exception feature_not_supported invalid_transaction_initiation ",
     "locator_exception invalid_locator_specification invalid_grantor invalid_grant_operation invalid_role_specification diagnostics_exception ",

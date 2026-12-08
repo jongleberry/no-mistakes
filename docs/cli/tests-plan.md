@@ -82,9 +82,10 @@ the repository. The planner seeds its graph from:
 - `projects.<name>.{root, include, exclude}` — non-skipped files matching each
   declared project. In a Playwright plan, a `type: server` project that declares
   `routes` instead contributes only the files matched by those route globs or by
-  the effective backend route glob used for active HTTP edge construction; their
-  static import closure is still included. That HTTP backend glob does not seed
-  the planner when no backend prefixes activate HTTP edge construction. When a
+  a backend route glob active in the planned graph; their static import closure
+  is still included. An HTTP backend glob is active only when backend prefixes
+  activate HTTP edge construction, while a `route-consistency` backend glob is
+  active independently because route references still use it. When a
   project declares a non-empty `include` that matches no files, `tests plan`
   keeps the graph bounded and emits a `project-include-empty` warning instead of
   falling back to the full repository.
@@ -104,7 +105,7 @@ the repository. The planner seeds its graph from:
   excluded by `filesystem.skipDirectories`). In a Playwright plan, changed files
   inside a `type: server` project that declares `routes` do not seed the graph
   directly when they are indexable TypeScript/JavaScript sources unless they
-  match a route glob or the effective active HTTP backend route glob. Other server
+  match a route glob or an active backend route glob. Other server
   sources are present only when the route import closure reaches them. An
   explicitly named route file still seeds the graph when repository discovery
   ignores it. Explicit entrypoints still seed the graph.

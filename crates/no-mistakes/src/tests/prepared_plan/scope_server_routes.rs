@@ -77,11 +77,11 @@ impl ServerRouteProjects {
         &self,
         repo_root: &Path,
         path: &Path,
-        http_backend_globset: Option<&GlobSet>,
+        backend_route_seed_globset: Option<&GlobSet>,
     ) -> bool {
         self.projects.iter().any(|project| {
             project.includes_path(repo_root, path)
-                && project.matches_seed(repo_root, path, http_backend_globset)
+                && project.matches_seed(repo_root, path, backend_route_seed_globset)
         })
     }
 }
@@ -109,12 +109,12 @@ impl ServerRouteProject {
         &self,
         repo_root: &Path,
         path: &Path,
-        http_backend_globset: Option<&GlobSet>,
+        backend_route_seed_globset: Option<&GlobSet>,
     ) -> bool {
         if self.matches_route(repo_root, path) {
             return true;
         }
-        let Some(globset) = http_backend_globset else {
+        let Some(globset) = backend_route_seed_globset else {
             return false;
         };
         let Some((repo_rel, _)) = self.relative_paths(repo_root, path) else {

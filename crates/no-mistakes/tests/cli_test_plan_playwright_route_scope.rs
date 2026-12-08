@@ -191,6 +191,38 @@ fn inactive_http_backend_pattern_does_not_seed_handlers_outside_project_routes()
     }));
 }
 
+#[test]
+fn prefixless_route_consistency_backend_pattern_seeds_handlers_outside_project_routes() {
+    let plan = report_for(
+        "playwright-backend-route-closure-http",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--config",
+            "no-backend-prefixes-route-consistency.yml",
+            "--changed-file",
+            "backend/handlers/catalog.ts",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/catalog.spec.ts",
+        "{plan:#}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"],
+        json!([{
+            "changed_file": "backend/handlers/catalog.ts",
+            "path": [
+                "backend/handlers/catalog.ts",
+                "web/app/catalog/page.tsx",
+                "e2e/catalog.spec.ts",
+            ],
+            "via": ["route", "route"],
+        }])
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn unreadable_route_closure_falls_back_to_project_scope_warnings() {

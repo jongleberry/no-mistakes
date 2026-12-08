@@ -56,6 +56,9 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
         route_backend_prefixes(&explicit_options),
         explicit_route_prefixes
     );
+    assert!(compile_backend_route_seed_globset(&explicit_options, false, false).is_none());
+    assert!(compile_backend_route_seed_globset(&explicit_options, false, true).is_some());
+    assert!(compile_backend_route_seed_globset(&explicit_options, true, false).is_some());
 
     let missing_register_options = GraphConfigOptions {
         assertion_owners: Vec::new(),
@@ -203,6 +206,8 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
     );
     assert!(forward.is_empty());
 
+    assert!(compile_backend_route_seed_globset(&missing_register_options, true, true).is_none());
+    assert!(compile_backend_route_seed_globset(&invalid_glob_options, true, true).is_none());
     assert!(collect_http_call_edges(
         &explicit,
         None,

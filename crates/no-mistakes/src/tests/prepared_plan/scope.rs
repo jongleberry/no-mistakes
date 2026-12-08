@@ -52,16 +52,17 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
     } else {
         ServerRouteProjects::collect(request.root, request.config)?
     };
-    let http_backend_globset = matches!(request.args.framework, Some(TestFramework::Playwright))
-        .then(|| request.prepared_graph_config.http_backend_globset())
-        .flatten();
+    let backend_route_seed_globset =
+        matches!(request.args.framework, Some(TestFramework::Playwright))
+            .then(|| request.prepared_graph_config.backend_route_seed_globset())
+            .flatten();
     let explicit_inputs = collect_explicit_inputs(
         request.root,
         request.args,
         request.config,
         request.collected,
         &server_route_projects,
-        http_backend_globset.as_ref(),
+        backend_route_seed_globset.as_ref(),
     );
     let mut seen = PathSet::default();
     let mut seed_files = Vec::new();
@@ -98,7 +99,7 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
         request.sources,
         request.discovery_files,
         &server_route_projects,
-        http_backend_globset.as_ref(),
+        backend_route_seed_globset.as_ref(),
         &mut seen,
         &mut seed_files,
     )?;
@@ -109,7 +110,11 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
         let mut seed_set: PathSet = seed_paths.iter().cloned().collect();
         for path in &explicit_inputs {
             if route_project.includes_path(request.root, path)
-                && route_project.matches_seed(request.root, path, http_backend_globset.as_ref())
+                && route_project.matches_seed(
+                    request.root,
+                    path,
+                    backend_route_seed_globset.as_ref(),
+                )
                 && seed_set.insert(path.clone())
             {
                 seed_paths.push(path.clone());

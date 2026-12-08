@@ -15,13 +15,13 @@ pub(super) fn collect_explicit_inputs(
     config: &NoMistakesConfig,
     collected: &ChangedFiles,
     server_route_projects: &ServerRouteProjects,
-    http_backend_globset: Option<&GlobSet>,
+    backend_route_seed_globset: Option<&GlobSet>,
 ) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     for path in &collected.authoritative_files {
         if is_indexable(path)
             && server_route_projects.contains_project_path(root, path)
-            && !server_route_projects.matches_seed_path(root, path, http_backend_globset)
+            && !server_route_projects.matches_seed_path(root, path, backend_route_seed_globset)
         {
             continue;
         }

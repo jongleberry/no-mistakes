@@ -46,13 +46,14 @@ For `type: server` projects, `include` and `exclude` also bound which changed
 backend files can trigger `playwright-backend-unreachable` in
 [`tests plan playwright`](../cli/tests-plan.md#backend-changes-in-playwright-plans).
 When the project declares `routes`, a Playwright plan seeds the server side only
-from files matched by those globs or by the effective backend route glob used for
-active HTTP edge construction, plus their static import closure. The HTTP
-backend glob does not seed the planner when no backend prefixes activate HTTP
-edge construction. Queue workers, CLI scripts, and other in-scope files outside
-that closure are not parsed for the Playwright graph and do not warn. If a file
-in the closure cannot be read, warning eligibility falls back to the project
-scope because the closure is incomplete. Projects without `routes`, and
+from files matched by those globs or by a backend route glob active in the
+planned graph, plus their static import closure. An HTTP backend glob is active
+only when backend prefixes activate HTTP edge construction, while a
+`route-consistency` backend glob is active independently because route
+references still use it. Queue workers, CLI scripts, and other in-scope files
+outside that closure are not parsed for the Playwright graph and do not warn.
+If a file in the closure cannot be read, warning eligibility falls back to the
+project scope because the closure is incomplete. Projects without `routes`, and
 non-Playwright runners, keep seeding from the whole project scope; there,
 exclude non-browser entrypoints such as CLI scripts (`scripts/**`) or queue
 workers (`workers/**`), or narrow `include`, so changes there do not warn.

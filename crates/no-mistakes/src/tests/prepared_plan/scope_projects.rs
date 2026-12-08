@@ -30,7 +30,7 @@ pub(super) fn collect_project_seeds(
     sources: &SourceStore,
     discovery_files: &[PathBuf],
     server_route_projects: &ServerRouteProjects,
-    http_backend_globset: Option<&GlobSet>,
+    backend_route_seed_globset: Option<&GlobSet>,
     seen: &mut PathSet,
     seed_files: &mut Vec<PathBuf>,
 ) -> Result<ProjectSeedOutput> {
@@ -102,7 +102,7 @@ pub(super) fn collect_project_seeds(
         let seed_paths: Vec<PathBuf> = match route_project {
             Some(route_project) => matched
                 .into_iter()
-                .filter(|path| route_project.matches_seed(root, path, http_backend_globset))
+                .filter(|path| route_project.matches_seed(root, path, backend_route_seed_globset))
                 .collect(),
             None => matched,
         };

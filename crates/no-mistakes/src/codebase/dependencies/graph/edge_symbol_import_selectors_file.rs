@@ -139,6 +139,17 @@ fn collect_symbol_import_selectors_file(
         &inputs, file_facts, exported, &mut edges, &mut sites, imports,
     );
     for import in &file_facts.imports {
+        if import.kind == ImportKind::Static && import.side_effect_only && !import.computed {
+            if let Some(target) = selector_target(&inputs, &import.specifier) {
+                if is_indexable(&target) {
+                    sites.side_effect_imports.insert((
+                        FileNode::new(inputs.interner.intern_path(inputs.path)),
+                        FileNode::new(inputs.interner.intern_path(&target)),
+                    ));
+                }
+            }
+            continue;
+        }
         if import.computed
             && import.kind == ImportKind::Dynamic
             && folded_sites.contains(&(import.specifier.as_str(), import.line))

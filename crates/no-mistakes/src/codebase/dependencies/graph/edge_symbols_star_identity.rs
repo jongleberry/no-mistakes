@@ -24,7 +24,14 @@ fn agreed_star_reexport_candidates(
             .remove(&key)
             .expect("star group key is inserted before lookup");
         if group.len() == 1 || star_group_shares_origin(inputs, &key, &group) {
-            kept.extend(group.into_iter().take(1));
+            let mut iter = group.into_iter();
+            if let Some(mut first) = iter.next() {
+                for other in iter {
+                    first.direct_star_targets.extend(other.direct_star_targets);
+                    first.via_barrels.extend(other.via_barrels);
+                }
+                kept.push(first);
+            }
         }
     }
     kept
@@ -35,6 +42,12 @@ fn star_group_shares_origin(
     key: &StarExportKey,
     group: &[StarReexportCandidate],
 ) -> bool {
+    if group
+        .iter()
+        .all(|candidate| candidate.target == group[0].target)
+    {
+        return true;
+    }
     let mut origins = group.iter().map(|candidate| {
         let mut seen = HashSet::new();
         star_export_origin(

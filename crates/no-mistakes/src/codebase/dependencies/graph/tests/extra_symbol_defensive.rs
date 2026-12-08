@@ -68,8 +68,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         graph_files: &graph_files,
         interner: &crate::codebase::analysis_session::PathInterner::new(),
     };
-    let mut candidates = Vec::new();
-    let mut visited = HashSet::new();
+    let mut walk = StarReexportWalk::new(&current);
     collect_nested_star_reexport(
         &inputs,
         &current,
@@ -79,10 +78,9 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
             export_is_type_only: false,
             source_kind: EdgeKind::Import,
         },
-        &mut candidates,
-        &mut visited,
+        &mut walk,
     );
-    assert!(candidates.is_empty());
+    assert!(walk.candidates.is_empty());
 
     let direct_symbols = FileSymbols {
         exports: vec![non_reexport],

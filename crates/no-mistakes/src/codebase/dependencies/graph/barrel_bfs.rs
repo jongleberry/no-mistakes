@@ -37,8 +37,7 @@ impl DepGraph {
                                 continue;
                             }
                             let expand = !is_barrel_import_edge(*kind)
-                                || barrels.has_unknown_import(current_file, target_file)
-                                || !barrels.has_any_symbol_edge(current_file, target_file);
+                                || barrels.triggers_fallback(current_file, target_file);
                             if expand {
                                 for sym in barrels.barrel_reexport_symbols(target_file) {
                                     if visited.insert(sym.clone()) {
@@ -65,6 +64,12 @@ impl DepGraph {
                             if visited.insert(neighbor.clone()) {
                                 queue.push_back(neighbor.clone());
                             }
+                        }
+                    }
+                    for intermediate in barrels.intermediate_barrels_for(&current) {
+                        let node = NodeId::File(intermediate.clone());
+                        if visited.insert(node.clone()) {
+                            queue.push_back(node);
                         }
                     }
                     if !has_reexport {
@@ -164,8 +169,7 @@ impl DepGraph {
                             matches!(
                                 neighbor,
                                 NodeId::File(importer)
-                                    if barrels.has_unknown_import(importer, barrel_file)
-                                        || !barrels.has_any_symbol_edge(importer, barrel_file)
+                                    if barrels.triggers_fallback(importer, barrel_file)
                             )
                         } else {
                             true

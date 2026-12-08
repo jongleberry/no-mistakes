@@ -16,8 +16,18 @@ fn collect_export_edges(
     caller_to_export: &mut HashMap<String, Vec<String>>,
     edges: &mut Vec<Edge>,
 ) {
+    collect_export_edges_with_provenance(inputs, exported_values, caller_to_export, edges, None);
+}
+
+fn collect_export_edges_with_provenance(
+    inputs: ExportEdgeInputs<'_>,
+    exported_values: &mut Vec<String>,
+    caller_to_export: &mut HashMap<String, Vec<String>>,
+    edges: &mut Vec<Edge>,
+    provenance: Option<&mut StarReexportProvenance>,
+) {
     let interner = inputs.interner;
-    collect_star_reexport_edges(&inputs, edges);
+    collect_star_reexport_edges_with_provenance(&inputs, edges, provenance);
     for export in &inputs.symbols.exports {
         if export.name == "*" {
             continue;

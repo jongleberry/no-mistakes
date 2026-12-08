@@ -11,7 +11,7 @@ fn collect_symbol_import_selectors(
     let sources = graph_edge_sources(session, input);
     let external =
         ExternalStarProjection::new(input, facts, resolver, workspace, session, &sources);
-    let export_edges: FxHashMap<_, _> = input
+    let export_results: Vec<_> = input
         .graph_files
         .indexable()
         .par_iter()
@@ -29,11 +29,24 @@ fn collect_symbol_import_selectors(
                 interner: &input.interner,
             };
             let mut edges = Vec::new();
-            collect_export_edges(inputs, &mut Vec::new(), &mut HashMap::new(), &mut edges);
+            let mut provenance = StarReexportProvenance::default();
+            collect_export_edges_with_provenance(
+                inputs,
+                &mut Vec::new(),
+                &mut HashMap::new(),
+                &mut edges,
+                Some(&mut provenance),
+            );
             external.extend_edges(path, &mut edges);
-            Some((path.clone(), edges))
+            Some((path.clone(), edges, provenance))
         })
         .collect();
+    let mut export_edges = fx_map();
+    let mut sites = SelectorImportSites::default();
+    for (path, file_export_edges, provenance) in export_results {
+        sites.extend_star_provenance(provenance);
+        export_edges.insert(path, file_export_edges);
+    }
     let exported: FxHashSet<_> = export_edges
         .values()
         .flatten()
@@ -69,7 +82,6 @@ fn collect_symbol_import_selectors(
         })
         .collect();
     let mut edges = Vec::new();
-    let mut sites = SelectorImportSites::default();
     for (file_edges, file_sites) in chunks {
         edges.extend(file_edges);
         sites.extend(file_sites);
@@ -173,6 +185,10 @@ fn selector_unknown_symbol(
 ) {
     // A known file with no concrete export (including ambiguous/default stars)
     // cannot be attached to an owning export, so preserve a global diagnostic.
+    sites.unknown_symbol_targets.insert((
+        FileNode::new(inputs.interner.intern_path(inputs.path)),
+        FileNode::new(inputs.interner.intern_path(file)),
+    ));
     let target = NodeId::module(format!("{}#{name}", file.display()));
     push_selector_site(inputs, target.clone(), site, sites);
     edges.push((

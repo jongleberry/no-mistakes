@@ -1,0 +1,471 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_barrel_edge_cases.rs
+expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
+---
+{
+  "orders": {
+    "changed_files": [
+      "backend/orders.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/outer-orders.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/orders.ts",
+            "path": [
+              "backend/orders.ts",
+              "web/http/orders.ts",
+              "web/http/outer.ts#ordersApi",
+              "web/app/outer-orders/page.tsx",
+              "e2e/outer-orders.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/outer-orders\\.spec\\.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "test_file": "e2e/unresolved.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/orders.ts",
+            "path": [
+              "backend/orders.ts",
+              "web/http/orders.ts",
+              "web/http/barrel.ts#ordersApi",
+              "web/app/unresolved/page.tsx",
+              "e2e/unresolved.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/unresolved\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/outer-orders.spec.ts",
+          "e2e/unresolved.spec.ts"
+        ],
+        "remaining": 4,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 4,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "http-call",
+        "message": "HTTP call in `web/http/orders.ts` to backend `backend/orders.ts`.",
+        "file": "web/http/orders.ts"
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/outer-orders.spec.ts",
+          "e2e/unresolved.spec.ts"
+        ]
+      }
+    ]
+  },
+  "inner": {
+    "changed_files": [
+      "web/http/inner.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/outer-orders.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "web/http/inner.ts",
+            "path": [
+              "web/http/inner.ts",
+              "web/http/outer.ts#ordersApi",
+              "web/app/outer-orders/page.tsx",
+              "e2e/outer-orders.spec.ts"
+            ],
+            "via": [
+              "dependency",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/outer-orders\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/outer-orders.spec.ts"
+        ],
+        "remaining": 5,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 5,
+        "limit": null
+      }
+    ],
+    "warnings": [],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/outer-orders.spec.ts"
+        ]
+      }
+    ]
+  },
+  "boot": {
+    "changed_files": [
+      "backend/boot.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/side-effect.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/boot.ts",
+            "path": [
+              "backend/boot.ts",
+              "web/http/side-effect-target.ts",
+              "web/http/side-effect-barrel.ts",
+              "web/app/side-effect/page.tsx",
+              "e2e/side-effect.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/side-effect\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/side-effect.spec.ts"
+        ],
+        "remaining": 5,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 5,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "http-call",
+        "message": "HTTP call in `web/http/side-effect-target.ts` to backend `backend/boot.ts`.",
+        "file": "web/http/side-effect-target.ts"
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/side-effect.spec.ts"
+        ]
+      }
+    ]
+  },
+  "shadowed": {
+    "changed_files": [
+      "backend/shadowed.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/shadowed.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/shadowed.ts",
+            "path": [
+              "backend/shadowed.ts",
+              "web/http/shadowed-leaf.ts",
+              "web/http/shadowed-source.ts#shadowedApi",
+              "web/http/shadowed-barrel.ts",
+              "web/app/shadowed/page.tsx",
+              "e2e/shadowed.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "dependency",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/shadowed\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/shadowed.spec.ts"
+        ],
+        "remaining": 5,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 5,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "http-call",
+        "message": "HTTP call in `web/http/shadowed-leaf.ts` to backend `backend/shadowed.ts`.",
+        "file": "web/http/shadowed-leaf.ts"
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/shadowed.spec.ts"
+        ]
+      }
+    ]
+  },
+  "default_only": {
+    "changed_files": [
+      "backend/default-only.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/default-only.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/default-only.ts",
+            "path": [
+              "backend/default-only.ts",
+              "web/http/default-only-leaf.ts",
+              "web/http/default-only-source.ts#default",
+              "web/http/default-only-barrel.ts",
+              "web/app/default-only/page.tsx",
+              "e2e/default-only.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "dependency",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/default-only\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/default-only.spec.ts"
+        ],
+        "remaining": 5,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 5,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "http-call",
+        "message": "HTTP call in `web/http/default-only-leaf.ts` to backend `backend/default-only.ts`.",
+        "file": "web/http/default-only-leaf.ts"
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/default-only.spec.ts"
+        ]
+      }
+    ]
+  }
+}

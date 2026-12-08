@@ -1,6 +1,14 @@
+#[cfg(test)]
 fn collect_star_reexport_edges(inputs: &ExportEdgeInputs<'_>, edges: &mut Vec<Edge>) {
+    collect_star_reexport_edges_with_provenance(inputs, edges, None);
+}
+
+fn collect_star_reexport_edges_with_provenance(
+    inputs: &ExportEdgeInputs<'_>,
+    edges: &mut Vec<Edge>,
+    mut provenance: Option<&mut StarReexportProvenance>,
+) {
     let shadowed_exports = explicit_export_keys(inputs.symbols);
-    let mut visited = HashSet::new();
     let mut candidates = Vec::new();
     for export in &inputs.symbols.exports {
         let ExportKind::ReExport { source, imported } = &export.kind else {
@@ -13,49 +21,32 @@ fn collect_star_reexport_edges(inputs: &ExportEdgeInputs<'_>, edges: &mut Vec<Ed
         let Some((target, source_kind)) = target else {
             continue;
         };
-        collect_star_reexport_target(
-            inputs,
-            &target,
-            &shadowed_exports,
-            StarReexportKind {
-                export_is_type_only: export.is_type_only,
-                source_kind,
-            },
-            &mut candidates,
-            &mut visited,
-        );
+        let mut walk = StarReexportWalk::new(&target);
+        let kind = StarReexportKind {
+            export_is_type_only: export.is_type_only,
+            source_kind,
+        };
+        collect_star_reexport_target(inputs, &target, &shadowed_exports, kind, &mut walk);
+        candidates.extend(walk.candidates);
     }
     for candidate in agreed_star_reexport_candidates(inputs, candidates) {
-        push_star_reexport_candidate_edges(inputs, candidate, edges);
+        push_star_reexport_candidate_edges(inputs, candidate, edges, provenance.as_deref_mut());
     }
 }
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct StarReexportKind {
-    export_is_type_only: bool,
-    source_kind: EdgeKind,
-}
-
-type StarReexportVisitKey = (
-    PathBuf,
-    StarReexportKind,
-    Vec<(String, StarExportNamespace)>,
-);
 
 fn collect_star_reexport_target(
     inputs: &ExportEdgeInputs<'_>,
     target: &Path,
     shadowed_exports: &HashSet<StarExportKey>,
     kind: StarReexportKind,
-    candidates: &mut Vec<StarReexportCandidate>,
-    visited: &mut HashSet<StarReexportVisitKey>,
+    walk: &mut StarReexportWalk<'_>,
 ) {
     let mut shadow_key: Vec<_> = shadowed_exports
         .iter()
         .map(|key| (key.name.clone(), key.namespace.clone()))
         .collect();
     shadow_key.sort();
-    if !visited.insert((target.to_path_buf(), kind, shadow_key)) {
+    if !walk.visited.insert((target.to_path_buf(), kind, shadow_key)) {
         return;
     }
     let Some(target_symbols) = inputs
@@ -73,17 +64,10 @@ fn collect_star_reexport_target(
                 target_export,
                 shadowed_exports,
                 kind,
-                candidates,
-                visited,
+                walk,
             );
         } else {
-            collect_concrete_star_reexport(
-                target,
-                target_export,
-                shadowed_exports,
-                kind,
-                candidates,
-            );
+            collect_concrete_star_reexport(target, target_export, shadowed_exports, kind, walk);
         }
     }
 }
@@ -93,7 +77,7 @@ fn collect_concrete_star_reexport(
     target_export: &crate::codebase::ts_symbols::Export,
     shadowed_exports: &HashSet<StarExportKey>,
     reexport_kind: StarReexportKind,
-    candidates: &mut Vec<StarReexportCandidate>,
+    walk: &mut StarReexportWalk<'_>,
 ) {
     if reexport_kind.export_is_type_only && !export_has_type_namespace(target_export) {
         return;
@@ -107,11 +91,13 @@ fn collect_concrete_star_reexport(
         reexport_kind.source_kind,
         target_export.is_type_only || reexport_kind.export_is_type_only,
     );
-    candidates.push(StarReexportCandidate {
+    walk.candidates.push(StarReexportCandidate {
         target: target.to_path_buf(),
         symbol: reexported_symbol,
         export_key,
         kind,
+        direct_star_targets: vec![walk.direct_target.to_path_buf()],
+        via_barrels: walk.via_barrels.clone(),
     });
 }
 
@@ -125,8 +111,7 @@ fn collect_nested_star_reexport(
     export: &crate::codebase::ts_symbols::Export,
     shadowed_exports: &HashSet<StarExportKey>,
     reexport_kind: StarReexportKind,
-    candidates: &mut Vec<StarReexportCandidate>,
-    visited: &mut HashSet<StarReexportVisitKey>,
+    walk: &mut StarReexportWalk<'_>,
 ) {
     let ExportKind::ReExport { source, imported } = &export.kind else {
         return;
@@ -150,14 +135,9 @@ fn collect_nested_star_reexport(
         source_kind,
     };
     let nested_shadowed_exports = shadowed_with_explicit_exports(shadowed_exports, inputs, target);
-    collect_star_reexport_target(
-        inputs,
-        &nested,
-        &nested_shadowed_exports,
-        kind,
-        candidates,
-        visited,
-    );
+    walk.via_barrels.push(target.to_path_buf());
+    collect_star_reexport_target(inputs, &nested, &nested_shadowed_exports, kind, walk);
+    walk.via_barrels.pop();
 }
 
 fn resolve_star_source(

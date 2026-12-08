@@ -13,217 +13,213 @@ fn col_type(name: &str) -> Option<&'static str> {
         "code" => Some("character(4)"),
         "codes" => Some("text[]"),
         "char_codes" => Some("character(4)[]"),
+        "dur" => Some("interval"),
+        "due_date" => Some("date"),
+        "flag" => Some("boolean"),
         _ => None,
     }
 }
 
+fn assert_equiv(known: &str, supplied: &str, target: Option<&str>, expected: bool) {
+    assert_eq!(
+        equivalent_generated_expression(
+            &Some(known.into()),
+            &Some(supplied.into()),
+            target,
+            col_type,
+        ),
+        expected,
+        "{known} vs {supplied}"
+    );
+}
+
 #[test]
 fn generated_expression_tolerates_type_justified_casts_and_rejects_drift() {
-    assert!(equivalent_generated_expression(
-        &Some("cents / 100.0".into()),
-        &Some("((cents)::numeric / 100.0)".into()),
+    assert_equiv(
+        "cents / 100.0",
+        "((cents)::numeric / 100.0)",
         Some("numeric"),
-        col_type,
-    ));
+        true,
+    );
     // Rejects integer division changed to numeric division.
-    assert!(!equivalent_generated_expression(
-        &Some("cents / 100".into()),
-        &Some("((cents)::numeric / 100)".into()),
+    assert_equiv(
+        "cents / 100",
+        "((cents)::numeric / 100)",
         Some("numeric"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("a + b".into()),
-        &Some("((a)::bigint + b)".into()),
-        Some("bigint"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("a + b".into()),
-        &Some("((a)::numeric + b)".into()),
-        Some("bigint"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("' '".into()),
-        &Some("' '::text".into()),
+        false,
+    );
+    assert_equiv("a + b", "((a)::bigint + b)", Some("bigint"), true);
+    assert_equiv("a + b", "((a)::numeric + b)", Some("bigint"), false);
+    assert_equiv("' '", "' '::text", Some("text"), true);
+    assert_equiv(
+        "varchar_col || 'x'",
+        "(varchar_col)::text || 'x'::text",
         Some("text"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("varchar_col || 'x'".into()),
-        &Some("(varchar_col)::text || 'x'::text".into()),
+        true,
+    );
+    assert_equiv(
+        "cents || 'x'",
+        "(cents)::text || 'x'::text",
         Some("text"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("cents || 'x'".into()),
-        &Some("(cents)::text || 'x'::text".into()),
-        Some("text"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("(cents)::numeric / 100.0".into()),
-        &Some("cents / 100.0".into()),
+        false,
+    );
+    assert_equiv(
+        "(cents)::numeric / 100.0",
+        "cents / 100.0",
         Some("numeric"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("(cents)::numeric / 100.0".into()),
-        &Some("(cents)::double precision / 100.0".into()),
+        false,
+    );
+    assert_equiv(
+        "(cents)::numeric / 100.0",
+        "(cents)::double precision / 100.0",
         Some("numeric"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("cents / 100.0".into()),
-        &Some("((cents)::numeric(10,2) / 100.0)".into()),
+        false,
+    );
+    assert_equiv(
+        "cents / 100.0",
+        "((cents)::numeric(10,2) / 100.0)",
         Some("numeric"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("cents".into()),
-        &Some("cents::smallint".into()),
-        Some("smallint"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("status = 'open'".into()),
-        &Some("((status)::text = 'open'::text)".into()),
+        false,
+    );
+    assert_equiv("cents", "cents::smallint", Some("smallint"), false);
+    assert_equiv(
+        "status = 'open'",
+        "((status)::text = 'open'::text)",
         Some("boolean"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("length(label)".into()),
-        &Some("length((label)::text)".into()),
+        true,
+    );
+    assert_equiv(
+        "length(label)",
+        "length((label)::text)",
         Some("integer"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("public.f(label)".into()),
-        &Some("public.f((label)::text)".into()),
+        false,
+    );
+    assert_equiv(
+        "public.f(label)",
+        "public.f((label)::text)",
         Some("integer"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("pg_catalog.length(label)".into()),
-        &Some("pg_catalog.length((label)::text)".into()),
+        false,
+    );
+    assert_equiv(
+        "pg_catalog.length(label)",
+        "pg_catalog.length((label)::text)",
         Some("integer"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("pg_catalog.length(code)".into()),
-        &Some("pg_catalog.length((code)::text)".into()),
+        true,
+    );
+    assert_equiv(
+        "pg_catalog.length(code)",
+        "pg_catalog.length((code)::text)",
         Some("integer"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("pg_catalog.length(id)".into()),
-        &Some("pg_catalog.length((id)::text)".into()),
+        false,
+    );
+    assert_equiv(
+        "pg_catalog.length(id)",
+        "pg_catalog.length((id)::text)",
         Some("integer"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("code || 'x'".into()),
-        &Some("(code)::text || 'x'::text".into()),
+        false,
+    );
+    assert_equiv(
+        "code || 'x'",
+        "(code)::text || 'x'::text",
         Some("text"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("code = 'ab'".into()),
-        &Some("((code)::text = 'ab'::text)".into()),
+        true,
+    );
+    assert_equiv(
+        "code = 'ab'",
+        "((code)::text = 'ab'::text)",
         Some("boolean"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("array_position(code || codes, 'a ')".into()),
-        &Some("array_position((code)::text || codes, 'a '::text)".into()),
+        false,
+    );
+    assert_equiv(
+        "array_position(code || codes, 'a ')",
+        "array_position((code)::text || codes, 'a '::text)",
         Some("integer"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("code || char_codes".into()),
-        &Some("(code)::text || char_codes".into()),
+        false,
+    );
+    assert_equiv(
+        "code || char_codes",
+        "(code)::text || char_codes",
         Some("character[]"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("varchar_col || ' ' || code".into()),
-        &Some("((varchar_col)::text || ' '::text) || (code)::text".into()),
+        false,
+    );
+    assert_equiv(
+        "varchar_col || ' ' || code",
+        "((varchar_col)::text || ' '::text) || (code)::text",
         Some("text"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("prefix || lower(handle)".into()),
-        &Some("((prefix)::text || lower(handle))".into()),
+        true,
+    );
+    assert_equiv(
+        "prefix || lower(handle)",
+        "((prefix)::text || lower(handle))",
         Some("text"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("prefix || pg_catalog.lower(handle)".into()),
-        &Some("((prefix)::text || pg_catalog.lower(handle))".into()),
+        false,
+    );
+    assert_equiv(
+        "prefix || pg_catalog.lower(handle)",
+        "((prefix)::text || pg_catalog.lower(handle))",
         Some("text"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("prefix || trim(both from handle)".into()),
-        &Some("((prefix)::text || TRIM(BOTH FROM handle))".into()),
+        true,
+    );
+    assert_equiv(
+        "prefix || trim(both from handle)",
+        "((prefix)::text || TRIM(BOTH FROM handle))",
         Some("text"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("prefix || substring(handle from 1 for 2)".into()),
-        &Some("((prefix)::text || SUBSTRING(handle FROM 1 FOR 2))".into()),
+        true,
+    );
+    assert_equiv(
+        "prefix || substring(handle from 1 for 2)",
+        "((prefix)::text || SUBSTRING(handle FROM 1 FOR 2))",
         Some("text"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("prefix || coalesce(handle, 'x')".into()),
-        &Some("((prefix)::text || COALESCE(handle, 'x'::text))".into()),
+        true,
+    );
+    assert_equiv(
+        "prefix || coalesce(handle, 'x')",
+        "((prefix)::text || COALESCE(handle, 'x'::text))",
         Some("text"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("prefix || concat(id, handle)".into()),
-        &Some("((prefix)::text || concat(id, handle))".into()),
+        true,
+    );
+    assert_equiv(
+        "prefix || concat(id, handle)",
+        "((prefix)::text || concat(id, handle))",
         Some("text"),
-        col_type,
-    ));
-    assert!(equivalent_generated_expression(
-        &Some("prefix || pg_catalog.concat(id, handle)".into()),
-        &Some("((prefix)::text || pg_catalog.concat(id, handle))".into()),
+        false,
+    );
+    assert_equiv(
+        "prefix || pg_catalog.concat(id, handle)",
+        "((prefix)::text || pg_catalog.concat(id, handle))",
         Some("text"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("(handle || lower(prefix)) IS NULL".into()),
-        &Some("(handle || (lower(prefix))::text) IS NULL".into()),
+        true,
+    );
+    assert_equiv(
+        "(handle || lower(prefix)) IS NULL",
+        "(handle || (lower(prefix))::text) IS NULL",
         Some("boolean"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("code || lower(prefix)".into()),
-        &Some("((code)::text || lower(prefix))".into()),
+        false,
+    );
+    assert_equiv(
+        "code || lower(prefix)",
+        "((code)::text || lower(prefix))",
         Some("text"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("prefix || lower(range_col)".into()),
-        &Some("((prefix)::text || lower(range_col))".into()),
+        false,
+    );
+    assert_equiv(
+        "prefix || lower(range_col)",
+        "((prefix)::text || lower(range_col))",
         Some("text"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("prefix || custom.lower(handle)".into()),
-        &Some("((prefix)::text || custom.lower(handle))".into()),
+        false,
+    );
+    assert_equiv(
+        "prefix || custom.lower(handle)",
+        "((prefix)::text || custom.lower(handle))",
         Some("text"),
-        col_type,
-    ));
-    assert!(!equivalent_generated_expression(
-        &Some("code || coalesce(codes, ARRAY['a'])".into()),
-        &Some("((code)::text || COALESCE(codes, ARRAY['a'::text]))".into()),
+        false,
+    );
+    assert_equiv(
+        "code || coalesce(codes, ARRAY['a'])",
+        "((code)::text || COALESCE(codes, ARRAY['a'::text]))",
         Some("text[]"),
-        col_type,
-    ));
+        false,
+    );
 }
 
 #[test]
@@ -402,16 +398,32 @@ fn builtin_text_function_casts_and_quoted_cast_case() {
             "public.f(cents / 100.0)",
             "public.f(((cents)::numeric / 100.0))",
         ),
+        ("'1 day' = '24:00:00'", "'1 day'::text = '24:00:00'::text"),
+        ("dur = '1 day'", "dur = '1 day'::interval"),
+        ("'1 day' = dur", "'1 day'::interval = dur"),
+        (
+            "CASE status WHEN 'open' THEN 1 ELSE 0 END",
+            "CASE (status)::text WHEN 'open'::text THEN 1 ELSE 0 END",
+        ),
+        (
+            "CASE '1 day' WHEN '24:00:00' THEN 1 ELSE 0 END",
+            "CASE '1 day'::text WHEN '24:00:00'::text THEN 1 ELSE 0 END",
+        ),
+        (
+            "CASE WHEN flag THEN due_date ELSE '2020-01-01' END",
+            "CASE WHEN flag THEN due_date ELSE '2020-01-01'::date END",
+        ),
+        (
+            "COALESCE(due_date, '2020-01-01')",
+            "COALESCE(due_date, '2020-01-01'::date)",
+        ),
+        ("COALESCE(NULL, 'a')", "COALESCE(NULL, 'a'::text)"),
+        (
+            "due_date BETWEEN '2020-01-01' AND '2020-12-31'",
+            "due_date BETWEEN '2020-01-01'::date AND '2020-12-31'::date",
+        ),
     ] {
-        assert!(
-            equivalent_generated_expression(
-                &Some(known.into()),
-                &Some(supplied.into()),
-                None,
-                col_type
-            ),
-            "expected equivalent: {known} vs {supplied}"
-        );
+        assert_equiv(known, supplied, None, true);
     }
     for (known, supplied) in [
         (
@@ -434,15 +446,34 @@ fn builtin_text_function_casts_and_quoted_cast_case() {
             "pg_catalog.replace(label, 'a', 'b')",
             "pg_catalog.replace((label)::text, 'a'::date, 'b'::text)",
         ),
+        (
+            "'1 day' = '24:00:00'",
+            "'1 day'::interval = '24:00:00'::interval",
+        ),
+        ("dur = '1 day'", "dur = '1 day'::text"),
+        (
+            "unknown_fn(id) = '1 day'",
+            "unknown_fn(id) = '1 day'::interval",
+        ),
+        (
+            "public.f(CASE WHEN flag THEN '2020-01-01' ELSE '2020-01-02' END)",
+            "public.f(CASE WHEN flag THEN '2020-01-01'::date ELSE '2020-01-02'::date END)",
+        ),
+        (
+            "public.f(COALESCE('2020-01-01', '2020-01-02'))",
+            "public.f(COALESCE('2020-01-01'::date, '2020-01-02'::date))",
+        ),
+        (
+            "CASE WHEN flag THEN handle ELSE due_date END",
+            "CASE WHEN flag THEN handle ELSE '2020-01-01'::date END",
+        ),
+        (
+            "CASE status WHEN 'open' THEN 1 END",
+            "CASE WHEN status = 'open' THEN 1 END",
+        ),
+        ("COALESCE(NULL, NULL)", "COALESCE(NULL, 'a'::text)"),
+        ("('a', 'b')", "('a'::date, 'b'::text)"),
     ] {
-        assert!(
-            !equivalent_generated_expression(
-                &Some(known.into()),
-                &Some(supplied.into()),
-                None,
-                col_type
-            ),
-            "expected drift: {known} vs {supplied}"
-        );
+        assert_equiv(known, supplied, None, false);
     }
 }

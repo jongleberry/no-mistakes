@@ -1,12 +1,14 @@
 use crate::catalog::{normalize_expression, parse_postgres_expression};
-use sqlparser::ast::{CaseWhen, CastKind, Expr};
+use sqlparser::ast::{CastKind, Expr};
 
 mod binary;
 mod casts;
 mod functions;
 mod types;
-use binary::eq_binary;
-use casts::{infer_expr_type, strip_literal_cast, strip_matching_cast, unwrap_nested};
+use binary::{eq_binary, eq_case};
+use casts::{
+    common_literal_type, infer_expr_type, strip_literal_cast, strip_matching_cast, unwrap_nested,
+};
 use functions::eq_function;
 
 #[cfg(test)]
@@ -35,43 +37,23 @@ pub(in crate::catalog::supplement) fn equivalent_generated_expression<'a>(
             let s = strip_matching_cast(k, unwrap_nested(&supplied_ast), target_type, &|e| {
                 infer_expr_type(e, &column_type)
             });
-            eq_expr(k, s, &column_type)
+            eq_typed_expr(k, s, target_type, &column_type)
         }
     }
 }
 
-fn eq_opt<'a>(k: Option<&Expr>, s: Option<&Expr>, cols: &impl Fn(&str) -> Option<&'a str>) -> bool {
-    match (k, s) {
-        (None, None) => true,
-        (Some(k), Some(s)) => eq_expr(k, s, cols),
-        _ => false,
-    }
-}
-
-fn eq_case<'a>(
-    o1: Option<&Expr>,
-    c1: &[CaseWhen],
-    e1: Option<&Expr>,
-    o2: Option<&Expr>,
-    c2: &[CaseWhen],
-    e2: Option<&Expr>,
+pub(super) fn eq_typed_expr<'a>(
+    k: &Expr,
+    s: &Expr,
+    expected: Option<&str>,
     cols: &impl Fn(&str) -> Option<&'a str>,
 ) -> bool {
-    eq_opt(o1, o2, cols)
-        && c1.len() == c2.len()
-        && c1.iter().zip(c2).all(|(a, b)| {
-            eq_expr(&a.condition, &b.condition, cols) && eq_expr(&a.result, &b.result, cols)
-        })
-        && eq_opt(e1, e2, cols)
-}
-
-pub(super) fn eq_expr<'a>(k: &Expr, s: &Expr, cols: &impl Fn(&str) -> Option<&'a str>) -> bool {
     let known = unwrap_nested(k);
-    let supplied = strip_literal_cast(known, unwrap_nested(s), false);
-    eq_expr_exact(known, supplied, cols)
+    let supplied = strip_literal_cast(known, unwrap_nested(s), expected);
+    eq_expr(known, supplied, cols)
 }
 
-pub(super) fn eq_expr_exact<'a>(
+pub(super) fn eq_expr<'a>(
     known: &Expr,
     supplied: &Expr,
     cols: &impl Fn(&str) -> Option<&'a str>,
@@ -99,7 +81,10 @@ pub(super) fn eq_expr_exact<'a>(
         | (Expr::IsTrue(e1), Expr::IsTrue(e2))
         | (Expr::IsFalse(e1), Expr::IsFalse(e2)) => eq_expr(e1, e2, cols),
         (Expr::Tuple(a), Expr::Tuple(b)) => {
-            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| eq_expr(x, y, cols))
+            a.len() == b.len()
+                && a.iter()
+                    .zip(b)
+                    .all(|(x, y)| eq_typed_expr(x, y, Some("text"), cols))
         }
         (
             Expr::Between {
@@ -114,7 +99,14 @@ pub(super) fn eq_expr_exact<'a>(
                 low: l2,
                 high: h2,
             },
-        ) => n1 == n2 && eq_expr(e1, e2, cols) && eq_expr(l1, l2, cols) && eq_expr(h1, h2, cols),
+        ) => {
+            let ty = common_literal_type(&[e1, l1, h1], cols);
+            let exp = ty.as_deref();
+            n1 == n2
+                && eq_typed_expr(e1, e2, exp, cols)
+                && eq_typed_expr(l1, l2, exp, cols)
+                && eq_typed_expr(h1, h2, exp, cols)
+        }
         (
             Expr::Case {
                 operand: o1,

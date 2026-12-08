@@ -1,6 +1,9 @@
 use super::{
-    casts::{infer_expr_type, strip_literal_cast, strip_matching_cast, unwrap_nested},
-    eq_expr, eq_expr_exact,
+    casts::{
+        common_literal_type, infer_expr_type, strip_literal_cast, strip_matching_cast,
+        unwrap_nested,
+    },
+    eq_expr, eq_typed_expr,
     types::is_scalar_string_expr,
 };
 use crate::catalog::normalize_expression;
@@ -124,10 +127,21 @@ pub(super) fn eq_function<'a>(
         return false;
     }
     let builtin_name = builtin_text_function(f1, a1);
-    let allow_sql_literal_cast = matches!(
+    let common_ty = matches!(
         builtin_fn_name(f1),
         Some((_, ref name)) if matches!(name.as_str(), "coalesce" | "nullif")
-    );
+    )
+    .then(|| {
+        a1.args
+            .iter()
+            .map(|arg| match arg {
+                FunctionArg::Unnamed(FunctionArgExpr::Expr(e)) => Some(e),
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()
+    })
+    .flatten()
+    .and_then(|exprs| common_literal_type(&exprs, cols));
     let len = a1.args.len();
     a1.args
         .iter()
@@ -148,12 +162,12 @@ pub(super) fn eq_function<'a>(
                         Some("text"),
                         &|e| infer_expr_type(e, cols),
                     );
-                    let e2 = strip_literal_cast(unwrap_nested(e1), e2, true);
-                    eq_expr_exact(e1, e2, cols)
-                } else if allow_sql_literal_cast {
+                    let e2 = strip_literal_cast(unwrap_nested(e1), e2, Some("text"));
                     eq_expr(e1, e2, cols)
+                } else if let Some(expected) = common_ty.as_deref() {
+                    eq_typed_expr(e1, e2, Some(expected), cols)
                 } else {
-                    eq_expr_exact(e1, e2, cols)
+                    eq_expr(e1, e2, cols)
                 }
             }
             _ => normalize_expression(&x.to_string()) == normalize_expression(&y.to_string()),

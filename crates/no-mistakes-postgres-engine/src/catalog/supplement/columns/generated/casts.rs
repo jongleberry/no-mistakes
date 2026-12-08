@@ -23,29 +23,58 @@ pub(super) fn canonical_cast_type(data_type: &DataType) -> Option<String> {
 pub(super) fn strip_literal_cast<'a>(
     known: &Expr,
     supplied: &'a Expr,
-    text_only: bool,
+    expected: Option<&str>,
 ) -> &'a Expr {
-    if !matches!(known, Expr::Cast { .. }) {
-        if let Expr::Cast {
-            kind: CastKind::Cast | CastKind::DoubleColon,
-            expr,
-            data_type,
-            format: None,
-        } = supplied
-        {
-            let allowed = canonical_cast_type(data_type).is_some_and(|base| {
-                if text_only {
-                    base == "text"
-                } else {
-                    !matches!(base.as_str(), "char" | "character")
-                }
-            });
-            if allowed && is_string_literal(expr) {
-                return unwrap_nested(expr);
-            }
+    if matches!(known, Expr::Cast { .. }) {
+        return supplied;
+    }
+    let Some(expected) = expected else {
+        return supplied;
+    };
+    let expected = normalize_base_type(expected);
+    if let Expr::Cast {
+        kind: CastKind::Cast | CastKind::DoubleColon,
+        expr,
+        data_type,
+        format: None,
+    } = supplied
+    {
+        let allowed = canonical_cast_type(data_type).is_some_and(|base| {
+            !matches!(base.as_str(), "char" | "character" | "bpchar")
+                && same_canonical_type(&base, &expected)
+        });
+        if allowed && is_string_literal(expr) {
+            return unwrap_nested(expr);
         }
     }
     supplied
+}
+
+pub(super) fn common_literal_type<'a>(
+    exprs: &[&Expr],
+    cols: &impl Fn(&str) -> Option<&'a str>,
+) -> Option<String> {
+    let mut has_literal = false;
+    let mut common: Option<String> = None;
+    for expr in exprs {
+        let inner = unwrap_nested(expr);
+        if matches!(inner, Expr::Value(v) if matches!(v.value, Value::Null)) {
+            continue;
+        }
+        if is_string_literal(inner) {
+            has_literal = true;
+            continue;
+        }
+        let ty = infer_expr_type(inner, cols)?;
+        if let Some(existing) = &common {
+            if !same_canonical_type(existing, &ty) {
+                return None;
+            }
+        } else {
+            common = Some(ty);
+        }
+    }
+    common.or_else(|| has_literal.then(|| "text".to_string()))
 }
 
 pub(super) fn strip_matching_cast<'a>(

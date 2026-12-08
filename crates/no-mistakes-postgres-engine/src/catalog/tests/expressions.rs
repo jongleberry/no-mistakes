@@ -204,8 +204,49 @@ fn normalize_expression_preserves_token_boundaries() {
         normalize_expression("NEW.aisnull")
     );
     assert_ne!(normalize_expression("a - -1"), normalize_expression("a--1"));
+    assert_ne!(normalize_expression("a / *b"), normalize_expression("a/*b"));
     assert_eq!(
         normalize_expression("x   IS   NULL"),
         normalize_expression("x IS NULL")
     );
+    assert_eq!(
+        normalize_expression("score>=-1"),
+        normalize_expression("score >= -1")
+    );
+
+    let snapshot = super::super::snapshot::Snapshot {
+        tables: [(
+            "items".to_owned(),
+            super::super::snapshot::SnapshotTable {
+                indexes: [(
+                    "items_score_uidx".to_owned(),
+                    super::super::snapshot::SnapshotIndex {
+                        unique: true,
+                        valid: true,
+                        ready: true,
+                        live: Some(true),
+                        access_method: "btree".to_owned(),
+                        keys: vec![super::super::snapshot::SnapshotIndexKey {
+                            column: Some("id".to_owned()),
+                            expression: "id".to_owned(),
+                            ..Default::default()
+                        }],
+                        predicate: Some("score >= -1".to_owned()),
+                        ..Default::default()
+                    },
+                )]
+                .into_iter()
+                .collect(),
+                ..Default::default()
+            },
+        )]
+        .into_iter()
+        .collect(),
+        ..Default::default()
+    };
+    let catalog = super::super::build::from_snapshot("test.json", snapshot).unwrap();
+    assert!(matches!(
+        catalog.resolve_columns("items", &["id".to_owned()], Some("score>=-1")),
+        super::super::ResolvedArbiter::Exact(_)
+    ));
 }

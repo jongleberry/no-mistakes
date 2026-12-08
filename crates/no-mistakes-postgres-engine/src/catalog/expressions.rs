@@ -108,32 +108,11 @@ fn normalize_sql_display(sql: &str) -> String {
     normalized
 }
 fn needs_token_space(prev: char, next: char) -> bool {
-    (is_word_char(prev) && is_word_char(next)) || (is_operator_char(prev) && is_operator_char(next))
+    (is_word_char(prev) && is_word_char(next))
+        || matches!((prev, next), ('-', '-') | ('/', '*') | ('*', '/'))
 }
 fn is_word_char(character: char) -> bool {
     character.is_alphanumeric() || matches!(character, '_' | '$')
-}
-fn is_operator_char(character: char) -> bool {
-    matches!(
-        character,
-        '+' | '-'
-            | '*'
-            | '/'
-            | '<'
-            | '>'
-            | '='
-            | '~'
-            | '!'
-            | '@'
-            | '#'
-            | '%'
-            | '^'
-            | '&'
-            | '|'
-            | '`'
-            | '?'
-            | ':'
-    )
 }
 fn strip_qualifiers(expression: &str) -> String {
     static QUALIFIED_IDENTIFIER: OnceLock<Regex> = OnceLock::new();

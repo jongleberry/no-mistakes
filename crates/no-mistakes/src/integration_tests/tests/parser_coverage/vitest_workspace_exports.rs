@@ -108,6 +108,21 @@ fn vitest_workspace_exports_handle_namespace_reexports_and_safe_empty_forms() {
 }
 
 #[test]
+fn vitest_workspace_follows_star_and_named_export_reexports() {
+    let fixture = saved_fixture("vitest-workspace-export-forms");
+    let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
+    for (file, project) in [
+        ("vitest.workspace.ts", "star-export-project"),
+        ("vitest.projects.ts", "named-export-project"),
+    ] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let projects = parse_vitest_fixture(&source, &path, &root).unwrap();
+        assert_eq!(projects[0].policy_name.as_deref(), Some(project), "{file}");
+    }
+}
+
+#[test]
 fn missing_literal_commonjs_workspace_require_is_a_safe_empty_export() {
     let fixture = saved_fixture("vitest-workspace-commonjs-missing-require");
     let root = crate::codebase::ts_resolver::normalize_path(fixture.path());

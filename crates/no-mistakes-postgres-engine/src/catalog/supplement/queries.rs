@@ -63,29 +63,46 @@ impl CatalogSupplement {
     }
 
     pub fn resolves_statement(&self, statement: &OpaqueSchemaStatement) -> bool {
-        match &statement.target {
+        statement
+            .categories
+            .iter()
+            .all(|category| self.resolves_category(statement.target.as_ref(), *category))
+    }
+
+    pub fn unresolved_statement(
+        &self,
+        statement: &OpaqueSchemaStatement,
+    ) -> Option<OpaqueSchemaStatement> {
+        let categories: Vec<_> = statement
+            .categories
+            .iter()
+            .copied()
+            .filter(|category| !self.resolves_category(statement.target.as_ref(), *category))
+            .collect();
+        (!categories.is_empty()).then(|| OpaqueSchemaStatement {
+            categories,
+            ..statement.clone()
+        })
+    }
+
+    fn resolves_category(
+        &self,
+        target: Option<&(String, String)>,
+        category: SchemaCoverageCategory,
+    ) -> bool {
+        match target {
             Some(target) => {
-                let categories_resolved = self.resolved.get(target).is_some_and(|categories| {
-                    statement
-                        .categories
-                        .iter()
-                        .all(|category| categories.contains(category))
-                });
-                let view_columns_resolved = statement
-                    .categories
-                    .iter()
-                    .all(|category| *category == SchemaCoverageCategory::Columns)
-                    && self.sql.views.contains_key(&format_relation_key(
-                        &target.0,
-                        &target.1,
-                        self.sql.schema.as_deref(),
-                    ));
-                categories_resolved || view_columns_resolved
+                self.resolved
+                    .get(target)
+                    .is_some_and(|categories| categories.contains(&category))
+                    || (category == SchemaCoverageCategory::Columns
+                        && self.sql.views.contains_key(&format_relation_key(
+                            &target.0,
+                            &target.1,
+                            self.sql.schema.as_deref(),
+                        )))
             }
-            None => statement
-                .categories
-                .iter()
-                .all(|category| self.observed_untargeted.contains(category)),
+            None => self.observed_untargeted.contains(&category),
         }
     }
 }

@@ -145,7 +145,7 @@ pub(super) fn project(
     } else {
         replay_gaps_in_scope(state, supplement.replay_schema())
             .into_iter()
-            .filter(|statement| !supplement.resolves_statement(statement))
+            .filter_map(|statement| supplement.unresolved_statement(&statement))
             .collect()
     };
     Ok(Some(Projection {

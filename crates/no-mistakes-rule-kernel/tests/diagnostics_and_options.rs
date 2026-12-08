@@ -282,3 +282,33 @@ fn validate_options_and_config_paths_format_and_preserve_structure() {
     };
     (entry.1)(&(), &ctx).unwrap();
 }
+
+#[test]
+fn legacy_sql_policy_accepts_error_across_rule_families() {
+    use no_mistakes_rule_kernel::config::analysis_policy::legacy::{
+        canonical_sql_policy, legacy_policy, project_sql_policy, validate_low_alias,
+    };
+    use no_mistakes_rule_kernel::config::rules::RuleDef;
+
+    for rule_name in [
+        "postgres-require-query-annotation",
+        "postgres-lock-reason",
+        "postgres-bounded-statements",
+    ] {
+        let rule: RuleDef = serde_yaml::from_str(&format!(
+            "rule: {rule_name}\noptions:\n  unanalyzableSql: error\n"
+        ))
+        .unwrap();
+        assert_eq!(
+            legacy_policy(&rule).unwrap(),
+            Some(Unanalyzable::Error),
+            "{rule_name}"
+        );
+        validate_low_alias(&rule).unwrap();
+    }
+    assert_eq!(project_sql_policy("error"), Some(Unanalyzable::Error));
+    assert_eq!(
+        canonical_sql_policy("postgres-bounded-statements", Unanalyzable::Error),
+        "error"
+    );
+}

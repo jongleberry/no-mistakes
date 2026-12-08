@@ -85,36 +85,33 @@ impl SupplementCoverage {
             if !statement.in_schema_scope(sql_schema) {
                 continue;
             }
-            if !supplement.resolves_statement(statement) {
-                remove_categories(&mut supplement.complete_categories, statement);
-            }
-            if !resolves_with_excluded(statement, supplement, sql_schema, |key| {
+            let Some(unresolved) = supplement.unresolved_statement(statement) else {
+                continue;
+            };
+            remove_categories(&mut supplement.complete_categories, &unresolved);
+            if !target_excluded(statement, sql_schema, |key| {
                 supplement.uncatalogued_tables.contains(key)
             }) {
-                remove_categories(&mut supplement.observed_complete_categories, statement);
+                remove_categories(&mut supplement.observed_complete_categories, &unresolved);
             }
-            if !resolves_with_excluded(statement, supplement, sql_schema, |key| {
+            if !target_excluded(statement, sql_schema, |key| {
                 supplement.skipped_objects.contains_table(key)
             }) {
-                remove_categories(&mut supplement.skip_complete_categories, statement);
+                remove_categories(&mut supplement.skip_complete_categories, &unresolved);
             }
         }
     }
 }
 
-fn resolves_with_excluded(
+fn target_excluded(
     statement: &OpaqueSchemaStatement,
-    supplement: &CatalogSupplement,
     sql_schema: Option<&str>,
     is_excluded: impl FnOnce(&str) -> bool,
 ) -> bool {
-    match &statement.target {
-        Some((schema, name)) => {
-            is_excluded(&format_relation_key(schema, name, sql_schema))
-                || supplement.resolves_statement(statement)
-        }
-        None => supplement.resolves_statement(statement),
-    }
+    statement
+        .target
+        .as_ref()
+        .is_some_and(|(schema, name)| is_excluded(&format_relation_key(schema, name, sql_schema)))
 }
 
 fn remove_categories(target: &mut BTreeSet<Category>, statement: &OpaqueSchemaStatement) {

@@ -2,8 +2,10 @@ use super::*;
 
 #[test]
 fn low_default_tags_keep_literal_heads_and_apply_line_suppressions() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-require-query-annotation/fixture/low-heads");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/rules/postgres-require-query-annotation/fixture/low-heads",
+    );
     let results = check_runner::run_all_with_options(
         root,
         None,

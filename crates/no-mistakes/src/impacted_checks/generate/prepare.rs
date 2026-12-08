@@ -125,8 +125,5 @@ fn sorted_unique(values: impl Iterator<Item = String>) -> Vec<String> {
 }
 
 fn relative_slash(root: &Path, path: &Path) -> String {
-    path.strip_prefix(root)
-        .unwrap_or(path)
-        .to_string_lossy()
-        .replace('\\', "/")
+    crate::codebase::ts_source::relative_slash_path(root, path)
 }

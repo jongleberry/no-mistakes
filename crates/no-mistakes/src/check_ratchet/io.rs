@@ -30,7 +30,7 @@ impl BaselineRun {
             return Ok(None);
         };
         let relative = relative_baseline_path("baselineRatchet", "file", file)?;
-        let path = root.join(&relative);
+        let path = crate::config::resolve(root, &relative);
         crate::baseline_file_io::ensure_outside_git_metadata(&relative)?;
         ensure!(
             !crate::config::v2::discover::automatic_v2_config_paths(root).contains(&path)
@@ -55,7 +55,7 @@ impl BaselineRun {
                     && !(visible.git_index_available_for(root)
                         && crate::baseline_file_io::staged_deletion(
                             root,
-                            &relative.to_string_lossy().replace('\\', "/"),
+                            &no_mistakes_invocation::RepoPath::slash_os_display(&relative),
                         )?),
                 "restore the tracked check baseline before rewriting it"
             );

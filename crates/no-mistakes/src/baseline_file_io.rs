@@ -14,7 +14,10 @@ pub(crate) fn publish(
 ) -> Result<()> {
     let relative = Path::new(relative);
     ensure_outside_git_metadata(relative)?;
-    let parent = root.join(relative.parent().expect("baseline path was validated"));
+    let parent = crate::config::resolve(
+        root,
+        relative.parent().expect("baseline path was validated"),
+    );
     let content = serde_json::to_vec_pretty(baseline)?;
     crate::invocation::commit_timeout()?;
     let canonical_parent = prepare_parent(root, &parent)?;

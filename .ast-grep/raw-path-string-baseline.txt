@@ -7,14 +7,6 @@ crates/no-mistakes-postgres-engine/src/embedded/scoped_bindings_tests/delayed.rs
 crates/no-mistakes-postgres-engine/src/embedded/walk/closed_values/fixture.rs 1
 crates/no-mistakes-postgres-rules/src/column_naming/require.rs 1
 crates/no-mistakes-postgres-rules/src/relational_storage/scan.rs 1
-crates/no-mistakes/src/baseline_file_io.rs 1
-crates/no-mistakes/src/changes/snapshot.rs 1
-crates/no-mistakes/src/check/analysis_policy_tests/effort.rs 1
-crates/no-mistakes/src/check/output/github.rs 1
-crates/no-mistakes/src/check_ratchet/coverage/advisory_scope.rs 1
-crates/no-mistakes/src/check_ratchet/coverage_tests/advisories_and_helpers.rs 3
-crates/no-mistakes/src/check_ratchet/coverage_tests/advisory_scope_validation.rs 2
-crates/no-mistakes/src/check_ratchet/io.rs 1
 crates/no-mistakes/src/codebase/analysis_dataset/identity.rs 1
 crates/no-mistakes/src/codebase/analysis_session/class_ancestry/resolution.rs 1
 crates/no-mistakes/src/codebase/ci_graph/mod.rs 3
@@ -76,8 +68,6 @@ crates/no-mistakes/src/codebase/ts_resolver/declarations/type_entries.rs 1
 crates/no-mistakes/src/codebase/unique_exports/nextjs.rs 1
 crates/no-mistakes/src/codebase/unique_exports/remix.rs 1
 crates/no-mistakes/src/codebase/unique_exports/with_facts/helpers.rs 2
-crates/no-mistakes/src/impacted_checks/frameworks.rs 1
-crates/no-mistakes/src/impacted_checks/generate/prepare.rs 2
 crates/no-mistakes/src/postgres_lock_inventory.rs 1
 crates/no-mistakes/src/tests/configured_plan/native_fallback.rs 1
 crates/no-mistakes/src/tests/configured_plan/native_fallback_lang.rs 1

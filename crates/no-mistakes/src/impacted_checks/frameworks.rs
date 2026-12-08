@@ -97,8 +97,9 @@ fn config_file_present(root: &Path, stems: &[&str], visible_paths: &[PathBuf]) -
     const EXTENSIONS: &[&str] = &["ts", "mts", "cts", "js", "mjs", "cjs"];
     stems.iter().any(|stem| {
         EXTENSIONS.iter().any(|ext| {
-            let candidate =
-                crate::codebase::ts_resolver::normalize_path(&root.join(format!("{stem}.{ext}")));
+            let candidate = crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, &format!("{stem}.{ext}")),
+            );
             visible_paths
                 .iter()
                 .any(|path| crate::codebase::ts_resolver::normalize_path(path) == candidate)

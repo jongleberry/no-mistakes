@@ -11,10 +11,12 @@ fn loaded_baseline_marks_only_observed_advisories_stale() {
     use crate::codebase::analysis_session::AnalysisSession;
     use crate::codebase::rules::disable_directive_audit::PreparedDisableDirectives;
 
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/check-baseline/current")
-        .canonicalize()
-        .unwrap();
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/check-baseline/current",
+    )
+    .canonicalize()
+    .unwrap();
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let visible = VisiblePathSnapshot::new(&root);
     let files = visible.paths_for(&root);
@@ -109,8 +111,10 @@ fn unplanned_catalogs_do_not_mark_baseline_entries_stale() {
 
 #[test]
 fn refuses_to_publish_a_baseline_from_incomplete_coverage() {
-    let source =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline/current");
+    let source = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/check-baseline/current",
+    );
     let fixture = crate::test_support::materialize_saved_fixture(&source);
     let root = fixture.path();
     let config = crate::config::v2::load_v2_config(root, None).unwrap();

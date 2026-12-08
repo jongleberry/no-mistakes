@@ -26,8 +26,8 @@ pub(in super::super) fn exception_conditions(tokens: &[&Token]) -> bool {
         && tokens
             .split(|token| word(token, "OR"))
             .all(|part| match part {
-                [token @ Token::Word(name)] => {
-                    super::super::conditions::valid(token, true)
+                [Token::Word(name)] => {
+                    super::super::conditions::valid(name, true)
                         && !sqlstate_keyword(part[0])
                         && !(name.quote_style.is_some()
                             && name.value.eq_ignore_ascii_case("sqlstate"))

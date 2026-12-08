@@ -1,4 +1,4 @@
-use sqlparser::tokenizer::Token;
+use sqlparser::tokenizer::Word;
 
 const NAMES: &str = concat!(
     "sql_statement_not_yet_complete connection_exception connection_does_not_exist connection_failure sqlclient_unable_to_establish_sqlconnection ",
@@ -42,14 +42,13 @@ const NAMES: &str = concat!(
     "no_data_found too_many_rows assert_failure internal_error data_corrupted index_corrupted snapshot_too_old",
 );
 
-pub(super) fn valid(token: &Token, allow_others: bool) -> bool {
-    let Token::Word(word) = token else {
-        return false;
-    };
-    let matches_name = |name: &str| match word.quote_style {
-        None => word.value.eq_ignore_ascii_case(name),
-        Some('"') => word.value == name,
-        _ => false,
+pub(super) fn valid(word: &Word, allow_others: bool) -> bool {
+    let matches_name = |name: &str| {
+        if word.quote_style.is_some() {
+            word.value == name
+        } else {
+            word.value.eq_ignore_ascii_case(name)
+        }
     };
     (allow_others && matches_name("others")) || NAMES.split_ascii_whitespace().any(matches_name)
 }

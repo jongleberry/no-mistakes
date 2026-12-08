@@ -86,8 +86,8 @@ fn head_kind(head: &[&Token], has_using: bool) -> Option<RaiseHead> {
             .then_some(RaiseHead::Code);
     }
     match head {
-        [token @ Token::Word(condition)]
-            if super::conditions::valid(token, false)
+        [Token::Word(condition)]
+            if super::conditions::valid(condition, false)
                 && !(condition.quote_style.is_some()
                     && condition.value.eq_ignore_ascii_case("sqlstate")) =>
         {

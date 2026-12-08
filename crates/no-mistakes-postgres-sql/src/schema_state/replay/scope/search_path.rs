@@ -40,6 +40,10 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
         Kind::OpaqueAlter {
             table, partition, ..
         } => unqualified(table) || partition.iter().any(unqualified),
+        Kind::Opaque {
+            table_presence: crate::schema_state::OpaqueTablePresence::TempTable(_),
+            ..
+        } => false,
         _ => event_target(kind).is_some_and(unqualified),
     }
 }

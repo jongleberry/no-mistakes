@@ -48,7 +48,11 @@ pub(super) fn conditional_scope(
     match kind {
         Kind::CreateTable(create) => {
             if create.temporary || create.table.schema.as_deref() == Some("pg_temp") {
-                (None, Cat::ALL.to_vec(), OpaqueTablePresence::TempTable)
+                (
+                    Some(&create.table),
+                    Cat::ALL.to_vec(),
+                    OpaqueTablePresence::TempTable(Some(create.table.name.clone())),
+                )
             } else {
                 (
                     Some(&create.table),

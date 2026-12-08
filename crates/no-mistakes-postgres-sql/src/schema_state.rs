@@ -1,7 +1,7 @@
 //! Static PostgreSQL schema state replayed from shared migration schema facts.
 use crate::types::SqlSchemaFileFacts;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod auxiliary;
 pub(crate) mod call_arguments;
@@ -55,6 +55,8 @@ pub struct SchemaState {
     pub next_index_order: usize,
     #[serde(skip)]
     pub(crate) has_unmodeled_temp_tables: bool,
+    #[serde(skip)]
+    pub(crate) unmodeled_temp_names: BTreeSet<String>,
 }
 
 impl SchemaState {

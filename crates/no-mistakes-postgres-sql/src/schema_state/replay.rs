@@ -91,7 +91,7 @@ fn apply_event<'a>(
         match &event.kind {
             Kind::CreateTable(create) if !create.temporary => {
                 if create.table.schema.is_none() {
-                    state.has_unmodeled_temp_tables = true;
+                    state.unmodeled_temp_names.insert(create.table.name.clone());
                 }
                 apply_table::invalidate_dropped_name(
                     state,

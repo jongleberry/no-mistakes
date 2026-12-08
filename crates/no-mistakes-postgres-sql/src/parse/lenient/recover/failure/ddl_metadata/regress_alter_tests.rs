@@ -53,3 +53,21 @@ fn descendant_marker_preserves_add_column_fact() {
     assert_eq!(facts.add_columns[0].table_name, "a_star");
     assert_eq!(facts.add_columns[0].column_name, "a");
 }
+
+#[test]
+fn malformed_alter_table_and_column_tails_do_not_fall_through() {
+    for sql in [
+        "ALTER TABLE foo TYPE bar;",
+        "ALTER TABLE foo ALTER COLUMN c SET STATISTICS SET (n_distinct = 1);",
+    ] {
+        let facts = extract_migration_facts(sql);
+        assert!(
+            facts
+                .unanalyzable_statements
+                .iter()
+                .any(|f| !f.valid_unsupported),
+            "{sql}: {:?}",
+            facts.unanalyzable_statements
+        );
+    }
+}

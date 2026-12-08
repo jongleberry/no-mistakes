@@ -156,7 +156,7 @@ fn qualified_view_rename_preserves_other_schema_drop_markers() {
 #[test]
 fn conditional_pg_temp_create_suppresses_persistent_drop() {
     let state = replay(
-        "DO $$ BEGIN IF random() < 0.5 THEN CREATE TABLE pg_temp.orders (id int); END IF; END $$; DROP TABLE orders;",
+        "CREATE TABLE public.billing (id bigint); CREATE TEMP TABLE stage (id int); DO $$ BEGIN IF random() < 0.5 THEN CREATE TABLE pg_temp.orders (id int); CREATE TABLE IF NOT EXISTS pg_temp.stage (id int); END IF; END $$; DROP TABLE orders; DROP TABLE archived_orders;",
     );
     let orders = crate::schema_state::SqlQualifiedName {
         schema: None,
@@ -164,12 +164,25 @@ fn conditional_pg_temp_create_suppresses_persistent_drop() {
     };
     assert!(!dropped(&state, "public", "orders"));
     assert!(!is_proven_absent(&state, &orders));
+    assert!(dropped(&state, "public", "archived_orders"));
+    assert!(state
+        .relation("public", "billing")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    assert!(state
+        .opaque_statements
+        .iter()
+        .any(|s| s.target == Some(("pg_temp".into(), "stage".into()))));
+    assert!(state.opaque_statements.iter().all(|s| s.target.is_some()));
 }
 
 #[test]
 fn unknown_path_unqualified_create_suppresses_persistent_drop() {
     let state = replay(
-        "DO $$ BEGIN IF pg_is_in_recovery() THEN SET search_path TO app; END IF; END $$; CREATE TABLE orders (id int); SET search_path TO public; DROP TABLE orders;",
+        "DO $$ BEGIN IF pg_is_in_recovery() THEN SET search_path TO app; END IF; END $$; CREATE TABLE stage_orders (id int); SET search_path TO public; DROP TABLE stage_orders; DROP TABLE archived_orders;",
     );
-    assert!(!dropped(&state, "public", "orders"));
+    assert!(!dropped(&state, "public", "stage_orders"));
+    assert!(dropped(&state, "public", "archived_orders"));
 }

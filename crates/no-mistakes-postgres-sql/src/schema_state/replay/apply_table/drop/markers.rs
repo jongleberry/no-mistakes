@@ -1,7 +1,13 @@
 use crate::schema_state::{OpaqueTablePresence, SchemaState, SqlQualifiedName};
 
-pub(super) fn unambiguous_persistent_schema(state: &SchemaState) -> Option<&str> {
-    if state.has_unmodeled_temp_tables || state.search_path.iter().any(|schema| schema == "$user") {
+pub(super) fn unambiguous_persistent_schema<'a>(
+    state: &'a SchemaState,
+    table_name: &str,
+) -> Option<&'a str> {
+    if state.has_unmodeled_temp_tables
+        || state.unmodeled_temp_names.contains(table_name)
+        || state.search_path.iter().any(|schema| schema == "$user")
+    {
         return None;
     }
     let mut schemas = state
@@ -61,7 +67,10 @@ pub(in crate::schema_state::replay) fn invalidate_opaque_presence(
             state.has_unmodeled_temp_tables = true;
             state.dropped_tables.clear();
         }
-        OpaqueTablePresence::TempTable => state.has_unmodeled_temp_tables = true,
+        OpaqueTablePresence::TempTable(Some(name)) => {
+            state.unmodeled_temp_names.insert(name.clone());
+        }
+        OpaqueTablePresence::TempTable(None) => state.has_unmodeled_temp_tables = true,
         OpaqueTablePresence::Schema(schema) => {
             state.dropped_tables.retain(|(s, _), _| s != schema);
         }
@@ -84,7 +93,7 @@ pub(in crate::schema_state::replay) fn is_proven_absent(
     let schema = match table.schema.as_deref() {
         Some("pg_temp") => return false,
         Some(schema) => schema,
-        None => match unambiguous_persistent_schema(state) {
+        None => match unambiguous_persistent_schema(state, &table.name) {
             Some(schema) => schema,
             None => return false,
         },

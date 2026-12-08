@@ -4,9 +4,13 @@ use sqlparser::tokenizer::Token;
 
 pub(super) fn parse(c: &mut Cursor<'_>) -> bool {
     c.word("ALTER")
-        && ((c.word("TABLE") && table(c))
-            || (c.word("TYPE") && ty(c))
-            || (c.word("INDEX") && index(c)))
+        && if c.word("TABLE") {
+            table(c)
+        } else if c.word("TYPE") {
+            ty(c)
+        } else {
+            c.word("INDEX") && index(c)
+        }
 }
 
 pub(super) fn parse_column_options(c: &mut Cursor<'_>) -> bool {
@@ -80,8 +84,13 @@ fn table_alter(c: &mut Cursor<'_>) -> bool {
 
 fn table_column_alter(c: &mut Cursor<'_>) -> bool {
     c.word("COLUMN");
-    c.identifier()
-        && ((c.words(&["SET", "STATISTICS"]) && signed_integer(c)) || (c.word("SET") && options(c)))
+    if !c.identifier() {
+        return false;
+    }
+    if c.words(&["SET", "STATISTICS"]) {
+        return signed_integer(c);
+    }
+    c.word("SET") && options(c)
 }
 
 fn ty(c: &mut Cursor<'_>) -> bool {
@@ -174,10 +183,7 @@ fn option(c: &mut Cursor<'_>) -> bool {
         && (signed_integer(c)
             || c.string()
             || c.identifier()
-            || c.word("ON")
-            || c.word("OFF")
-            || c.word("TRUE")
-            || c.word("FALSE"))
+            || ["ON", "OFF", "TRUE", "FALSE"].iter().any(|w| c.word(w)))
 }
 fn partition_bound(c: &mut Cursor<'_>) -> bool {
     c.token(Token::LParen)

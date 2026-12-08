@@ -34,6 +34,7 @@ fn rename_candidates(
         if schema == "pg_temp" {
             let key = (schema, target_name.to_string());
             if state.has_unmodeled_temp_tables
+                || state.unmodeled_temp_names.contains(target_name)
                 || state.relations.contains_key(&key)
                 || state.sequences.contains_key(&key)
             {

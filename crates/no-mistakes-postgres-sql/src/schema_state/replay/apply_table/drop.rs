@@ -15,7 +15,7 @@ pub(in crate::schema_state::replay) fn drop_table(
         let dropped_schema = match table.schema.as_deref() {
             Some("pg_temp") => None,
             Some(schema) => Some(schema),
-            None => unambiguous_persistent_schema(state),
+            None => unambiguous_persistent_schema(state, &table.name),
         };
         if let Some(schema) = dropped_schema {
             state

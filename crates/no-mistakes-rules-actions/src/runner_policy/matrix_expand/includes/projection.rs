@@ -1,15 +1,13 @@
 use super::super::comparison::static_axis_conflict;
-use super::super::{Pairs, Row};
+use super::super::{Pairs, Row, RowBudget};
 use super::ComparisonBudget;
 use crate::runner_policy::matrix::{lookup_value_path, LookupBudget, LookupError, MAX_LOOKUP_WORK};
 use serde_yaml::Value;
 use std::{collections::BTreeSet, sync::Arc};
 
 mod complete;
-pub(in crate::runner_policy::matrix_expand) use complete::{
-    complete_projection, uncertain_matches_preserve_projection,
-};
-use complete::{examine, terminal_text, LOOKUP_LIMIT};
+pub(in crate::runner_policy::matrix_expand) use complete::complete_projection;
+use complete::{examine, terminal_text, uncertain_matches_preserve_projection, LOOKUP_LIMIT};
 
 pub(in crate::runner_policy::matrix_expand) fn last_referenced_overlay(
     items: &[Value],
@@ -143,6 +141,56 @@ pub(super) fn changes_referenced_path(
         }
     }
     Ok(false)
+}
+
+pub(super) fn mark_uncertain_overlay<'a>(
+    (orig, row): (&Row<'a>, &Row<'a>),
+    pairs: &Pairs<'a>,
+    uncertain: &mut BTreeSet<Arc<str>>,
+    paths: &[&[&str]],
+    lookups: &mut LookupBudget,
+    budget: &mut RowBudget,
+    comparisons: &mut ComparisonBudget,
+) -> Result<(), String> {
+    for (key, value) in pairs.iter().filter(|(key, _)| !orig.contains_key(key)) {
+        if !uncertain.contains(key)
+            && changes_referenced_path(
+                key,
+                row.get(key).copied(),
+                value,
+                paths,
+                lookups,
+                comparisons,
+            )?
+        {
+            budget.entries(1)?;
+            uncertain.insert(Arc::clone(key));
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn project_uncertain_include<'a>(
+    pairs: &Pairs<'a>,
+    uncertain_matches: &[&Row<'a>],
+    paths: &[&[&str]],
+    lookups: &mut LookupBudget,
+    budget: &mut RowBudget,
+    comparisons: &mut ComparisonBudget,
+) -> Result<Option<Row<'a>>, String> {
+    let Some(row) = complete_projection(pairs, paths, lookups, budget)? else {
+        return Ok(None);
+    };
+    Ok(
+        uncertain_matches_preserve_projection(
+            &row,
+            uncertain_matches,
+            paths,
+            lookups,
+            comparisons,
+        )?
+        .then_some(row),
+    )
 }
 
 #[cfg(test)]

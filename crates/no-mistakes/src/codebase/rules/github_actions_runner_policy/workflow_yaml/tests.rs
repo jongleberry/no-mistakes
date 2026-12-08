@@ -78,3 +78,34 @@ fn workflow_loader_rejects_outside_symlink_before_reading() {
     );
     assert_eq!(sources.physical_read_count(), 1);
 }
+
+#[test]
+fn guard_selected_workflows_skips_invalid_applications_and_guards_valid_ones() {
+    use super::super::guard_selected_workflows;
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use crate::config::v2::NoMistakesConfig;
+    use std::sync::Arc;
+
+    let root = crate::test_support::rule_fixture_root(RULE_ID).join("main");
+    let ci = root.join(".github/workflows/ci.yml");
+    let nightly = root.join(".github/workflows/nightly.yml");
+    let files = [ci.clone(), nightly.clone()];
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        r"
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      bogusOption: true
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      excludePaths: [.github/workflows/nightly.yml]
+",
+    )
+    .unwrap();
+    guard_selected_workflows(&root, &config, &files, &sources);
+    assert!(sources.workflow_is_guarded(&ci));
+    assert!(!sources.workflow_is_guarded(&nightly));
+}

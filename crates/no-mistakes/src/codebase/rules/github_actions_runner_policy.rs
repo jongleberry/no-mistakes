@@ -158,13 +158,11 @@ pub fn guard_selected_workflows(
     sources: &SourceStore,
 ) {
     for rule in config.rule_applications(RULE_ID) {
-        let Ok(raw) = rule.strict_rule_options() else {
-            continue;
-        };
-        let Ok(opts) = compile(raw) else {
-            continue;
-        };
-        if let Ok(paths) = selected_workflow_paths(root, config, rule, files, &opts) {
+        if let Ok(paths) = rule
+            .strict_rule_options()
+            .and_then(compile)
+            .and_then(|opts| selected_workflow_paths(root, config, rule, files, &opts))
+        {
             sources.guard_workflows(paths);
         }
     }

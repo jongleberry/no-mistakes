@@ -160,15 +160,14 @@ fn value(
 pub(crate) fn literal_merge_like_key() -> Value {
     Value::Tagged(Box::new(serde_yaml::value::TaggedValue {
         tag: serde_yaml::value::Tag::new("!literal-key"),
-        value: Value::String("<<".into()),
+        value: Value::Null,
     }))
 }
 
 pub(crate) fn is_literal_merge_like_key(value: &Value) -> bool {
     matches!(
         value,
-        Value::Tagged(tagged)
-            if tagged.tag == "!literal-key" && tagged.value.as_str() == Some("<<")
+        Value::Tagged(tagged) if tagged.tag == "!literal-key" && tagged.value.is_null()
     )
 }
 

@@ -201,6 +201,18 @@ jobs:
         target:
           - !!str <<: literal
             runner: fleet-denied
+  quoted_include_and_exclude:
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      matrix:
+        target:
+          - "<<": literal
+            runner: fleet-denied
+        exclude:
+          - target: { "<<": other }
+        include:
+          - "<<": literal
+            extra: 1
   plain:
     runs-on: ${{ matrix.target.runner }}
     strategy:
@@ -232,7 +244,7 @@ jobs:
         };
         resolve_runs_on(&projected, &runs_on)
     };
-    for literal in ["quoted", "str_tagged"] {
+    for literal in ["quoted", "str_tagged", "quoted_include_and_exclude"] {
         assert!(
             matches!(
                 resolve(literal),

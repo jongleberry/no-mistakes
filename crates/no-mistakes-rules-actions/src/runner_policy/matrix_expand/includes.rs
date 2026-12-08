@@ -8,8 +8,8 @@ mod projection;
 mod retention;
 
 use self::projection::{
-    changes_referenced_path, complete_projection, last_referenced_overlay, retain_verified_rows,
-    uncertain_matches_preserve_projection,
+    last_referenced_overlay, mark_uncertain_overlay, project_uncertain_include,
+    retain_verified_rows,
 };
 pub(super) use self::retention::retain_after_base_limit;
 use self::retention::retain_original_runners;
@@ -90,51 +90,40 @@ pub(super) fn apply_includes<'a>(
                         expanded.reason.get_or_insert_with(|| {
                             format!("`strategy.matrix.include` compares {reason}")
                         });
-                        for (key, value) in pairs.iter().filter(|(key, _)| !orig.contains_key(key))
-                        {
-                            if !uncertain.contains(key)
-                                && changes_referenced_path(
-                                    key,
-                                    row.get(key).copied(),
-                                    value,
-                                    referenced_paths,
-                                    &mut lookups,
-                                    comparisons,
-                                )?
-                            {
-                                budget.entries(1)?;
-                                uncertain.insert(Arc::clone(key));
-                            }
-                        }
+                        mark_uncertain_overlay(
+                            (orig, row),
+                            &pairs,
+                            uncertain,
+                            referenced_paths,
+                            &mut lookups,
+                            budget,
+                            comparisons,
+                        )?;
                     }
                 }
                 completed_rows += 1;
             }
-            if !definitely_matches && (!might_match || final_overlay) {
-                for row in possible {
-                    if !matches!(comparisons.entry(row, &pairs, true)?, Match::No) {
-                        might_match = true;
-                        uncertain_matches.push(row);
-                        if !final_overlay {
-                            break;
-                        }
-                    }
-                }
+            if !definitely_matches {
+                collect_possible_matches(
+                    possible,
+                    &pairs,
+                    final_overlay,
+                    &mut might_match,
+                    &mut uncertain_matches,
+                    comparisons,
+                )?;
             }
             if might_match {
                 if !definitely_matches && final_overlay {
-                    if let Some(row) =
-                        complete_projection(&pairs, referenced_paths, &mut lookups, budget)?
-                    {
-                        if uncertain_matches_preserve_projection(
-                            &row,
-                            &uncertain_matches,
-                            referenced_paths,
-                            &mut lookups,
-                            comparisons,
-                        )? {
-                            appended.push(row);
-                        }
+                    if let Some(row) = project_uncertain_include(
+                        &pairs,
+                        &uncertain_matches,
+                        referenced_paths,
+                        &mut lookups,
+                        budget,
+                        comparisons,
+                    )? {
+                        appended.push(row);
                     }
                 }
                 continue;
@@ -180,6 +169,29 @@ pub(super) fn apply_includes<'a>(
     // An appended combination never receives a later include overlay.
     rows.extend(appended);
     result
+}
+
+fn collect_possible_matches<'a, 'b>(
+    possible: &'b [Row<'a>],
+    pairs: &super::Pairs<'a>,
+    collect_all: bool,
+    might_match: &mut bool,
+    uncertain_matches: &mut Vec<&'b Row<'a>>,
+    comparisons: &mut ComparisonBudget,
+) -> Result<(), String> {
+    if *might_match && !collect_all {
+        return Ok(());
+    }
+    for row in possible {
+        if !matches!(comparisons.entry(row, pairs, true)?, Match::No) {
+            *might_match = true;
+            uncertain_matches.push(row);
+            if !collect_all {
+                break;
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

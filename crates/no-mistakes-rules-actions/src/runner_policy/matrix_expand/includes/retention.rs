@@ -54,34 +54,31 @@ pub(in crate::runner_policy::matrix_expand) fn retain_after_base_limit(
             expanded
                 .rows
                 .retain(|row| original_runner_roots(row, paths, &mut lookups));
-            if expanded.rows.is_empty() {
+        } else {
+            let Ok(pairs) = matrix_entry_pairs(item, "include", budget) else {
+                expanded.rows.clear();
                 return;
-            }
-            continue;
+            };
+            expanded.rows.retain(|row| {
+                pairs.iter().all(|(key, value)| {
+                    row.contains_key(key)
+                        || matches!(
+                            changes_referenced_path(
+                                key,
+                                row.get(key).copied(),
+                                value,
+                                paths,
+                                &mut lookups,
+                                comparisons,
+                            ),
+                            Ok(false)
+                        )
+                }) || matches!(
+                    conflicts_with_original_axis(row, &pairs, &mut lookups),
+                    Ok(true)
+                )
+            });
         }
-        let Ok(pairs) = matrix_entry_pairs(item, "include", budget) else {
-            expanded.rows.clear();
-            return;
-        };
-        expanded.rows.retain(|row| {
-            pairs.iter().all(|(key, value)| {
-                row.contains_key(key)
-                    || matches!(
-                        changes_referenced_path(
-                            key,
-                            row.get(key).copied(),
-                            value,
-                            paths,
-                            &mut lookups,
-                            comparisons,
-                        ),
-                        Ok(false)
-                    )
-            }) || matches!(
-                conflicts_with_original_axis(row, &pairs, &mut lookups),
-                Ok(true)
-            )
-        });
         if expanded.rows.is_empty() {
             return;
         }

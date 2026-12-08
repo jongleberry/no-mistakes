@@ -16,19 +16,30 @@ fn collect_star_reexport_edges_with_provenance(
         let Some((target, source_kind)) = target else {
             continue;
         };
-        let mut walk = StarReexportWalk::new(&target);
+        let mut walk = StarReexportWalk::default();
         let kind = StarReexportKind {
             export_is_type_only: export.is_type_only,
             source_kind,
         };
-        let (leaves, _) =
-            collect_star_reexport_target(inputs, &target, &shadowed_exports, kind, &mut walk);
-        walk.emit_leaves(&leaves);
-        candidates.extend(walk.candidates);
+        collect_star_reexport_target(inputs, &target, &shadowed_exports, kind, &mut walk);
+        candidates.extend(walk.into_candidates(&target));
     }
     for candidate in agreed_star_reexport_candidates(inputs, candidates) {
         push_star_reexport_candidate_edges(inputs, candidate, edges, provenance.as_deref_mut());
     }
+}
+
+fn star_visit_key(
+    target: &Path,
+    kind: StarReexportKind,
+    shadowed_exports: &HashSet<StarExportKey>,
+) -> StarReexportVisitKey {
+    let mut shadow_key: Vec<_> = shadowed_exports
+        .iter()
+        .map(|key| (key.name.clone(), key.namespace.clone()))
+        .collect();
+    shadow_key.sort();
+    (target.to_path_buf(), kind, shadow_key)
 }
 
 fn collect_star_reexport_target(
@@ -36,54 +47,46 @@ fn collect_star_reexport_target(
     target: &Path,
     shadowed_exports: &HashSet<StarExportKey>,
     kind: StarReexportKind,
-    walk: &mut StarReexportWalk<'_>,
-) -> (Vec<CachedStarLeaf>, bool) {
-    let mut shadow_key: Vec<_> = shadowed_exports
-        .iter()
-        .map(|key| (key.name.clone(), key.namespace.clone()))
-        .collect();
-    shadow_key.sort();
-    let visit_key = (target.to_path_buf(), kind, shadow_key);
-    if let Some(cached) = walk.cache.get(&visit_key) {
-        return (cached.clone(), false);
-    }
-    if !walk.active.insert(visit_key.clone()) {
-        return (Vec::new(), true);
-    }
-    let Some(target_symbols) = inputs
-        .facts
-        .get_ts_facts(target)
-        .and_then(|facts| facts.symbols.as_ref())
-    else {
-        walk.active.remove(&visit_key);
-        return (Vec::new(), false);
-    };
-    let mut leaves = Vec::new();
-    let mut hit_cycle = false;
-    for target_export in &target_symbols.exports {
-        if target_export.name == "*" {
-            let (nested, cycled) = collect_nested_star_reexport(
-                inputs,
-                target,
+    walk: &mut StarReexportWalk,
+) {
+    let initial_key = star_visit_key(target, kind, shadowed_exports);
+    let (start_idx, _) = walk.intern_state(initial_key);
+    let mut queue = std::collections::VecDeque::new();
+    queue.push_back((start_idx, target.to_path_buf(), kind, shadowed_exports.clone()));
+    while let Some((node_idx, current, current_kind, current_shadowed)) = queue.pop_front() {
+        let Some(target_symbols) = inputs
+            .facts
+            .get_ts_facts(&current)
+            .and_then(|facts| facts.symbols.as_ref())
+        else {
+            continue;
+        };
+        for target_export in &target_symbols.exports {
+            if target_export.name == "*" {
+                if let Some((nested, nested_kind, nested_shadowed)) = resolve_nested_star_reexport(
+                    inputs,
+                    &current,
+                    target_export,
+                    &current_shadowed,
+                    current_kind,
+                ) {
+                    let next_key = star_visit_key(&nested, nested_kind, &nested_shadowed);
+                    let (next_idx, is_new) = walk.intern_state(next_key);
+                    walk.parents[next_idx].push(node_idx);
+                    if is_new {
+                        queue.push_back((next_idx, nested, nested_kind, nested_shadowed));
+                    }
+                }
+            } else if let Some(leaf) = collect_concrete_star_reexport(
+                &current,
                 target_export,
-                shadowed_exports,
-                kind,
-                walk,
-            );
-            hit_cycle |= cycled;
-            leaves.extend(nested);
-        } else if let Some(leaf) =
-            collect_concrete_star_reexport(target, target_export, shadowed_exports, kind)
-        {
-            leaves.push(leaf);
+                &current_shadowed,
+                current_kind,
+            ) {
+                walk.record_leaf(node_idx, leaf);
+            }
         }
     }
-    walk.active.remove(&visit_key);
-    let leaves = merge_star_leaves(leaves);
-    if !hit_cycle {
-        walk.cache.insert(visit_key, leaves.clone());
-    }
-    (leaves, hit_cycle)
 }
 
 fn collect_concrete_star_reexport(
@@ -91,7 +94,7 @@ fn collect_concrete_star_reexport(
     target_export: &crate::codebase::ts_symbols::Export,
     shadowed_exports: &HashSet<StarExportKey>,
     reexport_kind: StarReexportKind,
-) -> Option<CachedStarLeaf> {
+) -> Option<StarLeafKey> {
     if reexport_kind.export_is_type_only && !export_has_type_namespace(target_export) {
         return None;
     }
@@ -104,12 +107,11 @@ fn collect_concrete_star_reexport(
         reexport_kind.source_kind,
         target_export.is_type_only || reexport_kind.export_is_type_only,
     );
-    Some(CachedStarLeaf {
+    Some(StarLeafKey {
         target: target.to_path_buf(),
         symbol: reexported_symbol,
         export_key,
         kind,
-        nested_via: Vec::new(),
     })
 }
 
@@ -117,24 +119,20 @@ fn export_has_type_namespace(export: &crate::codebase::ts_symbols::Export) -> bo
     export.is_type_only || matches!(export.kind, ExportKind::Class | ExportKind::Enum)
 }
 
-fn collect_nested_star_reexport(
+fn resolve_nested_star_reexport(
     inputs: &ExportEdgeInputs<'_>,
     target: &Path,
     export: &crate::codebase::ts_symbols::Export,
     shadowed_exports: &HashSet<StarExportKey>,
     reexport_kind: StarReexportKind,
-    walk: &mut StarReexportWalk<'_>,
-) -> (Vec<CachedStarLeaf>, bool) {
+) -> Option<(PathBuf, StarReexportKind, HashSet<StarExportKey>)> {
     let ExportKind::ReExport { source, imported } = &export.kind else {
-        return (Vec::new(), false);
+        return None;
     };
     if imported != "*" {
-        return (Vec::new(), false);
+        return None;
     }
-    let nested = resolve_star_source(inputs, target, source, export.is_type_only);
-    let Some((nested, nested_kind)) = nested else {
-        return (Vec::new(), false);
-    };
+    let (nested, nested_kind) = resolve_star_source(inputs, target, source, export.is_type_only)?;
     let source_kind = with_type_only_edge_kind(
         nested_kind,
         matches!(
@@ -147,12 +145,7 @@ fn collect_nested_star_reexport(
         source_kind,
     };
     let nested_shadowed_exports = shadowed_with_explicit_exports(shadowed_exports, inputs, target);
-    let (mut leaves, hit_cycle) =
-        collect_star_reexport_target(inputs, &nested, &nested_shadowed_exports, kind, walk);
-    for leaf in &mut leaves {
-        leaf.nested_via.push(target.to_path_buf());
-    }
-    (leaves, hit_cycle)
+    Some((nested, kind, nested_shadowed_exports))
 }
 
 fn resolve_star_source(

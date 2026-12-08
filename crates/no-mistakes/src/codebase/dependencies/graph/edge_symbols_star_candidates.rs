@@ -19,70 +19,98 @@ type StarReexportVisitKey = (
     Vec<(String, StarExportNamespace)>,
 );
 
-#[derive(Clone)]
-struct CachedStarLeaf {
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct StarLeafKey {
     target: PathBuf,
     symbol: String,
     export_key: StarExportKey,
     kind: EdgeKind,
-    nested_via: Vec<PathBuf>,
 }
 
-struct StarReexportWalk<'a> {
-    direct_target: &'a Path,
-    candidates: Vec<StarReexportCandidate>,
-    active: HashSet<StarReexportVisitKey>,
-    cache: HashMap<StarReexportVisitKey, Vec<CachedStarLeaf>>,
+#[derive(Default)]
+struct StarReexportWalk {
+    nodes: Vec<PathBuf>,
+    parents: Vec<Vec<usize>>,
+    visited: HashMap<StarReexportVisitKey, usize>,
+    leaf_order: Vec<StarLeafKey>,
+    leaf_emitters: HashMap<StarLeafKey, Vec<usize>>,
 }
 
-impl<'a> StarReexportWalk<'a> {
-    fn new(direct_target: &'a Path) -> Self {
-        Self {
-            direct_target,
-            candidates: Vec::new(),
-            active: HashSet::new(),
-            cache: HashMap::new(),
+impl StarReexportWalk {
+    fn intern_state(&mut self, key: StarReexportVisitKey) -> (usize, bool) {
+        if let Some(&idx) = self.visited.get(&key) {
+            return (idx, false);
         }
+        let idx = self.nodes.len();
+        self.nodes.push(key.0.clone());
+        self.parents.push(Vec::new());
+        self.visited.insert(key, idx);
+        (idx, true)
     }
 
-    fn emit_leaves(&mut self, leaves: &[CachedStarLeaf]) {
-        for leaf in leaves {
-            self.candidates.push(StarReexportCandidate {
-                target: leaf.target.clone(),
-                symbol: leaf.symbol.clone(),
-                export_key: leaf.export_key.clone(),
+    fn record_leaf(&mut self, emitter: usize, leaf: StarLeafKey) {
+        self.leaf_emitters
+            .entry(leaf.clone())
+            .or_insert_with(|| {
+                self.leaf_order.push(leaf);
+                Vec::new()
+            })
+            .push(emitter);
+    }
+
+    fn into_candidates(mut self, direct_target: &Path) -> Vec<StarReexportCandidate> {
+        let mut ancestor_cache: HashMap<usize, Vec<PathBuf>> = HashMap::new();
+        let mut candidates = Vec::with_capacity(self.leaf_order.len());
+        for leaf in self.leaf_order {
+            let emitters = self
+                .leaf_emitters
+                .remove(&leaf)
+                .expect("leaf order matches emitter map");
+            let mut via_barrels = Vec::new();
+            for emitter in emitters {
+                via_barrels.extend(
+                    star_ancestor_paths(&self.nodes, &self.parents, emitter, &mut ancestor_cache)
+                        .iter()
+                        .cloned(),
+                );
+            }
+            via_barrels.sort();
+            via_barrels.dedup();
+            candidates.push(StarReexportCandidate {
+                target: leaf.target,
+                symbol: leaf.symbol,
+                export_key: leaf.export_key,
                 kind: leaf.kind,
-                direct_star_targets: vec![self.direct_target.to_path_buf()],
-                via_barrels: leaf.nested_via.clone(),
+                direct_star_targets: vec![direct_target.to_path_buf()],
+                via_barrels,
             });
         }
+        candidates
     }
 }
 
-fn merge_star_leaves(leaves: Vec<CachedStarLeaf>) -> Vec<CachedStarLeaf> {
-    let mut merged: Vec<CachedStarLeaf> = Vec::new();
-    let mut index: HashMap<(PathBuf, String, StarExportKey, EdgeKind), usize> = HashMap::new();
-    for mut leaf in leaves {
-        let key = (
-            leaf.target.clone(),
-            leaf.symbol.clone(),
-            leaf.export_key.clone(),
-            leaf.kind,
-        );
-        if let Some(&pos) = index.get(&key) {
-            for via in leaf.nested_via {
-                if !merged[pos].nested_via.contains(&via) {
-                    merged[pos].nested_via.push(via);
-                }
+fn star_ancestor_paths<'a>(
+    nodes: &[PathBuf],
+    parents: &[Vec<usize>],
+    emitter: usize,
+    cache: &'a mut HashMap<usize, Vec<PathBuf>>,
+) -> &'a [PathBuf] {
+    cache.entry(emitter).or_insert_with(|| {
+        let mut seen = vec![false; nodes.len()];
+        let mut stack = parents[emitter].clone();
+        let mut paths = Vec::new();
+        while let Some(node) = stack.pop() {
+            if seen[node] {
+                continue;
             }
-        } else {
-            leaf.nested_via.sort();
-            leaf.nested_via.dedup();
-            index.insert(key, merged.len());
-            merged.push(leaf);
+            seen[node] = true;
+            paths.push(nodes[node].clone());
+            stack.extend_from_slice(&parents[node]);
         }
-    }
-    merged
+        paths.sort();
+        paths.dedup();
+        paths
+    })
 }
 
 #[derive(Default)]

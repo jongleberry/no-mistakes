@@ -338,3 +338,51 @@ fn import_line_number() {
     let s = syms(src);
     assert_eq!(s.imports[0].line, 2);
 }
+
+fn is_pure(src: &str) -> bool {
+    let allocator = oxc_allocator::Allocator::default();
+    let ret = no_mistakes_ts_facts::ast::parse(
+        std::path::Path::new("barrel.mts"),
+        &allocator,
+        src,
+        oxc_span::SourceType::ts(),
+    );
+    assert!(!ret.fatal_error);
+    is_pure_reexport_program(&ret.program)
+}
+
+#[test]
+fn pure_reexport_module_classification() {
+    assert!(is_pure(
+        "export { ordersApi } from './orders';\nexport * from './star';"
+    ));
+    assert!(is_pure(
+        "import { refresh } from './refresh';\nexport { refresh };"
+    ));
+    assert!(is_pure("import foo from './foo';\nexport default foo;"));
+    assert!(is_pure(
+        "import type { T } from './types';\nexport { ordersApi } from './orders';"
+    ));
+    assert!(is_pure("import { type T, a } from './a';\nexport { a };"));
+    assert!(is_pure("import * as ns from './ns';\nexport { ns };"));
+
+    // Non-pure cases: side-effect imports, top-level code, local declarations, un-reexported imports, empty.
+    assert!(!is_pure(""));
+    assert!(!is_pure("export {};"));
+    assert!(!is_pure(
+        "import './side-effect';\nexport { a } from './a';"
+    ));
+    assert!(!is_pure(
+        "import {} from './side-effect';\nexport { a } from './a';"
+    ));
+    assert!(!is_pure(
+        "import { refresh } from './refresh';\nimport { run } from './runner';\nconst dir = '.';\nif (dir) { run(); }\nexport { refresh };"
+    ));
+    assert!(!is_pure(
+        "import { refresh } from './refresh';\nimport { run } from './runner';\nexport { refresh };"
+    ));
+    assert!(!is_pure("export const x = 1;\nexport { a } from './a';"));
+    assert!(!is_pure(
+        "export default function() {}\nexport { a } from './a';"
+    ));
+}

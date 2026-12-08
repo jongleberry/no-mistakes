@@ -12,6 +12,7 @@ include!("ts_symbols/types.rs");
 include!("ts_symbols/imports.rs");
 include!("ts_symbols/export_named.rs");
 include!("ts_symbols/export_other.rs");
+include!("ts_symbols/pure_barrel.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

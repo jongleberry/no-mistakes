@@ -22,6 +22,7 @@ impl GraphBuildPlan {
         self.never_reexports |= other.never_reexports;
         self.component_spreads |= other.component_spreads;
         self.symbol_import_selectors |= other.symbol_import_selectors;
+        self.barrel_reexport_selectors |= other.barrel_reexport_selectors;
         self.dotnet |= other.dotnet;
         self.swift |= other.swift;
         self.terraform |= other.terraform;

@@ -120,6 +120,7 @@
             || plan.package
             || plan.symbols
             || plan.symbol_import_selectors
+            || plan.barrel_reexport_selectors
             || plan.calls
             || plan.extends;
         let owned_workspace = (needs_workspace && supplied_workspace.is_none()).then(|| {

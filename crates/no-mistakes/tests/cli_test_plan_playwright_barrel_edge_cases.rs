@@ -62,3 +62,47 @@ fn handles_barrel_tracing_edge_cases() {
         serde_json::to_string_pretty(&snapshot).unwrap()
     );
 }
+
+#[test]
+fn selects_spec_through_non_pure_barrel_module() {
+    let root = fixture("playwright-non-pure-barrel");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--environment",
+        "pullRequest",
+        "--changed-file",
+        "backend/changed.mts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(
+        plan["groups"][1]["selected"],
+        json!(["e2e/migrate.spec.ts"])
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"],
+        json!([{
+            "changed_file": "backend/changed.mts",
+            "path": [
+                "backend/changed.mts",
+                "backend/runner.mts",
+                "backend/migrate.mts",
+                "e2e/helpers/fixtures.mts",
+                "e2e/migrate.spec.ts",
+            ],
+            "via": ["dependency", "dependency", "dependency", "dependency"],
+        }])
+    );
+    assert_eq!(plan["warnings"], json!([]));
+}

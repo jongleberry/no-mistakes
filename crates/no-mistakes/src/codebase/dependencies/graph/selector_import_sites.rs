@@ -13,6 +13,7 @@ struct SelectorImportSites {
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
     star_reexport_relays: FxHashSet<(FileNode, FileNode)>,
     star_intermediate_relays: FxHashSet<(FileNode, NodeId)>,
+    pure_barrel_files: Option<FxHashSet<FileNode>>,
 }
 
 impl SelectorImportSites {
@@ -24,6 +25,11 @@ impl SelectorImportSites {
         self.star_reexport_relays.extend(other.star_reexport_relays);
         self.star_intermediate_relays
             .extend(other.star_intermediate_relays);
+        if let Some(other_barrels) = other.pure_barrel_files {
+            self.pure_barrel_files
+                .get_or_insert_with(fx_set)
+                .extend(other_barrels);
+        }
     }
 
     fn extend_star_provenance(&mut self, provenance: StarReexportProvenance) {
@@ -60,6 +66,10 @@ impl DepGraph {
 
     pub(crate) fn star_intermediate_relays(&self) -> &FxHashSet<(FileNode, NodeId)> {
         &self.selector_import_sites.star_intermediate_relays
+    }
+
+    pub(crate) fn pure_barrel_files(&self) -> Option<&FxHashSet<FileNode>> {
+        self.selector_import_sites.pure_barrel_files.as_ref()
     }
 }
 

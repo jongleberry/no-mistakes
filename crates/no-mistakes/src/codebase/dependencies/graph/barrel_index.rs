@@ -12,6 +12,7 @@ pub struct BarrelReexportIndex {
     unknown_edges: FxHashSet<(FileNode, FileNode)>,
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
     star_relay_edges: FxHashSet<(FileNode, FileNode)>,
+    pure_barrel_files: Option<FxHashSet<FileNode>>,
 }
 
 impl BarrelReexportIndex {
@@ -23,6 +24,13 @@ impl BarrelReexportIndex {
         let mut non_barrel_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
         let mut unknown_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
 
+        let pure_barrel_files = graph.pure_barrel_files().cloned();
+        let is_pure_barrel = |file: &FileNode| {
+            pure_barrel_files
+                .as_ref()
+                .is_none_or(|pure| pure.contains(file))
+        };
+
         for edge in graph.traversal_edges().edges() {
             match edge.kind {
                 EdgeKind::SymbolReexport | EdgeKind::SymbolTypeReexport => {
@@ -31,6 +39,9 @@ impl BarrelReexportIndex {
                         NodeId::Symbol { file: target, .. },
                     ) = (&edge.from, &edge.to)
                     {
+                        if !is_pure_barrel(barrel) {
+                            continue;
+                        }
                         let key = (barrel.clone(), target.clone());
                         reexports.entry(key).or_default().push(edge.from.clone());
                         target_reexporters
@@ -100,14 +111,21 @@ impl BarrelReexportIndex {
             unknown_edges,
             side_effect_imports: graph.side_effect_imports().clone(),
             star_relay_edges: graph.star_reexport_relays().clone(),
+            pure_barrel_files,
         }
     }
 
     pub fn is_empty(&self) -> bool {
         self.reexports.is_empty()
     }
-
     pub fn is_pure_reexport(&self, barrel: &FileNode, target: &FileNode) -> bool {
+        if self
+            .pure_barrel_files
+            .as_ref()
+            .is_some_and(|pure| !pure.contains(barrel))
+        {
+            return false;
+        }
         let key = (barrel.clone(), target.clone());
         !self.non_barrel_edges.contains(&key)
             && (self.reexports.contains_key(&key) || self.star_relay_edges.contains(&key))
@@ -124,7 +142,6 @@ impl BarrelReexportIndex {
         self.unknown_edges
             .contains(&(importer.clone(), target.clone()))
     }
-
     pub fn has_side_effect_import(&self, importer: &FileNode, target: &FileNode) -> bool {
         self.side_effect_imports
             .contains(&(importer.clone(), target.clone()))

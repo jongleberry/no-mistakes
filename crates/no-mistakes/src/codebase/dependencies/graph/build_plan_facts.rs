@@ -55,6 +55,7 @@ fn effective_ts_fact_plan(
     fact_plan.project_http_calls = options.is_some_and(|options| project_http_calls_configured(plan, options));
     fact_plan.symbols = plan.symbols
         || plan.symbol_import_selectors
+        || plan.barrel_reexport_selectors
         || plan.never_reexports
         || plan.component_spreads
         || (plan.queues && queue_configured);

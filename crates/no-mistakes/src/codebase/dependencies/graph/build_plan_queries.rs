@@ -30,7 +30,8 @@ impl GraphBuildPlan {
                 || self.route_imports
                 || self.workspace
                 || self.assets
-                || self.symbol_import_selectors,
+                || self.symbol_import_selectors
+                || self.barrel_reexport_selectors,
             function_calls: self.calls
                 || self.extends
                 || self.imports
@@ -49,6 +50,7 @@ impl GraphBuildPlan {
             resources: self.resources,
             symbols: self.symbols
                 || self.symbol_import_selectors
+                || self.barrel_reexport_selectors
                 || self.queues
                 || self.never_reexports
                 || self.component_spreads,

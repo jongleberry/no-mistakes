@@ -271,3 +271,63 @@ fn every_unknown_selector_edge_retains_its_prepared_source_evidence() {
         );
     }
 }
+
+#[test]
+fn barrel_reexport_selectors_emit_symbol_nodes_only_for_pure_barrels() {
+    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let non_pure_root = repo_root
+        .join("test-cases/codebase-analysis/playwright-non-pure-barrel/fixture")
+        .canonicalize()
+        .unwrap();
+    let mut plan = GraphBuildPlan::imports_and_workspace();
+    plan.barrel_reexport_selectors = true;
+    let non_pure_graph =
+        DepGraph::build_with_plan(&non_pure_root, &TsConfig::default(), plan).unwrap();
+    let non_pure_symbols = non_pure_graph
+        .traversal_edges()
+        .edges()
+        .iter()
+        .filter(|e| {
+            matches!(e.from, NodeId::Symbol { .. }) || matches!(e.to, NodeId::Symbol { .. })
+        })
+        .count();
+    assert_eq!(
+        non_pure_symbols, 0,
+        "non-pure barrel fixture must not emit any export-level symbol nodes or edges"
+    );
+    assert!(non_pure_graph.barrel_reexport_index().is_empty());
+
+    let mut merged_plan = plan;
+    merged_plan.symbol_import_selectors = true;
+    let merged_graph =
+        DepGraph::build_with_plan(&non_pure_root, &TsConfig::default(), merged_plan).unwrap();
+    let merged_index = merged_graph.barrel_reexport_index();
+    let migrate = FileNode::new(non_pure_root.join("backend/migrate.mts").into());
+    let runner = FileNode::new(non_pure_root.join("backend/runner.mts").into());
+    let refresh = FileNode::new(non_pure_root.join("backend/refresh.mts").into());
+    assert!(!merged_index.is_pure_reexport(&migrate, &runner));
+    assert!(!merged_index.is_pure_reexport(&migrate, &refresh));
+
+    let pure_root = repo_root
+        .join("test-cases/codebase-analysis/playwright-http-wrappers-barrel/fixture")
+        .canonicalize()
+        .unwrap();
+    let pure_graph = DepGraph::build_with_plan(&pure_root, &TsConfig::default(), plan).unwrap();
+    let pure_index = pure_graph.barrel_reexport_index();
+    assert!(!pure_index.is_empty());
+    let barrel = FileNode::new(pure_root.join("web/http/index.ts").into());
+    let orders = FileNode::new(pure_root.join("web/http/orders.ts").into());
+    assert!(pure_index.is_pure_reexport(&barrel, &orders));
+    let non_barrel_symbol_edges = pure_graph
+        .traversal_edges()
+        .edges()
+        .iter()
+        .filter(|e| {
+            matches!(
+                e.kind,
+                EdgeKind::SymbolReexport | EdgeKind::SymbolTypeReexport
+            ) && !matches!(&e.from, NodeId::Symbol { file, .. } if file.as_ref().ends_with("index.ts") || file.as_ref().ends_with("star-barrel.ts"))
+        })
+        .count();
+    assert_eq!(non_barrel_symbol_edges, 0);
+}

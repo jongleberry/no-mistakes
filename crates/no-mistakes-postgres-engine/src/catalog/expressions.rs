@@ -60,16 +60,18 @@ pub fn expression_matches(left: &str, right: &str, ignore_qualifiers: bool) -> b
     }
 }
 pub fn normalize_expression(expression: &str) -> String {
-    parse_postgres_expression(expression)
+    let separated = no_mistakes_postgres_sql::separate_trailing_sign_operators(expression);
+    parse_postgres_expression(&separated)
         .map(|expression| {
             normalize_sql_display(&super::nesting::strip_redundant_nesting(expression).to_string())
         })
-        .unwrap_or_else(|| normalize_sql_display(expression))
+        .unwrap_or_else(|| normalize_sql_display(&separated))
 }
 pub use no_mistakes_postgres_sql::parse_postgres_expression;
 fn normalize_sql_display(sql: &str) -> String {
     let mut normalized = String::with_capacity(sql.len());
     let mut quote = None;
+    let mut pending_space = false;
     let mut characters = sql.chars().peekable();
     while let Some(character) = characters.next() {
         match quote {
@@ -82,15 +84,58 @@ fn normalize_sql_display(sql: &str) -> String {
                 }
             }
             Some(_) => normalized.push(character),
+            None if character.is_whitespace() => {
+                pending_space = true;
+            }
             None if character == '\'' || character == '"' => {
+                pending_space = false;
                 quote = Some(character);
                 normalized.push(character);
             }
-            None if character.is_whitespace() => {}
-            None => normalized.extend(character.to_lowercase()),
+            None => {
+                if pending_space
+                    && normalized
+                        .chars()
+                        .last()
+                        .is_some_and(|prev| needs_token_space(prev, character))
+                {
+                    normalized.push(' ');
+                }
+                pending_space = false;
+                normalized.extend(character.to_lowercase());
+            }
         }
     }
     normalized
+}
+fn needs_token_space(prev: char, next: char) -> bool {
+    (is_word_char(prev) && is_word_char(next))
+        || (is_operator_char(prev) && is_operator_char(next))
+        || matches!((prev, next), (':', ':') | (':', '=') | ('.', '.'))
+}
+fn is_operator_char(character: char) -> bool {
+    matches!(
+        character,
+        '+' | '-'
+            | '*'
+            | '/'
+            | '<'
+            | '='
+            | '>'
+            | '~'
+            | '!'
+            | '@'
+            | '#'
+            | '%'
+            | '^'
+            | '&'
+            | '|'
+            | '`'
+            | '?'
+    )
+}
+fn is_word_char(character: char) -> bool {
+    character.is_alphanumeric() || matches!(character, '_' | '$')
 }
 fn strip_qualifiers(expression: &str) -> String {
     static QUALIFIED_IDENTIFIER: OnceLock<Regex> = OnceLock::new();

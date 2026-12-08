@@ -1,0 +1,39 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+        "status": { "dataType": "text", "nullable": false, "ordinalPosition": 2 },
+        "x": { "dataType": "integer", "nullable": true, "ordinalPosition": 3 },
+        "xisnull": { "dataType": "boolean", "nullable": true, "ordinalPosition": 4 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "checkConstraints": {
+        "items_status_single_in": {
+          "definition": "CHECK ((status = 'draft'::text))",
+          "validated": true
+        },
+        "items_x_check": {
+          "definition": "CHECK (xisnull)",
+          "validated": true
+        }
+      },
+      "indexes": {
+        "items_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    }
+  }
+}

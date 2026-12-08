@@ -229,3 +229,51 @@ fn unterminated_escape_literal_stops_at_eof() {
     assert_eq!(prepared.sql(), sql);
     assert!(tokenize_with_location(&PostgreSqlDialect {}, sql).is_err());
 }
+
+#[test]
+fn splits_trailing_sign_operators_without_altering_native_fingerprints() {
+    use super::separate_trailing_sign_operators;
+
+    assert_eq!(separate_trailing_sign_operators("score>=-1"), "score>= -1");
+    assert_eq!(
+        separate_trailing_sign_operators("score >=- 1"),
+        "score >= - 1"
+    );
+    assert_eq!(separate_trailing_sign_operators("a>=-+1"), "a>= - +1");
+    assert_eq!(
+        separate_trailing_sign_operators("flags #- mask"),
+        "flags #- mask"
+    );
+    assert_eq!(
+        separate_trailing_sign_operators("flags # -mask"),
+        "flags # -mask"
+    );
+    assert_eq!(
+        separate_trailing_sign_operators("'score>=-1' /* >=- */"),
+        "'score>=-1' /* >=- */"
+    );
+    let continued_escape = "E'a'\n'b\\' >=- \\'c'";
+    assert_eq!(
+        separate_trailing_sign_operators(continued_escape),
+        continued_escape
+    );
+    let continued_escape_comment = "E'a' -- note\n'b\\' >=- \\'c'\nAND score>=-1";
+    assert_eq!(
+        separate_trailing_sign_operators(continued_escape_comment),
+        "E'a' -- note\n'b\\' >=- \\'c'\nAND score>= -1"
+    );
+    let long_run = format!("x={}+1", "+-".repeat(2000));
+    let split_long_run = separate_trailing_sign_operators(&long_run);
+    assert!(split_long_run.starts_with("x= + - + -"));
+    assert!(split_long_run.ends_with(" - +1"));
+    assert_eq!(
+        Prepared::new("SELECT * FROM orders WHERE score>=-1;").sql(),
+        "SELECT * FROM orders WHERE score>=-1;"
+    );
+    assert!(crate::parse::fingerprint_text::from_source(
+        "SELECT * FROM orders WHERE score>=-1;",
+        true
+    )
+    .iter()
+    .any(|token| token == ">=-"));
+}

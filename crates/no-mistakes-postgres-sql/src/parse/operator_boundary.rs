@@ -165,8 +165,10 @@ fn remap(location: &mut Location, columns_by_line: &BTreeMap<u64, Vec<u64>>) {
 }
 
 mod tokenize;
+mod trailing_sign;
 pub(super) use tokenize::tokenize_located_with_unescape;
 pub use tokenize::{tokenize, tokenize_with_location, tokenize_with_unescape};
+pub(in crate::parse) use trailing_sign::separate_trailing_sign_operators;
 
 #[cfg(test)]
 mod tests;

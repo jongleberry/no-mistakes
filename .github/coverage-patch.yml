@@ -4,7 +4,7 @@ rules:
     include: &patch_include
       - 'crates/**/src/**/*.rs'
       - 'packages/**/*.{js,mjs,cjs}'
-      - '.github/scripts/**/*.cjs'
+      - '.github/scripts/**/*.mts'
     exclude: &patch_exclude
       # reason: Unit test files are not production code; the complexity rule checks them separately.
       - 'crates/**/src/**/tests.rs'
@@ -34,9 +34,11 @@ rules:
       # reason: package-local Vitest configuration is test runner config, not package source.
       - 'packages/*/vitest.config.js'
       # reason: node --test suites exercise the scripts and are not production CI scripts.
-      - '.github/scripts/**/*.test.cjs'
+      - '.github/scripts/**/*.test.mts'
       # reason: fixture modules exist only as test inputs and are excluded from LCOV export.
       - '.github/scripts/fixtures/**'
+      # reason: Vitest configuration is test runner config, not production script.
+      - '.github/scripts/vitest-native-api.config.mts'
     options:
       base: refs/no-mistakes/coverage-base
       lcovFiles: [.coverage-patch/merged.lcov]

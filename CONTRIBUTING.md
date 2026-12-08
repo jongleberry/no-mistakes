@@ -131,7 +131,7 @@ Release validation uses `.github/scripts/rust-validation.sh` for locked
 workspace build, test, and documentation-test commands. Test CI also uses it
 for documentation tests, scoping `Run Rust doctests` to
 `rust-coverage-packages` through `COVERAGE_PACKAGES` and
-`.github/scripts/rust-package-args.cjs --doc` while main `doc-build` cache
+`.github/scripts/rust-package-args.mts --doc` while main `doc-build` cache
 warming and release validation keep `--workspace`; instrumented test targets are
 built and archived once, then distributed to coverage shards. Release resumes use
 validation tooling from the running workflow while retaining the tagged Rust
@@ -166,7 +166,7 @@ preserving each build graph; see [Cargo unit overlap profiling](docs/development
 The coverage test step shares nine raw profiles per instrumented binary through
 LLVM's online merge pool. This preserves concurrent subprocess counts without a
 full raw profile for every CLI invocation. Patch LCOV continues to
-consume all collected counts. Run `node --test .github/scripts/rust-profile-pooling.test.cjs`
+consume all collected counts. Run `node --test .github/scripts/rust-profile-pooling.test.mts`
 with `llvm-tools-preview` installed to compare pooled and per-process reports.
 
 Before pushing Rust analysis changes, also run the AST invariant checks used by
@@ -387,7 +387,7 @@ the required `Docs tests` check runs documentation tests independently. The
 docs-only path detector does not skip that non-macOS matrix. Native macOS and
 Windows build, compile, Rust test, and API test jobs run on a pull request only
 when a changed path matches `isNativeInput` in
-[`.github/scripts/rust-input-scope.cjs`](.github/scripts/rust-input-scope.cjs)
+[`.github/scripts/rust-input-scope.mts`](.github/scripts/rust-input-scope.mts)
 (platform/invocation, N-API, native fixtures and JS suites, platform
 packages, Cargo/toolchain/build scripts, or native CI/release wiring). A
 docs-only, postgres-rule-only, or non-platform Rust pull request skips those
@@ -409,7 +409,7 @@ Pull requests run Rust, coverage and native validation only for paths on the
 and skip it for every other path. Merge-queue runs always use the full scope, so
 a path missing from the allowlist can eject a pull request from the queue but
 cannot land untested code. When a Rust test starts reading a new repository
-path, add it to `.github/scripts/rust-input-scope.cjs` and to the
+path, add it to `.github/scripts/rust-input-scope.mts` and to the
 `no-unscoped-repository-input-read` AST rule; `AST analysis` fails until both agree.
 
 ## Shared machines and memory

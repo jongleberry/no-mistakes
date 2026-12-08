@@ -9,7 +9,7 @@ const {
   enforceBudget,
   budgetReport,
   pairedReport,
-} = require("../../.github/scripts/hosted-check-metrics.cjs");
+} = require("../../.github/scripts/hosted-check-metrics.mts");
 const {
   CHECK_ARGS,
   TIMEOUT_ARGS,
@@ -17,14 +17,14 @@ const {
   parseTime,
   successful,
   aggregate,
-} = require("../../.github/scripts/hosted-check.cjs");
-const { relativeLimits } = require("../../.github/scripts/hosted-check-budget.cjs");
+} = require("../../.github/scripts/hosted-check.mts");
+const { relativeLimits } = require("../../.github/scripts/hosted-check-budget.mts");
 const {
   reportedSample,
   leftoverCheckPids,
   terminateLeftoverCheckProcesses,
   LEFTOVER_KILL_GRACE_MS,
-} = require("../../.github/scripts/hosted-check-runtime.cjs");
+} = require("../../.github/scripts/hosted-check-runtime.mts");
 const { cases, samplePair } = require("./hosted-check-fixtures.cjs");
 
 test("keeps the consumer's exact default command and separate collection cap", () => {
@@ -97,7 +97,7 @@ test("kills leftover analyzers that timeout --foreground cannot reach", () => {
     [],
   );
 
-  const measure = readFileSync(join(__dirname, "../../.github/scripts/hosted-check.cjs"), "utf8");
+  const measure = readFileSync(join(__dirname, "../../.github/scripts/hosted-check.mts"), "utf8");
   assert.match(measure, /fixturePath: fixture/);
 });
 

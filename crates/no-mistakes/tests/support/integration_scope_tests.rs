@@ -131,7 +131,7 @@ fn shared_fixture_helper_selects_both_packages_and_macos_smoke() {
                 "rust-invocation-macos-smoke",
                 serde_json::json!([
                     "node",
-                    ".github/scripts/smoke.cjs",
+                    ".github/scripts/smoke.mts",
                     "macos",
                     "local-cli-rust"
                 ])

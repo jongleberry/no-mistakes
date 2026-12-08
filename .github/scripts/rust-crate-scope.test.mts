@@ -1,0 +1,1429 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import YAML from "yaml";
+import {
+  CRATE_JOBS,
+  buildGraph,
+  expandReverseDeps,
+  formatScopeOutputs,
+  loadWorkspaceGraph,
+  ownersForPath,
+  selectRustCrates,
+  snapshotOwnersForPath,
+} from "./rust-crate-scope.mts";
+import { triggersRust } from "./rust-pr-scope.mts";
+import { clippyArgs } from "./rust-clippy-scope.mts";
+import artifactFixture from "../../test-cases/build-artifact-source/scenarios.json" with { type: "json" };
+
+const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
+const graph = loadWorkspaceGraph(REPO_ROOT);
+const workflow = YAML.parse(readFileSync(path.join(import.meta.dirname, "../workflows/ci.yml"), "utf8"));
+
+const jobs = (...on) =>
+  Object.fromEntries(CRATE_JOBS.map(({ output }) => [output, on.includes(output)]));
+const withNapi = (...selected) => jobs("rust-napi", ...selected);
+const ALL = jobs(...CRATE_JOBS.map(({ output }) => output));
+const NONE = jobs();
+const select = (paths) =>
+  selectRustCrates(
+    paths.map((filePath) => ({ status: "M", path: filePath })),
+    { triggersRust, graph },
+  );
+const check = (filePath, expected, all = false) => {
+  const { rust, all: actualAll, jobs: actualJobs } = select([filePath]);
+  assert.deepEqual(
+    { rust, all: actualAll, jobs: actualJobs },
+    { rust: true, all, jobs: expected },
+    filePath,
+  );
+};
+const runScopeCli = (args = [], input = "") =>
+  spawnSync(process.execPath, [path.join(import.meta.dirname, "rust-pr-scope.mts"), ...args], {
+    input,
+    encoding: "utf8",
+  });
+const gateBaseEnv = {
+  ...process.env,
+  PATCH_REQUIRED: "true",
+  RUST_REQUIRED: "true",
+  MACOS_REQUIRED: "true",
+  WINDOWS_REQUIRED: "true",
+  MACOS_EVENT: "pull_request",
+};
+const runTestsGate = (results, extraEnv = {}) =>
+  spawnSync(process.execPath, [path.join(import.meta.dirname, "tests-gate.mts")], {
+    encoding: "utf8",
+    env: { ...gateBaseEnv, RESULTS: JSON.stringify(results), ...extraEnv },
+  });
+
+test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
+  const expectedMembers =
+    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-ts-facts";
+  for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
+  for (const { dir } of graph.members) assert.match(dir, /^crates\//);
+  const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
+  assert.ok(fromCoverage.has("no-mistakes-rules-quality") && fromCoverage.has("no-mistakes"));
+  assert.ok(!fromCoverage.has("no-mistakes-lockfile"));
+  const fromInvocation = expandReverseDeps(["no-mistakes-invocation"], graph);
+  assert.ok(fromInvocation.has("no-mistakes-lockfile") && fromInvocation.has("no-mistakes"));
+  assert.ok(!fromInvocation.has("no-mistakes-coverage"));
+});
+
+test("leaf crate and no-mistakes changes select crates plus transitive reverse dependencies", () => {
+  for (const [filePath, expected] of [
+    ["crates/no-mistakes-lockfile/src/lib.rs", withNapi("rust-lockfile")],
+    ["crates/no-mistakes-rules-actions/src/download_integrity.rs", withNapi("rust-actions-rules")],
+    [
+      "crates/no-mistakes-rules-actions/src/shell_compatibility/bash.rs",
+      withNapi("rust-actions-rules"),
+    ],
+    [
+      "crates/no-mistakes-invocation/src/invocation.rs",
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-invocation",
+        "rust-lockfile",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+        "rust-ts-facts",
+      ),
+    ],
+    ["crates/no-mistakes-coverage/src/lib.rs", withNapi("rust-complexity", "rust-coverage")],
+    ["crates/no-mistakes-metrics/src/lib.rs", withNapi("rust-complexity")],
+    [
+      "crates/no-mistakes-ts-facts/src/ast.rs",
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+        "rust-ts-facts",
+      ),
+    ],
+    [
+      "crates/no-mistakes-rule-kernel/src/lib.rs",
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+      ),
+    ],
+    ["crates/no-mistakes-rules-queues/src/priority_mix.rs", withNapi("rust-queues-rules")],
+    ["crates/no-mistakes-napi/src/lib.rs", withNapi()],
+    ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-postgres")],
+    ["crates/no-mistakes-postgres-engine/src/lib.rs", withNapi("rust-postgres")],
+    ["crates/no-mistakes-postgres-rules/src/lib.rs", withNapi("rust-postgres")],
+    ["crates/no-mistakes-ts-analysis/src/lib.rs", withNapi("rust-postgres", "rust-queues-rules")],
+    ["crates/no-mistakes/src/lib.rs", withNapi()],
+    [
+      "crates/no-mistakes/tests/common/saved_fixture.rs",
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-invocation",
+        "rust-lockfile",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+        "rust-ts-facts",
+      ),
+    ],
+  ]) {
+    check(filePath, expected);
+  }
+  assert.deepEqual([...select(["crates/no-mistakes/src/lib.rs"]).selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+  ]);
+});
+
+test("workspace inputs, shared fixtures, and unknown paths fail open to every crate", () => {
+  const failOpenPaths =
+    "Cargo.toml Cargo.lock rust-toolchain.toml .cargo/config.toml .github/workflows/ci.yml .github/scripts/rust-crate-scope.mts .github/scripts/rust-path-owners.mts packages/no-mistakes/index.js docs/rules/example.md crates/AGENTS.md crates/no-mistakes/fixtures/ts-resolver/case/index.ts fixtures/unmapped/embedded.txt test-cases/shared-unmapped/fixture.ts";
+  for (const filePath of failOpenPaths.split(" ")) check(filePath, ALL, true);
+  check(
+    "fixtures/check-runner/empty/file.ts",
+    withNapi(
+      "rust-actions-rules",
+      "rust-complexity",
+      "rust-invocation",
+      "rust-lockfile",
+      "rust-postgres",
+      "rust-queues-rules",
+      "rust-rule-kernel",
+      "rust-ts-facts",
+    ),
+  );
+});
+
+test("a saved SQL fixture selects N-API without selecting upstream TypeScript suites", () => {
+  const { jobs } = select(["fixtures/postgres/erased-visit/walk.sql"]);
+  assert.equal(jobs["rust-napi"], true);
+  assert.equal(jobs["rust-rule-kernel"], false);
+  assert.equal(jobs["rust-ts-facts"], false);
+});
+
+test("fixture-backed tests select crates whose tests load each fixture tree", () => {
+  const sqlFixture = "fixtures/postgres/erased-visit/walk.sql";
+  assert.equal(select([sqlFixture]).jobs["rust-postgres"], true);
+  for (const kind of ["direct", "parameterized"]) {
+    const snapshot = `crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_${kind}.snap`;
+    check(snapshot, withNapi("rust-postgres"));
+  }
+  check("fixtures/coverage/standard_records.lcov", withNapi("rust-complexity", "rust-coverage"));
+  check(
+    "fixtures/invocation/deadline-json/unicode.json",
+    withNapi(
+      "rust-actions-rules",
+      "rust-complexity",
+      "rust-invocation",
+      "rust-lockfile",
+      "rust-postgres",
+      "rust-queues-rules",
+      "rust-rule-kernel",
+      "rust-ts-facts",
+    ),
+  );
+  check(
+    "test-cases/rules/github-actions-action-input-policy/fixture/violations/.github/workflows/widgets.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-checkout-credentials/fixture/3304-uses/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-docker-host-ports/fixture/fail/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-action-timeout-pair/fixture/fail-step/.github/workflows/ci.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-cache-key-policy/fixture/broad-hash/.github/workflows/cache.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-cache-setup-policy/fixture/workflows/.github/workflows/steps.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-env-policy/fixture/violations/.github/workflows/ci.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-job-permissions/fixture/fail/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-job-timeouts/fixture/step-sum/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-local-action-checkout/fixture/unit/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-no-insta-snapshot-updates/fixture/demo/.github/workflows/check.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-no-poll-wait-job/fixture/report/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-no-required-pr-path-filters/fixture/.github/workflows/required.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-pinned-hash/fixture/fail/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-pr-diff-range/fixture/report/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-reusable-workflow-permissions/configs/default.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-run-command-policy/fixture/reported/.github/workflows/ci.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-runner-policy/configs/matrix-scalars.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-step-timeouts/fixture/missing/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-vitest-project-selection/fixture/fail/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check(
+    "test-cases/rules/github-actions-workflow-script-paths/fixture/reported/.no-mistakes.yml",
+    withNapi("rust-actions-rules"),
+  );
+  check("test-cases/rules/shell-compatibility/fixture/check.yml", withNapi("rust-actions-rules"));
+  check(
+    "fixtures/shell-compatibility/bash-region-coverage/declare-global-array.sh",
+    withNapi("rust-actions-rules"),
+  );
+  for (const filePath of [
+    "fixtures/lockfile/pnpm-parser/basic.yaml",
+    "fixtures/rules/pnpm12-issue-1035/case/pnpm-lock.yaml",
+    "fixtures/test-plan/pnpm-impact/pnpm-lock.yaml",
+    "fixtures/test-plan/swift-resolved/fixture/Package.resolved",
+    "test-cases/lockfile/npm/fixture/package-lock.json",
+    "test-cases/keyed-diff/basic/fixture/before.json",
+  ]) {
+    check(filePath, withNapi("rust-lockfile"));
+  }
+  for (const [filePath, expected] of [
+    [
+      "fixtures/metrics/complexity/example.ts",
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+      ),
+    ],
+    ["fixtures/metrics/crap/ceiling.rs", withNapi("rust-complexity")],
+    [
+      "fixtures/metrics/duplication/send.ts",
+      withNapi(
+        "rust-actions-rules",
+        "rust-complexity",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-rule-kernel",
+        "rust-ts-facts",
+      ),
+    ],
+    [
+      "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
+      withNapi("rust-complexity"),
+    ],
+  ]) {
+    check(filePath, expected);
+  }
+});
+
+test("non-Rust docs keep scope narrow while empty or unreadable inputs fail open", () => {
+  assert.deepEqual(
+    select(["crates/no-mistakes-lockfile/src/lib.rs", "README.md"]).jobs,
+    withNapi("rust-lockfile"),
+  );
+  assert.deepEqual(
+    select(["README.md", "packages/eslint-plugin-no-mistakes/src/rules/example.js"]).jobs,
+    NONE,
+  );
+  assert.equal(select(["README.md"]).rust, false);
+  assert.deepEqual(select([]).jobs, ALL);
+  const partial = buildGraph([{ name: "no-mistakes", dir: "crates/no-mistakes", deps: [] }]);
+  assert.equal(
+    selectRustCrates([{ status: "M", path: "crates/no-mistakes/src/lib.rs" }], {
+      triggersRust,
+      graph: partial,
+    }).jobs["rust-lockfile"],
+    true,
+  );
+});
+
+test("Clippy scopes non-Rust crate inputs and shared compile-time fixtures", () => {
+  const removed = { status: "D", path: "crates/no-mistakes-lockfile/embedded.json" };
+  assert.deepEqual(clippyArgs([removed], { graph }), [
+    "--package=no-mistakes",
+    "--package=no-mistakes-lockfile",
+    "--package=no-mistakes-napi",
+  ]);
+  const napi = { path: "crates/no-mistakes-napi/src/lib.rs" };
+  const sql = { status: "D", path: "fixtures/postgres/erased-visit/walk.sql" };
+  assert.ok(clippyArgs([napi, sql], { graph }).includes("--package=no-mistakes-postgres-sql"));
+  const benchmark = {
+    status: "D",
+    path: "fixtures/performance/postgres-annotations/src/entry-00.mts",
+  };
+  assert.deepEqual(clippyArgs([benchmark], { graph }), ["--package=no-mistakes-napi"]);
+  assert.deepEqual(clippyArgs([{ path: "fixtures/unmapped/embedded.txt" }], { graph }), [
+    "--workspace",
+  ]);
+  assert.deepEqual(clippyArgs([{ path: "Cargo.lock" }], { graph }), ["--workspace"]);
+});
+
+test("Clippy skips independent lint fixtures and includes external Rust inputs", () => {
+  const independent = "test-cases/eslint-snippets/fixture/no-object-mutation-ts-wrappers.ts";
+  const rustFixture = "test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts";
+  assert.equal(select([independent]).rust, false);
+  assert.equal(select([rustFixture]).rust, true);
+  assert.deepEqual(clippyArgs([{ path: independent }], { graph }), []);
+  const expected = ["--package=no-mistakes", "--package=no-mistakes-napi"];
+  assert.deepEqual(clippyArgs([{ path: rustFixture }], { graph }), expected);
+  for (const filePath of [".github/scripts/rust-markdown-inputs.txt", "docs/cli/diagnostics.md"]) {
+    assert.deepEqual(
+      clippyArgs(
+        [{ path: "crates/no-mistakes-napi/src/lib.rs" }, { status: "D", path: filePath }],
+        { graph },
+      ),
+      expected,
+      filePath,
+    );
+  }
+});
+
+test("Clippy scope CLI selects both sides of a Git rename", (t) => {
+  const cwd = mkdtempSync(path.join(tmpdir(), "clippy-scope-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  cpSync(path.join(import.meta.dirname, "fixtures/clippy-rename"), cwd, { recursive: true });
+  const git = (args, input) => {
+    const result = spawnSync(
+      "git",
+      ["-c", "user.name=Scope Test", "-c", "user.email=scope@example.test", ...args],
+      { cwd, input, encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git(["init", "--template="]);
+  git(["config", "diff.renames", "true"]);
+  const blob = git(["hash-object", "-w", "--stdin"], "embedded bytes");
+  const source = "crates/asset-source/embedded.json";
+  const target = "crates/asset-target/embedded.json";
+  git(["update-index", "--add", "--cacheinfo", `100644,${blob},${source}`]);
+  const before = git(["commit-tree", git(["write-tree"]), "-m", "Before"]);
+  git(["update-index", "--force-remove", source]);
+  git(["update-index", "--add", "--cacheinfo", `100644,${blob},${target}`]);
+  const after = git(["commit-tree", git(["write-tree"]), "-p", before, "-m", "After"]);
+  assert.match(git(["diff", "--name-status", before, after]), /^R100\s/);
+  const result = spawnSync(
+    process.execPath,
+    [path.join(import.meta.dirname, "rust-clippy-scope.mts"), before, after],
+    { cwd, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.split("\n"), [
+    "--package=asset-source",
+    "--package=asset-target",
+    "--package=source-consumer",
+    "--package=target-consumer",
+  ]);
+});
+
+test("workspace graph failures explain the fallback on stderr and keep stdout parseable", () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const { formatScopeOutputs, selectRustCrates } = require("./rust-crate-scope.mts");
+       const selection = selectRustCrates([{ path: "src/lib.rs" }], {
+         triggersRust: () => true,
+         repoRoot: "does-not-exist-workspace-dir",
+       });
+       process.stdout.write(formatScopeOutputs(selection));`,
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
+  assert.match(result.stderr, /does-not-exist-workspace-dir/);
+  assert.doesNotMatch(result.stderr, /import json, pathlib/);
+  const clippy = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const { clippyArgs } = require("./rust-clippy-scope.mts");
+       const options = { repoRoot: "does-not-exist-workspace-dir" };
+       for (const path of ["README.md", "crates/no-mistakes/src/lib.rs"]) {
+         console.log(JSON.stringify(clippyArgs([{ path }], options)));
+       }`,
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" },
+  );
+  assert.equal(clippy.status, 0, clippy.stderr);
+  assert.equal(clippy.stdout, '[]\n["--workspace"]\n');
+  assert.equal(clippy.stderr.match(/selecting all crates/g)?.length, 1);
+});
+
+test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
+  const lines = (rust, enabled, packages = null, native = false) =>
+    [
+      `rust=${rust}`,
+      `rust-coverage-packages=${JSON.stringify(packages)}`,
+      ...CRATE_JOBS.map(({ output }) => `${output}=${enabled.includes(output)}`),
+      `native=${native}`,
+      "",
+    ].join("\n");
+  for (const [args, input, stdout] of [
+    [
+      [],
+      "M\0crates/no-mistakes-lockfile/src/lib.rs\0",
+      lines(
+        true,
+        ["rust-lockfile", "rust-napi"],
+        ["no-mistakes", "no-mistakes-lockfile", "no-mistakes-napi"],
+      ),
+    ],
+    [
+      [],
+      "M\0crates/no-mistakes/src/lib.rs\0",
+      lines(true, ["rust-napi"], ["no-mistakes", "no-mistakes-napi"]),
+    ],
+    [
+      [],
+      "M\0crates/no-mistakes-rules-actions/src/download_integrity/judge.rs\0",
+      lines(
+        true,
+        ["rust-actions-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions"],
+      ),
+    ],
+    [
+      [],
+      "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0",
+      lines(
+        true,
+        ["rust-queues-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-queues"],
+      ),
+    ],
+    [
+      [],
+      "M\0crates/no-mistakes-rules-actions/src/download_integrity/judge.rs\0M\0crates/no-mistakes/src/lib.rs\0",
+      lines(
+        true,
+        ["rust-actions-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions"],
+      ),
+    ],
+    [
+      [],
+      "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0",
+      lines(
+        true,
+        ["rust-queues-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-queues"],
+      ),
+    ],
+    [[], "M\0README.md\0", lines(false, [], [], false)],
+    [
+      ["--all"],
+      "",
+      lines(
+        true,
+        CRATE_JOBS.map(({ output }) => output),
+        null,
+        true,
+      ),
+    ],
+  ]) {
+    const result = runScopeCli(args, input);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, stdout);
+  }
+});
+
+test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skips", () => {
+  const gateEnv = workflow.jobs["tests-gate"].steps.at(-1).env;
+  const crateEnvs = CRATE_JOBS.filter(({ job }) => job === "crate-tests").map(({ env }) => env);
+  const allCrateFalse = Object.fromEntries(crateEnvs.map((name) => [name, "false"]));
+  const crateJob = workflow.jobs["crate-tests"];
+  const cacheStep = crateJob.steps.find(({ name }) => name === "Cache Linux runtime artifacts");
+  assert.equal(cacheStep?.with?.["shared-key"], "linux-runtime-v1");
+  assert.equal(cacheStep?.with?.["cache-workspace-crates"], false);
+  assert.equal(
+    crateJob.steps
+      .map(({ id }) => id)
+      .filter(Boolean)
+      .join(","),
+    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules",
+  );
+  for (const { job, stepId, output, env } of CRATE_JOBS) {
+    assert.equal(
+      workflow.jobs.changes.outputs[output],
+      `\${{ steps.rust-paths.outputs.${output} != 'false' }}`,
+    );
+    // The merge-queue workspace --lib partitions already run this crate's unit suite.
+    const mergeGroupGuard =
+      stepId === "actions-rules" ? "github.event_name != 'merge_group' && " : "";
+    if (job === "napi-tests") {
+      assert.equal(
+        workflow.jobs[job].if,
+        `\${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' && needs.changes.outputs.${output} == 'true' }}`,
+      );
+      const skipped = { changes: { result: "success" }, [job]: { result: "skipped" } };
+      assert.equal(runTestsGate(skipped, { [env]: "false" }).status, 0, job);
+      for (const v of ["true", "", undefined]) {
+        assert.equal(runTestsGate(skipped, v === undefined ? {} : { [env]: v }).status, 1, job);
+      }
+      for (const r of ["failure", "cancelled"]) {
+        assert.equal(
+          runTestsGate({ changes: { result: "success" }, [job]: { result: r } }, { [env]: "false" })
+            .status,
+          1,
+        );
+      }
+    } else {
+      assert.ok(
+        crateJob.if.includes(`${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`),
+        output,
+      );
+      const step = crateJob.steps.find(({ id }) => id === stepId);
+      assert.ok(step, stepId);
+      assert.equal(
+        step.if,
+        `\${{ !cancelled() && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
+      );
+      const skipped = { changes: { result: "success" }, "crate-tests": { result: "skipped" } };
+      assert.equal(runTestsGate(skipped, allCrateFalse).status, 0, stepId);
+      for (const v of ["true", "", undefined]) {
+        const extra = { ...allCrateFalse };
+        if (v === undefined) delete extra[env];
+        else extra[env] = v;
+        assert.equal(runTestsGate(skipped, extra).status, 1, `${stepId}=${v}`);
+      }
+      for (const r of ["failure", "cancelled"]) {
+        assert.equal(
+          runTestsGate(
+            { changes: { result: "success" }, "crate-tests": { result: r } },
+            allCrateFalse,
+          ).status,
+          1,
+        );
+      }
+    }
+    assert.ok(workflow.jobs["tests-gate"].needs.includes(job), job);
+    assert.equal(gateEnv[env], `\${{ needs.changes.outputs.${output} }}`, env);
+  }
+  assert.equal(workflow.jobs["tests-gate"].name, "Tests with coverage");
+  assert.equal(workflow.jobs["ast-analysis"].name, "AST analysis");
+  const scriptsStep = workflow.jobs["quality-source"].steps.find(
+    ({ name }) => name === "Test GitHub scripts",
+  );
+  assert.match(
+    scriptsStep?.run ?? "",
+    /node \.github\/scripts\/node-test-lcov\.mts run scripts -- '\.github\/scripts\/\*\*\/\*\.test\.mts'/,
+  );
+});
+
+test("the coverage gate has no standalone library job to wait for or skip", () => {
+  assert.equal(workflow.jobs["standalone-pr"], undefined);
+  assert.equal(workflow.jobs.changes.outputs["rust-standalone"], undefined);
+  assert.equal(runTestsGate({ changes: { result: "success" } }).status, 0);
+  const stale = { "standalone-pr": { result: "skipped" } };
+  assert.equal(runTestsGate(stale, { RUST_REQUIRED: "true" }).status, 1);
+});
+
+test("the PostgreSQL step runs all four default-feature crate suites", () => {
+  const testStep = workflow.jobs["crate-tests"].steps.find(({ id }) => id === "postgres");
+  assert.equal(
+    testStep.run,
+    "cargo test --locked --no-fail-fast -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules",
+  );
+});
+
+test("CRATE_JOBS matches ci.yml step package flags and covers all non-core workspace crates", () => {
+  const coveredCrates = new Set();
+  for (const { job, stepId, crates } of CRATE_JOBS) {
+    for (const crate of crates) coveredCrates.add(crate);
+    const step =
+      job === "napi-tests"
+        ? workflow.jobs[job].steps.find(({ name }) => name === "Test the N-API crate")
+        : workflow.jobs[job].steps.find(({ id }) => id === stepId);
+    assert.ok(step, `${job}/${stepId}`);
+    const stepPackages = [
+      ...new Set([...step.run.matchAll(/-p\s+([a-zA-Z0-9_-]+)/g)].map((m) => m[1])),
+    ];
+    assert.deepEqual(stepPackages.sort(), [...crates].sort(), `${job}/${stepId}`);
+  }
+  const nonCore = [...graph.names].filter((name) => name !== "no-mistakes").sort();
+  assert.deepEqual([...coveredCrates].sort(), nonCore);
+});
+
+test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
+  const runnerTemp = mkdtempSync(path.join(tmpdir(), "rust-measurement-scope-"));
+  t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));
+  const { run } = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
+  const sqlFixture = "fixtures/postgres/erased-visit/walk.sql";
+  const scoped = runScopeCli([], `M\0${sqlFixture}\0`).stdout;
+  const full = runScopeCli(["--all"]).stdout;
+  assert.notEqual(scoped, full);
+  const stub =
+    'git() { if [[ "$1" == diff && "$BASE_SHA" != "$HEAD_SHA" ]]; then printf "M\\0%s\\0" "$SCOPE_FIXTURE"; fi; }';
+  const warmRef = `ci/warm-build-${artifactFixture.environment.REUSE_BUILD_RUN_ID}`;
+  const validation = workflow.jobs["linux-runtime"].steps.find(
+    ({ id }) => id === "build-artifact-source",
+  );
+  assert.ok(validation);
+  assert.equal(validation.if, undefined);
+  assert.equal(validation.env.GITHUB_TOKEN, "${{ github.token }}");
+  const artifactOutput = path.join(runnerTemp, "artifact-output");
+  const validated = spawnSync("bash", ["-e", "-c", validation.run], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      ...artifactFixture.environment,
+      ...artifactFixture.warmEnvironment,
+      GITHUB_REF: `refs/heads/${warmRef}`,
+      COLD_BUILD: "false",
+      BASE_SHA: artifactFixture.environment.GITHUB_SHA,
+      HEAD_SHA: artifactFixture.environment.GITHUB_SHA,
+      GITHUB_OUTPUT: artifactOutput,
+      NODE_OPTIONS: `--require=${path.join(REPO_ROOT, "test-cases/build-artifact-source/mock-fetch.cjs")}`,
+    },
+  });
+  assert.equal(validated.status, 0, validated.stderr);
+  assert.equal(
+    readFileSync(artifactOutput, "utf8"),
+    `run_id=${artifactFixture.environment.REUSE_BUILD_RUN_ID}\nreuse=true\n`,
+  );
+  const empty = runScopeCli().stdout;
+  for (const [ref, expected, sameCommit] of [
+    ["main", scoped, false],
+    ["main", empty, true],
+    ["ci/cold-build", full, false],
+    [warmRef, full, false],
+    [warmRef, full, true],
+  ]) {
+    const output = path.join(runnerTemp, `${ref.replaceAll("/", "-")}-${sameCommit}`);
+    const result = spawnSync("bash", ["-c", `${stub}\n${run}`], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        BASE_SHA: sameCommit ? artifactFixture.environment.GITHUB_SHA : "a".repeat(40),
+        HEAD_SHA: artifactFixture.environment.GITHUB_SHA,
+        GITHUB_EVENT_NAME: "push",
+        GITHUB_REF_NAME: ref,
+        GITHUB_OUTPUT: output,
+        RUNNER_TEMP: runnerTemp,
+        SCOPE_FIXTURE: sqlFixture,
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(output, "utf8"), expected, ref);
+  }
+});
+
+// Merge-queue Rust scope (issue #5697); see docs/development/ci-builds.md.
+{
+  const workflows = path.join(import.meta.dirname, "../workflows");
+  const queueCi = YAML.parse(readFileSync(path.join(workflows, "ci.yml"), "utf8"));
+  const backstop = YAML.parse(readFileSync(path.join(workflows, "rust-backstop.yml"), "utf8"));
+  const event = JSON.parse(
+    readFileSync(path.join(import.meta.dirname, "fixtures/merge-group/checks-requested.json"), "utf8"),
+  );
+  const step = (job, name) => job.steps.find((candidate) => candidate.name === name);
+  const select = (...paths) =>
+    selectRustCrates(
+      paths.map((file) => ({ status: "M", path: file })),
+      { triggersRust },
+    );
+
+  test("the saved merge_group payload carries the base commit the workflow reads", () => {
+    assert.match(event.merge_group.base_sha, /^[0-9a-f]{40}$/);
+    const diffBase = step(queueCi.jobs.changes, "Resolve diff base");
+    assert.equal(diffBase.env.MERGE_GROUP_BASE_SHA, "${{ github.event.merge_group.base_sha }}");
+    assert.match(diffBase.run, /--merge-group-base "\$MERGE_GROUP_BASE_SHA"/);
+    assert.equal(
+      step(queueCi.jobs.changes, "Check Rust paths").env.BASE_SHA,
+      "${{ steps.diff-base.outputs.rust-base-sha }}",
+    );
+    // Only the Rust scope narrows; the other path scopes keep the empty merge-group base.
+    for (const name of ["Check timeout-policy browser paths", "Check docs-only paths"])
+      assert.equal(
+        step(queueCi.jobs.changes, name).env.BASE_SHA,
+        "${{ steps.diff-base.outputs.base-sha }}",
+      );
+  });
+
+  test("a merge group that changes one leaf crate selects it and its reverse dependencies only", () => {
+    const selection = select("crates/no-mistakes-lockfile/src/lib.rs");
+    assert.equal(selection.all, false);
+    assert.ok(selection.selectedCrates.has("no-mistakes-lockfile"));
+    assert.ok(selection.selectedCrates.has("no-mistakes"));
+    assert.ok(!selection.selectedCrates.has("no-mistakes-postgres-sql"));
+    const outputs = formatScopeOutputs(selection);
+    assert.match(outputs, /^rust-coverage-packages=\[.*"no-mistakes-lockfile".*\]$/m);
+  });
+
+  for (const file of [
+    "Cargo.lock",
+    "Cargo.toml",
+    "rust-toolchain.toml",
+    ".cargo/config.toml",
+    ".github/workflows/ci.yml",
+    ".github/scripts/rust-crate-scope.mts",
+    ".github/actions/start-test-postgres/action.yml",
+  ]) {
+    test(`a merge group touching ${file} runs the whole workspace`, () => {
+      const selection = select("crates/no-mistakes-lockfile/src/lib.rs", file);
+      assert.equal(selection.rust, true);
+      assert.equal(selection.all, true);
+      assert.match(formatScopeOutputs(selection), /^rust-coverage-packages=null$/m);
+    });
+  }
+
+  test("a merge group of independent inputs skips the Rust test jobs", () => {
+    const selection = select("packages/eslint-plugin-no-mistakes/README.md", "README.md");
+    assert.equal(selection.rust, false);
+    assert.match(formatScopeOutputs(selection), /^rust=false$/m);
+  });
+
+  test("the merge-queue matrix runs the selected packages and tolerates empty partitions", () => {
+    const run = step(queueCi.jobs["rust-tests-merge-group"], "Run Rust tests");
+    assert.equal(run.env.COVERAGE_PACKAGES, "${{ needs.changes.outputs.rust-coverage-packages }}");
+    assert.match(run.run, /rust-package-args\.mts/);
+    assert.match(run.run, /"\$\{package_args\[@\]\}"/);
+    assert.doesNotMatch(run.run, /--workspace/);
+    assert.match(run.run, /--no-tests pass/);
+    assert.equal(run.env.TEST_GROUP, "${{ matrix.group }}");
+    assert.match(run.run, /--integration/);
+    assert.match(run.run, /^set -euo pipefail$/m);
+    // A process substitution would turn a selector failure into an empty selection and a green exit.
+    assert.doesNotMatch(run.run, /< <\(/);
+    assert.match(run.run, /--has-test-targets/);
+    assert.match(run.run, /target_flags=\(--bins\)/);
+    assert.match(run.run, /\$\{#package_args\[@\]\} -eq 0/);
+  });
+
+  test("the push backstop runs the same partitions over the whole workspace", () => {
+    assert.deepEqual(Object.keys(backstop.on).sort(), ["push", "workflow_dispatch"]);
+    assert.deepEqual(backstop.on.push, { branches: ["main"] });
+    assert.equal(
+      backstop.concurrency.group,
+      "rust-backstop-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref }}",
+    );
+    assert.equal(
+      step(backstop.jobs["rust-tests"], "Cache Rust build artifacts").with["save-if"],
+      "false",
+      "the backstop restores caches and never saves conflicting keys",
+    );
+    assert.deepEqual(backstop.permissions, { contents: "read" });
+    assert.equal(backstop.concurrency["cancel-in-progress"], false);
+    const queue = queueCi.jobs["rust-tests-merge-group"];
+    const full = backstop.jobs["rust-tests"];
+    assert.deepEqual(full.strategy.matrix, queue.strategy.matrix);
+    assert.equal(full["timeout-minutes"], queue["timeout-minutes"]);
+    assert.deepEqual(
+      full.steps.map(({ uses }) => uses).filter(Boolean),
+      queue.steps.map(({ uses }) => uses).filter(Boolean),
+    );
+    const queueRun = step(queue, "Run Rust tests");
+    const fullRun = step(full, "Run Rust tests");
+    assert.match(fullRun.run, /cargo nextest run --locked --workspace --all-features/);
+    assert.equal(fullRun.env.CARGO_BUILD_JOBS, queueRun.env.CARGO_BUILD_JOBS);
+    for (const flag of [
+      "--no-fail-fast",
+      "--retries 0",
+      "--no-tests pass",
+      "--ignore-default-filter",
+    ])
+      assert.ok(fullRun.run.includes(flag), flag);
+  });
+
+  test("a failed push backstop opens or updates a ci issue with the run linked", () => {
+    const report = backstop.jobs["report-failure"];
+    assert.deepEqual(report.needs, ["rust-tests", "library-default-features"]);
+    assert.deepEqual(report.permissions, { issues: "write" });
+    assert.match(report.if, /github\.event_name == 'push'/);
+    assert.equal(report.env.COMMIT_URL.endsWith("/commit/${{ github.sha }}"), true);
+    assert.match(report.if, /needs\.rust-tests\.result == 'failure'/);
+    assert.match(report.if, /needs\.library-default-features\.result == 'failure'/);
+    assert.equal(
+      report.env.RUN_URL,
+      "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+    );
+    const { run } = report.steps[0];
+    assert.match(run, /gh issue create .*--label ci/);
+    assert.match(run, /gh issue comment/);
+    assert.equal(
+      report.steps.some((candidate) => candidate.uses),
+      false,
+      "no checkout or third-party code",
+    );
+  });
+
+  test("the backstop compiles the default-feature library tests in three shards", () => {
+    const lane = backstop.jobs["library-default-features"];
+    assert.equal(backstop.jobs["standalone-library"], undefined);
+    assert.deepEqual(lane.strategy.matrix.shard, [1, 2, 3]);
+    const test = step(lane, "Test the library with default features");
+    assert.equal(
+      test.env.RUSTC_WORKSPACE_WRAPPER,
+      "${{ github.workspace }}/.github/scripts/standalone-shard-rustc.sh",
+    );
+    assert.match(test.run, /NM_TEST_SHARD=\$\(\(SHARD - 1\)\)/);
+    assert.match(
+      test.run,
+      /cargo nextest run --locked -p no-mistakes --lib --no-fail-fast --retries 0/,
+    );
+    assert.doesNotMatch(test.run, /--all-features|--features|--workspace|--bins|--tests/);
+    // The exit status must come from nextest, not from a pipe or process substitution that can race.
+    assert.match(test.run, /\|\| status=\$\?/);
+    assert.match(test.run, /time -v -o time\.log/);
+    assert.doesNotMatch(test.run, />\(|\| tee/);
+    assert.match(test.run, /env -u CARGO_BIN_EXE_no-mistakes/);
+    assert.match(test.run, /target\/debug\/no-mistakes\b/);
+    assert.match(test.run, /exit "\$status"/);
+    assert.equal(lane.env.CARGO_BUILD_JOBS, "4");
+    assert.equal(lane.env.CARGO_PROFILE_TEST_CODEGEN_UNITS, "4096");
+    assert.equal(lane.env.CARGO_TARGET_DIR, undefined);
+  });
+}
+
+test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS and INSTA_SNAPSHOT_PATH_OWNERS lists", () => {
+  const scopeSource = readFileSync(path.join(import.meta.dirname, "rust-crate-scope.mts"), "utf8");
+  assert.doesNotMatch(scopeSource, /\bEXTRA_PATH_OWNERS\b/);
+  assert.doesNotMatch(scopeSource, /\bINSTA_SNAPSHOT_PATH_OWNERS\b/);
+
+  const retiredSnapshotOwners = [
+    [
+      "crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_direct.snap",
+      ["no-mistakes-postgres-engine"],
+    ],
+    [
+      "crates/no-mistakes/tests/common/snapshots/postgres_positional_suffixes_parameterized.snap",
+      ["no-mistakes-postgres-engine"],
+    ],
+  ];
+  for (const [snapshotPath, expectedOwners] of retiredSnapshotOwners) {
+    assert.deepEqual(snapshotOwnersForPath(snapshotPath, REPO_ROOT), expectedOwners, snapshotPath);
+  }
+
+  const retiredExtraOwners = [
+    ...retiredSnapshotOwners,
+    [".github/scripts/rust-markdown-inputs.txt", ["no-mistakes"]],
+    ["docs/cli/diagnostics.md", ["no-mistakes"]],
+    ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
+    ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
+    ["fixtures/queries/legacy-target-symbols/commonjs.cts", ["no-mistakes"]],
+    ["test-cases/docs/identifier-inventory/fixture/ignored.md", ["no-mistakes"]],
+    ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
+    [
+      "test-cases/rules/github-actions-action-input-policy/fixture/violations/.github/workflows/widgets.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-checkout-credentials/fixture/3304-uses/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-docker-host-ports/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-action-timeout-pair/fixture/fail-step/.github/workflows/ci.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-cache-key-policy/fixture/broad-hash/.github/workflows/cache.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-cache-setup-policy/fixture/workflows/.github/workflows/steps.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-env-policy/fixture/violations/.github/workflows/ci.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-job-permissions/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-job-timeouts/fixture/step-sum/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-local-action-checkout/fixture/unit/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-no-insta-snapshot-updates/fixture/demo/.github/workflows/check.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-no-poll-wait-job/fixture/report/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-no-required-pr-path-filters/fixture/.github/workflows/required.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-pinned-hash/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-pr-diff-range/fixture/report/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-step-timeouts/fixture/missing/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-vitest-project-selection/fixture/fail/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    [
+      "test-cases/rules/github-actions-workflow-script-paths/fixture/reported/.no-mistakes.yml",
+      ["no-mistakes-rules-actions"],
+    ],
+    ["test-cases/rules/shell-compatibility/fixture/check.yml", ["no-mistakes-rules-actions"]],
+    [
+      "fixtures/shell-compatibility/bash-region-coverage/declare-global-array.sh",
+      ["no-mistakes-rules-actions"],
+    ],
+    ["fixtures/lockfile/pnpm-parser/basic.yaml", ["no-mistakes-lockfile"]],
+    ["fixtures/rules/pnpm12-issue-1035/case/pnpm-lock.yaml", ["no-mistakes-lockfile"]],
+    ["fixtures/test-plan/pnpm-impact/pnpm-lock.yaml", ["no-mistakes-lockfile"]],
+    ["fixtures/test-plan/swift-resolved/fixture/Package.resolved", ["no-mistakes-lockfile"]],
+    ["test-cases/lockfile/npm/fixture/package-lock.json", ["no-mistakes-lockfile"]],
+    ["test-cases/keyed-diff/basic/fixture/before.json", ["no-mistakes-lockfile"]],
+    ["test-cases/eslint-snippets/fixture/executor-append-chain/fragments.ts", ["no-mistakes"]],
+    ["fixtures/invocation/deadline-json/unicode.json", ["no-mistakes-invocation"]],
+    ["fixtures/coverage/standard_records.lcov", ["no-mistakes-coverage"]],
+    ["fixtures/metrics/complexity/example.ts", ["no-mistakes-metrics", "no-mistakes-rule-kernel"]],
+    ["fixtures/metrics/crap/ceiling.rs", ["no-mistakes-rules-quality"]],
+    [
+      "fixtures/metrics/duplication/send.ts",
+      ["no-mistakes-metrics", "no-mistakes-rules-quality", "no-mistakes-ts-facts"],
+    ],
+    [
+      "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
+      ["no-mistakes-rules-quality", "no-mistakes"],
+    ],
+  ];
+
+  const targetedCases = [];
+  for (const [samplePath, expectedDirect] of retiredExtraOwners) {
+    const expectedSelected = [...expandReverseDeps(expectedDirect, graph)].sort();
+    targetedCases.push([samplePath, expectedSelected]);
+    const selection = select([samplePath]);
+    assert.equal(selection.all, false, samplePath);
+    assert.deepEqual([...selection.selectedCrates].sort(), expectedSelected, samplePath);
+  }
+
+  const targeted = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const assert = require("node:assert/strict");
+       const { expandReverseDeps, getGraphForPaths, ownersForPath } = require("./rust-crate-scope.mts");
+       const cases = ${JSON.stringify(targetedCases)};
+       const targetedGraph = getGraphForPaths(${JSON.stringify(REPO_ROOT)}, cases.map(([samplePath]) => samplePath));
+       for (const [samplePath, expected] of cases) {
+         const owners = ownersForPath(samplePath, targetedGraph);
+         assert.ok(owners, samplePath);
+         assert.deepEqual([...expandReverseDeps(owners, targetedGraph)].sort(), expected, samplePath);
+       }`,
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" },
+  );
+  assert.equal(targeted.status, 0, targeted.stderr);
+});
+
+test("moving a rule, fixture, include_str!, #[path], and cross-crate snapshot to another crate needs no rust-crate-scope edit", () => {
+  const beforeRoot = path.join(import.meta.dirname, "fixtures/derived-owners/before");
+  const afterRoot = path.join(import.meta.dirname, "fixtures/derived-owners/after");
+  const beforeGraph = loadWorkspaceGraph(beforeRoot);
+  const afterGraph = loadWorkspaceGraph(afterRoot);
+
+  const ruleFixture = "test-cases/rules/sample-rule/fixture/case.yml";
+  const includedFile = "fixtures/sample-data/item.txt";
+  const sharedModule = "crates/crate-b/src/shared.rs";
+  const unreferenced = "test-cases/rules/unreferenced-rule/fixture/case.yml";
+
+  assert.deepEqual(ownersForPath(ruleFixture, beforeGraph), ["crate-a"]);
+  assert.deepEqual(ownersForPath(includedFile, beforeGraph), ["crate-a"]);
+  assert.deepEqual(ownersForPath(sharedModule, beforeGraph), ["crate-a", "crate-b"]);
+  assert.deepEqual(ownersForPath("crates/crate-b/tests/snapshots/moved_snap.snap", beforeGraph), [
+    "crate-a",
+  ]);
+  assert.deepEqual(
+    snapshotOwnersForPath("crates/crate-b/tests/snapshots/moved_snap.snap", beforeRoot),
+    ["crate-a"],
+  );
+  assert.equal(ownersForPath(unreferenced, beforeGraph), null);
+
+  assert.deepEqual(ownersForPath(ruleFixture, afterGraph), ["crate-b"]);
+  assert.deepEqual(ownersForPath(includedFile, afterGraph), ["crate-b"]);
+  assert.deepEqual(ownersForPath(sharedModule, afterGraph), ["crate-b"]);
+  assert.deepEqual(ownersForPath("crates/crate-a/tests/snapshots/moved_snap.snap", afterGraph), [
+    "crate-b",
+  ]);
+  assert.deepEqual(
+    snapshotOwnersForPath("crates/crate-a/tests/snapshots/moved_snap.snap", afterRoot),
+    ["crate-b"],
+  );
+  assert.equal(ownersForPath(unreferenced, afterGraph), null);
+
+  const unreferencedSelection = selectRustCrates([{ status: "M", path: unreferenced }], {
+    triggersRust: () => true,
+    graph: afterGraph,
+  });
+  assert.equal(unreferencedSelection.all, true);
+  assert.deepEqual([...unreferencedSelection.selectedCrates].sort(), ["crate-a", "crate-b"]);
+});
+
+test("workspace member globs fail open even when triggersRust inspects derived owners", () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const path = require("node:path");
+       const { extraOwnersForPath, formatScopeOutputs, selectRustCrates } = require("./rust-crate-scope.mts");
+       const globRoot = path.join(process.cwd(), "fixtures/workspace-glob");
+       const selection = selectRustCrates([{ path: "README.md" }], {
+         triggersRust: (filePath) => extraOwnersForPath(filePath, globRoot).length > 0,
+         repoRoot: globRoot,
+       });
+       process.stdout.write(formatScopeOutputs(selection));`,
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
+  assert.match(result.stderr, /glob member unsupported: crates\/\*/);
+});
+
+test("pruned shared containers still attribute child fixtures loaded via container-rooted helpers", () => {
+  const workspaceResolve =
+    "test-cases/codebase-analysis/workspace-resolve-check/fixture/packages/app/alias.mts";
+  assert.deepEqual(ownersForPath(workspaceResolve, graph), ["no-mistakes", "no-mistakes-napi"]);
+  const selection = select([workspaceResolve]);
+  assert.equal(selection.all, false);
+  assert.deepEqual([...selection.selectedCrates].sort(), ["no-mistakes", "no-mistakes-napi"]);
+  assert.deepEqual(
+    ownersForPath("fixtures/performance/postgres-annotations/src/entry-00.mts", graph),
+    ["no-mistakes-napi"],
+  );
+
+  // Nested helper arguments stay scoped to the subdirectory instead of leaking to sibling fixtures.
+  const siblingCoreFixture = "test-cases/rules/queue-rate-limit-error-delay/absent-edge-cases.ts";
+  const nestedCoverageFixture =
+    "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/coverage.mjs";
+  assert.deepEqual(ownersForPath(siblingCoreFixture, graph), ["no-mistakes"]);
+  assert.deepEqual([...select([siblingCoreFixture]).selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+  ]);
+  assert.deepEqual(ownersForPath(nestedCoverageFixture, graph), [
+    "no-mistakes",
+    "no-mistakes-ts-facts",
+  ]);
+  assert.ok(select([nestedCoverageFixture]).selectedCrates.has("no-mistakes-ts-facts"));
+
+  // CLI scope matches the full-workspace graph for dynamic container fixtures.
+  const cliSibling = runScopeCli([], `M\0${siblingCoreFixture}\0`);
+  assert.equal(cliSibling.status, 0, cliSibling.stderr);
+  assert.match(cliSibling.stdout, /^rust-ts-facts=false$/m);
+  const cliCoverage = runScopeCli([], `M\0${nestedCoverageFixture}\0`);
+  assert.equal(cliCoverage.status, 0, cliCoverage.stderr);
+  assert.match(cliCoverage.stdout, /^rust-ts-facts=true$/m);
+});
+
+test("deleting the sole fixture under a dynamic helper directory still selects its owning crate", () => {
+  const deletedRoot = path.join(import.meta.dirname, "fixtures/deleted-dynamic-fixture");
+  const deletedPath = "test-cases/rules/sample-rule/coverage/fixture/coverage.mjs";
+  const siblingPath = "test-cases/rules/sample-rule/sibling.ts";
+  const deletedLiteralPath = "fixtures/samples/alpha/input.txt";
+  const sharedSnapshotPath = "crates/crate-other/tests/snapshots/shared_snap.snap";
+
+  // Scope without a preloaded graph must still select crate-facts when coverage/ is absent.
+  const deletedSelection = selectRustCrates([{ status: "D", path: deletedPath }], {
+    triggersRust: () => true,
+    repoRoot: deletedRoot,
+  });
+  assert.equal(deletedSelection.all, false);
+  assert.deepEqual([...deletedSelection.selectedCrates].sort(), ["crate-core", "crate-facts"]);
+
+  const siblingSelection = selectRustCrates([{ status: "M", path: siblingPath }], {
+    triggersRust: () => true,
+    repoRoot: deletedRoot,
+  });
+  assert.equal(siblingSelection.all, false);
+  assert.deepEqual([...siblingSelection.selectedCrates].sort(), ["crate-core"]);
+
+  // Deleting a literal fixture inside another crate's directory keeps both independent owners.
+  const deletedGraph = loadWorkspaceGraph(deletedRoot);
+  assert.deepEqual(ownersForPath(deletedLiteralPath, deletedGraph), ["crate-facts", "crate-other"]);
+  const literalSelection = selectRustCrates([{ status: "D", path: deletedLiteralPath }], {
+    triggersRust: () => true,
+    graph: deletedGraph,
+  });
+  assert.equal(literalSelection.all, false);
+  assert.deepEqual([...literalSelection.selectedCrates].sort(), [
+    "crate-core",
+    "crate-facts",
+    "crate-other",
+  ]);
+
+  // Cross-crate snapshots combine writer and compile-time readers while keeping audit writer-only.
+  assert.deepEqual(snapshotOwnersForPath(sharedSnapshotPath, deletedRoot), ["crate-core"]);
+  assert.deepEqual(ownersForPath(sharedSnapshotPath, deletedGraph), ["crate-core", "crate-other"]);
+});
+
+test("lazy dynamic-container owner lookup failures and missing ast-grep in CI both fail open", (t) => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const assert = require("node:assert/strict");
+       const path = require("node:path");
+       const { formatScopeOutputs, loadWorkspaceGraph, ownersForPath, selectRustCrates } = require("./rust-crate-scope.mts");
+       const root = path.join(process.cwd(), "fixtures/deleted-dynamic-fixture");
+       const loaded = loadWorkspaceGraph(root);
+       const origPath = process.env.PATH;
+       process.env.PATH = "";
+       const selection = selectRustCrates([{ path: "test-cases/rules/sample-rule/sibling.ts" }], {
+         triggersRust: () => true,
+         graph: loaded,
+       });
+       assert.equal(loaded.pathOwners.dynamicResolved, false);
+       process.env.PATH = origPath;
+       assert.deepEqual(
+         ownersForPath("test-cases/rules/sample-rule/coverage/fixture/coverage.mjs", loaded),
+         ["crate-core", "crate-facts"],
+       );
+       assert.equal(loaded.pathOwners.dynamicResolved, true);
+       process.stdout.write(formatScopeOutputs(selection));`,
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
+
+  const installStep = workflow.jobs.changes.steps.find(({ name }) => name === "Install ast-grep");
+  const rustPathsStep = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
+  assert.equal(installStep["continue-on-error"], true);
+  assert.ok(
+    workflow.jobs.changes["timeout-minutes"] >
+      installStep["timeout-minutes"] + rustPathsStep["timeout-minutes"],
+    "changes job timeout must leave headroom beyond Install ast-grep and Check Rust paths",
+  );
+
+  const runnerTemp = mkdtempSync(path.join(tmpdir(), "missing-ast-grep-"));
+  t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));
+  const output = path.join(runnerTemp, "github-output");
+  const { run } = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
+  const missingAstGrep = spawnSync("bash", ["-c", `command() { return 1; }\n${run}`], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      BASE_SHA: "a".repeat(40),
+      HEAD_SHA: "b".repeat(40),
+      GITHUB_EVENT_NAME: "pull_request",
+      GITHUB_REF_NAME: "feature",
+      GITHUB_OUTPUT: output,
+    },
+  });
+  assert.equal(missingAstGrep.status, 0, missingAstGrep.stderr);
+  assert.equal(readFileSync(output, "utf8"), runScopeCli(["--all"]).stdout);
+  assert.match(missingAstGrep.stderr, /ast-grep is unavailable; selecting all Rust crates\./);
+});
+
+test("bare-root candidate prefilter failure widens the follow-up scan", (t) => {
+  const temp = mkdtempSync(path.join(tmpdir(), "bare-root-grep-error-"));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const bin = path.join(temp, "bin");
+  const log = path.join(temp, "invocations.log");
+  mkdirSync(bin);
+  const stripWrapperPath = [
+    'self=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)',
+    "case $PATH in",
+    '  "$self:"*) PATH=${PATH#"$self:"}; export PATH ;;',
+    "esac",
+  ].join("\n");
+  writeFileSync(
+    path.join(bin, "git"),
+    `#!/bin/sh
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "-e" ] && [ "$arg" = "codebase-analysis" ]; then
+    printf 'grep-error\\n' >> "$GIT_SCOPE_TEST_LOG"
+    exit 2
+  fi
+  prev="$arg"
+done
+${stripWrapperPath}
+exec git "$@"
+`,
+    { mode: 0o755 },
+  );
+  writeFileSync(
+    path.join(bin, "ast-grep"),
+    `#!/bin/sh
+printf '%s\\n' '--scan-start-7f3c2d--' >> "$GIT_SCOPE_TEST_LOG"
+for arg in "$@"; do
+  printf 'arg=%s\\n' "$arg" >> "$GIT_SCOPE_TEST_LOG"
+done
+printf '%s\\n' '--scan-end-7f3c2d--' >> "$GIT_SCOPE_TEST_LOG"
+${stripWrapperPath}
+exec ast-grep "$@"
+`,
+    { mode: 0o755 },
+  );
+
+  const bareRoot = path.join(import.meta.dirname, "fixtures/bare-root-fixture");
+  const result = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const { selectRustCrates } = require("./rust-crate-scope.mts");
+       const { triggersRust } = require("./rust-pr-scope.mts");
+       const selection = selectRustCrates(
+         [{ status: "M", path: "test-cases/codebase-analysis/cross-file-fixture/src/cross-file.mts" }],
+         { triggersRust, repoRoot: process.env.BARE_ROOT },
+       );
+       if (selection.all) throw new Error("expected scoped crate selection");`,
+    ],
+    {
+      cwd: import.meta.dirname,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        BARE_ROOT: bareRoot,
+        GIT_SCOPE_TEST_LOG: log,
+      },
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const logged = readFileSync(log, "utf8");
+  assert.match(logged, /^grep-error$/m);
+  const scans = logged.split("--scan-end-7f3c2d--\n").slice(0, -1);
+  assert.equal(scans.length, 2);
+  assert.match(scans[1], /^arg=crates\/crate-facts$/m);
+});
+
+test("bare fixtures/test-cases root joins with relative literals still select their reader crate", () => {
+  const entryPath =
+    "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
+  assert.deepEqual(ownersForPath(entryPath, graph), ["no-mistakes", "no-mistakes-ts-facts"]);
+  assert.ok(select([entryPath]).selectedCrates.has("no-mistakes-ts-facts"));
+  const cliEntry = runScopeCli([], `M\0${entryPath}\0`);
+  assert.equal(cliEntry.status, 0, cliEntry.stderr);
+  assert.match(cliEntry.stdout, /^rust-ts-facts=true$/m);
+
+  const foreignEntryPath =
+    "test-cases/codebase-analysis/value-flow-foreign-parameter-timing/fixture/src/entry.mts";
+  assert.deepEqual(ownersForPath(foreignEntryPath, graph), ["no-mistakes", "no-mistakes-ts-facts"]);
+
+  const sqlLocationPath = "fixtures/postgres-facts/source/unicode-locations.sql";
+  assert.deepEqual(ownersForPath(sqlLocationPath, graph), [
+    "no-mistakes",
+    "no-mistakes-postgres-sql",
+  ]);
+  assert.equal(select([sqlLocationPath]).jobs["rust-postgres"], true);
+
+  const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
+  const cliDocsFixture = runScopeCli([], `M\0${docsFixturePath}\0`);
+  assert.equal(cliDocsFixture.status, 0, cliDocsFixture.stderr);
+  assert.match(cliDocsFixture.stdout, /^rust-napi=true$/m);
+  assert.match(cliDocsFixture.stdout, /^rust-postgres=false$/m);
+
+  const bareRoot = path.join(import.meta.dirname, "fixtures/bare-root-fixture");
+  const bareGraph = loadWorkspaceGraph(bareRoot);
+  const splitEntry = "test-cases/codebase-analysis/scale-16/fixture/src/entry.mts";
+  const splitSibling = "test-cases/codebase-analysis/scale-16/fixture/src/sibling.mts";
+  const splitDeleted = "test-cases/codebase-analysis/scale-16/fixture/src/deleted.mts";
+  const splitCrossFile = "test-cases/codebase-analysis/cross-file-fixture/src/cross-file.mts";
+
+  assert.deepEqual(ownersForPath(splitEntry, bareGraph), ["crate-core", "crate-facts"]);
+  assert.deepEqual(ownersForPath(splitSibling, bareGraph), ["crate-core"]);
+  assert.deepEqual(ownersForPath(splitDeleted, bareGraph), ["crate-core", "crate-facts"]);
+  assert.deepEqual(ownersForPath(splitCrossFile, bareGraph), ["crate-facts", "crate-unrelated"]);
+
+  const targetedCrossFile = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const assert = require("node:assert/strict");
+       const { getGraphForPaths, ownersForPath } = require("./rust-crate-scope.mts");
+       const graph = getGraphForPaths(${JSON.stringify(bareRoot)}, [${JSON.stringify(splitCrossFile)}]);
+       assert.deepEqual(ownersForPath(${JSON.stringify(splitCrossFile)}, graph), ["crate-facts", "crate-unrelated"]);`,
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" },
+  );
+  assert.equal(targetedCrossFile.status, 0, targetedCrossFile.stderr);
+
+  for (const [status, filePath, expectedCrates] of [
+    ["M", splitEntry, ["crate-core", "crate-facts"]],
+    ["M", splitSibling, ["crate-core"]],
+    ["D", splitDeleted, ["crate-core", "crate-facts"]],
+    ["M", splitCrossFile, ["crate-core", "crate-facts", "crate-unrelated"]],
+    ["M", "fixtures/samples/sql/query.sql", ["crate-core", "crate-facts"]],
+    ["M", "fixtures/samples/pair/case.sql", ["crate-core", "crate-facts"]],
+    ["M", "fixtures/samples/chained/case.sql", ["crate-core", "crate-facts"]],
+  ]) {
+    const selection = selectRustCrates([{ status, path: filePath }], {
+      triggersRust: () => true,
+      repoRoot: bareRoot,
+    });
+    assert.equal(selection.all, false, filePath);
+    assert.deepEqual([...selection.selectedCrates].sort(), expectedCrates, filePath);
+  }
+});

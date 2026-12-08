@@ -1,0 +1,257 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { readWorkflow } from "./workflow-contract.mts";
+import { detect, normalize, compare, render } from "./consumer-plugin-check.mts";
+
+const fixtures = path.join(import.meta.dirname, "fixtures/consumer-plugin-check");
+const script = path.join(import.meta.dirname, "consumer-plugin-check.mts");
+const json = (name) => JSON.parse(readFileSync(path.join(fixtures, name), "utf8"));
+
+test("detect finds the linter and config that load the plugin", () => {
+  assert.deepEqual(detect(path.join(fixtures, "oxlint-app")), {
+    linter: "oxlint", config: ".oxlintrc.json", packageManager: "pnpm", notice: "",
+  });
+  assert.deepEqual(detect(path.join(fixtures, "eslint-app")), {
+    linter: "eslint", config: "eslint.config.mjs", packageManager: "npm", notice: "",
+  });
+  assert.equal(detect(path.join(fixtures, "both-app")).linter, "oxlint");
+});
+
+test("detect skips a consumer with no plugin config or no lockfile", () => {
+  const noPlugin = detect(path.join(fixtures, "no-plugin-app"));
+  assert.equal(noPlugin.linter, "none");
+  assert.match(noPlugin.notice, /loads eslint-plugin-no-mistakes/);
+  const noLock = detect(path.join(fixtures, "no-lock-app"));
+  assert.equal(noLock.linter, "none");
+  assert.match(noLock.notice, /lockfile/);
+});
+
+test("detect leaves symlinked lint configurations outside the scan", () => {
+  assert.equal(detect(path.join(fixtures, "symlink-app")).linter, "none");
+});
+
+test("normalize rejects oxlint JSON without diagnostics", () => {
+  assert.throws(() => normalize("oxlint", {}, ""), /missing its diagnostics array/);
+});
+
+test("normalize keeps only no-mistakes diagnostics from oxlint output", () => {
+  assert.deepEqual(normalize("oxlint", json("oxlint-raw.json"), ""), [
+    { rule: "example-rule", file: "src/a.ts", line: 4, message: "Example rule message." },
+    { rule: "other-rule", file: "src/b.ts", line: 9, message: "Other rule." },
+  ]);
+});
+
+test("normalize rejects an oxlint crash before discarding non-plugin diagnostics", () => {
+  assert.throws(() => normalize("oxlint", json("oxlint-crash.json"), "/work/consumer"),
+    /Oxlint could not lint example\.js: Error running JS plugin/);
+});
+
+test("normalize rejects Oxlint parse and source-read failures", () => {
+  assert.throws(() => normalize("oxlint", json("oxlint-parse-error.json"), "/work/consumer"),
+    /could not lint malformed\.js: Unexpected token/);
+  assert.throws(() => normalize("oxlint", json("oxlint-read-error.json"), "/work/consumer"),
+    /could not lint consumer source: Failed to open file/);
+});
+
+test("normalize ignores an uncoded oxlint unused-disable diagnostic", () => {
+  assert.deepEqual(normalize("oxlint", json("oxlint-unused-disable.json"), ""), []);
+});
+
+test("normalize keeps only no-mistakes diagnostics from ESLint output and relativizes paths", () => {
+  assert.deepEqual(normalize("eslint", json("eslint-raw.json"), "/work/consumer"), json("eslint-expected.json"));
+});
+
+test("normalize rejects a malformed ESLint report", () => {
+  assert.throws(() => normalize("eslint", "not an ESLint report", ""), /array of file results/);
+  assert.throws(() => normalize("eslint", json("eslint-incomplete.json"), ""), /messages array/);
+});
+
+test("Oxlint discovery retains plugin diagnostics enabled only in a nested configuration", () => {
+  const root = path.join(fixtures, "nested-oxlint-app");
+  const executable = path.resolve(import.meta.dirname, "../../node_modules/.bin/oxlint");
+  const lint = (...args) => {
+    const { status, stdout, stderr } = spawnSync(executable, [...args, "--format", "json", "nested/example.js"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    assert.ok(status === 0 || status === 1, stderr);
+    return normalize("oxlint", JSON.parse(stdout), root);
+  };
+  const baseline = lint("-c", ".oxlintrc.json");
+  const candidate = lint();
+  assert.deepEqual(compare(baseline, candidate).added, [
+    { rule: "nested-rule", file: "nested/example.js", line: 1, message: "Nested plugin rule." },
+  ]);
+});
+
+test("compare reports candidate-only diagnostics as added and baseline-only as fixed", () => {
+  const { added, fixed } = compare(json("baseline.json"), json("candidate.json"));
+  assert.deepEqual(added.map((item) => `${item.rule} ${item.file}:${item.line}`), [
+    "new-rule src/d.ts:7",
+    "other-rule src/b.ts:9",
+  ]);
+  assert.deepEqual(fixed.map((item) => `${item.rule} ${item.file}:${item.line}`), ["example-rule src/c.ts:2"]);
+});
+
+test("compare passes when the candidate only matches or fixes the baseline", () => {
+  const baseline = json("baseline.json");
+  assert.deepEqual(compare(baseline, baseline), { added: [], fixed: [] });
+  assert.equal(compare(baseline, []).added.length, 0);
+});
+
+test("render prints each new diagnostic and fixed ones as information", () => {
+  const text = render(compare(json("baseline.json"), json("candidate.json")));
+  assert.match(text, /^new: new-rule {2}src\/d\.ts:7 {2}New rule message\.$/m);
+  assert.match(text, /^fixed: example-rule {2}src\/c\.ts:2 {2}Fixed later\.$/m);
+  assert.match(text, /2 new, 1 fixed/);
+});
+
+test("render escapes filenames and multiline diagnostic text in annotations", () => {
+  const item = { rule: "example-rule", file: "src/a,b:c.ts", line: 4, message: "50% complete\r\nFinish the change." };
+  const [annotation, summary, total] = render({ added: [item], fixed: [] }).split("\n");
+  assert.equal(annotation, "::error file=src/a%2Cb%3Ac.ts,line=4::new no-mistakes/example-rule diagnostic: 50%25 complete%0D%0AFinish the change.");
+  assert.match(summary, /complete\\r\\nFinish/);
+  assert.equal(total, "1 new, 0 fixed");
+});
+
+test("compare exits 1 on new diagnostics, 0 otherwise, and 2 on malformed input", () => {
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+  const f = (name) => path.join(fixtures, name);
+  assert.equal(run("compare", f("baseline.json"), f("candidate.json")).status, 1);
+  assert.equal(run("compare", f("baseline.json"), f("baseline.json")).status, 0);
+  assert.equal(run("compare", f("malformed.json"), f("baseline.json")).status, 2);
+});
+
+test("normalize rejects ESLint fatal parse errors instead of dropping them", () => {
+  const raw = [{ filePath: "/work/consumer/a.ts", messages: [{ ruleId: null, fatal: true, message: "Parsing error", line: 1 }] }];
+  assert.throws(() => normalize("eslint", raw, "/work/consumer"), /could not lint/);
+});
+
+test("normalize command writes the filtered file", () => {
+  const out = path.join(mkdtempSync(path.join(os.tmpdir(), "cpc-")), "out.json");
+  const result = spawnSync(process.execPath, [script, "normalize", "oxlint", path.join(fixtures, "oxlint-raw.json"), out], { encoding: "utf8" });
+  assert.equal(result.status, 0);
+  assert.equal(JSON.parse(readFileSync(out, "utf8")).length, 2);
+});
+
+const workflow = readWorkflow(path.join(import.meta.dirname, "../workflows/consumer-check.yml"));
+const jobs = Object.entries(workflow.jobs);
+
+test("every job and step has a timeout, and every action is pinned by full SHA", () => {
+  assert.deepEqual(workflow.permissions, { contents: "read" });
+  for (const [name, job] of jobs) {
+    assert.ok(job["timeout-minutes"], `${name} needs timeout-minutes`);
+    assert.equal(job.permissions, undefined, `${name} must inherit contents: read`);
+    for (const step of job.steps) {
+      assert.ok(step["timeout-minutes"], `${name}: ${step.name} needs timeout-minutes`);
+      if (step.uses) assert.match(step.uses, /@[0-9a-f]{40}$/, `${name}: ${step.name} must pin by SHA`);
+    }
+  }
+});
+
+test("the plugin job runs per consumer and skips when no config loads the plugin", () => {
+  const plugin = workflow.jobs.plugin;
+  assert.equal(plugin["cache-mode"], "none");
+  assert.equal(plugin.strategy.matrix.repo, workflow.jobs.check.strategy.matrix.repo);
+  assert.equal(plugin.strategy["fail-fast"], false);
+  const names = plugin.steps.map((step) => step.name);
+  assert.deepEqual(names.slice(-4), [
+    "Lint with the consumer's released plugin",
+    "Swap in the plugin from this commit",
+    "Lint with the plugin from this commit",
+    "Fail on new plugin diagnostics",
+  ]);
+  assert.ok(names.indexOf("Find the lint config that loads the plugin") < names.indexOf("Pack the plugin from this commit"));
+  for (const step of plugin.steps.slice(names.indexOf("Pack the plugin from this commit"))) {
+    assert.match(step.if, /steps\.detect\.outputs\.linter != 'none'/, `${step.name} must skip without a config`);
+    assert.match(step.if, /steps\.yarn\.outputs\.major != '2'/, `${step.name} must skip unsupported Yarn`);
+  }
+  assert.match(plugin.steps.at(-1).run, /consumer-plugin-check\.mts|CHECK_SCRIPT/);
+  assert.match(plugin.env.CHECK_SCRIPT, /\.github\/scripts\/consumer-plugin-check\.mts$/);
+});
+
+test("the plugin job skips Yarn 2 before packing and reports the resolved major", (context) => {
+  const steps = workflow.jobs.plugin.steps;
+  const version = steps.find((step) => step.id === "yarn");
+  assert.ok(steps.indexOf(version) < steps.findIndex((step) => step.name === "Pack the plugin from this commit"));
+  const scratch = mkdtempSync(path.join(os.tmpdir(), "consumer-yarn-"));
+  context.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const run = (value) => {
+    const output = path.join(scratch, value);
+    const { status, stdout, stderr } = spawnSync("bash", ["-c", `corepack() { printf '%s\\n' "$YARN_TEST_VERSION"; }\n${version.run}`], {
+      env: { ...process.env, GITHUB_OUTPUT: output, YARN_TEST_VERSION: value },
+      encoding: "utf8",
+    });
+    assert.equal(status, 0, stderr);
+    return { stdout, output: readFileSync(output, "utf8") };
+  };
+  const yarnTwo = run("2.4.3");
+  assert.equal(yarnTwo.output, "major=2\n");
+  assert.match(yarnTwo.stdout, /Skipping the plugin check: Yarn 2/);
+  for (const major of ["1", "3", "4"]) {
+    const supported = run(`${major}.0.0`);
+    assert.equal(supported.output, `major=${major}\n`);
+    assert.equal(supported.stdout, "");
+  }
+});
+
+test("the plugin check installs frozen dependencies and swaps only the plugin tarball", () => {
+  const steps = Object.fromEntries(workflow.jobs.plugin.steps.map((step) => [step.name, step.run ?? ""]));
+  assert.match(steps["Install consumer dependencies"], /--frozen-lockfile/);
+  assert.match(steps["Install consumer dependencies"], /npm ci/);
+  assert.match(steps["Pack the plugin from this commit"], /pnpm --dir packages\/eslint-plugin-no-mistakes pack/);
+  assert.match(steps["Swap in the plugin from this commit"], /\.tgz/);
+  assert.doesNotMatch(steps["Swap in the plugin from this commit"], /install --frozen|update|upgrade/);
+});
+
+test("both lint runs select the Yarn binary and keep Classic output quiet", () => {
+  const steps = workflow.jobs.plugin.steps.filter((step) => step.name.startsWith("Lint with"));
+  assert.equal(steps.length, 2);
+  for (const step of steps) {
+    assert.equal(step.env.YARN_MAJOR, "${{ steps.yarn.outputs.major }}");
+    assert.match(step.run, /corepack yarn --silent exec --/);
+    assert.match(step.run, /corepack yarn bin "\$LINTER"/);
+    assert.match(step.run, /runner=\(corepack yarn node\)/);
+    assert.match(step.run, /lint=\(oxlint\)/);
+    assert.match(step.run, /lint=\(eslint --config "\$CONFIG"\)/);
+  }
+});
+
+test("both candidate jobs use the source SHA resolved once in setup", () => {
+  const { setup, build, plugin } = workflow.jobs;
+  const resolve = setup.steps.find((step) => step.name === "Resolve the requested source ref");
+  assert.equal(resolve.if, "${{ inputs.source_ref != '' }}");
+  assert.equal(resolve.with.ref, "${{ inputs.source_ref }}");
+  assert.equal(setup.outputs.sha, "${{ steps.source.outputs.sha }}");
+  const pin = setup.steps.find((step) => step.id === "source");
+  assert.equal(pin.env.EVENT_SHA, "${{ github.sha }}");
+  assert.match(pin.run, /git rev-parse HEAD/);
+  for (const job of [build, plugin]) {
+    assert.equal(job.needs, "setup");
+    assert.equal(job.steps[0].with.ref, "${{ needs.setup.outputs.sha }}");
+  }
+});
+
+test("the summary requires every job", () => {
+  const summary = workflow.jobs.summary;
+  assert.deepEqual(summary.needs, Object.keys(workflow.jobs).filter((name) => name !== "summary"));
+  const run = summary.steps[0].run;
+  for (const name of summary.needs) {
+    assert.match(summary.steps[0].env[`${name.toUpperCase()}_RESULT`], new RegExp(`needs\\.${name}\\.result`));
+    assert.match(run, new RegExp(`"\\$${name.toUpperCase()}_RESULT" != success`));
+  }
+});
+
+test("CLI exits 2 with usage on unknown subcommand", () => {
+  const result = spawnSync(
+    process.execPath,
+    [path.join(import.meta.dirname, "consumer-plugin-check.mts"), "unknown"],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /usage: consumer-plugin-check\.mts/);
+});

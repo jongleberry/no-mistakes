@@ -44,7 +44,7 @@ release profile's fat LTO did not finish in the build job's bound on a cold
 cache. Setting the profile on the build job ensures the dependency cache action
 (`consumer-check-v1`) hashes the same environment as the build, while
 `consumer-check-workspace-v1` caches `target/consumer-check` with
-`cargo-cache-inputs.cjs` input-timestamp verification so unchanged workspace
+`cargo-cache-inputs.mts` input-timestamp verification so unchanged workspace
 crates reuse thin-LTO artifacts across `main` pushes. Both caches are saved
 only by `main` pushes so manual dispatches never overwrite or evict `main`.
 Because the profile lives in the workflow, not `Cargo.toml`, any
@@ -75,7 +75,7 @@ tarball and runs the same linter again. Both runs filter the linter's JSON to
 `no-mistakes/*` diagnostics. The job fails if linter execution fails or the
 candidate adds diagnostics by rule, file, and line. Diagnostics only in the
 baseline appear as information. The comparison lives in
-`.github/scripts/consumer-plugin-check.cjs`. Install scripts and Actions cache access are disabled for the plugin job. A
+`.github/scripts/consumer-plugin-check.mts`. Install scripts and Actions cache access are disabled for the plugin job. A
 Yarn 2 consumer is skipped because its package swap cannot disable builds. A
 `source_ref` that predates that script also skips the plugin check, so a green
 run for an older tag does not cover plugin diagnostics.

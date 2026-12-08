@@ -131,7 +131,7 @@ test(
 
 // Ordinary discovery skips native behavior; keep its real-addon CI bridge explicit.
 test("CI registers inline acquisitions and mutable receiver cases exactly once", () => {
-  const { readWorkflow } = require("../../../.github/scripts/workflow-contract.cjs");
+  const { readWorkflow } = require("../../../.github/scripts/workflow-contract.mts");
   const workflow = readWorkflow(join(__dirname, "../../../.github/workflows/ci.yml"));
   const steps = Object.values(workflow.jobs).flatMap((job) =>
     (job.steps || []).filter((step) => step.name === "Run real N-API API test"),
@@ -139,11 +139,11 @@ test("CI registers inline acquisitions and mutable receiver cases exactly once",
   const bridge = readFileSync(join(__dirname, "real-napi-rules-api.test.js"), "utf8");
   assert.equal(bridge.split('require("./inline-owned-member-api.test.js");').length - 1, 1);
   assert.equal(steps.length, 3, "Linux, Windows, and macOS addon steps");
-  const { platformFiles, linuxFiles } = require("../../../.github/scripts/native-api-files.cjs");
+  const { platformFiles, linuxFiles } = require("../../../.github/scripts/native-api-files.mts");
   const entries = steps.map((step) => {
     assert.match(step.run, /NO_MISTAKES_TEST_NAPI_ADDON_PATH=/u);
     const command = step.run.trim().split("\n").at(-1).trim();
-    assert.match(command, /node \.github\/scripts\/native-api-shards\.cjs/u);
+    assert.match(command, /node \.github\/scripts\/native-api-shards\.mts/u);
     const scope = command.split(/\s+/u).at(-1);
     const selected = scope === "linux" ? linuxFiles : platformFiles;
     assert.equal(

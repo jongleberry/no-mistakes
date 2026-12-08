@@ -4,12 +4,12 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = globalThis.test || require("node:test").test;
-const { summarize, csv, markdown } = require("../../.github/scripts/report-native-api-tests.cjs");
-const { analyzeLockEvents } = require("../../.github/scripts/native-api-lock-events.cjs");
+const { summarize, csv, markdown } = require("../../.github/scripts/report-native-api-tests.mts");
+const { analyzeLockEvents } = require("../../.github/scripts/native-api-lock-events.mts");
 const { LOCK_FREE_METHODS, installNativeApiLockTrace } = require("./native-api-lock-trace.js");
 
 const fixtureDir = path.join(__dirname, "../../fixtures/ci/native-api-tests");
-const helper = path.join(__dirname, "../../.github/scripts/report-native-api-tests.cjs");
+const helper = path.join(__dirname, "../../.github/scripts/report-native-api-tests.mts");
 const fixture = (name) =>
   JSON.parse(fs.readFileSync(path.join(fixtureDir, `${name}.json`), "utf8"));
 

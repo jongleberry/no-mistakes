@@ -311,11 +311,11 @@ jobs:
 
       - name: Check Rust validation parity
         timeout-minutes: 2
-        run: node --test "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.test.cjs"
+        run: node --test "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.test.mts"
 
       - name: Test Rust resource sampler
         timeout-minutes: 2
-        run: node --test "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.test.cjs"
+        run: node --test "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.test.mts"
 
       - name: Record Rust resource budget
         timeout-minutes: 1
@@ -333,7 +333,7 @@ jobs:
 
       - name: Test Rust disk diagnostics
         timeout-minutes: 2
-        run: node --test "$RUNNER_TEMP/validation-tools/.github/scripts/rust-disk-usage.test.cjs" "$RUNNER_TEMP/validation-tools/.github/scripts/drop-rust-test-executables.test.cjs"
+        run: node --test "$RUNNER_TEMP/validation-tools/.github/scripts/rust-disk-usage.test.mts" "$RUNNER_TEMP/validation-tools/.github/scripts/drop-rust-test-executables.test.mts"
 
       - name: Record Rust disk usage before Clippy
         timeout-minutes: 1

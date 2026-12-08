@@ -107,16 +107,16 @@ The current validation graph is organized as follows:
   to measure cold and warm builds (`ci/cold-build`, `ci/warm-build-*`). A warm
   dispatch no longer requires or consumes the `rust-coverage-build` archive:
   only pull requests download it. It produces no shard, profile, or LCOV.
-  [`coverage-patch-workflow.test.cjs`](../../.github/scripts/coverage-patch-workflow.test.cjs)
+  [`coverage-patch-workflow.test.mts`](../../.github/scripts/coverage-patch-workflow.test.mts)
   locks these conditions.
 - Library unit tests must not depend on a built CLI. The former standalone
   library jobs (see [Retired standalone library jobs](#retired-standalone-library-jobs))
   no longer run; an ast-grep rule and the default-feature Clippy entry keep
   that invariant.
 - On `merge_group`, `push`, and `workflow_dispatch`, `macos` and `windows`
-  use the full [Rust path allowlist selector](../../.github/scripts/rust-pr-scope.cjs)
+  use the full [Rust path allowlist selector](../../.github/scripts/rust-pr-scope.mts)
   (`rust`). On `pull_request`, `macos` and `windows` narrow to `native`
-  (`isNativeInput` in [rust-input-scope.cjs](../../.github/scripts/rust-input-scope.cjs)),
+  (`isNativeInput` in [rust-input-scope.mts](../../.github/scripts/rust-input-scope.mts)),
   which covers the platform/invocation and N-API crates, native fixtures and JS
   suites, platform packaging, Cargo/toolchain/build scripts, and native
   CI/release wiring (#5818). Non-platform Rust crates, non-native fixtures, and
@@ -273,7 +273,7 @@ The coverage build keeps default debug info and default `codegen-units` for
 dependency crates (preserving warm `coverage-workspace-v3` fingerprints), while
 setting `profile.dev.package.no-mistakes.codegen-units=64` and
 `profile.test.package.no-mistakes.codegen-units=64` in
-[`.github/scripts/rust-coverage-shards.cjs`](../../.github/scripts/rust-coverage-shards.cjs).
+[`.github/scripts/rust-coverage-shards.mts`](../../.github/scripts/rust-coverage-shards.mts).
 PR coverage gates (`Changed-line coverage` and CRAP) consume line coverage
 (`DA:` / `LF` / `LH`), which stayed invariant across CGUs in LCOV parity checks
 even though per-CGU generic instantiations can add function-coverage entries. Raising
@@ -316,11 +316,11 @@ with Rust compilation.
 
 ## Rust input allowlist
 
-The [allowlist](../../.github/scripts/rust-input-scope.cjs) names the repository
+The [allowlist](../../.github/scripts/rust-input-scope.mts) names the repository
 paths that Rust, coverage and native jobs read. Clippy uses its compile-input subset
 (`isRustSourceInput`), so a documentation or script change never selects a lint run.
 Pull requests also gate native macOS and Windows jobs on `isNativeInput` in
-[rust-input-scope.cjs](../../.github/scripts/rust-input-scope.cjs) (`rust`
+[rust-input-scope.mts](../../.github/scripts/rust-input-scope.mts) (`rust`
 remains the full Rust allowlist, and non-PR events keep running native jobs for
 all Rust inputs).
 
@@ -342,14 +342,14 @@ N-API jobs (`javascript-shards`, `javascript-coverage`, `quality-js`,
 
 Every other path skips Rust validation on a pull request. The merge queue is the
 backstop: `merge_group` runs always use the full scope (the diff base is empty,
-so `rust-pr-scope.cjs --all` runs), and so do the `--all` fallbacks for an
+so `rust-pr-scope.mts --all` runs), and so do the `--all` fallbacks for an
 unavailable diff. A pull request whose allowlist is too narrow can therefore be
 ejected from the queue, but it cannot land untested code on `main`.
 
-To add an input, add the path to `rust-input-scope.cjs`, add the same path to
+To add an input, add the path to `rust-input-scope.mts`, add the same path to
 the `unscoped-input` regex in
 [`no-unscoped-repository-input-read`](../../.ast-grep/rules/no-unscoped-repository-input-read.yml),
-and add a case to `rust-pr-scope.test.cjs`. `rust-input-scope.test.cjs` compares
+and add a case to `rust-pr-scope.test.mts`. `rust-input-scope.test.mts` compares
 the rule with the allowlist for every tracked file, and `AST analysis` fails a Rust
 source that reads a repository path outside the allowlist through `read_root`,
 `repo_root().join`, a `CARGO_MANIFEST_DIR` join, or `include_str!`. Reads built from
@@ -368,7 +368,7 @@ is shared by the selector and the Rust docs test helper. The [AST rule](../../.a
 checks literal repository Markdown paths in Rust. Use Source policy and tooling
 tests for assertions about other repository Markdown, including the root README.
 
-On pull requests and pushes, the [Rust path selector](../../.github/scripts/rust-pr-scope.cjs)
+On pull requests and pushes, the [Rust path selector](../../.github/scripts/rust-pr-scope.mts)
 runs Linux Rust test and quality jobs only when a changed path is on the
 [Rust input allowlist](#rust-input-allowlist), and on pull requests runs the
 native macOS and Windows suites only when `isNativeInput` matches (empty or
@@ -380,8 +380,8 @@ skips, including docs-only pull requests (`needs.changes.outputs.docs-only ==
 while still running documentation links, source policy, and JavaScript policy
 (cspell). Merge-queue runs and pushes to `main` keep the full suite.
 
-When Rust validation runs, the [crate selector](../../.github/scripts/rust-crate-scope.cjs)
-maps changed paths and AST-derived crate-owned fixtures (from [rust-path-owners.cjs](../../.github/scripts/rust-path-owners.cjs)) onto Cargo workspace members,
+When Rust validation runs, the [crate selector](../../.github/scripts/rust-crate-scope.mts)
+maps changed paths and AST-derived crate-owned fixtures (from [rust-path-owners.mts](../../.github/scripts/rust-path-owners.mts)) onto Cargo workspace members,
 expands transitive reverse dependencies from the Cargo manifests, and gates
 both `napi-tests` and the per-crate steps inside `crate-tests` (`Rust crate tests`,
 which restores the shared `linux-runtime-v1` dependency cache and runs the
@@ -393,7 +393,7 @@ step runs `no-mistakes-ts-analysis` alongside `no-mistakes-postgres-sql`,
 compilation of their common dependencies. The `docs-tests` execution step
 likewise passes `needs.changes.outputs.rust-coverage-packages` as
 `COVERAGE_PACKAGES` to `rust-validation.sh doc`, which delegates to
-`rust-package-args.cjs --doc` to run documentation tests only for the selected crates with
+`rust-package-args.mts --doc` to run documentation tests only for the selected crates with
 documentation-test-enabled library targets (while `push` runs on `refs/heads/main` keep
 running `rust-validation.sh doc-build` over `--workspace` so the shared
 documentation-test cache stays warm for every crate, and `release.yml` runs
@@ -917,7 +917,7 @@ guarantee moved:
   `default-feature Clippy` entry of `Rust quality`
   (`cargo clippy --locked -p no-mistakes --all-targets -- -D warnings`), which
   already compiled every target, tests included, with default features.
-  `ci-no-serialization.test.cjs` locks that command.
+  `ci-no-serialization.test.mts` locks that command.
 - Running the default-feature library tests stays available locally with
   `cargo test -p no-mistakes --lib`. The instrumented suites still run the same
   tests with every feature. The `Rust backstop` workflow
@@ -1232,7 +1232,7 @@ caps remain in the saved evidence as historical settings.
 The native build step builds the CLI and addon. The following precompile step
 compiles precisely the platform test targets with `cargo test --no-run`, one
 target at a time.
-[The shared target list](../../.github/scripts/native-rust-tests.cjs) supplies both
+[The shared target list](../../.github/scripts/native-rust-tests.mts) supplies both
 compilation selectors and every existing execution filter. All phases keep the
 same default features, flags, and target directory, building
 `-p no-mistakes -p no-mistakes-napi` together. Test execution remains in the following step. Separate
@@ -1299,7 +1299,7 @@ stalled destinations and drains the child pipes,
 preventing a missing `drain` event from trapping the wrapper after Cargo exits.
 Normal completion retains all output and lets the log flush; compiler stderr is
 never redirected into stdout. Saved prolific-writer and slow-destination fixtures
-exercise these cases in `node --test .github/scripts/build-native.test.cjs`.
+exercise these cases in `node --test .github/scripts/build-native.test.mts`.
 
 Earlier observations justified the former 35-minute native job exception. The
 current 50-minute exception covers the measured phase bounds and aggregate
@@ -1386,9 +1386,9 @@ A saved synthetic stderr case and diagnostic snapshot pin the failure context;
 they do not change the production timeout or best-effort progress contract.
 
 Linux real-addon jobs select the full Linux inventory in the
-[shared file catalog](../../.github/scripts/native-api-files.cjs), while the
+[shared file catalog](../../.github/scripts/native-api-files.mts), while the
 platform jobs keep their narrower inventory. The
-[case partitioning script](../../.github/scripts/native-api-shards.cjs) collects actual test
+[case partitioning script](../../.github/scripts/native-api-shards.mts) collects actual test
 names, including umbrella imports, before partitioning them. Vitest reads the
 filter from the saved shard plan to accommodate long Windows test lists. Splitting files
 alone leaves the large umbrella suite concentrated in one job. Each Linux
@@ -1398,7 +1398,7 @@ artifacts include the collected inventory and selected names so omissions and
 duplicate execution can be checked.
 
 Each real-addon step writes Vitest JSON to `target/native-api-tests.json`.
-The [timing helper](../../.github/scripts/report-native-api-tests.cjs) adds the
+The [timing helper](../../.github/scripts/report-native-api-tests.mts) adds the
 slowest tests to the job summary and writes every test's status and duration to
 `target/native-api-tests-durations.csv`. The `native-api-tests-*` artifacts retain
 the JSON, CSV, and Markdown summary, including available results after failures.
@@ -1419,7 +1419,7 @@ workflow warning and remains visible in the summary and artifacts, without
 failing an otherwise passing test run. Missing or malformed reports still fail
 on every platform. The existing Vitest timeouts and test-failure gates remain
 unchanged; no test retries are configured. The
-[timing integration test](../../.github/scripts/native-api-timing.integration.test.cjs)
+[timing integration test](../../.github/scripts/native-api-timing.integration.test.mts)
 runs a saved delayed body through Vitest and verifies that the enforced reporter
 rejects its real measured duration while retaining the report artifacts.
 
@@ -1481,7 +1481,7 @@ doc-build` and runs no documentation tests, so that cache stays fresh),
 `native-test-build`, `native-rust-tests-macos`, `native-api-tests`,
 `native-api-tests-macos`, `rust-coverage-build`, and
 `retain-caches`; each runs only its build and cache steps.
-[`ci-push-cache-only.test.cjs`](../../.github/scripts/ci-push-cache-only.test.cjs)
+[`ci-push-cache-only.test.mts`](../../.github/scripts/ci-push-cache-only.test.mts)
 locks this set. Main pushes
 group by ref without cancelling. A started run finishes and saves its caches,
 and GitHub keeps only the newest waiting run, so a main push superseded while
@@ -1490,12 +1490,12 @@ being saved while merges land steadily.
 
 A merge group selects Rust test targets the way a pull request does. The
 `changes` job diffs the queue's base commit (`github.event.merge_group.base_sha`)
-against the merge-group commit through `push-diff-base.cjs --merge-group-base`.
+against the merge-group commit through `push-diff-base.mts --merge-group-base`.
 Only the Rust scope uses that base; the other path scopes keep full scope on a
 merge group. The diff feeds the crate selector, so the
 `Rust tests (lib|integration, merge queue, N/M)` matrix runs `cargo nextest run`
 on the changed packages plus their reverse dependencies (`-p` arguments from
-[`rust-package-args.cjs`](../../.github/scripts/rust-package-args.cjs)) instead of
+[`rust-package-args.mts`](../../.github/scripts/rust-package-args.mts)) instead of
 `--workspace`. A base that is missing, is not
 an ancestor of the merge-group commit, or cannot be fetched falls back to full
 scope, as does any change to `Cargo.lock`, the workspace `Cargo.toml`,
@@ -1545,7 +1545,7 @@ compete with Test CI's push-time cache saves for a key. A failed push run opens
 (or comments on) an open `ci` issue titled "Rust backstop failed on main" with
 the run and the commit linked, because a failed push run notifies only the
 pusher, often the merge queue.
-[`rust-crate-scope.test.cjs`](../../.github/scripts/rust-crate-scope.test.cjs)
+[`rust-crate-scope.test.mts`](../../.github/scripts/rust-crate-scope.test.mts)
 locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.
 
@@ -1587,7 +1587,7 @@ other event that selected the crate still fails the gate.
 On push branches,
 because middle push commits can be skipped, path-scoping steps resolve
 their diff base through
-[`push-diff-base.cjs`](../../.github/scripts/push-diff-base.cjs) from the most
+[`push-diff-base.mts`](../../.github/scripts/push-diff-base.mts) from the most
 recent successful Test CI push run on the branch (a cache-only run, so success
 no longer implies passing tests), falling back to full scope
 when no prior ancestor run is available.
@@ -1595,10 +1595,10 @@ when no prior ancestor run is available.
 Benchmarks run in the dedicated
 [Benchmarks workflow](../../.github/workflows/benchmarks.yml), which triggers on
 `pull_request` and pushes to `main`. Its `changes` job resolves the diff base
-with [`push-diff-base.cjs`](../../.github/scripts/push-diff-base.cjs) and
+with [`push-diff-base.mts`](../../.github/scripts/push-diff-base.mts) and
 selects shards with
-[`benchmark-change-scope.cjs`](../../.github/scripts/benchmark-change-scope.cjs),
-supporting pull-request opt-in markers. On pushes to `main`, `push-diff-base.cjs`
+[`benchmark-change-scope.mts`](../../.github/scripts/benchmark-change-scope.mts),
+supporting pull-request opt-in markers. On pushes to `main`, `push-diff-base.mts`
 diffs from the head SHA of the most recent successful
 `Benchmarks` push run on the same branch (`conclusion: success`, falling back to
 all shards when no prior ancestor run is available) so commits skipped by
@@ -1864,7 +1864,7 @@ unit-test modules and shared plain `cfg(test)` modules under the same
 `--no-default-features` and `--features test-instrumentation` settings, 4096
 codegen units, and zero debug info, without compiling `no-mistakes`. The job
 retains its 30-minute step and 40-minute job bounds, and
-`postgres-source-identities.test.cjs` locks that every `source::` unit test in
+`postgres-source-identities.test.mts` locks that every `source::` unit test in
 `no-mistakes-postgres-sql` compiles into the `postgres-source` slice. Run
 45000861345 exhausted the job bound while the original whole-crate
 quality command was still active; its runner did not upload the step log. The
@@ -1908,7 +1908,7 @@ child killed by a signal or watchdog cannot corrupt another process's profile
 file.
 <!-- cspell:ignore profdata profraw -->
 
-[`native-lcov.cjs`](../../.github/scripts/native-lcov.cjs) merges each job's
+[`native-lcov.mts`](../../.github/scripts/native-lcov.mts) merges each job's
 raw profile files with `llvm-profdata`, exports LCOV via `llvm-cov`, and
 normalizes `SF:` paths to repo-relative POSIX paths. If an individual `.profraw`
 file is corrupt while valid profiles remain, it warns (emitting a workflow
@@ -1954,7 +1954,7 @@ scope. One test-only `#[cfg(not(coverage))]` gate remains:
 ## Shadow test planning
 
 Pull requests also run `shadow-test-plan` (`Shadow test planning`,
-[`.github/scripts/shadow-test-plan.cjs`](../../.github/scripts/shadow-test-plan.cjs))
+[`.github/scripts/shadow-test-plan.mts`](../../.github/scripts/shadow-test-plan.mts))
 on `ubuntu-slim` after `changes` and `linux-runtime`. The job resolves the
 checked-out synthetic merge commit (`HEAD`) and its first parent (`HEAD^1`) from
 the depth-two checkout so the diff, dependency snapshots, and working tree match

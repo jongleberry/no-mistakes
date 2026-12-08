@@ -61,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           compiler="$(rustc --version | cut -d' ' -f2)"
-          node .github/scripts/hosted-check-refs.cjs "$compiler" refs.json
+          node .github/scripts/hosted-check-refs.mts "$compiler" refs.json
 
       - name: Retain resolved sources and compiler
         timeout-minutes: 3
@@ -132,7 +132,7 @@ jobs:
         timeout-minutes: 24
         env:
           VARIANT: ${{ matrix.variant }}
-        run: node harness/.github/scripts/hosted-check-build.cjs dependencies source artifact metadata/refs.json "$VARIANT"
+        run: node harness/.github/scripts/hosted-check-build.mts dependencies source artifact metadata/refs.json "$VARIANT"
 
       - name: Archive external dependency target for the next phase
         timeout-minutes: 3
@@ -229,7 +229,7 @@ jobs:
         timeout-minutes: 24
         env:
           VARIANT: ${{ matrix.variant }}
-        run: node harness/.github/scripts/hosted-check-build.cjs production source "artifact/$VARIANT" metadata/refs.json "$VARIANT"
+        run: node harness/.github/scripts/hosted-check-build.mts production source "artifact/$VARIANT" metadata/refs.json "$VARIANT"
 
       - name: Upload source-built production CLI and provenance
         timeout-minutes: 3
@@ -323,7 +323,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x artifact/{baseline,candidate}/{no-mistakes,cpu-probe}
-          node harness/.github/scripts/hosted-check.cjs measure fixture artifact measurements "$SAMPLE_NUMBER" "$EXPECTED_TREE"
+          node harness/.github/scripts/hosted-check.mts measure fixture artifact measurements "$SAMPLE_NUMBER" "$EXPECTED_TREE"
 
       - name: Upload measurements, provenance, and raw logs
         if: ${{ always() }}
@@ -362,7 +362,7 @@ jobs:
 
       - name: Report max and empirical p95; enforce complete candidate results
         timeout-minutes: 1
-        run: node .github/scripts/hosted-check.cjs summarize measurements
+        run: node .github/scripts/hosted-check.mts summarize measurements
 
       - name: Upload summary
         if: ${{ always() }}

@@ -92,7 +92,7 @@ pid_fmt=$!
 if [ "$branch_seen" = 0 ]; then
   clippy_scope=--workspace
 elif [ -z "$clippy_scope" ]; then
-  if ! clippy_scope=$(node .github/scripts/rust-clippy-scope.cjs "$base" "$head" </dev/null); then
+  if ! clippy_scope=$(node .github/scripts/rust-clippy-scope.mts "$base" "$head" </dev/null); then
     clippy_scope=--workspace
   fi
 fi

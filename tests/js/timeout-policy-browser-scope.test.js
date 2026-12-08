@@ -5,7 +5,7 @@ const { join } = require("node:path");
 const { parse: parseYaml } = require("yaml");
 
 const repoRoot = join(__dirname, "..", "..");
-const selector = join(repoRoot, ".github", "scripts", "timeout-policy-browser-scope.cjs");
+const selector = join(repoRoot, ".github", "scripts", "timeout-policy-browser-scope.mts");
 const { timeoutPolicyBrowserChanged } = require(selector);
 const modified = (paths) => paths.map((path) => ({ status: "M", path }));
 
@@ -47,7 +47,7 @@ test("runs when timeout-policy sources, entrypoints, or the workflow change", ()
     "fixtures/test-timeout-policy/browser-timeout-child.mjs",
     "packages/no-mistakes/package.json",
     ".github/workflows/ci.yml",
-    ".github/scripts/timeout-policy-browser-scope.cjs",
+    ".github/scripts/timeout-policy-browser-scope.mts",
     "tests/js/timeout-policy-browser-scope.test.js",
     "vitest.config.js",
     "pnpm-workspace.yaml",
@@ -240,7 +240,7 @@ test("CI installs Chromium only on browser jobs and gates them on timeout-policy
 });
 
 test("tests-gate allows skipped browser tests only when TIMEOUT_POLICY_BROWSER_REQUIRED is false", () => {
-  const gateScript = join(repoRoot, ".github", "scripts", "tests-gate.cjs");
+  const gateScript = join(repoRoot, ".github", "scripts", "tests-gate.mts");
   const runGate = (result, required) => {
     const env = {
       ...process.env,

@@ -150,7 +150,7 @@ checks:
     - name: rust-invocation-macos-smoke
       include:
         - crates/no-mistakes/tests/common/saved_fixture.rs
-      command: [node, .github/scripts/smoke.cjs, macos, local-cli-rust]
+      command: [node, .github/scripts/smoke.mts, macos, local-cli-rust]
       fileArgs: none
     - name: rust-invocation-contract
       include:

@@ -1,6 +1,6 @@
 #!/bin/bash
 case "$1" in
-  /publish-tools/.github/scripts/publish-npm.cjs)
+  /publish-tools/.github/scripts/publish-npm.mts)
     [[ "$#" == 3 && "$2" == no-mistakes && "$3" == 0.109.8 ]] || exit 99
     echo publish
     exit "$TEST_PUBLISH_STATUS"

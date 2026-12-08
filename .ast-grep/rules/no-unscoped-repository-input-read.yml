@@ -4,7 +4,7 @@ severity: error
 message: >-
   A Rust test or build reads a repository path that the Rust path selector does
   not treat as a Rust input, so a pull request that changes it would skip this
-  test. Add the path to .github/scripts/rust-input-scope.cjs (and the regex in
+  test. Add the path to .github/scripts/rust-input-scope.mts (and the regex in
   this rule), or read a saved fixture under fixtures/ or test-cases/ instead.
   See docs/development/ci-builds.md.
 rule:

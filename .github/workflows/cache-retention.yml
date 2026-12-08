@@ -44,7 +44,7 @@ jobs:
         with:
           ref: ${{ github.event_name == 'pull_request' && 'refs/heads/main' || github.workflow_sha }}
           persist-credentials: false
-          sparse-checkout: .github/scripts/cache-retention.cjs
+          sparse-checkout: .github/scripts/cache-retention.mts
           sparse-checkout-cone-mode: false
       - name: Install the Node runtime
         timeout-minutes: 3
@@ -59,4 +59,4 @@ jobs:
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/cache-retention.cjs --apply
+        run: node .github/scripts/cache-retention.mts --apply

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 mod merge;
 mod number;
 mod parse;
+mod parse_node;
 mod strict;
 pub use strict::SingleDocumentError;
 

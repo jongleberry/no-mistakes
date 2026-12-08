@@ -168,7 +168,11 @@ fn is_named_manifest(root: &Path, roots: &[String], rel: &str, name: &str) -> bo
         } else {
             format!("{entry}/{name}")
         };
-        slash_path(&relative_path(root, &root.join(&expected))) == rel || rel == expected
+        slash_path(&relative_path(
+            root,
+            &no_mistakes::config::resolve(root, Path::new(&expected)),
+        )) == rel
+            || rel == expected
     })
 }
 

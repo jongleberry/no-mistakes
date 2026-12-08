@@ -69,9 +69,5 @@ crates/no-mistakes/src/codebase/unique_exports/nextjs.rs 1
 crates/no-mistakes/src/codebase/unique_exports/remix.rs 1
 crates/no-mistakes/src/codebase/unique_exports/with_facts/helpers.rs 2
 crates/no-mistakes/src/postgres_lock_inventory.rs 1
-crates/no-mistakes/src/tests/configured_plan/native_fallback.rs 1
-crates/no-mistakes/src/tests/configured_plan/native_fallback_lang.rs 1
-crates/no-mistakes/src/tests/plan_extra_inputs.rs 3
 crates/no-mistakes/src/tests/swift_manifest_changes.rs 1
 crates/no-mistakes/src/tests/swift_resolved_changes.rs 1
-crates/no-mistakes/src/tests/targets.rs 3

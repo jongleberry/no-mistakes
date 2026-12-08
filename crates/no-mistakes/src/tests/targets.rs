@@ -196,19 +196,14 @@ fn shell_quote(token: &str) -> String {
 }
 
 fn resolve_input_file(root: &Path, raw: &Path) -> PathBuf {
-    let path = if raw.is_absolute() {
-        raw.to_path_buf()
-    } else {
-        root.join(raw)
-    };
+    let path = no_mistakes::config::resolve(root, raw);
     no_mistakes::codebase::ts_resolver::normalize_path(&path)
 }
 
 fn relative_slash(root: &Path, path: &Path) -> String {
-    path.strip_prefix(root)
-        .unwrap_or(path)
-        .to_string_lossy()
-        .replace('\\', "/")
+    no_mistakes_invocation::RepoPath::slash_portable_display(
+        path.strip_prefix(root).unwrap_or(path),
+    )
 }
 
 fn runner_for(framework: TestFramework) -> TestRunner {

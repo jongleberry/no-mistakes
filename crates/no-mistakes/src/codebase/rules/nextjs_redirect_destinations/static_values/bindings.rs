@@ -32,7 +32,7 @@ pub(super) fn bind(pattern: &BindingPattern<'_>, value: Value, env: &mut Environ
             }
         }
         BindingPattern::ObjectPattern(object) => {
-            let values = if let Value::Object(values, true) = value {
+            let values = if let Value::Object(values, true, _) = value {
                 values
             } else {
                 Arc::new(BTreeMap::new())

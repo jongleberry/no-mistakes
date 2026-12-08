@@ -1,5 +1,5 @@
 use crate::codebase::ts_source::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectMethodKind, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -14,7 +14,7 @@ pub(super) use functions::parameter_environment;
 pub(super) enum Value {
     String(String),
     Array(Arc<Vec<Value>>),
-    Object(Arc<BTreeMap<String, (Value, u32)>>, bool),
+    Object(Arc<BTreeMap<String, (Value, u32)>>, bool, bool),
     Unknown,
 }
 pub(super) type Environment = BTreeMap<String, Value>;
@@ -64,7 +64,7 @@ impl Evaluator {
             Expression::CallExpression(call) if !self.literals_only => self.map(call, env, depth),
             Expression::StaticMemberExpression(member) if !self.literals_only => {
                 match self.expression(&member.object, env, depth) {
-                    Value::Object(values, true) => values
+                    Value::Object(values, true, _) => values
                         .get(member.property.name.as_str())
                         .map(|(value, _)| value.clone())
                         .unwrap_or(Value::Unknown),

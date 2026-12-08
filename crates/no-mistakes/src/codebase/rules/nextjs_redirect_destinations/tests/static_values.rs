@@ -109,3 +109,15 @@ fn accessor_overrides_invalidate_spread_destinations_without_checking_stale_defa
         "{findings:?}"
     );
 }
+
+#[test]
+fn spread_getters_discard_copied_destinations_they_can_mutate() {
+    let findings = run("static-spread-getter-mutation", OPTIONS);
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(
+        findings[0].message.contains("extracted no string destinations")
+            || findings[0].message.contains("extraction is incomplete"),
+        "{findings:?}"
+    );
+    assert!(!findings[0].message.contains("missing-route"));
+}

@@ -65,6 +65,7 @@ impl Evaluator {
     ) -> Value {
         let mut properties = BTreeMap::new();
         let mut complete = true;
+        let mut has_getter = false;
         for property in &object.properties {
             if self.remaining == 0 {
                 complete = false;
@@ -89,6 +90,7 @@ impl Evaluator {
                     );
                 }
                 ObjectPropertyKind::MethodProperty(property) => {
+                    has_getter |= property.kind == ObjectMethodKind::Get;
                     if property.key.is_computed() {
                         complete = false;
                         continue;
@@ -105,12 +107,19 @@ impl Evaluator {
                         continue;
                     }
                     match self.expression(&spread.argument, env, depth) {
-                        Value::Object(values, known) => {
-                            properties.extend(
-                                values
-                                    .iter()
-                                    .map(|(key, value)| (key.clone(), value.clone())),
-                            );
+                        Value::Object(values, known, source_has_getter) => {
+                            if source_has_getter {
+                                complete = false;
+                                for (key, (_, offset)) in values.iter() {
+                                    properties.insert(key.clone(), (Value::Unknown, *offset));
+                                }
+                            } else {
+                                properties.extend(
+                                    values
+                                        .iter()
+                                        .map(|(key, value)| (key.clone(), value.clone())),
+                                );
+                            }
                             complete &= known;
                         }
                         _ => {
@@ -121,6 +130,6 @@ impl Evaluator {
                 }
             }
         }
-        Value::Object(Arc::new(properties), complete)
+        Value::Object(Arc::new(properties), complete, has_getter)
     }
 }

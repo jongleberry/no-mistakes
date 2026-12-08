@@ -67,11 +67,11 @@ fn shares_bounded(value: &Value, target: &Value, remaining: &mut usize, depth: u
     *remaining -= 1;
     match (value, target) {
         (Value::Array(left), Value::Array(right)) if Arc::ptr_eq(left, right) => true,
-        (Value::Object(left, _), Value::Object(right, _)) if Arc::ptr_eq(left, right) => true,
+        (Value::Object(left, _, _), Value::Object(right, _, _)) if Arc::ptr_eq(left, right) => true,
         (Value::Array(values), _) => values
             .iter()
             .any(|value| shares_bounded(value, target, remaining, depth + 1)),
-        (Value::Object(values, _), _) => values
+        (Value::Object(values, _, _), _) => values
             .values()
             .any(|(value, _)| shares_bounded(value, target, remaining, depth + 1)),
         _ => false,
@@ -80,7 +80,7 @@ fn shares_bounded(value: &Value, target: &Value, remaining: &mut usize, depth: u
 
 fn invalidate_containers(env: &mut Environment) {
     for binding in env.values_mut() {
-        if matches!(binding, Value::Array(_) | Value::Object(_, _)) {
+        if matches!(binding, Value::Array(_) | Value::Object(_, _, _)) {
             *binding = Value::Unknown;
         }
     }

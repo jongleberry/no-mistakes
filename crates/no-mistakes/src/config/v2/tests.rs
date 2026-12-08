@@ -379,22 +379,18 @@ fn rule_def_options_rejects_bad_nested_type_with_option_path() {
         ..RuleDef::default()
     };
 
-    #[expect(
-        dead_code,
-        reason = "Deserialization failure tests validate error paths without reading successfully decoded fields."
-    )]
     #[derive(Debug, serde::Deserialize, Default)]
     struct Entry {
         default: String,
     }
-    #[expect(
-        dead_code,
-        reason = "Deserialization failure tests validate error paths without reading successfully decoded fields."
-    )]
     #[derive(Debug, serde::Deserialize, Default)]
     struct Opts {
         entries: Vec<Entry>,
     }
+    let mut valid_rule = rule.clone();
+    valid_rule.options = serde_yaml::from_str("entries:\n  - default: fast\n").unwrap();
+    let valid_opts: Opts = valid_rule.rule_options();
+    assert_eq!(valid_opts.entries[0].default, "fast");
 
     let error = rule.try_rule_options::<Opts>().unwrap_err();
     let message = error.to_string();

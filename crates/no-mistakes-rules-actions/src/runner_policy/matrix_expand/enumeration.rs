@@ -9,7 +9,7 @@ const MAX_MATRIX_AXES: usize = 256;
 #[derive(Debug, Default)]
 pub(super) struct BaseRows<'a> {
     pub(super) had_product: bool,
-    pub(super) comparison_exhausted: bool,
+    pub(super) limit_exhausted: bool,
     pub(super) definite: Expansion<'a>,
     pub(super) possible: Vec<Row<'a>>,
 }
@@ -27,7 +27,7 @@ pub(super) fn base_matrix_rows<'a>(
     let mut axes = Vec::new();
     let mut assignment_depth = BTreeMap::new();
     for (key, value) in matrix {
-        let Some(name) = key.as_str() else {
+        let Some(name) = crate::runner_policy::workflow_yaml::key_as_str(key) else {
             return Err("`strategy.matrix` has a non-string key".into());
         };
         if matches!(name, "include" | "exclude") {
@@ -101,6 +101,14 @@ struct Traversal<'a, 'budget> {
 }
 
 impl<'a> Traversal<'a, '_> {
+    fn record_limit_exhausted(&mut self, reason: String) {
+        self.base.limit_exhausted = true;
+        self.base.definite.reason = Some(match self.base.definite.reason.take() {
+            Some(previous) => format!("{previous}; {reason}"),
+            None => reason,
+        });
+    }
+
     fn collect(
         &mut self,
         depth: usize,
@@ -108,12 +116,18 @@ impl<'a> Traversal<'a, '_> {
         mut uncertain: Option<&'static str>,
         assigned: &mut Row<'a>,
     ) -> Result<(), String> {
-        consume_work(&mut self.work, 1)?;
+        if let Err(reason) = consume_work(&mut self.work, 1) {
+            self.record_limit_exhausted(reason);
+            return Ok(());
+        }
         for exclusion in &self.exclusions[first_pending..] {
             if exclusion.ready_at > depth {
                 break;
             }
-            consume_work(&mut self.work, exclusion.pairs.len().max(1))?;
+            if let Err(reason) = consume_work(&mut self.work, exclusion.pairs.len().max(1)) {
+                self.record_limit_exhausted(reason);
+                return Ok(());
+            }
             match self.comparisons.entry(assigned, &exclusion.pairs, false) {
                 Ok(Match::Yes) => return Ok(()),
                 Ok(Match::No) => {}
@@ -121,11 +135,7 @@ impl<'a> Traversal<'a, '_> {
                     uncertain.get_or_insert(reason);
                 }
                 Err(reason) => {
-                    self.base.comparison_exhausted = true;
-                    self.base.definite.reason = Some(match self.base.definite.reason.take() {
-                        Some(previous) => format!("{previous}; {reason}"),
-                        None => reason,
-                    });
+                    self.record_limit_exhausted(reason);
                     return Ok(());
                 }
             }
@@ -153,7 +163,7 @@ impl<'a> Traversal<'a, '_> {
         for choice in choices {
             assigned.insert(Arc::clone(&key), choice);
             self.collect(depth + 1, first_pending, uncertain, assigned)?;
-            if self.base.comparison_exhausted {
+            if self.base.limit_exhausted {
                 break;
             }
         }

@@ -289,7 +289,7 @@ fn restricted_labels_and_matrix_runner_resolution_preserve_case_semantics() {
         &mut diag,
     );
     assert_eq!(diag.findings.len(), 2, "{:?}", diag.findings);
-    let merge_step = Document::parse_with_scalars("runs-on: fleet-small\nsteps:\n  - \"<<\": { uses: third-party/action@v1 }\n  - \"<<\": { env: { A: '1' } }\n    uses: docker://alpine:3.20\n").unwrap();
+    let merge_step = Document::parse_with_scalars("runs-on: fleet-small\nsteps:\n  - <<: { uses: third-party/action@v1 }\n  - <<: { env: { A: '1' } }\n    uses: docker://alpine:3.20\n").unwrap();
     let mut step_diag = AnalysisDiagnostics::default();
     let mctx = RestrictedJobCtx {
         doc: &merge_step,

@@ -144,7 +144,7 @@ fn check_restricted_label(
                     budget.drop_known_action();
                 }
             }
-        } else if ctx.unanalyzable != Unanalyzable::Ignore && doc.field(step, "<<").is_some() {
+        } else if ctx.unanalyzable != Unanalyzable::Ignore && doc.has_merge_key(step) {
             let shown_job = bounded_text(job_id, 128);
             diagnostics.unanalyzable(
                 ctx.unanalyzable,

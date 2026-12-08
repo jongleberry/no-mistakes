@@ -1,0 +1,13 @@
+projects:
+  app:
+    type: library
+    root: src
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels: [fleet-small]
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+  - rule: unique-exports
+    projects: [app]

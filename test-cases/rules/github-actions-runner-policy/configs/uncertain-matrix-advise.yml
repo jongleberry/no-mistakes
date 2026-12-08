@@ -1,0 +1,11 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: advise
+      allowedLabels: [fleet-small, fleet-large]
+      requiredJobs:
+        uncertain-include-certify.yml:deploy: "true"
+      exactLabelJobs:
+        "true": [uncertain-include-certify.yml:other]
+        fleet-large: [fixed-literal-dynamic-include.yml:build]

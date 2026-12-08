@@ -131,18 +131,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/ci.yml",
-          "line": 3,
-          "message": ".github/workflows/ci.yml:3: required job `ci.yml:verify-literal` (expected on `fleet-small`) was not found with a static `runs-on` label.",
+          "line": 15,
+          "message": ".github/workflows/ci.yml:15: job `verify-literal` has no surviving matrix combinations (expected on `fleet-small`). Ensure at least one combination runs on `fleet-small` or update requiredJobs.",
           "rule": "github-actions-runner-policy",
-          "sourceLine": "jobs:",
+          "sourceLine": "runs-on: fleet-small",
           "target": "verify-literal"
         },
         {
           "file": ".github/workflows/ci.yml",
-          "line": 3,
-          "message": ".github/workflows/ci.yml:3: required job `ci.yml:verify` (expected on `fleet-small`) was not found with a static `runs-on` label.",
+          "line": 9,
+          "message": ".github/workflows/ci.yml:9: job `verify` has no surviving matrix combinations (expected on `fleet-small`). Ensure at least one combination runs on `fleet-small` or update requiredJobs.",
           "rule": "github-actions-runner-policy",
-          "sourceLine": "jobs:",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
           "target": "verify"
         }
       ],

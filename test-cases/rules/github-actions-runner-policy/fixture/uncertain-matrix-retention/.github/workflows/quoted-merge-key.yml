@@ -1,0 +1,30 @@
+name: Quoted merge-like key
+on: workflow_dispatch
+jobs:
+  quoted-sibling:
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      matrix:
+        target:
+          - "<<": literal-value
+            runner: fleet-denied
+    steps:
+      - run: echo quoted
+  explicit-str-tag:
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      matrix:
+        target:
+          - !!str <<: literal-value
+            runner: fleet-denied
+    steps:
+      - run: echo str-tagged
+  explicit-merge-tag:
+    runs-on: fleet${{ matrix.target.suffix }}
+    strategy:
+      matrix:
+        target:
+          - !!merge <<: { suffix: -small }
+    steps:
+      - run: echo merge-tagged
+

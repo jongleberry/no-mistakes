@@ -1,0 +1,330 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/deep-matrix-literal.yml",
+          "line": 5,
+          "message": ".github/workflows/deep-matrix-literal.yml:5: cannot verify runner label for job `deep-literal` (`strategy.matrix` exceeds the runner YAML projection limit).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "deep-literal"
+        },
+        {
+          "file": ".github/workflows/dynamic-include-item.yml",
+          "line": 5,
+          "message": ".github/workflows/dynamic-include-item.yml:5: cannot verify runner label for job `verify` (`strategy.matrix.include` contains a non-mapping entry).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "verify"
+        },
+        {
+          "file": ".github/workflows/fixed-literal-dynamic-include.yml",
+          "line": 5,
+          "message": ".github/workflows/fixed-literal-dynamic-include.yml:5: cannot verify runner label for job `build` (`strategy.matrix.include` is not a static sequence).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 23,
+          "message": ".github/workflows/quoted-merge-key.yml:23: cannot verify runner label for job `explicit-merge-tag` (matrix object for `matrix.target.suffix` cannot be resolved statically).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet${{ matrix.target.suffix }}",
+          "target": "explicit-merge-tag"
+        },
+        {
+          "file": ".github/workflows/traversal-limit.yml",
+          "line": 5,
+          "message": ".github/workflows/traversal-limit.yml:5: cannot verify runner label for job `sharded` (`strategy.matrix` exceeds static expansion work limit).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "sharded"
+        },
+        {
+          "file": ".github/workflows/uncertain-include-certify.yml",
+          "line": 5,
+          "message": ".github/workflows/uncertain-include-certify.yml:5: cannot verify runner label for job `deploy` (`strategy.matrix.include` compares a dynamic matrix value).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "deploy"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/deep-matrix-literal.yml",
+          "line": 5,
+          "message": ".github/workflows/deep-matrix-literal.yml:5: job `deep-literal` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "deep-literal"
+        },
+        {
+          "file": ".github/workflows/dynamic-include-item.yml",
+          "line": 5,
+          "message": ".github/workflows/dynamic-include-item.yml:5: job `verify` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "verify"
+        },
+        {
+          "file": ".github/workflows/fixed-literal-dynamic-include.yml",
+          "line": 5,
+          "message": ".github/workflows/fixed-literal-dynamic-include.yml:5: exactLabelJobs expects `fixed-literal-dynamic-include.yml:build` to run on `fleet-large`, but it does not. Assign `runs-on: fleet-large` or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 14,
+          "message": ".github/workflows/quoted-merge-key.yml:14: job `explicit-str-tag` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "explicit-str-tag"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 5,
+          "message": ".github/workflows/quoted-merge-key.yml:5: job `quoted-sibling` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "quoted-sibling"
+        },
+        {
+          "file": ".github/workflows/traversal-limit.yml",
+          "line": 5,
+          "message": ".github/workflows/traversal-limit.yml:5: job `sharded` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "sharded"
+        },
+        {
+          "file": ".github/workflows/uncertain-include-certify.yml",
+          "line": 3,
+          "message": ".github/workflows/uncertain-include-certify.yml:3: exactLabelJobs expects `uncertain-include-certify.yml:other` to run on `true`, but it does not. Assign `runs-on: true` or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs:",
+          "target": "other"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bare_required_empty_matrix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/b.yml",
+          "line": 5,
+          "message": ".github/workflows/b.yml:5: job `build` has no surviving matrix combinations (expected on `fleet-small`). Ensure at least one combination runs on `fleet-small` or update requiredJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "build"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/deep-matrix-literal.yml",
+          "line": 5,
+          "message": ".github/workflows/deep-matrix-literal.yml:5: job `deep-literal` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "deep-literal"
+        },
+        {
+          "file": ".github/workflows/dynamic-include-item.yml",
+          "line": 5,
+          "message": ".github/workflows/dynamic-include-item.yml:5: job `verify` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "verify"
+        },
+        {
+          "file": ".github/workflows/fixed-literal-dynamic-include.yml",
+          "line": 5,
+          "message": ".github/workflows/fixed-literal-dynamic-include.yml:5: exactLabelJobs expects `fixed-literal-dynamic-include.yml:build` to run on `fleet-large`, but it does not. Assign `runs-on: fleet-large` or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 14,
+          "message": ".github/workflows/quoted-merge-key.yml:14: job `explicit-str-tag` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "explicit-str-tag"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 5,
+          "message": ".github/workflows/quoted-merge-key.yml:5: job `quoted-sibling` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "quoted-sibling"
+        },
+        {
+          "file": ".github/workflows/traversal-limit.yml",
+          "line": 5,
+          "message": ".github/workflows/traversal-limit.yml:5: job `sharded` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "sharded"
+        },
+        {
+          "file": ".github/workflows/uncertain-include-certify.yml",
+          "line": 3,
+          "message": ".github/workflows/uncertain-include-certify.yml:3: exactLabelJobs expects `uncertain-include-certify.yml:other` to run on `true`, but it does not. Assign `runs-on: true` or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs:",
+          "target": "other"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/deep-matrix-literal.yml",
+          "line": 5,
+          "message": ".github/workflows/deep-matrix-literal.yml:5: cannot verify runner label for job `deep-literal` (`strategy.matrix` exceeds the runner YAML projection limit).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "deep-literal"
+        },
+        {
+          "file": ".github/workflows/deep-matrix-literal.yml",
+          "line": 5,
+          "message": ".github/workflows/deep-matrix-literal.yml:5: job `deep-literal` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-denied",
+          "target": "deep-literal"
+        },
+        {
+          "file": ".github/workflows/dynamic-include-item.yml",
+          "line": 5,
+          "message": ".github/workflows/dynamic-include-item.yml:5: cannot verify runner label for job `verify` (`strategy.matrix.include` contains a non-mapping entry).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "verify"
+        },
+        {
+          "file": ".github/workflows/dynamic-include-item.yml",
+          "line": 5,
+          "message": ".github/workflows/dynamic-include-item.yml:5: job `verify` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "verify"
+        },
+        {
+          "file": ".github/workflows/fixed-literal-dynamic-include.yml",
+          "line": 5,
+          "message": ".github/workflows/fixed-literal-dynamic-include.yml:5: cannot verify runner label for job `build` (`strategy.matrix.include` is not a static sequence).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/fixed-literal-dynamic-include.yml",
+          "line": 5,
+          "message": ".github/workflows/fixed-literal-dynamic-include.yml:5: exactLabelJobs expects `fixed-literal-dynamic-include.yml:build` to run on `fleet-large`, but it does not. Assign `runs-on: fleet-large` or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-small",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 14,
+          "message": ".github/workflows/quoted-merge-key.yml:14: job `explicit-str-tag` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "explicit-str-tag"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 23,
+          "message": ".github/workflows/quoted-merge-key.yml:23: cannot verify runner label for job `explicit-merge-tag` (matrix object for `matrix.target.suffix` cannot be resolved statically).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet${{ matrix.target.suffix }}",
+          "target": "explicit-merge-tag"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 5,
+          "message": ".github/workflows/quoted-merge-key.yml:5: job `quoted-sibling` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "quoted-sibling"
+        },
+        {
+          "file": ".github/workflows/traversal-limit.yml",
+          "line": 5,
+          "message": ".github/workflows/traversal-limit.yml:5: cannot verify runner label for job `sharded` (`strategy.matrix` exceeds static expansion work limit).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "sharded"
+        },
+        {
+          "file": ".github/workflows/traversal-limit.yml",
+          "line": 5,
+          "message": ".github/workflows/traversal-limit.yml:5: job `sharded` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "sharded"
+        },
+        {
+          "file": ".github/workflows/uncertain-include-certify.yml",
+          "line": 3,
+          "message": ".github/workflows/uncertain-include-certify.yml:3: exactLabelJobs expects `uncertain-include-certify.yml:other` to run on `true`, but it does not. Assign `runs-on: true` or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "jobs:",
+          "target": "other"
+        },
+        {
+          "file": ".github/workflows/uncertain-include-certify.yml",
+          "line": 5,
+          "message": ".github/workflows/uncertain-include-certify.yml:5: cannot verify runner label for job `deploy` (`strategy.matrix.include` compares a dynamic matrix value).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.runner }}",
+          "target": "deploy"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

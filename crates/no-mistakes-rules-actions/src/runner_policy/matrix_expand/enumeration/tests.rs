@@ -27,7 +27,9 @@ fn comparison_work_is_charged_before_parsing_and_visiting_exclusions() {
         comparisons: &mut comparisons,
         budget: &mut budget,
     };
-    let reason = traversal.collect(0, 0, None, &mut Row::new()).unwrap_err();
+    traversal.collect(0, 0, None, &mut Row::new()).unwrap();
+    assert!(traversal.base.limit_exhausted);
+    let reason = traversal.base.definite.reason.as_deref().unwrap();
     assert!(reason.contains("work limit"));
     assert!(traversal.base.definite.rows.is_empty());
 }

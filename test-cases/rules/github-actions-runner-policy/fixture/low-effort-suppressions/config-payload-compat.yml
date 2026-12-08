@@ -1,0 +1,11 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: declared-payload-compatibility
+    scope: repository
+    options:
+      effort: low
+      contracts: []
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels: [fleet-small]

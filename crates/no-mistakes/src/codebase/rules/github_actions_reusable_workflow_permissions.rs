@@ -75,7 +75,7 @@ pub fn diagnostics_with_files_and_sources(
                         sources,
                         &workflows,
                         policy,
-                        runner_paths.contains(path),
+                        sources.workflow_is_guarded(path),
                     )
                 })
             })

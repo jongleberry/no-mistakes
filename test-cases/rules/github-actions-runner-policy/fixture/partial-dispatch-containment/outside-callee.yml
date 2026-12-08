@@ -1,0 +1,10 @@
+name: Outside callee
+on:
+  workflow_call:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: fleet-small
+    steps:
+      - run: echo outside

@@ -1,0 +1,8 @@
+name: CI
+on: workflow_dispatch
+jobs:
+  hosted:
+    # no-mistakes-disable-next-line github-actions-runner-policy: approved exception
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok

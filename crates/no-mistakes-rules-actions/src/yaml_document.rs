@@ -159,6 +159,20 @@ impl Document {
         )
     }
 
+    pub fn is_merge_key(&self, id: usize) -> bool {
+        self.resolved(id).merge_key
+    }
+
+    pub fn has_merge_key(&self, id: usize) -> bool {
+        self.mapping(id).is_some_and(|children| {
+            children
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .any(|&[key, _]| self.is_merge_key(key))
+        })
+    }
+
     pub fn node_line(&self, id: usize) -> Option<usize> {
         self.nodes.get(id).map(|node| node.line)
     }

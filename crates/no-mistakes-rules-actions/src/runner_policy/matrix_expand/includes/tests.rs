@@ -1,6 +1,6 @@
 use super::super::comparison::ComparisonBudget;
 use super::super::{Expansion, Row, RowBudget, ROW_ENTRY_BYTES};
-use super::{apply_includes, retain_after_comparison_limit};
+use super::{apply_includes, retain_after_base_limit};
 use crate::runner_policy::tests::fixture_root;
 use serde_yaml::Value;
 use std::sync::Arc;
@@ -57,7 +57,7 @@ fn capped_include_fallback_retains_only_rows_with_a_provably_unchanged_runner() 
             rows: vec![row.clone()],
             reason: Some("exclusion limit".into()),
         };
-        retain_after_comparison_limit(
+        retain_after_base_limit(
             &mut expanded,
             Some(&case[name]),
             paths,
@@ -115,4 +115,41 @@ fn early_include_limit_retains_only_rows_with_original_runner_roots() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn retain_after_base_limit_keeps_unrelated_includes_and_filters_dynamic_items() {
+    let val = Value::from("fleet-denied");
+    let anchored: Row<'_> = [(Arc::from("runner"), &val)].into_iter().collect();
+    let unrelated_include: Value = serde_yaml::from_str("[{extra: 1}]").unwrap();
+    let mut expanded = Expansion {
+        rows: vec![anchored.clone()],
+        reason: Some("work limit".into()),
+    };
+    retain_after_base_limit(
+        &mut expanded,
+        Some(&unrelated_include),
+        &[&["runner"]],
+        &mut RowBudget(1024),
+        &mut ComparisonBudget::default(),
+    );
+    assert_eq!(expanded.rows, vec![anchored]);
+
+    let axis_val = Value::from("linux");
+    let unanchored: Row<'_> = [(Arc::from("os"), &axis_val)].into_iter().collect();
+    let dynamic_include: Value =
+        serde_yaml::from_str("['${{ fromJSON(inputs.extra) }}', {os: linux, runner: fleet-small}]")
+            .unwrap();
+    let mut expanded = Expansion {
+        rows: vec![unanchored],
+        reason: Some("work limit".into()),
+    };
+    retain_after_base_limit(
+        &mut expanded,
+        Some(&dynamic_include),
+        &[&["runner"]],
+        &mut RowBudget(1024),
+        &mut ComparisonBudget::default(),
+    );
+    assert!(expanded.rows.is_empty());
 }

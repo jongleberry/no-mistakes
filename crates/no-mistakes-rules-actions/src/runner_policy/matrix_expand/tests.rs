@@ -27,13 +27,19 @@ fn exclusions_keep_only_192_of_576_rows() {
 
 #[test]
 fn retained_rows_and_traversal_work_have_separate_caps() {
-    for (name, expected) in [
-        ("too-many-rows", "exceeds static expansion limit"),
-        ("too-much-work", "exceeds static expansion work limit"),
-    ] {
-        let reason = expand_matrix(&fixture_case(name)).unwrap_err();
-        assert!(reason.contains(expected), "{name}: {reason}");
-    }
+    let reason = expand_matrix(&fixture_case("too-many-rows")).unwrap_err();
+    assert!(
+        reason.contains("exceeds static expansion limit"),
+        "too-many-rows: {reason}"
+    );
+    let too_much_work = fixture_case("too-much-work");
+    let expanded = expand_matrix(&too_much_work).unwrap();
+    assert!(expanded.rows.is_empty());
+    let reason = expanded.reason.unwrap();
+    assert!(
+        reason.contains("exceeds static expansion work limit"),
+        "too-much-work: {reason}"
+    );
 }
 
 #[test]
@@ -225,4 +231,125 @@ fn matrix_expansion_preserves_prior_uncertainty_when_include_analysis_fails() {
         "{reason}"
     );
     assert!(expanded.rows.is_empty());
+}
+
+#[test]
+fn expression_valued_include_item_retains_only_original_axis_runners() {
+    let original_axis: Mapping = serde_yaml::from_str(
+        "strategy: {matrix: {runner: [fleet-denied], include: ['${{ fromJSON(inputs.extra) }}']}}",
+    )
+    .unwrap();
+    let expanded = expand_matrix_for_paths(&original_axis, &[&["runner"]]).unwrap();
+    assert_eq!(expanded.rows.len(), 1);
+    assert_eq!(expanded.rows[0]["runner"].as_str(), Some("fleet-denied"));
+    assert!(expanded
+        .reason
+        .as_deref()
+        .is_some_and(|reason| reason.contains("non-mapping entry")));
+
+    let include_only_runner: Mapping = serde_yaml::from_str(
+        "strategy: {matrix: {os: [linux], include: [{os: linux, runner: fleet-denied}, '${{ fromJSON(inputs.extra) }}']}}",
+    )
+    .unwrap();
+    let expanded = expand_matrix_for_paths(&include_only_runner, &[&["runner"]]).unwrap();
+    assert!(expanded.rows.is_empty());
+    assert!(expanded.reason.is_some());
+}
+
+#[test]
+fn traversal_work_limit_retains_confirmed_rows_and_validates_includes() {
+    let shards: Vec<Value> = (1..=256).map(Value::from).collect();
+    let excludes: Vec<Value> = (257..=386)
+        .map(|shard| serde_yaml::from_str(&format!("shard: {shard}")).unwrap())
+        .collect();
+    let mut matrix = Mapping::new();
+    matrix.insert(Value::from("runner"), Value::from(vec!["fleet-denied"]));
+    matrix.insert(Value::from("shard"), Value::Sequence(shards));
+    matrix.insert(Value::from("exclude"), Value::Sequence(excludes));
+
+    let mut job = Mapping::new();
+    let mut strategy = Mapping::new();
+    strategy.insert(Value::from("matrix"), Value::Mapping(matrix.clone()));
+    job.insert(Value::from("strategy"), Value::Mapping(strategy));
+
+    let expanded = expand_matrix_for_paths(&job, &[&["runner"]]).unwrap();
+    assert!(!expanded.rows.is_empty());
+    assert!(expanded
+        .rows
+        .iter()
+        .all(|row| row["runner"].as_str() == Some("fleet-denied")));
+    assert!(expanded
+        .reason
+        .as_deref()
+        .is_some_and(|reason| reason.contains("static expansion work limit")));
+
+    let mut with_dynamic_include = matrix.clone();
+    with_dynamic_include.insert(
+        Value::from("include"),
+        serde_yaml::from_str("['${{ fromJSON(inputs.extra) }}']").unwrap(),
+    );
+    let mut strategy = Mapping::new();
+    strategy.insert(Value::from("matrix"), Value::Mapping(with_dynamic_include));
+    let mut job = Mapping::new();
+    job.insert(Value::from("strategy"), Value::Mapping(strategy));
+    let expanded = expand_matrix_for_paths(&job, &[&["runner"]]).unwrap();
+    assert!(!expanded.rows.is_empty());
+
+    let mut with_invalid_include = matrix;
+    with_invalid_include.insert(
+        Value::from("include"),
+        serde_yaml::from_str("[123]").unwrap(),
+    );
+    let mut strategy = Mapping::new();
+    strategy.insert(Value::from("matrix"), Value::Mapping(with_invalid_include));
+    let mut job = Mapping::new();
+    job.insert(Value::from("strategy"), Value::Mapping(strategy));
+    let expanded = expand_matrix_for_paths(&job, &[&["runner"]]).unwrap();
+    assert!(expanded.rows.is_empty());
+}
+
+#[test]
+fn traversal_work_limit_does_not_retain_stale_labels_for_case_folded_include_filters() {
+    use crate::runner_policy::matrix::{resolve_runs_on, RunsOn};
+
+    let shards: Vec<Value> = (1..=256).map(Value::from).collect();
+    let excludes: Vec<Value> = (257..=386)
+        .map(|shard| serde_yaml::from_str(&format!("shard: {shard}")).unwrap())
+        .collect();
+    let mut matrix = Mapping::new();
+    matrix.insert(
+        Value::from("gate"),
+        serde_yaml::from_str("[{mode: release}]").unwrap(),
+    );
+    matrix.insert(Value::from("shard"), Value::Sequence(shards));
+    matrix.insert(Value::from("exclude"), Value::Sequence(excludes));
+    matrix.insert(
+        Value::from("include"),
+        serde_yaml::from_str("[{gate: {MODE: release}, suffix: '-gpu'}]").unwrap(),
+    );
+
+    let mut strategy = Mapping::new();
+    strategy.insert(Value::from("matrix"), Value::Mapping(matrix));
+    let mut job = Mapping::new();
+    job.insert(Value::from("strategy"), Value::Mapping(strategy));
+    let runs_on = Value::from("fleet${{ matrix.suffix }}");
+
+    assert!(matches!(
+        resolve_runs_on(&job, &runs_on),
+        RunsOn::Unanalyzable(reason) if reason.contains("static expansion work limit")
+    ));
+}
+
+#[test]
+fn uncertain_include_candidate_does_not_certify_dynamic_original_axis() {
+    use crate::runner_policy::matrix::{resolve_runs_on, RunsOn};
+
+    let job: Mapping = serde_yaml::from_str(
+        "runs-on: '${{ matrix.runner }}'\nstrategy:\n  matrix:\n    runner: ['${{ inputs.runner }}']\n    include:\n      - runner: true\n",
+    )
+    .unwrap();
+    assert!(matches!(
+        resolve_runs_on(&job, job.get("runs-on").unwrap()),
+        RunsOn::Unanalyzable(reason) if reason.contains("include")
+    ));
 }

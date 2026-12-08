@@ -1,6 +1,8 @@
 use super::values_equal;
 use crate::runner_policy::matrix::{scalar_string, LookupBudget, LookupError};
-use serde_yaml::Value;
+use crate::runner_policy::workflow_yaml::is_literal_merge_like_key;
+use rustc_hash::FxHashMap;
+use serde_yaml::{Mapping, Value};
 
 pub(in crate::runner_policy::matrix_expand) fn static_axis_conflict(
     left: &Value,
@@ -43,6 +45,7 @@ fn charge_static(
             for (key, item) in map {
                 match key {
                     Value::String(name) if name != "<<" => {}
+                    key if is_literal_merge_like_key(key) => {}
                     Value::Bool(_) => *scalar_keys = true,
                     Value::Number(_) if scalar_string(key).is_some() => *scalar_keys = true,
                     _ => return Ok(false),
@@ -55,18 +58,26 @@ fn charge_static(
             }
             Ok(true)
         }
+        Value::Tagged(_) if is_literal_merge_like_key(value) => {
+            lookups.examine(2)?;
+            Ok(true)
+        }
         Value::Tagged(_) => Ok(false),
         _ => Ok(true),
     }
 }
 
+fn folded_key(key: &Value) -> String {
+    scalar_string(key)
+        .map(|text| text.to_ascii_lowercase())
+        .unwrap_or_default()
+}
+
 fn filter_conflicts(left: &Value, right: &Value, scalar_keys: bool) -> bool {
     match (left, right) {
-        (Value::Mapping(left), Value::Mapping(right)) => right.iter().any(|(key, value)| {
-            left.get(key).map_or(!scalar_keys, |original| {
-                filter_conflicts(original, value, scalar_keys)
-            })
-        }),
+        (Value::Mapping(left), Value::Mapping(right)) => {
+            mapping_conflicts(left, right, scalar_keys)
+        }
         (Value::Sequence(left), Value::Sequence(right)) => {
             left.len() != right.len()
                 || left
@@ -76,4 +87,21 @@ fn filter_conflicts(left: &Value, right: &Value, scalar_keys: bool) -> bool {
         }
         _ => !values_equal(left, right),
     }
+}
+
+fn mapping_conflicts(left: &Mapping, right: &Mapping, scalar_keys: bool) -> bool {
+    let mut index: FxHashMap<String, Option<&Value>> = FxHashMap::default();
+    for (key, value) in left {
+        index
+            .entry(folded_key(key))
+            .and_modify(|slot| *slot = None)
+            .or_insert(Some(value));
+    }
+    right
+        .iter()
+        .any(|(key, value)| match index.get(&folded_key(key)) {
+            Some(Some(original)) => filter_conflicts(original, value, scalar_keys),
+            Some(None) => false,
+            None => !scalar_keys,
+        })
 }

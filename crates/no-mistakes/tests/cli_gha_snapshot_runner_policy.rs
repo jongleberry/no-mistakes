@@ -146,3 +146,91 @@ fn permissions_suppression_remains_active_without_runner_policy() {
     assert_eq!(output.status.code(), Some(0), "{report}");
     assert!(report["rules"].as_array().unwrap().is_empty(), "{report}");
 }
+
+#[test]
+fn uncertain_matrix_retention_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "uncertain-matrix-retention");
+    let bare = rules_path(RULE, "fixture", "bare-required-empty-matrix");
+    assert_saved_fixture(
+        "github_actions_runner_policy_uncertain_matrix_retention",
+        &[
+            (
+                "report",
+                root.clone(),
+                rules_path(RULE, "configs", "uncertain-matrix-report.yml"),
+            ),
+            (
+                "advise",
+                root.clone(),
+                rules_path(RULE, "configs", "uncertain-matrix-advise.yml"),
+            ),
+            (
+                "ignore",
+                root,
+                rules_path(RULE, "configs", "uncertain-matrix-ignore.yml"),
+            ),
+            (
+                "bare_required_empty_matrix",
+                bare.clone(),
+                bare.join("config.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn low_effort_dispatch_preserves_runner_suppression_records() {
+    let root = rules_path(RULE, "fixture", "low-effort-suppressions");
+    for config in ["config-finite-sets.yml", "config-payload-compat.yml"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "check",
+                "--format",
+                "json",
+                "--include-suppressed",
+                "--root",
+            ])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join(config))
+            .output()
+            .unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(output.status.code(), Some(0), "{config} {report}");
+        assert!(
+            report["rules"].as_array().unwrap().is_empty(),
+            "{config} {report}"
+        );
+        let suppressed = report["suppressed"].as_array().unwrap();
+        assert_eq!(suppressed.len(), 1, "{config} {report}");
+        assert_eq!(suppressed[0]["rule"], RULE);
+        assert_eq!(suppressed[0]["line"], 6);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn partial_dispatch_preserves_reusable_workflow_containment() {
+    let root = rules_path(RULE, "fixture", "partial-dispatch-containment/repo");
+    let run = |config: &str| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--jobs", "1", "check", "--format", "json", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join(config))
+            .output()
+            .unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(output.status.code(), Some(1), "{config} {report}");
+        report
+    };
+    let normal = run("config-normal.yml");
+    let partial = run("config.yml");
+    assert!(
+        partial["incomplete"]
+            .as_array()
+            .is_some_and(|items| !items.is_empty()),
+        "{partial}"
+    );
+    assert_eq!(partial["rules"], normal["rules"]);
+}

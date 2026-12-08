@@ -14,6 +14,7 @@ use crate::runner_policy::{
 use crate::yaml_document::Document;
 use std::collections::BTreeSet;
 
+#[derive(Copy, Clone)]
 pub(super) struct JobInput<'a> {
     pub(super) rel: &'a str,
     pub(super) job_id: &'a str,
@@ -80,7 +81,7 @@ pub(super) fn check_job(
             return;
         }
     }
-    if doc.field(job, "<<").is_some() {
+    if doc.has_merge_key(job) {
         out.unresolved_jobs.insert(wj);
         out.diagnostics.unanalyzable(
             policy,
@@ -94,29 +95,16 @@ pub(super) fn check_job(
         return;
     }
     let Some(runner) = doc.field(job, "runs-on") else {
-        report_missing_runs_on(
-            &JobInput {
-                rel,
-                job_id,
-                doc,
-                job,
-                locations,
-                suppress,
-            },
-            wj,
-            policy,
-            out,
-        );
+        report_missing_runs_on(&input, wj, policy, out);
         return;
     };
     let resolved = match workflow_yaml::runner_values(doc, job, runner) {
         Ok(RunnerValues::Projected(job, runs_on)) => resolve_runs_on(&job, &runs_on),
-        Ok(RunnerValues::LiteralWithUnknownMembership(label)) => {
-            RunsOn::LiteralWithUnknownMembership {
-                label: label.trim().to_owned(),
-                reason: MATRIX_PROJECTION_LIMIT.into(),
-            }
-        }
+        Ok(RunnerValues::LiteralWithUnknownMembership(label)) => RunsOn::LiteralWithUncertainty {
+            label: label.trim().to_owned(),
+            reason: MATRIX_PROJECTION_LIMIT.into(),
+            membership_known: false,
+        },
         Err(reason) => RunsOn::Unanalyzable(reason.into()),
     };
     let (labels, uncertainty, membership_known) = match resolved {
@@ -142,10 +130,18 @@ pub(super) fn check_job(
             (Some(labels), reason, true)
         }
         RunsOn::Partial { labels, reason } => (Some(labels), Some(reason), true),
-        RunsOn::LiteralWithUnknownMembership { label, reason } => {
+        RunsOn::LiteralWithUncertainty {
+            label,
+            reason,
+            membership_known,
+        } => {
             out.fixed_unresolved_labels
                 .insert(wj.clone(), super::super::options::label_identity(&label));
-            (Some(BTreeSet::from([label])), Some(reason), false)
+            (
+                Some(BTreeSet::from([label])),
+                Some(reason),
+                membership_known,
+            )
         }
         RunsOn::Unanalyzable(reason) => (None, Some(reason), false),
     };

@@ -1,0 +1,11 @@
+name: Fixed literal dynamic include
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: fleet-small
+    strategy:
+      matrix:
+        os: [linux]
+        include: ${{ fromJSON(inputs.extra) }}
+    steps:
+      - run: echo build

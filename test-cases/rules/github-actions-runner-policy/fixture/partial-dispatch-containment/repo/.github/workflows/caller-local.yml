@@ -1,0 +1,7 @@
+name: Local caller
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  call-outside:
+    uses: ./.github/workflows/callee-outside.yml

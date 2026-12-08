@@ -151,6 +151,23 @@ pub(super) fn workflows_needing_runner_document(
     Ok(paths)
 }
 
+pub fn guard_selected_workflows(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+) {
+    for rule in config.rule_applications(RULE_ID) {
+        if let Ok(paths) = rule
+            .strict_rule_options()
+            .and_then(compile)
+            .and_then(|opts| selected_workflow_paths(root, config, rule, files, &opts))
+        {
+            sources.guard_workflows(paths);
+        }
+    }
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 

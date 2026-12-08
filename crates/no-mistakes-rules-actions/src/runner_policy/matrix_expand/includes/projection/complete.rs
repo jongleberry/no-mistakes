@@ -1,5 +1,6 @@
+use super::changes_referenced_path;
 use crate::runner_policy::matrix::{lookup_value_path, scalar_string, LookupBudget, LookupError};
-use crate::runner_policy::matrix_expand::{Pairs, Row, RowBudget};
+use crate::runner_policy::matrix_expand::{comparison::ComparisonBudget, Pairs, Row, RowBudget};
 use serde_yaml::Value;
 use std::{borrow::Cow, sync::Arc};
 
@@ -8,6 +9,26 @@ pub(super) const LOOKUP_LIMIT: &str =
 
 pub(super) fn examine(lookups: &mut LookupBudget, cost: usize) -> Result<(), String> {
     lookups.examine(cost).map_err(|_| LOOKUP_LIMIT.into())
+}
+
+pub(in crate::runner_policy::matrix_expand) fn uncertain_matches_preserve_projection(
+    projected: &Row<'_>,
+    uncertain_matches: &[&Row<'_>],
+    paths: &[&[&str]],
+    lookups: &mut LookupBudget,
+    comparisons: &mut ComparisonBudget,
+) -> Result<bool, String> {
+    for (key, value) in projected {
+        for matched in uncertain_matches {
+            if let Some(existing) = matched.get(key) {
+                if changes_referenced_path(key, Some(existing), value, paths, lookups, comparisons)?
+                {
+                    return Ok(false);
+                }
+            }
+        }
+    }
+    Ok(true)
 }
 
 pub(in crate::runner_policy::matrix_expand) fn complete_projection<'a>(

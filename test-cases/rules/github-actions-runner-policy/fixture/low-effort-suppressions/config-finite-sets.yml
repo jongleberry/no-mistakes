@@ -1,0 +1,12 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      effort: low
+      sets: []
+      comparisons: []
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels: [fleet-small]

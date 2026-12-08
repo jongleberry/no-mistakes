@@ -1,3 +1,4 @@
+use crate::runner_policy::workflow_yaml::is_literal_merge_like_key;
 use serde_yaml::Value;
 use std::borrow::Cow;
 
@@ -5,6 +6,7 @@ pub fn scalar_string(value: &Value) -> Option<Cow<'_, str>> {
     const LIMIT: u64 = 1_000_000_000_000_000;
     match value {
         Value::String(s) => Some(Cow::Borrowed(s)),
+        Value::Tagged(_) if is_literal_merge_like_key(value) => Some(Cow::Borrowed("<<")),
         Value::Bool(b) => Some(if *b { "true" } else { "false" }.into()),
         Value::Null => Some("".into()),
         Value::Number(n) if n.is_i64() => n

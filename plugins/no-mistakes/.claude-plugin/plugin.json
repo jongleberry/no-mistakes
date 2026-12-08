@@ -1,7 +1,7 @@
 {
   "name": "no-mistakes",
   "description": "Deterministic impact maps, test plans, Playwright coverage, and repository checks for coding agents",
-  "version": "0.109.132",
+  "version": "0.109.133",
   "author": {
     "name": "Jonathan Ong",
     "email": "jonathanrichardong@gmail.com"

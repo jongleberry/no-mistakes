@@ -115,6 +115,13 @@ fn host_comment_extractor_covers_ts_markdown_and_rust() {
         vec![(1, " ast-grep-ignore: html-stale ".to_string())]
     );
     assert_eq!(
+        host_comments_for_path(
+            "<textarea><!-- ast-grep-ignore: retired-rule --></textarea><!-- ast-grep-ignore: real-after -->\n",
+            Path::new("view.html")
+        ),
+        vec![(1, " ast-grep-ignore: real-after ".to_string())]
+    );
+    assert_eq!(
         find_targets(
             "src/app.ts",
             &[

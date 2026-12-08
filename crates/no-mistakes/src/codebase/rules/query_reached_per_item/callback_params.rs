@@ -159,3 +159,29 @@ pub(super) fn direct_param_at(
     };
     propagate::caller_executes_within(position.caller_id, owner, eager).then_some((owner, idx))
 }
+
+pub(super) fn exact_local_callable(
+    ts: &TsFileFacts,
+    name: &str,
+    scope: usize,
+) -> Option<CallableId> {
+    ts.callable_bindings
+        .iter()
+        .find(|(binding_scope, binding_name, _)| *binding_scope == scope && binding_name == name)
+        .map(|(_, _, cb_id)| *cb_id)
+}
+
+pub(super) fn named_iter_callbacks(ts: &TsFileFacts) -> crate::fx::FxHashSet<CallableId> {
+    ts.per_item_calls
+        .iter()
+        .filter(|pos| pos.is_callback)
+        .filter_map(|pos| {
+            let fc = ts.function_calls.iter().find(|call| {
+                call.offset == pos.offset && call.is_callback && call.callee == pos.callee
+            })?;
+            let scope = fc.callee_binding_scope?;
+            let cb_id = exact_local_callable(ts, &pos.callee, scope)?;
+            (!ts.value_flow.generator_callables.contains(&cb_id)).then_some(cb_id)
+        })
+        .collect()
+}

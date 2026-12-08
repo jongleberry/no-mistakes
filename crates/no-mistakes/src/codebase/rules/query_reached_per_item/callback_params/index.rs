@@ -42,8 +42,11 @@ impl PerItemParamIndex {
                 file_params.insert(file.to_path_buf(), param_map);
             }
             file_call_indices.insert(file.to_path_buf(), call_indices);
+            let iter_cbs = super::named_iter_callbacks(ts);
+            if !iter_cbs.is_empty() {
+                file_iterator_cbs.insert(file.to_path_buf(), iter_cbs);
+            }
             if !eager.is_empty() {
-                file_iterator_cbs.insert(file.to_path_buf(), eager.keys().copied().collect());
                 file_eager.insert(file.to_path_buf(), eager);
             }
         }
@@ -99,7 +102,8 @@ impl PerItemParamIndex {
             }
             if let Some(iter_cbs) = file_iterator_cbs.get(file) {
                 for call in &ts.value_flow.calls {
-                    if !call.context.is_some_and(|ctx| iter_cbs.contains(&ctx))
+                    if call.bound
+                        || !call.context.is_some_and(|ctx| iter_cbs.contains(&ctx))
                         || seen_direct.contains(&(call.offset, call.source_callee.as_str()))
                     {
                         continue;
@@ -113,7 +117,9 @@ impl PerItemParamIndex {
                         continue;
                     };
                     if let Some(&(owner, param_idx)) = param_map.get(&(*scope, name.clone())) {
-                        if caller_executes_within(call.context, owner, eager) {
+                        if call.context != Some(owner)
+                            && caller_executes_within(call.context, owner, eager)
+                        {
                             direct_params.push(DirectParamSite {
                                 file: file.clone(),
                                 offset: call.offset,
@@ -170,9 +176,11 @@ fn build_eager_parents(ts: &TsFileFacts) -> FxHashMap<CallableId, Vec<CallableId
         }
         let cb_id = match call.arguments.first() {
             Some(ValueExpression::Callable(id)) => Some(*id),
-            Some(ValueExpression::Named { name, scope, .. }) => {
-                super::find_local_callable(ts, name, *scope)
-            }
+            Some(ValueExpression::Named {
+                name,
+                scope: Some(scope),
+                ..
+            }) => super::exact_local_callable(ts, name, *scope),
             _ => None,
         };
         if let Some(cb_id) = cb_id.filter(|id| !ts.value_flow.generator_callables.contains(id)) {

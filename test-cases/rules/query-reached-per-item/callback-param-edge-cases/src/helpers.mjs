@@ -47,3 +47,27 @@ export function makeUncalledGenerator(rows, cb) {
   }
   return run();
 }
+
+export function invokeOne(fn) {
+  return fn();
+}
+
+export function invokeAll(fns) {
+  return fns.map(invokeOne);
+}
+
+export function prepareBound(rows, cb) {
+  const step = (row) => cb.bind(null, row);
+  return rows.map(step);
+}
+
+export function batchShadowed(rows, cb) {
+  const step = (row) => cb(row);
+  if (rows.length === -1) {
+    return step(0);
+  }
+  {
+    const step = Math.abs;
+    return rows.map(step);
+  }
+}

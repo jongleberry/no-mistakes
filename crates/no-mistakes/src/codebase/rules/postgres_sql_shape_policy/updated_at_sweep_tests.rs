@@ -53,4 +53,11 @@ fn bare_from_table_verifies_schema_qualified_column_against_catalog() {
         "{findings:#?}"
     );
     assert!(findings[0].message.contains("sweeps orders"), "{findings:#?}");
+
+    let schemaless = config_yaml(
+        "sqlInclude: ['extra/**/*.sql']\nschemaCatalogPath: extra/schemaless.json\nbannedShapes: [updated-at-sweep]",
+    );
+    assert!(
+        check_with_files(&root, &schemaless, &files).unwrap().is_empty()
+    );
 }

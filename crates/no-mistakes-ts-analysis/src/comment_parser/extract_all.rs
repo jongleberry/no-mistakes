@@ -40,6 +40,9 @@ pub fn line_comment_and_block_bodies<'a>(
             }
             continue;
         }
+        if consume_raw_html_tag(line, idx, ch, &mut chars, state) {
+            continue;
+        }
         if consume_unquoted_url(ch, &mut in_unquoted_url)
             || consume_regex(
                 ch,
@@ -130,4 +133,57 @@ pub fn line_comment_and_block_bodies<'a>(
         out.push(&line[html_start.unwrap_or(0)..]);
     }
     out
+}
+
+const RAW_HTML_TAGS: &[&str] = &["textarea", "title", "script", "style", "xmp"];
+
+fn match_tag_gt(rest: &str, tag: &str) -> Option<(usize, bool)> {
+    let name = rest.get(..tag.len())?;
+    if !name.eq_ignore_ascii_case(tag) {
+        return None;
+    }
+    let after = &rest[tag.len()..];
+    let boundary = after
+        .as_bytes()
+        .first()
+        .is_some_and(|b| b.is_ascii_whitespace() || matches!(*b, b'>' | b'/'));
+    let gt = boundary.then(|| after.find('>')).flatten()?;
+    Some((tag.len() + gt + 1, !after[..gt].trim_end().ends_with('/')))
+}
+
+fn consume_raw_html_tag(
+    line: &str,
+    idx: usize,
+    ch: char,
+    chars: &mut std::iter::Peekable<std::str::CharIndices<'_>>,
+    state: &mut LineCommentScanState,
+) -> bool {
+    if let Some(tag) = state.raw_html_tag {
+        if ch == '<' && line[idx + 1..].starts_with('/') {
+            if let Some((advance, _)) = match_tag_gt(&line[idx + 2..], tag) {
+                let stop = idx + 2 + advance;
+                while chars.peek().is_some_and(|(pos, _)| *pos < stop) {
+                    chars.next();
+                }
+                state.raw_html_tag = None;
+            }
+        }
+        return true;
+    }
+    if !state.html_comments_anywhere || ch != '<' || line[idx..].starts_with("<!--") {
+        return false;
+    }
+    for &tag in RAW_HTML_TAGS {
+        if let Some((advance, opens_raw)) = match_tag_gt(&line[idx + 1..], tag) {
+            if opens_raw {
+                state.raw_html_tag = Some(tag);
+            }
+            let stop = idx + 1 + advance;
+            while chars.peek().is_some_and(|(pos, _)| *pos < stop) {
+                chars.next();
+            }
+            return true;
+        }
+    }
+    false
 }

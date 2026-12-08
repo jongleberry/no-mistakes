@@ -74,20 +74,42 @@ impl Checks<'_> {
                 continue;
             };
             for column in matching {
-                let owns_column = sweep.range_columns.iter().any(|c| c == column)
+                let direct = sweep.range_columns.iter().any(|c| c == column)
                     || sweep.order_columns.iter().any(|c| c == column)
-                    || sweep.unqualified_columns.iter().any(|c| c == column)
-                    || sweep
+                    || sweep.unqualified_columns.iter().any(|c| c == column);
+                if !direct {
+                    let schemas: Vec<&str> = sweep
                         .schema_qualified_columns
                         .iter()
                         .filter(|(_, c)| c == column)
-                        .any(|(schema, _)| {
-                            self.catalog
-                                .relation(&format!("{schema}.{}", sweep.table))
-                                .is_some_and(|qualified| std::ptr::eq(qualified, table))
-                        });
-                if !owns_column {
-                    continue;
+                        .map(|(schema, _)| schema.as_str())
+                        .collect();
+                    let verified = schemas.iter().any(|schema| {
+                        self.catalog
+                            .same_relation(&format!("{schema}.{}", sweep.table), &table.name)
+                    });
+                    if !verified {
+                        let bare_fallback = self.catalog.declared_schema().is_none()
+                            && schemas.iter().any(|schema| {
+                                self.catalog
+                                    .relation(&format!("{schema}.{}", sweep.table))
+                                    .is_some_and(|qualified| std::ptr::eq(qualified, table))
+                            });
+                        if bare_fallback {
+                            self.advise(
+                                file,
+                                source,
+                                &locations,
+                                UPDATED_AT_SWEEP,
+                                SqlVerdictStatus::Abstain,
+                                format!(
+                                    "Could not verify schema qualifier for {} against bare catalog entry {}.",
+                                    sweep.table, table.name
+                                ),
+                            );
+                        }
+                        continue;
+                    }
                 }
                 if let Some(trigger_name) = self.catalog.before_update_column_trigger(table, column)
                 {

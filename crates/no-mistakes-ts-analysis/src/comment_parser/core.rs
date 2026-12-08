@@ -19,10 +19,10 @@ pub struct LineCommentScanState {
     pub in_html_comment: bool,
     pub quote: Option<char>,
     pub template_braces: Vec<usize>,
-    /// Off for Markdown prose so an apostrophe cannot hide a later HTML disable-line.
     pub track_quotes: bool,
     pub hash_comments_anywhere: bool,
     pub html_comments_anywhere: bool,
+    pub raw_html_tag: Option<&'static str>,
 }
 
 pub fn line_comment_start(

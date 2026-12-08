@@ -1,12 +1,16 @@
 import { api, mutableApi, safeNoop, writeAudit, writeRow } from "./sink.mjs";
 import {
+  batchShadowed,
   batchViaLocalHelper,
   batchViaNamedIteratorStep,
   forEachWithDefault,
   forwardToExempted,
   getBatch,
+  invokeAll,
+  invokeOne,
   makeUncalledClosure,
   makeUncalledGenerator,
+  prepareBound,
 } from "./helpers.mjs";
 
 mutableApi.write = safeNoop;
@@ -77,4 +81,17 @@ export function runUncalledGenerator(rows) {
 
 export function runUncalledGeneratorClean(rows) {
   return makeUncalledGenerator(rows, safeNoop);
+}
+
+export function runStandaloneInvoke(fns) {
+  invokeAll(fns);
+  return invokeOne(writeRow);
+}
+
+export function runPrepareBound(rows) {
+  return prepareBound(rows, writeRow);
+}
+
+export function runShadowedStep(rows) {
+  return batchShadowed(rows, writeRow);
 }

@@ -20,7 +20,9 @@ pub(super) fn build_repository_graph(
     fact_context: TsFactContext,
 ) -> Result<PreparedGraph, String> {
     let graph_files = build_final_graph_files(request, request.seed_inventory.seed_files.clone());
-    let graph_visible_paths = VisiblePathSnapshot::from_paths(&request.root, graph_files.all());
+    let graph_visible_paths = request
+        .visible_paths
+        .with_request_paths(&request.root, graph_files.all());
     let playwright = request
         .prepared_graph_config
         .playwright_fact_plan(&request.root, &request.tsconfig, &graph_visible_paths)
@@ -62,7 +64,7 @@ pub(super) fn build_repository_graph(
             Box::new(facts) as Box<dyn TsFactLookup>
         }
     });
-    let graph = build_dep_graph(request, &graph_files, facts.as_ref())?;
+    let graph = build_dep_graph(request, &graph_files, &graph_visible_paths, facts.as_ref())?;
     Ok(PreparedGraph {
         graph,
         graph_files,
@@ -89,6 +91,7 @@ pub(super) fn build_final_graph_files(
 pub(super) fn build_dep_graph(
     request: &PreparedTestPlanRequest,
     graph_files: &GraphFiles,
+    graph_visible_paths: &VisiblePathSnapshot,
     facts: &dyn TsFactLookup,
 ) -> Result<DepGraph, String> {
     crate::perf_trace::trace("tests_plan.graph_build", || {
@@ -105,7 +108,7 @@ pub(super) fn build_dep_graph(
                 import_resolution_cache: None,
                 dotnet_facts: request.prepared_test_projects.dotnet_facts(),
                 swift_facts: request.prepared_test_projects.swift_facts(),
-                visible_paths: None,
+                visible_paths: Some(graph_visible_paths),
             })
             .map_err(|error| format!("{error:#}"))?;
         Ok(

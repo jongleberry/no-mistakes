@@ -59,14 +59,16 @@ pub(super) fn find_default_playwright_configs_from_snapshot(
     root: &Path,
     snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
 ) -> Result<Vec<PathBuf>> {
-    let sources = snapshot.source_store_for(root);
-    find_default_playwright_configs(root, &sources.inventory().paths(), sources.inventory())
+    let visible_paths = snapshot.paths_for(root);
+    find_default_playwright_configs(root, &visible_paths, |path| {
+        snapshot.classification_for(root, path)
+    })
 }
 
 fn find_default_playwright_configs(
     root: &Path,
     visible_paths: &[PathBuf],
-    inventory: &crate::codebase::ts_source::FileInventory,
+    classify: impl Fn(&Path) -> Option<crate::codebase::ts_source::FileClassification>,
 ) -> Result<Vec<PathBuf>> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let mut configs: Vec<PathBuf> = visible_paths
@@ -77,8 +79,7 @@ fn find_default_playwright_configs(
         .filter(|path| path.file_name().is_some_and(is_playwright_config_name))
         // Follow a visible symlink, preserving the existing config-file policy.
         .filter(|path| {
-            inventory
-                .classification_for_path(path)
+            classify(path)
                 .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
         })
         .cloned()

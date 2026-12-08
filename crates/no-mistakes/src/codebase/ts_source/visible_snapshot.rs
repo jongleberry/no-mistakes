@@ -23,6 +23,8 @@ pub struct VisiblePathSnapshot {
 
 struct SnapshotPathView {
     sources: Arc<SourceStore>,
+    visible_paths: Option<Arc<Vec<PathBuf>>>,
+    extra_classifications: Option<Arc<FileInventory>>,
     tracked_paths: Arc<Vec<PathBuf>>,
     git_index_paths: Arc<Vec<PathBuf>>,
     git_index_available: bool,
@@ -109,13 +111,6 @@ impl VisiblePathSnapshot {
         tracked
     }
 
-    #[doc(hidden)]
-    pub fn classification_for(&self, root: &Path, path: &Path) -> Option<FileClassification> {
-        self.source_store_for(root)
-            .inventory()
-            .classification_for_path(path)
-    }
-
     /// Return the request-local source store backed by the same canonical file
     /// inventory as [`Self::paths_for`].
     #[doc(hidden)]
@@ -181,6 +176,8 @@ fn snapshot_path_view(
     let sources = SourceStore::new_observed(inventory, observer).with_complete_inventory();
     Arc::new(SnapshotPathView {
         sources: Arc::new(sources),
+        visible_paths: None,
+        extra_classifications: None,
         tracked_paths: Arc::new(tracked_paths),
         git_index_paths: normalized_index_paths(&paths.git_index_paths),
         git_index_available: paths.git_index_available,

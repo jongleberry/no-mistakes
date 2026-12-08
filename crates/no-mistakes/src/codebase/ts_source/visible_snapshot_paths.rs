@@ -14,6 +14,19 @@ impl VisiblePathSnapshot {
     /// Complete prepared Git index file membership, including sparse or locally
     /// deleted entries. These path names do not imply readable source text.
     #[doc(hidden)]
+    pub fn classification_for(&self, root: &Path, path: &Path) -> Option<FileClassification> {
+        let view = self.path_view_for(root);
+        view.sources
+            .inventory()
+            .classification_for_path(path)
+            .or_else(|| {
+                view.extra_classifications
+                    .as_deref()
+                    .and_then(|extra| extra.classification_for_path(path))
+            })
+    }
+
+    #[doc(hidden)]
     pub fn git_index_paths_for(&self, root: &Path) -> Arc<Vec<PathBuf>> {
         let view = self.path_view_for(root);
         self.project_paths(root, &view, SnapshotPathKind::GitIndex)
@@ -29,7 +42,7 @@ impl VisiblePathSnapshot {
         // canonical universe; additional shared Git views stay project-scoped.
         if Arc::ptr_eq(view, &self.request_view) {
             return match kind {
-                SnapshotPathKind::Visible => view.sources.inventory().paths(),
+                SnapshotPathKind::Visible => view.visible_paths(),
                 SnapshotPathKind::Tracked => Arc::clone(&view.tracked_paths),
                 SnapshotPathKind::GitIndex => Arc::clone(&view.git_index_paths),
             };
@@ -56,7 +69,7 @@ impl VisiblePathSnapshot {
                 )
             };
             ProjectedSnapshotPaths {
-                visible: filter(&view.sources.inventory().paths()),
+                visible: filter(&view.visible_paths()),
                 tracked: filter(&view.tracked_paths),
                 git_index: filter(&view.git_index_paths),
             }
@@ -66,6 +79,15 @@ impl VisiblePathSnapshot {
             SnapshotPathKind::Tracked => Arc::clone(&paths.tracked),
             SnapshotPathKind::GitIndex => Arc::clone(&paths.git_index),
         }
+    }
+}
+
+impl SnapshotPathView {
+    fn visible_paths(&self) -> Arc<Vec<PathBuf>> {
+        self.visible_paths
+            .as_ref()
+            .map(Arc::clone)
+            .unwrap_or_else(|| self.sources.inventory().paths())
     }
 }
 

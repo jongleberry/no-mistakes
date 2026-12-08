@@ -9,18 +9,16 @@ pub(crate) fn collect_routes_from_snapshot(
     frontend_root: &Path,
     snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
 ) -> Vec<Route> {
-    let sources = snapshot.source_store_for(frontend_root);
-    collect_routes(
-        frontend_root,
-        &sources.inventory().paths(),
-        sources.inventory(),
-    )
+    let visible_paths = snapshot.paths_for(frontend_root);
+    collect_routes(frontend_root, &visible_paths, |file| {
+        snapshot.classification_for(frontend_root, file)
+    })
 }
 
 fn collect_routes(
     frontend_root: &Path,
     visible_paths: &[PathBuf],
-    inventory: &crate::codebase::ts_source::FileInventory,
+    classify: impl Fn(&Path) -> Option<crate::codebase::ts_source::FileClassification>,
 ) -> Vec<Route> {
     let frontend_root = crate::codebase::ts_resolver::normalize_path(frontend_root);
     let mut routes = visible_paths
@@ -47,8 +45,7 @@ fn collect_routes(
                 .and_then(|extension| extension.to_str())?;
             if !PAGE_STEMS.contains(&stem)
                 || !["tsx", "ts", "jsx", "js"].contains(&extension)
-                || !inventory
-                    .classification_for_path(file)
+                || !classify(file)
                     .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
             {
                 return None;

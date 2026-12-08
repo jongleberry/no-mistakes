@@ -31,7 +31,7 @@ pub(super) fn collect_playwright_closure(
     final_files: &mut Vec<PathBuf>,
     closure_count: &mut usize,
     mut frontier: Vec<PathBuf>,
-) -> Result<(GraphFiles, Box<dyn TsFactLookup>), String> {
+) -> Result<(GraphFiles, VisiblePathSnapshot, Box<dyn TsFactLookup>), String> {
     let mut wave_context = fact_context.clone();
     wave_context.set_visible_files(request.discovery_files.clone());
     let mut wave_plan = CheckFactPlan {
@@ -82,7 +82,9 @@ pub(super) fn collect_playwright_closure(
         );
     }
     let graph_files = build_final_graph_files(request, std::mem::take(final_files));
-    let final_visible = VisiblePathSnapshot::from_paths(&request.root, graph_files.all());
+    let final_visible = request
+        .visible_paths
+        .with_request_paths(&request.root, graph_files.all());
     let final_playwright = request
         .prepared_graph_config
         .playwright_fact_plan(&request.root, &request.tsconfig, &final_visible)
@@ -108,7 +110,7 @@ pub(super) fn collect_playwright_closure(
         Arc::clone(&request.sources),
         precollected,
     );
-    Ok((graph_files, Box::new(check_facts)))
+    Ok((graph_files, final_visible, Box::new(check_facts)))
 }
 
 fn remove_selectorless_precollected_sources(

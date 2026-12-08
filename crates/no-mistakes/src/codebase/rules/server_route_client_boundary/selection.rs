@@ -85,7 +85,7 @@ where
                         ),
                         Ok(_) => {
                             let relative = relative_slash_path(root, path);
-                            let error = error.replace(path.to_string_lossy().as_ref(), &relative);
+                            let error = error.replace(&path.display().to_string(), &relative);
                             super::super::source_access::unanalyzable_source(
                                 root, path, RULE_ID, error,
                             )

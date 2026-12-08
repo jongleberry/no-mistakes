@@ -142,7 +142,7 @@ fn first_level_subdirs(
         if exclude_set.contains(name) {
             continue;
         }
-        let subdir = root.join(name);
+        let subdir = crate::config::resolve(root, Path::new(name));
         if seen.insert(subdir.clone()) {
             subdirs.push(subdir);
         }

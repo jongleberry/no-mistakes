@@ -4,11 +4,7 @@ use std::path::{Path, PathBuf};
 
 pub(super) fn resolve_entrypoint(root: &Path, configured: &str) -> Option<PathBuf> {
     let configured = Path::new(configured.trim_start_matches("./"));
-    let path = if configured.is_absolute() {
-        configured.to_path_buf()
-    } else {
-        root.join(configured)
-    };
+    let path = crate::config::resolve(root, configured);
     let path = crate::codebase::ts_resolver::normalize_path(&path);
     use crate::codebase::ts_resolver::is_within;
     is_within(&path, root)

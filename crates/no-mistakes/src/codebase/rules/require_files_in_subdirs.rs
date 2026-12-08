@@ -170,7 +170,7 @@ fn first_level_subdirs(root: &Path, files: &[PathBuf]) -> Vec<PathBuf> {
             continue;
         }
         let name = first.as_os_str().to_str().unwrap_or("");
-        let subdir = root.join(name);
+        let subdir = crate::config::resolve(root, Path::new(name));
         if seen.insert(subdir.clone()) {
             subdirs.push(subdir);
         }

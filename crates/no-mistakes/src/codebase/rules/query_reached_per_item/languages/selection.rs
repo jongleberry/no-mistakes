@@ -55,7 +55,7 @@ fn scan_roots(root: &Path, entries: &[String], language: &str) -> Vec<PathBuf> {
         .iter()
         .map(|entry| {
             let mut path = crate::codebase::ts_resolver::normalize_path(
-                &root.join(entry.trim_end_matches('/')),
+                &crate::config::resolve(root, Path::new(entry.trim_end_matches('/'))),
             );
             if matches!(
                 path.extension().and_then(|ext| ext.to_str()),

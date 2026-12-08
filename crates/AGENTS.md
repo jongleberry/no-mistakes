@@ -67,12 +67,11 @@ Reverse symbol queries consume the owner's symbol catalog/reverse projection.
 graph files, collect TS facts, or build `SymbolIndex` ad hoc. Domain edge
 producers request facts through the plan and never call `collect_domain_facts`.
 
-Do not add a blanket ast-grep guard for a future `PreparedSymbolCatalog` yet:
-this branch has no stable post-refactor module/type/call shape to scope without
-either missing aliases or banning its legitimate constructor. Protect that
-invariant with fixture-backed semantic architecture tests that assert one
-prepared catalog is reused, then add a narrow structural rule only once its
-owner and public API are stable.
+Protect "one prepared symbol catalog per run" with fixture-backed semantic
+architecture tests that assert the catalog is reused. Add a structural
+(ast-grep) rule for it only once the catalog type has a stable owner and
+public API; a rule written before then either misses aliases or bans the
+legitimate constructor.
 
 N-API JSON bindings must use `json_binding!`, never a handwritten
 `AsyncTask::new(JsonTask::new(...))`. JS facades must use `callJson`/

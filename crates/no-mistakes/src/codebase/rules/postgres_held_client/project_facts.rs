@@ -1,0 +1,98 @@
+use super::project_calls::project_arg_expr;
+use crate::codebase::dependencies::extract::{InvocationKind, ValueFlowFacts};
+use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget};
+use crate::fx::FxHashMap;
+use no_mistakes_postgres_rules::held_client::model::{
+    ArgExpr, BindingConstruct, ConstructSite, FileId, HeldCheckout, ReturnExpr,
+};
+
+pub(super) fn construct_sites_by_offset(
+    sites: &[ResolvedCallSite],
+) -> FxHashMap<u32, &ResolvedCallSite> {
+    sites
+        .iter()
+        .filter(|site| site.invocation == InvocationKind::Construct)
+        .map(|site| (site.offset, site))
+        .collect()
+}
+
+pub(super) fn project_binding_constructs(
+    flow: &ValueFlowFacts,
+    construct_sites: &FxHashMap<u32, &ResolvedCallSite>,
+    resolve_spec: &impl Fn(&str) -> Option<FileId>,
+) -> Vec<BindingConstruct> {
+    let mut out = Vec::new();
+    for ((scope, name), &(start, _end)) in &flow.held_client.binding_constructs {
+        if let Some(construct) = project_construct_at(start, construct_sites, resolve_spec) {
+            out.push(BindingConstruct {
+                scope: *scope,
+                name: name.clone(),
+                construct,
+            });
+        }
+    }
+    out
+}
+
+pub(super) fn project_callable_returns(
+    flow: &ValueFlowFacts,
+    construct_sites: &FxHashMap<u32, &ResolvedCallSite>,
+    resolve_spec: &impl Fn(&str) -> Option<FileId>,
+) -> FxHashMap<u32, Vec<ReturnExpr>> {
+    let mut returns: FxHashMap<u32, Vec<ReturnExpr>> = FxHashMap::default();
+    for (owner, value) in &flow.returns {
+        let expr = project_arg_expr(value);
+        if !matches!(expr, ArgExpr::Unknown) {
+            returns
+                .entry(owner.0)
+                .or_default()
+                .push(ReturnExpr::Expr(expr));
+        }
+    }
+    for (owner, spans) in &flow.held_client.return_constructs {
+        for &(start, _end) in spans {
+            if let Some(construct) = project_construct_at(start, construct_sites, resolve_spec) {
+                returns
+                    .entry(owner.0)
+                    .or_default()
+                    .push(ReturnExpr::Construct(construct));
+            }
+        }
+    }
+    returns
+}
+
+pub(super) fn project_held_checkouts(flow: &ValueFlowFacts) -> Vec<HeldCheckout> {
+    flow.held_client
+        .checkouts
+        .iter()
+        .map(|c| HeldCheckout {
+            owner: c.owner.map(|id| id.0),
+            connect_offset: c.connect_call_start,
+            hold_start: c.hold_start,
+            hold_end: c.hold_end,
+        })
+        .collect()
+}
+
+fn project_construct_at(
+    start: u32,
+    construct_sites: &FxHashMap<u32, &ResolvedCallSite>,
+    resolve_spec: &impl Fn(&str) -> Option<FileId>,
+) -> Option<ConstructSite> {
+    let site = construct_sites.get(&start)?;
+    let ResolvedCallTarget::ModuleExport {
+        specifier,
+        export_path,
+        ..
+    } = &site.target
+    else {
+        return None;
+    };
+    Some(ConstructSite {
+        offset: start,
+        specifier: specifier.clone(),
+        export_path: export_path.clone(),
+        target_file: resolve_spec(specifier),
+    })
+}

@@ -1,9 +1,10 @@
 use super::model::{
-    ArgExpr, CallSite, CallTarget, CallableKey, ExportBinding, FileId, FileProjection,
-    ImportBinding, ImportKind, LocalAlias, ModuleConstruct, ParamDecl, ProjectProjection,
+    ArgExpr, BindingConstruct, CallSite, CallTarget, CallableKey, ConstructSite, ExportBinding,
+    FileId, FileProjection, HeldCheckout, ImportBinding, ImportKind, LocalAlias, ParamDecl,
+    ProjectProjection, ReturnExpr,
 };
 use super::options::{compile_options, Options, TransactionHelperOption};
-use super::{check, RULE_ID, TARGET_HELD_POOL_QUERY};
+use super::{check, RULE_ID, TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub(super) fn test_exp(
@@ -63,28 +64,48 @@ fn helper_opt(
     }
 }
 
+fn pool_construct(scope: usize, name: &str, offset: u32) -> BindingConstruct {
+    BindingConstruct {
+        scope,
+        name: name.to_owned(),
+        construct: ConstructSite {
+            offset,
+            specifier: "pg".to_owned(),
+            export_path: "Pool".to_owned(),
+            target_file: None,
+        },
+    }
+}
+
 #[test]
 fn compile_options_validates_entries() {
     let valid = Options {
         transaction_helpers: vec![helper_opt("./src/tx.ts", "withTransaction", 0, 1)],
         extra_modules: vec!["@example/pg".to_owned()],
+        external_modules: vec!["@example/metrics".to_owned(), "pg".to_owned()],
+        allow_modules: vec!["openai".to_owned()],
     };
     let compiled = compile_options(&valid).expect("valid options");
     assert!(compiled.is_pool_module("pg"));
     assert!(compiled.is_pool_module("@example/pg"));
+    assert!(compiled.is_external_module("ioredis"));
+    assert!(compiled.is_external_module("@example/metrics"));
+    assert!(!compiled.is_external_module("openai"));
+    assert!(!compiled.is_external_module("pg"));
+    assert!(!compiled.is_external_module("@example/pg"));
     assert!(compiled
         .lookup_transaction_helper("src/tx.ts", "withTransaction")
         .is_some());
 
     let empty_module = Options {
         transaction_helpers: vec![helper_opt(" ", "withTransaction", 0, 1)],
-        extra_modules: vec![],
+        ..Default::default()
     };
     assert!(compile_options(&empty_module).is_err());
 
     let same_slot = Options {
         transaction_helpers: vec![helper_opt("src/tx.ts", "withTransaction", 0, 0)],
-        extra_modules: vec![],
+        ..Default::default()
     };
     assert!(compile_options(&same_slot).is_err());
 
@@ -93,15 +114,27 @@ fn compile_options_validates_entries() {
             helper_opt("./src/tx.ts", "withTransaction", 0, 1),
             helper_opt("src/tx.ts", "withTransaction", 1, 0),
         ],
-        extra_modules: vec![],
+        ..Default::default()
     };
     assert!(compile_options(&duplicate).is_err());
 
     let empty_extra = Options {
-        transaction_helpers: vec![],
         extra_modules: vec!["".to_owned()],
+        ..Default::default()
     };
     assert!(compile_options(&empty_extra).is_err());
+
+    let empty_ext = Options {
+        external_modules: vec!["  ".to_owned()],
+        ..Default::default()
+    };
+    assert!(compile_options(&empty_ext).is_err());
+
+    let empty_allow = Options {
+        allow_modules: vec!["".to_owned()],
+        ..Default::default()
+    };
+    assert!(compile_options(&empty_allow).is_err());
 }
 
 #[test]
@@ -112,13 +145,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
 
     let db_file = FileProjection {
         path: "src/db.ts".to_owned(),
-        module_constructs: vec![ModuleConstruct {
-            name: "pool".to_owned(),
-            offset: 20,
-            specifier: "pg".to_owned(),
-            export_path: "Pool".to_owned(),
-            target_file: None,
-        }],
+        binding_constructs: vec![pool_construct(0, "pool", 20)],
         exports: vec![ExportBinding {
             exported: "pool".to_owned(),
             local: "pool".to_owned(),
@@ -149,6 +176,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                 caller_id: Some(10),
                 line: 3,
                 offset: 50,
+                awaited: false,
                 source_callee: "db.query".to_owned(),
                 callee_expr: ArgExpr::Member(
                     Box::new(ArgExpr::Local {
@@ -165,6 +193,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                 caller_id: Some(20),
                 line: 7,
                 offset: 90,
+                awaited: false,
                 source_callee: "cycle".to_owned(),
                 callee_expr: ArgExpr::Local {
                     scope: 0,
@@ -208,6 +237,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                 caller_id: Some(1),
                 line: 5,
                 offset: 100,
+                awaited: false,
                 source_callee: "withTransaction".to_owned(),
                 callee_expr: ArgExpr::Local {
                     scope: 0,
@@ -230,6 +260,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                 caller_id: Some(2),
                 line: 6,
                 offset: 140,
+                awaited: true,
                 source_callee: "loadLines".to_owned(),
                 callee_expr: ArgExpr::Local {
                     scope: 0,
@@ -254,6 +285,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
                 caller_id: Some(2),
                 line: 7,
                 offset: 170,
+                awaited: true,
                 source_callee: "cycle".to_owned(),
                 callee_expr: ArgExpr::Local {
                     scope: 0,
@@ -283,7 +315,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
     };
     let compiled = compile_options(&Options {
         transaction_helpers: vec![helper_opt("@acme/tx", "withTransaction", 0, 1)],
-        extra_modules: vec![],
+        ..Default::default()
     })
     .unwrap();
     let selected: FxHashSet<FileId> = [db_id, helper_id, orders_id].into_iter().collect();
@@ -293,4 +325,157 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
     assert_eq!(findings[0].file, "src/orders.ts");
     assert_eq!(findings[0].line, 6);
     assert_eq!(findings[0].target.as_deref(), Some(TARGET_HELD_POOL_QUERY));
+}
+
+#[test]
+fn reports_connect_checkout_with_factory_and_external_fetch() {
+    let factory_id = FileId(0);
+    let notify_id = FileId(1);
+    let app_id = FileId(2);
+
+    let mut factory_returns = FxHashMap::default();
+    factory_returns.insert(
+        1,
+        vec![ReturnExpr::Construct(ConstructSite {
+            offset: 30,
+            specifier: "pg".to_owned(),
+            export_path: "Pool".to_owned(),
+            target_file: None,
+        })],
+    );
+    let factory_file = FileProjection {
+        path: "src/factory.ts".to_owned(),
+        callable_returns: factory_returns,
+        ..Default::default()
+    };
+
+    let notify_file = FileProjection {
+        path: "src/notify.ts".to_owned(),
+        call_sites: vec![CallSite {
+            caller_id: Some(5),
+            line: 2,
+            offset: 40,
+            awaited: false,
+            source_callee: "fetch".to_owned(),
+            callee_expr: ArgExpr::Local {
+                scope: 0,
+                name: "fetch".to_owned(),
+            },
+            arguments: vec![],
+            spread_at: None,
+            target: CallTarget::Unknown,
+        }],
+        ..Default::default()
+    };
+
+    let app_file = FileProjection {
+        path: "src/app.ts".to_owned(),
+        local_aliases: vec![LocalAlias {
+            scope: 1,
+            name: "pool".to_owned(),
+            target: ArgExpr::Call(100),
+        }],
+        held_checkouts: vec![HeldCheckout {
+            owner: Some(1),
+            connect_offset: 130,
+            hold_start: 145,
+            hold_end: 250,
+        }],
+        call_sites: vec![
+            CallSite {
+                caller_id: Some(1),
+                line: 2,
+                offset: 100,
+                awaited: false,
+                source_callee: "createPool".to_owned(),
+                callee_expr: ArgExpr::Local {
+                    scope: 0,
+                    name: "createPool".to_owned(),
+                },
+                arguments: vec![],
+                spread_at: None,
+                target: CallTarget::RepoCallable {
+                    callee: CallableKey {
+                        file: factory_id,
+                        callable_id: 1,
+                    },
+                    specifier: Some("./factory".to_owned()),
+                    export_path: Some("createPool".to_owned()),
+                    target_export: Some("createPool".to_owned()),
+                },
+            },
+            CallSite {
+                caller_id: Some(1),
+                line: 3,
+                offset: 130,
+                awaited: true,
+                source_callee: "pool.connect".to_owned(),
+                callee_expr: ArgExpr::Member(
+                    Box::new(ArgExpr::Local {
+                        scope: 1,
+                        name: "pool".to_owned(),
+                    }),
+                    "connect".to_owned(),
+                ),
+                arguments: vec![],
+                spread_at: None,
+                target: CallTarget::Unknown,
+            },
+            CallSite {
+                caller_id: Some(1),
+                line: 5,
+                offset: 180,
+                awaited: true,
+                source_callee: "notify".to_owned(),
+                callee_expr: ArgExpr::Local {
+                    scope: 0,
+                    name: "notify".to_owned(),
+                },
+                arguments: vec![],
+                spread_at: None,
+                target: CallTarget::RepoCallable {
+                    callee: CallableKey {
+                        file: notify_id,
+                        callable_id: 5,
+                    },
+                    specifier: Some("./notify".to_owned()),
+                    export_path: Some("notify".to_owned()),
+                    target_export: Some("notify".to_owned()),
+                },
+            },
+            CallSite {
+                caller_id: Some(1),
+                line: 6,
+                offset: 210,
+                awaited: false,
+                source_callee: "notify".to_owned(),
+                callee_expr: ArgExpr::Local {
+                    scope: 0,
+                    name: "notify".to_owned(),
+                },
+                arguments: vec![],
+                spread_at: None,
+                target: CallTarget::RepoCallable {
+                    callee: CallableKey {
+                        file: notify_id,
+                        callable_id: 5,
+                    },
+                    specifier: Some("./notify".to_owned()),
+                    export_path: Some("notify".to_owned()),
+                    target_export: Some("notify".to_owned()),
+                },
+            },
+        ],
+        ..Default::default()
+    };
+
+    let project = ProjectProjection {
+        files: vec![factory_file, notify_file, app_file],
+    };
+    let compiled = compile_options(&Options::default()).unwrap();
+    let selected: FxHashSet<FileId> = [app_id].into_iter().collect();
+    let findings = check(&project, &compiled, &selected, None);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].line, 5);
+    assert_eq!(findings[0].target.as_deref(), Some(TARGET_EXTERNAL_CALL));
 }

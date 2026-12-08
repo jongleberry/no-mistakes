@@ -1,4 +1,6 @@
+use super::external::is_direct_external_call;
 use super::model::{ArgExpr, CallSite, CallTarget, CallableKey, FileId, PoolId, ProjectProjection};
+use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -6,17 +8,23 @@ use rustc_hash::{FxHashMap, FxHashSet};
 pub(super) struct CallableSummary {
     pub(super) queried_params: FxHashSet<usize>,
     pub(super) queried_pools: FxHashSet<PoolId>,
+    pub(super) has_external_call: bool,
 }
 
 pub(super) struct SummaryIndex<'a> {
     project: &'a ProjectProjection,
+    options: &'a CompiledOptions,
     calls_by_callable: FxHashMap<CallableKey, Vec<&'a CallSite>>,
     pools: &'a PoolResolver<'a>,
     cache: FxHashMap<CallableKey, CallableSummary>,
 }
 
 impl<'a> SummaryIndex<'a> {
-    pub(super) fn build(project: &'a ProjectProjection, pools: &'a PoolResolver<'a>) -> Self {
+    pub(super) fn build(
+        project: &'a ProjectProjection,
+        options: &'a CompiledOptions,
+        pools: &'a PoolResolver<'a>,
+    ) -> Self {
         let mut calls_by_callable: FxHashMap<CallableKey, Vec<&'a CallSite>> = FxHashMap::default();
         for (idx, file) in project.files.iter().enumerate() {
             let file_id = FileId(idx as u32);
@@ -34,6 +42,7 @@ impl<'a> SummaryIndex<'a> {
         }
         Self {
             project,
+            options,
             calls_by_callable,
             pools,
             cache: FxHashMap::default(),
@@ -91,10 +100,15 @@ impl<'a> SummaryIndex<'a> {
                 }
             }
 
+            if is_direct_external_call(self.project, self.options, key.file, site) {
+                summary.has_external_call = true;
+            }
+
             if let CallTarget::RepoCallable { callee, .. } = &site.target {
                 let (callee_summary, callee_cycle) = self.summarize_inner(*callee, active);
                 hit_cycle |= callee_cycle;
                 summary.queried_pools.extend(&callee_summary.queried_pools);
+                summary.has_external_call |= callee_summary.has_external_call;
                 for &param_idx in &callee_summary.queried_params {
                     if site.spread_at.is_some_and(|spread| spread <= param_idx) {
                         continue;

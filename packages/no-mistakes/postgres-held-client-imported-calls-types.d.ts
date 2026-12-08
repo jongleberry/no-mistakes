@@ -13,4 +13,8 @@ export interface PostgresHeldClientImportedCallsOptions {
   transactionHelpers?: PostgresHeldClientImportedCallsTransactionHelper[];
   /** Additional module specifiers whose Pool export counts like "pg". */
   extraModules?: string[];
+  /** Additional module specifiers treated as external calls while a client is held. */
+  externalModules?: string[];
+  /** Module specifiers removed from the external call list. */
+  allowModules?: string[];
 }

@@ -1,0 +1,139 @@
+use super::helpers::HelperResolver;
+use super::holds::{collect_held_callbacks, collect_held_checkouts};
+use super::model::{
+    ArgExpr, CallSite, CallTarget, FileId, FileProjection, HeldCheckout, ProjectProjection,
+};
+use super::options::{compile_options, Options, TransactionHelperOption};
+use super::pools::PoolResolver;
+use rustc_hash::FxHashSet;
+
+fn local(scope: usize, name: &str) -> ArgExpr {
+    ArgExpr::Local {
+        scope,
+        name: name.to_owned(),
+    }
+}
+
+fn member(inner: ArgExpr, prop: &str) -> ArgExpr {
+    ArgExpr::Member(Box::new(inner), prop.to_owned())
+}
+
+fn site(offset: u32, callee_expr: ArgExpr, target: CallTarget) -> CallSite {
+    CallSite {
+        caller_id: None,
+        line: 1,
+        offset,
+        awaited: true,
+        source_callee: "call".to_owned(),
+        callee_expr,
+        arguments: vec![],
+        spread_at: None,
+        target,
+    }
+}
+
+#[test]
+fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
+    let f_caller = FileId(0);
+    let mut generators = FxHashSet::default();
+    generators.insert(50);
+
+    let tx_target = CallTarget::PackageExport {
+        specifier: "@tx/lib".to_owned(),
+        export_path: "withTx".to_owned(),
+    };
+    let project = ProjectProjection {
+        files: vec![FileProjection {
+            path: "src/caller.ts".to_owned(),
+            generator_callables: generators,
+            held_checkouts: vec![
+                HeldCheckout {
+                    owner: None,
+                    connect_offset: 1,
+                    hold_start: 2,
+                    hold_end: 10,
+                },
+                HeldCheckout {
+                    owner: None,
+                    connect_offset: 2,
+                    hold_start: 3,
+                    hold_end: 10,
+                },
+                HeldCheckout {
+                    owner: None,
+                    connect_offset: 3,
+                    hold_start: 4,
+                    hold_end: 10,
+                },
+            ],
+            call_sites: vec![
+                site(1, local(0, "connect"), CallTarget::Unknown),
+                site(2, member(local(0, "pool"), "query"), CallTarget::Unknown),
+                site(
+                    3,
+                    member(local(0, "notPool"), "connect"),
+                    CallTarget::Unknown,
+                ),
+                CallSite {
+                    caller_id: None,
+                    line: 1,
+                    offset: 10,
+                    awaited: true,
+                    source_callee: "withTx".to_owned(),
+                    callee_expr: ArgExpr::Unknown,
+                    arguments: vec![local(0, "p"), ArgExpr::Callable(1)],
+                    spread_at: Some(0),
+                    target: tx_target.clone(),
+                },
+                CallSite {
+                    caller_id: None,
+                    line: 2,
+                    offset: 20,
+                    awaited: true,
+                    source_callee: "withTx".to_owned(),
+                    callee_expr: ArgExpr::Unknown,
+                    arguments: vec![local(0, "p"), ArgExpr::Unknown],
+                    spread_at: None,
+                    target: tx_target.clone(),
+                },
+                CallSite {
+                    caller_id: None,
+                    line: 3,
+                    offset: 30,
+                    awaited: true,
+                    source_callee: "withTx".to_owned(),
+                    callee_expr: ArgExpr::Unknown,
+                    arguments: vec![local(0, "p"), ArgExpr::Callable(50)],
+                    spread_at: None,
+                    target: tx_target.clone(),
+                },
+                CallSite {
+                    caller_id: None,
+                    line: 4,
+                    offset: 40,
+                    awaited: true,
+                    source_callee: "withTx".to_owned(),
+                    callee_expr: ArgExpr::Unknown,
+                    arguments: vec![local(0, "notPool"), ArgExpr::Callable(51)],
+                    spread_at: None,
+                    target: tx_target,
+                },
+            ],
+            ..Default::default()
+        }],
+    };
+    let opts = compile_options(&Options {
+        transaction_helpers: vec![TransactionHelperOption {
+            module: "@tx/lib".to_owned(),
+            export: "withTx".to_owned(),
+            pool_argument: 0,
+            callback_argument: 1,
+        }],
+        ..Default::default()
+    })
+    .unwrap();
+    let pools = PoolResolver::build(&project, &opts);
+    let helpers = HelperResolver::build(&project, &opts);
+    assert!(collect_held_checkouts(&project, &pools, f_caller).is_empty());
+    assert!(collect_held_callbacks(&project, &helpers, &pools, f_caller).is_empty());
+}

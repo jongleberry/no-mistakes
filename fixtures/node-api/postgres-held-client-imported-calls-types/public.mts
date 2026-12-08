@@ -13,8 +13,8 @@ const helper: PostgresHeldClientImportedCallsTransactionHelper = {
 export const options: PostgresHeldClientImportedCallsOptions = {
   transactionHelpers: [helper],
   extraModules: ["@example/pg"],
+  externalModules: ["@example/metrics"],
+  allowModules: ["openai"],
 };
 
-export const minimalOptions: PostgresHeldClientImportedCallsOptions = {
-  transactionHelpers: [helper],
-};
+export const minimalOptions: PostgresHeldClientImportedCallsOptions = {};

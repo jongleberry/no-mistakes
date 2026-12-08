@@ -3,11 +3,22 @@ use anyhow::{bail, Result};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 
+pub const DEFAULT_EXTERNAL_MODULES: &[&str] = &[
+    "bullmq",
+    "ioredis",
+    "redis",
+    "@valkey/valkey-glide",
+    "@aws-sdk/client-s3",
+    "openai",
+];
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct Options {
     pub transaction_helpers: Vec<TransactionHelperOption>,
     pub extra_modules: Vec<String>,
+    pub external_modules: Vec<String>,
+    pub allow_modules: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -29,11 +40,16 @@ pub struct TransactionHelperSlots {
 pub struct CompiledOptions {
     pub transaction_helpers: FxHashMap<(String, String), TransactionHelperSlots>,
     pub pool_modules: FxHashSet<String>,
+    pub external_modules: FxHashSet<String>,
 }
 
 impl CompiledOptions {
     pub fn is_pool_module(&self, module: &str) -> bool {
         self.pool_modules.contains(module)
+    }
+
+    pub fn is_external_module(&self, module: &str) -> bool {
+        self.external_modules.contains(module)
     }
 
     pub fn lookup_transaction_helper(
@@ -74,17 +90,39 @@ pub fn compile_options(options: &Options) -> Result<CompiledOptions> {
     let mut pool_modules = FxHashSet::default();
     pool_modules.insert("pg".to_owned());
     for module in &options.extra_modules {
-        let trimmed = module.trim();
-        if trimmed.is_empty() {
-            bail!("{RULE_ID}: options.extraModules entries must be non-empty");
-        }
+        let trimmed = validate_module_entry(module, "extraModules")?;
         pool_modules.insert(trimmed.to_owned());
+    }
+
+    let mut external_modules: FxHashSet<String> = DEFAULT_EXTERNAL_MODULES
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+    for module in &options.external_modules {
+        let trimmed = validate_module_entry(module, "externalModules")?;
+        external_modules.insert(trimmed.to_owned());
+    }
+    for module in &options.allow_modules {
+        let trimmed = validate_module_entry(module, "allowModules")?;
+        external_modules.remove(trimmed);
+    }
+    for pool_mod in &pool_modules {
+        external_modules.remove(pool_mod);
     }
 
     Ok(CompiledOptions {
         transaction_helpers,
         pool_modules,
+        external_modules,
     })
+}
+
+fn validate_module_entry<'a>(module: &'a str, field: &str) -> Result<&'a str> {
+    let trimmed = module.trim();
+    if trimmed.is_empty() {
+        bail!("{RULE_ID}: options.{field} entries must be non-empty");
+    }
+    Ok(trimmed)
 }
 
 pub(crate) fn normalize_module_key(module: &str) -> &str {

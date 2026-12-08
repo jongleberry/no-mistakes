@@ -38,6 +38,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "connect_release_after_finally": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "connect_release_passed_pool": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "loadLines",
+          "line": 8,
+          "message": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return await loadLines(pool, id);",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "default_off": {
     "exitCode": 0,
     "report": {
@@ -100,6 +136,96 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "imported_external_fetch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "notify",
+          "line": 16,
+          "message": "Imported helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await notify(id);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "notify",
+          "line": 8,
+          "message": "Imported helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await notify(id);",
+          "target": "external-call"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "imported_external_module": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "flushMetrics",
+          "line": 9,
+          "message": "Imported helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await flushMetrics(id);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "publishCache",
+          "line": 8,
+          "message": "Imported helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await publishCache(id);",
+          "target": "external-call"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "imported_external_module_allowed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "imported_external_unawaited": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "imported_helper_closes_over_pool": {
     "exitCode": 1,
     "report": {
@@ -139,6 +265,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return loadLines(pool, id);",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "imported_pool_factory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "import": "loadLines",
+          "line": 8,
+          "message": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return await loadLines(poolA, id);",
           "target": "held-pool-query"
         }
       ],
@@ -227,6 +376,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         }
       ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "same_file_external_fetch": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "suppressed": [],
       "warnings": []
     }

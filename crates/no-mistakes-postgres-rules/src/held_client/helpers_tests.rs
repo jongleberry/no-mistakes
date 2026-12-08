@@ -20,6 +20,7 @@ fn dummy_site(target: CallTarget) -> CallSite {
         caller_id: None,
         line: 1,
         offset: 1,
+        awaited: false,
         source_callee: "tx".to_owned(),
         callee_expr: ArgExpr::Unknown,
         arguments: vec![],
@@ -151,6 +152,7 @@ fn helper_resolver_handles_reexports_stars_packages_aliases_and_cycles() {
         })
         .collect(),
         extra_modules: vec![],
+        ..Default::default()
     })
     .unwrap();
     let resolver = HelperResolver::build(&project, &compiled);

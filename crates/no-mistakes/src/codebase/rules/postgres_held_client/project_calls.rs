@@ -61,6 +61,10 @@ pub(super) fn project_call_sites(
             caller_id: site.caller_id.map(|id| id.0),
             line: site.line,
             offset: site.offset,
+            awaited: flow
+                .held_client
+                .awaited_calls
+                .contains(&(call.offset, call.end)),
             source_callee: site.source_callee.clone(),
             callee_expr: project_arg_expr(&call.callee),
             arguments,
@@ -78,6 +82,8 @@ pub(super) fn project_arg_expr(expr: &ValueExpression) -> ArgExpr {
             name: name.clone(),
         },
         ValueExpression::Callable(id) => ArgExpr::Callable(id.0),
+        ValueExpression::Call(start, _) => ArgExpr::Call(*start),
+        ValueExpression::Awaited(inner) => project_arg_expr(inner),
         ValueExpression::Member(inner, prop) => {
             ArgExpr::Member(Box::new(project_arg_expr(inner)), prop.clone())
         }

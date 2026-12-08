@@ -24,6 +24,13 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let unused_generator = rules_path(RULE, "fixture", "unused-generator");
     let relative_collision = rules_path(RULE, "fixture", "relative-helper-collision");
     let unparseable_helper = rules_path(RULE, "fixture", "unparseable-helper");
+    let connect_passed = rules_path(RULE, "fixture", "connect-release-passed-pool");
+    let connect_after = rules_path(RULE, "fixture", "connect-release-after-finally");
+    let pool_factory = rules_path(RULE, "fixture", "imported-pool-factory");
+    let ext_fetch = rules_path(RULE, "fixture", "imported-external-fetch");
+    let ext_module = rules_path(RULE, "fixture", "imported-external-module");
+    let ext_unawaited = rules_path(RULE, "fixture", "imported-external-unawaited");
+    let same_file_ext = rules_path(RULE, "fixture", "same-file-external-fetch");
 
     let reports = assert_saved_fixture_report(
         "postgres_held_client_imported_calls",
@@ -128,6 +135,46 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 unparseable_helper.clone(),
                 unparseable_helper.join(".no-mistakes.yml"),
             ),
+            (
+                "connect_release_passed_pool",
+                connect_passed.clone(),
+                connect_passed.join(".no-mistakes.yml"),
+            ),
+            (
+                "connect_release_after_finally",
+                connect_after.clone(),
+                connect_after.join(".no-mistakes.yml"),
+            ),
+            (
+                "imported_pool_factory",
+                pool_factory.clone(),
+                pool_factory.join(".no-mistakes.yml"),
+            ),
+            (
+                "imported_external_fetch",
+                ext_fetch.clone(),
+                ext_fetch.join(".no-mistakes.yml"),
+            ),
+            (
+                "imported_external_module",
+                ext_module.clone(),
+                ext_module.join(".no-mistakes.yml"),
+            ),
+            (
+                "imported_external_module_allowed",
+                ext_module.clone(),
+                ext_module.join("allow.yml"),
+            ),
+            (
+                "imported_external_unawaited",
+                ext_unawaited.clone(),
+                ext_unawaited.join(".no-mistakes.yml"),
+            ),
+            (
+                "same_file_external_fetch",
+                same_file_ext.clone(),
+                same_file_ext.join(".no-mistakes.yml"),
+            ),
         ],
         &[],
         &["--include-suppressed"],
@@ -142,6 +189,8 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         "wildcard_barrel",
         "renamed_helper_export",
         "bound_helper",
+        "connect_release_passed_pool",
+        "imported_pool_factory",
     ] {
         let report = &reports[case];
         assert_eq!(report["exitCode"], 1, "{case} should report");
@@ -149,6 +198,17 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         assert_eq!(rules.len(), 1, "{case} should have 1 finding");
         assert_eq!(rules[0]["rule"], RULE);
         assert_eq!(rules[0]["target"], "held-pool-query");
+    }
+
+    for ext_case in ["imported_external_fetch", "imported_external_module"] {
+        let report = &reports[ext_case];
+        assert_eq!(report["exitCode"], 1, "{ext_case} should report");
+        let rules = report["report"]["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 2, "{ext_case} should have 2 findings");
+        for finding in rules {
+            assert_eq!(finding["rule"], RULE);
+            assert_eq!(finding["target"], "external-call");
+        }
     }
 
     let suppressed = &reports["suppression"];
@@ -170,6 +230,10 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         "recursive_helper",
         "unused_generator",
         "relative_helper_collision",
+        "connect_release_after_finally",
+        "imported_external_module_allowed",
+        "imported_external_unawaited",
+        "same_file_external_fetch",
     ] {
         let report = &reports[quiet];
         assert_eq!(report["exitCode"], 0, "{quiet} should be quiet");

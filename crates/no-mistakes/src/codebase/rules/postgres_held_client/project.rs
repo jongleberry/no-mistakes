@@ -1,15 +1,17 @@
 use super::project_calls::{project_arg_expr, project_call_sites};
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::{ImportedBindingKind, InvocationKind};
-use crate::codebase::dependencies::graph::{
-    DepGraph, ImportTarget, ResolvedCallSite, ResolvedCallTarget, TsFactLookup,
+use super::project_facts::{
+    construct_sites_by_offset, project_binding_constructs, project_callable_returns,
+    project_held_checkouts,
 };
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::dependencies::extract::ImportedBindingKind;
+use crate::codebase::dependencies::graph::{DepGraph, ImportTarget, TsFactLookup};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
     ArgExpr, ExportBinding, FileId, FileProjection, ImportBinding, ImportKind, LocalAlias,
-    ModuleConstruct, ParamDecl, ProjectProjection,
+    ParamDecl, ProjectProjection,
 };
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -127,34 +129,10 @@ fn project_file(
         module_callables.entry("default".to_owned()).or_insert(id.0);
     }
     let sites = graph.call_sites_in_file(file);
-    let construct_sites: FxHashMap<u32, &ResolvedCallSite> = sites
-        .iter()
-        .filter(|s| s.invocation == InvocationKind::Construct)
-        .map(|s| (s.offset, s))
-        .collect();
-    let module_constructs = flow
-        .held_client
-        .binding_constructs
-        .iter()
-        .filter(|((scope, _), _)| *scope == 0)
-        .filter_map(|((_, name), &(start, _))| {
-            let ResolvedCallTarget::ModuleExport {
-                specifier,
-                export_path,
-                ..
-            } = &construct_sites.get(&start)?.target
-            else {
-                return None;
-            };
-            Some(ModuleConstruct {
-                name: name.clone(),
-                offset: start,
-                specifier: specifier.clone(),
-                export_path: export_path.clone(),
-                target_file: resolve_spec(specifier),
-            })
-        })
-        .collect();
+    let construct_sites = construct_sites_by_offset(sites);
+    let binding_constructs = project_binding_constructs(flow, &construct_sites, &resolve_spec);
+    let callable_returns = project_callable_returns(flow, &construct_sites, &resolve_spec);
+    let held_checkouts = project_held_checkouts(flow);
 
     let parameters = flow
         .parameters
@@ -190,7 +168,9 @@ fn project_file(
         exports,
         star_reexports,
         module_callables,
-        module_constructs,
+        binding_constructs,
+        callable_returns,
+        held_checkouts,
         parameters,
         local_aliases,
         generator_callables: flow.generator_callables.iter().map(|id| id.0).collect(),

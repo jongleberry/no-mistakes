@@ -1,4 +1,4 @@
-use super::model::{ArgExpr, FileId, ImportKind, PoolId, ProjectProjection};
+use super::model::{ArgExpr, CallSite, CallableKey, FileId, ImportKind, PoolId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pool_ctor::resolves_to_pool_ctor;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -20,55 +20,61 @@ pub(super) enum ExportResolution {
 
 pub(super) struct PoolResolver<'a> {
     pub(super) project: &'a ProjectProjection,
-    pub(super) direct_pools: FxHashMap<(FileId, &'a str), PoolId>,
+    pub(super) options: &'a CompiledOptions,
+    pub(super) direct_pools: FxHashMap<(FileId, usize, &'a str), PoolId>,
+    pub(super) calls_by_offset: FxHashMap<(FileId, u32), &'a CallSite>,
     params: FxHashMap<(FileId, usize, &'a str), (u32, usize)>,
     pub(super) aliases: FxHashMap<(FileId, usize, &'a str), &'a ArgExpr>,
     pub(super) export_cache: RefCell<FxHashMap<(FileId, String), ExportResolution>>,
+    pub(super) active_factories: RefCell<FxHashSet<CallableKey>>,
 }
 
 impl<'a> PoolResolver<'a> {
-    pub(super) fn build(project: &'a ProjectProjection, options: &CompiledOptions) -> Self {
+    pub(super) fn build(project: &'a ProjectProjection, options: &'a CompiledOptions) -> Self {
         let mut direct_pools = FxHashMap::default();
+        let mut calls_by_offset = FxHashMap::default();
         let mut params = FxHashMap::default();
         let mut aliases = FxHashMap::default();
 
         for (idx, file) in project.files.iter().enumerate() {
             let file_id = FileId(idx as u32);
-            for construct in &file.module_constructs {
+            for bc in &file.binding_constructs {
+                let c = &bc.construct;
                 if resolves_to_pool_ctor(
                     project,
                     options,
                     file_id,
-                    &construct.specifier,
-                    &construct.export_path,
-                    construct.target_file,
+                    &c.specifier,
+                    &c.export_path,
+                    c.target_file,
                 ) {
-                    direct_pools.insert(
-                        (file_id, construct.name.as_str()),
-                        PoolId {
-                            file: file_id,
-                            construct_offset: construct.offset,
-                        },
-                    );
+                    let pool_id = PoolId {
+                        file: file_id,
+                        construct_offset: c.offset,
+                    };
+                    direct_pools.insert((file_id, bc.scope, bc.name.as_str()), pool_id);
                 }
             }
-            for param in &file.parameters {
-                params.insert(
-                    (file_id, param.scope, param.name.as_str()),
-                    (param.owner, param.index),
-                );
+            for site in &file.call_sites {
+                calls_by_offset.insert((file_id, site.offset), site);
             }
-            for alias in &file.local_aliases {
-                aliases.insert((file_id, alias.scope, alias.name.as_str()), &alias.target);
+            for p in &file.parameters {
+                params.insert((file_id, p.scope, p.name.as_str()), (p.owner, p.index));
+            }
+            for a in &file.local_aliases {
+                aliases.insert((file_id, a.scope, a.name.as_str()), &a.target);
             }
         }
 
         Self {
             project,
+            options,
             direct_pools,
+            calls_by_offset,
             params,
             aliases,
             export_cache: RefCell::new(FxHashMap::default()),
+            active_factories: RefCell::new(FxHashSet::default()),
         }
     }
 
@@ -96,6 +102,9 @@ impl<'a> PoolResolver<'a> {
                         return ExprResolution::Param(*index);
                     }
                 }
+                if let Some(&pool_id) = self.direct_pools.get(&(file_id, *scope, name.as_str())) {
+                    return ExprResolution::Pool(pool_id);
+                }
                 if *scope == 0 {
                     let (res, _) =
                         self.resolve_module_binding(file_id, name, &mut FxHashSet::default());
@@ -109,6 +118,10 @@ impl<'a> PoolResolver<'a> {
                     }
                 }
                 ExprResolution::Other
+            }
+            ArgExpr::Call(call_offset) => {
+                super::pool_factory::resolve_factory_call(self, file_id, *call_offset)
+                    .map_or(ExprResolution::Other, ExprResolution::Pool)
             }
             ArgExpr::Member(inner, prop) => self.resolve_member_expr(file_id, inner, prop),
             ArgExpr::Callable(_) | ArgExpr::Unknown => ExprResolution::Other,

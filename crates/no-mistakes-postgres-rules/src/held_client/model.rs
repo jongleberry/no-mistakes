@@ -19,6 +19,7 @@ pub struct PoolId {
 pub enum ArgExpr {
     Local { scope: usize, name: String },
     Callable(u32),
+    Call(u32),
     Member(Box<ArgExpr>, String),
     Unknown,
 }
@@ -47,12 +48,32 @@ pub struct ExportBinding {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ModuleConstruct {
-    pub name: String,
+pub struct ConstructSite {
     pub offset: u32,
     pub specifier: String,
     pub export_path: String,
     pub target_file: Option<FileId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BindingConstruct {
+    pub scope: usize,
+    pub name: String,
+    pub construct: ConstructSite,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReturnExpr {
+    Expr(ArgExpr),
+    Construct(ConstructSite),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeldCheckout {
+    pub owner: Option<u32>,
+    pub connect_offset: u32,
+    pub hold_start: u32,
+    pub hold_end: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -90,6 +111,7 @@ pub struct CallSite {
     pub caller_id: Option<u32>,
     pub line: u32,
     pub offset: u32,
+    pub awaited: bool,
     pub source_callee: String,
     pub callee_expr: ArgExpr,
     pub arguments: Vec<ArgExpr>,
@@ -104,7 +126,9 @@ pub struct FileProjection {
     pub exports: Vec<ExportBinding>,
     pub star_reexports: Vec<FileId>,
     pub module_callables: FxHashMap<String, u32>,
-    pub module_constructs: Vec<ModuleConstruct>,
+    pub binding_constructs: Vec<BindingConstruct>,
+    pub callable_returns: FxHashMap<u32, Vec<ReturnExpr>>,
+    pub held_checkouts: Vec<HeldCheckout>,
     pub parameters: Vec<ParamDecl>,
     pub local_aliases: Vec<LocalAlias>,
     pub generator_callables: FxHashSet<u32>,

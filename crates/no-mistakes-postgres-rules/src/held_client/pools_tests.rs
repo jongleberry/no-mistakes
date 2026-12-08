@@ -1,6 +1,6 @@
 use super::model::{
-    ArgExpr, FileId, FileProjection, ImportKind, ModuleConstruct, ParamDecl, PoolId,
-    ProjectProjection,
+    ArgExpr, BindingConstruct, ConstructSite, FileId, FileProjection, ImportKind, ParamDecl,
+    PoolId, ProjectProjection,
 };
 use super::options::{compile_options, Options};
 use super::pools::{ExprResolution, PoolResolver};
@@ -23,16 +23,19 @@ fn star_file(path: String, star_reexports: Vec<FileId>) -> FileProjection {
 fn pool_resolver_memoizes_diamond_barrels_and_covers_member_and_alias_paths() {
     let mut files: Vec<FileProjection> = Vec::new();
     let (leaf_id, alt_leaf_id) = (FileId(0), FileId(1));
-    let pg_pool = |offset| ModuleConstruct {
+    let pg_pool = |offset| BindingConstruct {
+        scope: 0,
         name: "pool".to_owned(),
-        offset,
-        specifier: "pg".to_owned(),
-        export_path: "Pool".to_owned(),
-        target_file: None,
+        construct: ConstructSite {
+            offset,
+            specifier: "pg".to_owned(),
+            export_path: "Pool".to_owned(),
+            target_file: None,
+        },
     };
     files.push(FileProjection {
         path: "src/leaf.ts".to_owned(),
-        module_constructs: vec![pg_pool(10)],
+        binding_constructs: vec![pg_pool(10)],
         local_aliases: vec![
             alias(0, "aliasPool", local(0, "pool")),
             alias(0, "loopA", local(0, "loopB")),
@@ -54,7 +57,7 @@ fn pool_resolver_memoizes_diamond_barrels_and_covers_member_and_alias_paths() {
     });
     files.push(FileProjection {
         path: "src/alt_leaf.ts".to_owned(),
-        module_constructs: vec![pg_pool(20)],
+        binding_constructs: vec![pg_pool(20)],
         exports: vec![exp("pool", "pool", None, None)],
         ..Default::default()
     });

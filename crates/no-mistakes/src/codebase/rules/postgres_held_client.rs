@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 mod project;
 mod project_bound;
 mod project_calls;
+mod project_facts;
 #[cfg(test)]
 mod project_bound_tests;
 #[cfg(test)]

@@ -141,41 +141,8 @@ impl SchemaCheckConstraint {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchemaIndex {
-    #[doc(hidden)]
-    #[serde(default)]
-    pub creation_order: usize,
-    pub name: String,
-    pub access_method: String,
-    pub unique: bool,
-    pub primary: bool,
-    pub constraint_backed: bool,
-    pub immediate: bool,
-    pub keys: Vec<SchemaIndexKey>,
-    pub include_columns: Vec<String>,
-    pub predicate: Option<String>,
-    pub definition: String,
-    #[serde(default)]
-    pub comment: Option<String>,
-    #[serde(default)]
-    pub comment_provenance: Option<SchemaProvenance>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ast: Option<Box<sqlparser::ast::CreateIndex>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub partition_of: Option<(String, String, String)>,
-    pub provenance: SchemaProvenance,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchemaIndexKey {
-    pub column: Option<String>,
-    pub expression: String,
-    pub opclass: Option<String>,
-    pub descending: bool,
-    pub nulls_first: bool,
-    pub ordering_supported: bool,
-}
+mod index;
+pub use index::{SchemaIndex, SchemaIndexKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaSequence {
@@ -189,6 +156,6 @@ pub struct SchemaSequence {
     pub provenance: SchemaProvenance,
 }
 
-fn locally_defined() -> bool {
+pub(super) fn locally_defined() -> bool {
     true
 }

@@ -5,7 +5,7 @@ use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
 use crate::schema_state::SchemaState;
 use crate::types::SqlUnanalyzableStatement;
 pub(in crate::schema_state::replay) use inheritance_order::{
-    drop_descendant_closure, inheritance_order,
+    descendant_closure, drop_descendant_closure, inheritance_order,
 };
 
 mod unsupported_ddl;
@@ -39,6 +39,11 @@ pub(super) fn apply_opaque(
         super::dependencies::invalidate_partition_triggers(state, &key, reason, provenance);
     }
     let relation = state.relations.get_mut(&key).expect("resolved DDL target");
+    if categories.contains(&SchemaCoverageCategory::Indexes) {
+        for index in relation.indexes.values_mut() {
+            index.proven = false;
+        }
+    }
     for category in categories {
         relation
             .coverage
@@ -53,6 +58,34 @@ pub(super) fn apply_opaque(
     });
 }
 
+pub(super) fn apply_additive_index_opaque(
+    state: &mut SchemaState,
+    target: &SqlQualifiedName,
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    let Some(key) = relation_key(state, target) else {
+        poison_all_defined(
+            state,
+            &[SchemaCoverageCategory::Indexes],
+            reason,
+            provenance,
+        );
+        return;
+    };
+    let relation = state.relations.get_mut(&key).expect("resolved DDL target");
+    relation
+        .coverage
+        .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
+    state.opaque_statements.push(OpaqueSchemaStatement {
+        file: provenance.file.clone(),
+        line: provenance.line,
+        reason: reason.to_string(),
+        target: Some(key),
+        categories: vec![SchemaCoverageCategory::Indexes],
+    });
+}
+
 pub(super) fn poison_all_defined(
     state: &mut SchemaState,
     categories: &[SchemaCoverageCategory],
@@ -60,6 +93,11 @@ pub(super) fn poison_all_defined(
     provenance: &SchemaProvenance,
 ) {
     for rel in state.relations.values_mut() {
+        if categories.contains(&SchemaCoverageCategory::Indexes) {
+            for index in rel.indexes.values_mut() {
+                index.proven = false;
+            }
+        }
         for category in categories {
             rel.coverage.mark_unknown(*category, reason, provenance);
         }
@@ -140,31 +178,6 @@ pub(super) fn column_mut<'a>(
         .columns
         .iter_mut()
         .find(|col| col.name == column)
-}
-
-pub(super) fn descendant_closure(
-    state: &SchemaState,
-    root: (String, String),
-    include_inheritance: bool,
-) -> Vec<(String, String)> {
-    let mut result = vec![root];
-    let mut cursor = 0;
-    while cursor < result.len() {
-        let parent = result[cursor].clone();
-        cursor += 1;
-        let children: Vec<_> = state
-            .relations
-            .iter()
-            .filter(|(rel_key, rel)| {
-                !result.contains(rel_key)
-                    && (rel.partition_of.as_ref() == Some(&parent)
-                        || (include_inheritance && rel.inherited_from.contains(&parent)))
-            })
-            .map(|(rel_key, _)| rel_key.clone())
-            .collect();
-        result.extend(children);
-    }
-    result
 }
 
 pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -> bool {

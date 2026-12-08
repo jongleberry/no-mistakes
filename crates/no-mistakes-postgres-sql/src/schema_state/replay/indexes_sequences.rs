@@ -22,10 +22,9 @@ pub(super) fn create_index(
             .iter()
             .any(|key| key.column.is_none() && key.inferred_name.is_none())
     {
-        resolve::apply_opaque(
+        resolve::apply_additive_index_opaque(
             state,
-            Some(&index.table),
-            &[SchemaCoverageCategory::Indexes],
+            &index.table,
             "unnamed expression index name cannot be inferred statically",
             provenance,
         );
@@ -37,10 +36,9 @@ pub(super) fn create_index(
     {
         allocated
     } else {
-        resolve::apply_opaque(
+        resolve::apply_additive_index_opaque(
             state,
-            Some(&index.table),
-            &[SchemaCoverageCategory::Indexes],
+            &index.table,
             "unnamed index name may collide with a view dropped by CASCADE",
             provenance,
         );
@@ -58,10 +56,12 @@ pub(super) fn create_index(
             column: key.column.clone(),
             expression: key.expression.clone(),
             opclass: key.opclass.clone(),
+            collation: key.collation.clone(),
             descending: key.descending,
             nulls_first: key.nulls_first,
             ordering_supported: key.column.is_some()
                 && key.opclass.is_none()
+                && key.collation.is_none()
                 && index.access_method.eq_ignore_ascii_case("btree"),
         })
         .collect();
@@ -84,6 +84,7 @@ pub(super) fn create_index(
             definition: index.ast.to_string(),
             ast: Some(index.ast.clone()),
             partition_of: None,
+            proven: true,
             provenance: provenance.clone(),
         },
     );

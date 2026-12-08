@@ -27,6 +27,7 @@ pub struct SqlSchemaIndexKeyDef {
     pub expression: String,
     pub inferred_name: Option<String>,
     pub opclass: Option<String>,
+    pub collation: Option<String>,
     pub descending: bool,
     pub nulls_first: bool,
 }

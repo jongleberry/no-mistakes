@@ -1,4 +1,5 @@
 mod defaults;
+mod generated;
 
 use super::table::Comparison;
 use crate::catalog::normalize_expression;
@@ -95,32 +96,30 @@ pub(super) fn merge(
         );
         let provenance = &column.provenance;
         let matching_type = matching_type.then_some(proven.data_type.as_str());
-        for (field, known, supplied, data_type) in [
-            (
+        if defaults::comparison_expression(&proven.default_expression, matching_type)
+            != defaults::comparison_expression(&supplied.default_expression, matching_type)
+        {
+            context.record(
+                ("column", name),
+                category,
+                provenance,
                 "defaultExpression",
                 &proven.default_expression,
                 &supplied.default_expression,
-                matching_type,
-            ),
-            (
+            );
+        }
+        if !generated::equivalent_generated_expression(
+            &proven.generated_expression,
+            &supplied.generated_expression,
+        ) {
+            context.record(
+                ("column", name),
+                category,
+                provenance,
                 "generatedExpression",
                 &proven.generated_expression,
                 &supplied.generated_expression,
-                None,
-            ),
-        ] {
-            if defaults::comparison_expression(known, data_type)
-                != defaults::comparison_expression(supplied, data_type)
-            {
-                context.record(
-                    ("column", name),
-                    category,
-                    provenance,
-                    field,
-                    known,
-                    supplied,
-                );
-            }
+            );
         }
     }
     for name in supplied_columns

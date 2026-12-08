@@ -178,6 +178,14 @@ fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
     let routine_crlf = routine_lf.replace('\n', "\r\n");
     assert_eq!(collect_gap(routine_lf), collect_gap(&routine_crlf));
 
+    let same_line_f =
+        "SELECT 1; CREATE FUNCTION f() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\n";
+    let same_line_g =
+        "SELECT 1; CREATE FUNCTION g() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\n";
+    let same_line_f_shifted = format!("\n\n{same_line_f}");
+    assert_ne!(collect_gap(same_line_f), collect_gap(same_line_g));
+    assert_eq!(collect_gap(same_line_f), collect_gap(&same_line_f_shifted));
+
     let keyed: LockInventoryBaselineUnanalyzed = serde_json::from_str(
         r#"{"file":"src/repo.ts","key":"abc#1","reason":"executor SQL could not be resolved"}"#,
     )

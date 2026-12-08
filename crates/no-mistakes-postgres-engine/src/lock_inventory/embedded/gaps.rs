@@ -61,10 +61,10 @@ impl AlternativeGaps {
             .lock_inventory_unanalyzed
             .iter()
             .filter(|_| !truncated)
-            .map(|&line| {
+            .map(|&(line, column)| {
                 let (_, line, _) = positions
                     .get_or_insert_with(|| Positions::new(call, variant_index))
-                    .source(line, 1);
+                    .source(line, column);
                 Gap {
                     line,
                     reason: ROUTINE_GAP,

@@ -12,17 +12,15 @@ pub use fact::InventoryLockFact;
 pub(super) mod tokens;
 use tokens::Segments;
 
-pub(super) fn unanalyzed_routines(statements: &[Statement]) -> Vec<usize> {
+pub(super) fn unanalyzed_routines(statements: &[Statement]) -> Vec<(usize, usize)> {
     statements
         .iter()
-        .filter_map(|statement| {
-            let name = match statement {
-                Statement::CreateFunction(function) => &function.name,
-                Statement::CreateProcedure { name, .. } => name,
-                _ => return None,
-            };
-            Some(name.span().start.line.max(1) as usize)
+        .filter_map(|statement| match statement {
+            Statement::CreateFunction(function) => Some(function.name.span().start),
+            Statement::CreateProcedure { name, .. } => Some(name.span().start),
+            _ => None,
         })
+        .map(|start| (start.line.max(1) as usize, start.column.max(1) as usize))
         .collect()
 }
 

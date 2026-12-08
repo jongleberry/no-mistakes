@@ -21,68 +21,112 @@ pub fn record_sql_statement(
                 line
             }
         }));
-    record_parse_failures(statement, source, &mut row.gaps);
+    let mut fingerprinter = SqlGapFingerprinter::new(source);
+    record_parse_failures(statement, &mut fingerprinter, &mut row.gaps);
     if !statement.parse_failed {
         row.sites.extend(sql_sites(helpers, statement));
-        row.gaps.extend(
-            statement
-                .lock_inventory_unmatched_advisories
-                .iter()
-                .map(|&(line, _)| Gap {
-                    line,
-                    reason: ADVISORY_GAP,
-                    fingerprint: sql_gap_fingerprint(line, source),
-                }),
-        );
+        row.gaps
+            .extend(
+                statement
+                    .lock_inventory_unmatched_advisories
+                    .iter()
+                    .map(|&(line, column)| Gap {
+                        line,
+                        reason: ADVISORY_GAP,
+                        fingerprint: fingerprinter.fingerprint(line, column),
+                    }),
+            );
     }
 }
 
 fn record_parse_failures(
     statement: &SqlStatementFileFacts,
-    source: Option<&str>,
+    fingerprinter: &mut SqlGapFingerprinter<'_>,
     gaps: &mut Vec<Gap>,
 ) {
-    gaps.extend(statement.parse_failure_sites().map(|(_, line)| Gap {
-        line,
-        reason: PARSE_GAP,
-        fingerprint: sql_gap_fingerprint(line, source),
+    gaps.extend(statement.parse_failure_sites().map(|(site, line)| {
+        let column = match site {
+            crate::statements::SqlFactSite::ParseFailure(index) => {
+                statement.parse_failures[index].column.max(1)
+            }
+            _ => 1,
+        };
+        Gap {
+            line,
+            reason: PARSE_GAP,
+            fingerprint: fingerprinter.fingerprint(line, column),
+        }
     }));
-    gaps.extend(statement.lock_inventory_unanalyzed.iter().map(|&line| Gap {
-        line,
-        reason: ROUTINE_GAP,
-        fingerprint: sql_gap_fingerprint(line, source),
-    }));
+    gaps.extend(
+        statement
+            .lock_inventory_unanalyzed
+            .iter()
+            .map(|&(line, column)| Gap {
+                line,
+                reason: ROUTINE_GAP,
+                fingerprint: fingerprinter.fingerprint(line, column),
+            }),
+    );
 }
 
-fn sql_gap_fingerprint(line: usize, source: Option<&str>) -> String {
-    let Some(source) = source else {
-        return String::new();
-    };
-    if let Some(tokens) = sql_statement_tokens_at_line(source, line) {
-        return format!("sql:{tokens}");
+struct SqlGapFingerprinter<'a> {
+    source: Option<&'a str>,
+    tokens: Option<Option<Vec<sqlparser::tokenizer::TokenWithSpan>>>,
+}
+
+impl<'a> SqlGapFingerprinter<'a> {
+    fn new(source: Option<&'a str>) -> Self {
+        Self {
+            source,
+            tokens: None,
+        }
     }
-    let slice: String = source
-        .lines()
-        .skip(line.saturating_sub(1))
-        .collect::<Vec<_>>()
-        .join("\n");
-    let statement = slice.split(';').next().unwrap_or(&slice);
-    let normalized = normalize_whitespace(statement);
-    if normalized.is_empty() {
-        String::new()
-    } else {
-        format!("sql:{normalized}")
+
+    fn fingerprint(&mut self, line: usize, column: usize) -> String {
+        let Some(source) = self.source else {
+            return String::new();
+        };
+        let tokens = self.tokens.get_or_insert_with(|| {
+            use sqlparser::dialect::PostgreSqlDialect;
+            use sqlparser::tokenizer::Tokenizer;
+            Tokenizer::new(&PostgreSqlDialect {}, source)
+                .tokenize_with_location()
+                .ok()
+        });
+        if let Some(normalized) = tokens
+            .as_deref()
+            .and_then(|tokens| sql_statement_tokens_at(tokens, line, column))
+        {
+            return format!("sql:{normalized}");
+        }
+        let mut lines = source.lines().skip(line.saturating_sub(1));
+        let Some(first_line) = lines.next() else {
+            return String::new();
+        };
+        let mut slice: String = first_line.chars().skip(column.saturating_sub(1)).collect();
+        for rest in lines {
+            slice.push('\n');
+            slice.push_str(rest);
+        }
+        let statement = slice.split(';').next().unwrap_or(&slice);
+        let normalized = normalize_whitespace(statement);
+        if normalized.is_empty() {
+            String::new()
+        } else {
+            format!("sql:{normalized}")
+        }
     }
 }
 
-fn sql_statement_tokens_at_line(source: &str, line: usize) -> Option<String> {
-    use sqlparser::dialect::PostgreSqlDialect;
-    use sqlparser::tokenizer::{Token, Tokenizer};
+fn sql_statement_tokens_at(
+    tokens: &[sqlparser::tokenizer::TokenWithSpan],
+    line: usize,
+    column: usize,
+) -> Option<String> {
+    use sqlparser::tokenizer::Token;
     use std::fmt::Write;
 
-    let tokens = Tokenizer::new(&PostgreSqlDialect {}, source)
-        .tokenize_with_location()
-        .ok()?;
+    let pos = (line, column);
     for statement in tokens.split(|token| matches!(token.token, Token::SemiColon)) {
         let mut non_ws = statement
             .iter()
@@ -92,8 +136,8 @@ fn sql_statement_tokens_at_line(source: &str, line: usize) -> Option<String> {
         };
         let last = non_ws.clone().next_back().unwrap_or(first);
         let start_line = first.span.start.line as usize;
-        let end_line = last.span.end.line as usize;
-        if line < start_line || line > end_line {
+        let end = (last.span.end.line as usize, last.span.end.column as usize);
+        if line < start_line || line > end.0 || pos > end {
             continue;
         }
         let mut normalized = String::new();

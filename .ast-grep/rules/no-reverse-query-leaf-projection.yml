@@ -21,7 +21,6 @@ rule:
 files:
   - "crates/no-mistakes/src/codebase/queries/**"
 ignores:
-  - "crates/no-mistakes/src/codebase/queries/reverse.rs"
   - "crates/no-mistakes/src/codebase/queries/reverse/build.rs"
   - "crates/no-mistakes/src/codebase/queries/**/tests/**"
   - "crates/no-mistakes/src/codebase/queries/**/*_tests.rs"

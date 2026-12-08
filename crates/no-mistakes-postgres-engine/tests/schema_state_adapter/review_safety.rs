@@ -396,3 +396,12 @@ fn out_of_scope_conditional_cascade_keeps_a_dependent_view_catalog_partial() {
     let public = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
     assert_eq!(public.coverage(), CatalogCoverage::Partial);
 }
+
+#[test]
+fn out_of_scope_index_gap_keeps_a_view_catalog_complete() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let state = replay("out_of_scope_conditional_index_view.sql");
+    let public = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert_eq!(public.coverage(), CatalogCoverage::Complete);
+}

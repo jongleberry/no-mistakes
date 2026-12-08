@@ -8,6 +8,15 @@ use no_mistakes_postgres_sql::{
 };
 use std::collections::BTreeMap;
 
+pub(super) fn out_of_scope_column_gap(state: &SchemaState, schema: Option<&str>) -> bool {
+    state.opaque_statements.iter().any(|statement| {
+        !statement.in_schema_scope(schema)
+            && statement
+                .categories
+                .contains(&no_mistakes_postgres_sql::SchemaCoverageCategory::Columns)
+    })
+}
+
 pub(super) fn functions(
     state: &SchemaState,
     schema: Option<&str>,

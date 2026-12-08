@@ -1,0 +1,16 @@
+version: 2
+postgresCatalog:
+  schema: public
+  conflictTreatment: database
+  sqlInclude:
+    - migrations.sql
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      shapes:
+        - name: events_bigint_pk
+          tablePattern: '^events$'
+          primaryKeyTypes:
+            - bigint

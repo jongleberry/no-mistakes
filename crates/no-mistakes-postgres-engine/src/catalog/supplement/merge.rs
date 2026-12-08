@@ -77,11 +77,15 @@ pub(super) fn merge(
         let start = conflicts.len();
         let candidate = source.tables.remove(&observed_key);
         let view = source.views.remove(&observed_key);
-        let parent_omits = relation.partition_of.as_ref().and_then(|(ps, pn)| {
-            parent_omitted_leaves
-                .get(&format_relation_key(ps, pn, scope.as_deref()))
-                .copied()
-        });
+        let parent_omits = relation
+            .partition_of
+            .as_ref()
+            .filter(|(ps, _)| scope.as_deref().is_none_or(|selected| ps == selected))
+            .and_then(|(ps, pn)| {
+                parent_omitted_leaves
+                    .get(&format_relation_key(ps, pn, scope.as_deref()))
+                    .copied()
+            });
         let omitted_partition_leaf = candidate.is_none()
             && view.is_none()
             && super::table::catalog_omits_partition_leaf(relation, parent_omits);

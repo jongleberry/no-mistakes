@@ -129,3 +129,51 @@ fn relation_kind_mismatch_preserves_proven_sql_coverage_without_database_index_s
     );
     assert!(mismatch_avail.contains(&Category::Columns));
 }
+
+#[test]
+fn cross_schema_partition_leaf_ignores_same_named_in_scope_parent_omitted_count() {
+    let sql = "
+        CREATE SCHEMA audit;
+        CREATE TABLE audit.p (id bigint, created_at timestamptz) PARTITION BY RANGE (created_at);
+        CREATE TABLE public.p (id bigint, created_at timestamptz) PARTITION BY RANGE (created_at);
+        CREATE TABLE public.child PARTITION OF audit.p FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+    ";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "p": {
+                    "relationKind": "partitioned table",
+                    "columns": {
+                        "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 },
+                        "created_at": { "dataType": "timestamp with time zone", "nullable": true, "ordinalPosition": 2 }
+                    },
+                    "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+                    "hasDescendants": false,
+                    "omittedPartitionLeaves": 0,
+                    "physicalPartition": { "key": "RANGE (created_at)", "defaultOnly": false }
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(
+        !result
+            .conflicts
+            .iter()
+            .any(|c| c.field == "relationKind" && c.object == "table:public.child"),
+        "{:?}",
+        result.conflicts
+    );
+    let database = result.project(CatalogTreatment::Database).unwrap();
+    assert!(
+        database.table("child").is_some(),
+        "public.child should remain in the database projection"
+    );
+}

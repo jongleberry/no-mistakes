@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "issue-6213": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "catalog.json: table:events: (shape events_bigint_pk) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:events"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

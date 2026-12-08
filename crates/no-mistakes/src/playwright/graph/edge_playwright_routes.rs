@@ -69,21 +69,9 @@ fn collect_playwright_route_edges_for_settings(
 ) -> Vec<Edge> {
     let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
     let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
-    let compute_routes = || {
-        let route_paths = snapshot.paths_for(&frontend_root);
-        let mut routes = crate::routes::collect_routes_from_visible_paths(
-            &frontend_root,
-            &route_paths,
-            &["page"],
-        );
-        let virtual_routes = crate::routes::rewrites::expand_rewrites(&settings.rewrites, &routes);
-        routes.extend(virtual_routes);
-        routes
-    };
-    let routes = match facts {
-        Some(facts) => facts.get_or_compute_playwright_routes(settings, &compute_routes),
-        None => Arc::new(compute_routes()),
-    };
+    let routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
+        root, settings, facts, snapshot,
+    );
     if routes.is_empty() {
         return Vec::new();
     }

@@ -64,16 +64,11 @@ pub(crate) fn collect_playwright_routes(
 ) -> Result<Arc<Vec<routes::Route>>> {
     let route_root =
         no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
-    let compute_routes = || {
-        let mut routes = routes::collect_routes_from_snapshot(&route_root, snapshot);
-        let virtual_routes = crate::routes::rewrites::expand_rewrites(&settings.rewrites, &routes);
-        routes.extend(virtual_routes);
-        routes
-    };
     let routes = if require_routes || route_demand {
-        crate::perf_trace::trace("playwright.routes", || match facts {
-            Some(facts) => facts.get_or_compute_playwright_routes(settings, &compute_routes),
-            None => Arc::new(compute_routes()),
+        crate::perf_trace::trace("playwright.routes", || {
+            crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
+                root, settings, facts, snapshot,
+            )
         })
     } else {
         Arc::new(Vec::new())

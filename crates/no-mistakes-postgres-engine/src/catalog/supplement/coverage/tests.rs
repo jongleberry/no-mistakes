@@ -183,3 +183,39 @@ fn mixed_schema_preserves_scalar_and_array_local_enum_column_types_without_confl
     assert!(sql_catalog.enum_type("public.status").is_some());
     assert!(sql_catalog.enum_type("shared.ext_state").is_some());
 }
+
+#[test]
+fn scoped_database_coverage_ignores_excluded_schema_table_with_same_bare_name() {
+    let sql = "
+        CREATE SCHEMA audit;
+        CREATE TABLE audit.accounts (id integer PRIMARY KEY);
+    ";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let observed = serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "schema": "public",
+        "tables": {
+            "accounts": {
+                "relationKind": "table",
+                "columns": { "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 } },
+                "primaryKey": { "columns": ["id"] },
+                "indexes": {
+                    "accounts_pkey": {
+                        "unique": true, "primary": true, "constraintBacked": true,
+                        "valid": true, "ready": true, "accessMethod": "btree",
+                        "keys": [{ "column": "id", "expression": "id" }]
+                    }
+                },
+                "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+            }
+        }
+    });
+    let supplement =
+        crate::catalog::supplement::supplement_from_value(&state, Some("public"), observed)
+            .unwrap();
+    assert!(supplement.has_complete_database_category(Category::Rls));
+    let db = supplement.project(CatalogTreatment::Database).unwrap();
+    assert_eq!(db.coverage(), crate::catalog::CatalogCoverage::Complete);
+}

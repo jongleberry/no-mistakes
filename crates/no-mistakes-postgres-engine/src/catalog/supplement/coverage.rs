@@ -68,13 +68,17 @@ pub(super) fn database(
         complete.remove(&Category::Rls);
     }
     for ((schema, name), relation) in &state.relations {
-        if !database_projection
-            .tables
-            .contains_key(&format_relation_key(
-                schema,
-                name,
-                database_projection.schema.as_deref(),
-            ))
+        if database_projection
+            .schema
+            .as_deref()
+            .is_some_and(|selected| schema != selected)
+            || !database_projection
+                .tables
+                .contains_key(&format_relation_key(
+                    schema,
+                    name,
+                    database_projection.schema.as_deref(),
+                ))
         {
             continue;
         }

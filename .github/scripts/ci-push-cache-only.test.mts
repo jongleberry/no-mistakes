@@ -389,8 +389,8 @@ test("consumer-check keeps thin-LTO profile parity across rust-cache, workspace 
   const restore = build.steps.find((step) => step.uses?.startsWith("actions/cache/restore@"));
   const save = build.steps.find((step) => step.uses?.startsWith("actions/cache/save@"));
   const buildCli = build.steps.find((step) => step.name === "Build CLI");
-  const restoreInputs = build.steps.find((step) =>
-    step.run?.includes("cargo-cache-inputs.mts restore"),
+  const restoreInputs = build.steps.find(
+    (step) => step.name === "Restore verified consumer-check compiler input timestamps",
   );
   const captureInputs = build.steps.find((step) =>
     step.run?.includes("cargo-cache-inputs.mts capture"),

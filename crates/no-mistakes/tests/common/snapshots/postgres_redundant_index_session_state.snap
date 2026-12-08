@@ -1,0 +1,381 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "repeated-incomplete-inheritance": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "repeated-incomplete-inheritance-per-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0005.sql",
+          "line": 3,
+          "message": "index \"public\".\"fresh_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX fresh_idx ON fresh_child (removed);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-drop-table-scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0003.sql",
+          "line": 1,
+          "message": "function \"public\".\"f\"(pg_catalog.int4) was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION public.f(integer) RETURNS integer LANGUAGE sql AS 'SELECT $1 + 1';",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0003.sql",
+          "line": 2,
+          "message": "index \"public\".\"other_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS other_idx ON public.other (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-edge-statements": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0005.sql",
+          "line": 2,
+          "message": "index \"public\".\"other_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS other_idx ON public.other (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0005.sql",
+          "line": 3,
+          "message": "index \"public\".\"gone_idx\" was already created in migrations/0004.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS gone_idx ON public.gone (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-review-regressions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0006.sql",
+          "line": 1,
+          "message": "index \"public\".\"oc_i\" was already created in migrations/0005.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS oc_i ON public.oc (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0012.sql",
+          "line": 1,
+          "message": "index \"public\".\"sc_i\" was already created in migrations/0011.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS sc_i ON public.sc (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0021.sql",
+          "line": 1,
+          "message": "index \"public\".\"cd_i\" was already created in migrations/0020.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS cd_i ON public.cd (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-runner-boundaries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0006.sql",
+          "line": 2,
+          "message": "index \"public\".\"items_uncommitted_idx\" was already created in migrations/0005.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS items_uncommitted_idx ON public.items (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0008.sql",
+          "line": 1,
+          "message": "index \"public\".\"resets_idx\" was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS resets_idx ON public.resets (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-runner-boundaries-session-per-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0004.sql",
+          "line": 1,
+          "message": "index \"public\".\"scratch_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0008.sql",
+          "line": 1,
+          "message": "index \"public\".\"resets_idx\" was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS resets_idx ON public.resets (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-runner-boundaries-transaction-per-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0004.sql",
+          "line": 1,
+          "message": "index \"public\".\"scratch_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0006.sql",
+          "line": 2,
+          "message": "index \"public\".\"items_uncommitted_idx\" was already created in migrations/0005.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS items_uncommitted_idx ON public.items (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0008.sql",
+          "line": 1,
+          "message": "index \"public\".\"resets_idx\" was already created in migrations/0007.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS resets_idx ON public.resets (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-temporary-discard": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0005.sql",
+          "line": 2,
+          "message": "index \"public\".\"audit_qualified_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS audit_qualified_idx ON public.audit (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0005.sql",
+          "line": 3,
+          "message": "index \"public\".\"audit_tracked_idx\" was already created in migrations/0004.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS audit_tracked_idx ON audit (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-temporary-drop": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0002.sql",
+          "line": 1,
+          "message": "index \"public\".\"recreated_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS recreated_idx ON recreated (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 2,
+          "message": "index \"public\".\"kept_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS kept_idx ON public.kept (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 3,
+          "message": "index \"public\".\"rolled_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS rolled_idx ON rolled (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-temporary-visibility": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0004.sql",
+          "line": 1,
+          "message": "index \"public\".\"scratch_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-temporary-visibility-per-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0003.sql",
+          "line": 1,
+          "message": "index \"public\".\"scratch_idx\" was already created in migrations/0002.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0004.sql",
+          "line": 1,
+          "message": "index \"public\".\"scratch_idx\" was already created in migrations/0002.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "session-transactions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0002.sql",
+          "line": 1,
+          "message": "index \"public\".\"items_restored_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS items_restored_idx ON public.items (a);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0002.sql",
+          "line": 3,
+          "message": "index \"public\".\"items_saved_idx\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS items_saved_idx ON public.items (c);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0004.sql",
+          "line": 4,
+          "message": "index \"public\".\"other_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS other_idx ON public.other (id);",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

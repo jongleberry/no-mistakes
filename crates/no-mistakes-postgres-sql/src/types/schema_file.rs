@@ -89,6 +89,13 @@ pub enum SqlMigrationDefinitionEvent {
         chain: bool,
         rolled_back: bool,
     },
+    Savepoint(String),
+    RollbackToSavepoint(String),
+    ReleaseSavepoint(String),
+    /// `DISCARD TEMP` or `DISCARD ALL`: the session has no temporary relations.
+    DiscardTemporary {
+        all: bool,
+    },
     Reset,
 }
 

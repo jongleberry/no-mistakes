@@ -1,4 +1,4 @@
-use super::collect_ident_names;
+use super::{collect_ident_names, is_temporary_schema};
 use crate::parse_postgres_sql;
 use sqlparser::ast::{SelectItem, SetExpr, Statement};
 
@@ -156,4 +156,14 @@ fn collect_column_identities_excludes_composite_dot_labels_and_keeps_subscripts(
         super::collect_column_identities(expr(2)),
         ["hi", "lo", "payload", "step"]
     );
+}
+
+#[test]
+fn temporary_schema_matches_only_postgres_temp_schemas() {
+    assert!(is_temporary_schema("pg_temp"));
+    assert!(is_temporary_schema("pg_temp_1"));
+    assert!(is_temporary_schema("pg_temp_42"));
+    assert!(!is_temporary_schema("pg_temp_"));
+    assert!(!is_temporary_schema("pg_temp_tenant"));
+    assert!(!is_temporary_schema("public"));
 }

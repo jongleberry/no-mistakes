@@ -1,0 +1,147 @@
+use super::{
+    index_effects::LiveDefinitions, search_path::SearchPath, session::Session,
+    table_parents::TableParents, temporaries::Temporaries,
+};
+use std::rc::Rc;
+
+#[derive(Clone)]
+struct Snapshot<'a> {
+    live: Rc<LiveDefinitions<'a>>,
+    parents: TableParents,
+    temporaries: Temporaries,
+    search_path: SearchPath,
+}
+
+struct Open<'a> {
+    /// `None` once an incomplete file hid part of the transaction.
+    start: Option<Snapshot<'a>>,
+    savepoints: Option<Vec<(String, Snapshot<'a>)>>,
+}
+
+#[derive(Default)]
+pub(super) struct Transactions<'a> {
+    open: Option<Open<'a>>,
+    /// An incomplete file may have opened or closed a transaction.
+    unknown: bool,
+}
+
+impl<'a> Session<'a> {
+    fn snapshot(&self) -> Snapshot<'a> {
+        Snapshot {
+            live: Rc::clone(&self.live),
+            parents: self.parents.clone(),
+            temporaries: self.temporaries.clone(),
+            search_path: self.search_path.clone(),
+        }
+    }
+
+    fn restore(&mut self, snapshot: Snapshot<'a>, search_path: bool) {
+        self.live = snapshot.live;
+        self.parents = snapshot.parents;
+        self.temporaries = snapshot.temporaries;
+        if search_path {
+            self.search_path = snapshot.search_path;
+        }
+    }
+
+    fn forget_state(&mut self) {
+        self.live = Rc::default();
+        self.parents = TableParents::unknown();
+        self.temporaries.forget();
+    }
+
+    pub(super) fn in_transaction(&self) -> bool {
+        self.transactions.open.is_some() || self.transactions.unknown
+    }
+
+    pub(super) fn begin(&mut self) {
+        self.search_path.begin();
+        if self.transactions.open.is_none() {
+            let start = (!self.transactions.unknown).then(|| self.snapshot());
+            self.transactions.open = Some(Open {
+                start,
+                savepoints: Some(Vec::new()),
+            });
+        }
+    }
+
+    pub(super) fn end(&mut self, chain: bool, rolled_back: bool) {
+        self.search_path.end(chain, rolled_back);
+        let active = self.in_transaction();
+        let start = self.transactions.open.take().and_then(|open| open.start);
+        self.transactions.unknown = false;
+        if !rolled_back {
+            self.temporaries.commit();
+        } else if let Some(start) = start {
+            self.restore(start, false);
+        } else if active {
+            self.forget_state();
+        }
+        if chain && active {
+            self.begin();
+        }
+    }
+
+    pub(super) fn savepoint(&mut self, name: &str) {
+        if self.transactions.open.is_none() {
+            return;
+        }
+        let snapshot = self.snapshot();
+        if let Some(Open {
+            savepoints: Some(savepoints),
+            ..
+        }) = &mut self.transactions.open
+        {
+            savepoints.push((name.to_owned(), snapshot));
+        }
+    }
+
+    pub(super) fn rollback_to(&mut self, name: &str) {
+        let Some(open) = &mut self.transactions.open else {
+            if self.transactions.unknown {
+                self.forget_state();
+                self.search_path.invalidate();
+            }
+            return;
+        };
+        let snapshot = open.savepoints.as_mut().and_then(|savepoints| {
+            let at = savepoints.iter().rposition(|(saved, _)| saved == name)?;
+            savepoints.truncate(at + 1);
+            Some(savepoints[at].1.clone())
+        });
+        match snapshot {
+            Some(snapshot) => self.restore(snapshot, true),
+            None => {
+                self.forget_state();
+                self.search_path.invalidate();
+            }
+        }
+    }
+
+    pub(super) fn release(&mut self, name: &str) {
+        if let Some(Open {
+            savepoints: Some(savepoints),
+            ..
+        }) = &mut self.transactions.open
+        {
+            if let Some(at) = savepoints.iter().rposition(|(saved, _)| saved == name) {
+                savepoints.truncate(at);
+            }
+        }
+    }
+
+    /// `DISCARD ALL` cannot run inside a transaction block, so none is open after it.
+    pub(super) fn discard_all(&mut self) {
+        if self.transactions.open.is_none() {
+            self.transactions.unknown = false;
+        }
+    }
+
+    pub(super) fn invalidate_transactions(&mut self) {
+        if let Some(open) = &mut self.transactions.open {
+            open.start = None;
+            open.savepoints = None;
+        }
+        self.transactions.unknown = true;
+    }
+}

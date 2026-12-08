@@ -10,6 +10,9 @@ mod cli_postgres_snapshot_identifier_issue_3501;
 #[path = "cli_postgres_snapshot_issue_3505.rs"]
 mod cli_postgres_snapshot_issue_3505;
 
+#[path = "cli_postgres_snapshot_redundant_index_session.rs"]
+mod cli_postgres_snapshot_redundant_index_session;
+
 #[path = "cli_postgres_snapshot_grouping_unanalyzable.rs"]
 mod cli_postgres_snapshot_grouping_unanalyzable;
 

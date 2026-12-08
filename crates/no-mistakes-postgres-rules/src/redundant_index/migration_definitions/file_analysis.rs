@@ -1,6 +1,7 @@
-use super::{index_effects::LiveDefinitions, search_path::SearchPath, table_parents::TableParents};
+use super::{search_path::SearchPath, session::Session, table_parents::TableParents};
 use no_mistakes_postgres_sql::types::SqlMigrationDefinitionEvent as Event;
 use no_mistakes_postgres_sql::SqlSchemaFileFacts;
+use std::rc::Rc;
 
 pub(super) enum FileAnalysis {
     Complete,
@@ -9,25 +10,29 @@ pub(super) enum FileAnalysis {
 }
 
 impl FileAnalysis {
-    pub(super) fn prepare(
-        file: &SqlSchemaFileFacts,
-        live: &mut LiveDefinitions<'_>,
-        parents: &mut TableParents,
-        transaction_parents: &mut Option<TableParents>,
-        search_path: &mut SearchPath,
-    ) -> Self {
+    pub(super) fn prepare(file: &SqlSchemaFileFacts, session: &mut Session<'_>) -> Self {
         let analysis = Self::classify(file);
         if let Some(invalidate_path) = analysis.path_barrier() {
-            live.clear();
-            *parents = TableParents::unknown();
-            *transaction_parents = None;
+            session.live = Rc::default();
+            session.parents = TableParents::unknown();
+            session.invalidate_transactions();
             if invalidate_path {
-                search_path.invalidate();
+                session.search_path.invalidate();
             } else {
-                search_path.barrier();
+                session.search_path.barrier();
             }
         }
+        if !file.unanalyzable_statements.is_empty() {
+            session.temporaries.forget();
+        }
         analysis
+    }
+
+    /// Unparsed statements may follow a `DISCARD TEMP` in the same file.
+    pub(super) fn finish(file: &SqlSchemaFileFacts, session: &mut Session<'_>) {
+        if !file.unanalyzable_statements.is_empty() {
+            session.temporaries.forget();
+        }
     }
 
     fn classify(file: &SqlSchemaFileFacts) -> Self {
@@ -73,20 +78,4 @@ impl FileAnalysis {
     pub(super) fn permits_relation(&self, qualified: bool, path: &SearchPath) -> bool {
         self.permits(qualified || path.known())
     }
-}
-
-pub(super) fn end_transaction(
-    live: &mut LiveDefinitions<'_>,
-    parents: &mut TableParents,
-    original_parents: &mut Option<TableParents>,
-    chain: bool,
-    rolled_back: bool,
-) {
-    if rolled_back {
-        live.clear();
-        *parents = original_parents
-            .take()
-            .unwrap_or_else(TableParents::unknown);
-    }
-    *original_parents = chain.then(|| parents.clone());
 }

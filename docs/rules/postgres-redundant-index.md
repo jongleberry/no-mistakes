@@ -135,8 +135,11 @@ Table and column renames preserve index names and update their tracked owners
 or column references. A table rename also clears function signatures using
 its old row type. An `ALTER TABLE ... RENAME TO` targeting a tracked index
 clears that index's old name. Operations whose effects on tracked
-identities are uncertain clear the comparison. A resolved table drop preserves
-unrelated relationships. Altering a function clears tracked function
+identities are uncertain clear the comparison. A resolved table drop removes
+indexes on that table and its known partitions. Function signatures,
+unrelated indexes, and unrelated relationships remain. A drop whose table
+cannot be resolved removes every tracked index and keeps function
+signatures. Altering a function clears tracked function
 identities, and renaming an index clears tracked index identities. Non-cascading
 view, materialized view, or type drops, view renames or schema moves, and type
 renames clear tracked definitions while preserving resolved table relationships.
@@ -144,7 +147,8 @@ Broader boundaries include schema renames or drops, cascading
 drops, executable `DO` blocks, and
 `EXECUTE` and `CALL` statements. Unrecognized schema statements clear tracking
 as well. Indexes on temporary tables and functions in temporary schemas (`pg_temp`,
-`pg_temp_*`) are excluded from cross-migration comparison.
+`pg_temp_*`) are excluded from cross-migration comparison; see
+[migration runner sessions](#migration-runner-sessions).
 A change to `search_path` suspends tracking across files until the default
 path is restored. Resetting the path preserves previously resolved table
 inheritance and partition relationships. Explicitly schema-qualified
@@ -153,8 +157,11 @@ incomplete migration, existing tables may have unknown ancestry. A parent
 column drop or rename clears any dependent index whose relationship to the
 parent is uncertain. A later unconditional table creation establishes that
 table's direct parents when their names resolve. A rollback restores the
-relationship state from the start of a tracked transaction. If an incomplete
-file interrupted that tracking, ancestry stays unknown. A
+tracked definitions, relationships, and temporary tables from the start of
+the transaction, and `ROLLBACK TO SAVEPOINT` restores them from the
+savepoint. `ROLLBACK` with no open transaction changes nothing. If an
+incomplete file interrupted that tracking, a rollback clears tracked
+definitions and ancestry stays unknown. A
 transaction-local change restores the earlier session path when the
 transaction ends. Review intentional
 `CREATE OR REPLACE` statements and record the reason next to their disable
@@ -166,6 +173,64 @@ directives.
 `table.index`, including schema qualifiers; stale entries are findings.
 `schemaCatalogPath` is unset by default. `adviseNarrowerPartialTwins` defaults
 to `false`, and `narrowerPartialTwinReasons` defaults to an empty map.
+`migrationRunner` defaults to `{ session: shared, transaction: none }`.
+
+### Migration runner sessions
+
+`migrationRunner` says how your migration runner runs the files. It requires
+`detectRepeatedDefinitions: true`; setting it without that option is a
+configuration error.
+
+```yaml
+options:
+  detectRepeatedDefinitions: true
+  migrationRunner:
+    session: shared # or perFile
+    transaction: none # or perFile
+```
+
+- `session: shared`: one connection runs every file. Temporary tables,
+  `search_path`, and an open transaction carry into the next file.
+- `session: perFile`: each file has its own connection. At the end of a file,
+  an open transaction rolls back, and its temporary tables and session
+  `search_path` end.
+- `transaction: none`: files control their own transactions, and a
+  transaction may span files.
+- `transaction: perFile`: the runner wraps each file in `BEGIN ... COMMIT`.
+  A `BEGIN` inside the file has no effect. An explicit `COMMIT` or `ROLLBACK`
+  ends the runner's transaction early.
+
+A temporary table stays visible while the session can see it. `ON COMMIT
+DROP` tables last until their transaction ends; outside a transaction they
+are gone after their own statement. Other temporary tables last until the
+session ends or `DISCARD TEMP` / `DISCARD ALL` runs. An unqualified name that
+matches a visible temporary table refers to that table: its indexes are not
+compared, and `DROP TABLE` or `ALTER TABLE` on it leaves the permanent table
+alone. After an incomplete file, any unqualified name might be a temporary
+table. Indexes on unqualified tables are then not compared until `DISCARD
+TEMP`, `DISCARD ALL`, or the end of a `perFile` session. Schema-qualified
+names and function signatures are still compared.
+
+With the default shared session, the last file below is reported. The index in
+`0002.sql` is on the temporary `scratch`, so `0003.sql` creates the first
+`public.scratch_idx` and is not reported:
+
+```sql
+-- 0001.sql
+CREATE TABLE public.scratch (id integer);
+CREATE TEMP TABLE scratch (id integer);
+-- 0002.sql
+CREATE INDEX scratch_idx ON scratch (id);
+-- 0003.sql
+CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);
+-- 0004.sql
+CREATE INDEX IF NOT EXISTS scratch_idx ON public.scratch (id);
+```
+
+With `session: perFile`, the temporary table ends with `0001.sql`. `0002.sql`
+then indexes `public.scratch`, and `0003.sql` is reported too. Fix a report by
+removing the repeated definition, or schema-qualify the table you meant.
+Suppress an intentional repeat as described in [Suppression](#suppression).
 
 ## Valid example
 

@@ -6,11 +6,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) type LiveDefinitions<'a> = BTreeMap<&'a SqlMigrationDefinition, LiveDefinition<'a>>;
 
+#[derive(Clone)]
 pub(super) struct LiveDefinition<'a> {
     pub(super) file: &'a str,
     owner: Option<IndexOwner<'a>>,
 }
 
+#[derive(Clone)]
 struct IndexOwner<'a> {
     table: &'a [String; 2],
     columns: BTreeSet<&'a str>,
@@ -48,6 +50,51 @@ pub(super) fn drop_index(live: &mut LiveDefinitions<'_>, name: &[String], parent
     });
 }
 
+/// A non-cascading drop removes indexes on the table and its partitions; other tables and
+/// function signatures keep theirs.
+pub(super) fn drop_table_indexes(
+    live: &mut LiveDefinitions<'_>,
+    table: &[String; 2],
+    parents: &TableParents,
+) {
+    live.retain(|_, entry| {
+        entry
+            .owner
+            .as_ref()
+            .is_none_or(|index| parents.inherits(index.table, table, true) == Some(false))
+    });
+}
+
+/// Forget every identity a change to a possibly temporary `table` could affect.
+pub(super) fn forget_table(
+    live: &mut LiveDefinitions<'_>,
+    table: &[String; 2],
+    parents: &TableParents,
+) {
+    let row_type = quoted_table(table);
+    live.retain(|definition, entry| match &entry.owner {
+        _ if definition.name == table => false,
+        Some(index) => parents.inherits(index.table, table, false) == Some(false),
+        None => !uses_row_type(definition, &row_type),
+    });
+}
+
+fn quoted_table(table: &[String; 2]) -> String {
+    format!(
+        "\"{}\".\"{}\"",
+        table[0].replace('"', "\"\""),
+        table[1].replace('"', "\"\"")
+    )
+}
+
+fn uses_row_type(definition: &SqlMigrationDefinition, row_type: &str) -> bool {
+    definition
+        .argument_types
+        .iter()
+        .flatten()
+        .any(|argument| argument.strip_suffix("[]").unwrap_or(argument) == row_type)
+}
+
 pub(super) fn apply<'a>(
     live: &mut LiveDefinitions<'a>,
     table: &'a [String; 2],
@@ -63,23 +110,15 @@ pub(super) fn apply<'a>(
             return;
         }
         parents.rename(table, new);
-        Some(format!(
-            "\"{}\".\"{}\"",
-            table[0].replace('"', "\"\""),
-            table[1].replace('"', "\"\"")
-        ))
+        Some(quoted_table(table))
     } else {
         None
     };
     live.retain(|definition, entry| {
         let Some(owner) = &mut entry.owner else {
-            return !renamed_type.as_ref().is_some_and(|name| {
-                definition
-                    .argument_types
-                    .iter()
-                    .flatten()
-                    .any(|argument| argument.strip_suffix("[]").unwrap_or(argument) == name)
-            });
+            return !renamed_type
+                .as_ref()
+                .is_some_and(|name| uses_row_type(definition, name));
         };
         let same_table = owner.table == table;
         match effect {

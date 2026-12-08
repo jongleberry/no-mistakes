@@ -1,0 +1,2 @@
+BEGIN;
+CREATE TEMP TABLE scratch (id integer) ON COMMIT DROP;

@@ -1,0 +1,16 @@
+CREATE TEMP TABLE recreated (id integer);
+DROP TABLE recreated;
+CREATE TABLE recreated (id integer);
+CREATE INDEX recreated_idx ON recreated (id);
+CREATE TABLE public.kept (id integer);
+CREATE INDEX kept_idx ON public.kept (id);
+CREATE TEMP TABLE kept (id integer);
+DROP TABLE kept;
+BEGIN;
+CREATE TEMP TABLE rolled (id integer);
+ROLLBACK;
+CREATE TABLE rolled (id integer);
+CREATE INDEX rolled_idx ON rolled (id);
+CREATE TABLE public.shadowed (id integer);
+CREATE TEMP TABLE shadowed (id integer);
+CREATE INDEX shadowed_idx ON shadowed (id);

@@ -1,0 +1,13 @@
+CREATE TABLE public.items (a integer, b integer, c integer, d integer);
+CREATE INDEX items_restored_idx ON public.items (a);
+BEGIN;
+DROP INDEX public.items_restored_idx;
+CREATE INDEX items_discarded_idx ON public.items (b);
+ROLLBACK;
+BEGIN;
+CREATE INDEX items_saved_idx ON public.items (c);
+SAVEPOINT before_extra;
+CREATE INDEX items_undone_idx ON public.items (d);
+ROLLBACK TO SAVEPOINT before_extra;
+RELEASE SAVEPOINT before_extra;
+COMMIT;

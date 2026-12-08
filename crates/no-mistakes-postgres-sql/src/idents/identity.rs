@@ -44,6 +44,14 @@ pub fn relation_part_key(value: &str) -> String {
     }
 }
 
+/// `pg_temp` or a session's `pg_temp_<n>` schema.
+pub fn is_temporary_schema(schema: &str) -> bool {
+    schema == "pg_temp"
+        || schema.strip_prefix("pg_temp_").is_some_and(|suffix| {
+            !suffix.is_empty() && suffix.bytes().all(|byte| byte.is_ascii_digit())
+        })
+}
+
 pub fn relation_suffix_key(value: &str) -> &str {
     let mut quoted = false;
     let mut start = 0;

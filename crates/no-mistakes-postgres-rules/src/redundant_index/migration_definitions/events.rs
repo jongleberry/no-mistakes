@@ -1,0 +1,134 @@
+use super::{
+    file_analysis::FileAnalysis,
+    index_effects::{self, LiveDefinition},
+    session::{Relation, Session},
+    table_parents::TableParents,
+    temporaries::Temporaries,
+};
+use no_mistakes_postgres_sql::types::{
+    SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event, SqlMigrationIndexOwner,
+};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::rc::Rc;
+
+/// Replay one definition event; returns a repeated-definition finding when one applies.
+pub(super) fn apply<'a>(
+    session: &mut Session<'a>,
+    analysis: &FileAnalysis,
+    rel: &'a str,
+    event: &'a Event,
+) -> Option<RuleFinding> {
+    match event {
+        Event::SearchPath { default, local, .. } => {
+            session.live().clear();
+            if !analysis.permits(true) {
+                session.search_path.invalidate();
+            } else {
+                session.search_path.set(*default, *local);
+            }
+        }
+        Event::TransactionStart => session.begin(),
+        Event::TransactionEnd { chain, rolled_back } => session.end(*chain, *rolled_back),
+        Event::Savepoint(name) => session.savepoint(name),
+        Event::RollbackToSavepoint(name) => session.rollback_to(name),
+        Event::ReleaseSavepoint(name) => session.release(name),
+        Event::DiscardTemporary { all } => {
+            session.temporaries = Temporaries::default();
+            if *all {
+                session.discard_all();
+            }
+        }
+        Event::Reset => {
+            session.live().clear();
+            session.parents = TableParents::unknown();
+            session.search_path.barrier();
+        }
+        Event::ResetDefinitions => session.live().clear(),
+        Event::TemporaryTable {
+            name,
+            on_commit_drop,
+        } => session.create_temporary(name, *on_commit_drop),
+        Event::TableCreated { table, qualified } => {
+            if analysis.permits_relation(*qualified, &session.search_path) {
+                session.parents.created(table);
+            }
+        }
+        Event::TableInheritance {
+            table,
+            parent,
+            add,
+            partition,
+            qualified,
+        } => {
+            if analysis.permits(true) {
+                session.inherit([table, parent], *add, *partition, *qualified);
+            }
+        }
+        Event::DropTable { table, qualified } => session.drop_table(table, *qualified),
+        Event::AlterIndexOwner {
+            table,
+            effect,
+            qualified,
+        } => session.alter_table(table, effect, *qualified, analysis),
+        _ if !analysis.permits(session.search_path.known()) => {}
+        Event::ResetFunctions => {
+            session
+                .live()
+                .retain(|definition, _| definition.argument_types.is_none());
+        }
+        Event::ResetIndexes => {
+            session
+                .live()
+                .retain(|definition, _| definition.argument_types.is_some());
+        }
+        Event::Create {
+            definition,
+            unqualified_index_table,
+            index_owner,
+            line,
+        } => {
+            let owner = index_owner.as_ref();
+            return create(
+                session,
+                rel,
+                definition,
+                owner,
+                *line,
+                unqualified_index_table,
+            );
+        }
+        Event::Drop(definition) => {
+            session.live().remove(definition);
+        }
+        Event::DropIndex(name) => {
+            index_effects::drop_index(Rc::make_mut(&mut session.live), name, &session.parents);
+        }
+        Event::DropFunction(name) => {
+            session
+                .live()
+                .retain(|key, _| key.argument_types.is_none() || key.name != *name);
+        }
+    }
+    None
+}
+
+fn create<'a>(
+    session: &mut Session<'a>,
+    rel: &'a str,
+    definition: &'a SqlMigrationDefinition,
+    index_owner: Option<&'a SqlMigrationIndexOwner>,
+    line: usize,
+    unqualified_index_table: &Option<String>,
+) -> Option<RuleFinding> {
+    if let Some(table) = unqualified_index_table {
+        let table = [definition.name[0].clone(), table.clone()];
+        if session.resolve(&table, false) != Relation::Permanent {
+            return None;
+        }
+    }
+    let original = session
+        .live()
+        .entry(definition)
+        .or_insert_with(|| LiveDefinition::new(rel, index_owner));
+    (original.file != rel).then(|| super::repeated(rel, line, definition, original.file))
+}

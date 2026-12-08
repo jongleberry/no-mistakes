@@ -1,12 +1,13 @@
-use crate::idents::ident_key;
+use crate::idents::{ident_key, is_temporary_schema};
 use crate::types::{SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event};
 use sqlparser::ast::{
     AlterTypeOperation, AlterViewOperation, CreateFunction, DropBehavior, DropFunction, ObjectName,
-    ObjectType, OnCommit, ReferentialAction, Statement,
+    OnCommit, Statement,
 };
 
 mod alter_table;
 mod barriers;
+mod drops;
 mod session;
 mod signature;
 pub(super) use barriers::Barriers;
@@ -14,8 +15,7 @@ use signature::function_identity;
 pub(crate) use signature::pg_catalog_type_alias;
 
 pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
-    if let Some(event) = session::record(statement) {
-        out.push(event);
+    if session::record(statement, out) {
         return;
     }
     match statement {
@@ -23,7 +23,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             let Some([schema, table]) = qualified_name(&index.table_name) else {
                 return;
             };
-            if temporary_schema(&schema) {
+            if is_temporary_schema(&schema) {
                 return;
             }
             if let Some([name]) = index.name.as_ref().and_then(identifier_parts) {
@@ -41,7 +41,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         Statement::AlterTable(alter) => alter_table::record(alter, out),
         Statement::CreateTable(table) => {
             if let Some([schema, name]) = qualified_name(&table.name) {
-                if table.temporary || temporary_schema(&schema) {
+                if table.temporary || is_temporary_schema(&schema) {
                     out.push(Event::TemporaryTable {
                         name,
                         on_commit_drop: table.on_commit == Some(OnCommit::Drop),
@@ -55,47 +55,14 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             record_create_function(function, line, out);
         }
         Statement::DropFunction(drop) => record_drop_function(drop, out),
-        Statement::Drop {
-            object_type: ObjectType::Index,
-            names,
-            ..
-        } => out.extend(names.iter().map(|name| {
-            qualified_name(name).map_or(Event::Reset, |name| Event::DropIndex(name.into()))
-        })),
-        Statement::Drop {
-            object_type: ObjectType::Table,
-            names,
-            cascade: false,
-            ..
-        } => {
-            out.extend(names.iter().map(|name| {
-                qualified_name(name).map_or(Event::Reset, |table| Event::DropTable {
-                    table,
-                    qualified: name.0.len() == 2,
-                })
-            }));
-        }
+        Statement::Drop { .. }
+        | Statement::DropExtension(_)
+        | Statement::DropDomain(_)
+        | Statement::DropOperator(_)
+        | Statement::DropOperatorClass(_)
+        | Statement::DropOperatorFamily(_) => drops::record(statement, out),
         Statement::AlterFunction(_) => out.push(Event::ResetFunctions),
         Statement::AlterIndex { .. } => out.push(Event::ResetIndexes),
-        Statement::DropExtension(drop)
-            if drop.cascade_or_restrict == Some(ReferentialAction::Cascade) =>
-        {
-            out.push(Event::Reset);
-        }
-        Statement::DropDomain(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
-            out.push(Event::Reset);
-        }
-        Statement::DropOperator(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
-            out.push(Event::Reset);
-        }
-        Statement::DropOperatorClass(drop) if drop.drop_behavior == Some(DropBehavior::Cascade) => {
-            out.push(Event::Reset);
-        }
-        Statement::DropOperatorFamily(drop)
-            if drop.drop_behavior == Some(DropBehavior::Cascade) =>
-        {
-            out.push(Event::Reset);
-        }
         Statement::AlterType(alter) if matches!(alter.operation, AlterTypeOperation::Rename(_)) => {
             out.push(Event::ResetDefinitions);
         }
@@ -107,24 +74,9 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         {
             out.push(Event::ResetDefinitions);
         }
-        Statement::Drop {
-            object_type: ObjectType::View | ObjectType::MaterializedView | ObjectType::Type,
-            cascade: false,
-            ..
-        } => out.push(Event::ResetDefinitions),
-        Statement::Drop {
-            object_type:
-                ObjectType::Schema
-                | ObjectType::Table
-                | ObjectType::MaterializedView
-                | ObjectType::Type
-                | ObjectType::View,
-            ..
+        Statement::AlterSchema(_) | Statement::Execute { .. } | Statement::Call(_) => {
+            out.push(Event::Reset)
         }
-        | Statement::AlterSchema(_)
-        | Statement::Rollback { .. }
-        | Statement::Execute { .. }
-        | Statement::Call(_) => out.push(Event::Reset),
         _ => {}
     }
 }
@@ -135,7 +87,7 @@ fn record_create_function(function: &CreateFunction, line: usize, out: &mut Vec<
     else {
         return;
     };
-    if !temporary_schema(&definition.name[0]) {
+    if !is_temporary_schema(&definition.name[0]) {
         out.push(Event::Create {
             definition,
             unqualified_index_table: None,
@@ -151,7 +103,7 @@ fn record_drop_function(drop: &DropFunction, out: &mut Vec<Event>) {
         return;
     }
     for function in &drop.func_desc {
-        if qualified_name(&function.name).is_some_and(|[schema, _]| temporary_schema(&schema)) {
+        if qualified_name(&function.name).is_some_and(|[schema, _]| is_temporary_schema(&schema)) {
             continue;
         }
         match &function.args {
@@ -164,13 +116,6 @@ fn record_drop_function(drop: &DropFunction, out: &mut Vec<Event>) {
             ),
         }
     }
-}
-
-fn temporary_schema(schema: &str) -> bool {
-    schema == "pg_temp"
-        || schema.strip_prefix("pg_temp_").is_some_and(|suffix| {
-            !suffix.is_empty() && suffix.bytes().all(|byte| byte.is_ascii_digit())
-        })
 }
 
 fn identifier_parts<const N: usize>(name: &ObjectName) -> Option<[String; N]> {

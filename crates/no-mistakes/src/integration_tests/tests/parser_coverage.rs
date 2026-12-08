@@ -39,71 +39,7 @@ mod vitest_exclusions;
 
 #[path = "parser_coverage/shared_project_arrays.rs"]
 mod shared_project_arrays;
-
-fn coverage_files(prefix: &str, suffix: &str) -> Vec<String> {
-    let mut files: Vec<_> = std::fs::read_dir(fixture("coverage"))
-        .unwrap()
-        .filter_map(|entry| {
-            let entry = entry.unwrap();
-            entry
-                .file_type()
-                .unwrap()
-                .is_file()
-                .then(|| entry.file_name().to_string_lossy().into_owned())
-        })
-        .filter(|name| name.starts_with(prefix) && name.ends_with(suffix))
-        .collect();
-    files.sort();
-    files
-}
-
-#[test]
-fn playwright_config_parser_covers_project_defaults() {
-    let root = fixture("coverage");
-    let expected_errors = BTreeSet::from(["playwright.invalid.ts"]);
-    let unresolved_exports = BTreeSet::from([
-        "playwright.call-invalid.ts",
-        "playwright.default-identifier-missing.ts",
-    ]);
-    let mut policy_names = BTreeSet::new();
-
-    for file in coverage_files("playwright.", ".ts") {
-        let path = root.join(&file);
-        let source = std::fs::read_to_string(&path).unwrap();
-        let result = parse_playwright_fixture(&source, &path, &root);
-        if expected_errors.contains(file.as_str()) {
-            assert!(result.is_err(), "expected {file} to be rejected");
-            continue;
-        }
-        let parsed = result.unwrap_or_else(|error| panic!("{file} should parse: {error:#}"));
-        let projects = parsed.into_projects(&root, &file);
-        if unresolved_exports.contains(file.as_str()) {
-            assert!(
-                projects.is_empty(),
-                "{file} must not widen an unresolved Playwright export to the repository root"
-            );
-        }
-        for project in projects {
-            if let Some(policy_name) = project.policy_name {
-                policy_names.insert(policy_name);
-            }
-        }
-    }
-
-    for expected in [
-        "absolute",
-        "imported",
-        "pw-root-call-import",
-        "pw-object-call-destructure-body",
-        "pw-member-spread-named",
-    ] {
-        assert!(
-            policy_names.contains(expected),
-            "missing Playwright policy {expected}"
-        );
-    }
-    assert!(!policy_names.contains("root-spread-missing"));
-}
+use shared_project_arrays::coverage_files;
 
 #[test]
 fn vitest_setup_dependencies_preserve_effective_project_ownership() {

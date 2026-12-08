@@ -10,11 +10,9 @@
 # fall back to the `ignore` crate's `WalkBuilder` only outside a git repo), and
 # a worked example.
 #
-# The sole exemption is a test-only helper that lists one small checked-in
-# parser fixture directory. Production discovery has no file-level exemptions:
-# even bounded or non-git paths must derive from shared git-visible candidates
-# or use the `ignore` crate so a later edit cannot silently introduce a raw
-# recursive walk in an allowlisted file.
+# There are no file-level exemptions: even bounded or non-git paths must derive
+# from shared git-visible candidates or use the `ignore` crate so a later edit
+# cannot silently introduce a raw recursive walk in an allowlisted file.
 id: no-ungated-directory-walk
 language: rust
 severity: error
@@ -33,5 +31,3 @@ rule:
     - pattern: walkdir::WalkDir::new($$$)
 files:
   - "crates/no-mistakes/src/**"
-ignores:
-  - "crates/no-mistakes/src/integration_tests/tests/parser_coverage.rs"

@@ -21,8 +21,8 @@ pub struct LineCommentScanState {
     pub template_braces: Vec<usize>,
     /// Off for Markdown prose so an apostrophe cannot hide a later HTML disable-line.
     pub track_quotes: bool,
-    /// Allow `#` line comments anywhere outside quotes (Python, Ruby, shell, TOML).
     pub hash_comments_anywhere: bool,
+    pub html_comments_anywhere: bool,
 }
 
 pub fn line_comment_start(

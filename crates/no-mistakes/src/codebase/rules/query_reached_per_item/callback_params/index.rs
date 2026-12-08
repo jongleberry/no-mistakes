@@ -1,5 +1,8 @@
 use super::super::{CheckFactMap, DepGraph};
-use super::{node_callable_key, usable_ts, DirectParamSite, PerItemParamIndex};
+use super::propagate::caller_executes_within;
+use super::{
+    direct_param_at, node_callable_key, usable_ts, DirectParamSite, PerItemParamIndex,
+};
 use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -21,6 +24,7 @@ impl PerItemParamIndex {
         let mut file_call_indices: BTreeMap<PathBuf, FxHashMap<(u32, String), usize>> =
             BTreeMap::new();
         let mut file_eager: FileEagerParents = BTreeMap::new();
+        let mut file_iterator_cbs: BTreeMap<PathBuf, FxHashSet<CallableId>> = BTreeMap::new();
         for file in facts.graph_file_universe() {
             let Some(ts) = usable_ts(facts, file) else {
                 continue;
@@ -39,6 +43,7 @@ impl PerItemParamIndex {
             }
             file_call_indices.insert(file.to_path_buf(), call_indices);
             if !eager.is_empty() {
+                file_iterator_cbs.insert(file.to_path_buf(), eager.keys().copied().collect());
                 file_eager.insert(file.to_path_buf(), eager);
             }
         }
@@ -68,17 +73,16 @@ impl PerItemParamIndex {
             }
         }
         for (file, param_map) in &file_params {
-            let Some(ts) = usable_ts(facts, file) else {
-                continue;
-            };
-            let Some(call_indices) = file_call_indices.get(file) else {
+            let (Some(ts), Some(calls)) = (usable_ts(facts, file), file_call_indices.get(file))
+            else {
                 continue;
             };
             let eager = file_eager.get(file);
+            let mut seen_direct = FxHashSet::default();
             for pos in &ts.per_item_calls {
-                if let Some((owner, param_idx)) =
-                    direct_param_at(ts, param_map, call_indices, eager, pos)
+                if let Some((owner, param_idx)) = direct_param_at(ts, param_map, calls, eager, pos)
                 {
+                    seen_direct.insert((pos.offset, pos.callee.as_str()));
                     direct_params.push(DirectParamSite {
                         file: file.clone(),
                         offset: pos.offset,
@@ -86,6 +90,34 @@ impl PerItemParamIndex {
                         param_idx,
                         callee: pos.callee.clone(),
                     });
+                }
+            }
+            if let Some(iter_cbs) = file_iterator_cbs.get(file) {
+                for call in &ts.value_flow.calls {
+                    if !call.context.is_some_and(|ctx| iter_cbs.contains(&ctx))
+                        || seen_direct.contains(&(call.offset, call.source_callee.as_str()))
+                    {
+                        continue;
+                    }
+                    let ValueExpression::Named {
+                        name,
+                        scope: Some(scope),
+                        ..
+                    } = &call.callee
+                    else {
+                        continue;
+                    };
+                    if let Some(&(owner, param_idx)) = param_map.get(&(*scope, name.clone())) {
+                        if caller_executes_within(call.context, owner, eager) {
+                            direct_params.push(DirectParamSite {
+                                file: file.clone(),
+                                offset: call.offset,
+                                owner,
+                                param_idx,
+                                callee: call.source_callee.clone(),
+                            });
+                        }
+                    }
                 }
             }
         }
@@ -131,66 +163,19 @@ fn build_eager_parents(ts: &TsFileFacts) -> FxHashMap<CallableId, Vec<CallableId
         if !EAGER_ITERATORS.contains(&method) {
             continue;
         }
-        if let Some(ValueExpression::Callable(cb_id)) = call.arguments.first() {
-            let parents = map.entry(*cb_id).or_default();
+        let cb_id = match call.arguments.first() {
+            Some(ValueExpression::Callable(id)) => Some(*id),
+            Some(ValueExpression::Named { name, scope, .. }) => {
+                super::find_local_callable(ts, name, *scope)
+            }
+            _ => None,
+        };
+        if let Some(cb_id) = cb_id {
+            let parents = map.entry(cb_id).or_default();
             if !parents.contains(&parent) {
                 parents.push(parent);
             }
         }
     }
     map
-}
-
-pub(super) fn caller_executes_within(
-    caller_id: Option<CallableId>,
-    owner: CallableId,
-    eager_parents: Option<&FxHashMap<CallableId, Vec<CallableId>>>,
-) -> bool {
-    let Some(start) = caller_id else {
-        return false;
-    };
-    let mut stack = vec![start];
-    let mut visited = FxHashSet::default();
-    while let Some(current) = stack.pop() {
-        if current == owner {
-            return true;
-        }
-        if !visited.insert(current) {
-            continue;
-        }
-        if let Some(parents) = eager_parents.and_then(|map| map.get(&current)) {
-            stack.extend(parents.iter().copied());
-        }
-    }
-    false
-}
-
-fn direct_param_at(
-    ts: &TsFileFacts,
-    param_map: &FxHashMap<(usize, String), (CallableId, usize)>,
-    calls: &FxHashMap<(u32, String), usize>,
-    eager: Option<&FxHashMap<CallableId, Vec<CallableId>>>,
-    position: &crate::codebase::dependencies::extract::PerItemCall,
-) -> Option<(CallableId, usize)> {
-    let (owner, idx) = if !position.is_callback {
-        let call = calls
-            .get(&(position.offset, position.callee.clone()))
-            .and_then(|i| ts.value_flow.calls.get(*i))?;
-        let ValueExpression::Named {
-            name,
-            scope: Some(scope),
-            ..
-        } = &call.callee
-        else {
-            return None;
-        };
-        *param_map.get(&(*scope, name.clone()))?
-    } else {
-        let fc = ts.function_calls.iter().find(|call| {
-            call.offset == position.offset && call.is_callback && call.callee == position.callee
-        })?;
-        let scope = fc.callee_binding_scope?;
-        *param_map.get(&(scope, position.callee.clone()))?
-    };
-    caller_executes_within(position.caller_id, owner, eager).then_some((owner, idx))
 }

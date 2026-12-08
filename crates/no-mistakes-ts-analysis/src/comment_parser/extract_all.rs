@@ -76,7 +76,10 @@ pub fn line_comment_and_block_bodies<'a>(
             block_start = Some(idx + 2);
             continue;
         }
-        if ch == '<' && line[idx..].starts_with("<!--") && comment_prefix_can_start(line, idx) {
+        if ch == '<'
+            && line[idx..].starts_with("<!--")
+            && (state.html_comments_anywhere || comment_prefix_can_start(line, idx))
+        {
             if let Some(end) = line[idx + 4..].find("-->") {
                 out.push(&line[idx + 4..idx + 4 + end]);
                 let stop = idx + 4 + end + 3;

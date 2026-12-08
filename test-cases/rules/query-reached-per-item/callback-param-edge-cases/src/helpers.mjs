@@ -32,3 +32,8 @@ export function makeUncalledClosure(rows, cb) {
     }
   };
 }
+
+export function batchViaNamedIteratorStep(rows, cb) {
+  const step = (row) => cb(row);
+  return rows.map(step);
+}

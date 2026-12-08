@@ -1,11 +1,11 @@
 use super::super::config::exempt;
 use super::super::traces::source_node;
 use super::super::{CheckFactMap, DepGraph, NodeId};
-use super::index::{caller_executes_within, FileEagerParents, FileParamTargets};
+use super::index::{FileEagerParents, FileParamTargets};
 use super::{node_callable_key, usable_ts, EffectParamIndex, PerItemParamIndex};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::config::v2::schema::EffectKindConfig;
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
@@ -71,6 +71,30 @@ impl PerItemParamIndex {
             param_call_sites,
         }
     }
+}
+
+pub(super) fn caller_executes_within(
+    caller_id: Option<CallableId>,
+    owner: CallableId,
+    eager_parents: Option<&FxHashMap<CallableId, Vec<CallableId>>>,
+) -> bool {
+    let Some(start) = caller_id else {
+        return false;
+    };
+    let mut stack = vec![start];
+    let mut visited = FxHashSet::default();
+    while let Some(current) = stack.pop() {
+        if current == owner {
+            return true;
+        }
+        if !visited.insert(current) {
+            continue;
+        }
+        if let Some(parents) = eager_parents.and_then(|map| map.get(&current)) {
+            stack.extend(parents.iter().copied());
+        }
+    }
+    false
 }
 
 pub(super) struct PropagateCtx<'a> {

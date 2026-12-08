@@ -37,3 +37,20 @@ fn updated_at_sweep_validates_columns_and_custom_column_names() {
         "{catalog_err}"
     );
 }
+
+#[test]
+fn bare_from_table_verifies_schema_qualified_column_against_catalog() {
+    let root = fixture("updated-at-sweep");
+    let config = config_yaml(
+        "sqlInclude: ['extra/**/*.sql']\nschemaCatalogPath: schema.json\nbannedShapes: [updated-at-sweep]",
+    );
+    let files = [root.join("extra/schema-qualified.sql")];
+    let findings = check_with_files(&root, &config, &files).unwrap();
+    let lines: Vec<_> = findings.iter().map(|f| (f.line, f.target.as_deref())).collect();
+    assert_eq!(
+        lines,
+        vec![(1, Some("updated-at-sweep"))],
+        "{findings:#?}"
+    );
+    assert!(findings[0].message.contains("sweeps orders"), "{findings:#?}");
+}

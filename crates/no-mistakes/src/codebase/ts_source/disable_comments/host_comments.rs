@@ -78,12 +78,16 @@ fn rust_lexer_comments(source: &str) -> Vec<(usize, String)> {
 }
 
 fn scan_lines(source: &str, extension: &str, track_quotes: bool) -> Vec<(usize, String)> {
-    let hash_comments_anywhere = ["py", "pyi", "rb", "sh", "bash", "zsh", "toml"]
+    let hash_comments_anywhere = ["py", "pyi", "rb", "toml"]
+        .iter()
+        .any(|ext| extension.eq_ignore_ascii_case(ext));
+    let html_comments_anywhere = ["html", "htm", "xml", "svg", "vue", "svelte", "astro"]
         .iter()
         .any(|ext| extension.eq_ignore_ascii_case(ext));
     let mut state = LineCommentScanState {
         track_quotes,
         hash_comments_anywhere,
+        html_comments_anywhere,
         ..Default::default()
     };
     let mut out = Vec::new();
@@ -120,6 +124,9 @@ fn scan_lines(source: &str, extension: &str, track_quotes: bool) -> Vec<(usize, 
 
 fn markdown_html_comments(source: &str) -> Vec<(usize, String)> {
     use pulldown_cmark::{Event, Options, Parser};
+    let starts: Vec<usize> = std::iter::once(0)
+        .chain(source.match_indices('\n').map(|(idx, _)| idx + 1))
+        .collect();
     let mut out = Vec::new();
     for (event, range) in Parser::new_ext(source, Options::all()).into_offset_iter() {
         if !matches!(event, Event::Html(_) | Event::InlineHtml(_)) {
@@ -133,11 +140,7 @@ fn markdown_html_comments(source: &str) -> Vec<(usize, String)> {
             let body_end = html[body_start..]
                 .find("-->")
                 .map_or(html.len(), |end| body_start + end);
-            let start_line = source[..range.start + body_start]
-                .bytes()
-                .filter(|byte| *byte == b'\n')
-                .count()
-                + 1;
+            let start_line = starts.partition_point(|pos| *pos <= range.start + body_start);
             out.push((start_line, html[body_start..body_end].to_string()));
             cursor = (body_end + 3).min(html.len());
         }

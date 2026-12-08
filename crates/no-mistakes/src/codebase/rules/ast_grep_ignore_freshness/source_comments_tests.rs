@@ -107,6 +107,14 @@ fn host_comment_extractor_covers_ts_markdown_and_rust() {
     let py_comments = host_comments_for_path("x = 1# ast-grep-ignore: py:stale\n", Path::new("app.py"));
     assert_eq!(py_comments, vec![(1, " ast-grep-ignore: py:stale".to_string())]);
     assert_eq!(
+        host_comments_for_path("echo item#tag # ast-grep-ignore: sh-stale\n", Path::new("run.sh")),
+        vec![(1, " ast-grep-ignore: sh-stale".to_string())]
+    );
+    assert_eq!(
+        host_comments_for_path("<div><!-- ast-grep-ignore: html-stale --></div>\n", Path::new("view.html")),
+        vec![(1, " ast-grep-ignore: html-stale ".to_string())]
+    );
+    assert_eq!(
         find_targets(
             "src/app.ts",
             &[

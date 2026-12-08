@@ -48,6 +48,10 @@ impl Checks<'_> {
                     sweep.range_columns.iter().any(|c| c == col)
                         || sweep.order_columns.iter().any(|c| c == col)
                         || sweep.unqualified_columns.iter().any(|c| c == col)
+                        || sweep
+                            .schema_qualified_columns
+                            .iter()
+                            .any(|(_, c)| c == col)
                 })
                 .collect();
             if matching.is_empty() {
@@ -70,6 +74,21 @@ impl Checks<'_> {
                 continue;
             };
             for column in matching {
+                let owns_column = sweep.range_columns.iter().any(|c| c == column)
+                    || sweep.order_columns.iter().any(|c| c == column)
+                    || sweep.unqualified_columns.iter().any(|c| c == column)
+                    || sweep
+                        .schema_qualified_columns
+                        .iter()
+                        .filter(|(_, c)| c == column)
+                        .any(|(schema, _)| {
+                            self.catalog
+                                .relation(&format!("{schema}.{}", sweep.table))
+                                .is_some_and(|qualified| std::ptr::eq(qualified, table))
+                        });
+                if !owns_column {
+                    continue;
+                }
                 if let Some(trigger_name) = self.catalog.before_update_column_trigger(table, column)
                 {
                     findings.push((

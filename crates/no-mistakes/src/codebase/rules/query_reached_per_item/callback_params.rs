@@ -129,3 +129,33 @@ pub(super) fn local_callable_node(
         .map(|(_, scope)| scope.as_str())?;
     Some(NodeId::callable(file, scope, cb_id))
 }
+
+pub(super) fn direct_param_at(
+    ts: &TsFileFacts,
+    param_map: &FxHashMap<(usize, String), (CallableId, usize)>,
+    calls: &FxHashMap<(u32, String), usize>,
+    eager: Option<&FxHashMap<CallableId, Vec<CallableId>>>,
+    position: &crate::codebase::dependencies::extract::PerItemCall,
+) -> Option<(CallableId, usize)> {
+    let (owner, idx) = if !position.is_callback {
+        let call = calls
+            .get(&(position.offset, position.callee.clone()))
+            .and_then(|i| ts.value_flow.calls.get(*i))?;
+        let ValueExpression::Named {
+            name,
+            scope: Some(scope),
+            ..
+        } = &call.callee
+        else {
+            return None;
+        };
+        *param_map.get(&(*scope, name.clone()))?
+    } else {
+        let fc = ts.function_calls.iter().find(|call| {
+            call.offset == position.offset && call.is_callback && call.callee == position.callee
+        })?;
+        let scope = fc.callee_binding_scope?;
+        *param_map.get(&(scope, position.callee.clone()))?
+    };
+    propagate::caller_executes_within(position.caller_id, owner, eager).then_some((owner, idx))
+}

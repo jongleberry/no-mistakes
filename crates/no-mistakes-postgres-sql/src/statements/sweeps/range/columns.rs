@@ -1,4 +1,6 @@
-use crate::idents::{ident_key, implicit_output_label, object_name_ident, unwrap_expr};
+use crate::idents::{
+    ident_key, implicit_output_label, object_name_ident, relation_part_key, unwrap_expr,
+};
 use sqlparser::ast::{
     Expr, ObjectName, ObjectNamePart, OrderBy, OrderByKind, Select, SelectItem, TableAlias,
 };
@@ -31,6 +33,24 @@ impl RelationRef {
 pub(super) enum CollectedCol {
     Qualified(String),
     Unqualified(String),
+    SchemaQualified(String, String),
+}
+
+pub(super) struct SweepTargets<'a> {
+    pub(super) qualified: &'a mut Vec<String>,
+    pub(super) unqualified: &'a mut Vec<String>,
+    pub(super) schema_qualified: &'a mut Vec<(String, String)>,
+}
+
+impl SweepTargets<'_> {
+    pub(super) fn push(&mut self, col: Option<CollectedCol>) {
+        match col {
+            Some(CollectedCol::Qualified(c)) => self.qualified.push(c),
+            Some(CollectedCol::Unqualified(c)) => self.unqualified.push(c),
+            Some(CollectedCol::SchemaQualified(s, c)) => self.schema_qualified.push((s, c)),
+            None => {}
+        }
+    }
 }
 
 pub(super) fn classify_column(
@@ -49,24 +69,25 @@ pub(super) fn classify_column(
                 }
             })
         }
-        Expr::CompoundIdentifier(parts) => {
-            let matches = match parts.as_slice() {
-                [qual, _] => ident_key(qual) == rel.qualifier,
-                [schema, qual, _] => {
-                    !rel.aliased
-                        && rel.schema.as_deref() == Some(ident_key(schema).as_str())
-                        && ident_key(qual) == rel.qualifier
+        Expr::CompoundIdentifier(parts) => match parts.as_slice() {
+            [qual, col] if ident_key(qual) == rel.qualifier => {
+                Some(CollectedCol::Qualified(ident_key(col)))
+            }
+            [schema, qual, col] if !rel.aliased && ident_key(qual) == rel.qualifier => {
+                let schema_ident = ident_key(schema);
+                match rel.schema.as_deref() {
+                    Some(expected) if expected == schema_ident => {
+                        Some(CollectedCol::Qualified(ident_key(col)))
+                    }
+                    None => Some(CollectedCol::SchemaQualified(
+                        relation_part_key(&schema_ident),
+                        ident_key(col),
+                    )),
+                    _ => None,
                 }
-                _ => false,
-            };
-            matches
-                .then(|| {
-                    parts
-                        .last()
-                        .map(|col| CollectedCol::Qualified(ident_key(col)))
-                })
-                .flatten()
-        }
+            }
+            _ => None,
+        },
         _ => None,
     }
 }
@@ -77,8 +98,7 @@ pub(super) fn collect_order_columns(
     rel: &RelationRef,
     allow_bare: bool,
     recovered_placeholder_positions: &[(u32, u32)],
-    order_columns: &mut Vec<String>,
-    unqualified: &mut Vec<String>,
+    targets: &mut SweepTargets<'_>,
 ) {
     let OrderByKind::Expressions(expressions) = &order.kind else {
         return;
@@ -113,10 +133,6 @@ pub(super) fn collect_order_columns(
             },
             other => classify_column(other, rel, allow_bare, recovered_placeholder_positions),
         };
-        match collected {
-            Some(CollectedCol::Qualified(col)) => order_columns.push(col),
-            Some(CollectedCol::Unqualified(col)) => unqualified.push(col),
-            None => {}
-        }
+        targets.push(collected);
     }
 }

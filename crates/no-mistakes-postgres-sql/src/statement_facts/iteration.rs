@@ -66,4 +66,5 @@ pub struct SqlRangeSweepFact {
     pub range_columns: Vec<String>,
     pub order_columns: Vec<String>,
     pub unqualified_columns: Vec<String>,
+    pub schema_qualified_columns: Vec<(String, String)>,
 }

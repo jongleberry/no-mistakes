@@ -144,4 +144,18 @@ fn preserves_table_identity_alias_schema_and_join_unqualified_columns() {
         joined_bare.range_sweeps[0].unqualified_columns,
         vec!["updated_at".to_string()]
     );
+
+    let bare_from_schema_col = extract_sql_statement_facts(
+        "SELECT id FROM orders WHERE public.orders.updated_at > $1 LIMIT $2;",
+    );
+    assert_eq!(bare_from_schema_col.range_sweeps.len(), 1);
+    assert_eq!(
+        bare_from_schema_col.range_sweeps[0].schema_qualified_columns,
+        vec![("public".to_string(), "updated_at".to_string())]
+    );
+
+    let aliased_schema_col = extract_sql_statement_facts(
+        "SELECT o.id FROM orders o WHERE public.orders.updated_at > $1 LIMIT $2;",
+    );
+    assert!(aliased_schema_col.range_sweeps.is_empty());
 }

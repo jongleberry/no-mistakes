@@ -1,6 +1,7 @@
 import { api, mutableApi, safeNoop, writeAudit, writeRow } from "./sink.mjs";
 import {
   batchViaLocalHelper,
+  batchViaNamedIteratorStep,
   forEachWithDefault,
   forwardToExempted,
   getBatch,
@@ -59,4 +60,12 @@ export function runUncalledClosure(rows) {
 
 export function runUncalledClosureClean(rows) {
   return makeUncalledClosure(rows, safeNoop);
+}
+
+export function runNamedIteratorClean(rows) {
+  return batchViaNamedIteratorStep(rows, safeNoop);
+}
+
+export function runNamedIteratorDirty(rows) {
+  return batchViaNamedIteratorStep(rows, writeRow);
 }

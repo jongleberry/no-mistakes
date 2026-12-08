@@ -123,6 +123,17 @@ fn spread_getters_discard_copied_destinations_they_can_mutate() {
 }
 
 #[test]
+fn inherited_rewrite_prototypes_fail_closed() {
+    let findings = run(
+        "static-proto-rewrite",
+        "configPath: web/next.config.ts\nappRoot: web/app\nincludeRewrites: true",
+    );
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(findings[0].message.contains("extraction is incomplete"));
+    assert!(!findings[0].message.contains("missing-route"));
+}
+
+#[test]
 fn overwritten_getters_do_not_invalidate_later_static_destinations() {
     assert!(run("static-overwritten-getter", OPTIONS).is_empty());
 }

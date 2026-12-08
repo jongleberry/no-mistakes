@@ -83,6 +83,18 @@ impl Evaluator {
                         continue;
                     };
                     if key.as_ref() == "__proto__" && !property.shorthand {
+                        if !matches!(
+                            unwrap_ts_wrappers(&property.value),
+                            Expression::NullLiteral(_)
+                        ) {
+                            let prototype = self.expression(&property.value, env, depth);
+                            if matches!(
+                                prototype,
+                                Value::Array(_) | Value::Object(_, _, _) | Value::Unknown
+                            ) {
+                                complete = false;
+                            }
+                        }
                         continue;
                     }
                     getter_keys.remove(key.as_ref());

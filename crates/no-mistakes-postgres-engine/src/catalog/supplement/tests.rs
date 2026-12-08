@@ -203,12 +203,15 @@ fn reports_structural_disagreements_and_preserves_proven_objects() {
         .any(|index| index.name == "entries_id_idx"));
 }
 
-fn projection_fixture() -> super::CatalogSupplement {
+fn load_public_fixture(sql: &str, catalog: &str) -> super::CatalogSupplement {
     let root = fixture_root();
-    let name = "projection-conflicts.sql";
-    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
-    let state = SchemaState::from_named_files(&[(name, &facts)]);
-    supplement_from_file(&state, None, &root, "projection-conflicts.json", &FsSources).unwrap()
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(sql)).unwrap());
+    let state = SchemaState::from_named_files(&[(sql, &facts)]);
+    supplement_from_file(&state, Some("public"), &root, catalog, &FsSources).unwrap()
+}
+
+fn projection_fixture() -> super::CatalogSupplement {
+    load_public_fixture("projection-conflicts.sql", "projection-conflicts.json")
 }
 
 #[test]
@@ -389,11 +392,7 @@ fn invalid_supplied_table_fails_before_conflict_treatment() {
 }
 
 fn semantic_comparison_fixture() -> super::CatalogSupplement {
-    let root = fixture_root();
-    let name = "semantic-comparison.sql";
-    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
-    let state = SchemaState::from_named_files(&[(name, &facts)]);
-    supplement_from_file(&state, None, &root, "semantic-comparison.json", &FsSources).unwrap()
+    load_public_fixture("semantic-comparison.sql", "semantic-comparison.json")
 }
 
 #[test]

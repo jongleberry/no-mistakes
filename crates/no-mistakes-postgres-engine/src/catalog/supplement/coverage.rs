@@ -43,17 +43,32 @@ pub(super) fn database(
         }
     }
     for ((schema, name), relation) in &state.relations {
-        if scope.is_some_and(|scope| schema != scope)
-            && sql
-                .tables
-                .contains_key(&format_relation_key(schema, name, sql.schema.as_deref()))
+        if !sql
+            .tables
+            .contains_key(&format_relation_key(schema, name, sql.schema.as_deref()))
         {
+            continue;
+        }
+        if scope.is_some_and(|scope| schema != scope) {
             complete.retain(|category| replay(relation, *category));
+        } else {
+            let observed_key = format_relation_key(schema, name, scope);
+            if !observed.tables.contains_key(&observed_key)
+                && !observed.views.contains_key(&observed_key)
+            {
+                complete
+                    .retain(|category| *category == Category::Rls || replay(relation, *category));
+            }
         }
     }
     for statement in &state.opaque_statements {
         let covered = match &statement.target {
-            Some((target_schema, _)) => !scope.is_some_and(|scope| target_schema != scope),
+            Some((target_schema, target_name)) => {
+                let observed_key = format_relation_key(target_schema, target_name, scope);
+                !scope.is_some_and(|scope| target_schema != scope)
+                    && (observed.tables.contains_key(&observed_key)
+                        || observed.views.contains_key(&observed_key))
+            }
             None => !(sql.schema.is_none() && scope.is_some()),
         };
         if opaque_in_scope(statement, sql.schema.as_deref()) && !covered {
@@ -113,3 +128,6 @@ pub(super) fn withhold_index_state(index: &mut SnapshotIndex) {
     index.ready = false;
     index.live = Some(false);
 }
+
+#[cfg(test)]
+mod tests;

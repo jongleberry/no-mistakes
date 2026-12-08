@@ -14,6 +14,7 @@ pub(super) fn merge(
     candidate: Option<&SnapshotTable>,
     view: Option<&SnapshotView>,
     catalog_schema: Option<&str>,
+    parent_omitted_leaves: Option<u32>,
     conflicts: &mut Vec<CatalogConflict>,
 ) -> BTreeSet<Category> {
     let relation_name = format!(
@@ -33,7 +34,7 @@ pub(super) fn merge(
                 }
             })
         });
-    if candidate_kind.is_some() || !catalog_omits_partition_leaf(relation) {
+    if candidate_kind.is_some() || !catalog_omits_partition_leaf(relation, parent_omitted_leaves) {
         context.record(
             ("table", None),
             None,
@@ -47,6 +48,15 @@ pub(super) fn merge(
         effective_kind(&candidate.relation_kind) == effective_kind(&baseline.relation_kind)
             || !relation.coverage.partitions.is_proven()
     }) else {
+        if candidate.is_some() || view.is_some() {
+            return Category::ALL
+                .into_iter()
+                .filter(|category| {
+                    super::coverage::replay(relation, *category)
+                        || (*category == Category::Rls && baseline.row_security.is_some())
+                })
+                .collect();
+        }
         return BTreeSet::new();
     };
     let provenance = relation
@@ -86,7 +96,7 @@ pub(super) fn merge(
     }
 
     let mut available = BTreeSet::from(Category::ALL);
-    if candidate.columns.is_none() {
+    if baseline.columns.is_none() {
         available.remove(&Category::Columns);
     }
     if baseline.row_security.is_none() {
@@ -105,8 +115,12 @@ fn effective_kind(kind: &str) -> &str {
 
 // The catalog generator retains subpartitioned tables and leaves with local keys.
 // Replay leaves inherited constraints unknown and still records explicit local keys.
-pub(super) fn catalog_omits_partition_leaf(relation: &SchemaRelation) -> bool {
-    relation.partition_of.is_some()
+pub(super) fn catalog_omits_partition_leaf(
+    relation: &SchemaRelation,
+    parent_omitted_leaves: Option<u32>,
+) -> bool {
+    parent_omitted_leaves != Some(0)
+        && relation.partition_of.is_some()
         && relation.kind == SchemaRelationKind::Table
         && relation.coverage.partitions.is_proven()
         && relation.primary_key.is_none()
@@ -153,3 +167,6 @@ impl<'a> Comparison<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

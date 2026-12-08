@@ -45,18 +45,12 @@ export async function prepareStorybookFixture(directory, options) {
     const stable = join(configDir, 'stable.setup.mts');
     if (options.stableSetup)
         await writeFile(stable, fixtureTemplate("storybook-timeout-fixture-template-4.txt"));
-    const require = createRequire(import.meta.url);
-    // storybook/test bundles its testing libraries since Storybook 11, so no optimizer aliases are needed.
-    const optimizerAliases = {};
-    const optimizeIncludes = Object.keys(optimizerAliases);
     return {
-        optimizeIncludes,
         imports: fixtureTemplate("storybook-timeout-fixture-template-3.txt", [JSON.stringify(fileURLToPath(import.meta.url))]),
         plugins: fixtureTemplate("storybook-timeout-fixture-template-1.txt", [JSON.stringify(configDir), options.stableSetup
             ? fixtureTemplate("storybook-timeout-fixture-template-2.txt", [JSON.stringify(stable)])
             : '']),
         alias: {
-            ...optimizerAliases,
             'annotation-alias': join(directory, 'node_modules/storybook-registrar/index.mjs'),
         },
         registrations: [

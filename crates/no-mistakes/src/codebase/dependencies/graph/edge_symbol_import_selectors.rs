@@ -43,13 +43,9 @@ fn collect_symbol_import_selectors(
         .graph_files
         .indexable()
         .par_iter()
-        .map(|path| {
-            let Some(file_facts) = facts.get_ts_facts(path) else {
-                return (Vec::new(), SelectorImportSites::default());
-            };
-            let Some(symbols) = file_facts.symbols.as_ref() else {
-                return (Vec::new(), SelectorImportSites::default());
-            };
+        .filter_map(|path| {
+            let file_facts = facts.get_ts_facts(path)?;
+            let symbols = file_facts.symbols.as_ref()?;
             let inputs = ExportEdgeInputs {
                 path,
                 symbols,
@@ -60,7 +56,7 @@ fn collect_symbol_import_selectors(
                 graph_files: input.graph_files,
                 interner: &input.interner,
             };
-            collect_symbol_import_selectors_file(
+            Some(collect_symbol_import_selectors_file(
                 inputs,
                 file_facts,
                 export_edges
@@ -69,7 +65,7 @@ fn collect_symbol_import_selectors(
                     .unwrap_or_default(),
                 &exported,
                 input.plan.imports,
-            )
+            ))
         })
         .collect();
     let mut edges = Vec::new();

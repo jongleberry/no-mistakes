@@ -131,17 +131,7 @@ fn collect_symbol_import_selectors_file(
             ));
         }
     }
-    for export in &inputs.symbols.exports {
-        if let ExportKind::ReExport { source, imported } = &export.kind {
-            if let Some(target) = selector_target(&inputs, source) {
-                if imported == "*" && export.name == "*" {
-                    record_star_reexport_relay(&inputs, &target, &mut sites);
-                }
-            } else {
-                selector_unknown(&inputs, source, export.line as usize, "unresolved re-export selector", &mut edges, &mut sites);
-            }
-        }
-    }
+    collect_reexport_selector_sites(&inputs, &mut edges, &mut sites);
     collect_type_import_selectors(&inputs, file_facts, exported, &mut edges, &mut sites);
     let mock_sites = typed_mock_import_sites(file_facts);
     let proven_sites = proven_dynamic_selectors(&inputs, file_facts);

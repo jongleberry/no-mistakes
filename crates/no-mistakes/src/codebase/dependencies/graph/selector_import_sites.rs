@@ -50,16 +50,31 @@ fn push_selector_site(
         .push(site);
 }
 
-fn record_star_reexport_relay(
+fn collect_reexport_selector_sites(
     inputs: &ExportEdgeInputs<'_>,
-    target: &Path,
+    edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
 ) {
-    if is_indexable(target) {
-        sites.star_reexport_relays.insert((
-            FileNode::new(inputs.interner.intern_path(inputs.path)),
-            FileNode::new(inputs.interner.intern_path(target)),
-        ));
+    for export in &inputs.symbols.exports {
+        if let ExportKind::ReExport { source, imported } = &export.kind {
+            if let Some(target) = selector_target(inputs, source) {
+                if imported == "*" && export.name == "*" && is_indexable(&target) {
+                    sites.star_reexport_relays.insert((
+                        FileNode::new(inputs.interner.intern_path(inputs.path)),
+                        FileNode::new(inputs.interner.intern_path(&target)),
+                    ));
+                }
+            } else {
+                selector_unknown(
+                    inputs,
+                    source,
+                    export.line as usize,
+                    "unresolved re-export selector",
+                    edges,
+                    sites,
+                );
+            }
+        }
     }
 }
 

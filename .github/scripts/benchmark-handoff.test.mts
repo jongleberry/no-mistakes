@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { benchmarkChangeScope } from "./benchmark-change-scope.mts";
 
 const script = path.join(import.meta.dirname, "benchmark-handoff.sh");
 const fixtures = path.join(import.meta.dirname, "../../fixtures/benchmark-handoff");
@@ -64,4 +65,28 @@ test("benchmark-change-scope CLI emits full scope for --all", () => {
   );
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /changed=true/);
+  assert.deepEqual(
+    benchmarkChangeScope([{ status: "M", path: ".github/scripts/frontend-lifecycle.test.mts" }]),
+    { changed: true, scope: "language-frontends" },
+  );
+  assert.deepEqual(
+    benchmarkChangeScope([{ status: "M", path: ".github/scripts/benchmark-change-scope.mts" }]),
+    { changed: true, scope: "all" },
+  );
+  assert.deepEqual(
+    benchmarkChangeScope([{ status: "M", path: ".github/scripts/push-diff-base.mts" }]),
+    { changed: true, scope: "all" },
+  );
+  assert.deepEqual(benchmarkChangeScope([{ status: "M", path: "Cargo.toml" }]), {
+    changed: true,
+    scope: "all",
+  });
+  assert.deepEqual(benchmarkChangeScope([{ status: "M", path: "README.md" }]), {
+    changed: false,
+    scope: "none",
+  });
+  assert.deepEqual(
+    benchmarkChangeScope([{ status: "M", path: "crates/no-mistakes/tests/release_validate_cache.rs" }]),
+    { changed: false, scope: "none" },
+  );
 });

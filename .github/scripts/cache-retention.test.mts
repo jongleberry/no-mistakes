@@ -767,6 +767,26 @@ test("main validates CLI flags, required env vars, and trusted event provenance"
         ),
       /requires a trusted main workflow/,
     );
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ total_count: 0, actions_caches: [] }),
+    });
+    try {
+      await main(
+        {
+          GITHUB_REPOSITORY: "jongleberry/no-mistakes",
+          GH_TOKEN: "tok",
+          GITHUB_EVENT_PATH: eventPath,
+          GITHUB_EVENT_NAME: "workflow_dispatch",
+          GITHUB_REF: "refs/heads/main",
+        },
+        [],
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   } finally {
     rmSync(eventPath, { force: true });
   }

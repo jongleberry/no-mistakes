@@ -126,7 +126,7 @@ pub(super) fn invalidate_expression_dependencies(
         if rel.indexes.values().any(|index| {
             index.predicate.is_some() || index.keys.iter().any(|key| key.column.is_none())
         }) {
-            rel.coverage.mark_unknown(Cat::Indexes, reason, provenance);
+            rel.mark_unknown(Cat::Indexes, reason, provenance);
         }
     }
 }

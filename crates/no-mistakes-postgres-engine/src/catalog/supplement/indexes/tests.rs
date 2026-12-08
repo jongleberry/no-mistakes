@@ -340,3 +340,73 @@ fn explicit_opclass_and_collation_checked_independently_of_ordering_supported() 
         );
     }
 }
+
+#[test]
+fn dropped_dependent_and_if_not_exists_under_uncertain_inventory_stay_unproven() {
+    let state = replay(
+        "
+        CREATE SEQUENCE seq;
+        CREATE TABLE items (id bigint NOT NULL);
+        CREATE INDEX items_expr_idx ON items ((id + 1));
+        DROP SEQUENCE seq CASCADE;
+        CREATE TABLE events (id bigint NOT NULL, cents integer NOT NULL);
+        CREATE INDEX ON events ((cents + 1));
+        CREATE INDEX IF NOT EXISTS events_other_idx ON events (id);
+        ",
+    );
+    assert!(!state.relation("public", "items").unwrap().indexes["items_expr_idx"].proven);
+    assert!(!state.relation("public", "events").unwrap().indexes["events_other_idx"].proven);
+
+    let ok = supplement_from_value(
+        &state,
+        None,
+        json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "items": {
+                    "columns": { "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 } },
+                    "indexes": {}
+                },
+                "events": {
+                    "columns": {
+                        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+                        "cents": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 }
+                    },
+                    "indexes": {
+                        "events_other_idx": {
+                            "accessMethod": "btree",
+                            "definition": "CREATE INDEX events_other_idx ON public.events USING btree (id DESC)",
+                            "keys": [{ "column": "id", "expression": "id", "descending": true, "orderingSupported": true }],
+                            "valid": true, "ready": true, "live": true
+                        }
+                    }
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(ok.conflicts.is_empty(), "{:?}", ok.conflicts);
+    let projected = ok.project(CatalogTreatment::Sql).unwrap();
+    let events = &projected.table("events").unwrap().indexes;
+    assert!(events
+        .iter()
+        .any(|i| i.name == "events_other_idx" && i.definition.contains("DESC")));
+}
+
+#[test]
+fn partition_attach_does_not_reuse_index_with_different_collation() {
+    let state = replay(
+        "
+        CREATE TABLE p (code text) PARTITION BY RANGE (code);
+        CREATE INDEX p_idx ON p (code);
+        CREATE TABLE p1 (code text);
+        CREATE INDEX p1_idx ON p1 (code COLLATE \"C\");
+        ALTER TABLE p ATTACH PARTITION p1 FOR VALUES FROM ('a') TO ('z');
+        ",
+    );
+    let p1 = state.relation("public", "p1").unwrap();
+    assert!(!p1.coverage.indexes.is_proven());
+    assert!(p1.indexes["p1_idx"].partition_of.is_none());
+}

@@ -111,6 +111,14 @@ pub(super) fn merge(
         if !generated::equivalent_generated_expression(
             &proven.generated_expression,
             &supplied.generated_expression,
+            Some(proven.data_type.as_str()),
+            |col| {
+                relation
+                    .columns
+                    .iter()
+                    .find(|c| c.name == col)
+                    .map(|c| c.data_type.as_str())
+            },
         ) {
             context.record(
                 ("column", name),

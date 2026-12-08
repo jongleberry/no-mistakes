@@ -48,6 +48,11 @@ pub(super) fn create_index(
         return;
     }
     let creation_order = state.allocate_index_order();
+    let schema_indexes_proven = state
+        .relations
+        .iter()
+        .filter(|((schema, _), _)| schema == &key.0)
+        .all(|(_, relation)| relation.coverage.indexes.is_proven());
     let rel = state.relations.get_mut(&key).expect("resolved index owner");
     let keys = index
         .keys
@@ -84,7 +89,7 @@ pub(super) fn create_index(
             definition: index.ast.to_string(),
             ast: Some(index.ast.clone()),
             partition_of: None,
-            proven: true,
+            proven: !index.if_not_exists || schema_indexes_proven,
             provenance: provenance.clone(),
         },
     );

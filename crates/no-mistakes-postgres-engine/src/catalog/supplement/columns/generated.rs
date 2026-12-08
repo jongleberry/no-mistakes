@@ -1,15 +1,19 @@
 use crate::catalog::{normalize_expression, parse_postgres_expression};
 use sqlparser::ast::{CastKind, Expr, FunctionArg, FunctionArgExpr, FunctionArguments};
 
+mod binary;
 mod casts;
-use casts::{is_implicit_catalog_cast, unwrap_nested};
+use binary::eq_binary;
+use casts::{infer_expr_type, is_string_literal_cast, strip_matching_cast, unwrap_nested};
 
 #[cfg(test)]
 mod tests;
 
-pub(in crate::catalog::supplement) fn equivalent_generated_expression(
+pub(in crate::catalog::supplement) fn equivalent_generated_expression<'a>(
     known: &Option<String>,
     supplied: &Option<String>,
+    target_type: Option<&str>,
+    column_type: impl Fn(&str) -> Option<&'a str>,
 ) -> bool {
     match (known.as_deref(), supplied.as_deref()) {
         (None, None) => true,
@@ -24,22 +28,30 @@ pub(in crate::catalog::supplement) fn equivalent_generated_expression(
             ) else {
                 return false;
             };
-            eq_expr(&known_ast, &supplied_ast)
+            let k = unwrap_nested(&known_ast);
+            let s = strip_matching_cast(k, unwrap_nested(&supplied_ast), target_type, &|e| {
+                infer_expr_type(e, &column_type)
+            });
+            eq_expr(k, s, &column_type)
         }
     }
 }
 
-fn eq_opt_expr(known: Option<&Expr>, supplied: Option<&Expr>) -> bool {
-    match (known, supplied) {
+fn eq_opt<'a>(k: Option<&Expr>, s: Option<&Expr>, cols: &impl Fn(&str) -> Option<&'a str>) -> bool {
+    match (k, s) {
         (None, None) => true,
-        (Some(k), Some(s)) => eq_expr(k, s),
+        (Some(k), Some(s)) => eq_expr(k, s, cols),
         _ => false,
     }
 }
 
-fn eq_expr(known: &Expr, supplied: &Expr) -> bool {
+pub(super) fn eq_expr<'a>(
+    known: &Expr,
+    supplied: &Expr,
+    cols: &impl Fn(&str) -> Option<&'a str>,
+) -> bool {
     let known = unwrap_nested(known);
-    let supplied = unwrap_nested(supplied);
+    let mut supplied = unwrap_nested(supplied);
     if !matches!(known, Expr::Cast { .. }) {
         if let Expr::Cast {
             kind: CastKind::Cast | CastKind::DoubleColon,
@@ -48,8 +60,8 @@ fn eq_expr(known: &Expr, supplied: &Expr) -> bool {
             format: None,
         } = supplied
         {
-            if is_implicit_catalog_cast(expr, data_type) {
-                return eq_expr(known, expr);
+            if is_string_literal_cast(expr, data_type) {
+                supplied = unwrap_nested(expr);
             }
         }
     }
@@ -65,16 +77,16 @@ fn eq_expr(known: &Expr, supplied: &Expr) -> bool {
                 op: o2,
                 right: r2,
             },
-        ) => o1 == o2 && eq_expr(l1, l2) && eq_expr(r1, r2),
+        ) if o1 == o2 => eq_binary(o1, l1, r1, l2, r2, cols),
         (Expr::UnaryOp { op: o1, expr: e1 }, Expr::UnaryOp { op: o2, expr: e2 }) => {
-            o1 == o2 && eq_expr(e1, e2)
+            o1 == o2 && eq_expr(e1, e2, cols)
         }
         (Expr::IsNull(e1), Expr::IsNull(e2))
         | (Expr::IsNotNull(e1), Expr::IsNotNull(e2))
         | (Expr::IsTrue(e1), Expr::IsTrue(e2))
-        | (Expr::IsFalse(e1), Expr::IsFalse(e2)) => eq_expr(e1, e2),
+        | (Expr::IsFalse(e1), Expr::IsFalse(e2)) => eq_expr(e1, e2, cols),
         (Expr::Tuple(a), Expr::Tuple(b)) => {
-            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| eq_expr(x, y))
+            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| eq_expr(x, y, cols))
         }
         (
             Expr::Between {
@@ -89,7 +101,7 @@ fn eq_expr(known: &Expr, supplied: &Expr) -> bool {
                 low: l2,
                 high: h2,
             },
-        ) => n1 == n2 && eq_expr(e1, e2) && eq_expr(l1, l2) && eq_expr(h1, h2),
+        ) => n1 == n2 && eq_expr(e1, e2, cols) && eq_expr(l1, l2, cols) && eq_expr(h1, h2, cols),
         (
             Expr::Case {
                 operand: o1,
@@ -104,14 +116,14 @@ fn eq_expr(known: &Expr, supplied: &Expr) -> bool {
                 ..
             },
         ) => {
-            eq_opt_expr(o1.as_deref(), o2.as_deref())
+            eq_opt(o1.as_deref(), o2.as_deref(), cols)
                 && c1.len() == c2.len()
                 && c1.iter().zip(c2).all(|(a, b)| {
-                    eq_expr(&a.condition, &b.condition) && eq_expr(&a.result, &b.result)
+                    eq_expr(&a.condition, &b.condition, cols) && eq_expr(&a.result, &b.result, cols)
                 })
-                && eq_opt_expr(e1.as_deref(), e2.as_deref())
+                && eq_opt(e1.as_deref(), e2.as_deref(), cols)
         }
-        (Expr::Function(f1), Expr::Function(f2)) => eq_function(f1, f2),
+        (Expr::Function(f1), Expr::Function(f2)) => eq_function(f1, f2, cols),
         (
             Expr::Cast {
                 kind: k1,
@@ -131,7 +143,7 @@ fn eq_expr(known: &Expr, supplied: &Expr) -> bool {
             super::equivalent_type(
                 &t1.to_string().to_ascii_lowercase(),
                 &t2.to_string().to_ascii_lowercase(),
-            ) && eq_expr(e1, e2)
+            ) && eq_expr(e1, e2, cols)
         }
         _ => {
             normalize_expression(&known.to_string()) == normalize_expression(&supplied.to_string())
@@ -139,7 +151,11 @@ fn eq_expr(known: &Expr, supplied: &Expr) -> bool {
     }
 }
 
-fn eq_function(f1: &sqlparser::ast::Function, f2: &sqlparser::ast::Function) -> bool {
+fn eq_function<'a>(
+    f1: &sqlparser::ast::Function,
+    f2: &sqlparser::ast::Function,
+    cols: &impl Fn(&str) -> Option<&'a str>,
+) -> bool {
     if normalize_expression(&f1.name.to_string()) != normalize_expression(&f2.name.to_string())
         || f1.filter != f2.filter
         || f1.null_treatment != f2.null_treatment
@@ -158,7 +174,7 @@ fn eq_function(f1: &sqlparser::ast::Function, f2: &sqlparser::ast::Function) -> 
                     (
                         FunctionArg::Unnamed(FunctionArgExpr::Expr(e1)),
                         FunctionArg::Unnamed(FunctionArgExpr::Expr(e2)),
-                    ) => eq_expr(e1, e2),
+                    ) => eq_expr(e1, e2, cols),
                     _ => {
                         normalize_expression(&x.to_string()) == normalize_expression(&y.to_string())
                     }

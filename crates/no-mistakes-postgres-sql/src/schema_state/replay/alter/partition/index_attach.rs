@@ -51,7 +51,7 @@ pub(in crate::schema_state::replay) fn attach_index(
             index.partition_of = Some(link);
             return;
         }
-        relation.coverage.mark_unknown(
+        relation.mark_unknown(
             Cat::Indexes,
             "ALTER INDEX ATTACH PARTITION relationship is unproven",
             provenance,
@@ -117,11 +117,11 @@ pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaS
             .relations
             .get_mut(&(schema, table))
             .expect("index owner");
-        let index = &relation.indexes[&name];
-        relation.coverage.mark_unknown(
+        let provenance = relation.indexes[&name].provenance.clone();
+        relation.mark_unknown(
             Cat::Indexes,
             "partitioned index has incomplete partition attachments",
-            &index.provenance,
+            &provenance,
         );
     }
 }

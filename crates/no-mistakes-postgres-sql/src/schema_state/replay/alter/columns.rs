@@ -74,11 +74,7 @@ pub(super) fn drop_column(
                     &[Cat::Indexes, Cat::Constraints, Cat::Triggers, Cat::Rls][..]
                 };
                 for &category in categories {
-                    relation.coverage.mark_unknown(
-                        category,
-                        "DROP COLUMN target is unproven",
-                        provenance,
-                    );
+                    relation.mark_unknown(category, "DROP COLUMN target is unproven", provenance);
                 }
             }
             continue;

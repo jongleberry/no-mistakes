@@ -58,7 +58,7 @@ impl DroppedNames {
                     || ast.columns.iter().any(|col| self.affects(&col.column.expr))
             })
         }) {
-            rel.coverage.mark_unknown(Cat::Indexes, reason, at);
+            rel.mark_unknown(Cat::Indexes, reason, at);
         }
     }
 

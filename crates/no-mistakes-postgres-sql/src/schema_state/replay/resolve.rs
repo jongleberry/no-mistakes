@@ -39,15 +39,8 @@ pub(super) fn apply_opaque(
         super::dependencies::invalidate_partition_triggers(state, &key, reason, provenance);
     }
     let relation = state.relations.get_mut(&key).expect("resolved DDL target");
-    if categories.contains(&SchemaCoverageCategory::Indexes) {
-        for index in relation.indexes.values_mut() {
-            index.proven = false;
-        }
-    }
     for category in categories {
-        relation
-            .coverage
-            .mark_unknown(*category, reason, provenance);
+        relation.mark_unknown(*category, reason, provenance);
     }
     state.opaque_statements.push(OpaqueSchemaStatement {
         file: provenance.file.clone(),
@@ -93,13 +86,8 @@ pub(super) fn poison_all_defined(
     provenance: &SchemaProvenance,
 ) {
     for rel in state.relations.values_mut() {
-        if categories.contains(&SchemaCoverageCategory::Indexes) {
-            for index in rel.indexes.values_mut() {
-                index.proven = false;
-            }
-        }
         for category in categories {
-            rel.coverage.mark_unknown(*category, reason, provenance);
+            rel.mark_unknown(*category, reason, provenance);
         }
     }
     state.opaque_statements.push(OpaqueSchemaStatement {

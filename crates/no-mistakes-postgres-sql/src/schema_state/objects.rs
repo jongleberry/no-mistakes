@@ -1,6 +1,7 @@
 use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};
 use super::model::{
-    RelationCoverage, SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
+    RelationCoverage, SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind,
+    SchemaProvenance, SchemaRelationKind,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -38,6 +39,22 @@ pub struct SchemaRelation {
     pub row_security_forced: bool,
     pub coverage: RelationCoverage,
     pub provenance: SchemaProvenance,
+}
+
+impl SchemaRelation {
+    pub(crate) fn mark_unknown(
+        &mut self,
+        category: SchemaCoverageCategory,
+        reason: &str,
+        provenance: &SchemaProvenance,
+    ) {
+        if category == SchemaCoverageCategory::Indexes {
+            for index in self.indexes.values_mut() {
+                index.proven = false;
+            }
+        }
+        self.coverage.mark_unknown(category, reason, provenance);
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

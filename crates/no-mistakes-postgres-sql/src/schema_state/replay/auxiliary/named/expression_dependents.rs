@@ -76,11 +76,11 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
         };
         inspect.drop_local(key, relation, &mut dependencies);
         for category in inspect.unknown {
-            relation.coverage.mark_unknown(category, reason, at);
+            relation.mark_unknown(category, reason, at);
             if category == Cat::Partitions {
                 uncertain_partitions.push(key.clone());
                 for affected in Cat::ALL {
-                    relation.coverage.mark_unknown(affected, reason, at);
+                    relation.mark_unknown(affected, reason, at);
                 }
             }
         }
@@ -92,7 +92,7 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
         {
             let relation = state.relations.get_mut(&key).expect("existing partition");
             for category in Cat::ALL {
-                relation.coverage.mark_unknown(category, reason, at);
+                relation.mark_unknown(category, reason, at);
             }
         }
     }

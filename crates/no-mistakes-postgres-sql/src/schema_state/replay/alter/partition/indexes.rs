@@ -137,13 +137,9 @@ fn mark_attachment_unknown(
 ) {
     use crate::schema_state::SchemaCoverageCategory as Cat;
     let reason = "partition index attachment depends on unproven index metadata";
-    relation
-        .coverage
-        .mark_unknown(Cat::Indexes, reason, provenance);
+    relation.mark_unknown(Cat::Indexes, reason, provenance);
     if constraint_backed {
-        relation
-            .coverage
-            .mark_unknown(Cat::Constraints, reason, provenance);
+        relation.mark_unknown(Cat::Constraints, reason, provenance);
     }
 }
 

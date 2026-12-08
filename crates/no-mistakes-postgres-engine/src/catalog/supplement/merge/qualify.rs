@@ -1,8 +1,14 @@
 use super::super::coverage::output_key;
-use crate::catalog::{from_state::format_relation_key, names, snapshot::Snapshot};
+use crate::catalog::{
+    from_state::format_relation_key, locations::CatalogLocations, names, snapshot::Snapshot,
+};
 use std::collections::BTreeSet;
 
-pub(super) fn qualify_unscoped_observed_keys(source: &mut Snapshot, observed: &str) {
+pub(super) fn qualify_unscoped_observed_keys(
+    source: &mut Snapshot,
+    locations: &mut CatalogLocations,
+    observed: &str,
+) {
     let local_enums: BTreeSet<String> = source
         .enums
         .keys()
@@ -49,6 +55,18 @@ pub(super) fn qualify_unscoped_observed_keys(source: &mut Snapshot, observed: &s
                 value,
             )
         })
+        .collect();
+    locations.tables = std::mem::take(&mut locations.tables)
+        .into_iter()
+        .map(|(table, line)| (output_key(&table, Some(observed), None), line))
+        .collect();
+    locations.columns = std::mem::take(&mut locations.columns)
+        .into_iter()
+        .map(|((table, column), line)| ((output_key(&table, Some(observed), None), column), line))
+        .collect();
+    locations.views = std::mem::take(&mut locations.views)
+        .into_iter()
+        .map(|(view, line)| (output_key(&view, Some(observed), None), line))
         .collect();
 }
 

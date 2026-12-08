@@ -68,6 +68,8 @@ fn saved_entrypoints_preserve_none_schema_and_detect_function_only_migrations() 
     let catalog = supplement.project(CatalogTreatment::Sql).unwrap();
     assert!(catalog.table("public.orders").is_some());
     assert!(catalog.table("app.items").is_some());
+    assert_eq!(catalog.table_line("public.orders"), 6);
+    assert_eq!(catalog.column_line("public.orders", "id"), 9);
 
     let loaded = load_saved_projection(&state, None, &root, "catalog.json", &FsSources).unwrap();
     let SavedCatalogProjection::Supplement(loaded_supp) = loaded else {

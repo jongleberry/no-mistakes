@@ -12,7 +12,7 @@ pub(super) fn merge(
     schema: Option<&str>,
     reference: String,
     mut source: Snapshot,
-    locations: crate::catalog::locations::CatalogLocations,
+    mut locations: crate::catalog::locations::CatalogLocations,
 ) -> Result<CatalogSupplement> {
     ensure!(
         source.coverage == CatalogCoverage::Complete
@@ -31,7 +31,7 @@ pub(super) fn merge(
         })
     });
     if let Some(observed) = scope.as_deref().filter(|_| schema.is_none()) {
-        qualify::qualify_unscoped_observed_keys(&mut source, observed);
+        qualify::qualify_unscoped_observed_keys(&mut source, &mut locations, observed);
     }
     let observed_index_tables = source
         .tables

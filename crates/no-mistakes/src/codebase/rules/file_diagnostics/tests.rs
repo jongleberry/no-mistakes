@@ -70,6 +70,7 @@ fn file_input_policy_preserves_definite_findings_at_every_supported_effort() {
         for effort in [Effort::Max, Effort::Low] {
             for (policy, failures, advisories) in [
                 (Unanalyzable::Report, uncertain + 1, 0),
+                (Unanalyzable::Error, uncertain + 1, 0),
                 (Unanalyzable::Advise, 1, uncertain),
                 (Unanalyzable::Ignore, 1, 0),
             ] {
@@ -127,7 +128,7 @@ fn file_input_policy_preserves_definite_findings_at_every_supported_effort() {
 fn file_input_missing_candidates_and_custom_messages_use_application_policy() {
     let root = saved();
     for &(rule, _) in CASES {
-        for policy in ["report", "advise", "ignore"] {
+        for policy in ["report", "error", "advise", "ignore"] {
             let mut config = config(&root, rule);
             let selected = config.rules[0].include[0].replace("bad.", "missing.");
             config.rules[0].include = vec![selected];
@@ -138,7 +139,7 @@ fn file_input_missing_candidates_and_custom_messages_use_application_policy() {
             let output = evaluate(&root, &config, &files, &sources, false);
             assert_eq!(
                 output.findings.len(),
-                usize::from(policy == "report"),
+                usize::from(matches!(policy, "report" | "error")),
                 "{rule}"
             );
             assert_eq!(

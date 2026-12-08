@@ -53,6 +53,7 @@ pub(super) fn project(
                     catalog.coverage() == no_mistakes_postgres_engine::CatalogCoverage::Complete;
                 return Ok(Some(Projection {
                     source: Arc::from(catalog),
+                    unresolved_schema_gaps: Vec::new(),
                     fallback: None,
                     alternate: None,
                     evidence: Evidence {
@@ -73,6 +74,7 @@ pub(super) fn project(
             source: Arc::new(
                 no_mistakes_postgres_engine::catalog::supplement::static_projection(state, schema)?,
             ),
+            unresolved_schema_gaps: state.opaque_statements.clone(),
             fallback: None,
             alternate: None,
             evidence: Evidence {
@@ -138,8 +140,15 @@ pub(super) fn project(
         Ok::<_, anyhow::Error>((Arc::new(catalog), evidence(CatalogTreatment::Database)))
     })
     .transpose()?;
+    let unresolved_schema_gaps = state
+        .opaque_statements
+        .iter()
+        .filter(|statement| !supplement.resolves_statement(statement))
+        .cloned()
+        .collect();
     Ok(Some(Projection {
         source: Arc::new(supplement.project(primary)?),
+        unresolved_schema_gaps,
         fallback,
         alternate,
         evidence: evidence(primary),

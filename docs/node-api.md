@@ -13,6 +13,13 @@ from the baseline file.
 For CI gating in Node, check the lengths of `new` and `stale` alongside the
 other failing check channels.
 
+The exported `Unanalyzable` type is `"report" | "error" | "advise" | "ignore"`.
+`error` is distinct for static PostgreSQL schema replay: unresolved
+migration-derived schema evidence is withheld from the affected catalog rule
+instead of checked as a partial catalog, and the check report is incomplete.
+Static schema replay maps `advise` to the `report` behavior; outside that path,
+`error` follows `report`.
+
 The opt-in [`complexity`](rules/complexity.md) rule runs through async `check()`
 and `analyzeProject()` check reports, sharing the CLI's single-parse TS/JS
 walk, Rust `syn` walk, per-folder `thresholds`, `baselineFile`/`exceptions`
@@ -205,7 +212,7 @@ reports using the same `RuleFinding` as CLI `check`.
 The exported `QueueNoEnqueueInTransactionOptions`,
 `QueueNoEnqueueInTransactionBoundary`, `QueueNoEnqueueInTransactionBegin`, and
 `QueueNoEnqueueInTransactionPublisher` describe the YAML rule options, including
-optional `unanalyzable` (`report`, `advise`, or `ignore`).
+optional `unanalyzable` (`report`, `error`, `advise`, or `ignore`).
 
 Configured [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
 runs through asynchronous `check({ root, config })` and `analyzeProject()` check

@@ -75,6 +75,16 @@ non-failing advice; unused comments and unknown or disabled rule names are
 reported separately. Unknown directive IDs remain advisory under `ignore`.
 See [suppression hygiene](suppressions.md).
 
+### Unanalyzable inputs
+
+`options.unanalyzable` accepts `report`, `error`, `advise`, or `ignore`.
+`report` is the default failing policy. `error` differs from it for static
+PostgreSQL schema replay: unresolved migration-derived schema evidence is
+withheld from the affected catalog rule rather than checked as a partial
+catalog, and the check is incomplete. Static schema replay maps `advise` to the
+`report` behavior for compatibility. Outside that replay path, `error` follows
+`report`, `advise` emits non-failing advice, and `ignore` omits the diagnostic.
+
 Rules are opt-in. Top-level `include` and `exclude` filters narrow each rule
 application within its selected projects. Shared project scope filtering accepts
 paths relative to either the repository root or the selected project root; a
@@ -399,7 +409,7 @@ lists (such as `[Darwin, Security, UIKit, AppKit]`).
 check literal fetch options, route segment exports, and directly exported
 configuration objects without resolving constants or configuration wrappers.
 Cache directives and cache API checks remain enabled. Indirect settings use
-`options.unanalyzable` (`report`, `advise`, or `ignore`); definite literal
+`options.unanalyzable` (`report`, `error`, `advise`, or `ignore`); definite literal
 violations remain findings. These proofs require no companion rule.
 
 [`require-storybook-stories`](../rules/require-storybook-stories.md#effort)
@@ -413,7 +423,7 @@ require no companion rule; unsupported coverage remains explicit.
 literal SQL and bounded helper/builder recovery. The same low SQL helper subset
 is available to [`postgres-explicit-columns`](../rules/postgres-explicit-columns.md#effort)
 and [`postgres-required-predicates`](../rules/postgres-required-predicates.md#effort).
-Unsupported shapes follow shared `options.unanalyzable` (`report`, `advise`, or
+Unsupported shapes follow shared `options.unanalyzable` (`report`, `error`, `advise`, or
 `ignore`); legacy `unanalyzableSql: fail` means `report`. Selected `.sql` files
 keep their existing analysis. See the [bounded helper contract](../postgres-facts/low-helper-recovery.md).
 [`postgres-no-test-state-mutation`](../rules/postgres-no-test-state-mutation.md#effort)
@@ -716,7 +726,7 @@ including on `workflow_call`. A job declaration replaces the workflow default.
 Literal reusable permissions are known upper bounds: a declared write bound
 with omitted or literal true persistence stays an ordinary unsafe finding
 under every policy, even when the caller can lower actual token access.
-`options.unanalyzable: report | advise | ignore` controls unknown persistence,
+`options.unanalyzable: report | error | advise | ignore` controls unknown persistence,
 permissions, custom tokens (including `secrets.GITHUB_TOKEN`), and invalid YAML;
 `report` is the default. Definite violations remain failing under every policy.
 The rule stays off until a configuration lists it.
@@ -736,7 +746,7 @@ consistent base/merge and base/head revision pairs across `git diff` ranges
 `merge_group` checkouts), and configure `options.revisionPairs` with
 `{ baseEnv, headEnv }`, `{ baseInput, headInput }`, or `{ baseFlag, headFlag }`
 entries to check env vars, `with:` inputs, or CLI flags.
-`options.unanalyzable: report | advise | ignore` defaults to `advise` when
+`options.unanalyzable: report | error | advise | ignore` defaults to `advise` when
 either option is enabled, covering unresolved checkout refs, dynamic revisions,
 non-mapping or YAML-merged `env:` / `with:` blocks for configured pairs, and
 invalid workflow YAML. The rule stays off until a configuration lists it.
@@ -1209,8 +1219,12 @@ error severity enforces failures.
 These schema rules use migration SQL selected by root `postgresCatalog.sqlInclude`
 or project PostgreSQL `sqlInclude`. An optional `schemaCatalogPath` supplies a
 saved supplement, and CLI `--connection-env` / Node `connectionEnv` supplies a
-live one. When a check needs facts neither source establishes, it skips that
-work and warns with the input that enables it. See the shared
+live one. When migration replay leaves relevant schema evidence unresolved,
+`report` and `advise` emit the schema-gap finding and the rule continues with
+the remaining proven evidence, `ignore` omits that diagnostic, and `error`
+withholds static schema evidence instead of checking a partial catalog. When a
+check needs facts neither source establishes, it skips that work and warns with
+the input that enables it. See the shared
 [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
 [`postgres-column-naming`](../rules/postgres-column-naming.md),
@@ -1249,7 +1263,7 @@ SQL inputs, catalog and `columnBounds` declarations as the parent rule. See the
 [`postgres-explain-write-rollback`](../rules/postgres-explain-write-rollback.md)
 requires a nonempty `options.sqlInclude` list. Select standalone SQL scripts
 run with autocommit enabled, where each transaction can be understood from
-the script itself. `options.unanalyzable` (`report`, `advise`, or `ignore`;
+the script itself. `options.unanalyzable` (`report`, `error`, `advise`, or `ignore`;
 default `advise`) controls unparseable scripts, unknown savepoint targets, and
 dynamic read-only settings.
 
@@ -1313,7 +1327,7 @@ when paired with `postgres-lock-inventory`. It defaults to `severity: advisory`
 so missing or incomplete `lock-reason:` comments report without failing `check`
 until raised to `severity: error`. Use `options.marker` to choose the comment
 prefix and `options.maxUnmarked` to allow a bounded number of missing markers
-per application. `options.unanalyzable` (`report`, `advise`,
+per application. `options.unanalyzable` (`report`, `error`, `advise`,
 or `ignore`; default `advise`) controls unresolved SQL, parse errors, stored
 routine bodies, and unresolved executor receivers.
 

@@ -1,6 +1,28 @@
 use super::super::{scope::RuleInput, Projections, Reports};
-use super::apply_projection;
-use crate::config::v2::schema::RuleDef;
+use crate::config::v2::{schema::RuleDef, Unanalyzable};
+
+fn apply_projection(
+    effective_rule: &mut RuleDef,
+    alternate_rule: &mut RuleDef,
+    rule: &RuleDef,
+    selected: Option<&str>,
+    projections: &mut Projections,
+    reports: &mut Reports,
+) {
+    let mut findings = Vec::new();
+    super::apply_projection(
+        effective_rule,
+        alternate_rule,
+        rule,
+        super::SchemaGapPolicy {
+            unanalyzable: Unanalyzable::Report,
+            findings: &mut findings,
+        },
+        selected,
+        projections,
+        reports,
+    );
+}
 
 #[test]
 fn apply_projection_warns_for_lock_rewrite_and_unbinds_catalog_for_offline_rules() {

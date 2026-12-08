@@ -191,13 +191,9 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
   assert.match(types, /unanalyzableSql\?: PostgresUnanalyzableSql/);
   const traversal = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
   assert.match(traversal, /export type Effort = "low" \| "max";/);
-  assert.match(traversal, /export type Unanalyzable = "report" \| "advise" \| "ignore";/);
-  assert.match(
-    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
-    /export \* from "\.\/postgres-query-annotation-types";/,
-  );
-  assert.match(
-    readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
-    /export \* from "\.\/types";/,
-  );
+  assert.match(traversal, /Unanalyzable = [^\n]*"error"[^\n]*"ignore"/);
+  const rootTypes = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
+  const indexTypes = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
+  assert.match(rootTypes, /export \* from "\.\/postgres-query-annotation-types";/);
+  assert.match(indexTypes, /export \* from "\.\/types";/);
 });

@@ -6,7 +6,9 @@ use crate::config::v2::{
 };
 use anyhow::Result;
 use no_mistakes_postgres_engine::catalog::supplement::{supplement_from_value, CatalogTreatment};
-use no_mistakes_postgres_engine::{CatalogCoverage, SchemaCatalog, SchemaState};
+use no_mistakes_postgres_engine::{
+    CatalogCoverage, OpaqueSchemaStatement, SchemaCatalog, SchemaState,
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -32,6 +34,7 @@ type Catalogs = BTreeMap<String, Arc<SchemaCatalog>>;
 
 struct Projection {
     source: Arc<SchemaCatalog>,
+    unresolved_schema_gaps: Vec<OpaqueSchemaStatement>,
     fallback: Option<(Arc<SchemaCatalog>, Evidence)>,
     alternate: Option<(Arc<SchemaCatalog>, Evidence)>,
     evidence: Evidence,
@@ -90,6 +93,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         .iter_mut()
         .for_each(|rule| rule.enabled = false);
     let mut projections = Projections::default();
+    let mut schema_gap_findings = Vec::new();
     let mut changed = false;
     for (index, rule) in applications(config) {
         let options: RuleInput = rule.try_rule_options()?;
@@ -113,21 +117,28 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             reports.skipped(&rule.rule);
             continue;
         }
-        cache::warn_missing_function_inventory(
+        bind::warn_missing_function_inventory(
             rule,
             live.is_none() && scope.path.is_empty() && !scope.migrations.is_empty(),
             &mut reports,
         );
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
+        let analysis = config.effective_rule_analysis(rule)?;
         bind::apply_projection(
             &mut effective.rules[index],
             &mut alternate.rules[index],
             rule,
+            bind::SchemaGapPolicy {
+                unanalyzable: analysis.unanalyzable,
+                findings: &mut schema_gap_findings,
+            },
             selected.as_deref(),
             &mut projections,
             &mut reports,
         );
     }
+    schema_gap_findings.sort();
+    schema_gap_findings.dedup();
     let (warnings, errors) = reports.finish();
     if !changed && warnings.is_empty() && errors.is_empty() {
         return Ok(None);
@@ -152,6 +163,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         alternate,
         warnings,
         errors,
+        findings: schema_gap_findings,
     }))
 }
 

@@ -139,8 +139,13 @@ conflicted object. The default `sql` keeps judging proven migration facts.
 `skip` withholds disputed facts, `both` judges each source and tags its
 findings, and `database` uses the supplied database or catalog.
 
-When database-only evidence is unavailable, affected checks skip that work and
-warn once with the input that enables it. Regenerate an incompatible saved catalog with
+When migration replay leaves relevant schema evidence unresolved,
+`unanalyzable: report` and `advise` emit the schema-gap finding and continue
+with remaining proven evidence, `ignore` omits that diagnostic, and `error`
+withholds static schema evidence instead of checking a partial catalog and
+marks the check incomplete. When database-only evidence is unavailable,
+affected checks skip that work and warn once with the input that enables it.
+Regenerate an incompatible saved catalog with
 [`postgres catalog`](postgres-catalog.md). See
 [schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for coverage and conflict handling. Root `postgresCatalog` configuration supplies
@@ -340,10 +345,10 @@ uncertainty in non-failing `advisories`, including its reason, known SQL prefix,
 and helper lines when available. Existing `fail`/`ignore` behavior and defaults
 stay unchanged. An advisory `target` may hold several comma-separated checks.
 See [SQL verdicts](../postgres-sql-verdicts.md).
-The shared `unanalyzable` policy accepts `report`, `advise`, or `ignore`;
-`unanalyzableSql` remains a SQL-specific alias. Legacy PostgreSQL `fail`
-values map to `report`, and the shared `report` value maps to each rule's
-legacy parser spelling.
+The shared `unanalyzable` policy accepts `report`, `error`, `advise`, or
+`ignore`; `unanalyzableSql` remains a SQL-specific alias. Legacy PostgreSQL
+`fail` values map to `report`, and the shared `report` value maps to each
+rule's legacy parser spelling.
 
 The root-global `--timings` and `--verbose-timings` flags work here and on every
 other CLI leaf. Basic check timings include rule wall times beneath each rule
@@ -489,7 +494,7 @@ and diagnostics-disabled runs do not sample memory. Individual configured
 codebase rules emit `analysis.rules.<id>` spans; filesystem rules emit
 `analysis.filesystem_rules.<id>`. Parallel span durations overlap.
 
-`postgres-no-unbounded-sql-identifier` supports [`--effort low`](../rules/postgres-no-unbounded-sql-identifier.md#effort) with direct SQL syntax proofs and no call graph or cross-file provenance work. Its unknown inputs use `unanalyzable: report | advise | ignore`; proven environment relation inputs remain failures.
+`postgres-no-unbounded-sql-identifier` supports [`--effort low`](../rules/postgres-no-unbounded-sql-identifier.md#effort) with direct SQL syntax proofs and no call graph or cross-file provenance work. Its unknown inputs use `unanalyzable: report | error | advise | ignore`; proven environment relation inputs remain failures.
 
 For `postgres-no-mutable-sql-registry`, `--effort low` avoids cross-file mutation
 and call-graph preparation. SQL with imported registry relations is explicitly

@@ -15,6 +15,7 @@ pub(super) struct Projections {
     states: BTreeMap<Vec<String>, SchemaState>,
     keys: BTreeMap<Scope, Option<String>>,
     evidence: BTreeMap<String, Evidence>,
+    schema_gaps: BTreeMap<String, Vec<OpaqueSchemaStatement>>,
     alternate_evidence: BTreeMap<String, Evidence>,
 }
 
@@ -40,6 +41,8 @@ impl Projections {
             let path = (input.live.is_none() && !scope.path.is_empty()).then(|| scope.path.clone());
             self.paths.insert(key.clone(), path.clone());
             self.evidence.insert(key.clone(), projection.evidence);
+            self.schema_gaps
+                .insert(key.clone(), projection.unresolved_schema_gaps.clone());
             self.primary.insert(key.clone(), projection.source);
             if let Some((catalog, evidence)) = projection.fallback {
                 let fallback_key = format!(
@@ -48,6 +51,10 @@ impl Projections {
                 );
                 self.paths.insert(fallback_key.clone(), path);
                 self.evidence.insert(fallback_key.clone(), evidence);
+                self.schema_gaps.insert(
+                    fallback_key.clone(),
+                    projection.unresolved_schema_gaps.clone(),
+                );
                 self.primary.insert(fallback_key.clone(), catalog);
                 self.fallback_keys.insert(key.clone(), fallback_key);
             }
@@ -58,6 +65,10 @@ impl Projections {
             key
         });
         Ok(entry.insert(key).clone())
+    }
+
+    pub(super) fn schema_gaps(&self, key: &str) -> &[OpaqueSchemaStatement] {
+        self.schema_gaps.get(key).map_or(&[], Vec::as_slice)
     }
 
     pub(super) fn can_bind(&mut self, key: &str, rule: &RuleDef) -> bool {
@@ -174,19 +185,4 @@ fn can_bind(
         return true;
     }
     false
-}
-
-pub(super) fn warn_missing_function_inventory(
-    rule: &RuleDef,
-    static_only: bool,
-    reports: &mut Reports,
-) {
-    if static_only
-        && rule.rule == "postgres-object-naming"
-        && rule.options.get("patterns").is_some_and(|patterns| {
-            patterns.get("function").is_some() || patterns.get("triggerFunction").is_some()
-        })
-    {
-        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
-    }
 }

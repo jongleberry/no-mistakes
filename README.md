@@ -109,8 +109,10 @@ cannot prove as clean (see [why](docs/why.md#recall-over-precision)).
   and is cheaper, but does not clear what it skips; skipped shapes become
   unanalyzable instead of passing, which is why `low` can report more.
 - `unanalyzable` follows from it: uncertain inputs are always surfaced through
-  the policy. `report` (default) fails, `advise` notes them, and `ignore` is an
-  explicit, visible opt-out. Definite violations stay findings under every policy.
+  the policy. `report` (default) fails, `error` fail-closes static PostgreSQL
+  schema rules instead of checking partial catalog evidence, `advise` notes
+  uncertainty, and `ignore` is an explicit, visible opt-out. Definite violations
+  stay findings when the selected policy leaves the rule enough evidence to run.
 - When you get an unanalyzable report: rewrite the code to a statically provable
   shape (change the code, not the analyzer), raise `effort`, or suppress it with
   a reason.
@@ -147,10 +149,15 @@ rules:
   - rule: playwright-unique-test-ids # stays at max
 ```
 
-**`unanalyzable`** is `report`, `advise`, or `ignore`: what to do with inputs
-the analyzer cannot soundly resolve (dynamic or unproven shapes). `report`
-fails the run and is the default; `advise` emits a non-failing advisory;
-`ignore` omits it. Set it repo-wide or per rule with `options.unanalyzable`.
+**`unanalyzable`** is `report`, `error`, `advise`, or `ignore`: what to do
+with inputs the analyzer cannot soundly resolve (dynamic or unproven shapes).
+`report` fails the run and is the default. `error` is fail-closed for static
+PostgreSQL schema rules: when migration replay cannot resolve schema evidence a
+catalog rule needs, that rule does not check a partial catalog and the check is
+incomplete. Other unanalyzable inputs treat `error` as `report`. `advise`
+emits a non-failing advisory, except that static PostgreSQL schema replay keeps
+its compatibility behavior of `report`; `ignore` omits the diagnostic. Set it
+repo-wide or per rule with `options.unanalyzable`.
 The legacy `unanalyzableSql: fail` alias means `report`. `low` can report more uncertainty than `max` resolves, so compare definite
 findings separately.
 

@@ -498,5 +498,7 @@ mod cli_check_postgres_supplement_skip_pk;
 mod cli_check_postgres_supplement_static_pk;
 #[path = "cli_check_postgres_supplement_trigger_fn.rs"]
 mod cli_check_postgres_supplement_trigger_fn;
+#[path = "cli_check_postgres_unanalyzable_error.rs"]
+mod cli_check_postgres_unanalyzable_error;
 #[path = "cli_check_selectors.rs"]
 mod cli_check_selectors;

@@ -122,6 +122,24 @@ fn canonical_report_maps_to_each_legacy_sql_parser_vocabulary() {
 }
 
 #[test]
+fn canonical_error_maps_to_the_legacy_sql_alias_and_effective_policy() {
+    for name in ["sql-error.yml", "legacy-sql-error.yml"] {
+        let config = config(name);
+        assert_eq!(
+            config
+                .requested_rule_analysis(&config.rules[0])
+                .unwrap()
+                .unanalyzable,
+            Unanalyzable::Error
+        );
+        assert_eq!(
+            config.rules[0].options["unanalyzableSql"].as_str(),
+            Some("error")
+        );
+    }
+}
+
+#[test]
 fn non_sql_common_alias_is_equivalent_and_removed_before_specific_options() {
     #[derive(Deserialize, Default)]
     #[serde(deny_unknown_fields)]

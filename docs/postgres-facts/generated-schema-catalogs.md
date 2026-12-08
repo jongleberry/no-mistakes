@@ -44,6 +44,13 @@ reason. The report marks unmatched entries as stale. The treatment option applie
 to allowed conflicts and conflicts permitted by `warn`. See
 [configuration](../configuration/README.md#postgresql-catalog-supplements).
 
+When migration replay leaves relevant schema evidence unresolved,
+`unanalyzable: report` and `advise` emit the schema-gap finding and continue
+with remaining proven evidence, `ignore` omits that diagnostic, and `error`
+withholds static schema evidence instead of checking a partial catalog and
+marks the check incomplete. A supplement that resolves the opaque statement
+removes the gap.
+
 Checks skip work that requires unavailable database facts. Each affected check
 emits one warning naming the input that would enable it. This includes index validity and readiness or row-security
 state that cannot be proved from the selected SQL. A supplement can resolve only

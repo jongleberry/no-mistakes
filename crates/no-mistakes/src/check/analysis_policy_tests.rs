@@ -26,7 +26,12 @@ fn try_report(config: &str, effort: Option<Effort>) -> Result<check_runner::Chec
 
 #[test]
 fn shared_unanalyzable_policies_route_actual_sql_failures_advisories_and_skips() {
-    for (mode, failures, advisories) in [("report", 1, 0), ("advise", 0, 1), ("ignore", 0, 0)] {
+    for (mode, failures, advisories) in [
+        ("report", 1, 0),
+        ("error", 1, 0),
+        ("advise", 0, 1),
+        ("ignore", 0, 0),
+    ] {
         let shared = report(&format!("sql-{mode}.yml"), None);
         let legacy = report(&format!("legacy-sql-{mode}.yml"), None);
         assert_eq!(

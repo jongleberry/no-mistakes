@@ -1,5 +1,5 @@
-use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use crate::codebase::postgres::sql_identifier_syntax::Input;
+use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use sqlparser::ast::{ObjectName, ObjectNamePart, Visitor};
 use std::ops::ControlFlow;
 

@@ -1,0 +1,11 @@
+reportUnusedDisableDirectives: ignore
+postgresCatalog:
+  sqlInclude: [unanalyzable-static-schema.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      unanalyzable: report
+      forbiddenColumnNames:
+        - pattern: "[A-Z]"
+          hint: Use snake case.

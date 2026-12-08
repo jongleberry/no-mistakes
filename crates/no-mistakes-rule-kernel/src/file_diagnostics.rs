@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 pub enum Unanalyzable {
     #[default]
     Report,
+    Error,
     Advise,
     Ignore,
 }
@@ -23,7 +24,7 @@ pub struct AnalysisDiagnostics {
 impl AnalysisDiagnostics {
     pub fn unanalyzable(&mut self, policy: Unanalyzable, finding: RuleFinding) {
         match policy {
-            Unanalyzable::Report => self.findings.push(finding),
+            Unanalyzable::Report | Unanalyzable::Error => self.findings.push(finding),
             Unanalyzable::Advise => self.advisories.push(finding),
             Unanalyzable::Ignore => {}
         }

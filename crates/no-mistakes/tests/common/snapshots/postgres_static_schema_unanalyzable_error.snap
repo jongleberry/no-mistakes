@@ -1,0 +1,129 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: column:public.accounts.displayName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "target": "column:public.accounts.displayName"
+        },
+        {
+          "file": "unanalyzable-static-schema.sql",
+          "line": 8,
+          "message": "unanalyzable-static-schema.sql:8: PostgreSQL schema statement could not be analyzed for postgres-column-naming (unmodeled ALTER TABLE operation). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-column-naming: reason`, or set options.unanalyzable to ignore",
+          "rule": "postgres-column-naming",
+          "sourceLine": "ALTER TABLE public.opaque_notes DISABLE RULE noop;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+      ]
+    }
+  },
+  "error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: unanalyzable-static-schema.sql:8: PostgreSQL schema statement could not be analyzed for postgres-column-naming (unmodeled ALTER TABLE operation); unanalyzable: error withholds static schema evidence instead of checking a partial catalog"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: unanalyzable-static-schema.sql:8: PostgreSQL schema statement could not be analyzed for postgres-column-naming (unmodeled ALTER TABLE operation); unanalyzable: error withholds static schema evidence instead of checking a partial catalog"
+      ]
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: column:public.accounts.displayName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "target": "column:public.accounts.displayName"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+      ]
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: column:public.accounts.displayName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "target": "column:public.accounts.displayName"
+        },
+        {
+          "file": "unanalyzable-static-schema.sql",
+          "line": 8,
+          "message": "unanalyzable-static-schema.sql:8: PostgreSQL schema statement could not be analyzed for postgres-column-naming (unmodeled ALTER TABLE operation). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-column-naming: reason`, or set options.unanalyzable to ignore",
+          "rule": "postgres-column-naming",
+          "sourceLine": "ALTER TABLE public.opaque_notes DISABLE RULE noop;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+      ]
+    }
+  },
+  "suppressed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: column:public.accounts.displayName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "target": "column:public.accounts.displayName"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+      ]
+    }
+  }
+}

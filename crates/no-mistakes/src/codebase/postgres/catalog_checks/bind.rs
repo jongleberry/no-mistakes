@@ -1,16 +1,64 @@
 use super::{bind_catalog, unbind_catalog, Projections, Reports};
-use crate::codebase::rules::catalog_rule::{catalog_rule_spec, OfflineOutcome};
-use crate::config::v2::schema::RuleDef;
+use crate::codebase::rules::catalog_rule::{
+    catalog_rule_spec, CatalogCoverageRequirement, OfflineOutcome,
+};
+use crate::config::v2::{schema::RuleDef, Unanalyzable};
+use no_mistakes_postgres_engine::SchemaCoverageCategory;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
+pub(super) struct SchemaGapPolicy<'a> {
+    pub unanalyzable: Unanalyzable,
+    pub findings: &'a mut Vec<RuleFinding>,
+}
 
 pub(super) fn apply_projection(
     effective_rule: &mut RuleDef,
     alternate_rule: &mut RuleDef,
     rule: &RuleDef,
+    schema_gap: SchemaGapPolicy<'_>,
     selected: Option<&str>,
     projections: &mut Projections,
     reports: &mut Reports,
 ) {
     let spec = catalog_rule_spec(&rule.rule);
+    let schema_gaps = selected
+        .map(|key| {
+            projections
+                .schema_gaps(key)
+                .iter()
+                .filter(|gap| relevant_gap(spec.coverage, rule, gap))
+                .cloned()
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    if !schema_gaps.is_empty() && schema_gap.unanalyzable != Unanalyzable::Ignore {
+        if schema_gap.unanalyzable == Unanalyzable::Error {
+            for gap in &schema_gaps {
+                reports.errors.insert(format!(
+                    "Error: {}:{}: PostgreSQL schema statement could not be analyzed for {} ({}); unanalyzable: error withholds static schema evidence instead of checking a partial catalog",
+                    gap.file, gap.line, rule.rule, gap.reason
+                ));
+            }
+            effective_rule.enabled = false;
+            alternate_rule.enabled = false;
+            return;
+        }
+        for gap in &schema_gaps {
+            schema_gap.findings.push(RuleFinding {
+                causes: Vec::new(),
+                rule: rule.rule.clone(),
+                file: gap.file.clone(),
+                line: gap.line.max(1),
+                message: format!(
+                    "{}:{}: PostgreSQL schema statement could not be analyzed for {} ({}). For an intentional statement, use `-- no-mistakes-disable-next-line {}: reason`, or set options.unanalyzable to ignore",
+                    gap.file, gap.line, rule.rule, gap.reason, rule.rule
+                ),
+                import: None,
+                target: Some("unanalyzable".into()),
+                uncovered_lines: Vec::new(),
+            });
+        }
+    }
     let primary_key = selected.filter(|key| projections.can_bind(key, rule));
     let fallback_key = primary_key
         .is_none()
@@ -51,6 +99,48 @@ pub(super) fn apply_projection(
         && selected.is_some_and(|key| projections.has_alternate(key))
     {
         reports.skipped_database_side(&rule.rule);
+    }
+}
+
+fn relevant_gap(
+    coverage: CatalogCoverageRequirement,
+    rule: &RuleDef,
+    gap: &no_mistakes_postgres_engine::OpaqueSchemaStatement,
+) -> bool {
+    use SchemaCoverageCategory as Category;
+    let affected = |categories: &[Category]| {
+        categories
+            .iter()
+            .any(|category| gap.categories.contains(category))
+    };
+    match coverage {
+        CatalogCoverageRequirement::Complete | CatalogCoverageRequirement::Ordering => true,
+        CatalogCoverageRequirement::CompleteColumnsAndPartitions => {
+            affected(&[Category::Columns, Category::Partitions])
+        }
+        CatalogCoverageRequirement::SupplementalKeys => {
+            affected(&[Category::Columns, Category::Constraints, Category::Indexes])
+        }
+        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys => {
+            affected(&[Category::Columns])
+                || (rule.options.get("foreignKeys").is_some() && affected(&[Category::Constraints]))
+        }
+        CatalogCoverageRequirement::UsableIndexes => affected(&[Category::Indexes]),
+    }
+}
+
+pub(super) fn warn_missing_function_inventory(
+    rule: &RuleDef,
+    static_only: bool,
+    reports: &mut Reports,
+) {
+    if static_only
+        && rule.rule == "postgres-object-naming"
+        && rule.options.get("patterns").is_some_and(|patterns| {
+            patterns.get("function").is_some() || patterns.get("triggerFunction").is_some()
+        })
+    {
+        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
     }
 }
 

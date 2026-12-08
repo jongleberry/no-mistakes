@@ -1,4 +1,5 @@
 use super::*;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub struct CatalogCheckRequest<'a> {
     pub connection_env: Option<&'a str>,
@@ -21,4 +22,5 @@ pub struct CatalogCheckProjection {
     pub alternate: Option<(NoMistakesConfig, CheckFactMap)>,
     pub warnings: Vec<String>,
     pub errors: Vec<String>,
+    pub findings: Vec<RuleFinding>,
 }

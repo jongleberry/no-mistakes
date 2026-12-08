@@ -55,7 +55,8 @@ options are scalar. Publication `WHERE` clauses and column lists are not
 recognized.
 These forms advise only when neither the repository nor the rule sets
 `unanalyzable` or `unanalyzableSql`. An explicit value applies that policy:
-`report` makes them findings, `advise` still advises, and `ignore` omits them.
+`report` makes them findings, `error` follows `report` for these parser
+diagnostics, `advise` still advises, and `ignore` omits them.
 Other rejected top-level forms remain findings: a recognized prefix alone never
 proves valid syntax. Recognition checks syntax, not database permissions, object
 existence, or privilege/object compatibility. This is not a full PostgreSQL
@@ -166,10 +167,11 @@ diagnostics retain their captured tokenized head and location. An explicit
 advises on them.
 
 The rule's configured roots, path filters, and `sqlInclude` determine which
-files are checked. Set `options.unanalyzable` on a rule application to `report`
-(including body statements within the rule's scope), `advise` for a non-failing advisory, or
-`ignore`
-to omit these diagnostics. For example:
+files are checked. Set `options.unanalyzable` on a rule application to `report` or `error`
+(including body statements within the rule's scope), `advise` for a non-failing
+advisory, or `ignore` to omit these diagnostics. For these parser diagnostics,
+`error` follows `report`; its distinct fail-closed behavior applies to static
+catalog evidence. For example:
 
 ```yaml
 rules:

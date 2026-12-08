@@ -1,7 +1,7 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::EmbeddedSqlOptions;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -63,7 +63,8 @@ pub(crate) fn check_with_files_sources_and_facts(
             let policy = config.effective_rule_analysis(rule)?;
             compiled.effort = policy.effort;
             compiled.unanalyzable_sql = match policy.unanalyzable {
-                crate::config::v2::Unanalyzable::Report => UnanalyzableSql::Report,
+                crate::config::v2::Unanalyzable::Report
+                | crate::config::v2::Unanalyzable::Error => UnanalyzableSql::Report,
                 crate::config::v2::Unanalyzable::Advise => UnanalyzableSql::Advise,
                 crate::config::v2::Unanalyzable::Ignore => UnanalyzableSql::Ignore,
             };

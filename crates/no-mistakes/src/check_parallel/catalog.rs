@@ -52,6 +52,7 @@ pub fn run_domain_checks_with_catalogs(
         append_alternate(&mut results.5, alternate.5, &config);
     }
     if let Ok(rules) = &mut results.2 {
+        merge_schema_gap_findings(rules, projection.findings);
         rules.analysis_warnings.extend(projection.warnings);
         if !projection.errors.is_empty() {
             rules.warning = Some(
@@ -66,6 +67,28 @@ pub fn run_domain_checks_with_catalogs(
         }
     }
     Ok(results)
+}
+
+fn merge_schema_gap_findings(
+    rules: &mut CheckTask<Vec<RuleFinding>>,
+    schema_gaps: Vec<RuleFinding>,
+) {
+    if schema_gaps.is_empty() {
+        return;
+    }
+    rules.findings.extend(schema_gaps);
+    let sources = std::mem::take(&mut rules.suppression_sources);
+    let mut paired: Vec<_> = rules
+        .findings
+        .drain(..)
+        .enumerate()
+        .map(|(index, finding)| (finding, sources.get(index).cloned().flatten()))
+        .collect();
+    paired.sort_by(|left, right| left.0.cmp(&right.0));
+    paired.dedup_by(|right, left| left.0 == right.0);
+    let (findings, sources) = paired.into_iter().unzip();
+    rules.findings = findings;
+    rules.suppression_sources = sources;
 }
 
 fn append_alternate(

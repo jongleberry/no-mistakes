@@ -1,0 +1,8 @@
+name: Duplicate scope caller
+on: push
+permissions:
+  packages: read
+  packages: write
+jobs:
+  call:
+    uses: ./.github/workflows/valid-callee.yml

@@ -197,7 +197,7 @@ rules:
     assert_eq!(sources.physical_read_count(), 1);
     assert_eq!(work["yaml.positional_parses"], 1);
     assert_eq!(work["yaml.cache_hits"], 1);
-    assert_eq!(work["yaml.parses"], 2);
+    assert_eq!(work["yaml.parses"], 1);
     let observer = InvocationObserver::new(true);
     let inventory = Arc::new(FileInventory::from_paths(&files));
     let sources = SourceStore::new_observed(inventory, Some(Arc::clone(&observer)));
@@ -229,7 +229,14 @@ fn only_overlapping_workflow_paths_use_the_rich_positional_document() {
         .canonicalize()
         .unwrap();
     let files = ["ci.yml", "excluded.yml"].map(|name| root.join(".github/workflows").join(name));
-    for (excluded, expected) in [("excluded.yml", 1), ("ci.yml", 0)] {
+    for (exclude_paths, expected) in [
+        ("[ .github/workflows/excluded.yml ]", 1),
+        ("[ .github/workflows/ci.yml ]", 1),
+        (
+            "[ .github/workflows/ci.yml, .github/workflows/excluded.yml ]",
+            0,
+        ),
+    ] {
         let observer = InvocationObserver::new(true);
         let inventory = Arc::new(FileInventory::from_paths(&files));
         let sources = SourceStore::new_observed(inventory, Some(Arc::clone(&observer)));
@@ -239,7 +246,7 @@ rules:
   - rule: github-actions-runner-policy
     scope: repository
     options:
-      excludePaths: [ .github/workflows/{excluded} ]
+      excludePaths: {exclude_paths}
   - rule: github-actions-reusable-workflow-permissions
     scope: repository
     include: [ .github/workflows/ci.yml ]
@@ -256,8 +263,9 @@ rules:
                 .copied()
                 .unwrap_or_default(),
             expected,
-            "{excluded}"
+            "{exclude_paths}"
         );
+        assert_eq!(work["yaml.parses"], 2, "{exclude_paths}");
     }
 }
 

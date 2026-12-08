@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct UnresolvedContext<'a> {
     pub workflows: &'a BTreeSet<String>,
     pub excluded_workflows: &'a BTreeSet<String>,
+    out_of_scope_workflows: &'a BTreeSet<String>,
     jobs: &'a BTreeSet<WorkflowJob>,
     job_names: BTreeSet<&'a str>,
 }
@@ -14,14 +15,20 @@ impl<'a> UnresolvedContext<'a> {
     pub fn new(
         workflows: &'a BTreeSet<String>,
         excluded_workflows: &'a BTreeSet<String>,
+        out_of_scope_workflows: &'a BTreeSet<String>,
         jobs: &'a BTreeSet<WorkflowJob>,
     ) -> Self {
         Self {
             workflows,
             excluded_workflows,
+            out_of_scope_workflows,
             jobs,
             job_names: jobs.iter().map(|item| item.job.as_str()).collect(),
         }
+    }
+
+    fn is_out_of_scope(&self, workflow: &str) -> bool {
+        self.out_of_scope_workflows.contains(workflow)
     }
 
     fn covers_workflow_job(&self, wj: &WorkflowJob) -> bool {
@@ -54,7 +61,9 @@ pub fn check_missing_required(
             continue;
         }
         if let RequiredJobKey::WorkflowJob(wj) = key {
-            if opts.exclude_paths.is_match(wj.rel_path().as_str()) {
+            if opts.exclude_paths.is_match(wj.rel_path().as_str())
+                || unresolved.is_out_of_scope(&wj.workflow)
+            {
                 continue;
             }
         }
@@ -121,6 +130,7 @@ pub fn check_exact_label_jobs(
                         .get(wj)
                         .is_none_or(|fixed| *fixed == identity))
                 || opts.exclude_paths.is_match(wj.rel_path().as_str())
+                || unresolved.is_out_of_scope(&wj.workflow)
             {
                 continue;
             }

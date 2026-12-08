@@ -1,0 +1,4 @@
+name: Unsuppressed syntax error
+on: push
+permissions: {}
+jobs: [}

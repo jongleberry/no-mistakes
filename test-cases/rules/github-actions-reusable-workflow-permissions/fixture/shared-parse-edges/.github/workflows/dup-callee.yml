@@ -1,0 +1,11 @@
+name: Duplicate scope callee
+on:
+  workflow_call:
+jobs:
+  publish:
+    runs-on: fleet
+    permissions:
+      packages: read
+      packages: write
+    steps:
+      - run: echo dup

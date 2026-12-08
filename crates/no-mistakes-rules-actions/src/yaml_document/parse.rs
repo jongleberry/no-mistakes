@@ -8,7 +8,17 @@ pub(super) struct ParseOptions {
     pub emit_comments: bool,
 }
 
-pub fn parse_internal(source: &str, options: ParseOptions) -> (Document, Option<(usize, usize)>) {
+#[derive(Copy, Clone)]
+pub(super) struct ParseFailure {
+    pub complete_roots: usize,
+    pub document_start: usize,
+    pub error_line: usize,
+}
+
+pub(super) fn parse_internal(
+    source: &str,
+    options: ParseOptions,
+) -> (Document, Option<ParseFailure>) {
     let mut document = Document::empty();
     let mut stack: Vec<usize> = Vec::new();
     let mut complete_roots = 0;
@@ -17,7 +27,15 @@ pub fn parse_internal(source: &str, options: ParseOptions) -> (Document, Option<
     for event in Parser::new_from_str_with_options(source, parser_options) {
         let (event, span) = match event {
             Ok(pair) => pair,
-            Err(_) => return (document, Some((complete_roots, document_start))),
+            Err(error) => {
+                let error_line = error.marker().line().max(1);
+                let failure = ParseFailure {
+                    complete_roots,
+                    document_start,
+                    error_line,
+                };
+                return (document, Some(failure));
+            }
         };
         if let Event::Comment(_, placement) = event {
             if placement == Placement::Right {

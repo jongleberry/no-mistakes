@@ -385,8 +385,10 @@ fn restricted_labels_and_matrix_runner_resolution_preserve_case_semantics() {
     let mut excluded_diag = AnalysisDiagnostics::default();
     let excluded_set = BTreeSet::from(["excluded.yml".to_string()]);
     let empty_wf = BTreeSet::new();
+    let empty_out_of_scope = BTreeSet::new();
     let empty_jobs = BTreeSet::new();
-    let unresolved = UnresolvedContext::new(&empty_wf, &excluded_set, &empty_jobs);
+    let unresolved =
+        UnresolvedContext::new(&empty_wf, &excluded_set, &empty_out_of_scope, &empty_jobs);
     check_missing_required(
         &excluded_opts,
         &BTreeSet::new(),

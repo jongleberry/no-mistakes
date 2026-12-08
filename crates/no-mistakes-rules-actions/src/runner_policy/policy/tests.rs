@@ -243,7 +243,8 @@ fn bare_required_job_reports_proven_empty_matrix_alongside_compliant_workflow() 
             None,
         ),
     ];
-    let (app, covered) = aggregate_rule_application(scans, &opts, &BTreeSet::new(), None);
+    let (app, covered) =
+        aggregate_rule_application(scans, &opts, &BTreeSet::new(), &BTreeSet::new(), None);
     assert!(covered);
     assert_eq!(app.findings.len(), 1, "{:?}", app.findings);
     assert_eq!(app.findings[0].file, ".github/workflows/b.yml");
@@ -278,7 +279,8 @@ fn fixed_literal_runner_with_dynamic_include_reports_impossible_exact_label_job(
             None,
             None,
         );
-        let (app, _) = aggregate_rule_application(vec![scan], &opts, &BTreeSet::new(), None);
+        let (app, _) =
+            aggregate_rule_application(vec![scan], &opts, &BTreeSet::new(), &BTreeSet::new(), None);
         assert_eq!(app.findings.len(), 1, "{mode:?}: {:?}", app.findings);
         assert!(app.findings[0]
             .message

@@ -17,3 +17,24 @@ fn reusable_workflow_permissions_check_json_snapshot() {
         ],
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn reusable_workflow_permissions_containment_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "containment/root");
+    assert_saved_fixture(
+        "github_actions_reusable_workflow_permissions_containment",
+        &[
+            (
+                "report",
+                root.clone(),
+                rules_path(RULE, "configs", "containment-report.yml"),
+            ),
+            (
+                "advise",
+                root,
+                rules_path(RULE, "configs", "containment-advise.yml"),
+            ),
+        ],
+    );
+}

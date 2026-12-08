@@ -1,0 +1,15 @@
+name: Caller
+on: push
+permissions:
+  contents: read
+jobs:
+  call-inside:
+    uses: ./.github/workflows/inside-link.yml
+    permissions:
+      packages: write
+  call-inside-missing:
+    uses: ./.github/workflows/inside-link.yml
+  call-outside:
+    uses: ./.github/workflows/outside-callee.yml
+    permissions:
+      packages: write

@@ -199,3 +199,34 @@ fn shared_merge_paths_cache_misses_and_keep_precedence() {
         .expect("mapping after scalar");
     assert_eq!(doc.scalar(value), Some("inherited"));
 }
+
+#[test]
+fn single_document_error_preserves_empty_multi_doc_and_syntax_locations() {
+    let empty = Document::parse_single_with_scalars("# comment only\n")
+        .err()
+        .expect("empty yaml");
+    assert_eq!(empty, super::SingleDocumentError::Empty);
+    assert_eq!(empty.line(), 1);
+    assert_eq!(empty.syntax_line(), 1);
+
+    let multi = Document::parse_single_with_scalars("a: 1\n---\nb: 2\n")
+        .err()
+        .expect("multiple documents");
+    assert_eq!(multi, super::SingleDocumentError::MultipleDocuments(3));
+    assert_eq!(multi.line(), 3);
+    assert_eq!(multi.syntax_line(), 1);
+
+    let syntax =
+        Document::parse_single_with_scalars("name: broken\non: push\npermissions: {}\njobs: [}\n")
+            .err()
+            .expect("syntax error");
+    assert_eq!(
+        syntax,
+        super::SingleDocumentError::Syntax {
+            document_start: 1,
+            error_line: 4,
+        }
+    );
+    assert_eq!(syntax.line(), 1);
+    assert_eq!(syntax.syntax_line(), 4);
+}

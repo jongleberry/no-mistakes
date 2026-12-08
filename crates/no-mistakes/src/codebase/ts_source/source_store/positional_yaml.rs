@@ -1,11 +1,11 @@
 use super::{once_lock_slot, SourceStore};
 use crate::codebase::ts_source::normalize_discovery_path;
-use crate::codebase::yaml_document::Document;
+use crate::codebase::yaml_document::{Document, SingleDocumentError};
 use dashmap::DashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-type Outcome = Result<Arc<Document>, usize>;
+type Outcome = Result<Arc<Document>, SingleDocumentError>;
 
 #[derive(Default)]
 pub(super) struct Slots {

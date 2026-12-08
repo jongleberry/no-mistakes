@@ -28,14 +28,14 @@ pub(super) fn load(
         .map_err(|error| Box::new(source_access::read_failure(root, path, RULE_ID, &error)))?;
     sources
         .parse_loaded_positional_yaml(path, &source)
-        .map_err(|line| {
+        .map_err(|error| {
             let mut finding = source_access::unanalyzable_source(
                 root,
                 path,
                 RULE_ID,
                 format_args!("YAML could not be parsed as a single workflow document"),
             );
-            finding.line = line;
+            finding.line = error.line();
             Box::new(finding)
         })
 }

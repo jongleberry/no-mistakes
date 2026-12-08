@@ -1,0 +1,4 @@
+name: Suppressed syntax error
+on: push
+# no-mistakes-disable-next-line github-actions-reusable-workflow-permissions
+jobs: [}

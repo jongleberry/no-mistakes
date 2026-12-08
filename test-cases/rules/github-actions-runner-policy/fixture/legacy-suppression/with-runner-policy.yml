@@ -1,0 +1,13 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: github-actions-job-permissions
+    scope: repository
+    options:
+      requireWorkflowPermissions: true
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: ignore
+      allowedLabels:
+        - fleet

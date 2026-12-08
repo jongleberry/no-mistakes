@@ -41,7 +41,12 @@ check. Fix a misspelled rule ID or remove a comment for a disabled rule.
 The audit scans the union of declared rule applications' project or repository
 roots, narrowed by their top-level `include` and `exclude`. It includes disabled
 applications so their stale exceptions remain visible. Rule-specific input
-options are not reinterpreted as audit file filters. This means a directive in
+options are not reinterpreted as audit file filters, with one containment
+exception: when [`github-actions-runner-policy`](../rules/github-actions-runner-policy.md)
+selects a workflow symlink that resolves outside the checkout (a selection
+narrowed by runner policy's `excludePaths` option, so symlinks matched by
+`excludePaths` remain eligible for the directive audit), both shared suppression
+lookup and the directive audit skip that external target. This means a directive in
 a file skipped by a rule's own `exclude` option (or an option such as
 `sqlInclude`) can still be reported as unused: the audit selects files from the
 declared roots and top-level filters, not from that rule's input options. A
@@ -65,7 +70,13 @@ An unreadable file in the audit scope is not silently skipped: it produces an
 `target: "unanalyzable"`, routed through `reportUnusedDisableDirectives`
 (`advisories` under `advise`, `rules` under `report`, omitted without reading
 under `ignore`). Files with invalid UTF-8 continue to be decoded lossily from
-retained bytes so directives in them are still audited.
+retained bytes so directives in them are still audited. By exception, a
+workflow symlink selected by `github-actions-runner-policy` that resolves
+outside the checkout is skipped without reading and produces no
+`unused-disable-directive` diagnostic, even under
+`reportUnusedDisableDirectives: report` or runner policy `unanalyzable: ignore`
+(broken or missing guarded symlinks still emit the read-failure diagnostic
+during hygiene audits).
 
 PostgreSQL statement rules also audit next-line comments inside statically
 recovered executor SQL. For example, after an indexed LIMIT-bounded probe is
@@ -157,7 +168,8 @@ Exclude test data with the rule application's top-level `exclude`, for example
 `exclude: ["fixtures/**", "test-cases/**"]`. Apply those exclusions to every
 rule application whose declared scope includes the test data: the audit uses
 the union of their scopes. Rule-specific input options do not exclude files
-from that union.
+from that union, aside from the `github-actions-runner-policy` outside-checkout
+workflow symlink containment exception described above.
 
 These diagnostics are added after suppression filtering; another disable
 comment cannot hide them. Configure `ignore` to omit hygiene diagnostics other

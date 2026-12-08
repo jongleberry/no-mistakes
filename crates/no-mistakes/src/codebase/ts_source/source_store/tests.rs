@@ -360,3 +360,51 @@ fn json_bom_does_not_hide_malformed_or_repeated_markers() {
         ));
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn workflow_containment_caches_checkout_root_resolution_and_failures_once_per_root() {
+    let root =
+        crate::test_support::rule_fixture_root("github-actions-runner-policy").join("symlink-root");
+    let workflows = ["local.yml", "inside.yml", "outside.yml", "caller.yml"]
+        .map(|name| root.join(".github/workflows").join(name));
+    let store = SourceStore::new(Arc::new(FileInventory::from_paths(&workflows)));
+    let barrier = Arc::new(Barrier::new(workflows.len() * 2));
+
+    std::thread::scope(|scope| {
+        let handles = (0..workflows.len() * 2)
+            .map(|index| {
+                let barrier = Arc::clone(&barrier);
+                let root = &root;
+                let path = &workflows[index % workflows.len()];
+                let store = &store;
+                scope.spawn(move || {
+                    barrier.wait();
+                    store.workflow_in_root(root, path).unwrap()
+                })
+            })
+            .collect::<Vec<_>>();
+        let results: Vec<bool> = handles.into_iter().map(|h| h.join().unwrap()).collect();
+        assert!(results[0]);
+        assert!(results[1]);
+        assert!(!results[2]);
+        assert!(results[3]);
+    });
+    assert_eq!(store.workflow_root_resolution_count(), 1);
+    assert_eq!(store.workflow_path_resolution_count(), workflows.len());
+
+    let missing_root = root.join("does-not-exist-root");
+    let missing_a = missing_root.join(".github/workflows/a.yml");
+    let missing_b = missing_root.join(".github/workflows/b.yml");
+    let missing_store = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let first_err = missing_store
+        .workflow_in_root(&missing_root, &missing_a)
+        .unwrap_err();
+    let second_err = missing_store
+        .workflow_in_root(&missing_root, &missing_b)
+        .unwrap_err();
+    assert_eq!(first_err.kind(), ErrorKind::NotFound);
+    assert!(Arc::ptr_eq(&first_err, &second_err));
+    assert_eq!(missing_store.workflow_root_resolution_count(), 1);
+    assert_eq!(missing_store.workflow_path_resolution_count(), 0);
+}

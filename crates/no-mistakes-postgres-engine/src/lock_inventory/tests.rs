@@ -223,9 +223,14 @@ fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
         collect_gap(quoted_semi_old),
         collect_gap(&quoted_semi_shifted)
     );
+
+    let comment_apostrophe_a =
+        "CREATE FUNCTION f() -- don't fail\nRETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\nSELECT 'a";
+    let comment_apostrophe_b =
+        "CREATE FUNCTION f() -- don't fail\nRETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\nSELECT 'b";
     assert_eq!(
-        first_unquoted_statement("SELECT 'it''s;ok'; SELECT 2"),
-        "SELECT 'it''s;ok'"
+        collect_routine_gap(comment_apostrophe_a),
+        collect_routine_gap(comment_apostrophe_b)
     );
 
     let keyed: LockInventoryBaselineUnanalyzed = serde_json::from_str(

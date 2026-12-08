@@ -57,27 +57,27 @@ pub(crate) fn normalize_whitespace(text: &str) -> String {
     out
 }
 
-/// Returns the prefix of `slice` up to the first `;` outside single or double quotes,
-/// keeping the entire tail when a quote is unterminated.
-pub(super) fn first_unquoted_statement(slice: &str) -> &str {
-    let mut quote = None;
-    let mut chars = slice.char_indices().peekable();
-    while let Some((index, ch)) = chars.next() {
-        match quote {
-            Some(delim) if ch == delim => {
-                if chars.peek().is_some_and(|&(_, next)| next == delim) {
-                    chars.next();
-                } else {
-                    quote = None;
-                }
-            }
-            Some(_) => {}
-            None if ch == '\'' || ch == '"' => quote = Some(ch),
-            None if ch == ';' => return &slice[..index],
-            None => {}
-        }
+pub(super) fn raw_sql_tail(source: &str, line: usize, column: usize) -> String {
+    let mut lines = source.lines().skip(line.saturating_sub(1));
+    let Some(first_line) = lines.next() else {
+        return String::new();
+    };
+    let byte_col = first_line
+        .char_indices()
+        .nth(column.saturating_sub(1))
+        .map_or(first_line.len(), |(index, _)| index);
+    let start = first_line[..byte_col].rfind(';').map_or(0, |i| i + 1);
+    let mut slice = first_line[start..].to_owned();
+    for rest in lines {
+        slice.push('\n');
+        slice.push_str(rest);
     }
-    slice
+    let normalized = normalize_whitespace(&slice);
+    if normalized.is_empty() {
+        String::new()
+    } else {
+        format!("sql:{normalized}")
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]

@@ -1,6 +1,4 @@
-use super::{
-    normalize_whitespace, FileInventory, Gap, LockHelperNames, Occurrence, PARSE_GAP, ROUTINE_GAP,
-};
+use super::{FileInventory, Gap, LockHelperNames, Occurrence, PARSE_GAP, ROUTINE_GAP};
 use crate::statements::SqlStatementFileFacts;
 use no_mistakes_postgres_sql::SqlFunctionCallFact;
 
@@ -71,7 +69,7 @@ fn record_parse_failures(
 
 struct SqlGapFingerprinter<'a> {
     source: Option<&'a str>,
-    tokens: Option<Option<Vec<sqlparser::tokenizer::TokenWithSpan>>>,
+    tokens: Option<Vec<sqlparser::tokenizer::TokenWithSpan>>,
 }
 
 impl<'a> SqlGapFingerprinter<'a> {
@@ -88,38 +86,24 @@ impl<'a> SqlGapFingerprinter<'a> {
         };
         let tokens = self.tokens.get_or_insert_with(|| {
             use sqlparser::dialect::PostgreSqlDialect;
-            use sqlparser::tokenizer::Tokenizer;
-            Tokenizer::new(&PostgreSqlDialect {}, source)
-                .tokenize_with_location()
-                .ok()
+            use sqlparser::tokenizer::{Token, Tokenizer};
+            let mut tokens = Vec::new();
+            if Tokenizer::new(&PostgreSqlDialect {}, source)
+                .tokenize_with_location_into_buf(&mut tokens)
+                .is_err()
+            {
+                let cut = tokens
+                    .iter()
+                    .rposition(|token| matches!(token.token, Token::SemiColon))
+                    .map_or(0, |index| index + 1);
+                tokens.truncate(cut);
+            }
+            tokens
         });
-        if let Some(normalized) = tokens
-            .as_deref()
-            .and_then(|tokens| sql_statement_tokens_at(tokens, line, column))
-        {
+        if let Some(normalized) = sql_statement_tokens_at(tokens, line, column) {
             return format!("sql:{normalized}");
         }
-        let mut lines = source.lines().skip(line.saturating_sub(1));
-        let Some(first_line) = lines.next() else {
-            return String::new();
-        };
-        let byte_col = first_line
-            .char_indices()
-            .nth(column.saturating_sub(1))
-            .map_or(first_line.len(), |(index, _)| index);
-        let start = first_line[..byte_col].rfind(';').map_or(0, |i| i + 1);
-        let mut slice = first_line[start..].to_owned();
-        for rest in lines {
-            slice.push('\n');
-            slice.push_str(rest);
-        }
-        let statement = super::first_unquoted_statement(&slice);
-        let normalized = normalize_whitespace(statement);
-        if normalized.is_empty() {
-            String::new()
-        } else {
-            format!("sql:{normalized}")
-        }
+        super::raw_sql_tail(source, line, column)
     }
 }
 

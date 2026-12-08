@@ -46,6 +46,7 @@ test("documentation links retry the saved checker only for gateway failures", ()
   assert.equal(initial.with.token, "${{ github.token }}");
   assert.equal(retry.env.GITHUB_TOKEN, initial.with.token);
   assert.notEqual(retry["continue-on-error"], true);
+  assert.ok(retry["timeout-minutes"] >= 5, "retry step must allow two timeout reruns plus waits");
   assert.equal(job.steps.filter((step) => step["continue-on-error"] === true).length, 1);
   assert.equal(job.env.LYCHEE_GATEWAY_WAIT, "10,20");
   const preserve = job.steps.find(

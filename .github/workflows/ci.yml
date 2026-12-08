@@ -166,13 +166,38 @@ jobs:
           fi
 
           for sha in "$BASE_SHA" "$HEAD_SHA"; do
-            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
-              git fetch --no-tags --depth=1 origin "$sha"
+            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null &&
+               ! git fetch --no-tags --depth=1 origin "$sha"; then
+              node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+              exit 0
             fi
           done
 
-          git diff --no-renames --name-status -z "$BASE_SHA" "$HEAD_SHA" |
-            node .github/scripts/docs-only-scope.cjs >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            attempts=0
+            while ! git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1; do
+              attempts=$((attempts + 1))
+              if (( attempts > 4 )); then
+                node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              if ! git fetch --no-tags --deepen=300 origin "$BASE_SHA" "$HEAD_SHA"; then
+                node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+          fi
+
+          if ! DIFF_BASE=$(node .github/scripts/pr-diff-scope.cjs --diff-base "$GITHUB_EVENT_NAME" "$BASE_SHA" "$HEAD_SHA"); then
+            node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! git diff --no-renames --name-status -z "$DIFF_BASE" "$HEAD_SHA" |
+            node .github/scripts/docs-only-scope.cjs >> "$GITHUB_OUTPUT"; then
+            node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
       - name: Install ast-grep
         timeout-minutes: 3
@@ -586,7 +611,7 @@ jobs:
     name: Documentation links
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-slim
-    timeout-minutes: 8
+    timeout-minutes: 11
     env:
       LYCHEE_REPORT: lychee/out.md
       LYCHEE_GATEWAY_WAIT: "10,20"
@@ -649,7 +674,7 @@ jobs:
           output: lychee/out.md
       - name: Retry transient gateway errors
         if: ${{ steps.links.outcome == 'failure' }}
-        timeout-minutes: 2
+        timeout-minutes: 5
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node .github/scripts/lychee-gateway.cjs

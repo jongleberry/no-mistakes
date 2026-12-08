@@ -29,7 +29,7 @@ const FULL_TEST_FILES = new Set([
 
 function isDocsOnlyPath(path) {
   if (!DOC_EXTENSIONS.some((extension) => path.endsWith(extension))) return false;
-  if (path === "AGENTS.md" || path.endsWith("/AGENTS.md")) return false;
+  if (/(^|\/)(?:AGENTS|CLAUDE)\.md$/.test(path)) return false;
   if (FULL_TEST_FILES.has(path)) return false;
   return !FULL_TEST_PREFIXES.some((prefix) => path.startsWith(prefix));
 }

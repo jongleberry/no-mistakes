@@ -34,6 +34,8 @@ test("markdown that only full test jobs read runs every test job", () => {
   for (const path of [
     "AGENTS.md",
     ".github/AGENTS.md",
+    "CLAUDE.md",
+    ".github/CLAUDE.md",
     "docs/eslint-rules/test-no-skips.md",
     "docs/eslint-plugin.md",
     "docs/cli/tests-audit.md",

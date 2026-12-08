@@ -25,5 +25,29 @@ expression: "serde_json::to_string_pretty(&with_exclude).unwrap()"
     }
   ],
   "fallback_triggered": false,
-  "fallback_reason": null
+  "fallback_reason": null,
+  "inventory": {
+    "scope": "projects",
+    "total_files": 5,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 0,
+      "projects": 2,
+      "runner_tests": 1,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 2
+    },
+    "projects": [
+      {
+        "name": "backend",
+        "files": 1
+      },
+      {
+        "name": "web",
+        "files": 1
+      }
+    ]
+  }
 }

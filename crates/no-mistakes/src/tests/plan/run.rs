@@ -15,7 +15,7 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
     })?;
     crate::invocation::commit_timeout()?;
     crate::perf_trace::trace("tests_plan.render", || {
-        for warning in super::super::unresolved_config::diagnostics(&plan) {
+        for warning in super::super::unresolved_config::stderr_diagnostics(&plan) {
             eprintln!("Warning: {warning}");
         }
         print!("{output}");

@@ -1,0 +1,18 @@
+projects:
+  store:
+    root: store
+    type: nextjs
+    include:
+      - src/**
+  admin:
+    root: admin
+    type: nextjs
+    include:
+      - src/**
+tests:
+  playwright:
+    configs: playwright.config.ts
+    apps:
+      store-pw:
+        project: store
+        frontendRoot: store/custom

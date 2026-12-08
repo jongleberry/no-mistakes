@@ -131,6 +131,31 @@ export interface TestPlanIncompleteness {
   files: string[];
 }
 
+export type TestPlanInventoryScope = "repository" | "projects";
+
+export interface TestPlanInventorySources {
+  repository: number;
+  projects: number;
+  runnerTests: number;
+  runnerSetups: number;
+  frameworkScope: number;
+  imports: number;
+  explicitInputs: number;
+}
+
+export interface TestPlanInventoryProject {
+  name: string;
+  files: number;
+}
+
+export interface TestPlanInventory {
+  scope: TestPlanInventoryScope;
+  totalFiles: number;
+  skippedFiles: number;
+  sources: TestPlanInventorySources;
+  projects?: TestPlanInventoryProject[];
+}
+
 export interface TestPlan {
   /** Complete deterministic changed-file inventory, relative to the request root. */
   changedFiles: string[];
@@ -146,6 +171,7 @@ export interface TestPlan {
   incomplete?: TestPlanIncompleteness[];
   executionTargets?: GroupedExecutionTarget[];
   comment?: string | null;
+  inventory?: TestPlanInventory;
 }
 
 export interface GroupedExecutionTarget {

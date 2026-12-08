@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-use super::PlanIncompleteness;
+use super::{PlanIncompleteness, PlanInventory};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use serde::{Deserialize, Serialize};
 
@@ -25,6 +25,9 @@ pub struct TestPlan {
     /// Markdown comment, present when `includeComment` / `--include-comment` is set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
+    /// Summary of the file inventory analyzed for this plan, grouped by source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inventory: Option<PlanInventory>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default)]

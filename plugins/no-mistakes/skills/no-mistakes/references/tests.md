@@ -174,7 +174,15 @@ Node API: `testsPlan(options)`.
 JSON plans and `testsPlan()` results expose `changed_files`, the complete
 sorted, deduplicated, root-relative inventory prepared by the same invocation.
 It is available even when `selected_tests` is empty and retains deleted paths
-plus both sides of detected renames and copies.
+plus both sides of detected renames and copies. They also expose `inventory`
+(`scope`, `total_files`/`totalFiles`, `skipped_files`/`skippedFiles`, `sources`,
+and `projects`) showing the files analyzed by the planner; when `projects` are
+configured, the graph is bounded by `projects.<name>.{root,include,exclude}`,
+`filesystem.skipDirectories` (single names or relative paths), active runner
+configs/framework roots, and transitive static imports from those seeds.
+Existing, non-skipped `--changed-file` inputs and entrypoints also seed the
+graph, including their transitive static imports, even when they are outside
+the listed roots.
 
 In a TypeScript/JavaScript workspace, omit `tsconfig` so test impact follows
 the config that owns each importing file among the discovered configs;

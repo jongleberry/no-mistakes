@@ -30,7 +30,7 @@ pub(crate) fn discover_framework_tests_from_prepared(
     Ok(discovered)
 }
 
-fn compile_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
+pub(crate) fn compile_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
     if patterns.is_empty() {
         return Ok(None);
     }

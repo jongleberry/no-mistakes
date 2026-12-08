@@ -1,6 +1,6 @@
 use super::{generate_plan_with_prepared_inner, PlanArgs, Result, TestPlan};
 use crate::codebase::rules::path_filter::GlobMatcher;
-use crate::tests::SelectedTest;
+use crate::tests::{warning_key, SelectedTest, Warning};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -18,6 +18,8 @@ pub(crate) fn generate_plan_with_prepared(
     let mut plan = generate_plan_with_prepared_inner(args, prepared, &matcher, timing)?;
     crate::perf_trace::trace("tests_plan.assemble", || {
         plan.changed_files = prepared.changed_file_inventory();
+        plan.inventory = Some(prepared.plan_inventory());
+        append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());
     });
     if let (None, Some(input)) = (
         args.framework,
@@ -38,6 +40,18 @@ pub(crate) fn generate_plan_with_prepared(
         Ok(())
     })?;
     Ok(plan)
+}
+
+fn append_unique_warnings(target: &mut Vec<Warning>, extra: &[Warning]) {
+    for warning in extra {
+        let key = warning_key(warning);
+        if !target
+            .iter()
+            .any(|existing| warning_key(existing) == key && existing.message == warning.message)
+        {
+            target.push(warning.clone());
+        }
+    }
 }
 
 /// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.
@@ -62,5 +76,30 @@ fn retain_include_glob(plan: &mut TestPlan, matcher: &GlobMatcher) {
         .retain(|test| matcher.is_match(&test.test_file));
     for group in &mut plan.groups {
         group.selected.retain(|file| matcher.is_match(file));
+    }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn append_unique_warnings_skips_duplicates_and_appends_new() {
+        let existing = Warning {
+            r#type: "project-include-empty".into(),
+            message: "first project".into(),
+            file: ".no-mistakes.yml".into(),
+            line: None,
+        };
+        let same_type_other_project = Warning {
+            r#type: "project-include-empty".into(),
+            message: "second project".into(),
+            file: ".no-mistakes.yml".into(),
+            line: None,
+        };
+        let mut target = vec![existing.clone()];
+        append_unique_warnings(&mut target, &[existing, same_type_other_project]);
+        assert_eq!(target.len(), 2);
+        assert_eq!(target[1].message, "second project");
     }
 }

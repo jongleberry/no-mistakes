@@ -45,8 +45,14 @@ test("test plan declarations require current results but accept saved legacy pla
     /export interface TestPlanIncompleteness \{/,
     /export type TestPlanIncompletenessKind = "dependency-baseline-missing";/,
     /incomplete\?: TestPlanIncompleteness\[\];/,
+    /export type TestPlanInventoryScope = "repository" \| "projects";/,
+    /export interface TestPlanInventorySources \{/,
+    /export interface TestPlanInventoryProject \{/,
+    /export interface TestPlanInventory \{/,
+    /inventory\?: TestPlanInventory;/,
   ]) {
     assert.match(declarations, pattern);
   }
   assert.doesNotMatch(declarations, /TestPlan\["incomplete"\]/);
+  assert.doesNotMatch(declarations, /TestPlan\["inventory"\]/);
 });

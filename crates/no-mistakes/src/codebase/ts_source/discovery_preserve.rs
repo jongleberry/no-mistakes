@@ -27,26 +27,39 @@ pub fn discover_files_preserving_roots_from_visible(
     preserved_roots.sort();
     preserved_roots.dedup();
 
+    let matcher = SkipDirMatcher::from_slice(extra_skip);
     if preserved_roots.is_empty() {
-        let extra_skip: HashSet<&str> = extra_skip.iter().map(String::as_str).collect();
         return visible_files
             .iter()
             .map(|path| normalized_visible_path(path))
             .filter(|path| path.starts_with(&root))
-            .filter(|path| !is_under_skipped_dir(&root, path, &extra_skip))
+            .filter(|path| !matcher.matches(&root, path, true))
             .collect();
     }
 
-    let extra_skip: HashSet<&str> = extra_skip.iter().map(String::as_str).collect();
+    let rebased_matchers: Vec<(&std::path::Path, SkipDirMatcher)> = preserved_roots
+        .iter()
+        .filter_map(|preserved| {
+            let rel = preserved.strip_prefix(&root).ok()?;
+            let repo_rel = no_mistakes_invocation::RepoPath::from_relative_os_path(rel).ok()?;
+            Some((
+                preserved.as_path(),
+                matcher.rebased_for(&repo_rel),
+            ))
+        })
+        .collect();
+
     visible_files
         .iter()
         .map(|path| normalized_visible_path(path))
         .filter(|path| path.starts_with(&root))
         .filter(|p| {
-            !is_under_skipped_dir(&root, p, &extra_skip)
-                || preserved_roots
+            !matcher.matches(&root, p, true)
+                || rebased_matchers
                     .iter()
-                    .any(|root| p.starts_with(root) && !is_under_skipped_dir(root, p, &extra_skip))
+                    .any(|(preserved, rebased)| {
+                        p.starts_with(preserved) && !rebased.matches(preserved, p, true)
+                    })
         })
         .collect()
 }

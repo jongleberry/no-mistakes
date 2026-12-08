@@ -112,21 +112,95 @@ pub(super) fn framework_graph_plan(framework: TestFramework) -> GraphBuildPlan {
     plan
 }
 
-pub(super) fn test_framework(runner: TestRunner) -> TestFramework {
-    match runner {
-        TestRunner::Dotnet => TestFramework::Dotnet,
-        TestRunner::Playwright => TestFramework::Playwright,
-        TestRunner::Vitest => TestFramework::Vitest,
-        TestRunner::Swift => TestFramework::Swift,
-        TestRunner::Python => TestFramework::Python,
-        TestRunner::Go => TestFramework::Go,
-        TestRunner::Cargo => TestFramework::Cargo,
-        TestRunner::Rails => TestFramework::Rails,
-        TestRunner::Php => TestFramework::Php,
-        TestRunner::Java => TestFramework::Java,
-        TestRunner::Kotlin => TestFramework::Kotlin,
-        TestRunner::Elixir => TestFramework::Elixir,
-        TestRunner::Dart => TestFramework::Dart,
-        TestRunner::Jest => TestFramework::Jest,
+pub(super) fn build_tsconfig_catalog(
+    root: &Path,
+    forced_tsconfig: Option<&Path>,
+    tsconfig: &no_mistakes::codebase::ts_resolver::TsConfig,
+    candidate_roots: &[std::path::PathBuf],
+    root_visible_paths: &[std::path::PathBuf],
+    sources: &std::sync::Arc<no_mistakes::codebase::ts_source::SourceStore>,
+) -> std::sync::Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog> {
+    std::sync::Arc::new(if let Some(path) = forced_tsconfig {
+        let path = crate::config::resolve(root, path);
+        no_mistakes::codebase::ts_resolver::TsConfigCatalog::forced(
+            root,
+            tsconfig.clone(),
+            Some(no_mistakes::codebase::ts_resolver::normalize_path(&path)),
+        )
+    } else {
+        no_mistakes::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(
+            root,
+            candidate_roots,
+            root_visible_paths,
+            sources,
+        )
+    })
+}
+
+pub(super) struct PlanScopeFiles {
+    pub(super) discovery_files: Vec<std::path::PathBuf>,
+    pub(super) skipped_files: usize,
+    pub(super) resource_candidates: Vec<std::path::PathBuf>,
+    pub(super) runner_graph_indexable: Vec<std::path::PathBuf>,
+}
+
+pub(super) fn discover_plan_scope_files(
+    root: &Path,
+    config: &no_mistakes::config::v2::NoMistakesConfig,
+    visible_paths: &no_mistakes::codebase::ts_source::VisiblePathSnapshot,
+    root_visible_paths: &[std::path::PathBuf],
+    collected: &crate::tests::changed_files::ChangedFiles,
+    excluded_configs: &std::collections::HashSet<std::path::PathBuf>,
+) -> PlanScopeFiles {
+    let unskipped_files = no_mistakes::codebase::ts_source::discover_files_from_visible(
+        root,
+        &[],
+        root_visible_paths,
+    );
+    let discovery_files =
+        no_mistakes::codebase::ts_source::filter_discovered_files_by_skip_directories(
+            root,
+            &config.filesystem.skip_directories,
+            &unskipped_files,
+        );
+    let skipped_files = unskipped_files.len().saturating_sub(discovery_files.len());
+    let mut resource_candidates =
+        no_mistakes::codebase::ts_source::filter_paths_by_configured_skip_directories(
+            root,
+            &config.filesystem.skip_directories,
+            visible_paths.tracked_paths_for(root).as_ref(),
+        );
+    // Include non-skipped deleted resources so reverse impact can follow their phantom nodes.
+    resource_candidates.extend(
+        collected
+            .deleted
+            .iter()
+            .filter(|path| {
+                !no_mistakes::codebase::ts_source::is_under_configured_skip_directories(
+                    root,
+                    path,
+                    &config.filesystem.skip_directories,
+                )
+            })
+            .cloned(),
+    );
+    let mut runner_graph_indexable: Vec<std::path::PathBuf> = discovery_files
+        .iter()
+        .filter(|path| {
+            no_mistakes::codebase::dependencies::extract::is_indexable(path)
+                && !excluded_configs.contains(*path)
+        })
+        .cloned()
+        .collect();
+    for path in &collected.authoritative_files {
+        if no_mistakes::codebase::dependencies::extract::is_indexable(path) && path.is_file() {
+            runner_graph_indexable.push(path.clone());
+        }
+    }
+    PlanScopeFiles {
+        discovery_files,
+        skipped_files,
+        resource_candidates,
+        runner_graph_indexable,
     }
 }

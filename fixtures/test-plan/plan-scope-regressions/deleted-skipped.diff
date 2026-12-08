@@ -1,0 +1,7 @@
+diff --git a/api/migrations/deleted.json b/api/migrations/deleted.json
+deleted file mode 100644
+index 1234567..0000000
+--- a/api/migrations/deleted.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{}

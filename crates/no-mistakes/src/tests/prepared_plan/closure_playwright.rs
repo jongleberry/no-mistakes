@@ -1,0 +1,164 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
+use super::closure_edges::advance_frontier;
+use super::closure_repo::build_final_graph_files;
+use super::PreparedTestPlanRequest;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::check_facts::{
+    collect_check_facts_with_precollected_file_facts, collect_wave_check_file_facts, CheckFactPlan,
+    CheckFileFacts, PlaywrightFactPlan,
+};
+use crate::codebase::dependencies::graph::{GraphFiles, TsFactLookup};
+use crate::codebase::ts_resolver::ScopedImportResolver;
+use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
+use crate::codebase::ts_source::{FileIdMap, VisiblePathSnapshot};
+use crate::fx::PathSet;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Playwright wave collection shares prebuilt discovery lookup, resolver, and precollected check facts"
+)]
+pub(super) fn collect_playwright_closure(
+    request: &PreparedTestPlanRequest,
+    fact_plan: TsFactPlan,
+    fact_context: TsFactContext,
+    discovery_playwright: PlaywrightFactPlan,
+    discovery_lookup: &GraphFiles,
+    resolver: &ScopedImportResolver<'_>,
+    explicit_set: &PathSet,
+    included_set: &mut PathSet,
+    final_files: &mut Vec<PathBuf>,
+    closure_count: &mut usize,
+    mut frontier: Vec<PathBuf>,
+) -> Result<(GraphFiles, Box<dyn TsFactLookup>), String> {
+    let mut wave_context = fact_context.clone();
+    wave_context.set_visible_files(request.discovery_files.clone());
+    let mut wave_plan = CheckFactPlan {
+        graph: fact_plan,
+        graph_context: wave_context,
+        ..Default::default()
+    };
+    (crate::codebase::playwright_hooks::hooks().runner_plan)(
+        &request.root,
+        &mut wave_plan,
+        &discovery_playwright,
+        &request.sources,
+    );
+    if discovery_playwright
+        .integration_route_settings()
+        .next()
+        .is_some()
+    {
+        wave_plan.graph.imports = true;
+    }
+    let mut precollected = seed_precollected_check_facts(request, &discovery_playwright);
+    while !frontier.is_empty() {
+        let to_parse: Vec<PathBuf> = frontier
+            .iter()
+            .filter(|path| !precollected.contains_key(path))
+            .cloned()
+            .collect();
+        if !to_parse.is_empty() {
+            precollected.extend(collect_wave_check_file_facts(
+                &request.root,
+                &to_parse,
+                &wave_plan,
+                &discovery_playwright,
+                &request.sources,
+            ));
+        }
+        frontier = advance_frontier(
+            &frontier,
+            |path| precollected.get(path).map(|entry| entry.ts.as_ref()),
+            resolver,
+            request.prepared_graph_config.workspace(),
+            discovery_lookup,
+            explicit_set,
+            &request.excluded_configs,
+            included_set,
+            final_files,
+            closure_count,
+        );
+    }
+    let graph_files = build_final_graph_files(request, std::mem::take(final_files));
+    let final_visible = VisiblePathSnapshot::from_paths(&request.root, graph_files.all());
+    let final_playwright = request
+        .prepared_graph_config
+        .playwright_fact_plan(&request.root, &request.tsconfig, &final_visible)
+        .map_err(|error| format!("{error:#}"))?;
+    let final_plan = CheckFactPlan {
+        graph: fact_plan,
+        graph_context: fact_context,
+        ..Default::default()
+    };
+    if let Some(final_playwright) = final_playwright.as_ref() {
+        remove_selectorless_precollected_sources(
+            &mut precollected,
+            &discovery_playwright,
+            final_playwright,
+        );
+    }
+    let check_facts = collect_check_facts_with_precollected_file_facts(
+        AnalysisSession::disabled().as_ref().into(),
+        &request.root,
+        (Vec::new(), graph_files.iter_visible().cloned().collect()),
+        final_plan,
+        final_playwright,
+        Arc::clone(&request.sources),
+        precollected,
+    );
+    Ok((graph_files, Box::new(check_facts)))
+}
+
+fn remove_selectorless_precollected_sources(
+    precollected: &mut FileIdMap<CheckFileFacts>,
+    discovery_playwright: &PlaywrightFactPlan,
+    final_playwright: &PlaywrightFactPlan,
+) {
+    let stale = precollected
+        .keys()
+        .filter(|path| {
+            discovery_playwright.source_plans_for(path).next().is_none()
+                && final_playwright.source_plans_for(path).next().is_some()
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    for path in stale {
+        precollected.remove(&path);
+    }
+}
+
+fn seed_precollected_check_facts(
+    request: &PreparedTestPlanRequest,
+    discovery_playwright: &PlaywrightFactPlan,
+) -> FileIdMap<CheckFileFacts> {
+    let routes = request.prepared_test_projects.graph_route_occurrences();
+    FileIdMap::from_iter_with_inventory(
+        request
+            .prepared_test_projects
+            .graph_facts()
+            .iter()
+            .filter(|(path, _)| {
+                !discovery_playwright.contains_source(path)
+                    && discovery_playwright.file(path).is_none()
+            })
+            .map(|(path, ts)| {
+                (
+                    path.clone(),
+                    CheckFileFacts {
+                        ts: Arc::new(ts.clone()),
+                        source: ts.source.clone(),
+                        parse_error: ts.parse_error.clone(),
+                        parsed: true,
+                        integration_route_occurrences: routes
+                            .get(path)
+                            .cloned()
+                            .unwrap_or_default(),
+                        ..CheckFileFacts::default()
+                    },
+                )
+            }),
+        Arc::clone(request.sources.inventory()),
+    )
+}

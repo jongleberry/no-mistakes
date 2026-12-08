@@ -10,7 +10,6 @@ mod module_resolution;
 mod partition_collection;
 mod partitions;
 mod precollect;
-pub(super) use entrypoints::collect_with_precollected_ts;
 pub(crate) use entrypoints::{collect_precollected_route_facts, PrecollectedRouteFacts};
 use finish::{finish_map, FinishMapInput};
 use helpers::{graph_plan, has_indexable_graph_only, with_imports};

@@ -31,8 +31,12 @@ pub mod why;
 
 mod plan_finish;
 mod plan_incompleteness;
+mod plan_inventory;
 mod unresolved_config;
 pub use plan_incompleteness::{PlanIncompleteness, PlanIncompletenessKind};
+pub use plan_inventory::{
+    PlanInventory, PlanInventoryProject, PlanInventoryScope, PlanInventorySources,
+};
 
 pub use args::TestsArgs;
 pub use args::*;

@@ -1,0 +1,6 @@
+projects:
+  shared:
+    root: shared
+tests:
+  playwright:
+    configs: playwright.config.ts

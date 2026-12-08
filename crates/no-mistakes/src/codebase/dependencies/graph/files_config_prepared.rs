@@ -51,6 +51,11 @@ impl PreparedGraphConfig {
         }
         Ok(merged)
     }
+    #[doc(hidden)]
+    pub fn playwright_settings(&self) -> &[crate::codebase::playwright_facts::Settings] {
+        &self.playwright_settings
+    }
+
     pub(crate) fn workspace(&self) -> &crate::codebase::workspace_resolution::IndexedWorkspaceMap {
         self.workspace.as_ref()
     }

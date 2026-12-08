@@ -17,6 +17,9 @@ pub(super) fn render(plan: &TestPlan, output: &mut String) -> Result<()> {
     } else {
         writeln!(output, "Fallback: not triggered")?;
     }
+    if let Some(inventory) = &plan.inventory {
+        render_inventory(inventory, output)?;
+    }
     if !plan.incomplete.is_empty() {
         writeln!(output, "Incomplete dependency coverage:")?;
         for gap in &plan.incomplete {
@@ -27,7 +30,52 @@ pub(super) fn render(plan: &TestPlan, output: &mut String) -> Result<()> {
             "Pass --base <pre-change revision> before treating dependency coverage as complete."
         )?;
     }
+    render_changed_files(plan, output)?;
+    render_selected_tests(plan, output)?;
+    render_warnings(plan, output)?;
+    Ok(())
+}
 
+fn render_inventory(inventory: &crate::tests::PlanInventory, output: &mut String) -> Result<()> {
+    let scope = match inventory.scope {
+        crate::tests::PlanInventoryScope::Repository => "repository",
+        crate::tests::PlanInventoryScope::Projects => "projects",
+    };
+    let mut parts = Vec::new();
+    for (label, count) in [
+        ("repository", inventory.sources.repository),
+        ("projects", inventory.sources.projects),
+        ("runner-tests", inventory.sources.runner_tests),
+        ("runner-setups", inventory.sources.runner_setups),
+        ("framework-scope", inventory.sources.framework_scope),
+        ("imports", inventory.sources.imports),
+        ("explicit", inventory.sources.explicit_inputs),
+    ] {
+        if count > 0 {
+            parts.push(format!("{label}: {count}"));
+        }
+    }
+    if inventory.skipped_files > 0 {
+        parts.push(format!("skipped: {}", inventory.skipped_files));
+    }
+    if parts.is_empty() {
+        writeln!(
+            output,
+            "Inventory ({scope}): {} file(s)",
+            inventory.total_files
+        )?;
+    } else {
+        let joined = parts.join(", ");
+        writeln!(
+            output,
+            "Inventory ({scope}): {} file(s) ({joined})",
+            inventory.total_files
+        )?;
+    }
+    Ok(())
+}
+
+fn render_changed_files(plan: &TestPlan, output: &mut String) -> Result<()> {
     let mut changed_files = plan.changed_files.iter().collect::<Vec<_>>();
     changed_files.sort();
     changed_files.dedup();
@@ -39,7 +87,10 @@ pub(super) fn render(plan: &TestPlan, output: &mut String) -> Result<()> {
             writeln!(output, "- {changed_file}")?;
         }
     }
+    Ok(())
+}
 
+fn render_selected_tests(plan: &TestPlan, output: &mut String) -> Result<()> {
     let mut selected = plan.selected_tests.iter().collect::<Vec<_>>();
     selected.sort_by(|left, right| left.test_file.cmp(&right.test_file));
     if selected.is_empty() {
@@ -61,7 +112,10 @@ pub(super) fn render(plan: &TestPlan, output: &mut String) -> Result<()> {
             writeln!(output, "  Path: {}", path(reason))?;
         }
     }
+    Ok(())
+}
 
+fn render_warnings(plan: &TestPlan, output: &mut String) -> Result<()> {
     let mut warnings = plan.warnings.iter().collect::<Vec<_>>();
     warnings.sort_by(|left, right| {
         (&left.file, left.line, &left.r#type, &left.message).cmp(&(

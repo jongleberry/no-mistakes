@@ -143,7 +143,10 @@ impl PreparedTestPlanInputs {
         })?;
         let GraphInputs {
             tsconfig_catalog,
-            graph_files,
+            discovery_files,
+            excluded_configs,
+            resource_candidates,
+            seed_inventory,
             graph_plan,
             prepared_graph_config,
             prepared_test_projects,
@@ -179,7 +182,10 @@ impl PreparedTestPlanInputs {
             dotnet_dependency_analysis: deps.dotnet_dependency_analysis,
             lockfile_changed_packages: deps.lockfile_changed_packages,
             workspace_map: deps.workspace_map,
-            graph_files,
+            discovery_files,
+            excluded_configs,
+            resource_candidates,
+            seed_inventory,
             graph_plan,
             prepared_graph_config,
             prepared_test_projects,

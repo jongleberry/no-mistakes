@@ -396,3 +396,12 @@ fn postgres_sql_shape_policy_bounded_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_sql_shape_policy_bounded", &cases);
 }
+
+#[test]
+fn postgres_sql_shape_policy_updated_at_sweep_check_json_snapshot() {
+    let fixture = rules_path("postgres-sql-shape-policy", "fixture", "updated-at-sweep");
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_updated_at_sweep",
+        &[("enabled", fixture.clone(), fixture.join(".no-mistakes.yml"))],
+    );
+}

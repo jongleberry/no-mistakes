@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "source_comments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs/notes.md",
+          "line": 8,
+          "message": "ast-grep-ignore references unknown rule `deleted-doc-rule`. Remove the stale directive or fix the rule ID.",
+          "rule": "ast-grep-ignore-freshness",
+          "sourceLine": "<!-- ast-grep-ignore: deleted-doc-rule -->",
+          "target": "deleted-doc-rule"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 12,
+          "message": "ast-grep-ignore references unknown rule `retired-rule`. Remove the stale directive or fix the rule ID.",
+          "rule": "ast-grep-ignore-freshness",
+          "sourceLine": "// ast-grep-ignore: list-widgets, retired-rule -- legacy reason",
+          "target": "retired-rule"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 15,
+          "message": "ast-grep-ignore directive names no rule ID. Name one or more configured rule IDs or remove the colon.",
+          "rule": "ast-grep-ignore-freshness",
+          "sourceLine": "// ast-grep-ignore:",
+          "target": "ast-grep-ignore"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 18,
+          "message": "ast-grep-ignore references unknown rule `deleted-block-rule`. Remove the stale directive or fix the rule ID.",
+          "rule": "ast-grep-ignore-freshness",
+          "sourceLine": "/* ast-grep-ignore: deleted-block-rule */",
+          "target": "deleted-block-rule"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 9,
+          "message": "ast-grep-ignore references unknown rule `deleted-rule`. Remove the stale directive or fix the rule ID.",
+          "rule": "ast-grep-ignore-freshness",
+          "sourceLine": "// ast-grep-ignore: deleted-rule",
+          "target": "deleted-rule"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

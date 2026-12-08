@@ -1,0 +1,54 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "enabled": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 34,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via runDirtyInline → runBatch → runDirtyInline/<anonymous:4> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, (id) => write(sql`UPDATE t SET seen = true WHERE id = ${id}`));",
+          "target": "postgres: runDirtyInline → runBatch → runDirtyInline/<anonymous:4> → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 38,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via runDirtyDirect → runBatch → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, write);",
+          "target": "postgres: runDirtyDirect → runBatch → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 42,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via runDirtyNamedHelper → runBatch → updateRow → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, updateRow);",
+          "target": "postgres: runDirtyNamedHelper → runBatch → updateRow → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runOuter",
+          "line": 46,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runOuter` reaches `postgres` via runDirtyTransitive → runOuter → runDirtyTransitive/<anonymous:5> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runOuter(rows, (id) => write(sql`UPDATE t SET outer_seen = true WHERE id = ${id}`));",
+          "target": "postgres: runDirtyTransitive → runOuter → runDirtyTransitive/<anonymous:5> → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

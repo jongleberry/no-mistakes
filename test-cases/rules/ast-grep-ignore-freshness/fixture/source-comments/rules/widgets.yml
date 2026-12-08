@@ -1,0 +1,9 @@
+id: list-widgets
+language: TypeScript
+rule:
+  pattern: listWidgets()
+---
+id: no-eval
+language: TypeScript
+rule:
+  pattern: eval($$$)

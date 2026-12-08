@@ -1,0 +1,33 @@
+-- Flagged: range comparison and ORDER BY on trigger-maintained updated_at
+SELECT id FROM orders WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+
+-- Flagged: tuple cursor using updated_at
+SELECT id, updated_at FROM orders WHERE (updated_at, id) > ($1, $2) ORDER BY updated_at, id LIMIT $3;
+
+-- Flagged: range comparison on updated_at with LIMIT (no ORDER BY)
+SELECT id FROM orders WHERE updated_at < now() - interval '1 hour' LIMIT $1;
+
+-- Flagged: ORDER BY updated_at with moddatetime(updated_at) trigger
+SELECT id FROM events WHERE status = 'open' ORDER BY updated_at LIMIT $1;
+
+-- Flagged: cursor-driven sweep on updated_at
+DECLARE cur CURSOR FOR SELECT id FROM orders WHERE updated_at >= $1 ORDER BY updated_at;
+
+-- Clean: immutable key cursor
+SELECT id FROM orders WHERE id > $1 ORDER BY id LIMIT $2;
+
+-- Clean: equality predicate only, no ORDER BY updated_at
+SELECT id FROM orders WHERE updated_at = $1 LIMIT 1;
+
+-- Clean: table has updated_at column but no BEFORE UPDATE trigger maintaining it
+SELECT id FROM audit_logs WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+
+-- Clean: trigger only compares NEW.updated_at without writing it
+SELECT id FROM readonly_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+
+-- Clean: suppressed idempotent repair sweep
+-- no-mistakes-disable-next-line postgres-sql-shape-policy: idempotent repair backfill
+SELECT id FROM orders WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+
+-- Abstain advisory: unresolved relation in catalog
+SELECT id FROM unknown_table WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;

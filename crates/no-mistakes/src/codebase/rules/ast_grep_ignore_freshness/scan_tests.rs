@@ -22,9 +22,10 @@ fn sgconfig_upgrades_a_rule_file_before_that_file_is_parsed() {
     ];
     let paths: Vec<_> = tracked.iter().map(|path| root.join(path)).collect();
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
-    let (parsed, findings) = load(&root, &files, &tracked_owned, &tracked_set, &sources);
-    assert!(findings.is_empty());
-    let orders = parsed
+    let loaded = load(&root, &files, &tracked_owned, &tracked_set, &sources);
+    assert!(loaded.findings.is_empty());
+    let orders = loaded
+        .parsed
         .iter()
         .find(|config| config.relative == "packages/widgets/rules/orders.yml")
         .expect("orders rule");

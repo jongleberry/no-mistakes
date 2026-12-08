@@ -48,6 +48,9 @@ mod test_json;
 mod tests;
 mod trigger;
 mod trigger_body_kinds;
+mod trigger_column_writes;
+#[cfg(test)]
+mod trigger_column_writes_tests;
 mod trigger_functions;
 mod trigger_writes;
 mod view_columns;

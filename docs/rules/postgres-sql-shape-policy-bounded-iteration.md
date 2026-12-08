@@ -1,3 +1,5 @@
+<!-- cspell:ignore moddatetime -->
+
 # postgres-sql-shape-policy: Bounded iteration shapes
 
 `executorNames` replaces the default `[query, read, write]` list; it does not
@@ -76,12 +78,13 @@ id`, and `SELECT random() … ORDER BY random`, are not ordered by a column of t
 builder fragment that is only the tail of a query (``.append(sql` ORDER BY id LIMIT 500`)``)
 is inspected for its `LIMIT` too.
 
-| Option                                                | Type                 | Default | Meaning / config errors                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------------------------------------- | -------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shapeOptions.literalLimit.allowedValues`             | integer[]            | `[1]`   | Literal values allowed in `LIMIT` / `FETCH FIRST`. A negative value is a configuration error.                                                                                                                                                                                                                                                                                          |
-| `shapeOptions.keysetOnlySweep.nonSelectivePredicates` | string[]             | `[]`    | Conjuncts (compared after SQL token normalization; keywords and unquoted identifiers fold to lower case, while string literals, dollar-quoted strings, and quoted identifiers retain their contents) that do not narrow the walk. An empty string is a configuration error.                                                                                                            |
-| `shapeOptions.keysetOnlySweep.ignoreTables`           | string[]             | `[]`    | Tables that may be walked whole (small configuration tables). Entries use SQL identifier spelling: unquoted `Orders` folds to `orders`, while `"Orders"` matches only that exact case. An empty string is a configuration error. An unqualified entry also matches the table in any schema, but a dot inside a quoted name belongs to the name: `items` does not match `"work.items"`. |
-| `shapeOptions.bannedFunctionCall.functions`           | (string or object)[] | —       | Required and nonempty when `banned-function-call` is enabled. Function names follow PostgreSQL identifier case rules; unqualified names match the final part of any qualified call, while qualified names require all parts to match.                                                                                                                                                  |
+| Option                                                | Type                 | Default        | Meaning / config errors                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------- | -------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shapeOptions.literalLimit.allowedValues`             | integer[]            | `[1]`          | Literal values allowed in `LIMIT` / `FETCH FIRST`. A negative value is a configuration error.                                                                                                                                                                                                                                                                                          |
+| `shapeOptions.keysetOnlySweep.nonSelectivePredicates` | string[]             | `[]`           | Conjuncts (compared after SQL token normalization; keywords and unquoted identifiers fold to lower case, while string literals, dollar-quoted strings, and quoted identifiers retain their contents) that do not narrow the walk. An empty string is a configuration error.                                                                                                            |
+| `shapeOptions.keysetOnlySweep.ignoreTables`           | string[]             | `[]`           | Tables that may be walked whole (small configuration tables). Entries use SQL identifier spelling: unquoted `Orders` folds to `orders`, while `"Orders"` matches only that exact case. An empty string is a configuration error. An unqualified entry also matches the table in any schema, but a dot inside a quoted name belongs to the name: `items` does not match `"work.items"`. |
+| `shapeOptions.updatedAtSweep.columns`                 | string[]             | `["updated_at"]` | Trigger-maintained columns checked by `updated-at-sweep`. An empty string is a configuration error.                                                                                                                                                                                                                                                                                    |
+| `shapeOptions.bannedFunctionCall.functions`           | (string or object)[] | —              | Required and nonempty when `banned-function-call` is enabled. Function names follow PostgreSQL identifier case rules; unqualified names match the final part of any qualified call, while qualified names require all parts to match.                                                                                                                                                  |
 
 Invalid with both shapes banned (and `deleted_at IS NULL` configured):
 
@@ -101,9 +104,37 @@ SELECT id FROM order_reconcile_work_items WHERE lease_expires_at IS NULL ORDER B
 SELECT 1 FROM accounts WHERE id = $1 LIMIT 1;
 ```
 
-Findings for both shapes are reported at the line of the count (`literal-limit`) or of
-the table (`keyset-only-sweep`) and honor the same suppression directives. The facts
-are `SqlStatementFileFacts.limit_uses` and `sweeps`; see
+## Trigger-maintained sweep cursors (`updated-at-sweep`)
+
+`updated-at-sweep` requires `schemaCatalogPath` and reports bounded sweeps (`LIMIT` / `FETCH FIRST` queries and `DECLARE ... CURSOR FOR` statements) whose `WHERE` range comparison (`<`, `<=`, `>`, `>=`, `BETWEEN`, or tuple comparison) or `ORDER BY` references a column maintained by a `BEFORE UPDATE FOR EACH ROW` trigger on that table in the catalog (such as `NEW.updated_at := now()` in PL/pgSQL or `moddatetime('updated_at')`). Because updating a row advances `updated_at`, sweeping batches over `updated_at` lets concurrently updated rows move past or back into the cursor, skipping or re-processing rows.
+
+- **Scope:** Files selected by `include`/`exclude` and `sqlInclude`. Use `shapeOptions.updatedAtSweep.columns` to customize checked column names (defaults to `["updated_at"]`).
+- **Catalog resolution:** Tables without a `BEFORE UPDATE FOR EACH ROW` trigger modifying the column are clean; equality predicates (`WHERE updated_at = $1`) without `ORDER BY updated_at` are clean; unresolved tables emit an abstain advisory rather than a false finding.
+
+Counterexample (`orders` has a `BEFORE UPDATE FOR EACH ROW` trigger setting `NEW.updated_at`):
+
+```sql
+SELECT id FROM orders WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+SELECT id FROM orders WHERE updated_at < now() - interval '1 hour' LIMIT $1;
+DECLARE cur CURSOR FOR SELECT id FROM orders WHERE updated_at >= $1 ORDER BY updated_at;
+```
+
+Fix — key the sweep on an immutable column (`id` or `created_at`) or a dedicated work-item/lease column:
+
+```sql
+SELECT id FROM orders WHERE id > $1 ORDER BY id LIMIT $2;
+```
+
+Suppression — for an intentional idempotent repair sweep, add a reasoned directive on the line above the SQL statement (or the line above the TypeScript executor call):
+
+```sql
+-- no-mistakes-disable-next-line postgres-sql-shape-policy -- idempotent repair sweep
+SELECT id FROM orders WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+```
+
+Findings for bounded shapes are reported at the line of the count (`literal-limit`) or of
+the table (`keyset-only-sweep`, `updated-at-sweep`) and honor the same suppression directives. The facts
+are `SqlStatementFileFacts.limit_uses`, `sweeps`, and `range_sweeps`; see
 [PostgreSQL fact sources](../postgres-facts.md).
 
 [Back to the rule](postgres-sql-shape-policy.md)

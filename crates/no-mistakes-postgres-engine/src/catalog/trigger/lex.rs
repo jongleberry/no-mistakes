@@ -58,7 +58,7 @@ impl<'a> Cursor<'a> {
             return Ok(arguments);
         }
         loop {
-            arguments.push(self.take_string()?);
+            arguments.push(self.take_argument()?);
             if self.eat_char(',') {
                 continue;
             }
@@ -66,6 +66,17 @@ impl<'a> Cursor<'a> {
             break;
         }
         Ok(arguments)
+    }
+
+    fn take_argument(&mut self) -> Result<String, String> {
+        self.skip_ws();
+        if self.rest().starts_with('\'') {
+            return self.take_string();
+        }
+        if self.rest().starts_with('"') {
+            return self.take_quoted();
+        }
+        self.take_ident().map_err(|_| "expected string".to_string())
     }
 
     fn take_string(&mut self) -> Result<String, String> {

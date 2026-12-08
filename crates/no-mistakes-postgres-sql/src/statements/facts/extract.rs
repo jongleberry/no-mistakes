@@ -138,7 +138,7 @@ pub(super) fn extract_from_parsed_and_sources(
     }
     dedupe::exists_set_operations(&mut selects);
     let mut index_probes = Default::default();
-    let (limit_uses, sweeps) = sweeps::collect(
+    let (limit_uses, sweeps, range_sweeps) = sweeps::collect(
         &tokens,
         statements,
         placeholder_positions.unwrap_or_default(),
@@ -175,6 +175,7 @@ pub(super) fn extract_from_parsed_and_sources(
         lifecycle: lifecycle.finish(),
         limit_uses,
         sweeps,
+        range_sweeps,
         query_shapes: query_shapes::collect(statements, &sources, tokens.all()),
         parse_failed,
         parse_failures: sources.parse_failures.to_vec(),

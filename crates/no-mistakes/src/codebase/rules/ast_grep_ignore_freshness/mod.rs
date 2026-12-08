@@ -14,6 +14,7 @@ mod entries;
 mod globs;
 mod scan;
 mod select;
+mod source_comments;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -21,6 +22,10 @@ pub(crate) struct Options {
     /// Rule YAML files, rule directories, or `sgconfig` files. Empty uses
     /// `sgconfig.yml` / `sgconfig.yaml` at the repository root and their `ruleDirs`.
     pub(crate) files: Vec<String>,
+    /// Tracked source globs to scan for inline ast-grep ignore directives.
+    pub(crate) source_include: Vec<String>,
+    /// Tracked source globs to exclude when scanning inline ast-grep ignore directives.
+    pub(crate) source_exclude: Vec<String>,
 }
 
 pub(crate) fn check_with_files(
@@ -52,6 +57,10 @@ fn scan(
     all_files: &[PathBuf],
     sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
+    let source_include =
+        super::path_filter::GlobMatcher::new(&opts.source_include, &format!("{RULE_ID} sourceInclude"))?;
+    let source_exclude =
+        super::path_filter::GlobMatcher::new(&opts.source_exclude, &format!("{RULE_ID} sourceExclude"))?;
     let tracked: Vec<String> = all_files
         .iter()
         .filter(|path| path.starts_with(root))
@@ -59,8 +68,10 @@ fn scan(
         .filter(|relative| !relative.is_empty())
         .collect();
     let tracked_set: BTreeSet<&str> = tracked.iter().map(String::as_str).collect();
-    let (parsed, mut findings) = scan::load(root, &opts.files, &tracked, &tracked_set, sources);
-    let paths: Vec<PathBuf> = parsed
+    let loaded = scan::load(root, &opts.files, &tracked, &tracked_set, sources);
+    let mut findings = loaded.findings;
+    let paths: Vec<PathBuf> = loaded
+        .parsed
         .iter()
         .map(|item| crate::config::resolve(root, Path::new(&item.relative)))
         .collect();
@@ -69,7 +80,7 @@ fn scan(
         .iter()
         .map(|path| relative_slash_path(root, path))
         .collect();
-    for item in parsed {
+    for item in &loaded.parsed {
         if allowed_set.contains(&item.relative) {
             findings.extend(ignore_findings(
                 &item.relative,
@@ -79,6 +90,19 @@ fn scan(
                 &tracked,
             ));
         }
+    }
+    if !opts.source_include.is_empty() {
+        findings.extend(source_comments::scan(&source_comments::SourceScan {
+            root,
+            config,
+            rule,
+            parsed: &loaded.parsed,
+            broken_projects: &loaded.broken_projects,
+            tracked: &tracked,
+            source_include: &source_include,
+            source_exclude: &source_exclude,
+            sources,
+        })?);
     }
     Ok(findings)
 }
@@ -151,5 +175,7 @@ pub(super) fn finding(
     }
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod source_comments_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod source_reuse_tests;

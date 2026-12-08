@@ -449,3 +449,12 @@ fn query_reached_per_item_allow_function_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn query_reached_per_item_callback_param_check_json_snapshot() {
+    let dir = "query-reached-per-item/callback-param-fixture";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_param",
+        &[rule("enabled", dir, ".no-mistakes.yml")],
+    );
+}

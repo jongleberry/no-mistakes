@@ -264,3 +264,30 @@ fn ast_grep_ignore_freshness_json_matches_snapshot() {
         .count();
     assert_eq!(repeated_errors, 1);
 }
+
+#[test]
+fn ast_grep_ignore_freshness_source_comments_json_matches_snapshot() {
+    let source_comments = git_all(&rules_path(RULE, "fixture", "source-comments"));
+    let report = assert_saved_fixture_report(
+        "ast_grep_ignore_freshness_source_comments",
+        &[(
+            "source_comments",
+            source_comments.path().to_path_buf(),
+            PathBuf::new(),
+        )],
+        &[],
+        &[],
+    );
+    assert_ne!(report["source_comments"]["exitCode"], 0);
+    let hits = targets(&report["source_comments"]);
+    assert_eq!(
+        hits,
+        vec![
+            "docs/notes.md:deleted-doc-rule",
+            "src/app.ts:retired-rule",
+            "src/app.ts:ast-grep-ignore",
+            "src/app.ts:deleted-block-rule",
+            "src/app.ts:deleted-rule",
+        ]
+    );
+}

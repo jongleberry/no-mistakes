@@ -38,7 +38,11 @@ impl ParsedTrigger {
                     return None;
                 };
                 let ident = part.as_ident()?;
-                (ident.quote_style == Some('\'')).then(|| ident.value.clone())
+                match ident.quote_style {
+                    Some('\'') | Some('"') => Some(ident.value.clone()),
+                    None => Some(ident.value.to_ascii_lowercase()),
+                    _ => None,
+                }
             })
             .collect::<Option<Vec<_>>>()?;
         let when = ast.condition.as_ref().map(|expr| match expr {

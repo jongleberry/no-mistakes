@@ -14,16 +14,24 @@ pub(super) struct ParsedConfig {
     pub(super) documents: Arc<YamlDocuments>,
 }
 
+pub(super) struct LoadResult {
+    pub(super) parsed: Vec<ParsedConfig>,
+    pub(super) findings: Vec<super::RuleFinding>,
+    pub(super) broken_projects: BTreeSet<String>,
+}
+
 pub(super) fn load(
     root: &Path,
     files: &[String],
     tracked: &[String],
     tracked_set: &BTreeSet<&str>,
     sources: &SourceStore,
-) -> (Vec<ParsedConfig>, Vec<super::RuleFinding>) {
+) -> LoadResult {
     let mut findings = Vec::new();
+    let mut broken_projects = BTreeSet::new();
     let (seeds, missing) = select::seeds(files, tracked_set);
     for relative in missing {
+        broken_projects.insert(config_directory(&relative));
         findings.push(super::finding(
             &relative,
             1,
@@ -49,6 +57,12 @@ pub(super) fn load(
         ) {
             Ok(parsed) => parsed,
             Err(error) => {
+                let broken = if inherited.is_empty() {
+                    config_directory(&relative)
+                } else {
+                    inherited
+                };
+                broken_projects.insert(broken);
                 findings.push(super::finding(
                     &relative,
                     1,
@@ -59,12 +73,21 @@ pub(super) fn load(
             }
         };
         for (line, message) in &documents.errors {
+            let broken = if inherited.is_empty() {
+                config_directory(&relative)
+            } else {
+                inherited.clone()
+            };
+            broken_projects.insert(broken);
             findings.push(super::finding(&relative, *line, message.clone(), None));
         }
         if documents.values.is_empty() {
             continue;
         }
         let project = project_for(&relative, &documents.values, &inherited);
+        if !documents.errors.is_empty() {
+            broken_projects.insert(project.clone());
+        }
         let index = parsed.len();
         let visit = seen
             .get_mut(&relative)
@@ -91,7 +114,11 @@ pub(super) fn load(
             documents,
         });
     }
-    (parsed, findings)
+    LoadResult {
+        parsed,
+        findings,
+        broken_projects,
+    }
 }
 
 fn project_for(relative: &str, documents: &[Value], inherited: &str) -> String {

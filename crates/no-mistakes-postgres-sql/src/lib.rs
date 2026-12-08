@@ -96,7 +96,7 @@ pub use statements::{
     SqlColumnUseFact, SqlConflictArbiter, SqlConflictWhereProof, SqlConjunctFact,
     SqlCountExistenceFact, SqlCursorBound, SqlExistsSetOpFact, SqlInsertFact, SqlLimitFact,
     SqlLimitValue, SqlOnConflictAction, SqlOnConflictFact, SqlPinSource, SqlQualifiedRead,
-    SqlQualifiedScope, SqlRelationPredicateFact, SqlScalarReads, SqlSelectFact,
+    SqlQualifiedScope, SqlRangeSweepFact, SqlRelationPredicateFact, SqlScalarReads, SqlSelectFact,
     SqlStatementFileFacts, SqlSweepFact, SqlTriggerEvent, SqlTriggerFact, SqlTriggerPeriod,
     SqlValueForm, SqlWriteColumns, SqlWriteFact,
 };

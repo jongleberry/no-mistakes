@@ -125,7 +125,7 @@ pub(crate) fn configure_embedded_profile(
 
 pub(crate) fn catalog_shapes_configured(shapes: &[String]) -> bool {
     shapes.iter().any(|shape| {
-        [DISJOINT_TARGET_OR, VACUOUS_NOT_NULL_OR, UPSERT_OVERWRITES_ALL]
+        [UPDATED_AT_SWEEP, DISJOINT_TARGET_OR, VACUOUS_NOT_NULL_OR, UPSERT_OVERWRITES_ALL]
             .iter()
             .any(|name| shape.eq_ignore_ascii_case(name))
     })
@@ -135,34 +135,25 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
     let shapes = banned_shapes(&opts.banned_shapes)?;
-    if shapes.requires_schema_catalog()
-        && opts.schema_catalog_path.trim().is_empty()
-    {
+    if shapes.requires_schema_catalog() && opts.schema_catalog_path.trim().is_empty() {
         return Err(no_mistakes_postgres_engine::catalog::MissingCatalogPath::new(
             format!("{RULE_ID}: catalog-backed shapes require schemaCatalogPath"),
         ).into());
     }
-    let lookup_tables =
-        lookup_inserts::compile(&opts.lookup_tables, shapes.lookup_insert_before_read)?;
+    let lookup_tables = lookup_inserts::compile(&opts.lookup_tables, shapes.lookup_insert_before_read)?;
     let mut embedded = EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
         .with_extra_executor_names(opts.extra_executor_names.as_deref())
         .with_exclude_executor_names(&opts.exclude_executor_names)
         .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
         .with_trusted_sql_tags(&opts.trusted_sql_tags);
     configure_embedded_profile(&mut embedded, &opts.banned_shapes);
-    let fail_unanalyzable = crate::codebase::postgres::fail_unanalyzable_sql(
-        RULE_ID,
-        &opts.unanalyzable_sql,
-    )?;
+    let fail_unanalyzable = crate::codebase::postgres::fail_unanalyzable_sql(RULE_ID, &opts.unanalyzable_sql)?;
     Ok(CompiledOptions {
         include,
         exclude,
         schema_catalog_path: opts.schema_catalog_path.clone(),
         schema: PostgresSchemaOptions {
-            sql_include: crate::codebase::postgres::effective_sql_include(
-                &opts.sql_include,
-                opts.sql_include_locked,
-            ),
+            sql_include: crate::codebase::postgres::effective_sql_include(&opts.sql_include, opts.sql_include_locked),
         },
         embedded,
         lookup_tables,
@@ -171,10 +162,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
         shapes,
         upsert_overwrite_reasons: opts.upsert_overwrite_reasons.clone(),
-        banned_functions: functions::compile(
-            &opts.shape_options.banned_function_call,
-            shapes.banned_function_call,
-        )?,
+        banned_functions: functions::compile(&opts.shape_options.banned_function_call, shapes.banned_function_call)?,
         iteration: iteration::compile(&opts.shape_options)?,
     })
 }
@@ -195,17 +183,14 @@ mod review_fix_tests;
 mod merge_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod prepared_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod table_sweep_tests;
-
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod updated_at_sweep_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod function_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod function_projection_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod clause_tests;
-
 mod select_findings;

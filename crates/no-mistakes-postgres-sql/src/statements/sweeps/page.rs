@@ -76,6 +76,13 @@ pub(super) fn sweep(
 /// (`(SELECT …) ORDER BY id LIMIT 5`); when the outer query has none, the inner one orders the
 /// rows the outer LIMIT counts (`(SELECT … ORDER BY id) LIMIT 5`).
 fn page_of(query: &Query) -> Option<(&Select, &OrderBy)> {
+    let (select, order) = select_and_order(query)?;
+    Some((select, order?))
+}
+
+/// The SELECT a query's LIMIT or CURSOR applies to and any ORDER BY that orders its rows,
+/// looking through parentheses that carry no WITH or limit of their own.
+pub(super) fn select_and_order(query: &Query) -> Option<(&Select, Option<&OrderBy>)> {
     let mut order = query.order_by.as_ref();
     let mut body = &*query.body;
     while let SetExpr::Query(inner) = body {
@@ -86,7 +93,7 @@ fn page_of(query: &Query) -> Option<(&Select, &OrderBy)> {
         body = &inner.body;
     }
     match body {
-        SetExpr::Select(select) => Some((select, order?)),
+        SetExpr::Select(select) => Some((select, order)),
         _ => None,
     }
 }

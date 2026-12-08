@@ -201,6 +201,7 @@ fn catalog_selector_demand_preserves_diagnostic_shape_identity() {
         (DISJOINT_TARGET_OR, true),
         (VACUOUS_NOT_NULL_OR, true),
         (UPSERT_OVERWRITES_ALL, true),
+        (UPDATED_AT_SWEEP, true),
     ] {
         let shapes = banned_shapes(&[shape.to_owned()]).unwrap();
         assert_eq!(shapes.unanalyzable_target(), shape);

@@ -143,6 +143,14 @@ impl<'a> Sinks<'a> {
             .chain(resolved)
             .reduce(|left, right| left && right)
     }
+
+    pub(super) fn matches_target(&self, specifier: &str, export: &str) -> bool {
+        self.targets.get(specifier).is_some_and(|exports| exports.contains(export))
+    }
+
+    pub(super) fn contains_node(&self, node: &crate::codebase::dependencies::graph::NodeId) -> bool {
+        self.nodes.contains(node)
+    }
 }
 
 pub(super) fn sink(config: &EffectKindConfig, name: &str) -> Option<bool> {

@@ -1,0 +1,145 @@
+use super::trigger_column_writes::plpgsql_assigns_new_column;
+use super::SchemaCatalog;
+
+fn catalog_with_triggers(triggers_json: &str, functions_json: &str) -> SchemaCatalog {
+    let json = format!(
+        r#"{{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "schema": "public",
+  "tables": {{
+    "orders": {{
+      "relationKind": "table",
+      "columns": {{
+        "id": {{ "dataType": "uuid", "nullable": false, "ordinalPosition": 1 }},
+        "updated_at": {{ "dataType": "timestamp with time zone", "nullable": false, "ordinalPosition": 2 }},
+        "UpdatedAt": {{ "dataType": "timestamp with time zone", "nullable": false, "ordinalPosition": 3 }}
+      }},
+      "triggers": {triggers_json}
+    }}
+  }},
+  "functions": {functions_json}
+}}"#
+    );
+    SchemaCatalog::from_json(&json).expect("valid test catalog")
+}
+
+#[test]
+fn detects_plpgsql_colon_eq_and_eq_assignments_to_new_column() {
+    assert!(plpgsql_assigns_new_column(
+        "BEGIN NEW.updated_at := now(); RETURN NEW; END;",
+        "updated_at"
+    ));
+    assert!(!plpgsql_assigns_new_column(
+        "BEGIN IF NEW.updated_at = OLD.updated_at THEN RETURN NEW; END IF; END;",
+        "updated_at"
+    ));
+
+    let colon_eq = catalog_with_triggers(
+        r#"{ "touch_colon": { "definition": "CREATE TRIGGER touch_colon BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.touch_fn()" } }"#,
+        r#"{ "public.touch_fn()": { "definition": "CREATE FUNCTION public.touch_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at := now(); RETURN NEW; END; $$" } }"#,
+    );
+    let table = colon_eq.table("orders").unwrap();
+    assert_eq!(
+        colon_eq.before_update_column_trigger(table, "updated_at"),
+        Some("touch_colon")
+    );
+
+    let eq_assign = catalog_with_triggers(
+        r#"{ "touch_eq": { "definition": "CREATE TRIGGER touch_eq BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.touch_fn()" } }"#,
+        r#"{ "public.touch_fn()": { "definition": "CREATE FUNCTION public.touch_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF true THEN NEW.updated_at = now(); END IF; RETURN NEW; END; $$" } }"#,
+    );
+    let table = eq_assign.table("orders").unwrap();
+    assert_eq!(
+        eq_assign.before_update_column_trigger(table, "updated_at"),
+        Some("touch_eq")
+    );
+}
+
+#[test]
+fn ignores_plpgsql_if_comparisons_and_non_before_row_update_triggers() {
+    let readonly = catalog_with_triggers(
+        r#"{ "guard_cmp": { "definition": "CREATE TRIGGER guard_cmp BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_fn()" } }"#,
+        r#"{ "public.guard_fn()": { "definition": "CREATE FUNCTION public.guard_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.updated_at = OLD.updated_at THEN RETURN NEW; END IF; RETURN NEW; END; $$" } }"#,
+    );
+    assert_eq!(
+        readonly.before_update_column_trigger(readonly.table("orders").unwrap(), "updated_at"),
+        None
+    );
+
+    for (name, timing_clause) in [
+        ("after_upd", "AFTER UPDATE ON public.orders FOR EACH ROW"),
+        ("before_ins", "BEFORE INSERT ON public.orders FOR EACH ROW"),
+        (
+            "stmt_upd",
+            "BEFORE UPDATE ON public.orders FOR EACH STATEMENT",
+        ),
+    ] {
+        let catalog = catalog_with_triggers(
+            &format!(
+                r#"{{ "{name}": {{ "definition": "CREATE TRIGGER {name} {timing_clause} EXECUTE FUNCTION public.touch_fn()" }} }}"#
+            ),
+            r#"{ "public.touch_fn()": { "definition": "CREATE FUNCTION public.touch_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at := now(); RETURN NEW; END; $$" } }"#,
+        );
+        assert_eq!(
+            catalog.before_update_column_trigger(catalog.table("orders").unwrap(), "updated_at"),
+            None,
+            "{name} must not match"
+        );
+    }
+}
+
+#[test]
+fn detects_moddatetime_quoted_unquoted_and_tg_argv_triggers() {
+    let moddatetime_quoted = catalog_with_triggers(
+        r#"{ "events_moddatetime": { "definition": "CREATE TRIGGER events_moddatetime BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION moddatetime('updated_at')" } }"#,
+        "{}",
+    );
+    assert_eq!(
+        moddatetime_quoted.before_update_column_trigger(
+            moddatetime_quoted.table("orders").unwrap(),
+            "updated_at"
+        ),
+        Some("events_moddatetime")
+    );
+
+    let moddatetime_unquoted = catalog_with_triggers(
+        r#"{ "events_moddatetime_unquoted": { "definition": "CREATE TRIGGER events_moddatetime_unquoted BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION moddatetime(updated_at)" } }"#,
+        "{}",
+    );
+    assert_eq!(
+        moddatetime_unquoted.before_update_column_trigger(
+            moddatetime_unquoted.table("orders").unwrap(),
+            "updated_at"
+        ),
+        Some("events_moddatetime_unquoted")
+    );
+
+    let quoted_col = catalog_with_triggers(
+        r#"{ "touch_camel": { "definition": "CREATE TRIGGER touch_camel BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.touch_camel()" } }"#,
+        r#"{ "public.touch_camel()": { "definition": "CREATE FUNCTION public.touch_camel() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.\"UpdatedAt\" := now(); RETURN NEW; END; $$" } }"#,
+    );
+    let table = quoted_col.table("orders").unwrap();
+    assert_eq!(
+        quoted_col.before_update_column_trigger(table, "UpdatedAt"),
+        Some("touch_camel")
+    );
+    assert_eq!(
+        quoted_col.before_update_column_trigger(table, "updatedat"),
+        None
+    );
+
+    let tg_argv = catalog_with_triggers(
+        r#"{ "dyn_touch": { "definition": "CREATE TRIGGER dyn_touch BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_ts('updated_at')" } }"#,
+        r#"{ "public.set_ts()": { "definition": "CREATE FUNCTION public.set_ts() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM TG_ARGV[0]; RETURN NEW; END; $$" } }"#,
+    );
+    let dyn_table = tg_argv.table("orders").unwrap();
+    assert_eq!(
+        tg_argv.before_update_column_trigger(dyn_table, "updated_at"),
+        Some("dyn_touch")
+    );
+    assert_eq!(
+        tg_argv.before_update_column_trigger(dyn_table, "created_at"),
+        None
+    );
+}

@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "enabled": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 33,
+          "message": "sweeps/jobs.sql:33: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation unknown_table in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM unknown_table WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
+          "target": "updated-at-sweep"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 11,
+          "message": "sweeps/jobs.sql:11: sweeps events using trigger-maintained column `updated_at` (maintained by trigger `events_moddatetime`); updates move rows past or back into the sweep. Key the sweep on an immutable column (such as `id` or `created_at`) or a dedicated work-item/lease column, or add a reasoned suppression directive if this is an idempotent repair sweep.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM events WHERE status = 'open' ORDER BY updated_at LIMIT $1;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 14,
+          "message": "sweeps/jobs.sql:14: sweeps orders using trigger-maintained column `updated_at` (maintained by trigger `orders_touch_updated_at`); updates move rows past or back into the sweep. Key the sweep on an immutable column (such as `id` or `created_at`) or a dedicated work-item/lease column, or add a reasoned suppression directive if this is an idempotent repair sweep.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "DECLARE cur CURSOR FOR SELECT id FROM orders WHERE updated_at >= $1 ORDER BY updated_at;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 2,
+          "message": "sweeps/jobs.sql:2: sweeps orders using trigger-maintained column `updated_at` (maintained by trigger `orders_touch_updated_at`); updates move rows past or back into the sweep. Key the sweep on an immutable column (such as `id` or `created_at`) or a dedicated work-item/lease column, or add a reasoned suppression directive if this is an idempotent repair sweep.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM orders WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 5,
+          "message": "sweeps/jobs.sql:5: sweeps orders using trigger-maintained column `updated_at` (maintained by trigger `orders_touch_updated_at`); updates move rows past or back into the sweep. Key the sweep on an immutable column (such as `id` or `created_at`) or a dedicated work-item/lease column, or add a reasoned suppression directive if this is an idempotent repair sweep.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id, updated_at FROM orders WHERE (updated_at, id) > ($1, $2) ORDER BY updated_at, id LIMIT $3;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 8,
+          "message": "sweeps/jobs.sql:8: sweeps orders using trigger-maintained column `updated_at` (maintained by trigger `orders_touch_updated_at`); updates move rows past or back into the sweep. Key the sweep on an immutable column (such as `id` or `created_at`) or a dedicated work-item/lease column, or add a reasoned suppression directive if this is an idempotent repair sweep.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM orders WHERE updated_at < now() - interval '1 hour' LIMIT $1;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/runner.ts",
+          "line": 4,
+          "message": "sweeps/runner.ts:4: sweeps orders using trigger-maintained column `updated_at` (maintained by trigger `orders_touch_updated_at`); updates move rows past or back into the sweep. Key the sweep on an immutable column (such as `id` or `created_at`) or a dedicated work-item/lease column, or add a reasoned suppression directive if this is an idempotent repair sweep.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return query(sql`SELECT id FROM orders WHERE updated_at > ${after} ORDER BY updated_at LIMIT ${limit}`);",
+          "target": "updated-at-sweep"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

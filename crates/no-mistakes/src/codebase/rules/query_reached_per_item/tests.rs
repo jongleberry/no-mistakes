@@ -380,3 +380,39 @@ mod call_reachability;
 mod stage_import_workload;
 
 mod candidate_selection;
+
+#[test]
+fn multi_caller_callback_helper_reports_only_effect_reaching_call_sites() {
+    let callback_param_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/query-reached-per-item/callback-param-fixture");
+    let findings = crate::codebase::rules::run_check(&callback_param_root, None, None).unwrap();
+    let rule_findings: Vec<_> = findings
+        .iter()
+        .filter(|finding| finding.rule == RULE_ID)
+        .collect();
+    let lines: Vec<_> = rule_findings
+        .iter()
+        .map(|finding| (finding.file.as_str(), finding.line))
+        .collect();
+    assert_eq!(
+        lines,
+        vec![
+            ("src/entry.mts", 34),
+            ("src/entry.mts", 38),
+            ("src/entry.mts", 42),
+            ("src/entry.mts", 46),
+        ]
+    );
+    assert!(
+        !findings
+            .iter()
+            .any(|finding| finding.rule == "unused-disable-directive"),
+        "call-site disable directive on line 50 should suppress line 51 cleanly: {findings:#?}"
+    );
+    assert!(
+        rule_findings
+            .iter()
+            .all(|finding| finding.message.contains("per-item callback argument")),
+        "{rule_findings:#?}"
+    );
+}

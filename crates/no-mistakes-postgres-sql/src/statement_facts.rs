@@ -22,7 +22,9 @@ pub use grouping::SqlGroupingQuery;
 pub use insert::SqlInsertFact;
 #[doc(hidden)]
 pub use isolation::{SqlIsolation, SqlIsolationChanges, SqlIsolationEffect};
-pub use iteration::{SqlConjunctFact, SqlCursorBound, SqlLimitFact, SqlLimitValue, SqlSweepFact};
+pub use iteration::{
+    SqlConjunctFact, SqlCursorBound, SqlLimitFact, SqlLimitValue, SqlRangeSweepFact, SqlSweepFact,
+};
 pub use json_writes::SqlJsonWriteFact;
 pub use keyed_lookups::{
     SqlAliasedViewPeer, SqlBareViewRowScope, SqlNaturalJoinPeers, SqlQualifiedViewKey,
@@ -113,6 +115,9 @@ pub struct SqlStatementFileFacts {
     pub limit_uses: Vec<SqlLimitFact>,
     /// Limited single-table queries ordered by plain columns: pages of a key walk.
     pub sweeps: Vec<SqlSweepFact>,
+    /// Limited or cursor-driven queries range-comparing or ordering by table columns.
+    #[doc(hidden)]
+    pub range_sweeps: Vec<SqlRangeSweepFact>,
     #[doc(hidden)]
     pub query_shapes: Vec<SqlQueryShapeFact>,
     pub parse_failed: bool,

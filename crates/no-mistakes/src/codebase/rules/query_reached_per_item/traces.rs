@@ -104,6 +104,46 @@ pub(super) fn reachable(
         .collect()
 }
 
+pub(super) struct SiteFinding<'a> {
+    pub file: String,
+    pub line: u32,
+    pub offset: u32,
+    pub construct: &'a str,
+    pub callee: &'a str,
+    pub kind: &'a str,
+    pub caller: Option<&'a str>,
+    pub base_message: &'a str,
+}
+
+pub(super) fn build_finding(meta: SiteFinding<'_>, reach: &Reach) -> (u32, super::RuleFinding) {
+    let mut path = reach.path.clone();
+    if let Some(caller) = meta.caller {
+        path.insert(0, caller.to_string());
+    }
+    let path = path.join(" → ");
+    let transaction = if reach.transaction {
+        " (transaction client only; merge statements instead of parallelizing)"
+    } else {
+        ""
+    };
+    (
+        meta.offset,
+        super::RuleFinding {
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+            rule: super::RULE_ID.to_string(),
+            file: meta.file,
+            line: meta.line as usize,
+            message: format!(
+                "{}: {} `{}` reaches `{}` via {path}{transaction}",
+                meta.base_message, meta.construct, meta.callee, meta.kind
+            ),
+            import: Some(meta.callee.to_string()),
+            target: Some(format!("{}: {path}", meta.kind)),
+        },
+    )
+}
+
 /// Keep repeated physical calls on the same line distinct while deduplicating
 /// an occurrence selected by overlapping rule applications.
 pub(super) fn finalize_findings(

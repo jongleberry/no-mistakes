@@ -56,3 +56,13 @@ pub enum SqlCursorBound {
     Lower,
     Upper,
 }
+
+/// A `LIMIT`ed or cursor-driven query that range-compares or orders by columns of a table.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlRangeSweepFact {
+    pub line: usize,
+    pub column: usize,
+    pub table: String,
+    pub range_columns: Vec<String>,
+    pub order_columns: Vec<String>,
+}

@@ -28,7 +28,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "4396-2": {
     "exitCode": 2,
-    "stderr": "error: 4396-2.json:15: invalid options for rule `postgres-sql-shape-policy` at options.shapeOptions.unexpectedField: unknown field `unexpectedField`, expected one of `bannedFunctionCall`, `literalLimit`, `keysetOnlySweep`\n"
+    "stderr": "error: 4396-2.json:15: invalid options for rule `postgres-sql-shape-policy` at options.shapeOptions.unexpectedField: unknown field `unexpectedField`, expected one of `bannedFunctionCall`, `literalLimit`, `keysetOnlySweep`, `updatedAtSweep`\n"
   },
   "4397": {
     "exitCode": 2,

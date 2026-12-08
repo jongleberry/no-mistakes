@@ -1,0 +1,91 @@
+use super::locations::CatalogSite;
+use super::{Checks, PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts};
+use crate::codebase::postgres::SqlVerdictStatus;
+use crate::codebase::rules::postgres_sql_shape_policy::scan::finding;
+use crate::codebase::rules::postgres_sql_shape_policy::{RULE_ID, UPDATED_AT_SWEEP};
+use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
+pub(in crate::codebase::rules::postgres_sql_shape_policy) fn compile_updated_at_columns(
+    raw: &[String],
+) -> Result<Vec<String>> {
+    if raw.is_empty() {
+        return Ok(vec!["updated_at".to_string()]);
+    }
+    let mut columns = Vec::new();
+    for value in raw {
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            bail!("{RULE_ID} option shapeOptions.updatedAtSweep.columns: empty string");
+        }
+        let col = crate::codebase::postgres::decoded_parts(trimmed)
+            .pop()
+            .unwrap_or_else(|| trimmed.to_ascii_lowercase());
+        if !columns.contains(&col) {
+            columns.push(col);
+        }
+    }
+    Ok(columns)
+}
+
+impl Checks<'_> {
+    pub(super) fn check_updated_at_sweeps(
+        &self,
+        file: &str,
+        source: Option<&str>,
+        statements: &SqlStatementFileFacts,
+        fragment: Option<&PreparedSqlFragment>,
+    ) -> Vec<(SqlFactSite, RuleFinding)> {
+        let mut findings = Vec::new();
+        for (index, sweep) in statements.range_sweeps.iter().enumerate() {
+            let matching: Vec<&str> = self
+                .opts
+                .iteration
+                .updated_at_columns
+                .iter()
+                .map(String::as_str)
+                .filter(|col| {
+                    sweep.range_columns.iter().any(|c| c == col)
+                        || sweep.order_columns.iter().any(|c| c == col)
+                })
+                .collect();
+            if matching.is_empty() {
+                continue;
+            }
+            let site = SqlFactSite::RangeSweep(index);
+            let locations = CatalogSite::new(statements, fragment, &site, sweep.line, source);
+            let Some(table) = self.catalog.relation(&sweep.table) else {
+                self.advise(
+                    file,
+                    source,
+                    &locations,
+                    UPDATED_AT_SWEEP,
+                    SqlVerdictStatus::Abstain,
+                    format!(
+                        "Could not resolve relation {} in the schema catalog.",
+                        sweep.table
+                    ),
+                );
+                continue;
+            };
+            for column in matching {
+                if let Some(trigger_name) = self.catalog.before_update_column_trigger(table, column)
+                {
+                    findings.push((
+                        site.clone(),
+                        finding(
+                            file,
+                            locations.finding_line,
+                            &format!(
+                                "sweeps {} using trigger-maintained column `{column}` (maintained by trigger `{trigger_name}`); updates move rows past or back into the sweep. Key the sweep on an immutable column (such as `id` or `created_at`) or a dedicated work-item/lease column, or add a reasoned suppression directive if this is an idempotent repair sweep.",
+                                table.name
+                            ),
+                            UPDATED_AT_SWEEP,
+                        ),
+                    ));
+                }
+            }
+        }
+        findings
+    }
+}

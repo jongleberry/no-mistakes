@@ -393,10 +393,7 @@ fn resolve_os_path_preserves_in_root_absolute_and_parent_relative_paths() {
 #[cfg(unix)]
 #[test]
 fn cli_target_resolution_preserves_symlinked_parent_traversal() {
-    let fixture = crate::test_support::materialize_saved_fixture(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/invocation/repo-path-symlink"),
-    );
+    let fixture = crate::test_support::materialize("invocation", "repo-path-symlink");
     let root = fixture.path();
     let lexical_target = root.join("Button.tsx").canonicalize().unwrap();
     let symlink_target = root.join("real/Button.tsx").canonicalize().unwrap();

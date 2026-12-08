@@ -1,5 +1,7 @@
 use super::{
-    trigger_functions::TriggerFunctions, CatalogTable, SchemaCatalog, TriggerEvent, TriggerTiming,
+    trigger_functions::TriggerFunctions,
+    trigger_new_use::{classify_new_use, NewUse},
+    CatalogTable, SchemaCatalog, TriggerEvent, TriggerTiming,
 };
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer};
@@ -102,23 +104,14 @@ pub(super) fn plpgsql_writes_new_column(body: &str, column: &str) -> Option<bool
     let mut at_stmt_start = true;
     let mut after_end_closer = false;
     let mut blocks: Vec<BlockKind> = Vec::new();
+    let mut unknown = false;
     for index in 0..tokens.len() {
         let token = &tokens[index];
-        if at_stmt_start
-            && word_eq(Some(token), "NEW")
-            && tokens.get(index + 1) == Some(&Token::Period)
-        {
-            if let Some(Token::Word(col_word)) = tokens.get(index + 2) {
-                let col_matches = if col_word.quote_style.is_some() {
-                    col_word.value == column
-                } else {
-                    col_word.value.to_ascii_lowercase() == column
-                };
-                if col_matches
-                    && matches!(tokens.get(index + 3), Some(Token::Assignment | Token::Eq))
-                {
-                    return Some(true);
-                }
+        if word_eq(Some(token), "NEW") {
+            match classify_new_use(&tokens, index, column, at_stmt_start) {
+                NewUse::Write => return Some(true),
+                NewUse::Unknown => unknown = true,
+                NewUse::Read => {}
             }
         }
         let next = tokens.get(index + 1);
@@ -163,5 +156,5 @@ pub(super) fn plpgsql_writes_new_column(body: &str, column: &str) -> Option<bool
             after_end_closer = false;
         }
     }
-    Some(false)
+    (!unknown).then_some(false)
 }

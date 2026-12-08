@@ -22,6 +22,56 @@ fn untokenizable_body_is_unanalyzable() {
     assert_eq!(write(&untokenizable), TriggerColumnWrite::Unanalyzable("t"));
 }
 
+fn with_body(body: &str) -> SchemaCatalog {
+    catalog_with_triggers(
+        TRIGGER,
+        &format!(
+            r#"{{ "public.f()": {{ "definition": "CREATE FUNCTION public.f() RETURNS trigger LANGUAGE plpgsql AS $$ {body} $$" }} }}"#
+        ),
+    )
+}
+
+#[test]
+fn unrecognised_new_writes_are_unanalyzable() {
+    for body in [
+        "BEGIN NEW := jsonb_populate_record(NEW, '{}'::jsonb); RETURN NEW; END;",
+        "BEGIN SELECT * INTO NEW FROM orders LIMIT 1; RETURN NEW; END;",
+        "BEGIN NEW.updated_at[1] := now(); RETURN NEW; END;",
+        "BEGIN NEW.updated_at.field := now(); RETURN NEW; END;",
+        "BEGIN SELECT a, now() INTO a, NEW.updated_at; RETURN NEW; END;",
+    ] {
+        assert_eq!(
+            write(&with_body(body)),
+            TriggerColumnWrite::Unanalyzable("t"),
+            "{body}"
+        );
+    }
+}
+
+#[test]
+fn into_new_column_is_a_proven_write() {
+    for body in [
+        "BEGIN SELECT now() INTO NEW.updated_at; RETURN NEW; END;",
+        "BEGIN EXECUTE 'SELECT now()' INTO STRICT NEW.updated_at; RETURN NEW; END;",
+    ] {
+        assert_eq!(
+            write(&with_body(body)),
+            TriggerColumnWrite::Maintained("t"),
+            "{body}"
+        );
+    }
+}
+
+#[test]
+fn reads_of_new_stay_proven_non_writers() {
+    for body in [
+        "BEGIN PERFORM to_jsonb(NEW); PERFORM coalesce(1, NEW.updated_at); RETURN NEW; END;",
+        "BEGIN SELECT now() INTO NEW.other; RETURN NEW; END;",
+    ] {
+        assert_eq!(write(&with_body(body)), TriggerColumnWrite::None, "{body}");
+    }
+}
+
 #[test]
 fn proven_non_writer_is_none() {
     let proven = catalog_with_triggers(

@@ -55,6 +55,7 @@ mod trigger_column_writes_tests;
 #[cfg(test)]
 mod trigger_column_writes_unanalyzable_tests;
 mod trigger_functions;
+mod trigger_new_use;
 mod trigger_writes;
 mod view_columns;
 mod view_definition;

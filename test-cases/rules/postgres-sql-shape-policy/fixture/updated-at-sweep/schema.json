@@ -61,6 +61,30 @@
         }
       }
     },
+    "whole_row_check": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "updated_at": { "dataType": "timestamp with time zone", "nullable": false, "ordinalPosition": 2 }
+      },
+      "triggers": {
+        "whole_row_check_touch": {
+          "definition": "CREATE TRIGGER whole_row_check_touch BEFORE UPDATE ON public.whole_row_check FOR EACH ROW EXECUTE FUNCTION public.whole_row_touch_fn()"
+        }
+      }
+    },
+    "into_check": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "updated_at": { "dataType": "timestamp with time zone", "nullable": false, "ordinalPosition": 2 }
+      },
+      "triggers": {
+        "into_check_touch": {
+          "definition": "CREATE TRIGGER into_check_touch BEFORE UPDATE ON public.into_check FOR EACH ROW EXECUTE FUNCTION public.into_touch_fn()"
+        }
+      }
+    },
     "readonly_check": {
       "relationKind": "table",
       "columns": {
@@ -75,6 +99,12 @@
     }
   },
   "functions": {
+    "public.whole_row_touch_fn()": {
+      "definition": "CREATE FUNCTION public.whole_row_touch_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW := jsonb_populate_record(NEW, '{}'::jsonb); RETURN NEW; END; $$"
+    },
+    "public.into_touch_fn()": {
+      "definition": "CREATE FUNCTION public.into_touch_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN SELECT now() INTO NEW.updated_at; RETURN NEW; END; $$"
+    },
     "public.broken_touch_fn()": {
       "definition": "CREATE FUNCTION public.broken_touch_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at := 'unterminated; RETURN NEW; END; $$"
     },

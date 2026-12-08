@@ -31,6 +31,12 @@ SELECT id FROM missing_fn_check WHERE updated_at > $1 ORDER BY updated_at LIMIT 
 -- Abstain advisory: trigger function body cannot be tokenized
 SELECT id FROM unparseable_fn_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
 
+-- Abstain advisory: trigger replaces the whole NEW row
+SELECT id FROM whole_row_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+
+-- Flagged: trigger assigns the column with SELECT ... INTO NEW.updated_at
+SELECT id FROM into_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+
 -- Clean: suppressed idempotent repair sweep
 -- no-mistakes-disable-next-line postgres-sql-shape-policy: idempotent repair backfill
 SELECT id FROM orders WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;

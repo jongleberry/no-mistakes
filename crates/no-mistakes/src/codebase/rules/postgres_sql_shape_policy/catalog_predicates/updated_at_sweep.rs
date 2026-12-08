@@ -134,7 +134,7 @@ impl Checks<'_> {
                         UPDATED_AT_SWEEP,
                         SqlVerdictStatus::Abstain,
                         format!(
-                            "Could not analyze BEFORE UPDATE trigger `{trigger_name}` on {} (function missing from the schema catalog, not PL/pgSQL, or body not parseable), so it is unknown whether it maintains `{column}`.",
+                            "Could not analyze BEFORE UPDATE trigger `{trigger_name}` on {} (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `{column}`.",
                             table.name
                         ),
                     ),

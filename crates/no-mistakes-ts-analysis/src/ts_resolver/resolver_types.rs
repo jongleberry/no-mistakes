@@ -53,7 +53,8 @@ pub struct ImportResolutionCache {
 
 impl ImportResolutionCache {
     /// Share raw results between resolvers whose exact visibility scopes differ.
-    /// Callers must prove the later scope is a subset of the earlier one, so a
+    /// Callers must prove the later scope is a subset of the earlier one and
+    /// that every cached positive target stays visible in it, so a
     /// first-visible candidate in the earlier scope stays first in the later.
     pub fn sharing_exact_scopes() -> Self {
         Self {

@@ -161,4 +161,38 @@ fn detects_moddatetime_quoted_unquoted_and_tg_argv_triggers() {
         moddatetime_mixed_case.before_update_column_trigger(table, "updatedat"),
         None
     );
+
+    let case_expr_readonly = catalog_with_triggers(
+        r#"{ "ro_case": { "definition": "CREATE TRIGGER ro_case BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.ro_case()" } }"#,
+        r#"{ "public.ro_case()": { "definition": "CREATE FUNCTION public.ro_case() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM CASE WHEN true THEN NEW.updated_at = OLD.updated_at ELSE false END; RETURN NEW; END; $$" } }"#,
+    );
+    assert_eq!(
+        case_expr_readonly.before_update_column_trigger(
+            case_expr_readonly.table("orders").unwrap(),
+            "updated_at"
+        ),
+        None
+    );
+
+    let nested_case_and_if_assign = catalog_with_triggers(
+        r#"{ "nested_if": { "definition": "CREATE TRIGGER nested_if BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.nested_if()" } }"#,
+        r#"{ "public.nested_if()": { "definition": "CREATE FUNCTION public.nested_if() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF true THEN PERFORM CASE WHEN true THEN NEW.updated_at = OLD.updated_at END; NEW.updated_at = now(); END IF; RETURN NEW; END; $$" } }"#,
+    );
+    assert_eq!(
+        nested_case_and_if_assign.before_update_column_trigger(
+            nested_case_and_if_assign.table("orders").unwrap(),
+            "updated_at"
+        ),
+        Some("nested_if")
+    );
+
+    let case_stmt_assign = catalog_with_triggers(
+        r#"{ "case_stmt": { "definition": "CREATE TRIGGER case_stmt BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.case_stmt()" } }"#,
+        r#"{ "public.case_stmt()": { "definition": "CREATE FUNCTION public.case_stmt() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN CASE WHEN true THEN NEW.updated_at = now(); END CASE; RETURN NEW; END; $$" } }"#,
+    );
+    assert_eq!(
+        case_stmt_assign
+            .before_update_column_trigger(case_stmt_assign.table("orders").unwrap(), "updated_at"),
+        Some("case_stmt")
+    );
 }

@@ -21,7 +21,7 @@ impl PerItemParamIndex {
         effect: &EffectKindConfig,
         excluded: &[NodeId],
     ) -> EffectParamIndex<'a> {
-        let excluded_sites: BTreeSet<(PathBuf, u32)> = graph
+        let excluded_sites: BTreeSet<(PathBuf, u32, String)> = graph
             .resolved_call_sites()
             .iter()
             .filter(|site| {
@@ -34,21 +34,26 @@ impl PerItemParamIndex {
                                 .is_some_and(|node| excluded.binary_search(node).is_ok())
                         }))
             })
-            .map(|site| (site.file.clone(), site.offset))
+            .map(|site| {
+                (
+                    site.file.clone(),
+                    site.offset,
+                    site.source_callee.clone(),
+                )
+            })
             .collect();
         let mut params: BTreeMap<(PathBuf, CallableId), BTreeSet<usize>> = BTreeMap::new();
-        let mut param_call_sites = BTreeSet::new();
+        let mut param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId> = BTreeMap::new();
         for site in &self.direct_params {
-            if exempt(effect, &site.callee)
-                || excluded_sites.contains(&(site.file.clone(), site.offset))
-            {
+            let key = (site.file.clone(), site.offset, site.callee.clone());
+            if exempt(effect, &site.callee) || excluded_sites.contains(&key) {
                 continue;
             }
             params
                 .entry((site.file.clone(), site.owner))
                 .or_default()
                 .insert(site.param_idx);
-            param_call_sites.insert((site.file.clone(), site.offset));
+            param_call_sites.insert(key, site.owner);
         }
         let ctx = PropagateCtx {
             graph,
@@ -72,22 +77,23 @@ pub(super) struct PropagateCtx<'a> {
     pub graph: &'a DepGraph,
     pub facts: &'a CheckFactMap,
     pub file_params: &'a FileParamTargets,
-    pub file_calls: &'a BTreeMap<PathBuf, FxHashMap<u32, usize>>,
+    pub file_calls: &'a BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
     pub file_eager: &'a FileEagerParents,
-    pub excluded_sites: &'a BTreeSet<(PathBuf, u32)>,
+    pub excluded_sites: &'a BTreeSet<(PathBuf, u32, String)>,
     pub excluded: &'a [NodeId],
 }
 
 pub(super) fn propagate_transitive(
     ctx: &PropagateCtx<'_>,
     params: &mut BTreeMap<(PathBuf, CallableId), BTreeSet<usize>>,
-    param_call_sites: &mut BTreeSet<(PathBuf, u32)>,
+    param_call_sites: &mut BTreeMap<(PathBuf, u32, String), CallableId>,
 ) {
     let mut changed = !params.is_empty();
     while changed {
         changed = false;
         for site in ctx.graph.resolved_call_sites() {
-            if ctx.excluded_sites.contains(&(site.file.clone(), site.offset)) {
+            let site_key = (site.file.clone(), site.offset, site.source_callee.clone());
+            if ctx.excluded_sites.contains(&site_key) {
                 continue;
             }
             let (Some(param_map), Some(ts), Some(calls)) = (
@@ -97,7 +103,9 @@ pub(super) fn propagate_transitive(
             ) else {
                 continue;
             };
-            let Some(call) = calls.get(&site.offset).and_then(|i| ts.value_flow.calls.get(*i))
+            let Some(call) = calls
+                .get(&(site.offset, site.source_callee.clone()))
+                .and_then(|i| ts.value_flow.calls.get(*i))
             else {
                 continue;
             };
@@ -133,7 +141,7 @@ pub(super) fn propagate_transitive(
                     {
                         changed = true;
                     }
-                    param_call_sites.insert((site.file.clone(), site.offset));
+                    param_call_sites.insert(site_key.clone(), *owner);
                 }
             }
         }

@@ -1,5 +1,11 @@
-import { api, mutableApi, safeNoop, writeAudit, writeRow } from './sink.mjs';
-import { forEachWithDefault, forwardToExempted } from './helpers.mjs';
+import { api, mutableApi, safeNoop, writeAudit, writeRow } from "./sink.mjs";
+import {
+  batchViaLocalHelper,
+  forEachWithDefault,
+  forwardToExempted,
+  getBatch,
+  makeUncalledClosure,
+} from "./helpers.mjs";
 
 mutableApi.write = safeNoop;
 
@@ -29,4 +35,28 @@ export function runExemptedPostgres(rows) {
 
 export function runNonExemptedAudit(rows) {
   return forwardToExempted(rows, writeAudit);
+}
+
+export function runFactoryClean(rows) {
+  return getBatch()(rows, safeNoop);
+}
+
+export function runFactoryDirty(rows) {
+  return getBatch()(rows, writeRow);
+}
+
+export function runLocalHelperClean(rows) {
+  return batchViaLocalHelper(rows, safeNoop);
+}
+
+export function runLocalHelperDirty(rows) {
+  return batchViaLocalHelper(rows, writeRow);
+}
+
+export function runUncalledClosure(rows) {
+  return makeUncalledClosure(rows, writeRow);
+}
+
+export function runUncalledClosureClean(rows) {
+  return makeUncalledClosure(rows, safeNoop);
 }

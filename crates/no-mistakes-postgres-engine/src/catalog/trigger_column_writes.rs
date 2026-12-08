@@ -46,6 +46,20 @@ impl SchemaCatalog {
     }
 }
 
+#[derive(Clone, Copy)]
+enum BlockKind {
+    If,
+    CaseStmt,
+    CaseExpr,
+}
+
+fn word_eq(token: Option<&Token>, kw: &str) -> bool {
+    matches!(
+        token,
+        Some(Token::Word(word)) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(kw)
+    )
+}
+
 pub(super) fn plpgsql_assigns_new_column(body: &str, column: &str) -> bool {
     let dialect = PostgreSqlDialect {};
     let Ok(raw) = Tokenizer::new(&dialect, body).tokenize() else {
@@ -55,48 +69,63 @@ pub(super) fn plpgsql_assigns_new_column(body: &str, column: &str) -> bool {
         .into_iter()
         .filter(|token| !matches!(token, Token::Whitespace(_)))
         .collect();
+    let mut at_stmt_start = true;
+    let mut blocks: Vec<BlockKind> = Vec::new();
     for index in 0..tokens.len() {
-        let at_stmt_start = index == 0 || is_statement_boundary(&tokens[index - 1]);
-        if !at_stmt_start {
-            continue;
+        let token = &tokens[index];
+        if at_stmt_start
+            && word_eq(Some(token), "NEW")
+            && tokens.get(index + 1) == Some(&Token::Period)
+        {
+            if let Some(Token::Word(col_word)) = tokens.get(index + 2) {
+                let col_matches = if col_word.quote_style.is_some() {
+                    col_word.value == column
+                } else {
+                    col_word.value.to_ascii_lowercase() == column
+                };
+                if col_matches
+                    && matches!(tokens.get(index + 3), Some(Token::Assignment | Token::Eq))
+                {
+                    return true;
+                }
+            }
         }
-        let Some(Token::Word(new_word)) = tokens.get(index) else {
-            continue;
-        };
-        if new_word.quote_style.is_some() || !new_word.value.eq_ignore_ascii_case("NEW") {
-            continue;
-        }
-        if tokens.get(index + 1) != Some(&Token::Period) {
-            continue;
-        }
-        let Some(Token::Word(col_word)) = tokens.get(index + 2) else {
-            continue;
-        };
-        let col_matches = if col_word.quote_style.is_some() {
-            col_word.value == column
+        let prev = index.checked_sub(1).and_then(|i| tokens.get(i));
+        let next = tokens.get(index + 1);
+        if matches!(token, Token::SemiColon) {
+            at_stmt_start = true;
+        } else if word_eq(Some(token), "IF") && !word_eq(prev, "END") {
+            blocks.push(BlockKind::If);
+            at_stmt_start = false;
+        } else if word_eq(Some(token), "CASE") && !word_eq(prev, "END") {
+            blocks.push(if at_stmt_start {
+                BlockKind::CaseStmt
+            } else {
+                BlockKind::CaseExpr
+            });
+            at_stmt_start = false;
+        } else if word_eq(Some(token), "END") {
+            if word_eq(next, "IF") {
+                if matches!(blocks.last(), Some(BlockKind::If)) {
+                    blocks.pop();
+                }
+            } else if word_eq(next, "CASE") {
+                if matches!(blocks.last(), Some(BlockKind::CaseStmt)) {
+                    blocks.pop();
+                }
+            } else if !word_eq(next, "LOOP") && matches!(blocks.last(), Some(BlockKind::CaseExpr)) {
+                blocks.pop();
+            }
+            at_stmt_start = false;
+        } else if word_eq(Some(token), "BEGIN")
+            || (word_eq(Some(token), "LOOP") && !word_eq(prev, "END"))
+        {
+            at_stmt_start = true;
+        } else if word_eq(Some(token), "THEN") || word_eq(Some(token), "ELSE") {
+            at_stmt_start = !matches!(blocks.last(), Some(BlockKind::CaseExpr));
         } else {
-            col_word.value.to_ascii_lowercase() == column
-        };
-        if !col_matches {
-            continue;
-        }
-        let assigns = matches!(tokens.get(index + 3), Some(Token::Assignment | Token::Eq));
-        if assigns {
-            return true;
+            at_stmt_start = false;
         }
     }
     false
-}
-
-fn is_statement_boundary(token: &Token) -> bool {
-    match token {
-        Token::SemiColon => true,
-        Token::Word(word) if word.quote_style.is_none() => {
-            word.value.eq_ignore_ascii_case("BEGIN")
-                || word.value.eq_ignore_ascii_case("THEN")
-                || word.value.eq_ignore_ascii_case("ELSE")
-                || word.value.eq_ignore_ascii_case("LOOP")
-        }
-        _ => false,
-    }
 }

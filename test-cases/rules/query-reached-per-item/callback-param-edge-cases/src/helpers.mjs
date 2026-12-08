@@ -1,4 +1,4 @@
-import { writeRow } from './sink.mjs';
+import { writeRow } from "./sink.mjs";
 
 export function forEachWithDefault(rows, cb = writeRow) {
   return rows.map((row) => cb(row));
@@ -10,4 +10,25 @@ export function exemptedForwarder(rows, cb) {
 
 export function forwardToExempted(rows, cb) {
   return exemptedForwarder(rows, cb);
+}
+
+export function getBatch() {
+  return (rows, cb) => rows.map((row) => cb(row));
+}
+
+export function batchViaLocalHelper(rows, cb) {
+  function run() {
+    for (const row of rows) {
+      cb(row);
+    }
+  }
+  return run();
+}
+
+export function makeUncalledClosure(rows, cb) {
+  return function run() {
+    for (const row of rows) {
+      cb(row);
+    }
+  };
 }

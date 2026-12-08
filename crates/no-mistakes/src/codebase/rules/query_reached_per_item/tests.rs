@@ -432,23 +432,33 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
         vec![
             (
                 "src/entry.mjs",
-                7,
+                13,
                 Some("postgres: runDefaultOmitted → forEachWithDefault → writeRow")
             ),
             (
                 "src/entry.mjs",
-                11,
+                17,
                 Some("postgres: runDefaultUndefined → forEachWithDefault → writeRow")
             ),
             (
                 "src/entry.mjs",
-                19,
+                25,
                 Some("postgres: runNestedMember → forEachWithDefault → api.v1.write")
             ),
             (
                 "src/entry.mjs",
-                31,
+                37,
                 Some("audit: runNonExemptedAudit → forwardToExempted → writeAudit")
+            ),
+            (
+                "src/entry.mjs",
+                45,
+                Some("postgres: runFactoryDirty → <unknown> → writeRow")
+            ),
+            (
+                "src/entry.mjs",
+                53,
+                Some("postgres: runLocalHelperDirty → batchViaLocalHelper → writeRow")
             ),
         ],
         "{findings:#?}"

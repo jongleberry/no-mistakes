@@ -17,19 +17,20 @@ impl EffectParamIndex<'_> {
         position_offset: u32,
         filter: &RulePathFilter,
     ) -> bool {
-        let Some(owner) = site.caller_id else {
-            return false;
-        };
-        if !self
-            .param_call_sites
-            .contains(&(site.file.clone(), position_offset))
-            || !site.typed_from.is_empty()
+        if !site.typed_from.is_empty()
             || !site.returned_from.is_empty()
             || !site.returned_member_from.is_empty()
         {
             return false;
         }
-        let key = (site.file.clone(), owner);
+        let Some(&param_owner) = self.param_call_sites.get(&(
+            site.file.clone(),
+            position_offset,
+            site.source_callee.clone(),
+        )) else {
+            return false;
+        };
+        let key = (site.file.clone(), param_owner);
         let Some(callers) = self
             .params
             .contains_key(&key)
@@ -75,7 +76,8 @@ impl EffectParamIndex<'_> {
             let Some(ts) = usable_ts(facts, &site.file) else {
                 continue;
             };
-            let Some(call) = self.call_at(&site.file, ts, site.offset) else {
+            let Some(call) = self.call_at(&site.file, ts, site.offset, &site.source_callee)
+            else {
                 continue;
             };
             let mut out = ArgOutcome::default();
@@ -131,8 +133,18 @@ impl EffectParamIndex<'_> {
         candidates
     }
 
-    fn call_at<'a>(&self, file: &Path, ts: &'a TsFileFacts, offset: u32) -> Option<&'a ValueCall> {
-        let index = self.shared.file_call_indices.get(file)?.get(&offset)?;
+    fn call_at<'a>(
+        &self,
+        file: &Path,
+        ts: &'a TsFileFacts,
+        offset: u32,
+        source_callee: &str,
+    ) -> Option<&'a ValueCall> {
+        let index = self
+            .shared
+            .file_call_indices
+            .get(file)?
+            .get(&(offset, source_callee.to_string()))?;
         ts.value_flow.calls.get(*index)
     }
 

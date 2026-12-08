@@ -26,14 +26,14 @@ pub(super) struct PerItemParamIndex {
     file_params: index::FileParamTargets,
     param_defaults: BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,
     callers_by_target: BTreeMap<(PathBuf, CallableId), Vec<PathBuf>>,
-    file_call_indices: BTreeMap<PathBuf, FxHashMap<u32, usize>>,
+    file_call_indices: BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
     file_eager: index::FileEagerParents,
 }
 
 pub(super) struct EffectParamIndex<'a> {
     shared: &'a PerItemParamIndex,
     params: BTreeMap<(PathBuf, CallableId), BTreeSet<usize>>,
-    param_call_sites: BTreeSet<(PathBuf, u32)>,
+    param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId>,
 }
 
 pub(super) struct CallbackArgCandidate<'a> {

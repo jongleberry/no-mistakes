@@ -85,7 +85,13 @@ impl EffectParamIndex<'_> {
                 if call.spread_at.is_some_and(|spread| idx >= spread) {
                     continue;
                 }
-                match call.arguments.get(idx) {
+                let arg = ts
+                    .value_flow
+                    .callbacks
+                    .arguments
+                    .get(&(call.offset, call.end, idx))
+                    .or_else(|| call.arguments.get(idx));
+                match arg {
                     Some(arg) if !matches!(arg, ValueExpression::Undefined) => {
                         let ctx = resolve::ResolveContext {
                             graph,
@@ -95,6 +101,7 @@ impl EffectParamIndex<'_> {
                             sinks,
                             effect,
                             excluded,
+                            mutated_exported_objects: &self.shared.mutated_exported_objects,
                             depth: 0,
                         };
                         resolve::resolve_arg(&ctx, arg, &mut out);
@@ -119,6 +126,7 @@ impl EffectParamIndex<'_> {
                                 sinks,
                                 effect,
                                 excluded,
+                                mutated_exported_objects: &self.shared.mutated_exported_objects,
                                 depth: 0,
                             };
                             resolve::resolve_arg(&ctx, default_expr, &mut out);

@@ -1,16 +1,15 @@
 use super::super::config::{sink, Sinks};
 use super::super::{CheckFactMap, DepGraph, NodeId};
-use super::resolve_member::{
-    collect_member_chain, has_receiver_mutation, resolve_exported_object_member,
-};
-use super::{exact_local_callable, local_callable_node, ArgOutcome};
+use super::resolve_member::{has_receiver_mutation, resolve_exported_object_member};
+use super::{exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome};
 use crate::codebase::dependencies::extract::{
     ImportedBinding, ImportedBindingKind, InvocationKind, ValueExpression,
 };
 use crate::codebase::dependencies::graph::ImportTarget;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::schema::EffectKindConfig;
-use std::path::Path;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy)]
 pub(super) struct ResolveContext<'a> {
@@ -21,6 +20,7 @@ pub(super) struct ResolveContext<'a> {
     pub sinks: &'a Sinks<'a>,
     pub effect: &'a EffectKindConfig,
     pub excluded: &'a [NodeId],
+    pub mutated_exported_objects: &'a BTreeSet<(PathBuf, String)>,
     pub depth: u8,
 }
 
@@ -73,12 +73,46 @@ pub(super) fn resolve_arg(ctx: &ResolveContext<'_>, arg: &ValueExpression, out: 
     }
 }
 
+fn collect_member_chain<'a>(
+    mut expr: &'a ValueExpression,
+    tail: &'a str,
+) -> Option<(&'a str, Option<usize>, Vec<&'a str>)> {
+    let mut parts = vec![tail];
+    while let ValueExpression::Member(base, member) = expr {
+        parts.push(member.as_str());
+        expr = base.as_ref();
+    }
+    let ValueExpression::Named { name, scope, .. } = expr else {
+        return None;
+    };
+    parts.reverse();
+    Some((name.as_str(), *scope, parts))
+}
+
 fn resolve_named(ctx: &ResolveContext<'_>, name: &str, scope: Option<usize>, out: &mut ArgOutcome) {
-    if let Some(cb_id) = scope.and_then(|s| exact_local_callable(ctx.ts, name, s)) {
-        if let Some(node) = local_callable_node(ctx.ts, ctx.file, cb_id) {
-            out.push_node(ctx.excluded, node);
+    if let Some(s) = scope {
+        if is_reassigned_local(ctx.ts, name, s) {
+            return;
         }
-        return;
+        if let Some(cb_id) = exact_local_callable(ctx.ts, name, s) {
+            if let Some(node) = local_callable_node(ctx.ts, ctx.file, cb_id) {
+                out.push_node(ctx.excluded, node);
+            }
+            return;
+        }
+        if ctx.depth < 4 {
+            if let Some(b) = ctx
+                .ts
+                .value_flow
+                .bindings
+                .iter()
+                .find(|b| b.scope == s && b.name == name && b.immutable && b.invalidated_at.is_none())
+            {
+                let next_ctx = ResolveContext { depth: ctx.depth + 1, ..*ctx };
+                resolve_arg(&next_ctx, &b.value, out);
+                return;
+            }
+        }
     }
     if !matches!(scope, None | Some(0)) {
         return;

@@ -1,4 +1,5 @@
-import { api, mutableApi, repo, safeNoop, writeAudit, writeRow } from "./sink.mjs";
+import "./patch.mjs";
+import { api, mutableApi, patchedRepo, repo, safeNoop, writeAudit, writeRow } from "./sink.mjs";
 import {
   batchReassignedLetStep,
   batchReassignedStep,
@@ -137,4 +138,23 @@ export function runReassignedLetStep(rows) {
 
 export function runUncalledIterPlusDirect(rows) {
   return batchUncalledIterPlusDirect(rows, writeRow);
+}
+
+export function runCrossFilePatchedRepo(rows) {
+  return forEachWithDefault(rows, patchedRepo.save);
+}
+
+export function runConditionalCallback(rows, flag) {
+  return forEachWithDefault(rows, flag ? () => writeRow(0) : () => {});
+}
+
+export function runReassignedLocalClosure(rows) {
+  let cb = () => writeRow(0);
+  cb = () => {};
+  return forEachWithDefault(rows, cb);
+}
+
+export function runStaticAliasImport(rows) {
+  const aliasWrite = writeRow;
+  return forEachWithDefault(rows, aliasWrite);
 }

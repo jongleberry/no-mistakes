@@ -16,3 +16,6 @@ export const mutableApi = {
 export const repo = {
   save: (row) => writeRow(row),
 };
+export const patchedRepo = {
+  save: (row) => writeRow(row),
+};

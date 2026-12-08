@@ -130,6 +130,13 @@ fn host_comment_extractor_covers_ts_markdown_and_rust() {
         vec![(1, " ast-grep-ignore: xml-title-stale ".to_string())]
     );
     assert_eq!(
+        host_comments_for_path(
+            "const html = '<textarea>'; // ast-grep-ignore: after-quoted-tag\n",
+            Path::new("view.html")
+        ),
+        vec![(1, " ast-grep-ignore: after-quoted-tag".to_string())]
+    );
+    assert_eq!(
         find_targets(
             "src/app.ts",
             &[

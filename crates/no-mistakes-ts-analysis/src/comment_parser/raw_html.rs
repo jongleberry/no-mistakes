@@ -69,6 +69,7 @@ pub(crate) fn consume_raw_html_tag(
     }
     if !state.html_comments_anywhere
         || state.xml_markup
+        || state.quote.is_some()
         || ch != '<'
         || line[idx..].starts_with("<!--")
     {

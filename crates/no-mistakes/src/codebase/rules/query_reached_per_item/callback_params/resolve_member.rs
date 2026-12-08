@@ -6,23 +6,8 @@ use crate::codebase::dependencies::extract::{
 };
 use crate::codebase::dependencies::graph::ImportTarget;
 use crate::codebase::ts_source::facts::TsFileFacts;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-pub(super) fn collect_member_chain<'a>(
-    mut expr: &'a ValueExpression,
-    tail: &'a str,
-) -> Option<(&'a str, Option<usize>, Vec<&'a str>)> {
-    let mut parts = vec![tail];
-    while let ValueExpression::Member(base, member) = expr {
-        parts.push(member.as_str());
-        expr = base.as_ref();
-    }
-    let ValueExpression::Named { name, scope, .. } = expr else {
-        return None;
-    };
-    parts.reverse();
-    Some((name.as_str(), *scope, parts))
-}
 
 pub(super) fn has_receiver_mutation(ts: &TsFileFacts, name: &str, scope: Option<usize>) -> bool {
     let sid = scope.unwrap_or(0);
@@ -100,6 +85,44 @@ fn resolve_exported_value(
     found
 }
 
+pub(super) fn collect_mutated_exported_objects(
+    graph: &DepGraph,
+    facts: &CheckFactMap,
+) -> BTreeSet<(PathBuf, String)> {
+    let mut mutated = BTreeSet::new();
+    for file in facts.graph_file_universe() {
+        let Some(ts) = usable_ts(facts, file) else { continue };
+        let vf = &ts.value_flow;
+        if vf.receiver_mutations.is_none()
+            && vf.possible_receiver_mutations.is_none()
+            && vf.replacements.is_none()
+        {
+            continue;
+        }
+        for imp in &ts.imported_bindings {
+            if imp.is_type_only
+                || imp.kind == ImportedBindingKind::Namespace
+                || !has_receiver_mutation(ts, &imp.local, Some(0))
+            {
+                continue;
+            }
+            let Some(ImportTarget::File(target)) = graph.import_target(file, &imp.specifier)
+            else {
+                continue;
+            };
+            let root = match imp.kind {
+                ImportedBindingKind::Named => imp.imported.as_str(),
+                ImportedBindingKind::Default => "default",
+                ImportedBindingKind::Namespace => continue,
+            };
+            if let Some(canon) = resolve_exported_value(graph, facts, target, root, 0) {
+                mutated.insert(canon);
+            }
+        }
+    }
+    mutated
+}
+
 pub(super) fn resolve_exported_object_member(
     ctx: &ResolveContext<'_>,
     binding: &ImportedBinding,
@@ -127,7 +150,11 @@ pub(super) fn resolve_exported_object_member(
     let Some(def_ts) = usable_ts(ctx.facts, &def_file) else {
         return;
     };
-    if has_receiver_mutation(def_ts, &local_name, Some(0)) {
+    if ctx
+        .mutated_exported_objects
+        .contains(&(def_file.clone(), local_name.clone()))
+        || has_receiver_mutation(def_ts, &local_name, Some(0))
+    {
         return;
     }
     let Some(value_binding) = def_ts

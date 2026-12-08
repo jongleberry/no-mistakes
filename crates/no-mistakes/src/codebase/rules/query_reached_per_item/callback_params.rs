@@ -32,6 +32,7 @@ pub(super) struct PerItemParamIndex {
     callers_by_target: BTreeMap<(PathBuf, CallableId), Vec<PathBuf>>,
     file_call_indices: BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
     file_eager: index::FileEagerParents,
+    mutated_exported_objects: BTreeSet<(PathBuf, String)>,
 }
 
 pub(super) struct EffectParamIndex<'a> {
@@ -149,6 +150,35 @@ pub(super) fn exact_local_callable(
         .iter()
         .find(|(binding_scope, binding_name, _)| *binding_scope == scope && binding_name == name)
         .map(|(_, _, cb_id)| *cb_id)
+}
+
+pub(super) fn is_reassigned_local(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
+    if ts
+        .value_flow
+        .bindings
+        .iter()
+        .any(|b| b.scope == scope && b.name == name && b.invalidated_at.is_some())
+    {
+        return true;
+    }
+    let declared_at = ts
+        .callable_binding_declared_at
+        .iter()
+        .find(|(s, n, _)| *s == scope && n == name)
+        .map(|(_, _, at)| *at)
+        .or_else(|| {
+            ts.value_flow
+                .bindings
+                .iter()
+                .find(|b| b.scope == scope && b.name == name)
+                .map(|b| b.declared_at)
+        });
+    ts.value_flow.identifier_writes.iter().any(|w| {
+        w.scope == scope
+            && w.name == name
+            && w.members.is_empty()
+            && declared_at.is_none_or(|d| w.at > d)
+    })
 }
 
 #[cfg(test)]

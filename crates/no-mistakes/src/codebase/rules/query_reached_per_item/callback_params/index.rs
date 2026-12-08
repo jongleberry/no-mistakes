@@ -147,6 +147,9 @@ impl PerItemParamIndex {
             callers_by_target,
             file_call_indices,
             file_eager,
+            mutated_exported_objects: super::resolve_member::collect_mutated_exported_objects(
+                graph, facts,
+            ),
         }
     }
 }

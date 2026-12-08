@@ -24,48 +24,58 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
         vec![
             (
                 "src/entry.mjs",
-                26,
+                27,
                 Some("postgres: runDefaultOmitted → forEachWithDefault → writeRow")
             ),
             (
                 "src/entry.mjs",
-                30,
+                31,
                 Some("postgres: runDefaultUndefined → forEachWithDefault → writeRow")
             ),
             (
                 "src/entry.mjs",
-                38,
+                39,
                 Some("postgres: runNestedMember → forEachWithDefault → api.v1.write")
             ),
             (
                 "src/entry.mjs",
-                50,
+                51,
                 Some("audit: runNonExemptedAudit → forwardToExempted → writeAudit")
             ),
             (
                 "src/entry.mjs",
-                58,
+                59,
                 Some("postgres: runFactoryDirty → <unknown> → writeRow")
             ),
             (
                 "src/entry.mjs",
-                66,
+                67,
                 Some("postgres: runLocalHelperDirty → batchViaLocalHelper → writeRow")
             ),
             (
                 "src/entry.mjs",
-                82,
+                83,
                 Some("postgres: runNamedIteratorDirty → batchViaNamedIteratorStep → writeRow")
             ),
             (
                 "src/entry.mjs",
-                123,
+                124,
                 Some("audit: runViaExemptedLocalAudit → outerViaExemptedLocal → writeAudit")
             ),
             (
                 "src/entry.mjs",
-                127,
+                128,
                 Some("postgres: runImportedObjectMethod → forEachWithDefault → repo/save → writeRow")
+            ),
+            (
+                "src/entry.mjs",
+                148,
+                Some("postgres: runConditionalCallback → forEachWithDefault → runConditionalCallback/<anonymous:1> → writeRow")
+            ),
+            (
+                "src/entry.mjs",
+                159,
+                Some("postgres: runStaticAliasImport → forEachWithDefault → aliasWrite")
             ),
             (
                 "src/helpers.mjs",

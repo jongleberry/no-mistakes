@@ -103,7 +103,12 @@ impl<'a> SqlGapFingerprinter<'a> {
         let Some(first_line) = lines.next() else {
             return String::new();
         };
-        let mut slice: String = first_line.chars().skip(column.saturating_sub(1)).collect();
+        let byte_col = first_line
+            .char_indices()
+            .nth(column.saturating_sub(1))
+            .map_or(first_line.len(), |(index, _)| index);
+        let start = first_line[..byte_col].rfind(';').map_or(0, |i| i + 1);
+        let mut slice = first_line[start..].to_owned();
         for rest in lines {
             slice.push('\n');
             slice.push_str(rest);

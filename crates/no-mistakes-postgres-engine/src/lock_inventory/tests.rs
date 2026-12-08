@@ -186,6 +186,35 @@ fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
     assert_ne!(collect_gap(same_line_f), collect_gap(same_line_g));
     assert_eq!(collect_gap(same_line_f), collect_gap(&same_line_f_shifted));
 
+    let collect_routine_gap = |sql: &str| {
+        let facts = extract_sql_statement_facts_with_policy(
+            sql,
+            false,
+            None,
+            SqlLocationDemand::None,
+            StatementPolicySources {
+                collect_lock_inventory: true,
+                ..Default::default()
+            },
+            false,
+        );
+        let mut row = FileInventory::default();
+        record_sql_statement(&mut row, &facts, &helpers, Some(sql));
+        row.gaps
+            .into_iter()
+            .find(|gap| gap.reason == ROUTINE_GAP)
+            .unwrap()
+            .fingerprint
+    };
+    let unlexed_create =
+        "SELECT 1; CREATE FUNCTION f() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\nSELECT 'unterminated";
+    let unlexed_replace =
+        "SELECT 1; CREATE OR REPLACE FUNCTION f() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\nSELECT 'unterminated";
+    assert_ne!(
+        collect_routine_gap(unlexed_create),
+        collect_routine_gap(unlexed_replace)
+    );
+
     let keyed: LockInventoryBaselineUnanalyzed = serde_json::from_str(
         r#"{"file":"src/repo.ts","key":"abc#1","reason":"executor SQL could not be resolved"}"#,
     )

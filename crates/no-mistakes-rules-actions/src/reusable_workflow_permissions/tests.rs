@@ -278,3 +278,21 @@ fn document_grants_match_merge_and_invalid_permission_errors() {
         );
     }
 }
+
+#[test]
+fn duplicate_mapping_key_detection_covers_string_primitive_null_and_complex_keys() {
+    let dup_string =
+        Document::parse_single_with_scalars("permissions:\n  packages: read\n  packages: write\n")
+            .unwrap();
+    assert_eq!(first_duplicate_mapping_key_line(&dup_string), Some(2));
+
+    let dup_primitive = Document::parse_single_with_scalars("map:\n  1: a\n  1: b\n").unwrap();
+    assert_eq!(first_duplicate_mapping_key_line(&dup_primitive), Some(2));
+
+    let dup_null = Document::parse_single_with_scalars("map:\n  null: a\n  ~: b\n").unwrap();
+    assert_eq!(first_duplicate_mapping_key_line(&dup_null), Some(2));
+
+    let distinct =
+        Document::parse_single_with_scalars("map:\n  \"1\": a\n  1: b\n  ? [x]\n  : c\n").unwrap();
+    assert_eq!(first_duplicate_mapping_key_line(&distinct), None);
+}

@@ -12,7 +12,7 @@ mod document;
 mod grants;
 mod report;
 
-pub use document::{CalleeError, LoadedWorkflow};
+pub use document::{first_duplicate_mapping_key_line, CalleeError, LoadedWorkflow};
 use report::record_outcome;
 
 pub const RULE_ID: &str = "github-actions-reusable-workflow-permissions";

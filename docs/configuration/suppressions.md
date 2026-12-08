@@ -43,9 +43,10 @@ roots, narrowed by their top-level `include` and `exclude`. It includes disabled
 applications so their stale exceptions remain visible. Rule-specific input
 options are not reinterpreted as audit file filters, with one containment
 exception: when [`github-actions-runner-policy`](../rules/github-actions-runner-policy.md)
-selects a workflow symlink that resolves outside the checkout (including under
-its `excludePaths` option), both shared suppression lookup and the directive
-audit skip that external target. This means a directive in
+selects a workflow symlink that resolves outside the checkout (a selection
+narrowed by runner policy's `excludePaths` option, so symlinks matched by
+`excludePaths` remain eligible for the directive audit), both shared suppression
+lookup and the directive audit skip that external target. This means a directive in
 a file skipped by a rule's own `exclude` option (or an option such as
 `sqlInclude`) can still be reported as unused: the audit selects files from the
 declared roots and top-level filters, not from that rule's input options. A

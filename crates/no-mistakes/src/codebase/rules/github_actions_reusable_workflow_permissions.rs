@@ -8,7 +8,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
 pub(in crate::codebase::rules) use no_mistakes_rules_actions::reusable_workflow_permissions::Options;
 use no_mistakes_rules_actions::reusable_workflow_permissions::{
-    scan_caller_workflow, CalleeError, LoadedWorkflow,
+    first_duplicate_mapping_key_line, scan_caller_workflow, CalleeError, LoadedWorkflow,
 };
 use rayon::prelude::*;
 use std::{
@@ -140,19 +140,26 @@ fn parse_permissions_workflow(
         return parse_yaml(root, path, sources, source, RULE_ID, true).map(LoadedWorkflow::Value);
     }
     match sources.parse_loaded_positional_yaml(path, source) {
-        Ok(document) => Ok(LoadedWorkflow::Document(document)),
-        Err(SingleDocumentError::Empty) => Ok(LoadedWorkflow::Empty),
-        Err(error) => {
-            let mut finding = source_access::unanalyzable_source(
-                root,
-                path,
-                RULE_ID,
-                format_args!("YAML could not be parsed as a single workflow document"),
-            );
-            finding.line = error.line();
-            Err(Box::new(finding))
+        Ok(document) => {
+            if let Some(line) = first_duplicate_mapping_key_line(&document) {
+                return Err(yaml_parse_finding(root, path, line));
+            }
+            Ok(LoadedWorkflow::Document(document))
         }
+        Err(SingleDocumentError::Empty) => Ok(LoadedWorkflow::Empty),
+        Err(error) => Err(yaml_parse_finding(root, path, error.syntax_line())),
     }
+}
+
+fn yaml_parse_finding(root: &Path, path: &Path, line: usize) -> Box<RuleFinding> {
+    let mut finding = source_access::unanalyzable_source(
+        root,
+        path,
+        RULE_ID,
+        format_args!("YAML could not be parsed as a single workflow document"),
+    );
+    finding.line = line;
+    Box::new(finding)
 }
 
 fn load_callee(

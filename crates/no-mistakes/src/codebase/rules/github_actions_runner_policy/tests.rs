@@ -263,4 +263,37 @@ rules:
             (".github/workflows/missing.yml", Some("build")),
         ]
     );
+
+    let mistyped_selector: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels: [fleet-large]
+      requiredJobs:
+        "ci.yml:build": fleet-large
+        "ci.ym:build": fleet-large
+      exactLabelJobs:
+        fleet-large:
+          - ci.yml:build
+          - ci.ym:deploy
+"#,
+    )
+    .unwrap();
+    let (mistyped_diag, _) =
+        diagnostics_with_coverage(&absent_root, &mistyped_selector, &files, &sources, false)
+            .unwrap();
+    let mistyped_reported: Vec<_> = mistyped_diag
+        .findings
+        .iter()
+        .map(|f| (f.file.as_str(), f.target.as_deref()))
+        .collect();
+    assert_eq!(
+        mistyped_reported,
+        vec![
+            (".github/workflows/ci.ym", Some("deploy")),
+            (".github/workflows/ci.ym", Some("build")),
+        ]
+    );
 }

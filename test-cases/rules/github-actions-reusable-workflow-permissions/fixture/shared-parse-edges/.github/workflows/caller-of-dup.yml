@@ -1,0 +1,7 @@
+name: Caller of duplicate callee
+on: push
+permissions:
+  packages: write
+jobs:
+  call:
+    uses: ./.github/workflows/dup-callee.yml

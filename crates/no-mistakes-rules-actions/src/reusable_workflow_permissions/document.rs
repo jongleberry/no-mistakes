@@ -3,6 +3,7 @@ use crate::workflow_permissions::{
     effective_permissions_from_specs, PermissionLevel, PermissionSpec, PERMISSION_SCOPES,
 };
 use crate::yaml_document::{Document, Kind};
+use rustc_hash::FxHashSet;
 use serde_yaml::Value;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -18,6 +19,39 @@ pub enum LoadedWorkflow {
 pub enum CalleeError {
     OutsideCheckout,
     Reason(&'static str),
+}
+
+#[derive(Eq, Hash, PartialEq)]
+enum KeyIdentity<'a> {
+    String(&'a str),
+    Primitive(&'a str),
+    Null,
+    Node(usize),
+}
+
+/// Match `serde_yaml::Value`'s duplicate-key rejection across mappings in `doc`.
+pub fn first_duplicate_mapping_key_line(doc: &Document) -> Option<usize> {
+    for node in &doc.nodes {
+        let Kind::Mapping(children) = &node.kind else {
+            continue;
+        };
+        let mut seen = FxHashSet::default();
+        for pair in children.as_chunks::<2>().0 {
+            let resolved = doc.resolved(pair[0]);
+            let identity = match &resolved.kind {
+                Kind::String(text) => KeyIdentity::String(text.as_str()),
+                Kind::Other => match resolved.primitive.as_deref() {
+                    Some(primitive) => KeyIdentity::Primitive(primitive),
+                    None => KeyIdentity::Null,
+                },
+                _ => KeyIdentity::Node(doc.resolved_id(pair[0])),
+            };
+            if !seen.insert(identity) {
+                return Some(node.line);
+            }
+        }
+    }
+    None
 }
 
 pub(super) fn requests_loaded(callee: &LoadedWorkflow) -> Result<Grants, &'static str> {

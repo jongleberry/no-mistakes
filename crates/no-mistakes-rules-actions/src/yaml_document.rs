@@ -59,9 +59,9 @@ impl Document {
                 emit_comments: true,
             },
         );
-        let incomplete_line = failure.map(|(complete_roots, line)| {
-            document.roots.truncate(complete_roots);
-            line
+        let incomplete_line = failure.map(|failure| {
+            document.roots.truncate(failure.complete_roots);
+            failure.document_start
         });
         (document, incomplete_line)
     }

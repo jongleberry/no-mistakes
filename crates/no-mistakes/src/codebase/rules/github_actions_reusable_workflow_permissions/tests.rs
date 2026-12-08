@@ -259,3 +259,91 @@ rules:
     );
     assert_eq!(broken_sources.yaml_parse_count(), 1);
 }
+
+#[test]
+fn shared_parse_rejects_duplicate_keys_and_preserves_syntax_error_line_suppressions() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("shared-parse-edges")
+        .canonicalize()
+        .unwrap();
+    let paths = [
+        "valid-callee.yml",
+        "dup-callee.yml",
+        "caller-of-dup.yml",
+        "dup-caller.yml",
+        "suppressed-syntax.yml",
+        "unsuppressed-syntax.yml",
+    ]
+    .map(|file| root.join(".github/workflows").join(file));
+    let permissions_only: NoMistakesConfig = serde_yaml::from_str(
+        "
+rules:
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+    options:
+      unanalyzable: report
+",
+    )
+    .unwrap();
+    let combined: NoMistakesConfig = serde_yaml::from_str(
+        "
+rules:
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+    options:
+      unanalyzable: report
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: report
+      allowedLabels: [fleet]
+",
+    )
+    .unwrap();
+
+    let only_sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    let only_diag =
+        diagnostics_with_files_and_sources(&root, &permissions_only, &paths, &only_sources, false)
+            .unwrap();
+
+    let combined_sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    let _ = super::super::github_actions_runner_policy::diagnostics_with_files_and_sources(
+        &root,
+        &combined,
+        &paths,
+        &combined_sources,
+        false,
+    )
+    .unwrap();
+    let combined_diag =
+        diagnostics_with_files_and_sources(&root, &combined, &paths, &combined_sources, false)
+            .unwrap();
+
+    fn summary(diag: &AnalysisDiagnostics) -> Vec<(&str, usize, Option<&str>)> {
+        diag.findings
+            .iter()
+            .map(|f| (f.file.as_str(), f.line, f.target.as_deref()))
+            .collect()
+    }
+    let expected = vec![
+        (".github/workflows/caller-of-dup.yml", 6, Some("call")),
+        (".github/workflows/dup-callee.yml", 8, Some("unanalyzable")),
+        (".github/workflows/dup-caller.yml", 4, Some("unanalyzable")),
+        (
+            ".github/workflows/unsuppressed-syntax.yml",
+            4,
+            Some("unanalyzable"),
+        ),
+    ];
+    assert_eq!(summary(&only_diag), expected, "{:?}", only_diag.findings);
+    assert_eq!(
+        summary(&combined_diag),
+        expected,
+        "{:?}",
+        combined_diag.findings
+    );
+    assert!(combined_diag.findings[0]
+        .message
+        .contains("local workflow YAML could not be parsed"));
+    assert_eq!(combined_sources.yaml_parse_count(), paths.len());
+}

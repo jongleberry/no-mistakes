@@ -157,7 +157,10 @@ pub fn guard_selected_workflows(
         if let Ok(paths) = rule
             .strict_rule_options()
             .and_then(compile)
-            .and_then(|opts| selected_workflow_paths(root, config, rule, files, &opts))
+            .and_then(|opts| {
+                WorkflowApplicationScope::new(root, config, rule)
+                    .map(|scope| scope.selected_paths(files, &opts))
+            })
         {
             sources.guard_workflows(paths);
         }

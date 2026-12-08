@@ -2,6 +2,7 @@ use super::workflow_selected;
 use crate::codebase::rules::{
     file_allowed_by_roots_and_skip, path_filter::RulePathFilter, skip_dir_set, target_roots,
 };
+use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rules_actions::runner_policy::options::{CompiledOptions, RequiredJobKey};
@@ -25,9 +26,15 @@ impl<'a> WorkflowApplicationScope<'a> {
         })
     }
 
-    pub(super) fn selects_path(&self, path: &Path, exclude_paths: &globset::GlobSet) -> bool {
+    fn allows_selector_path(&self, path: &Path, exclude_paths: &globset::GlobSet) -> bool {
+        let rel = relative_slash_path(self.root, path);
         file_allowed_by_roots_and_skip(self.root, &self.skip, path, &self.target_roots)
             && self.filter.is_match(path)
+            && !exclude_paths.is_match(rel.as_str())
+    }
+
+    pub(super) fn selects_path(&self, path: &Path, exclude_paths: &globset::GlobSet) -> bool {
+        self.allows_selector_path(path, exclude_paths)
             && workflow_selected(self.root, path, exclude_paths)
     }
 
@@ -58,7 +65,7 @@ impl<'a> WorkflowApplicationScope<'a> {
                 continue;
             }
             let path = crate::config::resolve(self.root, Path::new(&wj.rel_path()));
-            if !self.selects_path(&path, &opts.exclude_paths) {
+            if !self.allows_selector_path(&path, &opts.exclude_paths) {
                 workflows.insert(wj.workflow.clone());
             }
         }

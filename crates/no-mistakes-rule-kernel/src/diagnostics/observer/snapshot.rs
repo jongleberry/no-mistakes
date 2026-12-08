@@ -23,7 +23,14 @@ impl InvocationObserver {
         self.progress.as_ref().map(|state| state.lock().unwrap())
     }
 
-    pub(super) fn snapshot_from(&self, recorded: Vec<TimingDiagnostic>) -> DiagnosticsSnapshot {
+    pub(super) fn snapshot_from(&self, mut recorded: Vec<TimingDiagnostic>) -> DiagnosticsSnapshot {
+        if let Some(duration) = self.source_read_duration() {
+            recorded.push(TimingDiagnostic {
+                label: "read.source".to_string(),
+                duration,
+                kind: TimingKind::Parallel,
+            });
+        }
         let mut grouped = BTreeMap::<(String, TimingKind), Duration>::new();
         for entry in recorded {
             *grouped.entry((entry.label, entry.kind)).or_default() += entry.duration;

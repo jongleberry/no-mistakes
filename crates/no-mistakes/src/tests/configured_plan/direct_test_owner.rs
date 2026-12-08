@@ -20,100 +20,129 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
     // pass, and graph configuration. They have no ordering dependency, so run
     // them concurrently and merge deterministically below.
     let (graph, discovered_tests) =
-        rayon::join(|| prepared.graph(), || prepared.discover_tests(framework));
+        crate::perf_trace::trace("tests_plan.graph_and_discovery", || {
+            let observer = crate::diagnostics::current();
+            rayon::join(
+                || {
+                    crate::diagnostics::with_observer(observer.clone(), || {
+                        crate::diagnostics::with_timing_kind(
+                            crate::diagnostics::TimingKind::Parallel,
+                            || prepared.graph(),
+                        )
+                    })
+                },
+                || {
+                    crate::diagnostics::with_observer(observer.clone(), || {
+                        crate::diagnostics::with_timing_kind(
+                            crate::diagnostics::TimingKind::Parallel,
+                            || {
+                                crate::perf_trace::trace("tests_plan.discovery", || {
+                                    prepared.discover_tests(framework)
+                                })
+                            },
+                        )
+                    })
+                },
+            )
+        });
     let graph = graph?;
     let discovered_tests = discovered_tests?;
     let root = &prepared.root;
-    let discovered_set: HashSet<PathBuf> = discovered_tests.tests.iter().cloned().collect();
-    let mut selected = BTreeMap::<PathBuf, SelectedTest>::new();
+    let selected = crate::perf_trace::trace("tests_plan.select", || {
+        let discovered_set: HashSet<PathBuf> = discovered_tests.tests.iter().cloned().collect();
+        let mut selected = BTreeMap::<PathBuf, SelectedTest>::new();
 
-    // Include deleted sources too: their phantom node remains in the prepared
-    // graph specifically so a direct reverse owner edge stays queryable.
-    let changed_files = prepared
-        .changed_files
-        .iter()
-        .chain(prepared.collected.deleted.iter())
-        .collect::<BTreeSet<_>>();
-    for changed in changed_files {
-        let changed_rel = relative_path(root, changed);
-        if discovered_set.contains(changed) {
-            insert_selection(
-                &mut selected,
-                changed.clone(),
-                SelectedTest {
-                    test_file: changed_rel.clone(),
-                    confidence: crate::tests::Confidence::High,
-                    targets: Vec::new(),
-                    reasons: vec![crate::tests::ImpactReason {
-                        changed_file: changed_rel.clone(),
-                        path: vec![changed_rel.clone()],
-                        via: vec!["self".to_string()],
-                        via_details: Vec::new(),
-                    }],
-                },
-            );
-        }
-
-        let changed_node = NodeId::file(changed.clone());
-        for (dependent, edge) in graph
-            .dependents_of_node(&changed_node)
-            .into_iter()
-            .flatten()
-        {
-            let NodeId::File(test_path) = dependent else {
-                continue;
-            };
-            if !discovered_set.contains(test_path.as_ref()) {
-                continue;
+        // Include deleted sources too: their phantom node remains in the prepared
+        // graph specifically so a direct reverse owner edge stays queryable.
+        let changed_files = prepared
+            .changed_files
+            .iter()
+            .chain(prepared.collected.deleted.iter())
+            .collect::<BTreeSet<_>>();
+        for changed in changed_files {
+            let changed_rel = relative_path(root, changed);
+            if discovered_set.contains(changed) {
+                insert_selection(
+                    &mut selected,
+                    changed.clone(),
+                    SelectedTest {
+                        test_file: changed_rel.clone(),
+                        confidence: crate::tests::Confidence::High,
+                        targets: Vec::new(),
+                        reasons: vec![crate::tests::ImpactReason {
+                            changed_file: changed_rel.clone(),
+                            path: vec![changed_rel.clone()],
+                            via: vec!["self".to_string()],
+                            via_details: Vec::new(),
+                        }],
+                    },
+                );
             }
-            let test_rel = relative_path(root, test_path);
-            insert_selection(
-                &mut selected,
-                test_path.to_path_buf(),
-                SelectedTest {
-                    test_file: test_rel.clone(),
-                    confidence: crate::tests::plan::path_confidence(&[*edge]),
-                    targets: Vec::new(),
-                    reasons: vec![crate::tests::ImpactReason {
-                        changed_file: changed_rel.clone(),
-                        path: vec![changed_rel.clone(), test_rel],
-                        via: vec![crate::tests::plan::impact_reason_label(*edge).to_string()],
-                        via_details: vec![crate::tests::plan::resource_edge_detail(
-                            graph,
-                            dependent,
-                            &changed_node,
-                            *edge,
-                            root,
-                        )],
-                    }],
-                },
-            );
-        }
-    }
 
-    let selected_tests = sorted_selected_tests(selected);
-    let mut plan = TestPlan {
-        changed_files: Vec::new(),
-        groups: vec![TestPlanGroupResult {
-            r#type: "direct-test-owner".to_string(),
-            selected: selected_tests
-                .iter()
-                .map(|test| test.test_file.clone())
-                .collect(),
-            remaining: discovered_tests
-                .tests
-                .len()
-                .saturating_sub(selected_tests.len()),
-            limit: None,
-        }],
-        selected_tests,
-        warnings: direct_owner_warnings(framework, prepared, graph),
-        fallback_triggered: false,
-        fallback_reason: None,
-        ..Default::default()
-    };
-    attach_targets(&mut plan, root, &discovered_tests);
-    Ok(plan)
+            let changed_node = NodeId::file(changed.clone());
+            for (dependent, edge) in graph
+                .dependents_of_node(&changed_node)
+                .into_iter()
+                .flatten()
+            {
+                let NodeId::File(test_path) = dependent else {
+                    continue;
+                };
+                if !discovered_set.contains(test_path.as_ref()) {
+                    continue;
+                }
+                let test_rel = relative_path(root, test_path);
+                insert_selection(
+                    &mut selected,
+                    test_path.to_path_buf(),
+                    SelectedTest {
+                        test_file: test_rel.clone(),
+                        confidence: crate::tests::plan::path_confidence(&[*edge]),
+                        targets: Vec::new(),
+                        reasons: vec![crate::tests::ImpactReason {
+                            changed_file: changed_rel.clone(),
+                            path: vec![changed_rel.clone(), test_rel],
+                            via: vec![crate::tests::plan::impact_reason_label(*edge).to_string()],
+                            via_details: vec![crate::tests::plan::resource_edge_detail(
+                                graph,
+                                dependent,
+                                &changed_node,
+                                *edge,
+                                root,
+                            )],
+                        }],
+                    },
+                );
+            }
+        }
+        selected
+    });
+
+    Ok(crate::perf_trace::trace("tests_plan.assemble", || {
+        let selected_tests = sorted_selected_tests(selected);
+        let mut plan = TestPlan {
+            changed_files: Vec::new(),
+            groups: vec![TestPlanGroupResult {
+                r#type: "direct-test-owner".to_string(),
+                selected: selected_tests
+                    .iter()
+                    .map(|test| test.test_file.clone())
+                    .collect(),
+                remaining: discovered_tests
+                    .tests
+                    .len()
+                    .saturating_sub(selected_tests.len()),
+                limit: None,
+            }],
+            selected_tests,
+            warnings: direct_owner_warnings(framework, prepared, graph),
+            fallback_triggered: false,
+            fallback_reason: None,
+            ..Default::default()
+        };
+        attach_targets(&mut plan, root, &discovered_tests);
+        plan
+    }))
 }
 
 /// Reuse the prepared graph's canonical resource diagnostics. Direct-owner

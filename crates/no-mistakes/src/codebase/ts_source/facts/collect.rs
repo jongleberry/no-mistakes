@@ -41,7 +41,8 @@ pub fn collect_ts_facts_with_context_and_sources(
     context: &TsFactContext,
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> TsFactMap {
-    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let session =
+        crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
     collect_ts_facts_with_context_sources_and_session(&session, files, plan, context, sources)
 }
 

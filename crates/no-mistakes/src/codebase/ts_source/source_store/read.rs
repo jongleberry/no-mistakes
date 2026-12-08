@@ -57,6 +57,13 @@ pub(super) fn read_utf8_arc(path: &Path) -> io::Result<Arc<str>> {
 }
 
 impl SourceStore {
+    pub(super) fn read_utf8_observed(&self, path: &Path) -> io::Result<Arc<str>> {
+        match &self.observer {
+            Some(observer) => observer.trace_source_read(|| read_utf8_arc(path)),
+            None => read_utf8_arc(path),
+        }
+    }
+
     /// Decode language source lossily from the same memoized physical read.
     #[doc(hidden)]
     pub fn read_source_path(&self, path: &Path) -> SourceReadOutcome {

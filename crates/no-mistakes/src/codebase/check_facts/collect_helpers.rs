@@ -29,9 +29,12 @@ pub(super) fn request_sources(
         paths.extend(playwright.source_files().iter().cloned());
         paths.extend(playwright.config_files().iter().cloned());
     }
-    Arc::new(crate::codebase::ts_source::SourceStore::new(Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&paths),
-    )))
+    Arc::new(crate::codebase::ts_source::SourceStore::new_observed(
+        Arc::new(crate::codebase::ts_source::FileInventory::from_paths(
+            &paths,
+        )),
+        crate::diagnostics::current(),
+    ))
 }
 
 pub(super) fn uncollected_files(

@@ -1,4 +1,4 @@
-use crate::tests::configured_plan_candidates::{first_take, stable_take};
+use crate::tests::configured_plan_candidates::{first_take, merge_selected, stable_take};
 use crate::tests::{SelectedTest, TestPlan, TestPlanGroupResult, Warning};
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use std::collections::BTreeMap;
@@ -84,4 +84,41 @@ pub(super) fn select_limited_direct_candidates(
         ));
     }
     picked
+}
+
+pub(super) fn untraceable_dependency_warning(lockfile: &str, package_name: &str) -> Warning {
+    Warning {
+        r#type: "package-dependency-untraceable".to_string(),
+        message: format!(
+            "`{lockfile}` changed `{package_name}` without a causal path to a configured test; full-suite selection requires global fallback opt-in",
+        ),
+        file: lockfile.to_string(),
+        line: None,
+    }
+}
+
+pub(super) fn append_native_fallback_picks(
+    root: &Path,
+    all_tests: &[PathBuf],
+    limit: Option<usize>,
+    picked: Vec<SelectedTest>,
+    used: &mut std::collections::HashSet<String>,
+    selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
+    group_results: &mut Vec<TestPlanGroupResult>,
+) {
+    for test in &picked {
+        used.insert(test.test_file.clone());
+        selected_map
+            .entry(crate::config::resolve(root, Path::new(&test.test_file)))
+            .and_modify(|entry| merge_selected(entry, test))
+            .or_insert_with(|| test.clone());
+    }
+    if !picked.is_empty() {
+        group_results.push(TestPlanGroupResult {
+            r#type: "dependencies".to_string(),
+            selected: picked.iter().map(|test| test.test_file.clone()).collect(),
+            remaining: all_tests.len().saturating_sub(used.len()),
+            limit,
+        });
+    }
 }

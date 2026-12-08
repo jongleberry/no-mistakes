@@ -25,84 +25,93 @@ pub(super) fn generate_framework_plan(
     // Full-suite selection still requires the effective global fallback opt-in.
     let javascript_dependencies =
         crate::tests::prepared_plan::javascript_dependency_framework(Some(framework));
-    let forced_fallback = prepared
-        .framework_config_trigger(framework)
-        .or_else(|| {
-            global_config::excluding_v2_config(root, &collected.files, Some(framework), prepared)
-        })
-        .or_else(|| {
-            if javascript_dependencies && lockfile_analysis.fallback_triggered {
-                lockfile_analysis.warnings.first().map(|w| {
-                    (
-                        w.message.clone(),
-                        crate::config::resolve(root, Path::new(&w.file)),
-                    )
-                })
-            } else {
-                None
-            }
-        })
-        .or_else(|| {
-            javascript_dependencies
-                .then(|| {
+    let forced_fallback = crate::perf_trace::trace("tests_plan.fallback", || {
+        prepared
+            .framework_config_trigger(framework)
+            .or_else(|| {
+                global_config::excluding_v2_config(
+                    root,
+                    &collected.files,
+                    Some(framework),
+                    prepared,
+                )
+            })
+            .or_else(|| {
+                if javascript_dependencies && lockfile_analysis.fallback_triggered {
+                    lockfile_analysis.warnings.first().map(|w| {
+                        (
+                            w.message.clone(),
+                            crate::config::resolve(root, Path::new(&w.file)),
+                        )
+                    })
+                } else {
+                    None
+                }
+            })
+            .or_else(|| {
+                javascript_dependencies
+                    .then(|| {
+                        prepared
+                            .package_manifest_analysis
+                            .fallback_trigger()
+                            .cloned()
+                    })
+                    .flatten()
+            })
+            .or_else(|| {
+                if framework == crate::tests::TestFramework::Swift
+                    && prepared.swift_resolved_analysis.fallback_triggered
+                {
                     prepared
-                        .package_manifest_analysis
-                        .fallback_trigger()
-                        .cloned()
-                })
-                .flatten()
-        })
-        .or_else(|| {
-            if framework == crate::tests::TestFramework::Swift
-                && prepared.swift_resolved_analysis.fallback_triggered
-            {
-                prepared
-                    .swift_resolved_analysis
-                    .warnings
-                    .first()
-                    .map(|warning| {
+                        .swift_resolved_analysis
+                        .warnings
+                        .first()
+                        .map(|warning| {
+                            (
+                                warning.message.clone(),
+                                crate::config::resolve(root, Path::new(&warning.file)),
+                            )
+                        })
+                } else {
+                    None
+                }
+            })
+            .or_else(|| {
+                (framework == crate::tests::TestFramework::Swift
+                    && prepared.swift_manifest_analysis.fallback_triggered)
+                    .then(|| {
+                        let warning = prepared
+                            .swift_manifest_analysis
+                            .warnings
+                            .first()
+                            .expect("fallback warning");
                         (
                             warning.message.clone(),
                             crate::config::resolve(root, Path::new(&warning.file)),
                         )
                     })
-            } else {
-                None
-            }
-        })
-        .or_else(|| {
-            (framework == crate::tests::TestFramework::Swift
-                && prepared.swift_manifest_analysis.fallback_triggered)
-                .then(|| {
-                    let warning = prepared
-                        .swift_manifest_analysis
-                        .warnings
-                        .first()
-                        .expect("fallback warning");
-                    (
-                        warning.message.clone(),
-                        crate::config::resolve(root, Path::new(&warning.file)),
-                    )
-                })
-        })
-        .or_else(|| {
-            (framework == crate::tests::TestFramework::Dotnet
-                && prepared.dotnet_dependency_analysis.fallback_triggered)
-                .then(|| {
-                    let warning = prepared
-                        .dotnet_dependency_analysis
-                        .warnings
-                        .first()
-                        .expect(".NET dependency fallback warning");
-                    (
-                        warning.message.clone(),
-                        crate::config::resolve(root, Path::new(&warning.file)),
-                    )
-                })
-        });
-    let discovered_tests = crate::tests::configured_plan::discover_framework_tests_from_prepared(
-        args, framework, prepared,
-    )?;
+            })
+            .or_else(|| {
+                (framework == crate::tests::TestFramework::Dotnet
+                    && prepared.dotnet_dependency_analysis.fallback_triggered)
+                    .then(|| {
+                        let warning = prepared
+                            .dotnet_dependency_analysis
+                            .warnings
+                            .first()
+                            .expect(".NET dependency fallback warning");
+                        (
+                            warning.message.clone(),
+                            crate::config::resolve(root, Path::new(&warning.file)),
+                        )
+                    })
+            })
+    });
+    let discovered_tests = crate::perf_trace::trace("tests_plan.discovery", || {
+        crate::tests::configured_plan::discover_framework_tests_from_prepared(
+            args, framework, prepared,
+        )
+    })?;
     let mut plan = crate::tests::configured_plan::generate_configured_plan_with_prepared(
         crate::tests::configured_plan::ConfiguredPlanInputs {
             args,
@@ -124,48 +133,52 @@ pub(super) fn generate_framework_plan(
             timing,
         },
     )?;
-    let mut warning_keys: HashSet<WarningKey> = plan.warnings.iter().map(warning_key).collect();
-    let dependency_warnings = javascript_dependencies
-        .then_some(lockfile_analysis.warnings.iter())
-        .into_iter()
-        .flatten()
-        .chain(
-            javascript_dependencies
-                .then_some(prepared.package_manifest_analysis.warnings.iter())
-                .into_iter()
-                .flatten(),
-        )
-        .chain(
-            (framework == crate::tests::TestFramework::Swift)
-                .then_some(prepared.swift_resolved_analysis.warnings.iter())
-                .into_iter()
-                .flatten(),
-        )
-        .chain(
-            (framework == crate::tests::TestFramework::Swift)
-                .then_some(prepared.swift_manifest_analysis.warnings.iter())
-                .into_iter()
-                .flatten(),
-        )
-        .chain(
-            (framework == crate::tests::TestFramework::Dotnet)
-                .then_some(prepared.dotnet_dependency_analysis.warnings.iter())
-                .into_iter()
-                .flatten(),
-        );
-    for warning in dependency_warnings {
-        if warning_keys.insert(warning_key(warning)) {
-            plan.warnings.push(warning.clone());
+    crate::perf_trace::trace("tests_plan.assemble", || {
+        let mut warning_keys: HashSet<WarningKey> = plan.warnings.iter().map(warning_key).collect();
+        let dependency_warnings = javascript_dependencies
+            .then_some(lockfile_analysis.warnings.iter())
+            .into_iter()
+            .flatten()
+            .chain(
+                javascript_dependencies
+                    .then_some(prepared.package_manifest_analysis.warnings.iter())
+                    .into_iter()
+                    .flatten(),
+            )
+            .chain(
+                (framework == crate::tests::TestFramework::Swift)
+                    .then_some(prepared.swift_resolved_analysis.warnings.iter())
+                    .into_iter()
+                    .flatten(),
+            )
+            .chain(
+                (framework == crate::tests::TestFramework::Swift)
+                    .then_some(prepared.swift_manifest_analysis.warnings.iter())
+                    .into_iter()
+                    .flatten(),
+            )
+            .chain(
+                (framework == crate::tests::TestFramework::Dotnet)
+                    .then_some(prepared.dotnet_dependency_analysis.warnings.iter())
+                    .into_iter()
+                    .flatten(),
+            );
+        for warning in dependency_warnings {
+            if warning_keys.insert(warning_key(warning)) {
+                plan.warnings.push(warning.clone());
+            }
         }
-    }
+    });
     if let Some(input) = prepared.changes_input().filter(|input| input.has_work()) {
-        changes::apply(
-            prepared,
-            input,
-            Some(framework),
-            discovered_tests,
-            &mut plan,
-        );
+        crate::perf_trace::trace("tests_plan.select", || {
+            changes::apply(
+                prepared,
+                input,
+                Some(framework),
+                discovered_tests,
+                &mut plan,
+            );
+        });
     }
     Ok(plan)
 }

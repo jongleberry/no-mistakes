@@ -127,11 +127,13 @@ fn value(
         Kind::Mapping(children) => {
             let mut mapping = Mapping::new();
             for &[key, item] in children.as_chunks::<2>().0 {
-                let projected_key = match child(key)? {
-                    Value::String(text) if text == "<<" && !document.is_merge_key(key) => {
-                        literal_merge_like_key()
+                let projected_key = if document.is_merge_key(key) {
+                    Value::String("<<".into())
+                } else {
+                    match child(key)? {
+                        Value::String(text) if text == "<<" => literal_merge_like_key(),
+                        other => other,
                     }
-                    other => other,
                 };
                 if mapping.insert(projected_key, child(item)?).is_some() {
                     return Err(ProjectionError::Unsupported);

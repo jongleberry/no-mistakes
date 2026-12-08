@@ -129,7 +129,10 @@ fn build_node(event: Event<'_>, document: &Document, decode_scalar: bool) -> Opt
                 container: false,
                 flow: false,
                 scalar_style: Some(style),
-                merge_key: text == "<<" && style == ScalarStyle::Plain && tag.is_none(),
+                merge_key: (text == "<<" && style == ScalarStyle::Plain && tag.is_none())
+                    || tag.as_deref().is_some_and(|tag| {
+                        tag.suffix_in_namespace("tag:yaml.org,2002:").as_deref() == Some("merge")
+                    }),
                 explicit_tag: tag.is_some(),
                 primitive,
             })

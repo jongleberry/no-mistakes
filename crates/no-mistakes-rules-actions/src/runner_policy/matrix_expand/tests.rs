@@ -309,6 +309,38 @@ fn traversal_work_limit_retains_confirmed_rows_and_validates_includes() {
 }
 
 #[test]
+fn traversal_work_limit_does_not_retain_stale_labels_for_case_folded_include_filters() {
+    use crate::runner_policy::matrix::{resolve_runs_on, RunsOn};
+
+    let shards: Vec<Value> = (1..=256).map(Value::from).collect();
+    let excludes: Vec<Value> = (257..=386)
+        .map(|shard| serde_yaml::from_str(&format!("shard: {shard}")).unwrap())
+        .collect();
+    let mut matrix = Mapping::new();
+    matrix.insert(
+        Value::from("gate"),
+        serde_yaml::from_str("[{mode: release}]").unwrap(),
+    );
+    matrix.insert(Value::from("shard"), Value::Sequence(shards));
+    matrix.insert(Value::from("exclude"), Value::Sequence(excludes));
+    matrix.insert(
+        Value::from("include"),
+        serde_yaml::from_str("[{gate: {MODE: release}, suffix: '-gpu'}]").unwrap(),
+    );
+
+    let mut strategy = Mapping::new();
+    strategy.insert(Value::from("matrix"), Value::Mapping(matrix));
+    let mut job = Mapping::new();
+    job.insert(Value::from("strategy"), Value::Mapping(strategy));
+    let runs_on = Value::from("fleet${{ matrix.suffix }}");
+
+    assert!(matches!(
+        resolve_runs_on(&job, &runs_on),
+        RunsOn::Unanalyzable(reason) if reason.contains("static expansion work limit")
+    ));
+}
+
+#[test]
 fn uncertain_include_candidate_does_not_certify_dynamic_original_axis() {
     use crate::runner_policy::matrix::{resolve_runs_on, RunsOn};
 

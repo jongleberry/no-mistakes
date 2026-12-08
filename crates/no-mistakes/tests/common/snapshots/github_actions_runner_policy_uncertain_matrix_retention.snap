@@ -31,6 +31,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         },
         {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 23,
+          "message": ".github/workflows/quoted-merge-key.yml:23: cannot verify runner label for job `explicit-merge-tag` (matrix object for `matrix.target.suffix` cannot be resolved statically).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet${{ matrix.target.suffix }}",
+          "target": "explicit-merge-tag"
+        },
+        {
           "file": ".github/workflows/traversal-limit.yml",
           "line": 5,
           "message": ".github/workflows/traversal-limit.yml:5: cannot verify runner label for job `sharded` (`strategy.matrix` exceeds static expansion work limit).",
@@ -75,6 +83,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fleet-small",
           "target": "build"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 14,
+          "message": ".github/workflows/quoted-merge-key.yml:14: job `explicit-str-tag` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "explicit-str-tag"
         },
         {
           "file": ".github/workflows/quoted-merge-key.yml",
@@ -160,6 +176,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 14,
+          "message": ".github/workflows/quoted-merge-key.yml:14: job `explicit-str-tag` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "explicit-str-tag"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
           "line": 5,
           "message": ".github/workflows/quoted-merge-key.yml:5: job `quoted-sibling` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
           "rule": "github-actions-runner-policy",
@@ -242,6 +266,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fleet-small",
           "target": "build"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 14,
+          "message": ".github/workflows/quoted-merge-key.yml:14: job `explicit-str-tag` runs on disallowed runner label `fleet-denied`. Use one of the allowed labels: fleet-large, fleet-small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.target.runner }}",
+          "target": "explicit-str-tag"
+        },
+        {
+          "file": ".github/workflows/quoted-merge-key.yml",
+          "line": 23,
+          "message": ".github/workflows/quoted-merge-key.yml:23: cannot verify runner label for job `explicit-merge-tag` (matrix object for `matrix.target.suffix` cannot be resolved statically).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet${{ matrix.target.suffix }}",
+          "target": "explicit-merge-tag"
         },
         {
           "file": ".github/workflows/quoted-merge-key.yml",

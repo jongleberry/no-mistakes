@@ -169,6 +169,9 @@ fn fallback_filters_keep_ordered_sequence_and_mapping_constraints() {
         ("[linux, x64]", "[linux, x64]", false),
         ("[linux, x64]", "[linux, arm64]", true),
         ("{true: x64, 1: linux}", "{'true': arm64}", false),
+        ("{mode: release}", "{MODE: release}", false),
+        ("{mode: release}", "{MODE: debug}", true),
+        ("{mode: release, MODE: debug}", "{Mode: other}", false),
         ("{true: x64, 1: linux}", "{1: windows}", true),
         ("{1.0e+60: linux}", "{1.0e+60: windows}", false),
     ] {

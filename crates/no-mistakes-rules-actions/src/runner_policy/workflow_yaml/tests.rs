@@ -194,6 +194,13 @@ jobs:
         target:
           - "<<": literal
             runner: fleet-denied
+  str_tagged:
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      matrix:
+        target:
+          - !!str <<: literal
+            runner: fleet-denied
   plain:
     runs-on: ${{ matrix.target.runner }}
     strategy:
@@ -201,6 +208,18 @@ jobs:
         target:
           - <<: { extra: 1 }
             runner: fleet-denied
+  merge_tagged:
+    runs-on: fleet${{ matrix.target.suffix }}
+    strategy:
+      matrix:
+        target:
+          - !!merge <<: { suffix: -gpu }
+  verbatim_merge_tagged:
+    runs-on: fleet${{ matrix.target.suffix }}
+    strategy:
+      matrix:
+        target:
+          - !<tag:yaml.org,2002:merge> <<: { suffix: -gpu }
 "#;
     let doc = Document::parse_single_with_scalars(yaml).ok().unwrap();
     let jobs = doc.field(doc.roots()[0], "jobs").unwrap();
@@ -213,12 +232,22 @@ jobs:
         };
         resolve_runs_on(&projected, &runs_on)
     };
-    assert!(matches!(
-        resolve("quoted"),
-        RunsOn::Labels(labels) if labels == BTreeSet::from(["fleet-denied".to_owned()])
-    ));
-    assert!(matches!(
-        resolve("plain"),
-        RunsOn::Unanalyzable(reason) if reason.contains("cannot be resolved statically")
-    ));
+    for literal in ["quoted", "str_tagged"] {
+        assert!(
+            matches!(
+                resolve(literal),
+                RunsOn::Labels(labels) if labels == BTreeSet::from(["fleet-denied".to_owned()])
+            ),
+            "{literal}"
+        );
+    }
+    for merged in ["plain", "merge_tagged", "verbatim_merge_tagged"] {
+        assert!(
+            matches!(
+                resolve(merged),
+                RunsOn::Unanalyzable(reason) if reason.contains("cannot be resolved statically")
+            ),
+            "{merged}"
+        );
+    }
 }

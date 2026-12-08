@@ -1,0 +1,6 @@
+on: push
+jobs:
+  unlisted:
+    runs-on: ubuntu-latest
+    env:
+      ANY_SECRET: ${{ secrets.ANY_SECRET }}

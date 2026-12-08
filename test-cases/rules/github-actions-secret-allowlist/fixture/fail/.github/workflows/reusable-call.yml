@@ -1,0 +1,10 @@
+on: push
+jobs:
+  inherit-call:
+    uses: org/repo/.github/workflows/deploy.yml@v1
+    secrets: inherit
+  explicit-call:
+    uses: org/repo/.github/workflows/deploy.yml@v1
+    secrets:
+      OK: ${{ secrets.ALLOWED_TOKEN }}
+      BAD: ${{ secrets.DISALLOWED_CALL_SECRET }}

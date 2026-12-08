@@ -1,0 +1,6 @@
+name: helper
+runs:
+  using: composite
+  steps:
+    - run: echo ${{ secrets.COMPOSITE_SECRET }}
+      shell: bash

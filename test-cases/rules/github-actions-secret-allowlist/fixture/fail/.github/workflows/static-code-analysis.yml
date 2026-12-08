@@ -1,0 +1,13 @@
+on: pull_request
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    env:
+      LEAK_ENV: ${{ secrets.X }}
+      TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.X }}
+      - run: |
+          echo ${{ secrets.X }}

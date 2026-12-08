@@ -76,6 +76,7 @@ pub(super) const GITHUB_ACTIONS_RULES: &[&str] = &[
     "github-actions-run-command-policy",
     "github-actions-runner-policy",
     "github-actions-script-expressions",
+    "github-actions-secret-allowlist",
     "github-actions-step-timeouts",
     "github-actions-test-timeout-literals",
     "github-actions-vitest-project-selection",

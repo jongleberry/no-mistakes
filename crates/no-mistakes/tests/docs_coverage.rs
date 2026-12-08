@@ -44,6 +44,8 @@ mod docs_rule_inventory_checks;
 mod docs_rule_inventory_dependency_license_policy;
 #[path = "support/docs_rule_inventory_docker_build_secrets.rs"]
 mod docs_rule_inventory_docker_build_secrets;
+#[path = "support/docs_rule_inventory_secret_allowlist.rs"]
+mod docs_rule_inventory_secret_allowlist;
 
 #[test]
 fn review_found_doc_regressions_stay_fixed() {

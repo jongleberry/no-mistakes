@@ -1,0 +1,7 @@
+# no-mistakes-disable-file github-actions-secret-allowlist
+on: push
+jobs:
+  ignored:
+    runs-on: ubuntu-latest
+    env:
+      SECRET: ${{ secrets.IGNORED }}

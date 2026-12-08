@@ -1,0 +1,6 @@
+on: push
+jobs:
+  caller:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/helper

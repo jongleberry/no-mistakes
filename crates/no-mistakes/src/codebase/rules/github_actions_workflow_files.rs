@@ -10,6 +10,7 @@ pub(super) mod dispatch;
 pub(in crate::codebase::rules) mod env_policy;
 pub(super) use no_mistakes_rules_actions::job_lines;
 pub(in crate::codebase::rules) mod no_poll_wait_job;
+pub(in crate::codebase::rules) mod policy_runner;
 pub(in crate::codebase::rules) mod pr_diff_range;
 pub(super) mod reusable_reference;
 pub(super) use no_mistakes_rules_actions::run_scripts;

@@ -18,6 +18,7 @@ pub mod github_actions_no_insta_snapshot_updates;
 pub mod github_actions_pinned_hash;
 pub mod github_actions_run_command_policy;
 pub mod github_actions_script_expressions;
+pub mod github_actions_secret_allowlist;
 pub mod github_actions_step_timeouts;
 pub mod github_actions_test_timeout_literals;
 pub mod github_actions_vitest_project_selection;

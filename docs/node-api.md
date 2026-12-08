@@ -166,6 +166,11 @@ use the shared `unanalyzable` policy; definite inherited write grants remain
 findings under every policy. The rule adds no function, option, or report
 type, so `check()` remains the runtime entrypoint.
 
+Configured [`github-actions-secret-allowlist`](rules/github-actions-secret-allowlist.md)
+rules also run through async `check()` and `analyzeProject()` check reports
+with the same workflow/job allowlist matching, local composite action traversal,
+`options.unanalyzable` handling, and suppressions as CLI `check`.
+
 `no-single-enqueue-in-loop` accepts `singleExportPattern`, `bulkExportPattern`,
 and `moduleGlobs` in the YAML rule options loaded by async `check({ root, config })`
 and `analyzeProject()` check reports. CLI and Node share the prepared call graph

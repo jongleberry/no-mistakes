@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 mod merge;
 mod number;
 mod parse;
+mod parse_node;
 mod strict;
 pub use strict::SingleDocumentError;
 
@@ -24,6 +25,7 @@ pub struct Node {
     merge_key: bool,
     explicit_tag: bool,
     pub primitive: Option<String>,
+    pub raw: Option<String>,
 }
 
 pub struct Document {

@@ -1,0 +1,16 @@
+on: push
+jobs:
+  edge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./
+      - uses: ./.github/actions/helper/
+      - uses: ./.github/actions/docker-only
+      # no-mistakes-disable-next-line github-actions-secret-allowlist
+      - uses: ./.github/actions/suppressed-missing
+      - uses: ./.github/actions/missing
+      - uses: ./../escape
+      - run: >-
+          # no-mistakes-disable-next-line github-actions-secret-allowlist
+          echo "${{ secrets.FOLDED_SUPPRESSED }}"
+          echo "${{ secrets.FOLDED_REPORTED }}"

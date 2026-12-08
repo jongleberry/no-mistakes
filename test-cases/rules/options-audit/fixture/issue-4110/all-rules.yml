@@ -50,6 +50,7 @@ rules:
   - {rule: github-actions-run-command-policy, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-runner-policy, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-script-expressions, scope: repository, options: {bogusOption: true}}
+  - {rule: github-actions-secret-allowlist, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-step-timeouts, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-test-timeout-literals, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-vitest-project-selection, scope: repository, options: {bogusOption: true}}

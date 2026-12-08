@@ -216,6 +216,8 @@ mod cli_gha_snapshot_run_command_policy;
 mod cli_gha_snapshot_runner_policy;
 #[path = "cli_gha_snapshot_script_expressions.rs"]
 mod cli_gha_snapshot_script_expressions;
+#[path = "cli_gha_snapshot_secret_allowlist.rs"]
+mod cli_gha_snapshot_secret_allowlist;
 #[path = "cli_gha_snapshot_step_timeouts.rs"]
 mod cli_gha_snapshot_step_timeouts;
 #[path = "cli_gha_snapshot_test_timeout_literals.rs"]

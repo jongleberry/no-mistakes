@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: github-actions-secret-allowlist
+    scope: repository
+    options:
+      allowed:
+        ".github/workflows/static-code-analysis.yml": []
+        ".github/workflows/main-cloudflare-worker.yml": []
+        ".github/workflows/main-cloudflare-worker.yml#deploy":
+          - CLOUDFLARE_API_TOKEN
+          - CLOUDFLARE_ACCOUNT_ID
+        ".github/workflows/reusable-call.yml":
+          - ALLOWED_TOKEN
+        ".github/workflows/composite-caller.yml": []

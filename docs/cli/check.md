@@ -529,6 +529,11 @@ write grant, including `id-token: write` and reusable-workflow callers. Explicit
 job permissions replace the workflow grant. Unknown declarations follow
 `options.unanalyzable`; see [job permissions](../rules/github-actions-job-permissions.md).
 
+`github-actions-secret-allowlist` enforces per-workflow and per-`workflow#job`
+allowlists on `${{ secrets.* }}` references (across `env:`, `with:`, `run:`,
+`secrets:`, `if:`, and called local composite actions) and `secrets: inherit`.
+See [secret allowlist](../rules/github-actions-secret-allowlist.md).
+
 The opt-in [coverage-producer-assertion-owner](../rules/coverage-producer-assertion-owner.md) rule checks configured coverage producers for reachable assertions. Uncertain dispatch follows `unanalyzable`. An unmodeled module call does not erase a reached owner.
 
 The opt-in [forbidden-lint-suppressions](../rules/forbidden-lint-suppressions.md)

@@ -1,0 +1,10 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # no-mistakes-disable-next-line github-actions-secret-allowlist
+      NEXT: ${{ secrets.ONE }}
+      SAME: ${{ secrets.TWO }} # no-mistakes-disable-line github-actions-secret-allowlist
+    steps:
+      - run: echo ${{ secrets.VISIBLE }}

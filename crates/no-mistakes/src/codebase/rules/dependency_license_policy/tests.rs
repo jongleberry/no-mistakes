@@ -277,3 +277,22 @@ fn custom_message_overrides_findings() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].message, "Custom license policy message");
 }
+
+#[test]
+fn excluded_input_path_is_skipped() {
+    let root = fixture_dir("main");
+    let mut config = load_v2_config(&root, Some(&config_file("default.yml"))).unwrap();
+    config.rules[0].exclude = vec!["licenses.json".to_owned()];
+    let findings = check(&root, &config).unwrap();
+    assert!(findings.is_empty(), "{findings:?}");
+}
+
+#[test]
+fn jsonc_file_suppression_parses_and_suppresses_findings() {
+    let root = fixture_dir("suppressed");
+    let config = load_v2_config(&root, Some(&config_file("advise.yml"))).unwrap();
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let diag = diagnostics_with_files_and_sources(&root, &config, &[], &sources, false).unwrap();
+    assert!(diag.findings.is_empty(), "{:?}", diag.findings);
+    assert!(diag.advisories.is_empty(), "{:?}", diag.advisories);
+}

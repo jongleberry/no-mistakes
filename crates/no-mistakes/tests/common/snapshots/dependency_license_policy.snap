@@ -21,7 +21,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "licenses.json",
           "line": 1,
-          "message": "licenses.json:1: could not parse pnpm licenses JSON (expected ident at line 1 column 13); expected the object output of `pnpm licenses list --json`.",
+          "message": "licenses.json:1: could not parse pnpm licenses JSON (Unexpected word on line 1 column 12); expected the object output of `pnpm licenses list --json`.",
           "rule": "dependency-license-policy",
           "sourceLine": "{ \"MIT\": [ not valid json }",
           "target": "unanalyzable"
@@ -130,10 +130,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "licenses.json",
-          "line": 2,
-          "message": "licenses.json:2: could not parse pnpm licenses JSON (invalid type: map, expected a sequence at line 2 column 11); expected the object output of `pnpm licenses list --json`.",
+          "line": 1,
+          "message": "licenses.json:1: could not parse pnpm licenses JSON (invalid type: map, expected a sequence); expected the object output of `pnpm licenses list --json`.",
           "rule": "dependency-license-policy",
-          "sourceLine": "\"error\": {",
+          "sourceLine": "{",
           "target": "unanalyzable"
         }
       ],

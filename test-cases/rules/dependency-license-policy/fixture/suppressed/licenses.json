@@ -1,0 +1,10 @@
+// no-mistakes-disable-file dependency-license-policy: reviewed fixture
+{
+  "UNLICENSED": [
+    {
+      "name": "suppressed-pkg",
+      "versions": ["1.0.0"],
+      "license": "UNLICENSED"
+    }
+  ]
+}

@@ -39,6 +39,15 @@ pub(super) fn run(
                 root, config, files, sources,
             )
         }
+        DEPENDENCY_LICENSE_POLICY => {
+            dependency_license_policy::check_with_files_sources_and_deferred_suppression(
+                root,
+                config,
+                files,
+                sources,
+                defer_suppression,
+            )
+        }
         STRUCTURED_CONFIG_POLICY => {
             structured_config_policy::check_with_files_and_sources(root, config, files, sources)
         }

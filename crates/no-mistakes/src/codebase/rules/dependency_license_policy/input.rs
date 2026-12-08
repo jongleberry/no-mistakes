@@ -46,15 +46,45 @@ pub(super) fn load_packages(
         }
     };
 
-    let grouped: BTreeMap<String, Vec<RawPackage>> = match serde_json::from_str(&source) {
-        Ok(grouped) => grouped,
+    let body = source.strip_prefix('\u{FEFF}').unwrap_or(&source);
+    let parsed_value = match jsonc_parser::parse_to_serde_value(body, &Default::default()) {
+        Ok(Some(value)) => value,
+        Ok(None) => {
+            diagnostics.unanalyzable(
+                policy,
+                unanalyzable_finding(
+                    rel,
+                    1,
+                    "could not parse pnpm licenses JSON (empty input); expected the object output of `pnpm licenses list --json`.".to_owned(),
+                ),
+            );
+            return None;
+        }
         Err(error) => {
-            let line = error.line().max(1);
+            let offset = error.range().start.min(body.len());
+            let line = body[..offset].bytes().filter(|&b| b == b'\n').count() + 1;
             diagnostics.unanalyzable(
                 policy,
                 unanalyzable_finding(
                     rel,
                     line,
+                    format!(
+                        "could not parse pnpm licenses JSON ({error}); expected the object output of `pnpm licenses list --json`."
+                    ),
+                ),
+            );
+            return None;
+        }
+    };
+
+    let grouped: BTreeMap<String, Vec<RawPackage>> = match serde_json::from_value(parsed_value) {
+        Ok(grouped) => grouped,
+        Err(error) => {
+            diagnostics.unanalyzable(
+                policy,
+                unanalyzable_finding(
+                    rel,
+                    1,
                     format!(
                         "could not parse pnpm licenses JSON ({error}); expected the object output of `pnpm licenses list --json`."
                     ),

@@ -31,6 +31,11 @@ fn postgres_required_predicates_check_json_snapshot() {
             "procedural-uncertainty",
             "procedural-uncertainty.yml",
         ),
+        case(
+            "procedural_validation",
+            "procedural-validation",
+            "procedural-validation.yml",
+        ),
         // The archived_by_id equality hint must mention `archived_by_id IS NULL` and requireColumns.
         case(
             "equality_is_null_hint",

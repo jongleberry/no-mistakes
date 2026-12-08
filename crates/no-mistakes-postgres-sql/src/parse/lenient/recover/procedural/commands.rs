@@ -95,10 +95,12 @@ pub(super) fn parsed_statement(code: &[&Token], allow_symmetric: bool) -> Option
 
 fn diagnostics(code: &[&Token]) -> bool {
     let mut at = 1;
+    let mut stacked = false;
     if code
         .get(at)
         .is_some_and(|token| word(token, "CURRENT") || word(token, "STACKED"))
     {
+        stacked = word(code[at], "STACKED");
         at += 1;
     }
     if !code.get(at).is_some_and(|token| word(token, "DIAGNOSTICS")) {
@@ -110,8 +112,27 @@ fn diagnostics(code: &[&Token]) -> bool {
             parts.into_iter().all(|part| {
                 assignment::matches(part)
                     && assignment::operator(part).is_some_and(|at| {
-                        part.len() == at + 2 && matches!(part[at + 1], Token::Word(_))
+                        part.len() == at + 2 && diagnostic_item(part[at + 1], stacked)
                     })
             })
         })
+}
+
+fn diagnostic_item(token: &Token, stacked: bool) -> bool {
+    const CURRENT: &[&str] = &["ROW_COUNT", "PG_ROUTINE_OID", "PG_CONTEXT"];
+    const STACKED: &[&str] = &[
+        "RETURNED_SQLSTATE",
+        "COLUMN_NAME",
+        "CONSTRAINT_NAME",
+        "PG_DATATYPE_NAME",
+        "MESSAGE_TEXT",
+        "TABLE_NAME",
+        "SCHEMA_NAME",
+        "PG_EXCEPTION_DETAIL",
+        "PG_EXCEPTION_HINT",
+        "PG_EXCEPTION_CONTEXT",
+        "PG_CONTEXT",
+    ];
+    let names = if stacked { STACKED } else { CURRENT };
+    names.iter().any(|name| word(token, name))
 }

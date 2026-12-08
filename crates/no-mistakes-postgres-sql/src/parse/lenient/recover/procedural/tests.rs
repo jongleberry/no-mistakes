@@ -315,6 +315,7 @@ fn exception_conditions_and_raise_statements_validate_grammar() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/exception-and-raise-valid.sql"
     ));
+    assert!(valid.lines().any(|line| !line.trim().is_empty()));
     for sql in valid.lines().filter(|line| !line.trim().is_empty()) {
         let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
         assert!(
@@ -333,6 +334,7 @@ fn exception_conditions_and_raise_statements_validate_grammar() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/exception-and-raise-malformed.sql"
     ));
+    assert!(invalid.lines().any(|line| !line.trim().is_empty()));
     for sql in invalid.lines().filter(|line| !line.trim().is_empty()) {
         let parsed = crate::parse::parse_postgres_sql_with_function_sources(sql);
         assert!(

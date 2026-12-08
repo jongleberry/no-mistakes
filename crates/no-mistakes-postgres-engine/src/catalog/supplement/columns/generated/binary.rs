@@ -5,7 +5,11 @@ use super::{
     },
     eq_expr,
 };
-use sqlparser::ast::{BinaryOperator, CastKind, Expr};
+use no_mistakes_postgres_sql::idents::ident_key;
+use sqlparser::ast::{
+    BinaryOperator, CastKind, Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments,
+    Value,
+};
 
 pub(super) fn eq_binary<'a>(
     op: &BinaryOperator,
@@ -79,4 +83,63 @@ fn strip_concat_text_cast<'a>(
         return unwrap_nested(expr);
     }
     supplied
+}
+
+pub(super) fn infer_function_type<'a>(
+    func: &Function,
+    column_type: &impl Fn(&str) -> Option<&'a str>,
+) -> Option<String> {
+    if func.filter.is_some() || func.over.is_some() || !func.within_group.is_empty() {
+        return None;
+    }
+    let name = builtin_fn_name(func)?;
+    let FunctionArguments::List(list) = &func.args else {
+        return None;
+    };
+    if list.duplicate_treatment.is_some() || !list.clauses.is_empty() {
+        return None;
+    }
+    let exprs: Vec<&Expr> = list
+        .args
+        .iter()
+        .map(|arg| match arg {
+            FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) => Some(expr),
+            _ => None,
+        })
+        .collect::<Option<_>>()?;
+    if exprs.is_empty() {
+        return None;
+    }
+    let infer = |expr: &Expr| infer_expr_type(expr, column_type);
+    match name.as_str() {
+        "concat" | "concat_ws" => Some("text".to_string()),
+        "lower" | "upper" | "initcap" | "btrim" | "ltrim" | "rtrim" | "trim" | "substring"
+        | "substr" | "left" | "right" | "replace" | "regexp_replace" | "reverse" | "split_part"
+        | "lpad" | "rpad" | "repeat" => {
+            is_scalar_string_expr(exprs[0], &infer).then(|| "text".to_string())
+        }
+        "coalesce" | "nullif" => {
+            let has_str = exprs.iter().any(|e| is_scalar_string_expr(e, &infer));
+            let all_ok = exprs.iter().all(|e| {
+                matches!(unwrap_nested(e), Expr::Value(v) if matches!(v.value, Value::Null))
+                    || is_scalar_string_expr(e, &infer)
+            });
+            (has_str && all_ok).then(|| "text".to_string())
+        }
+        _ => None,
+    }
+}
+
+fn builtin_fn_name(func: &Function) -> Option<String> {
+    match func.name.0.as_slice() {
+        [part] => part.as_ident().map(ident_key),
+        [schema, part]
+            if schema
+                .as_ident()
+                .is_some_and(|ident| ident_key(ident) == "pg_catalog") =>
+        {
+            part.as_ident().map(ident_key)
+        }
+        _ => None,
+    }
 }

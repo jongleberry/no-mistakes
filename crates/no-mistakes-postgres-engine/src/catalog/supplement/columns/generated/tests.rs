@@ -4,7 +4,9 @@ fn col_type(name: &str) -> Option<&'static str> {
     match name {
         "cents" | "a" | "id" => Some("integer"),
         "b" => Some("bigint"),
-        "varchar_col" | "status" | "label" => Some("character varying"),
+        "varchar_col" | "status" | "label" | "prefix" => Some("character varying"),
+        "handle" => Some("text"),
+        "range_col" => Some("int4range"),
         "code" => Some("character(4)"),
         "codes" => Some("text[]"),
         "char_codes" => Some("character(4)[]"),
@@ -133,6 +135,48 @@ fn generated_expression_tolerates_type_justified_casts_and_rejects_drift() {
         &Some("varchar_col || ' ' || code".into()),
         &Some("((varchar_col)::text || ' '::text) || (code)::text".into()),
         Some("text"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("prefix || lower(handle)".into()),
+        &Some("((prefix)::text || lower(handle))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("prefix || pg_catalog.lower(handle)".into()),
+        &Some("((prefix)::text || pg_catalog.lower(handle))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("prefix || coalesce(handle, 'x')".into()),
+        &Some("((prefix)::text || COALESCE(handle, 'x'::text))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("prefix || concat(id, handle)".into()),
+        &Some("((prefix)::text || concat(id, handle))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("prefix || lower(range_col)".into()),
+        &Some("((prefix)::text || lower(range_col))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("prefix || custom.lower(handle)".into()),
+        &Some("((prefix)::text || custom.lower(handle))".into()),
+        Some("text"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("code || coalesce(codes, ARRAY['a'])".into()),
+        &Some("((code)::text || COALESCE(codes, ARRAY['a'::text]))".into()),
+        Some("text[]"),
         col_type,
     ));
 }

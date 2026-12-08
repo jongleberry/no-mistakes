@@ -95,7 +95,7 @@
         }
         let mut forward: EdgeMap = EdgeMap::default();
         let mut reverse: EdgeMap = EdgeMap::default();
-        let mut selector_import_sites = fx_map();
+        let mut selector_import_sites = SelectorImportSites::default();
         let mut resource_edge_details: ResourceEdgeDetails = fx_map();
         let mut resource_diagnostics = Vec::new();
         let mut module_files = fx_map();

@@ -1,5 +1,5 @@
 use crate::fetch::helper_url_normalize::{
-    expand_const_expr, expand_template_parts, finalize_parts,
+    expand_const_expr, expand_template_parts, finalize_expanded,
 };
 use crate::fetch::types::{SkippedHttpHelperReason, UrlExtraction};
 use crate::fetch::url_extract::{extract_url_from_argument, source_text};
@@ -88,23 +88,19 @@ pub(crate) fn resolve_helper_url(
         }
         Expression::TemplateLiteral(template) => {
             let mut flat = Vec::new();
-            expand_template_parts(&template_parts(template), visitor, 0, &mut flat);
-            finalize_parts(flat, raw_path)
+            let ok = expand_template_parts(&template_parts(template), visitor, 0, &mut flat);
+            finalize_expanded(ok, flat, raw_path)
         }
         Expression::Identifier(ident) => {
-            let Some(ref_id) = ident.reference_id.get() else {
-                return Err(DynamicUrl);
-            };
-            let Some(const_expr) = visitor
-                .const_url_references
-                .get(&ref_id)
+            let const_expr = ident
+                .reference_id
+                .get()
+                .and_then(|id| visitor.const_url_references.get(&id))
                 .and_then(|symbol| visitor.const_url_bindings.get(symbol))
-            else {
-                return Err(DynamicUrl);
-            };
+                .ok_or(DynamicUrl)?;
             let mut flat = Vec::new();
-            expand_const_expr(const_expr, visitor, 0, &mut flat);
-            finalize_parts(flat, raw_path)
+            let ok = expand_const_expr(const_expr, visitor, 0, &mut flat);
+            finalize_expanded(ok, flat, raw_path)
         }
         _ => Err(UnsupportedUrl),
     }

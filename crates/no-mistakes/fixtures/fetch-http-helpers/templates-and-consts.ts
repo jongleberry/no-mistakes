@@ -14,6 +14,10 @@ const C6 = C5;
 const C7 = C6;
 const C8 = C7;
 const C9 = C8;
+const B0 = "/v1";
+const B1 = `${B0}${B0}${B0}${B0}`;
+const B2 = `${B1}${B1}${B1}${B1}`;
+const B3 = `${B2}${B2}${B2}${B2}${B2}`;
 
 export function run(base: string, id: string, itemId: string, status: string, getUrl: () => string, spread: [string]) {
   let mutable = "/v1/mutable";
@@ -37,6 +41,8 @@ export function run(base: string, id: string, itemId: string, status: string, ge
   serverApi.get(dynamicAlias);
   serverApi.get(EMPTY);
   serverApi.get(C9);
+  serverApi.get(B3);
+  serverApi.get(`${B3}/end`);
   serverApi.get(externalTemplate);
   serverApi.get(getUrl());
   serverApi.get(...spread);

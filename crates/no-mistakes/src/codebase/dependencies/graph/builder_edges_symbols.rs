@@ -14,7 +14,7 @@ fn collect_symbol_edges_for_core(
             session,
         )
     } else {
-        (Vec::new(), fx_map())
+        (Vec::new(), SelectorImportSites::default())
     };
     if !edge_inputs.plan.symbols {
         return selectors;

@@ -3,10 +3,19 @@ use crate::fetch::types::{SkippedHttpHelperReason, UrlExtraction};
 use crate::fetch::visitor::FetchVisitor;
 
 const MAX_CONST_DEPTH: usize = 8;
+const MAX_EXPANDED_PARTS: usize = 64;
 
 pub(crate) enum FlatPart {
     Static(String),
     Dynamic,
+}
+
+fn push_part(out: &mut Vec<FlatPart>, part: FlatPart) -> bool {
+    if out.len() >= MAX_EXPANDED_PARTS {
+        return false;
+    }
+    out.push(part);
+    true
 }
 
 pub(crate) fn expand_const_expr(
@@ -14,13 +23,12 @@ pub(crate) fn expand_const_expr(
     visitor: &FetchVisitor<'_>,
     depth: usize,
     out: &mut Vec<FlatPart>,
-) {
+) -> bool {
     if depth >= MAX_CONST_DEPTH {
-        out.push(FlatPart::Dynamic);
-        return;
+        return push_part(out, FlatPart::Dynamic);
     }
     match expr {
-        ConstUrlExpr::Literal(text) => out.push(FlatPart::Static(text.clone())),
+        ConstUrlExpr::Literal(text) => push_part(out, FlatPart::Static(text.clone())),
         ConstUrlExpr::Template(parts) => expand_template_parts(parts, visitor, depth + 1, out),
         ConstUrlExpr::Alias(ref_id) => {
             if let Some(target) = visitor
@@ -28,9 +36,9 @@ pub(crate) fn expand_const_expr(
                 .get(ref_id)
                 .and_then(|sym| visitor.const_url_bindings.get(sym))
             {
-                expand_const_expr(target, visitor, depth + 1, out);
+                expand_const_expr(target, visitor, depth + 1, out)
             } else {
-                out.push(FlatPart::Dynamic);
+                push_part(out, FlatPart::Dynamic)
             }
         }
     }
@@ -41,11 +49,11 @@ pub(crate) fn expand_template_parts(
     visitor: &FetchVisitor<'_>,
     depth: usize,
     out: &mut Vec<FlatPart>,
-) {
+) -> bool {
     for part in parts {
-        match part {
-            TemplatePart::Static(text) => out.push(FlatPart::Static(text.clone())),
-            TemplatePart::Dynamic => out.push(FlatPart::Dynamic),
+        let ok = match part {
+            TemplatePart::Static(text) => push_part(out, FlatPart::Static(text.clone())),
+            TemplatePart::Dynamic => push_part(out, FlatPart::Dynamic),
             TemplatePart::Ref(ref_id) => {
                 if depth < MAX_CONST_DEPTH {
                     if let Some(target) = visitor
@@ -53,14 +61,31 @@ pub(crate) fn expand_template_parts(
                         .get(ref_id)
                         .and_then(|sym| visitor.const_url_bindings.get(sym))
                     {
-                        expand_const_expr(target, visitor, depth + 1, out);
-                        continue;
+                        expand_const_expr(target, visitor, depth + 1, out)
+                    } else {
+                        push_part(out, FlatPart::Dynamic)
                     }
+                } else {
+                    push_part(out, FlatPart::Dynamic)
                 }
-                out.push(FlatPart::Dynamic);
             }
+        };
+        if !ok {
+            return false;
         }
     }
+    true
+}
+
+pub(crate) fn finalize_expanded(
+    ok: bool,
+    raw_parts: Vec<FlatPart>,
+    raw_path: String,
+) -> Result<UrlExtraction, SkippedHttpHelperReason> {
+    if !ok {
+        return Err(SkippedHttpHelperReason::DynamicUrl);
+    }
+    finalize_parts(raw_parts, raw_path)
 }
 
 pub(crate) fn finalize_parts(

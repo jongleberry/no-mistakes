@@ -52,6 +52,8 @@ fn resolves_template_literals_and_const_bindings_and_skips_unprefixed() {
                     SkippedHttpHelperReason::DynamicUrl,
                     SkippedHttpHelperReason::DynamicUrl,
                     SkippedHttpHelperReason::DynamicUrl,
+                    SkippedHttpHelperReason::DynamicUrl,
+                    SkippedHttpHelperReason::DynamicUrl,
                     SkippedHttpHelperReason::NonRootRelativeUrl,
                     SkippedHttpHelperReason::UnsupportedUrl,
                     SkippedHttpHelperReason::UnsupportedUrl,

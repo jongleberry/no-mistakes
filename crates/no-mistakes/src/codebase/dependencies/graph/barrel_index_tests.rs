@@ -22,6 +22,7 @@ fn barrel_index_distinguishes_pure_reexports_from_direct_and_unknown_consumers()
     let unknown_consumer = "/repo/app/legacy.ts";
     let pruned_require = "/repo/app/uncalled.ts";
     let side_effect_spec = "/repo/e2e/side-effect.spec.ts";
+    let shared = "/repo/http/shared.ts";
     let orders_spec = "/repo/e2e/orders.spec.ts";
     let page_spec = "/repo/e2e/page.spec.ts";
     let reexport_page = "/repo/app/orders/page.tsx";
@@ -94,6 +95,16 @@ fn barrel_index_distinguishes_pure_reexports_from_direct_and_unknown_consumers()
             file_node(side_effect_spec),
             file_node(barrel),
             EdgeKind::Import,
+        ),
+        (
+            sym_node(barrel, "sharedApi"),
+            sym_node(shared, "sharedApi"),
+            EdgeKind::SymbolReexport,
+        ),
+        (
+            sym_node(side_effect_spec, "sharedApi"),
+            sym_node(shared, "sharedApi"),
+            EdgeKind::SymbolReexport,
         ),
         (
             file_node(page_spec),

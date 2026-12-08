@@ -19,8 +19,6 @@ impl BarrelReexportIndex {
         let mut barrel_symbols: FxHashMap<FileNode, Vec<NodeId>> = fx_map();
         let mut non_barrel_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
         let mut unknown_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
-        let mut barrel_targets: FxHashMap<FileNode, FxHashSet<FileNode>> = fx_map();
-        let mut file_imports: Vec<(FileNode, FileNode)> = Vec::new();
 
         for edge in graph.traversal_edges().edges() {
             match edge.kind {
@@ -40,15 +38,6 @@ impl BarrelReexportIndex {
                             .entry(barrel.clone())
                             .or_default()
                             .push(edge.from.clone());
-                        barrel_targets
-                            .entry(barrel.clone())
-                            .or_default()
-                            .insert(target.clone());
-                    }
-                }
-                kind if is_barrel_import_edge(kind) => {
-                    if let (NodeId::File(importer), NodeId::File(target)) = (&edge.from, &edge.to) {
-                        file_imports.push((importer.clone(), target.clone()));
                     }
                 }
                 EdgeKind::SymbolImport | EdgeKind::SymbolTypeImport => {
@@ -77,24 +66,13 @@ impl BarrelReexportIndex {
             list.dedup();
         }
 
-        let mut star_relay_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
-        for (importer, barrel) in file_imports {
-            if let (Some(imp_targets), Some(barrel_tgts)) =
-                (barrel_targets.get(&importer), barrel_targets.get(&barrel))
-            {
-                if imp_targets.iter().any(|t| barrel_tgts.contains(t)) {
-                    star_relay_edges.insert((importer, barrel));
-                }
-            }
-        }
-
         Self {
             reexports,
             target_reexporters,
             barrel_symbols,
             non_barrel_edges,
             unknown_edges,
-            star_relay_edges,
+            star_relay_edges: graph.star_reexport_relays().clone(),
         }
     }
 

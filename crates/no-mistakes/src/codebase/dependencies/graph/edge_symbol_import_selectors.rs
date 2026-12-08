@@ -45,10 +45,10 @@ fn collect_symbol_import_selectors(
         .par_iter()
         .map(|path| {
             let Some(file_facts) = facts.get_ts_facts(path) else {
-                return (Vec::new(), fx_map());
+                return (Vec::new(), SelectorImportSites::default());
             };
             let Some(symbols) = file_facts.symbols.as_ref() else {
-                return (Vec::new(), fx_map());
+                return (Vec::new(), SelectorImportSites::default());
             };
             let inputs = ExportEdgeInputs {
                 path,
@@ -73,7 +73,7 @@ fn collect_symbol_import_selectors(
         })
         .collect();
     let mut edges = Vec::new();
-    let mut sites = fx_map();
+    let mut sites = SelectorImportSites::default();
     for (file_edges, file_sites) in chunks {
         edges.extend(file_edges);
         sites.extend(file_sites);

@@ -300,6 +300,7 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target/**"
         - crates/no-mistakes/src/codebase/rules/postgres_redundant_index.rs
+        - "crates/no-mistakes/src/codebase/rules/postgres_redundant_index/**"
         - crates/no-mistakes/src/codebase/rules/postgres_relational_storage.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_fk_on_delete.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_named_constraints.rs
@@ -332,8 +333,10 @@ checks:
         - "test-cases/rules/postgres-object-naming/fixture/{fail,ignore-patterns-stale}/**"
         - "test-cases/rules/postgres-polymorphic-target/configs/{catalog,stale-allow}.yml"
         - "test-cases/rules/postgres-polymorphic-target/fixture/fail/**"
+        - "test-cases/rules/postgres-redundant-index/configs/narrower-partial-twins*.yml"
         - "test-cases/rules/postgres-redundant-index/fixture/fail/**"
         - "test-cases/rules/postgres-redundant-index/fixture/catalog-*/**"
+        - "test-cases/rules/postgres-redundant-index/fixture/narrower-partial-twins/**"
         - "test-cases/rules/postgres-relational-storage/configs/{catalog,mismatch,stale}.yml"
         - "test-cases/rules/postgres-relational-storage/fixture/{fail,mismatch,ordering,stale}/**"
         - "test-cases/rules/postgres-require-fk-on-delete/fixture/fail/**"

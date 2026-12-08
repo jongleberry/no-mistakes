@@ -9,8 +9,12 @@ pub mod allow;
 pub mod catalog;
 pub mod findings;
 mod migration_definitions;
+mod options;
 pub mod redundancy;
 pub mod scan;
+pub mod twins;
+
+pub use options::RuleOptions;
 
 pub const RULE_ID: &str = "postgres-redundant-index";
 pub const DEFAULT_ALLOW_DIRECTIVE: &str = "redundant-index-allow";

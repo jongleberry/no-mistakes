@@ -1,0 +1,46 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "users": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "foreignKeys": {}
+    },
+    "orders": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "user_id": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 },
+        "orphan_user_id": { "dataType": "integer", "nullable": false, "ordinalPosition": 3 },
+        "status": { "dataType": "public.order_status", "nullable": true, "ordinalPosition": 4 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "foreignKeys": {
+        "orders_user_id_fkey": {
+          "columns": ["user_id"],
+          "referencedTable": "users",
+          "referencedColumns": ["id"]
+        }
+      }
+    },
+    "order_items": {
+      "relationKind": "table",
+      "columns": {
+        "order_id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "user_id": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 }
+      },
+      "foreignKeys": {
+        "order_items_order_id_user_id_fkey": {
+          "columns": ["order_id", "user_id"],
+          "referencedTable": "orders",
+          "referencedColumns": ["id", "user_id"]
+        }
+      }
+    }
+  }
+}

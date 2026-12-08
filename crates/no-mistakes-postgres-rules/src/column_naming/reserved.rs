@@ -10,6 +10,12 @@ pub(super) fn reserved_texts(
     catalog: &SchemaCatalog,
     compiled: &Compiled,
 ) -> Vec<String> {
+    if catalog
+        .skipped()
+        .dropped_foreign_key(&table.name, &column.name)
+    {
+        return Vec::new();
+    }
     compiled
         .reserved
         .iter()

@@ -17,6 +17,9 @@ fn walk(
     targets: &[String],
     stack: &mut Vec<(String, String)>,
 ) -> bool {
+    if catalog.skipped().dropped_foreign_key(table, column) {
+        return true;
+    }
     let pair = (table.to_string(), column.to_string());
     if stack.contains(&pair) {
         return false;

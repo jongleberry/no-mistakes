@@ -331,3 +331,36 @@ fn barrel_reexport_selectors_emit_symbol_nodes_only_for_pure_barrels() {
         .count();
     assert_eq!(non_barrel_symbol_edges, 0);
 }
+
+#[test]
+fn barrel_reexport_selectors_cover_type_reexports_namespaces_and_inline_type_imports() {
+    let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase/dependencies/barrel-selectors-coverage")
+        .canonicalize()
+        .unwrap();
+    let mut plan = GraphBuildPlan::imports_and_workspace();
+    plan.barrel_reexport_selectors = true;
+    let graph = DepGraph::build_with_plan(&fixture_root, &TsConfig::default(), plan).unwrap();
+    let index = graph.barrel_reexport_index();
+    let barrel = FileNode::new(fixture_root.join("barrel.ts").into());
+    let alpha = FileNode::new(fixture_root.join("alpha.ts").into());
+    let beta = FileNode::new(fixture_root.join("beta.ts").into());
+    let consumer = FileNode::new(fixture_root.join("consumer.ts").into());
+    let dynamic_consumer = FileNode::new(fixture_root.join("dynamic-consumer.ts").into());
+
+    assert!(index.is_pure_reexport(&barrel, &beta));
+    assert!(!index.is_pure_reexport(&barrel, &alpha));
+    assert!(index.has_unknown_import(&consumer, &barrel));
+    assert!(index.has_side_effect_import(&consumer, &barrel));
+    assert!(index.has_unknown_import(&dynamic_consumer, &barrel));
+    assert!(graph
+        .traversal_edges()
+        .edges()
+        .iter()
+        .any(|e| e.kind == EdgeKind::SymbolTypeReexport));
+    assert!(graph
+        .traversal_edges()
+        .edges()
+        .iter()
+        .any(|e| e.kind == EdgeKind::SymbolTypeImport));
+}

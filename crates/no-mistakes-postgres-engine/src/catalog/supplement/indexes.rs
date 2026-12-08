@@ -160,4 +160,6 @@ fn shape(index: &SnapshotIndex) -> serde_json::Value {
 }
 
 #[cfg(test)]
+mod detach_tests;
+#[cfg(test)]
 mod tests;

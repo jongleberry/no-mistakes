@@ -4,7 +4,7 @@ use crate::SchemaState;
 use no_mistakes_postgres_sql::extract_migration_facts;
 use serde_json::json;
 
-fn replay(sql: &str) -> SchemaState {
+pub(super) fn replay(sql: &str) -> SchemaState {
     let facts = extract_migration_facts(sql);
     SchemaState::from_named_files(&[("schema.sql", &facts)])
 }

@@ -1,0 +1,14 @@
+postgresCatalog:
+  conflictTreatment: sql
+  sqlInclude:
+    - coverage-scoping.sql
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      shapes:
+        - name: app_items_bigint_pk
+          tablePattern: '^(app\.)?items$'
+          primaryKeyTypes:
+            - bigint

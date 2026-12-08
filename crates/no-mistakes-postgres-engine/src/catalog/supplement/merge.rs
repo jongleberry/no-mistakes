@@ -5,12 +5,14 @@ use anyhow::{ensure, Result};
 use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod qualify;
+
 pub(super) fn merge(
     state: &SchemaState,
     schema: Option<&str>,
     reference: String,
     mut source: Snapshot,
-    locations: crate::catalog::locations::CatalogLocations,
+    mut locations: crate::catalog::locations::CatalogLocations,
 ) -> Result<CatalogSupplement> {
     ensure!(
         source.coverage == CatalogCoverage::Complete
@@ -29,31 +31,7 @@ pub(super) fn merge(
         })
     });
     if let Some(observed) = scope.as_deref().filter(|_| schema.is_none()) {
-        for table in source.tables.values_mut() {
-            if let Some(parent) = &mut table.partition_of {
-                *parent = output_key(parent, Some(observed), None);
-            }
-            for parent in &mut table.inherited_from {
-                *parent = output_key(parent, Some(observed), None);
-            }
-            for foreign_key in table.foreign_keys.values_mut() {
-                foreign_key.referenced_table =
-                    output_key(&foreign_key.referenced_table, Some(observed), None);
-            }
-        }
-        source.functions = source
-            .functions
-            .into_iter()
-            .map(|(key, value)| {
-                (
-                    format!(
-                        "{}.{key}",
-                        no_mistakes_postgres_sql::idents::pg_quote_ident(observed)
-                    ),
-                    value,
-                )
-            })
-            .collect();
+        qualify::qualify_unscoped_observed_keys(&mut source, &mut locations, observed);
     }
     let observed_index_tables = source
         .tables
@@ -68,42 +46,64 @@ pub(super) fn merge(
     let mut resolved = BTreeMap::new();
     let mut database_index_tables = BTreeSet::new();
     let mut coverage = super::coverage_state::SupplementCoverage::new(&source, schema);
-    let database_complete_categories =
-        super::coverage::database(state, &sql, &source, scope.as_deref());
-    for ((schema, name), relation) in &state.relations {
-        let key = format_relation_key(schema, name, sql.schema.as_deref());
-        if scope.as_deref().is_some_and(|selected| schema != selected) {
+    let observed_coverage = super::coverage::ObservedCoverage::from_snapshot(&source);
+    let parent_omitted_leaves: BTreeMap<String, u32> = source
+        .tables
+        .iter()
+        .filter_map(|(key, table)| {
+            table
+                .omitted_partition_leaves
+                .map(|count| (key.clone(), count))
+        })
+        .collect();
+    for ((relation_schema, name), relation) in &state.relations {
+        if schema.is_some_and(|selected| relation_schema != selected) {
+            continue;
+        }
+        let key = format_relation_key(relation_schema, name, sql.schema.as_deref());
+        if scope
+            .as_deref()
+            .is_some_and(|selected| relation_schema != selected)
+        {
             if sql.tables.contains_key(&key) {
                 coverage.record_out_of_scope(relation);
             }
             continue;
         }
-        let observed_key = format_relation_key(schema, name, scope.as_deref());
+        let observed_key = format_relation_key(relation_schema, name, scope.as_deref());
         let Some(baseline) = sql.tables.get_mut(&key) else {
             continue;
         };
         let start = conflicts.len();
         let candidate = source.tables.remove(&observed_key);
         let view = source.views.remove(&observed_key);
+        let parent_omits = relation.partition_of.as_ref().and_then(|(ps, pn)| {
+            parent_omitted_leaves
+                .get(&format_relation_key(ps, pn, scope.as_deref()))
+                .copied()
+        });
         let omitted_partition_leaf = candidate.is_none()
             && view.is_none()
-            && super::table::catalog_omits_partition_leaf(relation);
+            && super::table::catalog_omits_partition_leaf(relation, parent_omits);
         let available = super::table::merge(
             relation,
             baseline,
             candidate.as_ref(),
             view.as_ref(),
             scope.as_deref(),
+            parent_omits,
             &mut conflicts,
         );
-        if available.contains(&SchemaCoverageCategory::Indexes)
-            && !conflicts[start..]
-                .iter()
-                .any(|conflict| conflict.category == Some(SchemaCoverageCategory::Indexes))
+        if candidate.is_some()
+            && available.contains(&SchemaCoverageCategory::Indexes)
+            && !conflicts[start..].iter().any(|conflict| {
+                conflict.category == Some(SchemaCoverageCategory::Indexes)
+                    || conflict.field == "relationKind"
+            })
         {
             database_index_tables.insert(key.clone());
         }
-        resolved.insert((schema.clone(), name.clone()), available.clone());
+        resolved.insert((relation_schema.clone(), name.clone()), available.clone());
         if conflicts.len() != start {
             skipped_objects.record(&key, &conflicts[start..]);
             database_conflicts.insert(key.clone(), candidate.clone());
@@ -159,7 +159,7 @@ pub(super) fn merge(
         observed_complete_categories: coverage.observed_complete,
         skip_complete_categories: coverage.skip_complete,
         uncatalogued_tables: coverage.uncatalogued_tables,
-        database_complete_categories,
+        database_complete_categories: BTreeSet::new(),
         database_index_tables,
         complete_database_projection_index_state: false,
     };
@@ -171,6 +171,12 @@ pub(super) fn merge(
         }
     }
     result.database_conflicts.views.extend(database_views);
+    result.database_complete_categories = super::coverage::database(
+        state,
+        &result.database_conflicts,
+        &observed_coverage,
+        scope.as_deref(),
+    );
     result.complete_database_projection_index_state = result
         .database_conflicts
         .tables

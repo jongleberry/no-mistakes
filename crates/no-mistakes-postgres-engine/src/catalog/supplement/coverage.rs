@@ -27,36 +27,87 @@ pub(super) fn replay(relation: &SchemaRelation, category: Category) -> bool {
     category != Category::Rls && relation.coverage.category(category).is_proven()
 }
 
+pub(super) struct ObservedCoverage {
+    pub(super) missing_columns: bool,
+    pub(super) missing_rls: bool,
+    pub(super) relations: BTreeSet<String>,
+}
+
+impl ObservedCoverage {
+    pub(super) fn from_snapshot(observed: &Snapshot) -> Self {
+        Self {
+            missing_columns: observed
+                .tables
+                .values()
+                .any(|table| table.columns.is_none()),
+            missing_rls: observed
+                .tables
+                .values()
+                .any(|table| table.row_security.is_none()),
+            relations: observed
+                .tables
+                .keys()
+                .chain(observed.views.keys())
+                .cloned()
+                .collect(),
+        }
+    }
+}
+
 pub(super) fn database(
     state: &SchemaState,
-    sql: &Snapshot,
-    observed: &Snapshot,
+    database_projection: &Snapshot,
+    observed: &ObservedCoverage,
     scope: Option<&str>,
 ) -> BTreeSet<Category> {
     let mut complete = BTreeSet::from(Category::ALL);
-    for table in observed.tables.values() {
-        if table.columns.is_none() {
-            complete.remove(&Category::Columns);
-        }
-        if table.row_security.is_none() {
-            complete.remove(&Category::Rls);
-        }
+    if observed.missing_columns {
+        complete.remove(&Category::Columns);
+    }
+    if observed.missing_rls {
+        complete.remove(&Category::Rls);
     }
     for ((schema, name), relation) in &state.relations {
-        if scope.is_some_and(|scope| schema != scope)
-            && sql
+        if database_projection
+            .schema
+            .as_deref()
+            .is_some_and(|selected| schema != selected)
+            || !database_projection
                 .tables
-                .contains_key(&format_relation_key(schema, name, sql.schema.as_deref()))
+                .contains_key(&format_relation_key(
+                    schema,
+                    name,
+                    database_projection.schema.as_deref(),
+                ))
         {
+            continue;
+        }
+        if scope.is_some_and(|scope| schema != scope) {
             complete.retain(|category| replay(relation, *category));
+        } else {
+            let observed_key = format_relation_key(schema, name, scope);
+            if !observed.relations.contains(&observed_key) {
+                complete
+                    .retain(|category| *category == Category::Rls || replay(relation, *category));
+            }
         }
     }
     for statement in &state.opaque_statements {
         let covered = match &statement.target {
-            Some((target_schema, _)) => !scope.is_some_and(|scope| target_schema != scope),
-            None => !(sql.schema.is_none() && scope.is_some()),
+            Some((target_schema, target_name)) => {
+                let observed_key = format_relation_key(target_schema, target_name, scope);
+                let projected_key = format_relation_key(
+                    target_schema,
+                    target_name,
+                    database_projection.schema.as_deref(),
+                );
+                !scope.is_some_and(|scope| target_schema != scope)
+                    && (observed.relations.contains(&observed_key)
+                        || !database_projection.tables.contains_key(&projected_key))
+            }
+            None => !(database_projection.schema.is_none() && scope.is_some()),
         };
-        if opaque_in_scope(statement, sql.schema.as_deref()) && !covered {
+        if opaque_in_scope(statement, database_projection.schema.as_deref()) && !covered {
             for category in &statement.categories {
                 complete.remove(category);
             }
@@ -113,3 +164,6 @@ pub(super) fn withhold_index_state(index: &mut SnapshotIndex) {
     index.ready = false;
     index.live = Some(false);
 }
+
+#[cfg(test)]
+mod tests;

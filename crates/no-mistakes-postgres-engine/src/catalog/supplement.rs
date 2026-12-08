@@ -105,14 +105,7 @@ pub fn supplement_from_file(
     sources: &dyn SourceAccess,
 ) -> Result<CatalogSupplement> {
     let (path, source, locations) = load::read_snapshot(root, raw_path, sources)?;
-    let observed_schema = source.schema.clone();
-    merge::merge(
-        state,
-        schema.or(observed_schema.as_deref()),
-        path.display().to_string(),
-        source,
-        locations,
-    )
+    merge::merge(state, schema, path.display().to_string(), source, locations)
 }
 
 pub enum SavedCatalogProjection {
@@ -133,20 +126,16 @@ pub fn load_saved_projection(
     if source.coverage == CatalogCoverage::Ordering
         || (state.relations.is_empty()
             && state.dropped_tables.is_empty()
-            && state.opaque_statements.is_empty())
+            && state.opaque_statements.is_empty()
+            && state.functions.is_empty()
+            && state.enums.is_empty()
+            && state.sequences.is_empty())
     {
         let mut catalog = build::from_snapshot(&reference, source)?;
         catalog.locations = locations;
         return Ok(SavedCatalogProjection::Standalone(Box::new(catalog)));
     }
-    let observed_schema = source.schema.clone();
-    let supplement = merge::merge(
-        state,
-        schema.or(observed_schema.as_deref()),
-        reference,
-        source,
-        locations,
-    )?;
+    let supplement = merge::merge(state, schema, reference, source, locations)?;
     Ok(SavedCatalogProjection::Supplement(Box::new(supplement)))
 }
 

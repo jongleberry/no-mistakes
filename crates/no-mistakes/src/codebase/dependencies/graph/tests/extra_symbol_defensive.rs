@@ -464,4 +464,25 @@ fn star_reexport_dense_cycle_completes_and_preserves_intermediate_provenance() {
             .intermediates
             .contains(&(FileNode::new(interner.intern_path(barrel)), entry_symbol.clone())));
     }
+
+    // DFS source order keeps the first (deeper) star branch ahead of a shallower alias.
+    let (mid, deep, alias) = (p("/repo/src/m.mts"), p("/repo/src/d.mts"), p("/repo/src/a.mts"));
+    visible.extend([mid.clone(), deep.clone(), alias.clone()]);
+    let resolver = ImportResolver::new(&tsconfig).with_visible(&visible);
+    let graph_files = GraphFiles::from_files(visible.iter().cloned().collect());
+    facts.insert(entry.clone(), make_facts(vec![star("./m.mts".into(), 1)]));
+    facts.insert(mid, make_facts(vec![star("./d.mts".into(), 1), star("./a.mts".into(), 2)]));
+    facts.insert(deep, make_facts(vec![star("./leaf.mts".into(), 1)]));
+    let mut aliased = star("./leaf.mts".into(), 1);
+    aliased.name = "fetchOrders".into();
+    aliased.kind = ExportKind::ReExport { source: "./leaf.mts".into(), imported: "fetchOrders".into() };
+    facts.insert(alias, make_facts(vec![aliased]));
+    let entry_symbols = facts.get_ts_facts(&entry).unwrap().symbols.as_ref().unwrap();
+    let dfs_inputs = ExportEdgeInputs {
+        path: &entry, symbols: entry_symbols, facts: &facts, resolver: &resolver,
+        workspace: &workspace, visible_files: &visible, graph_files: &graph_files, interner: &interner,
+    };
+    let mut dfs_edges = Vec::new();
+    collect_star_reexport_edges_with_provenance(&dfs_inputs, &mut dfs_edges, None);
+    assert!(dfs_edges.contains(&(entry_symbol, NodeId::symbol_in(&interner, &leaf, "fetchOrders"), EdgeKind::Import)));
 }

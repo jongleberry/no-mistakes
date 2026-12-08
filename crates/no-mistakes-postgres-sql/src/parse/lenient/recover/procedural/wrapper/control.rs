@@ -26,8 +26,8 @@ pub(in super::super) fn exception_conditions(tokens: &[&Token]) -> bool {
         && tokens
             .split(|token| word(token, "OR"))
             .all(|part| match part {
-                [Token::Word(name)] => {
-                    crate::source::plpgsql_label_word(name)
+                [token @ Token::Word(name)] => {
+                    super::super::conditions::valid(token, true)
                         && !sqlstate_keyword(part[0])
                         && !(name.quote_style.is_some()
                             && name.value.eq_ignore_ascii_case("sqlstate"))

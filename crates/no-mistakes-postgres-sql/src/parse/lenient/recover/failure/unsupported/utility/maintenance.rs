@@ -65,7 +65,7 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
     if token(cursor, Token::LParen) {
         loop {
             if vacuum_option(cursor, "parallel") {
-                if !number(cursor, true) {
+                if !parallel_workers(cursor) {
                     return false;
                 }
             } else if vacuum_option(cursor, "buffer_usage_limit") {
@@ -128,6 +128,22 @@ fn vacuum(cursor: &mut Cursor<'_>) -> bool {
             return true;
         }
     }
+}
+
+fn parallel_workers(cursor: &mut Cursor<'_>) -> bool {
+    let start = cursor.at;
+    let negative = token(cursor, Token::Minus);
+    if !negative {
+        token(cursor, Token::Plus);
+    }
+    let valid = matches!(cursor.tokens.get(cursor.at), Some(Token::Number(value, false))
+        if crate::numeric_literal::integer(value).is_ok_and(|count| count <= 1024 && (!negative || count == 0)));
+    if valid {
+        cursor.at += 1;
+    } else {
+        cursor.at = start;
+    }
+    valid
 }
 
 fn vacuum_option(cursor: &mut Cursor<'_>, name: &str) -> bool {

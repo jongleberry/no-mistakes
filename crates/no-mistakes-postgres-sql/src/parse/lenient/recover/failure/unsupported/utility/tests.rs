@@ -96,14 +96,22 @@ fn escaped_and_unicode_string_continuations_preserve_decoding_and_boundaries() {
         }
         let with_semi = format!("{sql};");
         let facts = crate::extract_migration_facts(&with_semi);
-        assert!(
-            facts
-                .unanalyzable_statements
-                .iter()
-                .all(|item| item.valid_unsupported),
-            "{sql}: {:?}",
-            facts.unanalyzable_statements
-        );
+        if sql.starts_with("VACUUM") {
+            assert!(
+                facts.unanalyzable_statements.is_empty(),
+                "quiet VACUUM produced diagnostics: {sql}: {:?}",
+                facts.unanalyzable_statements
+            );
+        } else {
+            assert!(
+                facts
+                    .unanalyzable_statements
+                    .iter()
+                    .all(|item| item.valid_unsupported),
+                "{sql}: {:?}",
+                facts.unanalyzable_statements
+            );
+        }
     }
 
     let invalid_fixture = include_str!(concat!(

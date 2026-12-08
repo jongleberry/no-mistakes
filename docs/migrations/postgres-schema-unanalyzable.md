@@ -4,7 +4,10 @@
 
 The 11 rules below diagnose each selected SQL statement that the lenient
 PostgreSQL parser cannot parse or recover. By default, complete recognized
-unsupported PostgreSQL forms produce non-failing advisories. Any statement that
+unsupported PostgreSQL forms produce non-failing advisories. Complete `VACUUM`
+and session-setting forms that the parser can validate but cannot represent as
+an AST recover quietly instead, as described in
+[PostgreSQL regression SQL](postgres-regress-sql.md). Any statement that
 cannot be analyzed inside a recognized `DO`, PL/pgSQL function, or procedure body
 also advises by default. Malformed or unrecognized top-level statements still
 produce findings at their source lines. Explicit `options.unanalyzable: report`

@@ -86,8 +86,8 @@ fn head_kind(head: &[&Token], has_using: bool) -> Option<RaiseHead> {
             .then_some(RaiseHead::Code);
     }
     match head {
-        [Token::Word(condition)]
-            if crate::source::plpgsql_label_word(condition)
+        [token @ Token::Word(condition)]
+            if super::conditions::valid(token, false)
                 && !(condition.quote_style.is_some()
                     && condition.value.eq_ignore_ascii_case("sqlstate")) =>
         {

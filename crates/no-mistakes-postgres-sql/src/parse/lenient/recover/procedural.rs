@@ -8,6 +8,7 @@ mod blocks;
 mod certification;
 pub(super) use certification::recover_do_body;
 mod commands;
+mod conditions;
 mod declaration;
 mod filter;
 pub(super) use filter::filter_body;

@@ -27,3 +27,8 @@ DO $$ BEGIN RAISE NOTICE '%', 1 ISNULL; END; $$;
 DO $$ BEGIN RAISE NOTICE '%', COLLATION FOR ('value'::text); END; $$;
 DO $$ DECLARE exit boolean; continue boolean; BEGIN exit := true; continue := exit; END; $$;
 DO $$ DECLARE work boolean; BEGIN work := true; END; $$;
+DO $$ DECLARE n integer; BEGIN GET DIAGNOSTICS n = ROW_COUNT; END; $$;
+DO $$ DECLARE n text; BEGIN GET CURRENT DIAGNOSTICS n = PG_CONTEXT; END; $$;
+DO $$ DECLARE n text; BEGIN GET STACKED DIAGNOSTICS n = RETURNED_SQLSTATE; END; $$;
+DO $$ DECLARE n text; BEGIN GET STACKED DIAGNOSTICS n = PG_EXCEPTION_DETAIL; END; $$;
+DO $$ DECLARE n text; BEGIN GET STACKED DIAGNOSTICS n = PG_CONTEXT; END; $$;

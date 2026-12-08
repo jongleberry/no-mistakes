@@ -11,6 +11,7 @@ class NextConfig {
         source: "/old",
         destination: "/about",
         permanent: true,
+        metadata() {},
       },
     ];
   }

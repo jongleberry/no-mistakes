@@ -9,6 +9,7 @@ const wrappers = { inner: localBase }
 // ...localBase is a local-only binding (not an import) -> line 61 continue
 // ...allBases is a namespace import -> exercises namespace spread path
 const mixed = {
+  proofMethod() {},
   named: [],
   ...wrappers.inner,
   ...localBase,

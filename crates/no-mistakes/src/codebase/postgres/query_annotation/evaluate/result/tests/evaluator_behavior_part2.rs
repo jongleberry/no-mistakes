@@ -58,4 +58,10 @@ fn opaque_replacement_of_an_object_method_does_not_publish_stale_sql() {
         "replaced method must not publish its original SQL: {}",
         describe(value)
     );
+    let value = event(&values, "replaced-in-flight-method");
+    assert!(
+        !matches!(value, Value::Prefix(text, true, _) if text == "SELECT 1"),
+        "in-flight replaced method must not publish its original SQL: {}",
+        describe(value)
+    );
 }

@@ -59,3 +59,39 @@ fn matching_object_methods_bind_destructured_callbacks() {
 fn object_accessors_keep_destructured_callbacks_unresolved() {
     check("accessor", "cb", "unresolved");
 }
+
+#[test]
+fn computed_object_methods_keep_destructured_callbacks_unresolved() {
+    check("computedUnknown", "cb", "unresolved");
+}
+
+#[test]
+fn destructured_object_method_patterns_bind_callbacks() {
+    let source = r#"
+const { cb } = { cb() {} };
+const { cb: renamed = () => {} } = { cb() {} };
+const { cb: [nested] } = { cb() {} };
+"#;
+    let allocator = Allocator::default();
+    let parsed = oxc_parser::Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let facts = crate::extract::extract_import_facts_from_program_with_source_and_demands(
+        &parsed.program,
+        source,
+        false,
+        false,
+        true,
+    );
+    assert!(facts
+        .value_flow
+        .callbacks
+        .bindings
+        .values()
+        .any(|bindings| bindings.contains_key("cb")));
+    assert!(facts
+        .value_flow
+        .callbacks
+        .bindings
+        .values()
+        .any(|bindings| bindings.contains_key("renamed")));
+}

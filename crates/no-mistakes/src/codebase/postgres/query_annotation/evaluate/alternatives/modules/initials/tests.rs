@@ -38,6 +38,7 @@ fn pristine_module_snapshots_restore_and_remap_sloppy_argument_callback_state() 
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),

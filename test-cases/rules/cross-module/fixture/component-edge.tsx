@@ -67,7 +67,7 @@ export const EdgeCases = () => <>
   <NestedSpread {...legacy} />
   <AddsLegacy {...canonical} />
   <Button {...changed} />
-  <Button {...{ ...legacy, ...loadProps() }} />
+  <Button {...{ ...legacy, ...loadProps(), set shapeSetter(value: string) {}, shapeMethod() {} }} />
   <Button {...(legacy as Props)} />
   <WrappedDefault {...legacy} />
 </>;

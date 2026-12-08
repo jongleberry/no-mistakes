@@ -378,3 +378,6 @@ mod object_spread_regressions;
 mod static_block_regressions;
 #[path = "tests/this_member_regressions.rs"]
 mod this_member_regressions;
+
+#[path = "tests/capped_cursor_method_regressions.rs"]
+mod capped_cursor_method_regressions;

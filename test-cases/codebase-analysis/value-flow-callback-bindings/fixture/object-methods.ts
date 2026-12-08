@@ -15,3 +15,8 @@ export const accessor = {
   },
   set cb(next) {},
 };
+
+declare const computedKey: string;
+export const computedUnknown = {
+  [computedKey]() {},
+};

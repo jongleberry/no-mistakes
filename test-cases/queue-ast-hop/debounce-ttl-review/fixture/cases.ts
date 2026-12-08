@@ -261,10 +261,12 @@ export async function cases(): Promise<void> {
   await queue.add("spread-null-const", {}, { deduplication: { id: "u2", mode: "debounce", ttl: 2, ...nullDedup } });
   await queue.add("spread-opaque-const", {}, { deduplication: { id: "u3", ...opaqueDedup } });
   await queue.add("spread-call", {}, { deduplication: { id: "u4", ...makeDedup() } });
-  await queue.add("computed-dedup-key", {}, { deduplication: { id: "u5", [selectKey()]: 1 } });
+  await queue.add("computed-dedup-key", {}, { deduplication: { id: "u5", [selectKey()]: 1, [selectKey()]() {} } });
   await queue.add("dedup-unbound", {}, { deduplication: unboundDedup });
   await queue.add("dedup-call", {}, { deduplication: makeDedup() });
   await queue.add("mode-null", {}, { deduplication: { id: "u6", mode: null, ttl: 3 } });
+  await queue.add("mode-method", {}, { deduplication: { id: "um", mode() {}, other() {}, ttl: 3 } });
+  await queue.add("ttl-method", {}, { deduplication: { id: "ut", mode: "debounce", ttl() {} } });
   await queue.add("ttl-unbound", {}, { deduplication: { id: "u7", mode: "debounce", ttl: unboundTtl } });
   await queue.add("ttl-reassigned", {}, { deduplication: { id: "u8", mode: "debounce", ttl: reassignedTtl } });
   await queue.add("ttl-no-init", {}, { deduplication: { id: "u9", mode: "debounce", ttl: ttlNoInit } });

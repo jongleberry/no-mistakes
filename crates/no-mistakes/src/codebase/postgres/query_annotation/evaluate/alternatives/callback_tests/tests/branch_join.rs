@@ -45,6 +45,7 @@ fn callback_seen_in_one_arm_remains_available_after_join() {
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),

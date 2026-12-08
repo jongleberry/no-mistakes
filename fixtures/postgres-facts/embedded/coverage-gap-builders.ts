@@ -11,3 +11,5 @@ declare const mystery: SQLStatement;
 write(project(sql`SELECT 1`).append());
 write(project(sql`SELECT 1`).append(...[]));
 write(project(mystery));
+
+write(project({ method() { return mystery; } } as unknown as SQLStatement));

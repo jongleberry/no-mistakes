@@ -31,6 +31,7 @@ fn mutable_escaping_and_unrepresentable_members_stay_unknown() {
         "readdirSync(computed.root)",
         "readdirSync(method.root)",
         "readdirSync(accessor.root)",
+        "readdirSync(siblingEffect.root)",
         "readdirSync(restRoot)",
         "readdirSync(computedRoot)",
         "readdirSync(arrayRoot)",

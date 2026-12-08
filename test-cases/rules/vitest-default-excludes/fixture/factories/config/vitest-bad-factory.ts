@@ -19,6 +19,7 @@ export function createCoverageOnlyConfig() {
   return {
     test: {
       coverage: { exclude: ['custom/**'] },
+      exclude() {},
     },
   };
 }

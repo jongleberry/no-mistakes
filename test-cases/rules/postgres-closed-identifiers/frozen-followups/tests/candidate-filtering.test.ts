@@ -195,6 +195,7 @@ function unrelated062() { const local = scalar062; return local; }
 function unrelated063() { const local = scalar063; return local; }
 const notRecord = Object.freeze([scalar000]);
 const emptyRecord = Object.freeze({});
+const methodRecord = Object.freeze({ method() {}, fn: function () {} });
 const openRecord = { one: "users" };
 const exportedRecord = Object.freeze({ one: "users" });
 export { exportedRecord };

@@ -125,6 +125,38 @@ fn ts_nested_functions_are_counted_separately() {
 }
 
 #[test]
+fn object_methods_cover_computed_keys_and_parser_recovery_without_bodies() {
+    let source = r#"
+const key = "computed";
+export const object = {
+  [key](flag: boolean): number {
+    return flag ? 1 : 0;
+  },
+};
+"#;
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let functions = collect_ts_complexity(
+        &parsed.program,
+        source,
+        "object-methods.ts",
+        ComplexityOptions::default(),
+    );
+    assert_eq!(by_name(&functions, "object::key"), 2);
+
+    let recovered_source = "const recovered = { missingBody() };";
+    let recovered_allocator = Allocator::default();
+    let recovered = Parser::new(&recovered_allocator, recovered_source, SourceType::ts()).parse();
+    collect_ts_complexity(
+        &recovered.program,
+        recovered_source,
+        "object-methods.ts",
+        ComplexityOptions::default(),
+    );
+}
+
+#[test]
 fn ts_line_terminators_support_cr_crlf_and_unicode_separators() {
     let source = "function a() {}\rfunction b() {}\r\nfunction c() {}\u{2028}function d() {}\u{2029}function e() {}";
     let allocator = Allocator::default();

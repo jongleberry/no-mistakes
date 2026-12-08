@@ -171,3 +171,4 @@ fn cursor_object_keys(expression: &Expression<'_>, keys: &mut FxHashSet<String>)
         _ => false,
     }
 }
+

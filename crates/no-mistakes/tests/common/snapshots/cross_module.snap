@@ -476,7 +476,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 70,
           "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
           "rule": "playwright-consistent-component-attribute",
-          "sourceLine": "<Button {...{ ...legacy, ...loadProps() }} />",
+          "sourceLine": "<Button {...{ ...legacy, ...loadProps(), set shapeSetter(value: string) {}, shapeMethod() {} }} />",
           "target": "data-testid"
         },
         {

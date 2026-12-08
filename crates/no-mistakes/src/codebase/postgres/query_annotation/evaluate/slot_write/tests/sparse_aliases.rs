@@ -38,6 +38,7 @@ fn replacing_arguments_slot_does_not_invalidate_the_detached_strict_formal() {
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: Default::default(),
         captured_binding_readers: Default::default(),

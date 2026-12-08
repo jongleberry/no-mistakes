@@ -69,6 +69,7 @@ fn alternatives_do_not_clone_an_unchanged_prefix_capture_during_resolver_work() 
         next_builder: 0,
         builder_tags: Default::default(),
         invalidated_builders: Default::default(),
+        exposed_record_identities: Default::default(),
         builder_updates: Default::default(),
         captured_bindings: FxHashMap::from_iter([(1, origins)]),
         captured_binding_readers: FxHashMap::from_iter([(

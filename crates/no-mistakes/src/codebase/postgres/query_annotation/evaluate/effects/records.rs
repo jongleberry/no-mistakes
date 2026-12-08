@@ -22,6 +22,8 @@ impl<F: Fn(&str, &std::path::Path) -> Option<PathBuf>> Evaluator<'_, F> {
         if records.is_empty() {
             return;
         }
+        self.exposed_record_identities
+            .extend(records.iter().copied());
         let mut rewrites = FxHashMap::default();
         let mut containment = FxHashMap::default();
         for scope in &mut self.scopes {
@@ -41,6 +43,22 @@ impl<F: Fn(&str, &std::path::Path) -> Option<PathBuf>> Evaluator<'_, F> {
         }
         for value in self.builder_updates.values_mut() {
             expose_records(value, &records, &mut rewrites, &mut containment);
+        }
+    }
+
+    pub(in super::super) fn rewrite_exposed_record_values(&self, values: &mut Values) {
+        if self.exposed_record_identities.is_empty() {
+            return;
+        }
+        let mut rewrites = FxHashMap::default();
+        let mut containment = FxHashMap::default();
+        for value in values.iter_mut() {
+            expose_records(
+                value,
+                &self.exposed_record_identities,
+                &mut rewrites,
+                &mut containment,
+            );
         }
     }
 
@@ -200,3 +218,7 @@ fn contains_record(
         _ => false,
     }
 }
+
+#[cfg(test)]
+#[path = "records/tests.rs"]
+mod tests;

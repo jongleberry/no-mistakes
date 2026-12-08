@@ -69,6 +69,7 @@ export const _leadingUnderscoreCsp = buildHeader({ tenant: "acme" });
 export const contentSecurityPolicy = buildHeader({ tenant: "acme" });
 
 export const cspSourceMap = {
+  ignoredMethod() {},
   ...baseMeta,
   "connect-src": ["'self'", ...extraOrigins],
 };

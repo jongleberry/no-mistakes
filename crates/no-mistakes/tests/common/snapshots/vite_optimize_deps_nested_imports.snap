@@ -217,6 +217,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "missing-include.config.ts",
+          "line": 2,
+          "message": "cannot verify vite-optimize-deps-nested-imports: optimizeDeps is not a static object; export a static optimizeDeps.include array of string literals so this check can verify nested imports",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "optimizeDeps: {",
+          "target": "unanalyzable"
+        },
+        {
           "file": "paren-number.config.ts",
           "line": 1,
           "message": "cannot verify vite-optimize-deps-nested-imports: Vite config has no static default export object; export a static optimizeDeps.include array of string literals so this check can verify nested imports",

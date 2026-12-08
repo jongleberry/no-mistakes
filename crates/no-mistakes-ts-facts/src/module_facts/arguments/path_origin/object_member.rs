@@ -9,6 +9,11 @@ impl<'a> Projector<'a, '_> {
         key: &str,
         depth: usize,
     ) -> Option<PathOrigin> {
+        if object.properties.iter().any(|property| {
+            matches!(property, ObjectPropertyKind::MethodProperty(property) if property.kind != ObjectMethodKind::Method)
+        }) {
+            return None;
+        }
         if object
             .properties
             .iter()

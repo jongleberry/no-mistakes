@@ -46,7 +46,9 @@ pub(in crate::integration_tests::test_config) fn namespace_member_options<T>(
             shared::PropertyLookup::Missing => {
                 imported_spread_member_options(object, member.property.name.as_str(), ctx, ops)
             }
-            shared::PropertyLookup::Invalidated => Ok(Vec::new()),
+            shared::PropertyLookup::Invalidated => {
+                imported_spread_member_options(object, member.property.name.as_str(), ctx, ops)
+            }
         }
     } else {
         Ok(Vec::new())
@@ -60,7 +62,24 @@ fn imported_spread_member_options<T>(
     ops: &MemberOps<T>,
 ) -> Result<Vec<T>> {
     let mut found = Vec::new();
-    for property in &object.properties {
+    let invalidated_at = object
+        .properties
+        .iter()
+        .enumerate()
+        .filter_map(|(index, property)| {
+            let ObjectPropertyKind::MethodProperty(method) = property else {
+                return None;
+            };
+            (crate::integration_tests::test_config::shared::property_key_name(&method.key)
+                .as_deref()
+                == Some(member))
+            .then_some(index)
+        })
+        .next_back();
+    for (index, property) in object.properties.iter().enumerate() {
+        if invalidated_at.is_some_and(|invalidated| index <= invalidated) {
+            continue;
+        }
         let ObjectPropertyKind::SpreadProperty(spread) = property else {
             continue;
         };

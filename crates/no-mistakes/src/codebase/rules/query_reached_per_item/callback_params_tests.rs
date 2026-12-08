@@ -107,6 +107,16 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
                 19,
                 Some("postgres: runAssertedNamed → batchAssertedNamed → writeRow")
             ),
+            (
+                "src/ts_legacy.ts",
+                7,
+                Some("postgres: batchAngleAssertedNamed → batchAngleAssertedNamed/step → cb")
+            ),
+            (
+                "src/ts_legacy.ts",
+                11,
+                Some("postgres: runAngleAssertedNamed → batchAngleAssertedNamed → writeRow")
+            ),
         ],
         "{findings:#?}"
     );

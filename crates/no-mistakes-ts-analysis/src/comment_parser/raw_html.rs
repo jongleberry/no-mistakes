@@ -1,4 +1,5 @@
 const RAW_HTML_TAGS: &[&str] = &["textarea", "title", "script", "style", "xmp"];
+const XML_CDATA_SENTINEL: &str = "![CDATA[";
 
 enum RawTagMatch {
     Complete(usize, bool),
@@ -49,6 +50,16 @@ pub(crate) fn consume_raw_html_tag(
         return true;
     }
     if let Some(tag) = state.raw_html_tag {
+        if tag == XML_CDATA_SENTINEL {
+            if line[idx..].starts_with("]]>") {
+                let stop = idx + 3;
+                while chars.peek().is_some_and(|(pos, _)| *pos < stop) {
+                    chars.next();
+                }
+                state.raw_html_tag = None;
+            }
+            return true;
+        }
         if ch == '<' && line[idx + 1..].starts_with('/') {
             match match_raw_tag(&line[idx + 2..], tag) {
                 Some(RawTagMatch::Complete(advance, _)) => {
@@ -64,6 +75,14 @@ pub(crate) fn consume_raw_html_tag(
                 }
                 None => {}
             }
+        }
+        return true;
+    }
+    if state.xml_markup && state.quote.is_none() && line[idx..].starts_with("<![CDATA[") {
+        state.raw_html_tag = Some(XML_CDATA_SENTINEL);
+        let stop = idx + 9;
+        while chars.peek().is_some_and(|(pos, _)| *pos < stop) {
+            chars.next();
         }
         return true;
     }

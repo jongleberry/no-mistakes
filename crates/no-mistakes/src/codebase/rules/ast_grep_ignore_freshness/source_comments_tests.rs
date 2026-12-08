@@ -137,6 +137,20 @@ fn host_comment_extractor_covers_ts_markdown_and_rust() {
         vec![(1, " ast-grep-ignore: after-quoted-tag".to_string())]
     );
     assert_eq!(
+        host_comments_for_path(
+            "<div title=\"<textarea\nfoo\"><!-- ast-grep-ignore: after-attr-textarea --></div>\n",
+            Path::new("view.html")
+        ),
+        vec![(2, " ast-grep-ignore: after-attr-textarea ".to_string())]
+    );
+    assert_eq!(
+        host_comments_for_path(
+            "<svg><script><![CDATA[\n<!-- ast-grep-ignore: in-cdata -->\n]]></script><!-- ast-grep-ignore: after-cdata --></svg>\n",
+            Path::new("icon.svg")
+        ),
+        vec![(3, " ast-grep-ignore: after-cdata ".to_string())]
+    );
+    assert_eq!(
         find_targets(
             "src/app.ts",
             &[

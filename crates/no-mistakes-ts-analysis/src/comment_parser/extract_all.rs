@@ -111,7 +111,10 @@ pub fn line_comment_and_block_bodies<'a>(
             out.push(&line[idx + 2..]);
             break;
         }
-        if ch == '/' && regex_can_start_at(line, idx, prev_significant) {
+        if ch == '/'
+            && !(state.html_comments_anywhere && prev_significant == Some('<'))
+            && regex_can_start_at(line, idx, prev_significant)
+        {
             in_regex = true;
             continue;
         }

@@ -6,6 +6,8 @@ fn col_type(name: &str) -> Option<&'static str> {
         "b" => Some("bigint"),
         "varchar_col" | "status" | "label" => Some("character varying"),
         "code" => Some("character(4)"),
+        "codes" => Some("text[]"),
+        "char_codes" => Some("character(4)[]"),
         _ => None,
     }
 }
@@ -113,6 +115,24 @@ fn generated_expression_tolerates_type_justified_casts_and_rejects_drift() {
         &Some("code = 'ab'".into()),
         &Some("((code)::text = 'ab'::text)".into()),
         Some("boolean"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("array_position(code || codes, 'a ')".into()),
+        &Some("array_position((code)::text || codes, 'a '::text)".into()),
+        Some("integer"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("code || char_codes".into()),
+        &Some("(code)::text || char_codes".into()),
+        Some("character[]"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("varchar_col || ' ' || code".into()),
+        &Some("((varchar_col)::text || ' '::text) || (code)::text".into()),
+        Some("text"),
         col_type,
     ));
 }

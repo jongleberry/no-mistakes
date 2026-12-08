@@ -89,7 +89,11 @@ pub(super) fn infer_expr_type<'a>(
                 infer_expr_type(right, column_type).as_deref(),
             )
             .map(str::to_string),
-            BinaryOperator::StringConcat => Some("text".to_string()),
+            BinaryOperator::StringConcat => {
+                let infer = |expr: &Expr| infer_expr_type(expr, column_type);
+                (is_scalar_string_expr(left, &infer) && is_scalar_string_expr(right, &infer))
+                    .then(|| "text".to_string())
+            }
             _ => None,
         },
         _ => None,
@@ -108,36 +112,18 @@ pub(super) fn max_numeric_type(left: Option<&str>, right: Option<&str>) -> Optio
     })
 }
 
-pub(super) fn strip_concat_text_cast<'a>(
-    known: &Expr,
-    supplied: &'a Expr,
-    infer: &impl Fn(&Expr) -> Option<String>,
-) -> &'a Expr {
-    if matches!(known, Expr::Cast { .. }) {
-        return supplied;
-    }
-    let Expr::Cast {
-        kind: CastKind::Cast | CastKind::DoubleColon,
-        expr,
-        data_type,
-        format: None,
-    } = supplied
-    else {
-        return supplied;
-    };
-    if canonical_cast_type(data_type).as_deref() == Some("text")
-        && infer(known).is_some_and(|from| is_concat_string_type(&from))
-    {
-        return unwrap_nested(expr);
-    }
-    supplied
-}
-
-fn is_concat_string_type(ty: &str) -> bool {
+pub(super) fn is_scalar_string_type(ty: &str) -> bool {
     matches!(
         normalize_base_type(ty).as_str(),
-        "character varying" | "varchar" | "character" | "bpchar" | "char"
+        "text" | "character varying" | "varchar" | "character" | "bpchar" | "char"
     )
+}
+
+pub(super) fn is_scalar_string_expr(expr: &Expr, infer: &impl Fn(&Expr) -> Option<String>) -> bool {
+    matches!(
+        unwrap_nested(expr),
+        Expr::Value(value) if matches!(value.value, Value::SingleQuotedString(_))
+    ) || infer(expr).as_deref().is_some_and(is_scalar_string_type)
 }
 
 pub(super) fn is_varchar_type(ty: &str) -> bool {
@@ -165,11 +151,16 @@ pub(super) fn same_canonical_type(left: &str, right: &str) -> bool {
 }
 
 fn normalize_base_type(ty: &str) -> String {
-    ty.split('(')
+    let trimmed = ty.trim().to_ascii_lowercase();
+    if trimmed.contains('[') || trimmed.ends_with(" array") {
+        return trimmed;
+    }
+    trimmed
+        .split('(')
         .next()
-        .unwrap_or(ty)
+        .unwrap_or(&trimmed)
         .trim()
-        .to_ascii_lowercase()
+        .to_string()
 }
 
 fn numeric_rank(ty: &str) -> Option<u8> {

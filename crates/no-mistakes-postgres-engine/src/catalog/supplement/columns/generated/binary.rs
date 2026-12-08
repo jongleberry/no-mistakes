@@ -1,11 +1,11 @@
 use super::{
     casts::{
-        infer_expr_type, is_varchar_type, max_numeric_type, strip_concat_text_cast,
-        strip_matching_cast, unwrap_nested,
+        canonical_cast_type, infer_expr_type, is_scalar_string_expr, is_scalar_string_type,
+        is_varchar_type, max_numeric_type, strip_matching_cast, unwrap_nested,
     },
     eq_expr,
 };
-use sqlparser::ast::{BinaryOperator, Expr};
+use sqlparser::ast::{BinaryOperator, CastKind, Expr};
 
 pub(super) fn eq_binary<'a>(
     op: &BinaryOperator,
@@ -37,8 +37,16 @@ pub(super) fn eq_binary<'a>(
             })
         }
         BinaryOperator::StringConcat => {
-            let l2s = strip_concat_text_cast(unwrap_nested(l1), unwrap_nested(l2), &infer);
-            let r2s = strip_concat_text_cast(unwrap_nested(r1), unwrap_nested(r2), &infer);
+            let scalar_concat =
+                is_scalar_string_expr(l1, &infer) && is_scalar_string_expr(r1, &infer);
+            let (l2s, r2s) = if scalar_concat {
+                (
+                    strip_concat_text_cast(unwrap_nested(l1), unwrap_nested(l2), &infer),
+                    strip_concat_text_cast(unwrap_nested(r1), unwrap_nested(r2), &infer),
+                )
+            } else {
+                (l2, r2)
+            };
             return eq_expr(l1, l2s, cols) && eq_expr(r1, r2s, cols);
         }
         _ => None,
@@ -46,4 +54,29 @@ pub(super) fn eq_binary<'a>(
     let l2 = strip_matching_cast(unwrap_nested(l1), unwrap_nested(l2), promoted, &infer);
     let r2 = strip_matching_cast(unwrap_nested(r1), unwrap_nested(r2), promoted, &infer);
     eq_expr(l1, l2, cols) && eq_expr(r1, r2, cols)
+}
+
+fn strip_concat_text_cast<'a>(
+    known: &Expr,
+    supplied: &'a Expr,
+    infer: &impl Fn(&Expr) -> Option<String>,
+) -> &'a Expr {
+    if matches!(known, Expr::Cast { .. }) {
+        return supplied;
+    }
+    let Expr::Cast {
+        kind: CastKind::Cast | CastKind::DoubleColon,
+        expr,
+        data_type,
+        format: None,
+    } = supplied
+    else {
+        return supplied;
+    };
+    if canonical_cast_type(data_type).as_deref() == Some("text")
+        && infer(known).is_some_and(|from| is_scalar_string_type(&from))
+    {
+        return unwrap_nested(expr);
+    }
+    supplied
 }

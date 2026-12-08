@@ -1,4 +1,4 @@
-use super::super::{replay_gaps_in_scope, static_projection};
+use super::super::{replay_gaps_in_scope, static_projection, supplement_from_value};
 use no_mistakes_postgres_sql::{extract_migration_facts, SchemaCoverageCategory, SchemaState};
 
 fn state(sql: &str) -> SchemaState {
@@ -70,4 +70,38 @@ fn replay_gaps_keep_view_output_coverage_when_the_view_is_not_projected() {
             .coverage(),
         crate::CatalogCoverage::Partial
     );
+}
+
+#[test]
+fn catalogued_views_resolve_their_unprojected_column_gap() {
+    let state = state(
+        "CREATE TABLE public.accounts (id integer); CREATE VIEW public.account_ids AS SELECT abs(id) AS id FROM accounts;",
+    );
+    let gaps = replay_gaps_in_scope(&state, Some("public"));
+    assert!(!gaps.is_empty());
+    let supplement = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "accounts": {
+                    "columns": {
+                        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 }
+                    }
+                }
+            },
+            "views": {
+                "account_ids": {
+                    "definition": "SELECT abs(id) AS id FROM accounts",
+                    "materialized": false
+                }
+            }
+        }),
+    )
+    .unwrap();
+
+    assert!(gaps.iter().all(|gap| supplement.resolves_statement(gap)));
 }

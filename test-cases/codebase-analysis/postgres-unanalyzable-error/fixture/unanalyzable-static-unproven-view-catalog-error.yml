@@ -1,0 +1,11 @@
+reportUnusedDisableDirectives: ignore
+postgresCatalog:
+  sqlInclude: [unanalyzable-static-unproven-view.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      schemaCatalogPath: unanalyzable-static-unproven-view-catalog.json
+      unanalyzable: error
+      objects: [view]
+      minLength: 1

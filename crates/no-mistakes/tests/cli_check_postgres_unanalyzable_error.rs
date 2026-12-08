@@ -70,6 +70,11 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
             root.join("unanalyzable-static-unproven-view-error.yml"),
         ),
         (
+            "catalogued_unproven_view_error",
+            root.clone(),
+            root.join("unanalyzable-static-unproven-view-catalog-error.yml"),
+        ),
+        (
             "custom_message",
             root.clone(),
             root.join("unanalyzable-static-custom-message.yml"),
@@ -194,6 +199,15 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
             .as_str()
             .unwrap()
             .contains("view output types require query analysis")));
+    let catalogued_unproven_view = &reports["catalogued_unproven_view_error"];
+    assert!(catalogued_unproven_view["report"]
+        .get("incomplete")
+        .is_none());
+    assert!(catalogued_unproven_view["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["target"] == "view:account_ids"));
 
     assert!(reports["custom_message"]["report"]["rules"]
         .as_array()

@@ -62,6 +62,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "catalogued_unproven_view_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes/catalog-projections/0.json",
+          "line": 1,
+          "message": ".no-mistakes/catalog-projections/0.json: view:account_ids: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "target": "view:account_ids"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "custom_message": {
     "exitCode": 1,
     "report": {

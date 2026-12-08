@@ -64,12 +64,24 @@ impl CatalogSupplement {
 
     pub fn resolves_statement(&self, statement: &OpaqueSchemaStatement) -> bool {
         match &statement.target {
-            Some(target) => self.resolved.get(target).is_some_and(|categories| {
-                statement
+            Some(target) => {
+                let categories_resolved = self.resolved.get(target).is_some_and(|categories| {
+                    statement
+                        .categories
+                        .iter()
+                        .all(|category| categories.contains(category))
+                });
+                let view_columns_resolved = statement
                     .categories
                     .iter()
-                    .all(|category| categories.contains(category))
-            }),
+                    .all(|category| *category == SchemaCoverageCategory::Columns)
+                    && self.sql.views.contains_key(&format_relation_key(
+                        &target.0,
+                        &target.1,
+                        self.sql.schema.as_deref(),
+                    ));
+                categories_resolved || view_columns_resolved
+            }
             None => statement
                 .categories
                 .iter()

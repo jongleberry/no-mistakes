@@ -1,0 +1,18 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 }
+      }
+    }
+  },
+  "views": {
+    "account_ids": {
+      "definition": "SELECT abs(id) AS id FROM accounts",
+      "materialized": false
+    }
+  }
+}

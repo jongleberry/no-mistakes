@@ -20,7 +20,7 @@ fn report(scenario: &str, file: &str) -> LockInventoryReport {
     );
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(["reserveJob".into()].into());
-    record_sql_statement(&mut row, &facts, &helpers);
+    record_sql_statement(&mut row, &facts, &helpers, Some(&sql));
     build_report("baseline.json", false, None, vec![(file.to_owned(), row)])
 }
 
@@ -57,14 +57,16 @@ fn stored_routine_body_stays_unresolved_while_top_level_lock_is_counted() {
         (routine.sites[0].category.as_str(), routine.sites[0].line),
         ("for-share", 1)
     );
+    assert_eq!(routine.unanalyzed.len(), 1);
     assert_eq!(
-        routine.unanalyzed,
-        vec![UnanalyzedLockSite {
-            file: "locks.sql".into(),
-            line: 2,
-            reason: "stored routine body could not be resolved".into(),
-        }]
+        (
+            routine.unanalyzed[0].file.as_str(),
+            routine.unanalyzed[0].line,
+            routine.unanalyzed[0].reason.as_str()
+        ),
+        ("locks.sql", 2, "stored routine body could not be resolved")
     );
+    assert!(routine.unanalyzed[0].key.is_some());
 
     assert!(!before.sites.is_empty());
     compare_baseline(&mut routine, Some(&baseline(&before)));
@@ -94,7 +96,14 @@ fn inventories_complete_alternatives_and_reports_sampled_and_opaque_sql() {
     );
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(Default::default());
-    record_embedded_calls(&mut row, &embedded.calls, &statements, &helpers, None);
+    record_embedded_calls(
+        &mut row,
+        &embedded.calls,
+        &statements,
+        &helpers,
+        None,
+        Some(&source),
+    );
     let report = build_report("baseline.json", false, None, vec![(file.into(), row)]);
 
     assert_eq!(
@@ -126,8 +135,115 @@ fn native_parse_failure_without_occurrences_uses_statement_origin() {
     };
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(Default::default());
-    record_sql_statement(&mut row, &facts, &helpers);
+    record_sql_statement(&mut row, &facts, &helpers, None);
     assert!(row.native_scan_failed);
     assert_eq!(row.parse_failure_lines.into_iter().collect::<Vec<_>>(), [4]);
-    assert_eq!(row.gaps, [(4, PARSE_GAP)]);
+    assert_eq!(
+        row.gaps,
+        [Gap {
+            line: 4,
+            reason: PARSE_GAP,
+            fingerprint: String::new(),
+        }]
+    );
+}
+
+#[test]
+fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
+    assert_eq!(
+        normalize_whitespace("query(\n  sql,\n  params\n)"),
+        normalize_whitespace("query(sql, params)")
+    );
+    let helpers = LockHelperNames::new(Default::default());
+    let first_sql = "SELECT\n  FROM ???;\n";
+    let second_sql = "SELECT\n  FROM !!!;\n";
+    let collect_gap = |sql: &str| {
+        let facts = extract_sql_statement_facts_with_policy(
+            sql,
+            false,
+            None,
+            SqlLocationDemand::None,
+            StatementPolicySources {
+                collect_lock_inventory: true,
+                ..Default::default()
+            },
+            false,
+        );
+        let mut row = FileInventory::default();
+        record_sql_statement(&mut row, &facts, &helpers, Some(sql));
+        row.gaps[0].fingerprint.clone()
+    };
+    assert_ne!(collect_gap(first_sql), collect_gap(second_sql));
+    let routine_lf = "CREATE FUNCTION f() RETURNS void AS $$\nBEGIN\nEND;\n$$ LANGUAGE plpgsql;\n";
+    let routine_crlf = routine_lf.replace('\n', "\r\n");
+    assert_eq!(collect_gap(routine_lf), collect_gap(&routine_crlf));
+
+    let same_line_f =
+        "SELECT 1; CREATE FUNCTION f() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\n";
+    let same_line_g =
+        "SELECT 1; CREATE FUNCTION g() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\n";
+    let same_line_f_shifted = format!("\n\n{same_line_f}");
+    assert_ne!(collect_gap(same_line_f), collect_gap(same_line_g));
+    assert_eq!(collect_gap(same_line_f), collect_gap(&same_line_f_shifted));
+
+    let collect_routine_gap = |sql: &str| {
+        let facts = extract_sql_statement_facts_with_policy(
+            sql,
+            false,
+            None,
+            SqlLocationDemand::None,
+            StatementPolicySources {
+                collect_lock_inventory: true,
+                ..Default::default()
+            },
+            false,
+        );
+        let mut row = FileInventory::default();
+        record_sql_statement(&mut row, &facts, &helpers, Some(sql));
+        row.gaps
+            .into_iter()
+            .find(|gap| gap.reason == ROUTINE_GAP)
+            .unwrap()
+            .fingerprint
+    };
+    let unlexed_create =
+        "SELECT 1; CREATE FUNCTION f() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\nSELECT 'unterminated";
+    let unlexed_replace =
+        "SELECT 1; CREATE OR REPLACE FUNCTION f() RETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\nSELECT 'unterminated";
+    assert_ne!(
+        collect_routine_gap(unlexed_create),
+        collect_routine_gap(unlexed_replace)
+    );
+
+    let quoted_semi_old = "SELECT 1;\nSELECT 'a;old";
+    let quoted_semi_new = "SELECT 1;\nSELECT 'a;new";
+    let quoted_semi_shifted = format!("\n\n{quoted_semi_old}");
+    assert_ne!(collect_gap(quoted_semi_old), collect_gap(quoted_semi_new));
+    assert_eq!(
+        collect_gap(quoted_semi_old),
+        collect_gap(&quoted_semi_shifted)
+    );
+
+    let comment_apostrophe_a =
+        "CREATE FUNCTION f() -- don't fail\nRETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\nSELECT 'a";
+    let comment_apostrophe_b =
+        "CREATE FUNCTION f() -- don't fail\nRETURNS void AS $$ BEGIN END; $$ LANGUAGE plpgsql;\nSELECT 'b";
+    assert_eq!(
+        collect_routine_gap(comment_apostrophe_a),
+        collect_routine_gap(comment_apostrophe_b)
+    );
+
+    let proc_a = "CREATE PROCEDURE p() AS BEGIN SELECT CASE WHEN 1=1 THEN 1 END; SELECT 2; END;";
+    let proc_b = "CREATE PROCEDURE p() AS BEGIN SELECT CASE WHEN 1=1 THEN 1 END; SELECT 3; END;";
+    assert_ne!(collect_routine_gap(proc_a), collect_routine_gap(proc_b));
+
+    assert_eq!(raw_sql_tail("SELECT 1", 9, 1), "");
+    assert_eq!(raw_sql_tail("   ", 1, 1), "");
+    assert_eq!(raw_sql_tail("SELECT 'a\nb", 1, 1), "sql:SELECT 'a b");
+
+    let keyed: LockInventoryBaselineUnanalyzed = serde_json::from_str(
+        r#"{"file":"src/repo.ts","key":"abc#1","reason":"executor SQL could not be resolved"}"#,
+    )
+    .unwrap();
+    assert_eq!(keyed.count, 1);
 }

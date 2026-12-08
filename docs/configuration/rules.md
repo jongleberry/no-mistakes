@@ -227,10 +227,11 @@ valid. Legacy PostgreSQL applications that historically ignored this
 
 [`postgres-lock-inventory`](../rules/postgres-lock-inventory.md#options) uses
 one analysis mode and by default (`baselineUnanalyzed: false`) reports every
-incomplete SQL input; when `baselineUnanalyzed: true` is configured, it reports
-growth above the recorded per-site counts and whole-file scan failures.
-Legacy entries without lines retain per-file allowances until rewritten. Its
-rule options reject `unanalyzable` and `unanalyzableSql`.
+incomplete SQL input; when `baselineUnanalyzed: true` is configured, it keys
+unresolved allowances by a stable fingerprint plus duplicate ordinal and reports
+unresolved growth, unused allowances (`stale-baseline`), and whole-file scan
+failures. Legacy line-keyed and per-file entries remain readable until
+rewritten. Its rule options reject `unanalyzable` and `unanalyzableSql`.
 
 [`postgres-grouping-not-aggregation`](../rules/postgres-grouping-not-aggregation.md)
 also consumes the shared policy, but deliberately stays advisory only: its
@@ -1282,11 +1283,15 @@ The opt-in [`postgres-lock-inventory`](../rules/postgres-lock-inventory.md) rule
 uses standard PostgreSQL executor selection and `sqlInclude` scoping. `helpers`
 lists configured helper call names. `baselineFile` (alias `baseline`) defaults
 to `.no-mistakes/postgres-locks.json`. `baselineUnanalyzed` defaults to `false`;
-when set to `true`, the baseline counts unresolved inputs by file and line.
-Growth at an unresolved site fails. Reclassification and lower counts pass.
-Entries without line numbers retain per-file allowances until rewritten, so
-a removed gap can offset growth elsewhere in the same file.
-`--write-baseline` can initialize and prune downward while SQL is unresolved.
+when set to `true`, the baseline keys unresolved allowances by a stable
+fingerprint plus duplicate ordinal, keeping line numbers for diagnostics only.
+Line-only edits preserve keys; new or grown unresolved inputs fail, and unused
+allowances fail as `stale-baseline` once no unresolved growth or scan failure
+remains. Legacy baselines keyed by line number or per-file total remain
+readable until `--write-baseline` converts them to fingerprinted keys.
+Upgrade all readers before rewriting a shared baseline with fingerprinted keys.
+`--write-baseline` can initialize and prune removed sites and unused
+unresolved allowances while SQL is unresolved.
 Resolved locks keep stable site keys. Added and stale resolved sites report.
 Unresolved SQL is listed separately and grouped
 by reason and directory in the inventory report. Initialize or prune the

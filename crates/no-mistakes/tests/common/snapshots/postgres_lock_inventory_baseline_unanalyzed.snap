@@ -139,6 +139,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fingerprint-moved": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fingerprint-shrunk": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fingerprint-swapped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/repo.ts",
+          "line": 6,
+          "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(thirdSql);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "grew-and-removed": {
     "exitCode": 1,
     "report": {
@@ -297,7 +351,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "baseline.json",
           "line": 1,
-          "message": "stale PostgreSQL lock baseline contains 1 removed site(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "message": "stale PostgreSQL lock baseline contains 1 removed site(s) and 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
           "sourceLine": "{",
           "target": "stale-baseline"
@@ -307,26 +361,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "shrunk-site": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        }
+      ],
       "warnings": []
     }
   },
   "shrunk-unanalyzed-only": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        }
+      ],
       "warnings": []
     }
   },

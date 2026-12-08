@@ -14,6 +14,7 @@ impl AlternativeGaps {
         call: &EmbeddedSqlCall,
         variant_index: usize,
         statement: &SqlStatementFileFacts,
+        fingerprint: &str,
         observed: &mut BTreeSet<usize>,
     ) -> bool {
         let truncated = call
@@ -22,10 +23,11 @@ impl AlternativeGaps {
             .is_some_and(|variant| variant.variants_truncated);
         if truncated {
             self.counts.insert(
-                (
-                    call.line as usize,
-                    "executor SQL alternatives are incomplete",
-                ),
+                Gap {
+                    line: call.line as usize,
+                    reason: "executor SQL alternatives are incomplete",
+                    fingerprint: fingerprint.to_owned(),
+                },
                 1,
             );
         }
@@ -49,17 +51,25 @@ impl AlternativeGaps {
                     .1
             });
             observed.insert(diagnostic_line);
-            parse_gaps.push((line, PARSE_GAP));
+            parse_gaps.push(Gap {
+                line,
+                reason: PARSE_GAP,
+                fingerprint: fingerprint.to_owned(),
+            });
         }
         let routine_gaps = statement
             .lock_inventory_unanalyzed
             .iter()
             .filter(|_| !truncated)
-            .map(|&line| {
+            .map(|&(line, column)| {
                 let (_, line, _) = positions
                     .get_or_insert_with(|| Positions::new(call, variant_index))
-                    .source(line, 1);
-                (line, ROUTINE_GAP)
+                    .source(line, column);
+                Gap {
+                    line,
+                    reason: ROUTINE_GAP,
+                    fingerprint: fingerprint.to_owned(),
+                }
             });
         let mut counts = BTreeMap::new();
         for gap in parse_gaps
@@ -74,7 +84,13 @@ impl AlternativeGaps {
                 let (_, line, _) = positions
                     .get_or_insert_with(|| Positions::new(call, variant_index))
                     .source(sql_line, sql_column);
-                *counts.entry((line, ADVISORY_GAP)).or_insert(0) += 1;
+                *counts
+                    .entry(Gap {
+                        line,
+                        reason: ADVISORY_GAP,
+                        fingerprint: fingerprint.to_owned(),
+                    })
+                    .or_insert(0) += 1;
             }
         }
         // Alternative versions describe the same executor call and share its gaps.

@@ -48,7 +48,10 @@ pub(super) fn report_findings(report: LockInventoryReport) -> Vec<RuleFinding> {
             }
         }
     } else {
-        for gaps in report.unanalyzed.chunk_by(PartialEq::eq) {
+        for gaps in report
+            .unanalyzed
+            .chunk_by(|a, b| a.file == b.file && a.line == b.line && a.reason == b.reason)
+        {
             for (index, gap) in gaps.iter().enumerate() {
                 let reason = if gaps.len() == 1 {
                     gap.reason.clone()

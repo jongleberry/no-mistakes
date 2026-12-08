@@ -48,6 +48,26 @@ fn rejects_invalid_baseline_contents_and_paths() {
         ),
         (
             "invalid",
+            "unanalyzed-key-empty.yml",
+            "empty baseline unanalyzed identity",
+        ),
+        (
+            "invalid",
+            "unanalyzed-key-line.yml",
+            "keyed baseline unanalyzed entry cannot specify a line",
+        ),
+        (
+            "invalid",
+            "unanalyzed-key-count.yml",
+            "keyed baseline unanalyzed count must be 1",
+        ),
+        (
+            "invalid",
+            "unanalyzed-key-duplicate.yml",
+            "duplicate baseline unanalyzed entry",
+        ),
+        (
+            "invalid",
             "invalid-baseline-unanalyzed.yml",
             "baselineUnanalyzed",
         ),
@@ -210,14 +230,16 @@ fn inventories_only_the_configured_transaction_callback() {
     assert_eq!(site.file, "queries.ts");
     assert_eq!(site.line, 5);
     assert_eq!(site.category, "for-update");
+    assert_eq!(report.unanalyzed.len(), 1);
     assert_eq!(
-        report.unanalyzed,
-        [UnanalyzedLockSite {
-            file: "queries.ts".into(),
-            line: 12,
-            reason: "executor SQL could not be resolved".into(),
-        }]
+        (
+            report.unanalyzed[0].file.as_str(),
+            report.unanalyzed[0].line,
+            report.unanalyzed[0].reason.as_str(),
+        ),
+        ("queries.ts", 12, "executor SQL could not be resolved")
     );
+    assert!(report.unanalyzed[0].key.is_some());
 }
 
 fn git(root: &Path, args: &[&str]) {

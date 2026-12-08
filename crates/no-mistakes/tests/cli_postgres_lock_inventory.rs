@@ -231,6 +231,9 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
         "failed-scan-with-growth",
         "failed-native-scan",
         "shrunk-site",
+        "fingerprint-moved",
+        "fingerprint-shrunk",
+        "fingerprint-swapped",
     ]
     .map(|name| {
         let root = base.join(name);
@@ -265,7 +268,7 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
     assert_eq!(reports["unanalyzed-grew"]["exitCode"], 1);
     assert_eq!(reports["resolved-added"]["exitCode"], 1);
     assert_eq!(reports["shrunk"]["exitCode"], 1);
-    assert_eq!(reports["shrunk-unanalyzed-only"]["exitCode"], 0);
+    assert_eq!(reports["shrunk-unanalyzed-only"]["exitCode"], 1);
     assert_eq!(
         reports["legacy-suppressed-first"]["report"]["rules"][0]["line"],
         6
@@ -280,7 +283,10 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
     let failed_scan = &reports["failed-native-scan"]["report"]["rules"];
     assert_eq!(failed_scan.as_array().unwrap().len(), 1);
     assert_eq!(failed_scan[0]["line"], 6);
-    assert_eq!(reports["shrunk-site"]["exitCode"], 0);
+    assert_eq!(reports["shrunk-site"]["exitCode"], 1);
+    assert_eq!(reports["fingerprint-moved"]["exitCode"], 0);
+    assert_eq!(reports["fingerprint-shrunk"]["exitCode"], 1);
+    assert_eq!(reports["fingerprint-swapped"]["exitCode"], 1);
     assert_eq!(reports["grew-and-removed"]["exitCode"], 1);
     assert_eq!(reports["default-false"], reports["default-omitted"]);
 }

@@ -104,6 +104,7 @@ fn validate(baseline: &LockInventoryBaseline) -> Result<()> {
         );
     }
     let mut unanalyzed_keys = BTreeSet::new();
+    let mut unanalyzed_fingerprints = BTreeSet::new();
     for entry in &baseline.unanalyzed {
         ensure!(
             !entry.file.is_empty() && !entry.reason.is_empty(),
@@ -115,13 +116,38 @@ fn validate(baseline: &LockInventoryBaseline) -> Result<()> {
             entry.file,
             entry.reason
         );
-        ensure!(entry.line != Some(0), "baseline unanalyzed line must be positive");
-        ensure!(
-            unanalyzed_keys.insert((entry.file.as_str(), entry.line, entry.reason.as_str())),
-            "duplicate baseline unanalyzed entry {} ({})",
-            entry.file,
-            entry.reason
-        );
+        if let Some(key) = entry.key.as_deref() {
+            ensure!(!key.is_empty(), "empty baseline unanalyzed identity");
+            ensure!(
+                entry.line.is_none(),
+                "keyed baseline unanalyzed entry cannot specify a line ({}, {})",
+                entry.file,
+                key
+            );
+            ensure!(
+                entry.count == 1,
+                "keyed baseline unanalyzed count must be 1 ({}, {})",
+                entry.file,
+                key
+            );
+            ensure!(
+                unanalyzed_fingerprints.insert((entry.file.as_str(), key)),
+                "duplicate baseline unanalyzed entry {} ({})",
+                entry.file,
+                key
+            );
+        } else {
+            ensure!(
+                entry.line != Some(0),
+                "baseline unanalyzed line must be positive"
+            );
+            ensure!(
+                unanalyzed_keys.insert((entry.file.as_str(), entry.line, entry.reason.as_str())),
+                "duplicate baseline unanalyzed entry {} ({})",
+                entry.file,
+                entry.reason
+            );
+        }
     }
     Ok(())
 }

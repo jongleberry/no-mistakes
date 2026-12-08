@@ -24,17 +24,21 @@ ordinary check findings while the inventory retains physical sites.
 After reviewing the initial inventory, `--write-baseline` can create a missing
 baseline. Commit it. Restore a deleted tracked baseline before rewriting;
 deletion cannot reset the ratchet. Subsequent writes may only prune removed
-sites (and, with `baselineUnanalyzed: true`, lowered unresolved counts). To
+sites (and, with `baselineUnanalyzed: true`, unused unresolved allowances). To
 accept an intentional addition, copy its `file`, `category`, and `key` from
 `added` into the baseline's `sites` array for review. When unresolved executor
 SQL prevents strict baseline creation, either narrow `include`/`exclude`/`sqlInclude`
-or opt into `baselineUnanalyzed: true` to ratchet resolved sites and unresolved
-counts by file and line. Reason changes and lower counts pass. Older entries
-without lines use per-file allowances until rewritten. Opt-in reports list
-growth in `unanalyzedAdded` and leave `unanalyzedRemoved` empty. Upgrade all
-readers before rewriting a shared baseline with line numbers. Stored routine bodies
-remain unresolved. Executable statements alongside them still count. Omit
-per-rule `effort` and uncertainty options.
+or opt into `baselineUnanalyzed: true` to ratchet resolved sites and
+fingerprint-keyed unresolved allowances. Line-only edits preserve keys; new or
+grown unresolved inputs fail, and unused allowances are reported in
+`unanalyzedRemoved` and fail `check` with `stale-baseline` once no unresolved
+growth or scan failure remains. Legacy line-keyed and per-file entries remain
+readable until rewritten. Opt-in reports list growth in `unanalyzedAdded` and
+unused allowances in `unanalyzedRemoved`. Upgrade all readers before rewriting
+a shared baseline with fingerprinted keys (rewriting is a one-way format
+upgrade for older readers). Stored routine bodies remain unresolved.
+Executable statements alongside them still count. Omit per-rule `effort` and
+uncertainty options.
 
 Use `await postgresLockInventory({ root, config, writeBaseline: false })` for
 repeated in-process inventory queries. Ordinary `check()` and

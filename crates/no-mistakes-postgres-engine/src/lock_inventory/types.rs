@@ -16,6 +16,8 @@ pub struct UnanalyzedLockSite {
     pub file: String,
     pub line: usize,
     pub reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -26,13 +28,20 @@ pub struct LockInventoryBaselineSite {
     pub category: String,
 }
 
+fn default_unanalyzed_count() -> usize {
+    1
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LockInventoryBaselineUnanalyzed {
     pub file: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<usize>,
     pub reason: String,
+    #[serde(default = "default_unanalyzed_count")]
     pub count: usize,
 }
 
@@ -40,6 +49,8 @@ pub struct LockInventoryBaselineUnanalyzed {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LockInventoryUnanalyzedDelta {
     pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<usize>,
     pub reason: String,
@@ -100,6 +111,7 @@ impl LockInventoryReport {
             self.added.is_empty()
                 && self.removed.is_empty()
                 && self.unanalyzed_added.is_empty()
+                && self.unanalyzed_removed.is_empty()
                 && self.failed_scans.is_empty()
         } else {
             self.added.is_empty()
@@ -110,22 +122,18 @@ impl LockInventoryReport {
     }
 
     pub fn unanalyzed_baseline_entries(&self) -> Vec<LockInventoryBaselineUnanalyzed> {
-        let mut counts: BTreeMap<(&str, usize, &str), usize> = BTreeMap::new();
-        for gap in &self.unanalyzed {
-            *counts
-                .entry((gap.file.as_str(), gap.line, gap.reason.as_str()))
-                .or_insert(0) += 1;
-        }
-        counts
-            .into_iter()
-            .map(
-                |((file, line, reason), count)| LockInventoryBaselineUnanalyzed {
-                    line: Some(line),
-                    file: file.into(),
-                    reason: reason.into(),
-                    count,
-                },
-            )
-            .collect()
+        let mut entries: Vec<_> = self
+            .unanalyzed
+            .iter()
+            .map(|gap| LockInventoryBaselineUnanalyzed {
+                file: gap.file.clone(),
+                key: gap.key.clone(),
+                line: gap.key.is_none().then_some(gap.line),
+                reason: gap.reason.clone(),
+                count: 1,
+            })
+            .collect();
+        entries.sort();
+        entries
     }
 }

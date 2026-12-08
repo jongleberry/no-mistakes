@@ -178,7 +178,7 @@ fn record_sql_gaps(
     for (_, line) in statement.parse_failure_sites() {
         out.unanalyzable.push(unanalyzable_finding(rel, line, PARSE_GAP));
     }
-    for &line in &statement.lock_inventory_unanalyzed {
+    for &(line, _) in &statement.lock_inventory_unanalyzed {
         out.rule_local_gaps.push(unanalyzable_finding(rel, line, ROUTINE_GAP));
     }
     for (line, _) in super::gaps::unmatched_advisories(options, statement) {

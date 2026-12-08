@@ -115,7 +115,7 @@ fn record_variant_gaps<'c>(
     for (pos, message) in statement
         .lock_inventory_unanalyzed
         .iter()
-        .map(|&line| ((line, 1), ROUTINE_GAP))
+        .map(|&pos| (pos, ROUTINE_GAP))
         .chain(unmatched)
     {
         let (_, report_line, _) = positions

@@ -145,6 +145,11 @@ fn server_route_matching_uses_project_relative_and_repo_relative_globs() {
         &root.join("backend/workers/email.ts"),
         Some(&backend_globset),
     ));
+    assert!(!backend.matches_seed(
+        &root,
+        &root.join("other/api/users.ts"),
+        Some(&backend_globset),
+    ));
     assert!(projects.matches_seed_path(&root, &root.join("backend/api/users.ts"), None,));
     assert!(!projects.matches_seed_path(
         &root,

@@ -67,6 +67,15 @@ storing a callback does not execute it. Unknown or dynamically computed callback
 arguments remain unresolved. Keep callback invocation statically visible, or
 call the query helper directly in the loop.
 
+A callback call inside a helper keeps the same exemptions as any other call:
+with `exemptCappedCursorPageReads: true`, a proven capped cursor page loop that
+calls `fn(token)` reports neither inside the helper nor at its callers. A helper
+parameter spelled like a configured sink function (for example a `query`
+parameter with `functions: [query]`) keeps its finding inside the helper body
+instead of moving to callers, because callers report only callbacks that visibly
+reach a sink and cannot account for an unresolved argument. Saved fixtures:
+`capped-page-helper-callbacks` and `param-callee-reported-at-callers`.
+
 With a configured `query` sink, both the loop calls and the shared per-item
 helper call sites below report:
 

@@ -100,6 +100,7 @@ impl PerItemParamIndex {
                         owner,
                         param_idx,
                         callee: pos.callee.clone(),
+                        capped_cursor_page_read: pos.capped_cursor_page_read,
                     });
                 }
             }
@@ -133,6 +134,7 @@ impl PerItemParamIndex {
                                     owner,
                                     param_idx,
                                     callee: call.source_callee.clone(),
+                                    capped_cursor_page_read: false,
                                 });
                             }
                         }

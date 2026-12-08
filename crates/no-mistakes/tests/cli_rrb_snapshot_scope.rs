@@ -458,3 +458,22 @@ fn query_reached_per_item_callback_param_check_json_snapshot() {
         &[rule("enabled", dir, ".no-mistakes.yml")],
     );
 }
+
+#[test]
+fn query_reached_per_item_callback_param_page_reads_check_json_snapshot() {
+    assert_saved_fixture(
+        "query_reached_per_item_callback_param_page_reads",
+        &[
+            rule(
+                "capped_page_helper",
+                "query-reached-per-item/capped-page-helper-callbacks",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "param_callee_body",
+                "query-reached-per-item/param-callee-reported-at-callers",
+                ".no-mistakes.yml",
+            ),
+        ],
+    );
+}

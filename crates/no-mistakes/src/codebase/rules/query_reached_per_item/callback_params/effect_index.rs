@@ -1,4 +1,4 @@
-use super::super::config::{exempt, Sinks};
+use super::super::config::{exempt, sink, Sinks};
 use super::super::traces::source_node;
 use super::super::{CheckFactMap, DepGraph, NodeId, ResolvedCallSite};
 use super::{node_callable_key, resolve, usable_ts, ArgOutcome, CallbackArgCandidate, EffectParamIndex};
@@ -16,8 +16,13 @@ impl EffectParamIndex<'_> {
         site: &ResolvedCallSite,
         position_offset: u32,
         filter: &RulePathFilter,
+        effect: &EffectKindConfig,
     ) -> bool {
-        if !site.typed_from.is_empty()
+        // A parameter spelled like a configured sink function keeps its body
+        // finding: callers report only callbacks that visibly reach a sink,
+        // so moving it would drop findings behind unresolved arguments.
+        if sink(effect, &site.source_callee).is_some()
+            || !site.typed_from.is_empty()
             || !site.returned_from.is_empty()
             || !site.returned_member_from.is_empty()
         {

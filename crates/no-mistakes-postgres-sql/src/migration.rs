@@ -18,7 +18,7 @@ mod table_events;
 mod trigger_locks;
 #[doc(hidden)]
 pub use recovery::recovery_failures;
-pub(crate) use trigger_locks::{body_facts as extract_migration_body_facts, TriggerSource};
+pub(crate) use trigger_locks::{body_facts_with_ops, TriggerSource};
 pub fn extract_migration_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_sql_with_function_sources(sql);
     recovery::extract_located_migration_facts(sql, parsed, false, TriggerSource::default())
@@ -33,7 +33,7 @@ pub fn extract_from_parsed_with_failures(
     tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
     statement_locations: Option<&[sqlparser::tokenizer::Location]>,
 ) -> SqlSchemaFileFacts {
-    let mut facts = extract_parsed_migration_facts(
+    let (mut facts, _) = extract_parsed_migration_facts(
         sql,
         statements,
         failures,
@@ -50,7 +50,7 @@ pub(crate) use statements::policy_facts_with_locations;
 #[doc(hidden)]
 pub use statements::{collect_query_complexity, SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS};
 
-fn extract_parsed_migration_facts(
+pub(in crate::migration) fn extract_parsed_migration_facts(
     sql: &str,
     statements: &[Statement],
     failures: &[super::types::SqlUnanalyzableStatement],
@@ -58,7 +58,7 @@ fn extract_parsed_migration_facts(
     statement_locations: Option<&[sqlparser::tokenizer::Location]>,
     procedural_body: bool,
     trigger: TriggerSource<'_>,
-) -> SqlSchemaFileFacts {
+) -> (SqlSchemaFileFacts, Vec<table_events::SearchPathOp>) {
     let mut facts = SqlSchemaFileFacts {
         unanalyzable_statements: failures
             .iter()
@@ -90,7 +90,9 @@ fn extract_parsed_migration_facts(
         .declared_identifiers
         .extend(identifier_locations.unparsed_declarations());
     let mut table_positions = table_events::Positions::new(sql);
-    let mut creation_namespace = table_events::CreationNamespace::default();
+    let mut creation_namespace =
+        table_events::CreationNamespace::from_initial(trigger.initial_namespace, procedural_body);
+    let mut search_path_ops = Vec::new();
     for (ordinal, statement) in statements.iter().enumerate() {
         let tokens = tokens.get(ordinal).copied().unwrap_or_default();
         let locations = locating::Locations::new(tokens);
@@ -104,15 +106,16 @@ fn extract_parsed_migration_facts(
                 .copied(),
         );
         let line = position.line.max(1) as usize;
+        let col = position.column.max(1) as usize;
         statements::record(line, statement, tokens, procedural_body, &mut facts);
         if !procedural_body {
             barriers.record(statement, position, &mut facts.definition_events);
         }
-        if creation_namespace.observe(statement) && !procedural_body {
-            facts.search_path_changes.insert(
-                (line, position.column.max(1) as usize),
-                creation_namespace.at_create(),
-            );
+        let order = table_positions.statement_order_at(line, col, ordinal);
+        if creation_namespace.observe_record(statement, order, (line, col), &mut search_path_ops) {
+            facts
+                .search_path_changes
+                .insert((line, col), creation_namespace.at_create());
         }
         table_events::record(
             statement,
@@ -123,10 +126,9 @@ fn extract_parsed_migration_facts(
         dynamic_merge::conditional::record_schema_events(
             statement,
             tokens,
-            (line, position.column.max(1) as usize),
-            ordinal,
+            (line, col, ordinal),
             procedural_body,
-            &table_positions,
+            (&table_positions, creation_namespace.active_search_path()),
             &mut facts.schema_events,
         );
         match statement {
@@ -175,18 +177,15 @@ fn extract_parsed_migration_facts(
     if !procedural_body {
         barriers.finish(&mut facts.definition_events);
     }
-    dynamic_merge::append(sql, &mut facts, trigger);
+    dynamic_merge::append(sql, &mut facts, &mut search_path_ops, trigger);
     facts.trigger_row_lock_lines.sort_unstable();
     facts.trigger_row_lock_lines.dedup();
+    let expire = !procedural_body && !trigger.nested;
     if let Some(ddl) = &mut facts.ddl_projection {
-        ddl.unanalyzable_statements.sort_by_key(|item| item.line);
-        table_positions.apply_transaction_projection(&mut ddl.table_events);
-        table_positions.apply_schema_event_projection(&mut ddl.schema_events);
+        table_positions.project_facts(ddl, expire);
     }
-    facts.unanalyzable_statements.sort_by_key(|item| item.line);
-    table_positions.apply_transaction_projection(&mut facts.table_events);
-    table_positions.apply_schema_event_projection(&mut facts.schema_events);
-    facts
+    table_positions.project_facts(&mut facts, expire);
+    (facts, search_path_ops)
 }
 
 pub(super) fn relation(name: &ObjectName) -> String {

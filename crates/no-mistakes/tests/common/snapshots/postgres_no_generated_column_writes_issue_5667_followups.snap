@@ -1,0 +1,95 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "followups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "import": "cfg_tbl.g",
+          "line": 28,
+          "message": "migration.sql:28: do not write generated column `cfg_tbl.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.cfg_tbl (id, g) VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "migration.sql",
+          "import": "do_exec_tbl.g",
+          "line": 47,
+          "message": "migration.sql:47: do not write generated column `do_exec_tbl.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.do_exec_tbl (id, g) VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "migration.sql",
+          "import": "public.incarnations.g",
+          "line": 33,
+          "message": "migration.sql:33: do not write generated column `public.incarnations.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.incarnations VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "migration.sql",
+          "import": "recreated_after_drop.g",
+          "line": 4,
+          "message": "migration.sql:4: do not write generated column `recreated_after_drop.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.recreated_after_drop (id, g) VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "migration.sql",
+          "import": "schema_tbl.g",
+          "line": 39,
+          "message": "migration.sql:39: do not write generated column `schema_tbl.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.schema_tbl (id, g) VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "migration.sql",
+          "line": 15,
+          "message": "migration.sql:15: write to `public.unresolved_alter` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.unresolved_alter (id, g) VALUES (1, 2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 22,
+          "message": "migration.sql:22: write to `guarded_later` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO guarded_later (id, g) VALUES (1, 2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 42,
+          "message": "migration.sql:42: columnless insert into `recreated_after_drop` cannot be checked because its source width is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.recreated_after_drop WITH s AS (SELECT 1, 2) TABLE s;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 9,
+          "message": "migration.sql:9: write to `public.guarded_col` cannot be checked because a later ADD COLUMN IF NOT EXISTS leaves whether the column is already generated uncertain; remove the guard or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO public.guarded_col (id, g) VALUES (1, 2);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

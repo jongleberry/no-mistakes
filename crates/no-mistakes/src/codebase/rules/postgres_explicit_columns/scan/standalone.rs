@@ -4,15 +4,28 @@ use crate::codebase::rules::native_sql_advice::NativeSqlAdvice;
 use no_mistakes_postgres_rules::explicit_columns::{fragment_uncertainty, sql_finding};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
+pub(super) struct WidthContext<'a> {
+    pub(super) facts: &'a dyn SqlFactContext,
+    pub(super) opts: &'a CompiledOptions,
+    pub(super) catalog: &'a SchemaCatalog,
+    pub(super) file: &'a str,
+    pub(super) source: Option<&'a str>,
+    pub(super) is_native: bool,
+}
+
 pub(super) fn width_uncertainty(
-    facts: &dyn SqlFactContext,
-    opts: &CompiledOptions,
-    catalog: &SchemaCatalog,
-    file: &str,
-    source: Option<&str>,
+    ctx: WidthContext<'_>,
     star: &SqlStarProjectionFact,
     returning: bool,
 ) -> Option<RuleFinding> {
+    let WidthContext {
+        facts,
+        opts,
+        catalog,
+        file,
+        source,
+        is_native,
+    } = ctx;
     if star.within_function.as_ref().is_some_and(|name| {
         opts.policy.whole_row_functions
             .iter()
@@ -25,7 +38,7 @@ pub(super) fn width_uncertainty(
     if !detail.starts_with("unknown-relation-width:") {
         return None;
     }
-    if opts.advise_unanalyzable {
+    if is_native && opts.advise_unanalyzable {
         let subcheck = if returning {
             "returning-star"
         } else {

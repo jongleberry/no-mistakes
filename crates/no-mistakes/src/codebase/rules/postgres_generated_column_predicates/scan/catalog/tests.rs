@@ -1,4 +1,5 @@
 use super::super::super::tests::fixture;
+fn live_cols(s: &[&crate::codebase::postgres::SqlSchemaFileFacts]) -> super::LiveColumns { super::live_columns_and_temp_prefixes(s).0 }
 
 #[test]
 fn guarded_creates_use_the_creation_namespace_with_temporary_shadows() {
@@ -7,7 +8,7 @@ fn guarded_creates_use_the_creation_namespace_with_temporary_shadows() {
         "/../../test-cases/rules/postgres-generated-column-predicates/fixture/creation-namespace/sql/schema.sql"
     ));
     let file = crate::codebase::postgres::extract_migration_facts(text);
-    let live = super::live_columns(&[&file]);
+    let live = live_cols(&[&file]);
     assert_eq!(live.len(), 5);
     for table in ["items", "public.qualified_items"] {
         assert!(live[table]["id"].is_primary_key);
@@ -29,7 +30,7 @@ fn manually_constructed_schema_facts_keep_legacy_table_compatibility() {
     let mut file = crate::codebase::postgres::extract_migration_facts(&text);
     file.table_events.clear();
     file.table_events_collected = false;
-    let live = super::live_columns(&[&file]);
+    let live = live_cols(&[&file]);
     assert!(live.contains_key("orders"));
 }
 
@@ -40,7 +41,7 @@ fn replay_handles_legacy_quoted_names_and_unresolved_ddl_owners() {
         "/../../test-cases/rules/postgres-generated-column-predicates/unit-fixture/replay-ownership.sql"
     ));
     let mut facts = crate::codebase::postgres::extract_migration_facts(text);
-    let live = super::live_columns(&[&facts]);
+    let live = live_cols(&[&facts]);
     assert!(live["items"]["g"].is_generated);
     assert!(!live.contains_key("public.items"));
     for table in ["first_schema.shared", "second_schema.shared"] {
@@ -48,7 +49,7 @@ fn replay_handles_legacy_quoted_names_and_unresolved_ddl_owners() {
     }
     facts.table_events.clear();
     facts.table_events_collected = false;
-    let legacy = super::live_columns(&[&facts]);
+    let legacy = live_cols(&[&facts]);
     assert!(legacy["legacy spaced name"]["g"].is_generated);
 }
 
@@ -59,7 +60,7 @@ fn conditional_alter_does_not_add_columns_to_absent_tables() {
     );
     let text = std::fs::read_to_string(root.join("schema.sql")).unwrap();
     let file = crate::codebase::postgres::extract_migration_facts(&text);
-    let live = super::live_columns(&[&file]);
+    let live = live_cols(&[&file]);
     assert!(!live.contains_key("absent"));
     assert!(live["orders"]["computed"].is_generated);
     assert!(!live["orders"]["updated_at"].is_generated);
@@ -72,7 +73,7 @@ fn drop_column_removes_dropped_generated_columns_from_live_catalog() {
     );
     let text = std::fs::read_to_string(root.join("migration.sql")).unwrap();
     let file = crate::codebase::postgres::extract_migration_facts(&text);
-    let live = super::live_columns(&[&file]);
+    let live = live_cols(&[&file]);
     assert!(!live["dropped_items"].contains_key("derived"));
     assert!(live["dropped_items"].contains_key("value"));
 }
@@ -101,7 +102,7 @@ CREATE TABLE cascaded (
 );
 ALTER TABLE cascaded DROP COLUMN a CASCADE;";
     let file = crate::codebase::postgres::extract_migration_facts(sql);
-    let live = super::live_columns(&[&file]);
+    let live = live_cols(&[&file]);
     assert!(live["composite"]["a"].is_primary_key);
     assert!(live["composite"]["b"].is_primary_key);
     assert!(!live["broken_pk"]["b"].is_primary_key);
@@ -133,7 +134,7 @@ ALTER TABLE recreated
   ADD COLUMN derived text GENERATED ALWAYS AS (lower(id)) STORED,
   DROP COLUMN derived;";
     let file = crate::codebase::postgres::extract_migration_facts(sql);
-    let live = super::live_columns(&[&file]);
+    let live = live_cols(&[&file]);
     assert!(!live["public.items"].contains_key("derived"));
     assert!(!live["public.plain_items"].contains_key("derived"));
     assert!(live["public.shared"].contains_key("derived"));
@@ -187,7 +188,7 @@ CREATE TABLE preserved (
 );
 ALTER TABLE preserved DROP COLUMN a CASCADE;";
     let file = crate::codebase::postgres::extract_migration_facts(sql);
-    let live = super::live_columns(&[&file]);
+    let live = live_cols(&[&file]);
     assert!(!live["broken"].contains_key("g"));
     assert!(!live["broken"]["b"].is_primary_key);
     assert!(!live["chained"].contains_key("k"));
@@ -214,7 +215,7 @@ fn replay_preserves_creation_namespace_cascade_and_bound_qualification() {
         "/../../test-cases/rules/postgres-generated-column-predicates/unit-fixture/review-live-regressions.sql"
     ));
     let facts = crate::codebase::postgres::extract_migration_facts(sql);
-    let live = super::live_columns(&[&facts]);
+    let live = live_cols(&[&facts]);
     assert!(live["items"]["g"].is_generated);
     assert!(!live["items"].contains_key("replacement"));
     assert_eq!(live["cascading"]["g"].generated_function_arg_columns, ["b"]);
@@ -249,7 +250,7 @@ fn qualified_alter_identity_reaches_findings_and_verdicts() {
     let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/postgres-generated-column-predicates/unit-fixture/review-live-regressions.sql"));
     let schema = crate::codebase::postgres::extract_migration_facts(sql);
     let statements = crate::codebase::postgres::extract_sql_statement_facts(sql);
-    let live = super::live_columns(&[&schema]);
+    let live = live_cols(&[&schema]);
     let opts = super::super::super::compile::compile_options(&super::super::super::Options {
         functions: Some(vec!["lower".to_string()]),
         ..Default::default()
@@ -285,10 +286,10 @@ fn same_line_drop_prevents_later_temporary_predicate_finding() {
         ..Default::default()
     })
     .unwrap();
-    let live = super::live_columns(&[&schema]);
+    let live = live_cols(&[&schema]);
     let tracked = super::tracked_columns(&live, &opts);
     let columns = super::column_index(&live);
-    let timeline = super::temporary_timeline(&schema, &opts);
+    let mut cursor = super::TemporaryCursor::with_permanent(Default::default(), &schema, &opts);
     let uses: Vec<_> = facts
         .selects
         .iter()
@@ -299,7 +300,8 @@ fn same_line_drop_prevents_later_temporary_predicate_finding() {
     let counts: Vec<_> = uses
         .iter()
         .map(|u| {
-            let active = super::active_catalog(&timeline, u);
+            cursor.advance_before((u.line, u.position_column));
+            let active = cursor.active_catalog();
             super::super::ownership::column_checks_active(
                 "temp-session.sql",
                 std::slice::from_ref(*u),
@@ -324,7 +326,7 @@ fn temporary_relations_clear_between_schema_files() {
     let file_b = crate::codebase::postgres::extract_migration_facts(
         "CREATE TABLE items (id int); ALTER TABLE items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;",
     );
-    let live = super::live_columns(&[&file_a, &file_b]);
+    let live = live_cols(&[&file_a, &file_b]);
     assert!(live["items"]["g"].is_generated);
 }
 
@@ -333,7 +335,7 @@ fn bare_extra_binds_to_unique_search_path_owner_and_leaves_ambiguous_names_unbou
     let unique = crate::codebase::postgres::extract_migration_facts(
         "SET search_path TO audit; CREATE TABLE items (id text, g text);",
     );
-    let live = super::live_columns(&[&unique]);
+    let live = live_cols(&[&unique]);
     let build_opts = |functions| {
         super::super::super::compile::compile_options(&super::super::super::Options {
             functions,
@@ -353,13 +355,13 @@ fn bare_extra_binds_to_unique_search_path_owner_and_leaves_ambiguous_names_unbou
     let ambiguous = crate::codebase::postgres::extract_migration_facts(
         "CREATE TABLE audit.items (id text, g text); CREATE TABLE billing.items (id text, g text);",
     );
-    let live_ambig = super::live_columns(&[&ambiguous]);
+    let live_ambig = live_cols(&[&ambiguous]);
     assert_eq!(super::tracked_columns(&live_ambig, &opts)[0].identity, "items");
 
     let qualified_public = crate::codebase::postgres::extract_migration_facts(
         "CREATE TABLE public.items (id text); CREATE TEMP TABLE items (id text);",
     );
-    let live_public = super::live_columns(&[&qualified_public]);
+    let live_public = live_cols(&[&qualified_public]);
     let public_tracked = super::tracked_columns(&live_public, &opts);
     assert_eq!(public_tracked[0].identity, "items");
     assert_eq!(public_tracked[0].unique_owner.as_deref(), Some("public.items"));
@@ -402,7 +404,7 @@ fn bare_extra_binds_to_unique_search_path_owner_and_leaves_ambiguous_names_unbou
     let archive = crate::codebase::postgres::extract_migration_facts(
         "CREATE TABLE archive.items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);",
     );
-    let archive_live = super::live_columns(&[&archive]);
+    let archive_live = live_cols(&[&archive]);
     let mixed_opts = build_opts(Some(vec!["lower".into()]));
     let archive_tracked = super::tracked_columns(&archive_live, &mixed_opts);
     assert!(archive_tracked.iter().any(|item| item.identity == "items" && item.unique_owner.is_none()));
@@ -410,14 +412,16 @@ fn bare_extra_binds_to_unique_search_path_owner_and_leaves_ambiguous_names_unbou
     let public_sp = no_mistakes_postgres_sql::types::SqlCreationNamespace::Single("public".into());
     assert_eq!(hit_counts("SELECT id FROM items WHERE g = 'x';", &mixed_opts, &archive_tracked, &archive_cols, Some(&public_sp)), [1]);
     let plain_archive = crate::codebase::postgres::extract_migration_facts("CREATE TABLE archive.items (id text, g text);");
-    let plain_live = super::live_columns(&[&plain_archive]);
+    let plain_live = live_cols(&[&plain_archive]);
     assert_eq!(hit_counts("SELECT id FROM archive.items WHERE g = 'x';", &opts, &super::tracked_columns(&plain_live, &opts), &super::column_index(&plain_live), None), [0]);
 
     let temp_only = crate::codebase::postgres::extract_migration_facts(
         "CREATE TEMP TABLE items (id text, g text);",
     );
-    let timeline = super::temporary_timeline(&temp_only, &opts);
-    assert!(timeline[0].tracked.iter().all(|item| item.identity == "items"));
+    let mut cursor = super::TemporaryCursor::with_permanent(Default::default(), &temp_only, &opts);
+    cursor.advance_before((usize::MAX, usize::MAX));
+    let active = cursor.active_catalog().unwrap();
+    assert!(active.0.iter().all(|item| item.identity == "items"));
 }
 
 #[test]
@@ -426,13 +430,13 @@ fn unqualified_drop_does_not_remove_qualified_schema_table_without_namespace() {
 CREATE TABLE audit.items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);
 DROP TABLE IF EXISTS items;";
     let file = crate::codebase::postgres::extract_migration_facts(sql);
-    let live = super::live_columns(&[&file]);
+    let live = live_cols(&[&file]);
     assert!(live["audit.items"]["g"].is_generated);
 
     let qualified_drop = crate::codebase::postgres::extract_migration_facts(&format!(
         "{sql}\nDROP TABLE IF EXISTS audit.items;"
     ));
-    assert!(!super::live_columns(&[&qualified_drop]).contains_key("audit.items"));
+    assert!(!live_cols(&[&qualified_drop]).contains_key("audit.items"));
 }
 
 #[test]
@@ -442,7 +446,7 @@ CREATE TABLE public.other (id text);
 SET search_path TO audit, public;
 CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);";
     let file = crate::codebase::postgres::extract_migration_facts(sql);
-    let live = super::live_columns(&[&file]);
+    let live = live_cols(&[&file]);
     assert!(live["items"]["g"].is_generated);
 
     let qualified_existing = crate::codebase::postgres::extract_migration_facts(
@@ -450,7 +454,7 @@ CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS A
          SET search_path TO audit, public;\n\
          CREATE TABLE IF NOT EXISTS public.items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);",
     );
-    let qualified_live = super::live_columns(&[&qualified_existing]);
+    let qualified_live = live_cols(&[&qualified_existing]);
     assert!(!qualified_live.contains_key("public.items"));
     assert!(!qualified_live["items"]["g"].is_generated);
 
@@ -459,14 +463,14 @@ CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS A
          SET search_path TO audit, public;\n\
          CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);",
     );
-    assert!(!super::live_columns(&[&namesake]).contains_key("items"));
+    assert!(!live_cols(&[&namesake]).contains_key("items"));
 
     let skipped = crate::codebase::postgres::extract_migration_facts(
         "CREATE TABLE audit.items (id text);\n\
          SET search_path TO audit, public;\n\
          CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);",
     );
-    let skipped_live = super::live_columns(&[&skipped]);
+    let skipped_live = live_cols(&[&skipped]);
     assert!(!skipped_live.contains_key("items"));
 
     let outside_path = crate::codebase::postgres::extract_migration_facts(
@@ -474,7 +478,7 @@ CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS A
          SET search_path TO audit, public;\n\
          CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS AS (lower(id)) STORED);",
     );
-    let outside_live = super::live_columns(&[&outside_path]);
+    let outside_live = live_cols(&[&outside_path]);
     assert!(outside_live["items"]["g"].is_generated);
     let opts = super::super::super::compile::compile_options(&super::super::super::Options {
         functions: Some(vec!["lower".into()]),
@@ -487,13 +491,7 @@ CREATE TABLE IF NOT EXISTS items (id text PRIMARY KEY, g text GENERATED ALWAYS A
         "SELECT id FROM items WHERE g = 'x';",
     );
     let found = super::super::ownership::column_checks_active(
-        "q.sql",
-        &q.selects[0].column_uses,
-        &opts,
-        &tracked,
-        &columns,
-        None,
-        None,
+        "q.sql", &q.selects[0].column_uses, &opts, &tracked, &columns, None, None,
     );
     assert_eq!(found.findings.len(), 1);
 }

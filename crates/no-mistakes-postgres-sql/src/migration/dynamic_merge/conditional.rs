@@ -1,7 +1,9 @@
+use crate::migration::table_events::Positions;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEvent,
     SqlSchemaEventKind as Kind,
 };
+use crate::types::SqlCreationNamespace;
 
 mod scope;
 use scope::{conditional_scope, conditional_table_change, make_named_mutation_conditional};
@@ -9,25 +11,24 @@ use scope::{conditional_scope, conditional_table_change, make_named_mutation_con
 pub(in crate::migration) fn record_schema_events(
     statement: &sqlparser::ast::Statement,
     tokens: &[sqlparser::tokenizer::TokenWithSpan],
-    (line, column): (usize, usize),
-    ordinal: usize,
+    (line, column, ordinal): (usize, usize, usize),
     procedural_body: bool,
-    table_positions: &crate::migration::table_events::Positions,
+    scope: (&Positions, Option<SqlCreationNamespace>),
     schema_events: &mut Vec<SqlSchemaEvent>,
 ) {
+    let (table_positions, active_path) = scope;
     let schema_order = table_positions.statement_order_at(line, column, ordinal);
     let executed = table_positions.executed(&schema_order);
-    if !(executed
-        || (table_positions.conditional(&schema_order)
-            && !matches!(statement, sqlparser::ast::Statement::Execute { .. })))
-    {
+    let cond = table_positions.conditional(&schema_order)
+        && !matches!(statement, sqlparser::ast::Statement::Execute { .. });
+    if !executed && !cond {
         return;
     }
     let start = schema_events.len();
     crate::schema_state::extract::record_statement(
         statement,
         tokens,
-        line,
+        (line, column),
         schema_order,
         procedural_body,
         schema_events,
@@ -35,15 +36,20 @@ pub(in crate::migration) fn record_schema_events(
     if !executed {
         record_uncertainty(&mut schema_events[start..]);
     }
+    for event in &mut schema_events[start..] {
+        event.search_path = active_path.clone();
+    }
 }
 
 pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
+    let cats = || vec![Cat::Columns, Cat::Constraints, Cat::Indexes];
     for event in events {
         match &mut event.kind {
             Kind::Opaque { .. }
             | Kind::OpaqueAlter { .. }
             | Kind::OpaqueIndex { .. }
             | Kind::UnknownSearchPath { .. } => {}
+            Kind::DiscardTemp { conditional } => *conditional = true,
             Kind::SearchPath { local, .. } => {
                 event.kind = Kind::UnknownSearchPath {
                     local: Some(*local),
@@ -82,24 +88,13 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 table_if_exists,
                 only,
                 ..
-            } => {
-                event.kind = conditional_table_change(table, *table_if_exists, *only);
-            }
+            } => event.kind = conditional_table_change(table, *table_if_exists, *only, cats()),
             Kind::SetColumnDefault { table, only, .. } => {
-                event.kind = Kind::OpaqueAlter {
-                    table: table.clone(),
-                    if_exists: false,
-                    only: *only,
-                    categories: vec![Cat::Columns],
-                    reason: "conditional ALTER TABLE statement may execute".to_string(),
-                    partition: None,
-                    invalidate_incoming_foreign_keys: false,
-                    rename_target: None,
-                };
+                event.kind = conditional_table_change(table, false, *only, vec![Cat::Columns]);
             }
             Kind::SetColumnNotNull { table, only, .. }
             | Kind::ValidateConstraint { table, only, .. } => {
-                event.kind = conditional_table_change(table, false, *only);
+                event.kind = conditional_table_change(table, false, *only, cats());
             }
             Kind::RenameIndex(index) => {
                 let mut index = index.clone();

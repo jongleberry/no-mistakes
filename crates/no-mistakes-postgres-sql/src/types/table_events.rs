@@ -1,62 +1,15 @@
 use super::SqlColumnMetadata;
-use crate::idents::relation_suffix_key;
-use std::borrow::Cow;
-
-/// Search-path evidence available when replaying an unqualified CREATE.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum SqlCreationNamespace {
-    #[default]
-    Ambient,
-    Single(String),
-    Ordered(Vec<String>),
-    Unresolved,
-}
-
-impl SqlCreationNamespace {
-    pub fn schema<'a>(&'a self, declared: Option<&'a str>) -> Option<&'a str> {
-        match self {
-            Self::Ambient => declared,
-            Self::Single(schema) => Some(schema),
-            Self::Ordered(_) | Self::Unresolved => None,
-        }
-    }
-
-    /// Scope an unqualified mutation when a search-path change is known.
-    pub fn mutation_key<'a>(
-        scope: Option<&Self>,
-        key: &'a str,
-        declared: Option<&str>,
-        mut exists: impl FnMut(&str) -> bool,
-    ) -> Option<Cow<'a, str>> {
-        let Some(scope) = scope.filter(|_| relation_suffix_key(key) == key) else {
-            return Some(Cow::Borrowed(key));
-        };
-        let temporary = format!("pg_temp.{key}");
-        let explicit_temp = matches!(scope, Self::Ordered(schemas) if schemas.iter().any(|schema| schema == "pg_temp"));
-        if !explicit_temp && exists(&temporary) {
-            return Some(Cow::Owned(temporary));
-        }
-        if let Self::Ordered(schemas) = scope {
-            return schemas
-                .iter()
-                .map(|schema| format!("{schema}.{key}"))
-                .find(|candidate| exists(candidate))
-                .map(Cow::Owned);
-        }
-        if matches!(scope, Self::Ambient) && declared.is_none() {
-            return Some(Cow::Borrowed(key));
-        }
-        scope
-            .schema(declared)
-            .map(|schema| Cow::Owned(format!("{schema}.{key}")))
-    }
-}
+mod namespace;
+pub use namespace::SqlCreationNamespace;
 
 /// Ordered table catalog changes, retaining qualified and decoded last-component identities.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlTableSchemaEvent {
     Create {
         temporary: bool,
+        #[doc(hidden)]
+        explicit_temporary: bool,
+        on_commit_drop: bool,
         creation_namespace: SqlCreationNamespace,
         if_not_exists: bool,
         /// False for `AS SELECT`, `LIKE`, `CLONE`, `INHERITS`, and partitions, whose
@@ -66,6 +19,8 @@ pub enum SqlTableSchemaEvent {
         /// 1-based physical line where the statement starts (0 when unknown).
         line: usize,
         position_column: usize,
+        #[doc(hidden)]
+        execution_position: Option<(usize, usize)>,
         table: String,
         relation_key: String,
         unqualified_table: String,
@@ -75,9 +30,11 @@ pub enum SqlTableSchemaEvent {
         table_if_exists: bool,
         if_not_exists: bool,
         source_order: Vec<usize>,
-        /// 1-based physical line where the statement starts (0 when unknown).
         line: usize,
         position_column: usize,
+        #[doc(hidden)]
+        execution_position: Option<(usize, usize)>,
+        search_path: Option<SqlCreationNamespace>,
         table: String,
         relation_key: String,
         unqualified_table: String,
@@ -86,19 +43,25 @@ pub enum SqlTableSchemaEvent {
     DropColumn {
         cascade: bool,
         source_order: Vec<usize>,
-        /// 1-based physical line where the statement starts (0 when unknown).
         line: usize,
         position_column: usize,
+        #[doc(hidden)]
+        execution_position: Option<(usize, usize)>,
+        search_path: Option<SqlCreationNamespace>,
         table: String,
         relation_key: String,
         unqualified_table: String,
         columns: Vec<String>,
     },
     Drop {
+        #[doc(hidden)]
+        on_commit_only: bool,
         source_order: Vec<usize>,
-        /// 1-based physical line where the statement starts (0 when unknown).
         line: usize,
         position_column: usize,
+        #[doc(hidden)]
+        execution_position: Option<(usize, usize)>,
+        search_path: Option<SqlCreationNamespace>,
         table: String,
         relation_key: String,
         unqualified_table: String,
@@ -106,7 +69,16 @@ pub enum SqlTableSchemaEvent {
 }
 
 impl SqlTableSchemaEvent {
-    pub(crate) fn source_order(&self) -> &[usize] {
+    pub fn search_path(&self) -> Option<&SqlCreationNamespace> {
+        match self {
+            Self::Create { .. } => None,
+            Self::AddColumn { search_path, .. }
+            | Self::DropColumn { search_path, .. }
+            | Self::Drop { search_path, .. } => search_path.as_ref(),
+        }
+    }
+
+    pub fn source_order(&self) -> &[usize] {
         match self {
             Self::Create { source_order, .. }
             | Self::AddColumn { source_order, .. }
@@ -142,9 +114,45 @@ impl SqlTableSchemaEvent {
         (self.line(), event_column)
     }
 
+    pub fn execution_position(&self) -> (usize, usize) {
+        let execution_position = match self {
+            Self::Create {
+                execution_position, ..
+            }
+            | Self::AddColumn {
+                execution_position, ..
+            }
+            | Self::DropColumn {
+                execution_position, ..
+            }
+            | Self::Drop {
+                execution_position, ..
+            } => *execution_position,
+        };
+        execution_position.unwrap_or_else(|| self.position())
+    }
+
+    pub(crate) fn set_execution_position(&mut self, pos: (usize, usize)) {
+        let slot = match self {
+            Self::Create {
+                execution_position, ..
+            }
+            | Self::AddColumn {
+                execution_position, ..
+            }
+            | Self::DropColumn {
+                execution_position, ..
+            }
+            | Self::Drop {
+                execution_position, ..
+            } => execution_position,
+        };
+        *slot = Some(pos);
+    }
+
     /// Whether this statement is treated as running before a write.
     pub fn precedes_write(&self, line: usize, column: usize) -> bool {
-        self.position() < (line, column)
+        self.execution_position() < (line, column)
     }
 
     pub(crate) fn line_mut(&mut self) -> &mut usize {
@@ -153,6 +161,23 @@ impl SqlTableSchemaEvent {
             | Self::AddColumn { line, .. }
             | Self::DropColumn { line, .. }
             | Self::Drop { line, .. } => line,
+        }
+    }
+
+    pub(crate) fn position_column_mut(&mut self) -> &mut usize {
+        match self {
+            Self::Create {
+                position_column, ..
+            }
+            | Self::AddColumn {
+                position_column, ..
+            }
+            | Self::DropColumn {
+                position_column, ..
+            }
+            | Self::Drop {
+                position_column, ..
+            } => position_column,
         }
     }
 

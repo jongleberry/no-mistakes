@@ -14,11 +14,26 @@ pub(super) use names::{ident_parts, qualified_name};
 mod expression_details;
 use expression_details::check_naming_column;
 
-mod search_path;
+pub(crate) mod search_path;
 mod table;
 mod views;
 
 pub(crate) fn record_statement(
+    statement: &Statement,
+    tokens: &[sqlparser::tokenizer::TokenWithSpan],
+    (line, column): (usize, usize),
+    source_order: Vec<usize>,
+    procedural_body: bool,
+    out: &mut Vec<SqlSchemaEvent>,
+) {
+    let start = out.len();
+    record_inner(statement, tokens, line, source_order, procedural_body, out);
+    for event in &mut out[start..] {
+        event.position_column = column;
+    }
+}
+
+fn record_inner(
     statement: &Statement,
     tokens: &[sqlparser::tokenizer::TokenWithSpan],
     line: usize,
@@ -27,11 +42,7 @@ pub(crate) fn record_statement(
     out: &mut Vec<SqlSchemaEvent>,
 ) {
     if let Some(kind) = search_path::extract(statement) {
-        out.push(SqlSchemaEvent {
-            line,
-            source_order,
-            kind,
-        });
+        out.push(SqlSchemaEvent::at(line, source_order, kind));
         return;
     }
     if views::record_sequence_owner(tokens, line, &source_order, out)
@@ -41,48 +52,50 @@ pub(crate) fn record_statement(
     }
     let auxiliary = auxiliary::events(statement, tokens);
     if !auxiliary.is_empty() {
-        out.extend(auxiliary.into_iter().map(|event| SqlSchemaEvent {
-            line,
-            source_order: source_order.clone(),
-            kind: SqlSchemaEventKind::Auxiliary(Box::new(event)),
+        out.extend(auxiliary.into_iter().map(|event| {
+            SqlSchemaEvent::at(
+                line,
+                source_order.clone(),
+                SqlSchemaEventKind::Auxiliary(Box::new(event)),
+            )
         }));
         return;
     }
     match statement {
-        Statement::StartTransaction { .. } => out.push(SqlSchemaEvent {
+        Statement::StartTransaction { .. } => out.push(SqlSchemaEvent::at(
             line,
             source_order,
-            kind: SqlSchemaEventKind::BeginTransaction,
-        }),
-        Statement::Commit { chain, .. } => out.push(SqlSchemaEvent {
+            SqlSchemaEventKind::BeginTransaction,
+        )),
+        Statement::Commit { chain, .. } => out.push(SqlSchemaEvent::at(
             line,
             source_order,
-            kind: SqlSchemaEventKind::CommitTransaction { chain: *chain },
-        }),
+            SqlSchemaEventKind::CommitTransaction { chain: *chain },
+        )),
         Statement::Rollback {
             chain,
             savepoint: None,
             ..
-        } => out.push(SqlSchemaEvent {
+        } => out.push(SqlSchemaEvent::at(
             line,
             source_order,
-            kind: SqlSchemaEventKind::RollbackTransaction { chain: *chain },
-        }),
+            SqlSchemaEventKind::RollbackTransaction { chain: *chain },
+        )),
         Statement::CreateTable(create) => {
             if let Some((event, has_unsupported)) =
                 table::extract_create_table(create, tokens, line)
             {
                 let target = event.table.clone();
-                out.push(SqlSchemaEvent {
+                out.push(SqlSchemaEvent::at(
                     line,
-                    source_order: source_order.clone(),
-                    kind: SqlSchemaEventKind::CreateTable(event),
-                });
+                    source_order.clone(),
+                    SqlSchemaEventKind::CreateTable(event),
+                ));
                 if has_unsupported {
-                    out.push(SqlSchemaEvent {
+                    out.push(SqlSchemaEvent::at(
                         line,
                         source_order,
-                        kind: SqlSchemaEventKind::Opaque {
+                        SqlSchemaEventKind::Opaque {
                             target: Some(target),
                             categories: vec![
                                 SchemaCoverageCategory::Constraints,
@@ -92,54 +105,39 @@ pub(crate) fn record_statement(
                                 .to_string(),
                             table_presence: OpaqueTablePresence::None,
                         },
-                    });
+                    ));
                 }
             }
         }
         Statement::AlterTable(alter) => {
             alter::extract_alter_table(alter, tokens, line, &source_order, out)
         }
-        Statement::Drop {
-            object_type: ObjectType::Table,
-            names,
-            if_exists,
-            cascade,
-            ..
-        } => comment::push_drops(names, line, &source_order, out, |table| {
-            SqlSchemaEventKind::DropTable {
-                table,
-                if_exists: *if_exists,
-                cascade: *cascade,
-            }
-        }),
         Statement::CreateIndex(index) => {
             table::record_create_index(index, tokens, line, source_order, out)
         }
         Statement::Drop {
-            object_type: ObjectType::Index,
+            object_type:
+                object_type @ (ObjectType::Table | ObjectType::Index | ObjectType::Sequence),
             names,
             if_exists,
             cascade,
             ..
-        } => comment::push_drops(names, line, &source_order, out, |name| {
-            SqlSchemaEventKind::DropIndex {
+        } => comment::push_drops(names, line, &source_order, out, |name| match object_type {
+            ObjectType::Table => SqlSchemaEventKind::DropTable {
+                table: name,
+                if_exists: *if_exists,
+                cascade: *cascade,
+            },
+            ObjectType::Index => SqlSchemaEventKind::DropIndex {
                 name,
                 if_exists: *if_exists,
                 cascade: *cascade,
-            }
-        }),
-        Statement::Drop {
-            object_type: ObjectType::Sequence,
-            names,
-            if_exists,
-            cascade,
-            ..
-        } => comment::push_drops(names, line, &source_order, out, |name| {
-            SqlSchemaEventKind::DropSequence {
+            },
+            _ => SqlSchemaEventKind::DropSequence {
                 name,
                 if_exists: *if_exists,
                 cascade: *cascade,
-            }
+            },
         }),
         Statement::CreateSequence {
             temporary,
@@ -152,16 +150,16 @@ pub(crate) fn record_statement(
                     SequenceOptions::OwnedBy(owner) => Some(owner.as_ref().map(ident_parts)),
                     _ => None,
                 });
-                out.push(SqlSchemaEvent {
+                out.push(SqlSchemaEvent::at(
                     line,
                     source_order,
-                    kind: SqlSchemaEventKind::CreateSequence {
+                    SqlSchemaEventKind::CreateSequence {
                         name,
                         if_not_exists: *if_not_exists,
                         temporary: *temporary,
                         owned_by,
                     },
-                });
+                ));
             }
         }
         Statement::Comment {

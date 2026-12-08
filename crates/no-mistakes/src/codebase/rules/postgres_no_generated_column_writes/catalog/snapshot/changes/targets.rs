@@ -25,6 +25,7 @@ pub(super) fn permanent_target<'a>(
     declared: Option<&str>,
     temporary: &mut BTreeSet<&'a str>,
     permanent_exists: impl Fn(&str) -> bool,
+    was_dropped: impl Fn(&str) -> bool,
 ) -> Option<Cow<'a, str>> {
     match event {
         SqlTableSchemaEvent::Create {
@@ -37,8 +38,13 @@ pub(super) fn permanent_target<'a>(
         }
         SqlTableSchemaEvent::Create {
             if_not_exists: true,
+            relation_key,
+            creation_namespace,
             ..
-        } => None,
+        } => {
+            let key = creation_key(relation_key, creation_namespace, declared);
+            was_dropped(&key).then_some(key)
+        }
         SqlTableSchemaEvent::Create {
             relation_key,
             creation_namespace,

@@ -67,9 +67,11 @@ request `SourceStore` and runs `extract_migration_facts`, which includes
   identifiers fold to lowercase, quoted names preserve case, and table-level
   primary keys remain attached to their columns. Lexical `source_order` ordinals
   interleave direct and statically recovered routine DDL, including multiple
-  operations on the same source line. Live catalogs apply CREATE as replacement,
-  ADD in positional order, `DropColumn` as column removal, and DROP as table
-  removal.
+  operations on the same source line. Live catalogs apply unconditional permanent
+  or temporary `CREATE` (and `CREATE OR REPLACE VIEW`) as replacement, preserve
+  existing definitions for `CREATE TABLE IF NOT EXISTS` (and column-level `ADD
+  COLUMN ... IF NOT EXISTS`), apply `ADD` in positional order, `DropColumn` as
+  column removal, and `DROP` as table removal in the active namespace.
 - Declared identifiers: each name a statement introduces, unquoted and without
   a schema qualifier, plus that statement's line. This covers `CREATE TABLE`
   (the table, its columns, and inline or table `CONSTRAINT` names),

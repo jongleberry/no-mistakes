@@ -304,3 +304,82 @@ fn unqualified_rhs_in_multi_from_defers_for_catalog_and_rejects_own_alias() {
         .unwrap();
     assert!(events.pending_comparisons.len() <= 8);
 }
+
+#[test]
+fn aliased_nested_join_hides_child_aliases_and_column_aliases_from_outer_where() {
+    let renamed = extract_sql_statement_facts(
+        "SELECT * FROM (events j(a, b) JOIN accounts x ON x.id = j.a) AS j(b, a, c, d) WHERE j.b = $1",
+    );
+    let events_renamed = renamed.selects[0]
+        .relations
+        .iter()
+        .find(|rel| rel.table == "events")
+        .unwrap();
+    assert!(
+        events_renamed.constrained_columns.is_empty()
+            && events_renamed.unqualified_columns.is_empty(),
+        "{events_renamed:?}"
+    );
+
+    let shadowed = extract_sql_statement_facts(
+        "SELECT * FROM (events e(a, b) JOIN accounts x ON x.id = e.a) AS j JOIN other e ON e.id = j.a WHERE e.b = $1",
+    );
+    let events_shadowed = shadowed.selects[0]
+        .relations
+        .iter()
+        .find(|rel| rel.table == "events")
+        .unwrap();
+    assert!(
+        events_shadowed.constrained_columns.is_empty(),
+        "{events_shadowed:?}"
+    );
+    let other = shadowed.selects[0]
+        .relations
+        .iter()
+        .find(|rel| rel.table == "other")
+        .unwrap();
+    assert!(has(&other.constrained_columns, "b"), "{other:?}");
+
+    let inner_on = extract_sql_statement_facts(
+        "SELECT * FROM (events e JOIN accounts x ON x.id = e.id AND x.tenant_id = $1) AS j WHERE j.id = $2",
+    );
+    let accounts = inner_on.selects[0]
+        .relations
+        .iter()
+        .find(|rel| rel.table == "accounts")
+        .unwrap();
+    assert!(
+        has(&accounts.constrained_columns, "tenant_id"),
+        "{accounts:?}"
+    );
+
+    let join_alias_other = extract_sql_statement_facts(
+        "SELECT * FROM (events e JOIN accounts a ON a.id = e.account_id) AS j WHERE tenant_id = j.billing_tenant_id",
+    );
+    let events_other = join_alias_other.selects[0]
+        .relations
+        .iter()
+        .find(|rel| rel.table == "events")
+        .unwrap();
+    assert!(
+        events_other.pending_comparisons.contains(&(
+            "tenant_id".to_string(),
+            false,
+            vec!["billing_tenant_id".to_string()],
+        )),
+        "{events_other:?}"
+    );
+
+    let column_alias_self_ref = extract_sql_statement_facts(
+        "SELECT * FROM (events e(tid, other) JOIN accounts a ON a.id = e.tid) AS j WHERE tid = j.other",
+    );
+    let events_self = column_alias_self_ref.selects[0]
+        .relations
+        .iter()
+        .find(|rel| rel.table == "events")
+        .unwrap();
+    assert!(
+        events_self.pending_comparisons.is_empty(),
+        "{events_self:?}"
+    );
+}

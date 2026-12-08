@@ -74,10 +74,10 @@ pub(in crate::schema_state::extract) fn record_create_index(
     if let Some(event) =
         extract_create_index(index, crate::parse::create_index_has_only(index, tokens))
     {
-        out.push(SqlSchemaEvent {
+        out.push(SqlSchemaEvent::at(
             line,
             source_order,
-            kind: SqlSchemaEventKind::CreateIndex(event),
-        });
+            SqlSchemaEventKind::CreateIndex(event),
+        ));
     }
 }

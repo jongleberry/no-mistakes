@@ -77,6 +77,15 @@ pub struct SqlStarProjectionFact {
     pub column: usize,
 }
 
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SqlInnerScopePredicateFact {
+    pub constrained_columns: Vec<String>,
+    pub unqualified_columns: Vec<String>,
+    pub pending_comparisons: Vec<(String, bool, Vec<String>)>,
+    pub uncertain_unqualified_columns: Vec<String>,
+}
+
 /// One base-table instance and the columns a predicate constrains on it.
 ///
 /// `constrained_columns` are resolved (qualified, or unqualified in a
@@ -92,6 +101,12 @@ pub struct SqlRelationPredicateFact {
     pub unqualified_columns: Vec<String>,
     #[doc(hidden)]
     pub pending_comparisons: Vec<(String, bool, Vec<String>)>,
+    #[doc(hidden)]
+    pub join_scoped_columns: Vec<(String, Vec<usize>, Vec<String>)>,
+    #[doc(hidden)]
+    pub join_alias_columns: Option<(Vec<usize>, Vec<String>)>,
+    #[doc(hidden)]
+    pub inner_scope_predicates: Option<Box<SqlInnerScopePredicateFact>>,
     #[doc(hidden)]
     pub uncertain_unqualified_columns: Vec<String>,
     pub line: usize,

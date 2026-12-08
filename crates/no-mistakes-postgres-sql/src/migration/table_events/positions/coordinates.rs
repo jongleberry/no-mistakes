@@ -1,6 +1,20 @@
-use sqlparser::ast::DollarQuotedString;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::collections::BTreeMap;
+
+pub(super) fn do_body<'a>(tokens: &[&'a TokenWithSpan], at: usize) -> Option<(&'a str, usize)> {
+    let prev = at.checked_sub(1).and_then(|i| tokens.get(i)).copied();
+    if prev.is_some_and(|t| word(t, "LANGUAGE")) {
+        return None;
+    }
+    match &tokens[at].token {
+        Token::DollarQuotedString(body) => {
+            let prefix_len = body.tag.as_ref().map_or(2, |tag| tag.chars().count() + 2);
+            Some((&body.value, prefix_len))
+        }
+        Token::SingleQuotedString(value) => Some((value.as_str(), 1)),
+        _ => None,
+    }
+}
 
 pub(super) fn start_line(code: &[&TokenWithSpan]) -> usize {
     code.first()
@@ -14,10 +28,10 @@ pub(super) fn start_column(code: &[&TokenWithSpan]) -> usize {
 
 pub(super) fn body_position(
     outer: &TokenWithSpan,
-    body: &DollarQuotedString,
+    prefix_len: usize,
     code: &[&TokenWithSpan],
 ) -> (usize, usize) {
-    body_offset(outer, body, code.first().copied())
+    body_offset(outer, prefix_len, code.first().copied())
 }
 
 pub(super) struct BodySpan {
@@ -31,10 +45,24 @@ pub(super) struct OrderIndex {
     orders: BTreeMap<Vec<usize>, (usize, usize)>,
     exact: BTreeMap<(usize, usize), Vec<usize>>,
     by_line: BTreeMap<usize, Vec<usize>>,
+    statement_ends: BTreeMap<usize, (usize, usize)>,
     body_spans: Vec<BodySpan>,
 }
 
 impl OrderIndex {
+    pub(super) fn insert_statement(&mut self, ordinal: usize, code: &[&TokenWithSpan]) {
+        self.insert(vec![ordinal], (start_line(code), start_column(code)));
+        if let Some(last) = code.last() {
+            self.statement_ends.insert(
+                ordinal,
+                (last.span.end.line as usize, last.span.end.column as usize),
+            );
+        }
+    }
+
+    pub(super) fn statement_end(&self, ordinal: usize) -> Option<(usize, usize)> {
+        self.statement_ends.get(&ordinal).copied()
+    }
     pub(super) fn insert(&mut self, order: Vec<usize>, pos: (usize, usize)) {
         self.orders.insert(order.clone(), pos);
         self.exact
@@ -79,47 +107,37 @@ impl OrderIndex {
 
 pub(super) fn body_span(
     outer: &TokenWithSpan,
-    body: &DollarQuotedString,
+    prefix_len: usize,
     code: &[&TokenWithSpan],
     order: Vec<usize>,
 ) -> BodySpan {
-    let start = body_offset(outer, body, code.first().copied());
+    let start = body_offset(outer, prefix_len, code.first().copied());
     let end = code
         .last()
-        .map_or(start, |last| body_end(outer, body, last));
+        .map_or(start, |last| body_end(outer, prefix_len, last));
     BodySpan { start, end, order }
 }
 
 fn body_offset(
     outer: &TokenWithSpan,
-    body: &DollarQuotedString,
+    prefix_len: usize,
     token: Option<&TokenWithSpan>,
 ) -> (usize, usize) {
     let line = token.map_or(1, |t| t.span.start.line as usize);
     let col = token.map_or(0, |t| t.span.start.column as usize);
     let column = if line == 1 {
-        outer.span.start.column as usize
-            + body.tag.as_ref().map_or(2, |tag| tag.chars().count() + 2)
-            + col
-            - 1
+        outer.span.start.column as usize + prefix_len + col - 1
     } else {
         col
     };
     (outer.span.start.line as usize + line - 1, column)
 }
 
-fn body_end(
-    outer: &TokenWithSpan,
-    body: &DollarQuotedString,
-    token: &TokenWithSpan,
-) -> (usize, usize) {
+fn body_end(outer: &TokenWithSpan, prefix_len: usize, token: &TokenWithSpan) -> (usize, usize) {
     let line = token.span.end.line as usize;
     let col = token.span.end.column as usize;
     let column = if line == 1 {
-        outer.span.start.column as usize
-            + body.tag.as_ref().map_or(2, |tag| tag.chars().count() + 2)
-            + col
-            - 1
+        outer.span.start.column as usize + prefix_len + col - 1
     } else {
         col
     };

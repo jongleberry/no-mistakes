@@ -120,7 +120,11 @@ fn resolve<'a>(
     });
     if explicit.is_some() {
         let known = |key: &str| {
-            base.columns.contains_key(key)
+            let permanent = active
+                .and_then(|index| index.live_permanent.as_ref())
+                .filter(|_| !key.starts_with("pg_temp."))
+                .map_or_else(|| base.columns.contains_key(key), |live| live.contains(key));
+            permanent
                 || base.external_relations.contains(key)
                 || active.is_some_and(|index| index.columns.contains_key(key))
         };

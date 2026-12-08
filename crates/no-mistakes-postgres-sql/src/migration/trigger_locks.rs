@@ -8,7 +8,9 @@ use std::ops::ControlFlow;
 #[derive(Clone, Copy, Default)]
 pub(crate) struct TriggerSource<'a> {
     pub(super) enabled: bool,
+    pub(super) nested: bool,
     pub(super) mapped_line: Option<&'a dyn Fn(usize) -> usize>,
+    pub(super) initial_namespace: Option<&'a crate::types::SqlCreationNamespace>,
 }
 
 impl TriggerSource<'_> {
@@ -18,12 +20,15 @@ impl TriggerSource<'_> {
     }
 }
 
-pub(crate) fn body_facts(
+pub(crate) fn body_facts_with_ops(
     sql: &str,
     procedural: bool,
     trigger: TriggerSource<'_>,
     declarations: bool,
-) -> crate::types::SqlSchemaFileFacts {
+) -> (
+    crate::types::SqlSchemaFileFacts,
+    Vec<super::table_events::SearchPathOp>,
+) {
     let located = if procedural {
         crate::parse::parse_postgres_body_with_function_sources(sql)
     } else {
@@ -58,10 +63,11 @@ pub(crate) fn body_facts(
             locks.lines.extend(value_lines(sql, declarations, trigger));
         }
     }
-    let mut facts =
-        super::recovery::extract_located_migration_facts(sql, located, procedural, trigger);
+    let (mut facts, ops) = super::recovery::extract_located_migration_facts_with_ops(
+        sql, located, procedural, trigger,
+    );
     facts.trigger_row_lock_lines.extend(locks.lines);
-    facts
+    (facts, ops)
 }
 
 pub(super) fn value_lines(sql: &str, declarations: bool, source: TriggerSource<'_>) -> Vec<usize> {

@@ -178,3 +178,227 @@ fn qualified_pending_comparisons_stay_uncertain_without_a_catalog() {
     let judgment = super::judge(&super::Obligation::Column("events", "account_id"), &facts, &opts, None);
     assert_eq!(judgment.status, SqlVerdictStatus::Abstain);
 }
+
+#[test]
+fn column_obligation_keeps_definite_violation_after_uncertain_occurrence() {
+    let catalog = crate::codebase::postgres::SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","tables":{"events":{"columns":{"id":{"dataType":"bigint","ordinalPosition":1},"account_id":{"dataType":"bigint","ordinalPosition":2}}}}}"#,
+    )
+    .unwrap();
+    let opts = super::super::super::compile_options(&super::super::super::Options {
+        relations: vec![super::super::super::RelationOption {
+            table: "events".into(),
+            require: Vec::new(),
+            require_columns: vec!["account_id".into()],
+        }],
+        ..Default::default()
+    })
+    .unwrap();
+
+    for sql in [
+        "SELECT id FROM events JOIN unknown_peer ON events.id = unknown_peer.id WHERE account_id = external_id UNION ALL SELECT id FROM events",
+        "SELECT id FROM audit.events UNION ALL SELECT id FROM events",
+    ] {
+        let facts = crate::codebase::postgres::extract_sql_statement_facts(sql);
+        let judgment = super::judge(
+            &super::Obligation::Column("events", "account_id"),
+            &facts,
+            &opts,
+            Some(&catalog),
+        );
+        assert_eq!(judgment.status, SqlVerdictStatus::Violation, "{sql}");
+    }
+}
+
+#[test]
+fn parenthesized_join_alias_rhs_defers_for_catalog_resolution() {
+    let catalog = crate::codebase::postgres::SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","tables":{"events":{"columns":{"id":{"dataType":"bigint","ordinalPosition":1},"account_id":{"dataType":"bigint","ordinalPosition":2},"tenant_id":{"dataType":"bigint","ordinalPosition":3},"other_col":{"dataType":"bigint","ordinalPosition":4}}},"accounts":{"columns":{"id":{"dataType":"bigint","ordinalPosition":1},"billing_tenant_id":{"dataType":"bigint","ordinalPosition":2}}},"other":{"columns":{"other_id":{"dataType":"bigint","ordinalPosition":1}}},"teams":{"columns":{"id":{"dataType":"bigint","ordinalPosition":1},"tenant_id":{"dataType":"bigint","ordinalPosition":2}}}}}"#,
+    )
+    .unwrap();
+    let opts = super::super::super::compile_options(&super::super::super::Options {
+        relations: vec![super::super::super::RelationOption {
+            table: "events".into(),
+            require: Vec::new(),
+            require_columns: vec!["tenant_id".into()],
+        }],
+        ..Default::default()
+    })
+    .unwrap();
+    let judge = |sql: &str| {
+        super::judge(
+            &super::Obligation::Column("events", "tenant_id"),
+            &crate::codebase::postgres::extract_sql_statement_facts(sql),
+            &opts,
+            Some(&catalog),
+        )
+    };
+    let clear = judge(
+        "SELECT * FROM (events e JOIN accounts a ON a.id = e.account_id) AS j WHERE tenant_id = j.billing_tenant_id",
+    );
+    assert_eq!(clear.status, SqlVerdictStatus::ProvenClear);
+
+    let self_ref = judge(
+        "SELECT * FROM (events e JOIN accounts a ON a.id = e.account_id) AS j WHERE tenant_id = j.other_col",
+    );
+    assert_eq!(self_ref.status, SqlVerdictStatus::Violation);
+
+    let aliased_extra_on = judge(
+        "SELECT * FROM (other o JOIN (events e CROSS JOIN accounts a) AS e ON e.tenant_id = $1) AS k(renamed)",
+    );
+    assert_eq!(aliased_extra_on.status, SqlVerdictStatus::ProvenClear);
+
+    let scoped_join_peer = judge(
+        "SELECT * FROM (events e JOIN accounts a ON a.id = e.id) AS j JOIN teams t ON TRUE WHERE j.tenant_id = $1",
+    );
+    assert_eq!(scoped_join_peer.status, SqlVerdictStatus::ProvenClear);
+
+    let nested_right_preserved = judge(
+        "SELECT * FROM (other o RIGHT JOIN (events e CROSS JOIN accounts a) AS j ON j.tenant_id = $1) AS k(renamed)",
+    );
+    assert_eq!(nested_right_preserved.status, SqlVerdictStatus::Violation);
+
+    let nested_full_preserved = judge(
+        "SELECT * FROM (other o FULL JOIN (events e CROSS JOIN accounts a) AS j ON j.tenant_id = $1) AS k(renamed)",
+    );
+    assert_eq!(nested_full_preserved.status, SqlVerdictStatus::Violation);
+
+    let nested_left_filtered = judge(
+        "SELECT * FROM (other o LEFT JOIN (events e CROSS JOIN accounts a) AS j ON j.tenant_id = $1) AS k(renamed)",
+    );
+    assert_eq!(nested_left_filtered.status, SqlVerdictStatus::ProvenClear);
+
+    let using_merged_catalog = crate::codebase::postgres::SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","tables":{"events":{"columns":{"id":{"dataType":"bigint","ordinalPosition":1},"tenant_id":{"dataType":"bigint","ordinalPosition":2}}},"accounts":{"columns":{"account_id":{"dataType":"bigint","ordinalPosition":1},"tenant_id":{"dataType":"bigint","ordinalPosition":2}}}}}"#,
+    )
+    .unwrap();
+    let judge_merged = |sql: &str| {
+        super::judge(
+            &super::Obligation::Column("events", "tenant_id"),
+            &crate::codebase::postgres::extract_sql_statement_facts(sql),
+            &opts,
+            Some(&using_merged_catalog),
+        )
+    };
+    assert_eq!(
+        judge_merged("SELECT * FROM (events e JOIN accounts a USING (tenant_id)) AS e WHERE e.tenant_id = $1").status,
+        SqlVerdictStatus::ProvenClear
+    );
+    assert_eq!(
+        judge_merged("SELECT * FROM (events e JOIN accounts a ON TRUE) AS e WHERE e.tenant_id = $1").status,
+        SqlVerdictStatus::Violation
+    );
+
+    let partial_alias = judge(
+        "SELECT * FROM (events e CROSS JOIN accounts a) AS e(renamed) WHERE e.tenant_id = $1",
+    );
+    assert_eq!(partial_alias.status, SqlVerdictStatus::ProvenClear);
+
+    let id_opts = super::super::super::compile_options(&super::super::super::Options {
+        relations: vec![super::super::super::RelationOption {
+            table: "events".into(),
+            require: Vec::new(),
+            require_columns: vec!["id".into()],
+        }],
+        ..Default::default()
+    })
+    .unwrap();
+    assert_eq!(
+        super::judge(
+            &super::Obligation::Column("events", "id"),
+            &crate::codebase::postgres::extract_sql_statement_facts(
+                "SELECT * FROM (events e CROSS JOIN accounts a) AS e(renamed) WHERE e.id = $1",
+            ),
+            &id_opts,
+            Some(&catalog),
+        )
+        .status,
+        SqlVerdictStatus::Violation
+    );
+    assert_eq!(
+        super::judge(
+            &super::Obligation::Column("events", "tenant_id"),
+            &crate::codebase::postgres::extract_sql_statement_facts(
+                "SELECT * FROM (events e CROSS JOIN accounts a) AS e(renamed) WHERE e.tenant_id = $1",
+            ),
+            &opts,
+            None,
+        )
+        .status,
+        SqlVerdictStatus::Abstain
+    );
+}
+
+#[test]
+fn round9_inner_join_scope_full_using_and_nested_column_aliases() {
+    let catalog = crate::codebase::postgres::SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","tables":{"events":{"columns":{"id":{"dataType":"bigint","ordinalPosition":1},"tenant_id":{"dataType":"bigint","ordinalPosition":2}}},"accounts":{"columns":{"account_id":{"dataType":"bigint","ordinalPosition":1},"tenant_id":{"dataType":"bigint","ordinalPosition":2}}},"teams":{"columns":{"team_id":{"dataType":"bigint","ordinalPosition":1}}}}}"#,
+    )
+    .unwrap();
+    let one_col_accounts = crate::codebase::postgres::SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","tables":{"events":{"columns":{"id":{"dataType":"bigint","ordinalPosition":1},"tenant_id":{"dataType":"bigint","ordinalPosition":2}}},"accounts":{"columns":{"id":{"dataType":"bigint","ordinalPosition":1}}}}}"#,
+    )
+    .unwrap();
+    let make_opts = |col: &str| {
+        super::super::super::compile_options(&super::super::super::Options {
+            relations: vec![super::super::super::RelationOption {
+                table: "events".into(),
+                require: Vec::new(),
+                require_columns: vec![col.into()],
+            }],
+            ..Default::default()
+        })
+        .unwrap()
+    };
+    let tenant_opts = make_opts("tenant_id");
+    let id_opts = make_opts("id");
+
+    assert_eq!(
+        super::judge(
+            &super::Obligation::Column("events", "tenant_id"),
+            &crate::codebase::postgres::extract_sql_statement_facts(
+                "SELECT * FROM (accounts a JOIN events e ON e.id = $1) AS j(account_id, event_id, id)",
+            ),
+            &tenant_opts,
+            Some(&one_col_accounts),
+        )
+        .status,
+        SqlVerdictStatus::Violation
+    );
+    assert_eq!(
+        super::judge(
+            &super::Obligation::Column("events", "tenant_id"),
+            &crate::codebase::postgres::extract_sql_statement_facts(
+                "SELECT * FROM (accounts a JOIN events e ON e.tenant_id = $1) AS j(account_id, event_id, tid)",
+            ),
+            &tenant_opts,
+            Some(&one_col_accounts),
+        )
+        .status,
+        SqlVerdictStatus::ProvenClear
+    );
+    assert_eq!(
+        super::judge(
+            &super::Obligation::Column("events", "id"),
+            &crate::codebase::postgres::extract_sql_statement_facts(
+                "SELECT * FROM (events FULL JOIN accounts USING (tenant_id)) AS j(k) WHERE j.k = $1",
+            ),
+            &id_opts,
+            Some(&catalog),
+        )
+        .status,
+        SqlVerdictStatus::Abstain
+    );
+    assert_eq!(
+        super::judge(
+            &super::Obligation::Column("events", "id"),
+            &crate::codebase::postgres::extract_sql_statement_facts(
+                "SELECT * FROM ((events CROSS JOIN accounts) AS i(event_id, id) CROSS JOIN teams) AS j WHERE j.id = $1",
+            ),
+            &id_opts,
+            Some(&catalog),
+        )
+        .status,
+        SqlVerdictStatus::Abstain
+    );
+}

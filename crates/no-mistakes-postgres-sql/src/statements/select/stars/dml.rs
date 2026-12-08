@@ -1,5 +1,5 @@
 use super::{base_relations, collect_items, BaseRel};
-use crate::idents::{ident_key, object_name_key};
+use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use crate::statements::SqlStarProjectionFact;
 use sqlparser::ast::{
     FromTable, Query, SelectItem, SetExpr, Statement, TableFactor, TableObject, TableWithJoins,
@@ -23,11 +23,11 @@ fn collect(
         Statement::Insert(insert) => {
             if let TableObject::TableName(name) = &insert.table {
                 let target = BaseRel {
-                    table: object_name_key(name),
+                    table: object_name_identity(name),
                     alias: insert
                         .table_alias
                         .as_ref()
-                        .map(|alias| ident_key(&alias.alias)),
+                        .map(|alias| relation_part_key(&ident_key(&alias.alias))),
                 };
                 emit(&target, &[], insert.returning.as_deref(), out);
             }
@@ -138,8 +138,10 @@ fn target_factor(factor: &TableFactor) -> Option<BaseRel> {
             args: None,
             ..
         } => Some(BaseRel {
-            table: object_name_key(name),
-            alias: alias.as_ref().map(|alias| ident_key(&alias.name)),
+            table: object_name_identity(name),
+            alias: alias
+                .as_ref()
+                .map(|alias| relation_part_key(&ident_key(&alias.name))),
         }),
         _ => None,
     }

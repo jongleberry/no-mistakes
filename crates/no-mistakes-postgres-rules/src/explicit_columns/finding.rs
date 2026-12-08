@@ -1,5 +1,6 @@
 use super::{StarPolicy, RULE_ID};
 use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_sql::idents::parse_relation_identity;
 use no_mistakes_postgres_sql::statements::SqlStarProjectionFact;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -47,6 +48,44 @@ pub(super) fn message(
     relation_message(kind, verb, &star.relation, opts, catalog)
 }
 
+pub(super) fn matches_configured_relation(configured: &str, relation: &str) -> bool {
+    if configured.eq_ignore_ascii_case(relation) {
+        return true;
+    }
+    let normalized = parse_relation_identity(configured);
+    let configured_parts = split_relation_parts(normalized.as_deref().unwrap_or(configured));
+    let relation_parts = split_relation_parts(relation);
+    !configured_parts.is_empty()
+        && configured_parts.len() == relation_parts.len()
+        && configured_parts
+            .iter()
+            .zip(&relation_parts)
+            .all(|(a, b)| a.eq_ignore_ascii_case(b))
+}
+
+fn split_relation_parts(value: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut chars = value.chars().peekable();
+    let mut quoted = false;
+    while let Some(ch) = chars.next() {
+        if ch == '"' {
+            if quoted && chars.peek() == Some(&'"') {
+                chars.next();
+                current.push('"');
+            } else {
+                quoted = !quoted;
+            }
+        } else if ch == '.' && !quoted {
+            parts.push(std::mem::take(&mut current));
+        } else {
+            current.push(ch);
+        }
+    }
+    parts.push(current);
+    parts
+}
+
 pub(super) fn relation_message(
     kind: &str,
     verb: &str,
@@ -57,7 +96,7 @@ pub(super) fn relation_message(
     let listed = opts
         .relations
         .iter()
-        .any(|configured| configured.eq_ignore_ascii_case(relation));
+        .any(|configured| matches_configured_relation(configured, relation));
     if listed {
         return Some(format!(
             "{kind} {verb} all columns of {relation}, which is configured in relations; list the columns the caller uses",

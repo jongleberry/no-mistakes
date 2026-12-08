@@ -760,10 +760,13 @@ Recursive finite-domain credit through view writes or `IN (SELECT ...)` remains
 unsupported; use a direct keyed table write with `FROM` or `USING`.
 
 An unqualified key or `columnBounds` column still resolves beside a catalog
-view when the view's definition explicitly names its output columns and none
-owns that name. This column evidence is independent of view key inference or
-`viewBounds`. An ambiguous name, wildcard or unknown projection stays
-conservative; qualify the column with its intended relation alias.
+view when recorded `views.<name>.columns` metadata (or, when omitted, the
+view's `definition`) explicitly names its output columns and none owns that
+name. Recorded view `columns` take precedence over parsing `view.definition`,
+including wildcard/computed view outputs. This column evidence is independent
+of view key inference or `viewBounds`. When neither source proves the full
+column list—or an ambiguous name appears—it stays conservative; qualify the
+column with its intended relation alias.
 
 The [exact key-projection fixtures](../../test-cases/rules/postgres-bounded-statements/issue-3114-exact/fixture/)
 include each reported form, a passing variant and a still-reported control.

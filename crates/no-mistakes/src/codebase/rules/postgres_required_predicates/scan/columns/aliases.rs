@@ -1,10 +1,14 @@
+mod unresolved;
+pub(super) use unresolved::{record_inner_unresolved_aliases, record_unresolved_aliases};
+
+use super::join_aliases::{resolve_join_prefix, JoinPrefix};
 use crate::codebase::postgres::{SchemaCatalog, SqlRelationPredicateFact};
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 pub(super) struct Occurrence<'a> {
     relation: &'a SqlRelationPredicateFact,
     replaced: Option<Arc<[String]>>,
+    join: JoinPrefix,
 }
 
 impl<'a> Occurrence<'a> {
@@ -12,36 +16,63 @@ impl<'a> Occurrence<'a> {
         relation: &'a SqlRelationPredicateFact,
         catalog: Option<&SchemaCatalog>,
     ) -> Self {
+        Self::build(relation, catalog, JoinPrefix::None)
+    }
+
+    pub(super) fn with_join(
+        relations: &'a [SqlRelationPredicateFact],
+        index: usize,
+        catalog: Option<&SchemaCatalog>,
+    ) -> Self {
+        let join = resolve_join_prefix(relations, index, catalog);
+        Self::build(&relations[index], catalog, join)
+    }
+
+    fn build(
+        relation: &'a SqlRelationPredicateFact,
+        catalog: Option<&SchemaCatalog>,
+        join: JoinPrefix,
+    ) -> Self {
         let count = relation.column_aliases.len();
         let replaced = if count == 0 {
             None
         } else {
             catalog.and_then(|catalog| alias_layout(catalog, &relation.table, count))
         };
-        Self { relation, replaced }
+        Self {
+            relation,
+            replaced,
+            join,
+        }
     }
 
     pub(super) fn has_unresolved_aliases(&self) -> bool {
-        !self.relation.column_aliases.is_empty() && self.replaced.is_none()
+        (!self.relation.column_aliases.is_empty() && self.replaced.is_none())
+            || self.join.has_unresolved()
     }
 
     pub(super) fn physical_name<'b>(&'b self, visible: &'b str) -> Option<&'b str> {
-        if self.relation.column_aliases.is_empty() {
-            return Some(visible);
-        }
-        let replaced = self.replaced.as_ref()?;
-        if let Some(index) = self
-            .relation
-            .column_aliases
-            .iter()
-            .position(|alias| alias == visible)
-        {
-            return Some(&replaced[index]);
-        }
-        (!replaced[..self.relation.column_aliases.len()]
-            .iter()
-            .any(|name| name == visible))
-        .then_some(visible)
+        let after_own = if self.relation.column_aliases.is_empty() {
+            visible
+        } else {
+            let replaced = self.replaced.as_ref()?;
+            if let Some(index) = self
+                .relation
+                .column_aliases
+                .iter()
+                .position(|alias| alias == visible)
+            {
+                &replaced[index]
+            } else if replaced[..self.relation.column_aliases.len()]
+                .iter()
+                .any(|name| name == visible)
+            {
+                return None;
+            } else {
+                visible
+            }
+        };
+        self.join.physical_name(after_own)
     }
 
     pub(super) fn has_column(&self, catalog: &SchemaCatalog, visible: &str) -> Option<bool> {
@@ -50,6 +81,7 @@ impl<'a> Occurrence<'a> {
             .column_aliases
             .iter()
             .any(|alias| alias == visible)
+            || self.join.has_resolved_alias(visible)
         {
             return Some(true);
         }
@@ -83,55 +115,9 @@ pub(super) fn known_columns(catalog: &SchemaCatalog, relation: &SqlRelationPredi
 }
 
 fn alias_layout(catalog: &SchemaCatalog, name: &str, count: usize) -> Option<Arc<[String]>> {
-    if let Some(table) = catalog.relation(name) {
-        let prefix = table.columns.get(..count)?;
-        if table.columns.first()?.ordinal_position == 0
-            || table
-                .columns
-                .windows(2)
-                .any(|pair| pair[0].ordinal_position == pair[1].ordinal_position)
-        {
-            return None;
-        }
-        return Some(prefix.iter().map(|column| column.name.clone()).collect());
-    }
-    catalog
-        .view_column_layout(name)
+    super::join_aliases::full_column_layout(catalog, name)
         .filter(|layout| layout.len() >= count)
-}
-
-pub(super) fn record_unresolved_aliases(
-    relation: &SqlRelationPredicateFact,
-    catalog: Option<&SchemaCatalog>,
-    target: &Occurrence<'_>,
-    uncertain: &mut BTreeSet<String>,
-) -> bool {
-    if !target.has_unresolved_aliases() {
-        return false;
-    }
-    let mut alias_hit = false;
-    let mut mark = |column: &str, check_catalog: bool| {
-        if relation.column_aliases.iter().any(|alias| alias == column) {
-            alias_hit = true;
-        } else if !check_catalog
-            || catalog.is_none_or(|cat| target.has_column(cat, column) != Some(false))
-        {
-            uncertain.insert(column.to_owned());
-        }
-    };
-    for column in &relation.constrained_columns {
-        mark(column, false);
-    }
-    for column in &relation.unqualified_columns {
-        mark(column, catalog.is_some());
-    }
-    for column in &relation.uncertain_unqualified_columns {
-        mark(column, catalog.is_some());
-    }
-    for (column, qualified, _) in &relation.pending_comparisons {
-        mark(column, !*qualified && catalog.is_some());
-    }
-    alias_hit
+        .map(|layout| layout.into_iter().take(count).collect())
 }
 
 pub(in super::super) fn unqualified_candidate(
@@ -140,16 +126,30 @@ pub(in super::super) fn unqualified_candidate(
     required: &str,
 ) -> bool {
     let occurrence = Occurrence::new(relation, Some(catalog));
-    relation
-        .unqualified_columns
-        .iter()
-        .any(|column| occurrence.physical_name(column) == Some(required))
-        || relation
-            .pending_comparisons
+    let matches_list = |unqualified: &[String], pending: &[(String, bool, Vec<String>)]| {
+        unqualified
             .iter()
-            .any(|(column, qualified, rhs_idents)| {
+            .any(|column| occurrence.physical_name(column) == Some(required))
+            || pending.iter().any(|(column, qualified, rhs_idents)| {
                 !*qualified
                     && occurrence.physical_name(column) == Some(required)
+                    && rhs_idents
+                        .iter()
+                        .all(|ident| occurrence.has_column(catalog, ident) == Some(false))
+            })
+    };
+    matches_list(&relation.unqualified_columns, &relation.pending_comparisons)
+        || relation
+            .inner_scope_predicates
+            .as_deref()
+            .is_some_and(|inner| {
+                matches_list(&inner.unqualified_columns, &inner.pending_comparisons)
+            })
+        || relation
+            .join_scoped_columns
+            .iter()
+            .any(|(column, _, rhs_idents)| {
+                occurrence.physical_name(column) == Some(required)
                     && rhs_idents
                         .iter()
                         .all(|ident| occurrence.has_column(catalog, ident) == Some(false))

@@ -1,5 +1,8 @@
 mod parse;
-pub(super) use parse::parse;
+mod project;
+mod state;
+pub(super) use parse::{parse, parse_do_command};
+pub(super) use project::project_table_events;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Marker {
@@ -23,19 +26,64 @@ pub(super) enum Command {
     Release(String),
 }
 
-/// Keep only table events that are not inside a known rolled-back transaction.
+pub(super) fn retain_schema_events(
+    events: &mut Vec<crate::schema_state::SqlSchemaEvent>,
+    markers: &[Marker],
+    expire_autocommit: bool,
+) {
+    let orders: Vec<&[usize]> = events.iter().map(|e| e.source_order.as_slice()).collect();
+    let mut retained = retained_events(&orders, markers, expire_autocommit).into_iter();
+    events.retain(|_| retained.next().unwrap_or(true));
+}
+
+/// Keep only schema events that are not inside a known rolled-back transaction or DO rollback.
 /// Events without a reliable lexical position, and events in transactions that
 /// remain open at EOF, are retained conservatively.
-pub(super) fn retained_events(orders: &[&[usize]], markers: &[Marker]) -> Vec<bool> {
+pub(super) fn retained_events(
+    orders: &[&[usize]],
+    markers: &[Marker],
+    expire_autocommit: bool,
+) -> Vec<bool> {
     let mut retained = vec![true; orders.len()];
     let mut transaction = Transaction::default();
+    let mut do_pending: Option<(usize, Vec<usize>)> = None;
     let mut marker_at = 0;
+    let apply_marker = |marker: &Marker,
+                        transaction: &mut Transaction,
+                        do_pending: &mut Option<(usize, Vec<usize>)>,
+                        retained: &mut [bool]| {
+        if marker.order.len() > 1 {
+            if !transaction.active && expire_autocommit {
+                if let Some((do_ord, pending)) = do_pending {
+                    if *do_ord == marker.order[0] {
+                        match marker.command {
+                            Command::Commit | Command::CommitAndChain => pending.clear(),
+                            Command::Rollback | Command::RollbackAndChain => {
+                                for index in pending.drain(..) {
+                                    retained[index] = false;
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            return;
+        }
+        *do_pending = None;
+        transaction.apply(&marker.command, retained);
+    };
     for (index, order) in orders.iter().enumerate() {
         while markers
             .get(marker_at)
             .is_some_and(|marker| marker.order.as_slice() <= *order)
         {
-            transaction.apply(&markers[marker_at].command, &mut retained);
+            apply_marker(
+                &markers[marker_at],
+                &mut transaction,
+                &mut do_pending,
+                &mut retained,
+            );
             marker_at += 1;
         }
         if order.contains(&usize::MAX) {
@@ -43,10 +91,16 @@ pub(super) fn retained_events(orders: &[&[usize]], markers: &[Marker]) -> Vec<bo
         }
         if transaction.active {
             transaction.pending.push(index);
+        } else if expire_autocommit && order.len() > 1 {
+            let entry = do_pending.get_or_insert_with(|| (order[0], Vec::new()));
+            if entry.0 != order[0] {
+                *entry = (order[0], Vec::new());
+            }
+            entry.1.push(index);
         }
     }
     for marker in &markers[marker_at..] {
-        transaction.apply(&marker.command, &mut retained);
+        apply_marker(marker, &mut transaction, &mut do_pending, &mut retained);
     }
     transaction.commit_open();
     retained

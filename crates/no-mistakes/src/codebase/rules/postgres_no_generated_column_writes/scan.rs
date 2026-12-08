@@ -148,5 +148,11 @@ fn positional_uncertainty<'a>(
     }
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod round2_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod round7_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod round9_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 mod verdicts;

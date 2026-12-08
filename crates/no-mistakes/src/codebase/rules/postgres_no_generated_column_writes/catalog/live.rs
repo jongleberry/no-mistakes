@@ -1,4 +1,4 @@
-use crate::codebase::postgres::SqlSchemaFileFacts;
+use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -7,8 +7,18 @@ use std::sync::Arc;
 mod events;
 mod ops;
 mod tables;
+pub(super) mod views;
 use events::apply_file;
-pub(crate) use tables::LiveTables;
+pub(crate) use tables::{LiveTables, UnresolvedAdd};
+pub(in super::super) use views::{count_preceding as preceding_view_events, has_view_events};
+
+pub(super) struct Creation<'a> {
+    pub(super) if_not_exists: bool,
+    pub(super) temporary: bool,
+    pub(super) on_commit_drop: bool,
+    pub(super) complete: bool,
+    pub(super) namespace: &'a no_mistakes_postgres_sql::types::SqlCreationNamespace,
+}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
@@ -21,6 +31,17 @@ pub(crate) struct LiveColumn<'a> {
     pub(super) generated_sources: Cow<'a, [String]>,
 }
 
+impl<'a> From<&'a SqlColumnMetadata> for LiveColumn<'a> {
+    fn from(column: &'a SqlColumnMetadata) -> Self {
+        Self {
+            name: &column.name,
+            generated: column.is_generated,
+            generated_after_guard: None,
+            generated_sources: Cow::Borrowed(&column.generated_source_columns),
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct LiveTable<'a> {
     pub(super) name: &'a str,
@@ -30,6 +51,7 @@ pub(crate) struct LiveTable<'a> {
     pub(super) catalog_order: Option<Arc<BTreeMap<&'a str, usize>>>,
     pub(super) unreplayed_drops: BTreeSet<String>,
     pub(super) temporary: bool,
+    pub(super) on_commit_drop: bool,
     pub(super) can_qualify: bool,
     pub(in super::super) creation_uncertain: bool,
     pub(in super::super) visible_by_bare: bool,

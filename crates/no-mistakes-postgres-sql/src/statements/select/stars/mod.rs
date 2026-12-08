@@ -6,7 +6,7 @@ mod dml;
 
 use super::super::predicates::base_table;
 use super::super::SqlStarProjectionFact;
-use crate::idents::{ident_key, object_name_key};
+use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
 use sqlparser::ast::{
     ObjectName, Select, SelectItem, SelectItemQualifiedWildcardKind, Spanned, TableFactor,
     TableWithJoins,
@@ -84,12 +84,18 @@ fn push_factor(factor: &TableFactor, ctes: &[String], rels: &mut Vec<BaseRel>) {
             args: None,
             ..
         } => {
-            let Some(table) = base_table(name, ctes) else {
+            let Some(_) = base_table(name, ctes) else {
                 return;
             };
+            let table = object_name_identity(name);
+            if table.is_empty() {
+                return;
+            }
             rels.push(BaseRel {
                 table,
-                alias: alias.as_ref().map(|alias| ident_key(&alias.name)),
+                alias: alias
+                    .as_ref()
+                    .map(|alias| relation_part_key(&ident_key(&alias.name))),
             });
         }
         TableFactor::NestedJoin {
@@ -115,7 +121,7 @@ fn record_qualified(
 }
 
 fn resolve<'a>(rels: &'a [BaseRel], name: &ObjectName) -> Option<&'a BaseRel> {
-    let ident = object_name_key(name);
+    let ident = object_name_identity(name);
     if ident.is_empty() {
         return None;
     }
@@ -124,7 +130,7 @@ fn resolve<'a>(rels: &'a [BaseRel], name: &ObjectName) -> Option<&'a BaseRel> {
         .or_else(|| {
             rels.iter().find(|rel| {
                 rel.alias.is_none()
-                    && (rel.table == ident || rel.table.rsplit('.').next() == Some(ident.as_str()))
+                    && (rel.table == ident || relation_suffix_key(&rel.table) == ident.as_str())
             })
         })
 }

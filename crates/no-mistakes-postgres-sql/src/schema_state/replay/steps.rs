@@ -1,7 +1,9 @@
+mod uncertain_temp;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SqlSchemaEvent, SqlSchemaEventKind as Kind,
 };
 use crate::types::SqlUnanalyzableStatement;
+pub(in crate::schema_state::replay) use uncertain_temp::invalidate_uncertain_temp_shadow;
 
 pub(super) enum Step<'a> {
     Event(&'a SqlSchemaEvent),
@@ -76,6 +78,31 @@ pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
     state.sequences.retain(|(schema, _), _| schema != "pg_temp");
     state.has_unmodeled_temp_tables = false;
     state.unmodeled_temp_names.clear();
+}
+
+pub(super) fn invalidate_temporary(
+    state: &mut crate::schema_state::SchemaState,
+    ctx: &mut super::columns::ReplayContext,
+    provenance: &crate::schema_state::SchemaProvenance,
+) {
+    let reason = "conditional DISCARD TEMP may remove temporary objects";
+    let temp_keys: Vec<_> = state
+        .relations
+        .iter()
+        .filter(|((schema, _), rel)| rel.temporary || schema == "pg_temp")
+        .map(|(key, _)| key.clone())
+        .collect();
+    for key in temp_keys {
+        ctx.uncertain_temp_names.insert(key.1.clone());
+        if let Some(rel) = state.relations.get_mut(&key) {
+            for category in Cat::ALL {
+                rel.coverage.mark_unknown(category, reason, provenance);
+            }
+            if let Some(view) = rel.view.as_mut() {
+                view.possibly_removed = true;
+            }
+        }
+    }
 }
 
 pub(super) fn drop_unqualified_temp(

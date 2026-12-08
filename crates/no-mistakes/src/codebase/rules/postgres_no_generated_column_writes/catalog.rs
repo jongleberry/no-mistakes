@@ -5,7 +5,9 @@ use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 mod configured;
 mod live;
 mod snapshot;
-pub(super) use live::{live_tables, tables_before, LiveTables};
+pub(super) use live::{
+    has_view_events, live_tables, preceding_view_events, tables_before, LiveTables, UnresolvedAdd,
+};
 pub(super) use snapshot::before_migrations;
 
 pub(super) fn catalog_from_tables(
@@ -57,6 +59,30 @@ pub(super) fn catalog_from_tables(
             GeneratedTable {
                 name: catalog.display_name(&key, &base),
                 generated: [extra.column.to_ascii_lowercase()].into_iter().collect(),
+                column_order: None,
+            },
+        );
+    }
+    catalog
+}
+
+pub(super) fn pending_generated_from_tables(tables: &LiveTables<'_>) -> GeneratedTableColumns {
+    let mut catalog = empty_catalog_for_tables(tables);
+    for (key, table) in tables.iter() {
+        let generated = table
+            .columns
+            .iter()
+            .filter(|column| column.generated_after_guard == Some(true))
+            .map(|column| column.name.to_string())
+            .collect::<std::collections::BTreeSet<_>>();
+        if generated.is_empty() {
+            continue;
+        }
+        catalog.insert_table_with_key(
+            key,
+            GeneratedTable {
+                name: catalog.display_name(key, table.name),
+                generated,
                 column_order: None,
             },
         );

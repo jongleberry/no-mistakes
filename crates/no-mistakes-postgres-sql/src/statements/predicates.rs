@@ -9,10 +9,11 @@ mod coverage_tests;
 mod tests;
 
 use super::SqlRelationPredicateFact;
-use crate::idents::ident_key;
+use crate::idents::{ident_key, object_name_key};
 use constrain::Instance;
 use sqlparser::ast::{
-    Expr, JoinOperator, ObjectName, ObjectNamePart, Select, Spanned, TableFactor, TableWithJoins,
+    Expr, JoinConstraint, JoinOperator, ObjectName, ObjectNamePart, Select, Spanned, TableFactor,
+    TableWithJoins,
 };
 
 pub(super) fn select_relations_projected(
@@ -74,8 +75,7 @@ fn relations_for(
         let start = gathered.instances.len();
         walk_relation(
             &table.relation,
-            false,
-            None,
+            WalkScope::new(false, None),
             ctes,
             &mut gathered,
             projection,
@@ -83,34 +83,34 @@ fn relations_for(
         for join in &table.joins {
             let right = gathered.instances.len();
             let on = super::select::join_expr(&join.join_operator);
-            // ON filters only the non-preserved side of an outer join.
-            if matches!(
-                join.join_operator,
-                JoinOperator::Join(_)
-                    | JoinOperator::Inner(_)
-                    | JoinOperator::Right(_)
-                    | JoinOperator::RightOuter(_)
-            ) {
+            if join_filters_left(&join.join_operator) {
                 if let Some(on) = on {
                     for instance in &mut gathered.instances[start..right] {
-                        instance.extra_on.push(on);
+                        instance.extra_on.push(constrain::ExtraOn {
+                            expr: on,
+                            alias_hidden: instance.outer_alias_hidden,
+                            join_alias: instance.outer_join_alias.clone(),
+                            join_members: instance.outer_join_members.clone(),
+                            join_all_base: instance.outer_join_all_base,
+                            join_has_column_aliases: instance.outer_join_has_column_aliases,
+                        });
                     }
                 }
             }
-            let constrained_right = matches!(
-                join.join_operator,
-                JoinOperator::Join(_)
-                    | JoinOperator::Inner(_)
-                    | JoinOperator::Left(_)
-                    | JoinOperator::LeftOuter(_)
-            );
+            let constrained_right = join_filters_right(&join.join_operator);
             walk_relation(
                 &join.relation,
-                constrained_right,
-                on,
+                WalkScope::new(constrained_right, on),
                 ctes,
                 &mut gathered,
                 projection,
+            );
+            let after_right = gathered.instances.len();
+            gather::record_using_peers(
+                &mut gathered.instances,
+                start,
+                after_right,
+                &non_full_using_columns(&join.join_operator),
             );
         }
     }
@@ -134,13 +134,52 @@ fn relations_for(
             constrained_columns: projected.constrained,
             unqualified_columns: projected.unqualified,
             pending_comparisons: projected.pending_comparisons,
+            join_scoped_columns: projected.join_scoped_columns,
+            join_alias_columns: instance.outer_join_column_aliases.clone(),
+            inner_scope_predicates: projected.inner_scope,
             uncertain_unqualified_columns: projected.uncertain_unqualified,
         })
         .collect()
 }
 
+pub(super) fn join_filters_left(op: &JoinOperator) -> bool {
+    matches!(
+        op,
+        JoinOperator::Join(_)
+            | JoinOperator::Inner(_)
+            | JoinOperator::Right(_)
+            | JoinOperator::RightOuter(_)
+    )
+}
+
+pub(super) fn join_filters_right(op: &JoinOperator) -> bool {
+    matches!(
+        op,
+        JoinOperator::Join(_)
+            | JoinOperator::Inner(_)
+            | JoinOperator::Left(_)
+            | JoinOperator::LeftOuter(_)
+    )
+}
+
+pub(super) fn non_full_using_columns(op: &JoinOperator) -> Vec<String> {
+    let constraint = match op {
+        JoinOperator::Join(c)
+        | JoinOperator::Inner(c)
+        | JoinOperator::Left(c)
+        | JoinOperator::LeftOuter(c)
+        | JoinOperator::Right(c)
+        | JoinOperator::RightOuter(c) => c,
+        _ => return Vec::new(),
+    };
+    let (JoinConstraint::Using(cols) | JoinConstraint::UsingAlias(cols, _)) = constraint else {
+        return Vec::new();
+    };
+    cols.iter().map(object_name_key).collect()
+}
+
 mod gather;
-use gather::{walk_relation, Gather};
+use gather::{walk_relation, Gather, WalkScope};
 
 fn is_cte(table: &str, ctes: &[String]) -> bool {
     ctes.iter().any(|cte| cte == table)

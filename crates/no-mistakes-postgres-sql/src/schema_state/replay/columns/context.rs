@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 #[derive(Default, Clone)]
 pub(in crate::schema_state::replay) struct ReplayContext {
     pub(in crate::schema_state::replay) ambiguous_names: BTreeSet<String>,
+    pub(in crate::schema_state::replay) uncertain_temp_names: BTreeSet<String>,
 }
 
 impl ReplayContext {

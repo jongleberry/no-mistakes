@@ -20,6 +20,7 @@ pub(super) fn may_write(write: &SqlWriteFact, candidate: &GeneratedTable) -> boo
                 },
             )
         }
+        SqlWriteColumns::Positional(None) if !write.default_values => !candidate.generated.is_empty(),
         SqlWriteColumns::Positional(_) => false,
         SqlWriteColumns::All => !candidate.generated.is_empty(),
     }

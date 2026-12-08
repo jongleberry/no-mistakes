@@ -185,3 +185,24 @@ fn invalid_view_ordinals_keep_names_without_proving_layout() {
         assert!(catalog.view_column_layout(view).is_none(), "{view}");
     }
 }
+
+#[test]
+fn schemaless_catalog_prefers_builtin_pg_catalog_over_legacy_bare_table() {
+    let catalog = SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","tables":{"pg_class":{"columns":{"id":{"dataType":"integer","ordinalPosition":1}}}}}"#,
+    )
+    .unwrap();
+    assert!(catalog.relation("pg_catalog.pg_class").is_none());
+    assert!(catalog.bounded_relation("pg_catalog.pg_class").is_none());
+    assert_eq!(
+        catalog
+            .builtin_relation("pg_catalog.pg_class")
+            .unwrap()
+            .name,
+        "pg_catalog.pg_class"
+    );
+    assert!(catalog.relation("pg_class").is_some());
+    assert!(catalog
+        .builtin_relation("\"pg_catalog.pg_class\"")
+        .is_none());
+}

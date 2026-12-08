@@ -74,6 +74,9 @@ pub struct SqlSchemaFileFacts {
     pub tables: Vec<SqlCreateTableMetadata>,
     /// Qualified CREATE/ALTER/DROP operations in statement order for live-column catalogs.
     pub table_events: Vec<SqlTableSchemaEvent>,
+    /// Table events rolled back within the migration alongside their rollback position.
+    #[doc(hidden)]
+    pub rolled_back_table_events: Vec<(SqlTableSchemaEvent, (usize, usize))>,
     /// Ordered schema-state replay events extracted during the shared schema-facts pass.
     pub schema_events: Vec<crate::schema_state::SqlSchemaEvent>,
     /// Effective top-level search path changes keyed by statement position.

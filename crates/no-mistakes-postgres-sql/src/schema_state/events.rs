@@ -3,19 +3,23 @@ mod constraints;
 mod index;
 pub use constraints::SqlSchemaConstraintDef;
 mod mutation;
+mod position;
 mod table_like;
-use super::model::{SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind};
+use super::model::{SchemaCoverageCategory, SchemaIdentityKind};
 pub use index::SqlQualifiedName;
 pub use index::{
     SqlSchemaAttachIndex, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex,
 };
 pub use mutation::SqlSchemaTableMutation;
-pub use table_like::SqlSchemaTableLike;
+pub use table_like::{SqlSchemaColumnDef, SqlSchemaTableLike};
 
 /// Ordered schema-state replay event extracted during the shared schema-facts pass.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlSchemaEvent {
     pub line: usize,
+    pub position_column: usize,
+    pub execution_position: Option<(usize, usize)>,
+    pub search_path: Option<crate::types::SqlCreationNamespace>,
     pub source_order: Vec<usize>,
     pub kind: SqlSchemaEventKind,
 }
@@ -25,6 +29,9 @@ pub enum SqlSchemaEventKind {
     Auxiliary(Box<auxiliary::SqlSchemaAuxiliaryEvent>),
     BeginTransaction,
     DiscardSession,
+    DiscardTemp {
+        conditional: bool,
+    },
     CommitTransaction {
         chain: bool,
     },
@@ -168,19 +175,4 @@ pub struct SqlSchemaCreateTable {
     pub opaque_column_reason: Option<String>,
     pub columns: Vec<SqlSchemaColumnDef>,
     pub constraints: Vec<SqlSchemaConstraintDef>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlSchemaColumnDef {
-    pub name: String,
-    pub data_type: String,
-    pub type_name: Option<SqlQualifiedName>,
-    pub nullable: bool,
-    pub not_null_no_inherit: bool,
-    pub default_expression: Option<Box<sqlparser::ast::Expr>>,
-    pub generated: Option<SchemaGeneratedKind>,
-    pub generated_expression: Option<Box<sqlparser::ast::Expr>>,
-    pub identity: Option<SchemaIdentityKind>,
-    pub is_serial: bool,
-    pub line: usize,
 }

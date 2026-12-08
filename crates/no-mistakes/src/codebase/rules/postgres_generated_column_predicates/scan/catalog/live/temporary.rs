@@ -1,103 +1,178 @@
-use super::super::{column_index, tracked_columns, ColumnIndex, LiveColumns, LiveTable, Tracked};
-use super::{apply_event, mutation_target, LiveEntry};
+use super::super::tracked::{tracked_extras_for_temp, tracked_for_table};
+use super::super::{ColumnIndex, LiveTable, Tracked};
+use super::permanent::{replay_file_events, ReplayEvent, ReplayEventKind};
+use super::{apply_event, create, LiveEntry};
 use crate::codebase::postgres::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use crate::codebase::rules::postgres_generated_column_predicates::CompiledOptions;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-pub(in super::super::super) struct Snapshot {
-    pub position: (usize, usize),
-    pub tracked: Vec<Tracked>,
-    pub columns: ColumnIndex,
+pub(in super::super::super) fn has_temporary_tables(file: &SqlSchemaFileFacts) -> bool {
+    file.table_events.iter().any(|event| {
+        matches!(event, SqlTableSchemaEvent::Create { temporary: true, .. })
+    })
 }
 
-pub(in super::super::super) fn temporary_timeline(
+pub(in super::super::super) fn has_tracked_temporary_tables(
+    permanent: Option<&BTreeMap<String, LiveEntry>>,
     file: &SqlSchemaFileFacts,
     opts: &CompiledOptions,
-) -> Vec<Snapshot> {
-    if !file.table_events.iter().any(|event| {
-        matches!(
-            event,
-            SqlTableSchemaEvent::Create {
-                temporary: true,
-                ..
-            }
-        )
-    }) {
-        return Vec::new();
+) -> bool {
+    if !has_temporary_tables(file) {
+        return false;
     }
-    let mut tables: BTreeMap<String, LiveEntry> = BTreeMap::new();
-    let mut timeline = Vec::new();
-    for event in &file.table_events {
-        let scope = file.search_path_before(event.position());
-        let target = match event {
-            SqlTableSchemaEvent::Create {
-                temporary: true, ..
-            } => None,
-            SqlTableSchemaEvent::Create { .. } => continue,
-            SqlTableSchemaEvent::AddColumn {
-                relation_key,
-                unqualified_table,
-                ..
-            }
-            | SqlTableSchemaEvent::DropColumn {
-                relation_key,
-                unqualified_table,
-                ..
-            }
-            | SqlTableSchemaEvent::Drop {
-                relation_key,
-                unqualified_table,
-                ..
-            } => Some((relation_key, unqualified_table)),
-        };
-        if let Some((key, unqualified)) = target {
-            let Some(key) = mutation_target(&tables, scope, key) else {
-                continue;
-            };
-            let keys: Vec<_> = tables.keys().map(String::as_str).collect();
-            let resolved = crate::codebase::postgres::idents::resolve_live_relation_key(
-                &keys,
-                |base| tables.get(base).is_some_and(|entry| entry.can_qualify),
-                &key,
-                unqualified,
-            );
-            if !resolved.is_some_and(|key| tables.contains_key(&key)) {
-                continue;
-            }
+    let mut cursor =
+        TemporaryCursor::with_permanent(permanent.cloned().unwrap_or_default(), file, opts);
+    while let Some(event) = cursor.events.get(cursor.next_event).copied() {
+        cursor.next_event += 1;
+        cursor.step(event);
+        if !cursor.tracked_by_table.is_empty() {
+            return true;
         }
-        apply_event(&mut tables, event, scope);
-        let temp: LiveColumns = tables
-            .iter()
-            .map(|(key, entry)| {
-                (
-                    key.clone(),
-                    LiveTable {
-                        display: entry.display.clone(),
-                        columns: entry.columns.clone(),
-                        created_unqualified: true,
-                    },
-                )
-            })
-            .collect();
-        let columns = column_index(&temp);
-        let tracked = tracked_columns(&temp, opts);
-        timeline.push(Snapshot {
-            position: event.position(),
-            tracked,
-            columns,
-        });
     }
-    timeline.sort_by_key(|snapshot| snapshot.position);
-    timeline
+    false
 }
 
-pub(in super::super::super) fn active_catalog<'a>(
-    timeline: &'a [Snapshot],
-    use_: &crate::codebase::postgres::statements::SqlColumnUseFact,
-) -> Option<(&'a [Tracked], &'a ColumnIndex)> {
-    let count =
-        timeline.partition_point(|snapshot| snapshot.position < (use_.line, use_.position_column));
-    count
-        .checked_sub(1)
-        .map(|index| (timeline[index].tracked.as_slice(), &timeline[index].columns))
+pub(in super::super::super) struct TemporaryCursor<'a> {
+    file: &'a SqlSchemaFileFacts,
+    opts: &'a CompiledOptions,
+    events: Vec<ReplayEvent<'a>>,
+    next_event: usize,
+    tables: BTreeMap<String, LiveEntry>,
+    temp_keys: BTreeSet<String>,
+    columns: ColumnIndex,
+    tracked_by_table: BTreeMap<String, Vec<Tracked>>,
+    tracked: Vec<Tracked>,
+    tracked_dirty: bool,
+}
+
+impl<'a> TemporaryCursor<'a> {
+    pub(in super::super::super) fn with_permanent(
+        tables: BTreeMap<String, LiveEntry>,
+        file: &'a SqlSchemaFileFacts,
+        opts: &'a CompiledOptions,
+    ) -> Self {
+        let live_permanent: BTreeSet<String> = tables
+            .keys()
+            .filter(|key| !key.starts_with("pg_temp."))
+            .cloned()
+            .collect();
+        Self {
+            file,
+            opts,
+            events: replay_file_events(file),
+            next_event: 0,
+            tables,
+            temp_keys: BTreeSet::new(),
+            columns: ColumnIndex {
+                live_permanent: Some(live_permanent),
+                ..ColumnIndex::default()
+            },
+            tracked_by_table: BTreeMap::new(),
+            tracked: Vec::new(),
+            tracked_dirty: false,
+        }
+    }
+
+    pub(in super::super::super) fn advance_before(&mut self, pos: (usize, usize)) {
+        while let Some(event) = self.events.get(self.next_event).copied() {
+            if event.pos >= pos {
+                break;
+            }
+            self.next_event += 1;
+            self.step(event);
+        }
+    }
+
+    pub(in super::super::super) fn active_catalog(
+        &mut self,
+    ) -> Option<(&[Tracked], &ColumnIndex)> {
+        if self.temp_keys.is_empty() {
+            return None;
+        }
+        if self.tracked_dirty {
+            self.tracked.clear();
+            for items in self.tracked_by_table.values() {
+                self.tracked.extend(items.iter().cloned());
+            }
+            self.tracked_dirty = false;
+        }
+        Some((&self.tracked, &self.columns))
+    }
+
+    fn step(&mut self, event: ReplayEvent<'_>) {
+        let mut changed = Vec::new();
+        match event.kind {
+            ReplayEventKind::Table(table_event) => {
+                let scope = table_event
+                    .search_path()
+                    .or_else(|| self.file.search_path_before(table_event.execution_position()));
+                if let Some(key) = apply_event(&mut self.tables, table_event, scope) {
+                    changed.push(key);
+                }
+            }
+            ReplayEventKind::Rename {
+                table,
+                new,
+                search_path,
+            } => {
+                let scope = search_path.or_else(|| self.file.search_path_before(event.pos));
+                if let Some((src, dst)) = create::apply_rename(&mut self.tables, scope, table, new)
+                {
+                    changed.push(src);
+                    changed.push(dst);
+                }
+            }
+        }
+        for key in changed {
+            if !key.starts_with("pg_temp.") {
+                if let Some(live_perm) = &mut self.columns.live_permanent {
+                    if self.tables.contains_key(&key) {
+                        live_perm.insert(key);
+                    } else {
+                        live_perm.remove(&key);
+                    }
+                }
+                continue;
+            }
+            if self.tables.contains_key(&key) {
+                self.temp_keys.insert(key.clone());
+            } else {
+                self.temp_keys.remove(&key);
+            }
+            self.refresh_key(&key);
+        }
+    }
+
+    fn refresh_key(&mut self, key: &str) {
+        self.tracked_dirty = true;
+        if let Some(entry) = self.tables.get(key) {
+            self.columns
+                .columns
+                .insert(key.to_owned(), entry.columns.keys().cloned().collect());
+            if let Some(suffix) = key.strip_prefix("pg_temp.") {
+                self.columns
+                    .bare_aliases
+                    .insert(suffix.to_owned(), key.to_owned());
+            }
+            let table = LiveTable {
+                display: entry.display.clone(),
+                columns: entry.columns.clone(),
+                created_unqualified: true,
+            };
+            let mut items = Vec::new();
+            tracked_for_table(key, &table, self.opts, &mut items);
+            tracked_extras_for_temp(key, self.opts, &mut items);
+            if items.is_empty() {
+                self.tracked_by_table.remove(key);
+            } else {
+                self.tracked_by_table.insert(key.to_owned(), items);
+            }
+        } else {
+            self.columns.columns.remove(key);
+            if let Some(suffix) = key.strip_prefix("pg_temp.") {
+                self.columns.bare_aliases.remove(suffix);
+            }
+            self.tracked_by_table.remove(key);
+        }
+    }
 }

@@ -38,12 +38,20 @@ fn record_hit(
     }
     let mut rhs_idents = BTreeSet::new();
     for expr in rhs_exprs {
-        refs::collect_unqualified_identifiers(expr, ctx.positions, &mut rhs_idents);
+        refs::collect_deferred_identifiers(expr, ctx, &mut rhs_idents);
     }
-    if rhs_idents.is_empty() {
+    if let Some(peers) = name.join_peers {
+        if !cols.proven.contains(&name.column) {
+            let clauses = cols.join_scoped.entry(name.column).or_default();
+            if clauses.len() < MAX_DEFERRED_CLAUSES {
+                clauses.insert((peers, rhs_idents));
+            }
+        }
+    } else if rhs_idents.is_empty() {
         if name.proven {
             cols.pending.remove(&name.column);
             cols.deferred.remove(&name.column);
+            cols.join_scoped.remove(&name.column);
             cols.proven.insert(name.column);
         } else if !cols.proven.contains(&name.column) {
             cols.pending.insert(name.column);
@@ -60,6 +68,7 @@ pub(super) struct Hit {
     column: String,
     proven: bool,
     all_base: bool,
+    join_peers: Option<Vec<usize>>,
 }
 
 pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> Option<Hit> {
@@ -77,15 +86,43 @@ pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
                 column,
                 proven: ctx.from_items <= 1,
                 all_base: ctx.all_base,
+                join_peers: None,
             })
         }
         Expr::CompoundIdentifier(parts) => {
             let (qualifier, column) = refs::qualifier_and_column(parts)?;
-            refs::qualifier_matches(&qualifier, ctx).then_some(Hit {
-                column,
-                proven: true,
-                all_base: true,
-            })
+            if refs::qualifier_matches(&qualifier, ctx) {
+                Some(Hit {
+                    column,
+                    proven: true,
+                    all_base: true,
+                    join_peers: None,
+                })
+            } else if refs::join_alias_matches(&qualifier, ctx) {
+                let unique = refs::unique_join_alias(ctx);
+                let merged = ctx.instances[ctx.index]
+                    .using_merged_peers
+                    .get(&column)
+                    .filter(|peers| peers.contains(&ctx.index));
+                let join_peers = (!unique && ctx.join_all_base).then(|| {
+                    ctx.join_members
+                        .iter()
+                        .copied()
+                        .filter(|&member| {
+                            member != ctx.index
+                                && merged.is_none_or(|peers| !peers.contains(&member))
+                        })
+                        .collect()
+                });
+                Some(Hit {
+                    column,
+                    proven: unique,
+                    all_base: ctx.join_all_base,
+                    join_peers,
+                })
+            } else {
+                None
+            }
         }
         _ => None,
     }
@@ -128,5 +165,6 @@ fn project_hit(
         column,
         proven,
         all_base: hit.all_base,
+        join_peers: hit.join_peers,
     })
 }

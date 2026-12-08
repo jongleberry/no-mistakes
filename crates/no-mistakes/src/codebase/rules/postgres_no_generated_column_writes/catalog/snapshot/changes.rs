@@ -36,7 +36,8 @@ impl<'a> MigrationChanges<'a> {
     ) -> Self {
         let mut changes = Self::default();
         let mut temporary = BTreeSet::new();
-        for file in ordered_schema(schema) {
+        let ordered = ordered_schema(schema);
+        for file in ordered {
             for event in &file.table_events {
                 if let SqlTableSchemaEvent::Create {
                     relation_key,
@@ -52,16 +53,23 @@ impl<'a> MigrationChanges<'a> {
                         );
                     }
                 }
-                let scope = file.search_path_before(event.position());
-                if let Some(key) =
-                    permanent_target(event, scope, namespace, &mut temporary, |key| {
+                let scope = event
+                    .search_path()
+                    .or_else(|| file.search_path_before(event.position()));
+                if let Some(key) = permanent_target(
+                    event,
+                    scope,
+                    namespace,
+                    &mut temporary,
+                    |key| {
                         catalog.contains_key(key)
                             || changes
                                 .exact
                                 .get(key)
                                 .is_some_and(|table| table.recreated && !table.table_dropped)
-                    })
-                {
+                    },
+                    |key| changes.was_dropped(key, namespace),
+                ) {
                     changes
                         .exact
                         .entry(key.into_owned())
@@ -73,6 +81,15 @@ impl<'a> MigrationChanges<'a> {
         changes
     }
 
+    pub(super) fn was_dropped(&self, key: &str, namespace: Option<&str>) -> bool {
+        if self.exact.get(key).is_some_and(|table| table.table_dropped) {
+            return true;
+        }
+        let bare = relation_suffix_key(key);
+        namespace.is_some_and(|ns| bare != key && key == format!("{ns}.{bare}"))
+            && self.exact.get(bare).is_some_and(|table| table.table_dropped)
+    }
+
     pub(super) fn qualified_keys(&self) -> impl Iterator<Item = &str> + '_ {
         self.exact
             .keys()
@@ -81,10 +98,15 @@ impl<'a> MigrationChanges<'a> {
             .filter(|key| relation_suffix_key(key) != *key)
     }
 
+    pub(super) fn has_guarded_create(&self, key: &str) -> bool {
+        self.guarded_creates.contains(key)
+            || self.guarded_creates.contains(relation_suffix_key(key))
+    }
+
     pub(super) fn restore_baseline(
         &self,
         key: &str,
-        table: &mut LiveTable<'_>,
+        table: &mut LiveTable<'a>,
         unique_suffix: bool,
     ) -> bool {
         let bare = relation_suffix_key(key);
@@ -131,14 +153,23 @@ impl<'a> TableChanges<'a> {
                     }
                 }
             }
-            SqlTableSchemaEvent::Create { .. } => self.recreated = true,
+            SqlTableSchemaEvent::Create { .. } => {
+                self.recreated = true;
+                self.table_dropped = false;
+            }
             SqlTableSchemaEvent::Drop { .. } => self.table_dropped = true,
         }
     }
 
-    fn restore(&self, table: &mut LiveTable<'_>) -> bool {
+    fn restore(&self, table: &mut LiveTable<'a>) -> bool {
         if self.recreated {
             return false;
+        }
+        if let Some(order) = table.catalog_order.as_mut() {
+            let map = std::sync::Arc::make_mut(order);
+            for name in &self.dropped {
+                map.remove(name);
+            }
         }
         table.unreplayed_drops.extend(
             self.dropped_preexisting

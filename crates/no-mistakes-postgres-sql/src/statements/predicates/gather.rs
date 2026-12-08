@@ -1,8 +1,13 @@
 use super::*;
+mod nested;
+pub(super) use nested::record_using_peers;
+
 pub(super) struct Gather<'a> {
     pub(super) instances: Vec<Instance<'a>>,
     pub(super) from_items: usize,
     pub(super) all_base: bool,
+    pub(super) nested_col_aliases: Vec<String>,
+    pub(super) nested_using_layout: bool,
 }
 
 impl Default for Gather<'_> {
@@ -11,18 +16,47 @@ impl Default for Gather<'_> {
             instances: Vec::new(),
             from_items: 0,
             all_base: true,
+            nested_col_aliases: Vec::new(),
+            nested_using_layout: false,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct WalkScope<'a> {
+    pub(super) joined: bool,
+    pub(super) on: Option<&'a Expr>,
+    pub(super) hidden_alias: bool,
+    pub(super) join_alias: Option<&'a sqlparser::ast::Ident>,
+    pub(super) join_has_column_aliases: bool,
+}
+
+impl<'a> WalkScope<'a> {
+    pub(super) const fn new(joined: bool, on: Option<&'a Expr>) -> Self {
+        Self {
+            joined,
+            on,
+            hidden_alias: false,
+            join_alias: None,
+            join_has_column_aliases: false,
         }
     }
 }
 
 pub(super) fn walk_relation<'a>(
     factor: &'a TableFactor,
-    joined: bool,
-    on: Option<&'a Expr>,
+    scope: WalkScope<'a>,
     ctes: &[String],
     gathered: &mut Gather<'a>,
     projection: &impl Projection,
 ) {
+    let WalkScope {
+        joined,
+        on,
+        hidden_alias,
+        join_alias,
+        join_has_column_aliases,
+    } = scope;
     projection.inspect_factor(factor);
     match factor {
         TableFactor::Table {
@@ -48,32 +82,26 @@ pub(super) fn walk_relation<'a>(
                 extra_on: Vec::new(),
                 joined,
                 on,
+                outer_alias_hidden: hidden_alias,
+                outer_join_alias: join_alias.map(ident_key),
+                outer_join_members: Vec::new(),
+                outer_join_all_base: false,
+                outer_join_has_column_aliases: join_has_column_aliases,
+                outer_join_column_aliases: None,
+                using_merged_peers: std::collections::BTreeMap::new(),
             });
         }
         TableFactor::NestedJoin {
             table_with_joins,
             alias,
-        } => {
-            gathered.all_base &= alias.as_ref().is_none_or(|alias| alias.columns.is_empty());
-            walk_relation(
-                &table_with_joins.relation,
-                joined,
-                on,
-                ctes,
-                gathered,
-                projection,
-            );
-            for join in &table_with_joins.joins {
-                walk_relation(
-                    &join.relation,
-                    true,
-                    super::super::select::join_expr(&join.join_operator),
-                    ctes,
-                    gathered,
-                    projection,
-                );
-            }
-        }
+        } => nested::walk_nested(
+            table_with_joins,
+            alias.as_ref(),
+            scope,
+            ctes,
+            gathered,
+            projection,
+        ),
         _ => {
             gathered.from_items += 1;
             gathered.all_base = false;

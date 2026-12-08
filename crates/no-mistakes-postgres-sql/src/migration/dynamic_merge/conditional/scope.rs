@@ -97,13 +97,14 @@ pub(super) fn conditional_table_change(
     table: &crate::schema_state::SqlQualifiedName,
     if_exists: bool,
     only: bool,
+    categories: Vec<Cat>,
 ) -> Kind {
     Kind::OpaqueAlter {
         table: table.clone(),
         if_exists,
         only,
-        categories: vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
-        reason: "conditional schema statement may execute".to_string(),
+        categories,
+        reason: "conditional ALTER TABLE statement may execute".to_string(),
         partition: None,
         invalidate_incoming_foreign_keys: false,
         rename_target: None,

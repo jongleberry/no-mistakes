@@ -69,12 +69,13 @@ fn nested_target_commas_and_from_keep_complete_body_queries_and_source_facts() {
             assert_eq!(into.targets[1].to_string(), "second_id");
         }
     }
-    let facts = crate::migration::extract_migration_body_facts(
+    let facts = crate::migration::body_facts_with_ops(
         &sql,
         true,
         crate::migration::TriggerSource::default(),
         false,
-    );
+    )
+    .0;
     assert!(facts.unanalyzable_statements.is_empty(), "{facts:#?}");
     for (index, line) in sql.lines().enumerate() {
         for name in ["abs", "array_position", "now"] {

@@ -12,16 +12,16 @@ fn record(
         return false;
     };
     if let (Some(parent), Some(partition)) = (qualified_name(&parent), qualified_name(&partition)) {
-        out.push(SqlSchemaEvent {
+        out.push(SqlSchemaEvent::at(
             line,
-            source_order: source_order.to_vec(),
-            kind: SqlSchemaEventKind::AttachIndex(SqlSchemaAttachIndex {
+            source_order.to_vec(),
+            SqlSchemaEventKind::AttachIndex(SqlSchemaAttachIndex {
                 parent,
                 partition,
                 if_exists,
                 conditional: false,
             }),
-        });
+        ));
     }
     true
 }

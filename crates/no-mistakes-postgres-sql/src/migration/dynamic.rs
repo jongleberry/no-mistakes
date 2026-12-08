@@ -10,7 +10,7 @@ mod expression;
 mod literal;
 mod remap;
 mod routine;
-pub(super) use remap::remap_fact_lines;
+pub(super) use remap::{location_offset, remap_fact_lines, remap_search_path_positions};
 
 use routine::RoutineBody;
 
@@ -34,6 +34,7 @@ pub(super) struct DynamicSql {
     source_lines: Vec<usize>,
     source_bytes: Vec<Origin>,
     anchor_offset: usize,
+    pub(super) execution_origin: Option<Origin>,
     pub(super) source_order: Vec<usize>,
     pub(super) executed: bool,
     pub(super) stored_routine: bool,
@@ -56,6 +57,7 @@ impl DynamicSql {
             source_lines: vec![line; line_count],
             source_bytes: Vec::new(),
             anchor_offset: 0,
+            execution_origin: None,
             source_order: Vec::new(),
             // A literal is certain until its assignment/execution scope narrows it.
             executed: true,
@@ -87,6 +89,23 @@ impl DynamicSql {
                 offset: self.anchor_offset,
                 line: self.line,
             })
+    }
+
+    pub(super) fn outer_position(&self, sql: &str) -> (usize, usize) {
+        remap::position_for_origin(sql, self.source_origin(0))
+    }
+
+    pub(super) fn execution_position(&self, sql: &str) -> (usize, usize) {
+        remap::position_for_origin(
+            sql,
+            self.execution_origin
+                .unwrap_or_else(|| self.source_origin(0)),
+        )
+    }
+
+    pub(super) fn end_position(&self, sql: &str) -> (usize, usize) {
+        let end = remap::position_for_origin(sql, self.source_origin(self.sql.len()));
+        (end.0, end.1 + 1)
     }
 }
 
@@ -145,24 +164,6 @@ fn body_origin(body: &RoutineBody, token: &TokenWithSpan) -> Origin {
             offset: 0,
             line: body.line,
         })
-}
-
-pub(super) fn location_offset(sql: &str, line: u64, column: u64) -> Option<usize> {
-    let line_start = sql
-        .split_inclusive('\n')
-        .take(line.saturating_sub(1) as usize)
-        .map(str::len)
-        .sum::<usize>();
-    let current_line = sql.get(line_start..)?.split('\n').next()?;
-    let column_offset = if column <= 1 {
-        0
-    } else {
-        current_line
-            .char_indices()
-            .nth(column.saturating_sub(1) as usize)
-            .map_or(current_line.len(), |(offset, _)| offset)
-    };
-    Some(line_start + column_offset)
 }
 
 fn source_lines(sql: &str, source_bytes: &[Origin], fallback: usize) -> Vec<usize> {

@@ -135,3 +135,56 @@ fn standalone_returning_version_dependent_width_obeys_fail_policy() {
         "{finding:#?}"
     );
 }
+
+#[test]
+fn recovered_executor_version_dependent_width_obeys_fail_advise_and_ignore() {
+    let root = fixture("system-width");
+    let files = vec![root.join("schema.json"), root.join("queries.mts")];
+    for (policy, expected_findings, expected_pg_class_advisories) in [
+        ("fail", 3, 1),
+        ("advise", 0, 2),
+        ("ignore", 0, 1),
+    ] {
+        let config = config_yaml(&format!(
+            "importSpecifier: '@example/db'\nschemaCatalogPath: schema.json\nmaxColumns: 33\nunanalyzableSql: {policy}\n"
+        ));
+        let sources = super::super::source_store_for_files(&files);
+        let mut facts = crate::codebase::postgres::prepare_rule_sql_facts(
+            &root,
+            &files,
+            sources.clone(),
+            &config,
+            &[RULE_ID],
+        )
+        .unwrap();
+        facts.enable_sql_verdicts();
+        let findings =
+            check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
+        assert_eq!(findings.len(), expected_findings, "{policy}: {findings:#?}");
+        if policy == "fail" {
+            assert!(
+                findings.iter().any(|finding| {
+                    finding.file == "queries.mts"
+                        && finding.line == 3
+                        && finding.target.as_deref() == Some("unanalyzable")
+                        && finding
+                            .message
+                            .contains("unknown-relation-width: SELECT *")
+                }),
+                "{findings:#?}"
+            );
+        }
+        let advisories = facts
+            .sql_verdicts()
+            .into_iter()
+            .filter(|verdict| {
+                verdict.advisory
+                    && verdict
+                        .residual_reasons
+                        .iter()
+                        .any(|reason| reason.contains("unknown-relation-width"))
+            })
+            .count();
+        assert_eq!(advisories, expected_pg_class_advisories, "{policy}");
+    }
+}

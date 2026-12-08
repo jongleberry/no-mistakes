@@ -359,13 +359,18 @@ qualified key or the catalog's explicit matching schema can establish that ident
 
 The bare probe key may belong to a view when its output column maps through
 a direct bare projection to a base-table catalog UUID column. Renamed
-projections and plain wildcard projections are supported. A view may join other
+projections and plain wildcard projections are supported. When the catalog
+records explicit `views.<name>.columns` metadata (such as from `postgres
+catalog`), recorded `dataType` supplies output column UUID types even for
+computed or wildcard view outputs compared against another probe column,
+while using the view column itself as the bare probe key still requires a direct
+bare base-table projection in `view.definition`. A view may join other
 tables, views, or lateral subqueries when the projected key explicitly names its
 base-table owner, such as `a.id` or `a.*`. Unqualified columns and `*` in joined
 views do not establish ownership; conflicting relation aliases also remain
 unproven. Joining another view does not require resolving columns through it.
-Computed, missing, ambiguous, recursive, or chained view columns do not establish that
-proof, so their driving transforms remain reported.
+Computed, missing, ambiguous, recursive, or chained view columns still do not
+serve as bare probe keys, so their driving transforms remain reported.
 
 `IS DISTINCT FROM` and `IS NOT DISTINCT FROM` also allow a transformed
 comparison value opposite a catalog-backed bare UUID column, including

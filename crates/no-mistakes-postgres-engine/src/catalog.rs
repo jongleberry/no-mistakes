@@ -156,6 +156,11 @@ impl SchemaCatalog {
         }
         // Names are split quote-aware: `public."audit.log"` has a schema and one bare name.
         let (qualifier, bare) = names::split_name(name);
+        if qualifier.as_deref() == Some("pg_catalog")
+            && self.schema.as_deref() != Some("pg_catalog")
+        {
+            return None;
+        }
         if let (Some(qualifier), Some(own)) = (&qualifier, &self.schema) {
             if qualifier != own {
                 return None;

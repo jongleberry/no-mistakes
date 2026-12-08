@@ -32,10 +32,6 @@ pub(super) fn record(
     let Some(kind) = extract(statement, tokens) else {
         return false;
     };
-    out.push(SqlSchemaEvent {
-        line,
-        source_order: source_order.to_vec(),
-        kind,
-    });
+    out.push(SqlSchemaEvent::at(line, source_order.to_vec(), kind));
     true
 }

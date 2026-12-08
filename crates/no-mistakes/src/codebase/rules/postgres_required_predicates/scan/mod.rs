@@ -1,7 +1,7 @@
 use crate::codebase::check_facts::SqlFactContext;
 pub(in super::super) mod catalog;
 mod check;
-mod columns;
+pub(super) mod columns;
 mod probes;
 mod verdicts;
 

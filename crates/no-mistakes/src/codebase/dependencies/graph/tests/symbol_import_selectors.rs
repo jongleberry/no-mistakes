@@ -349,6 +349,13 @@ fn barrel_reexport_selectors_cover_type_reexports_namespaces_and_inline_type_imp
     let dynamic_consumer = FileNode::new(fixture_root.join("dynamic-consumer.ts").into());
     let created_require_consumer =
         FileNode::new(fixture_root.join("created-require-consumer.ts").into());
+    let same_line_inline_type_consumer = FileNode::new(
+        fixture_root
+            .join("same-line-inline-type-consumer.ts")
+            .into(),
+    );
+    let named_type_only_consumer =
+        FileNode::new(fixture_root.join("named-type-only-consumer.ts").into());
 
     assert!(index.is_pure_reexport(&barrel, &beta));
     assert!(!index.is_pure_reexport(&barrel, &alpha));
@@ -356,6 +363,9 @@ fn barrel_reexport_selectors_cover_type_reexports_namespaces_and_inline_type_imp
     assert!(index.has_side_effect_import(&consumer, &barrel));
     assert!(index.has_unknown_import(&dynamic_consumer, &barrel));
     assert!(index.has_unknown_import(&created_require_consumer, &barrel));
+    assert!(index.has_unknown_import(&same_line_inline_type_consumer, &barrel));
+    assert!(!index.has_unknown_import(&named_type_only_consumer, &barrel));
+    assert!(!index.triggers_fallback(&named_type_only_consumer, &barrel));
     assert!(graph
         .traversal_edges()
         .edges()

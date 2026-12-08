@@ -116,34 +116,20 @@ fn collect_pure_barrel_consumer(
         }
     }
     for imp in &file_facts.imports {
-        let is_dynamic = matches!(
-            imp.kind,
-            ImportKind::Dynamic | ImportKind::Require | ImportKind::RequireResolve
-        );
-        let is_unmatched_type = imp.kind == ImportKind::Type
-            && !imp.re_export
-            && !inputs.symbols.imports.iter().any(|named| {
-                named.is_type_only && named.source == imp.specifier && named.line == imp.line
-            });
-        if !imp.side_effect_only && !is_dynamic && !is_unmatched_type {
+        if !imp.side_effect_only {
             continue;
         }
         let Some(target) = selector_target(&inputs, &imp.specifier) else {
             continue;
         };
         if pure_barrel_set.contains(target.as_path()) {
-            let pair = (
+            sites.side_effect_imports.insert((
                 importer_file.clone(),
                 FileNode::new(inputs.interner.intern_path(&target)),
-            );
-            if imp.side_effect_only {
-                sites.side_effect_imports.insert(pair);
-            } else {
-                sites.unknown_symbol_targets.insert(pair);
-            }
+            ));
         }
     }
-    for specifier in &file_facts.namespaces.created_require_specifiers {
+    for (_, specifier) in &file_facts.namespaces.literal_import_spans {
         let Some(target) = selector_target(&inputs, specifier) else {
             continue;
         };

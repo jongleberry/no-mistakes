@@ -5,6 +5,7 @@ mod merge;
 mod number;
 mod parse;
 mod strict;
+pub use strict::SingleDocumentError;
 
 pub enum Kind {
     Mapping(Vec<usize>),

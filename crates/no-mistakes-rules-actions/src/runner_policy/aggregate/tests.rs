@@ -61,7 +61,13 @@ fn aggregation_folds_scans_tracks_coverage_and_runs_cross_workflow_checks() {
         },
         8,
     ));
-    let (clean, covered) = aggregate_rule_application(vec![present], &opts, &BTreeSet::new(), None);
+    let (clean, covered) = aggregate_rule_application(
+        vec![present],
+        &opts,
+        &BTreeSet::new(),
+        &BTreeSet::new(),
+        None,
+    );
     assert!(covered);
     assert!(clean.findings.is_empty());
 
@@ -80,8 +86,13 @@ fn aggregation_folds_scans_tracks_coverage_and_runs_cross_workflow_checks() {
         },
         15,
     ));
-    let (report, covered) =
-        aggregate_rule_application(vec![wrong_job], &missing_opts, &BTreeSet::new(), None);
+    let (report, covered) = aggregate_rule_application(
+        vec![wrong_job],
+        &missing_opts,
+        &BTreeSet::new(),
+        &BTreeSet::new(),
+        None,
+    );
     assert!(covered);
     assert_eq!(report.findings.len(), 3);
 
@@ -98,7 +109,8 @@ fn aggregation_folds_scans_tracks_coverage_and_runs_cross_workflow_checks() {
                 job: "build".to_string(),
             });
         }
-        let (_, covered) = aggregate_rule_application(vec![scan], &opts, &excluded, None);
+        let (_, covered) =
+            aggregate_rule_application(vec![scan], &opts, &excluded, &BTreeSet::new(), None);
         assert!(!covered);
     }
 }
@@ -145,6 +157,7 @@ fn apply_rule_message_overrides_non_zero_and_non_compact_entries_only() {
     let (app, _) = aggregate_rule_application(
         vec![scan],
         &opts,
+        &BTreeSet::new(),
         &BTreeSet::new(),
         Some("custom rule message"),
     );

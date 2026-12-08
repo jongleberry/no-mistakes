@@ -84,7 +84,7 @@ impl SourceStore {
             source_projections: DashMap::new(),
             disable_comments: OnceLock::new(),
             validated_regular_paths: DashMap::new(),
-            workflow_paths: DashMap::new(),
+            workflow_paths: validation::WorkflowPathCache::default(),
             guarded_workflows: DashSet::new(),
             trusted_regular_paths: DashSet::new(),
             physical_reads: AtomicUsize::new(0),

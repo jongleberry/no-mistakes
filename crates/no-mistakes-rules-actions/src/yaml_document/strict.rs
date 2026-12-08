@@ -2,8 +2,24 @@ use super::{parse, Document, Kind, Node};
 use granit_parser::ScalarStyle;
 use serde_yaml::Value;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SingleDocumentError {
+    Empty,
+    Syntax(usize),
+    MultipleDocuments(usize),
+}
+
+impl SingleDocumentError {
+    pub fn line(self) -> usize {
+        match self {
+            Self::Empty => 1,
+            Self::Syntax(line) | Self::MultipleDocuments(line) => line,
+        }
+    }
+}
+
 impl Document {
-    pub fn parse_single_with_scalars(source: &str) -> Result<Self, usize> {
+    pub fn parse_single_with_scalars(source: &str) -> Result<Self, SingleDocumentError> {
         let (mut document, failure) = parse::parse_internal(
             source,
             parse::ParseOptions {
@@ -12,7 +28,7 @@ impl Document {
             },
         );
         if let Some((_, line)) = failure {
-            return Err(line);
+            return Err(SingleDocumentError::Syntax(line));
         }
         match document.roots.as_slice() {
             [_] => {
@@ -24,8 +40,10 @@ impl Document {
                     .collect();
                 Ok(document)
             }
-            [_, additional, ..] => Err(document.nodes[*additional].line),
-            [] => Err(1),
+            [_, additional, ..] => Err(SingleDocumentError::MultipleDocuments(
+                document.nodes[*additional].line,
+            )),
+            [] => Err(SingleDocumentError::Empty),
         }
     }
 

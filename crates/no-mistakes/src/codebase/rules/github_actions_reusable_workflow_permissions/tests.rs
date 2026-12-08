@@ -126,13 +126,136 @@ rules:
                 .message
                 .contains("does not declare workflow_call"));
         } else {
-            assert!(findings[0]
-                .message
-                .contains("local workflow could not be read"));
+            assert!(
+                findings[0]
+                    .message
+                    .contains("local workflow resolves outside the checkout"),
+                "{}",
+                findings[0].message
+            );
+            assert!(
+                findings[0].message.contains("inside the checkout"),
+                "{}",
+                findings[0].message
+            );
             assert_eq!(findings[1].file, ".github/workflows/outside.yml");
             assert!(findings[1]
                 .message
                 .contains("workflow resolves outside the checkout"));
         }
     }
+}
+
+#[test]
+fn overlapping_runner_policy_and_permissions_share_one_yaml_parse_and_preserve_diagnostics() {
+    let root = crate::test_support::rule_fixture_root(RULE_ID)
+        .join("main")
+        .canonicalize()
+        .unwrap();
+    let paths = [
+        "publish.yml",
+        "release.yml",
+        "read.yml",
+        "implicit.yml",
+        "not-callable.yml",
+        "invalid-callee.yml",
+        "callee-job-sequence.yml",
+        "callee-job-scalar.yml",
+        "defaults.yml",
+    ]
+    .map(|file| root.join(".github/workflows").join(file));
+    let permissions_only: NoMistakesConfig = serde_yaml::from_str(
+        "
+rules:
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+    include: [.github/workflows/publish.yml, .github/workflows/defaults.yml]
+    options:
+      unanalyzable: advise
+",
+    )
+    .unwrap();
+    let combined: NoMistakesConfig = serde_yaml::from_str(
+        "
+rules:
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+    include: [.github/workflows/publish.yml, .github/workflows/defaults.yml]
+    options:
+      unanalyzable: advise
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: advise
+      allowedLabels: [ubuntu-latest]
+",
+    )
+    .unwrap();
+
+    let only_sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    let only_diag =
+        diagnostics_with_files_and_sources(&root, &permissions_only, &paths, &only_sources, false)
+            .unwrap();
+    assert_eq!(only_sources.yaml_parse_count(), paths.len());
+    assert_eq!(only_sources.workflow_root_resolution_count(), 0);
+
+    let combined_sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    let _runner_diag = super::super::github_actions_runner_policy::diagnostics_with_files_and_sources(
+        &root,
+        &combined,
+        &paths,
+        &combined_sources,
+        false,
+    )
+    .unwrap();
+    let combined_diag =
+        diagnostics_with_files_and_sources(&root, &combined, &paths, &combined_sources, false)
+            .unwrap();
+
+    assert_eq!(combined_diag.findings, only_diag.findings);
+    assert_eq!(combined_diag.advisories, only_diag.advisories);
+    assert_eq!(
+        combined_sources.yaml_parse_count(),
+        paths.len(),
+        "overlapping runner-policy and reusable-workflow-permissions must parse each workflow once"
+    );
+    assert_eq!(combined_sources.workflow_root_resolution_count(), 1);
+    assert_eq!(combined_sources.workflow_path_resolution_count(), paths.len());
+
+    let broken = [root.join(".github/workflows/invalid-callee.yml")];
+    let broken_config: NoMistakesConfig = serde_yaml::from_str(
+        "
+rules:
+  - rule: github-actions-reusable-workflow-permissions
+    scope: repository
+    options:
+      unanalyzable: advise
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: advise
+      allowedLabels: [ubuntu-latest]
+",
+    )
+    .unwrap();
+    let broken_sources = SourceStore::new(Arc::new(FileInventory::from_paths(&broken)));
+    let _ = super::super::github_actions_runner_policy::diagnostics_with_files_and_sources(
+        &root,
+        &broken_config,
+        &broken,
+        &broken_sources,
+        false,
+    )
+    .unwrap();
+    let broken_diag =
+        diagnostics_with_files_and_sources(&root, &broken_config, &broken, &broken_sources, false)
+            .unwrap();
+    assert!(broken_diag.findings.is_empty());
+    assert_eq!(broken_diag.advisories.len(), 1);
+    assert_eq!(broken_diag.advisories[0].rule, RULE_ID);
+    assert_eq!(
+        broken_diag.advisories[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert_eq!(broken_sources.yaml_parse_count(), 1);
 }

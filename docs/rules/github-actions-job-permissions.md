@@ -208,6 +208,13 @@ jobs:
     runs-on: ubuntu-latest
 ```
 
+When [`github-actions-runner-policy`](github-actions-runner-policy.md) is also
+enabled and selects a workflow symlink that resolves outside the checkout,
+shared suppression lookup ignores directives from that guarded path for every
+workflow rule. Because `github-actions-job-permissions` still reads that
+workflow, previously suppressed findings on it become active even when runner
+policy sets `unanalyzable: ignore`.
+
 ## Related rules
 
 [`github-actions-checkout-credentials`](github-actions-checkout-credentials.md)

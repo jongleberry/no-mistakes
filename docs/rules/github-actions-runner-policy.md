@@ -51,6 +51,9 @@ rules:
 
 The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
 (`report` | `advise` | `ignore`, default `report`) settings also apply.
+Workflow-qualified `requiredJobs` and `exactLabelJobs` selectors follow the
+same application scope and path filters even when the excluded workflow file
+is absent.
 `exactLabelJobs` and `restrictedLabels` match runner identities without regard
 to case. `allowedLabels` and the labels configured in `requiredJobs` keep
 exact spelling checks.
@@ -179,7 +182,12 @@ retains a compact record for each newly consumed directive.
 
 For workflows selected by runner policy, suppression lookup and directive
 auditing read sources inside the checkout. A selected workflow symlink that
-resolves outside the checkout follows the rule’s `unanalyzable` policy, and shared suppression lookup ignores directives from that guarded path for any workflow rule (such as `github-actions-job-timeouts`) even when `unanalyzable` is `ignore`.
+resolves outside the checkout follows the rule’s `unanalyzable` policy, shared
+suppression lookup ignores directives from that guarded path for any workflow
+rule (including `github-actions-job-permissions` and
+`github-actions-job-timeouts`) even when `unanalyzable` is `ignore`, and the
+shared directive audit skips that external target without reading it or
+emitting an `unused-disable-directive` diagnostic.
 
 ```yaml
 jobs:

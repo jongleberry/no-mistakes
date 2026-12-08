@@ -1,0 +1,16 @@
+version: 2
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    include:
+      - ".github/workflows/ci.yml"
+    options:
+      allowedLabels:
+        - fleet-large
+      requiredJobs:
+        "ci.yml:build": fleet-large
+        "legacy.yml:old-build": fleet-large
+      exactLabelJobs:
+        fleet-large:
+          - ci.yml:build
+          - legacy.yml:old-deploy

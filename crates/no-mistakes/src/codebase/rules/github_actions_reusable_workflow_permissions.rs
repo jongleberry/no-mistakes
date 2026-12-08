@@ -1,21 +1,23 @@
 use super::github_actions_workflow_files::{gha_kind, job_lines, parse_yaml, read_workflow_source};
 use super::{selected_rule_files, sort_findings, suppress_rule_findings_with_sources};
+use crate::codebase::rules::source_access;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::codebase::yaml_document::SingleDocumentError;
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
 pub(in crate::codebase::rules) use no_mistakes_rules_actions::reusable_workflow_permissions::Options;
-use no_mistakes_rules_actions::reusable_workflow_permissions::scan_caller_workflow;
+use no_mistakes_rules_actions::reusable_workflow_permissions::{
+    scan_caller_workflow, CalleeError, LoadedWorkflow,
+};
 use rayon::prelude::*;
-use serde_yaml::Value;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
-    sync::Arc,
 };
 
 mod workflow_source;
-use workflow_source::read_permissions_workflow;
+use workflow_source::{read_permissions_workflow, WorkflowReadError};
 pub const RULE_ID: &str = no_mistakes_rules_actions::reusable_workflow_permissions::RULE_ID;
 
 pub(crate) fn check_with_files(
@@ -57,7 +59,7 @@ pub fn diagnostics_with_files_and_sources(
     let runner_paths = super::github_actions_runner_policy::workflows_needing_runner_document(
         root, config, files,
     )?;
-    sources.guard_workflows(runner_paths.iter().cloned());
+    sources.guard_workflows(runner_paths);
     let mut output = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let _: Options = rule.try_rule_options()?;
@@ -67,17 +69,8 @@ pub fn diagnostics_with_files_and_sources(
             .par_iter()
             .filter_map(|path| {
                 let rel = relative_slash_path(root, path);
-                (gha_kind(&rel) == Some(false)).then(|| {
-                    scan(
-                        root,
-                        path,
-                        &rel,
-                        sources,
-                        &workflows,
-                        policy,
-                        sources.workflow_is_guarded(path),
-                    )
-                })
+                (gha_kind(&rel) == Some(false))
+                    .then(|| scan(root, path, &rel, sources, &workflows, policy))
             })
             .collect();
         for mut result in results {
@@ -105,14 +98,23 @@ fn scan(
     sources: &SourceStore,
     workflows: &BTreeMap<String, &PathBuf>,
     policy: Unanalyzable,
-    share_runner_document: bool,
 ) -> AnalysisDiagnostics {
     let mut result = AnalysisDiagnostics::default();
-    let loaded = read_permissions_workflow(root, path, sources).and_then(|source| {
-        parse_yaml(root, path, sources, &source, RULE_ID, true).map(|value| (source, value))
-    });
-    let (source, caller) = match loaded {
-        Ok(loaded) => loaded,
+    let source = match read_permissions_workflow(root, path, sources) {
+        Ok(source) => source,
+        Err(error) => {
+            result.unanalyzable(policy, *error.into_finding());
+            return result;
+        }
+    };
+    let caller = match parse_permissions_workflow(
+        root,
+        path,
+        sources,
+        &source,
+        sources.workflow_is_guarded(path),
+    ) {
+        Ok(caller) => caller,
         Err(finding) => {
             result.unanalyzable(policy, *finding);
             return result;
@@ -122,16 +124,35 @@ fn scan(
         rel,
         &caller,
         policy,
-        || {
-            if share_runner_document {
-                let document = sources.parse_loaded_positional_yaml(path, &source).ok();
-                job_lines::collect_from_document(document.as_deref())
-            } else {
-                job_lines::collect(&source)
-            }
-        },
+        || job_lines::collect(&source),
         |target| load_callee(root, target, sources, workflows),
     )
+}
+
+fn parse_permissions_workflow(
+    root: &Path,
+    path: &Path,
+    sources: &SourceStore,
+    source: &str,
+    share_runner_document: bool,
+) -> Result<LoadedWorkflow, Box<RuleFinding>> {
+    if !share_runner_document {
+        return parse_yaml(root, path, sources, source, RULE_ID, true).map(LoadedWorkflow::Value);
+    }
+    match sources.parse_loaded_positional_yaml(path, source) {
+        Ok(document) => Ok(LoadedWorkflow::Document(document)),
+        Err(SingleDocumentError::Empty) => Ok(LoadedWorkflow::Empty),
+        Err(error) => {
+            let mut finding = source_access::unanalyzable_source(
+                root,
+                path,
+                RULE_ID,
+                format_args!("YAML could not be parsed as a single workflow document"),
+            );
+            finding.line = error.line();
+            Err(Box::new(finding))
+        }
+    }
 }
 
 fn load_callee(
@@ -139,14 +160,22 @@ fn load_callee(
     target: &str,
     sources: &SourceStore,
     workflows: &BTreeMap<String, &PathBuf>,
-) -> Result<Arc<Value>, &'static str> {
+) -> Result<LoadedWorkflow, CalleeError> {
     let path = workflows
         .get(target)
-        .ok_or("local workflow was not found")?;
-    let source = read_permissions_workflow(root, path, sources)
-        .map_err(|_| "local workflow could not be read")?;
-    parse_yaml(root, path, sources, &source, RULE_ID, true)
-        .map_err(|_| "local workflow YAML could not be parsed")
+        .ok_or(CalleeError::Reason("local workflow was not found"))?;
+    let source = read_permissions_workflow(root, path, sources).map_err(|error| match error {
+        WorkflowReadError::OutsideCheckout(_) => CalleeError::OutsideCheckout,
+        WorkflowReadError::ReadFailure(_) => CalleeError::Reason("local workflow could not be read"),
+    })?;
+    parse_permissions_workflow(
+        root,
+        path,
+        sources,
+        &source,
+        sources.workflow_is_guarded(path),
+    )
+    .map_err(|_| CalleeError::Reason("local workflow YAML could not be parsed"))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -1,0 +1,7 @@
+name: Legacy
+on: push
+jobs:
+  old-build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo legacy

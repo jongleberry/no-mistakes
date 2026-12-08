@@ -19,7 +19,17 @@ impl SourceStore {
         root: &Path,
         path: &Path,
     ) -> Result<bool, std::sync::Arc<std::io::Error>> {
-        super::validation::workflow_in_root(&self.workflow_paths, root, path)
+        self.workflow_paths.workflow_in_root(root, path)
+    }
+
+    #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+    pub(crate) fn workflow_root_resolution_count(&self) -> usize {
+        self.workflow_paths.root_resolution_count()
+    }
+
+    #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+    pub(crate) fn workflow_path_resolution_count(&self) -> usize {
+        self.workflow_paths.path_resolution_count()
     }
 
     pub(crate) fn is_workflow_path(root: &Path, path: &Path) -> bool {
@@ -55,6 +65,7 @@ impl SourceStore {
         let validated = super::validation::validated_regular_path(
             &self.inventory,
             &self.validated_regular_paths,
+            &self.workflow_paths,
             root,
             candidate,
         )?;

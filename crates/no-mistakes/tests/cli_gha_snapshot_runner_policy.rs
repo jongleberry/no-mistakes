@@ -139,12 +139,78 @@ fn permissions_suppression_remains_active_without_runner_policy() {
         .arg(&root)
         .arg("--config")
         .arg(root.join(".no-mistakes.yml"))
-        .args(["--format", "json"])
+        .args(["--include-suppressed", "--format", "json"])
         .output()
         .unwrap();
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(output.status.code(), Some(0), "{report}");
     assert!(report["rules"].as_array().unwrap().is_empty(), "{report}");
+    let suppressed = report["suppressed"].as_array().unwrap();
+    assert_eq!(suppressed.len(), 1, "{report}");
+    assert_eq!(suppressed[0]["rule"], "github-actions-job-permissions");
+    assert_eq!(suppressed[0]["file"], ".github/workflows/legacy.yml");
+    assert_eq!(suppressed[0]["directive"]["kind"], "file");
+    assert_eq!(suppressed[0]["directive"]["line"], 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn runner_policy_containment_unmasks_job_permissions_and_skips_outside_audit() {
+    let root = rules_path(RULE, "fixture", "legacy-suppression/root");
+    let config = rules_path(RULE, "fixture", "legacy-suppression/with-runner-policy.yml");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(&config)
+        .args(["--include-suppressed", "--format", "json"])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    assert!(
+        report["suppressed"].as_array().unwrap().is_empty(),
+        "{report}"
+    );
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{report}");
+    assert_eq!(rules[0]["rule"], "github-actions-job-permissions");
+    assert_eq!(rules[0]["file"], ".github/workflows/legacy.yml");
+    assert_eq!(rules[0]["line"], 2);
+    assert_eq!(rules[0]["target"], "workflow");
+    assert!(
+        report["advisories"].as_array().unwrap().is_empty(),
+        "{report}"
+    );
+}
+
+#[test]
+fn excluded_scope_selectors_match_with_excluded_workflow_present_and_absent() {
+    assert_saved_fixture(
+        "github_actions_runner_policy_excluded_scope",
+        &[
+            (
+                "present_exclude",
+                rules_path(RULE, "fixture", "excluded-scope-present"),
+                rules_path(RULE, "configs", "excluded-scope.yml"),
+            ),
+            (
+                "absent_exclude",
+                rules_path(RULE, "fixture", "excluded-scope-absent"),
+                rules_path(RULE, "configs", "excluded-scope.yml"),
+            ),
+            (
+                "present_include",
+                rules_path(RULE, "fixture", "excluded-scope-present"),
+                rules_path(RULE, "configs", "excluded-scope-include.yml"),
+            ),
+            (
+                "absent_include",
+                rules_path(RULE, "fixture", "excluded-scope-absent"),
+                rules_path(RULE, "configs", "excluded-scope-include.yml"),
+            ),
+        ],
+    );
 }
 
 #[test]

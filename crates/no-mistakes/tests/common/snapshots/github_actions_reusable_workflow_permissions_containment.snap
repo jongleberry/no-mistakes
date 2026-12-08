@@ -1,0 +1,92 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/caller.yml",
+          "line": 12,
+          "message": ".github/workflows/caller.yml:12: cannot compare permissions for job `call-outside` calling `.github/workflows/outside-callee.yml` (local workflow resolves outside the checkout). Ensure the called workflow resolves inside the checkout and uses explicit permissions.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "call-outside:",
+          "target": "call-outside"
+        },
+        {
+          "file": ".github/workflows/outside-callee.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-reusable-workflow-permissions: workflow resolves outside the checkout; repair source syntax so this check can verify the file",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/outside-callee.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-runner-policy: workflow resolves outside the checkout; repair source syntax so this check can verify the file",
+          "rule": "github-actions-runner-policy",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/caller.yml",
+          "line": 10,
+          "message": ".github/workflows/caller.yml:10: job `call-inside-missing` calls `.github/workflows/inside-link.yml` without granting packages: write. Grant only the required scopes on the calling job or reduce the called workflow's request.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "call-inside-missing:",
+          "target": "call-inside-missing"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/caller.yml",
+          "line": 10,
+          "message": ".github/workflows/caller.yml:10: job `call-inside-missing` calls `.github/workflows/inside-link.yml` without granting packages: write. Grant only the required scopes on the calling job or reduce the called workflow's request.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "call-inside-missing:",
+          "target": "call-inside-missing"
+        },
+        {
+          "file": ".github/workflows/caller.yml",
+          "line": 12,
+          "message": ".github/workflows/caller.yml:12: cannot compare permissions for job `call-outside` calling `.github/workflows/outside-callee.yml` (local workflow resolves outside the checkout). Ensure the called workflow resolves inside the checkout and uses explicit permissions.",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "sourceLine": "call-outside:",
+          "target": "call-outside"
+        },
+        {
+          "file": ".github/workflows/outside-callee.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-reusable-workflow-permissions: workflow resolves outside the checkout; repair source syntax so this check can verify the file",
+          "rule": "github-actions-reusable-workflow-permissions",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/outside-callee.yml",
+          "line": 1,
+          "message": "cannot verify github-actions-runner-policy: workflow resolves outside the checkout; repair source syntax so this check can verify the file",
+          "rule": "github-actions-runner-policy",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

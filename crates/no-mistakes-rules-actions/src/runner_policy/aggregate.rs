@@ -9,6 +9,7 @@ pub fn aggregate_rule_application(
     scans: Vec<WorkflowScan>,
     opts: &CompiledOptions,
     excluded_workflows: &BTreeSet<String>,
+    out_of_scope_workflows: &BTreeSet<String>,
     message: Option<&str>,
 ) -> (AnalysisDiagnostics, bool) {
     let mut app = AnalysisDiagnostics::default();
@@ -42,8 +43,12 @@ pub fn aggregate_rule_application(
         matched_required.extend(scan.matched_required);
         app.append(scan.diagnostics);
     }
-    let unresolved =
-        UnresolvedContext::new(&unresolved_workflows, excluded_workflows, &unresolved_jobs);
+    let unresolved = UnresolvedContext::new(
+        &unresolved_workflows,
+        excluded_workflows,
+        out_of_scope_workflows,
+        &unresolved_jobs,
+    );
     let covered = excluded_workflows.is_empty()
         && unresolved_workflows.is_empty()
         && unresolved_jobs.is_empty();

@@ -1,5 +1,5 @@
 use super::github_actions_workflow_files::gha_kind;
-use super::{selected_rule_files, sort_findings, suppress_rule_findings_with_sources};
+use super::{sort_findings, suppress_rule_findings_with_sources};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
@@ -7,7 +7,7 @@ use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::Ru
 pub use no_mistakes_rules_actions::runner_policy::RULE_ID;
 use no_mistakes_rules_actions::runner_policy::{
     aggregate::aggregate_rule_application,
-    options::{compile, validate_options, CompiledOptions, Options},
+    options::{compile, validate_options, Options},
     scan::WorkflowScan,
 };
 use rayon::prelude::*;
@@ -16,7 +16,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod scan;
+mod scope;
 mod workflow_yaml;
+use scope::WorkflowApplicationScope;
 
 pub(crate) fn compile_exclude_paths(rule: &RuleDef) -> Result<globset::GlobSet> {
     Ok(compile(rule.strict_rule_options()?)?.exclude_paths)
@@ -57,7 +59,9 @@ pub fn diagnostics_with_coverage(
     for rule in apps {
         let raw: Options = rule.strict_rule_options()?;
         let opts = compile(raw)?;
-        let selected = selected_workflow_paths(root, config, rule, files, &opts)?;
+        let scope = WorkflowApplicationScope::new(root, config, rule)?;
+        let selected = scope.selected_paths(files, &opts);
+        let out_of_scope = scope.out_of_scope_selector_workflows(&opts);
         sources.guard_workflows(selected.iter().cloned());
         let excluded_workflows = excluded_workflow_names(root, files, &selected);
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
@@ -76,8 +80,13 @@ pub fn diagnostics_with_coverage(
                 )
             })
             .collect();
-        let (app, covered) =
-            aggregate_rule_application(scans, &opts, &excluded_workflows, rule.message.as_deref());
+        let (app, covered) = aggregate_rule_application(
+            scans,
+            &opts,
+            &excluded_workflows,
+            &out_of_scope,
+            rule.message.as_deref(),
+        );
         if !covered {
             bare_covered = false;
         }
@@ -124,20 +133,6 @@ pub(crate) fn workflow_selected(
         && !exclude_paths.is_match(rel.as_str())
 }
 
-fn selected_workflow_paths(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    files: &[PathBuf],
-    opts: &CompiledOptions,
-) -> Result<BTreeSet<PathBuf>> {
-    let paths = selected_rule_files(root, config, rule, files)?;
-    Ok(paths
-        .into_iter()
-        .filter(|path| workflow_selected(root, path, &opts.exclude_paths))
-        .collect())
-}
-
 pub(super) fn workflows_needing_runner_document(
     root: &Path,
     config: &NoMistakesConfig,
@@ -146,7 +141,8 @@ pub(super) fn workflows_needing_runner_document(
     let mut paths = BTreeSet::new();
     for rule in config.rule_applications(RULE_ID) {
         let opts = compile(rule.strict_rule_options()?)?;
-        paths.extend(selected_workflow_paths(root, config, rule, files, &opts)?);
+        let scope = WorkflowApplicationScope::new(root, config, rule)?;
+        paths.extend(scope.selected_paths(files, &opts));
     }
     Ok(paths)
 }

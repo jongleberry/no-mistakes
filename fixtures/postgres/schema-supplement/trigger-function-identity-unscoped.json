@@ -24,8 +24,11 @@
         "qual_match": {
           "definition": "CREATE TRIGGER qual_match AFTER INSERT ON public.orders FOR EACH ROW EXECUTE PROCEDURE public.\"AuditFn\"()"
         },
-        "unqual_drift": {
-          "definition": "CREATE TRIGGER unqual_drift AFTER INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION \"AuditFn\"()"
+        "unqual_match": {
+          "definition": "CREATE TRIGGER unqual_match AFTER INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION \"AuditFn\"()"
+        },
+        "unqual_case_drift": {
+          "definition": "CREATE TRIGGER unqual_case_drift AFTER INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION auditfn()"
         }
       }
     }

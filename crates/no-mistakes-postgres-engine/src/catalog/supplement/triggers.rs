@@ -120,7 +120,7 @@ fn same_function(
     };
     match cand_schema {
         Some(schema) => matches!(base_schema, Some(base) if base == schema || base == "pg_catalog"),
-        None => base_schema.is_none(),
+        None => true,
     }
 }
 

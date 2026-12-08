@@ -5,6 +5,9 @@ CREATE TABLE public.orders (
 CREATE TRIGGER qual_match
     AFTER INSERT ON public.orders
     FOR EACH ROW EXECUTE FUNCTION public."AuditFn"();
-CREATE TRIGGER unqual_drift
+CREATE TRIGGER unqual_match
+    AFTER INSERT ON public.orders
+    FOR EACH ROW EXECUTE FUNCTION public."AuditFn"();
+CREATE TRIGGER unqual_case_drift
     AFTER INSERT ON public.orders
     FOR EACH ROW EXECUTE FUNCTION public."AuditFn"();

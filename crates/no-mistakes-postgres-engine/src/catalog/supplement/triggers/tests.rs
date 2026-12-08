@@ -39,7 +39,7 @@ fn trigger_function_comparison_preserves_quoted_case_and_schema_scope() {
 }
 
 #[test]
-fn unscoped_catalog_does_not_assume_schema_for_unqualified_trigger_functions() {
+fn unscoped_catalog_matches_unqualified_trigger_functions_by_exact_name() {
     let (root, state) = load_state("trigger-function-identity-unscoped.sql");
     let result = supplement_from_file(
         &state,
@@ -56,7 +56,7 @@ fn unscoped_catalog_does_not_assume_schema_for_unqualified_trigger_functions() {
         .collect();
     assert_eq!(
         conflicts,
-        ["trigger:public.orders.unqual_drift"],
+        ["trigger:public.orders.unqual_case_drift"],
         "{:?}",
         result.conflicts
     );
@@ -74,6 +74,10 @@ fn same_function_falls_back_to_parsed_triggers_when_replayed_trigger_is_absent()
         "CREATE TRIGGER t AFTER INSERT ON accounts FOR EACH ROW EXECUTE FUNCTION \"AuditFn\"()",
     )
     .unwrap();
+    let unqualified_lower = parse_trigger(
+        "CREATE TRIGGER t AFTER INSERT ON accounts FOR EACH ROW EXECUTE FUNCTION auditfn()",
+    )
+    .unwrap();
     let qualified_lower = parse_trigger(
         "CREATE TRIGGER t AFTER INSERT ON accounts FOR EACH ROW EXECUTE FUNCTION public.auditfn()",
     )
@@ -86,11 +90,18 @@ fn same_function_falls_back_to_parsed_triggers_when_replayed_trigger_is_absent()
         &unqualified_upper,
         Some("public"),
     ));
-    assert!(!super::same_function(
+    assert!(super::same_function(
         relation,
         "missing_trigger",
         &base,
         &unqualified_upper,
+        None,
+    ));
+    assert!(!super::same_function(
+        relation,
+        "missing_trigger",
+        &base,
+        &unqualified_lower,
         None,
     ));
     assert!(super::same_function(

@@ -1,0 +1,10 @@
+import { alpha } from "./barrel";
+import type { BetaType } from "./barrel";
+import * as all from "./barrel";
+import "./barrel";
+import "./missing-side-effect";
+export { alpha as reAlpha } from "./barrel";
+export { missing } from "./missing-reexport";
+export const local = [alpha, all];
+export type Checked = BetaType;
+export type Inline = import("./barrel").BetaType;

@@ -1,0 +1,16 @@
+version: 2
+projects:
+  backend:
+    type: server
+    root: backend
+    routes: ["*.mts"]
+tests:
+  playwright:
+    configs: playwright.config.ts
+test_plan:
+  playwright:
+    environments:
+      pullRequest:
+        groups:
+          - type: coverage
+          - type: dependencies

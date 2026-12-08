@@ -1,7 +1,7 @@
 use super::super::{domain, TsFactContext, TsFactPlan, TsFileFacts};
 use crate::codebase::dependencies::extract::extract_import_facts_with_forwarders;
 use crate::codebase::ts_source::module_facts;
-use crate::codebase::ts_symbols::extract_symbols_from_program;
+use crate::codebase::ts_symbols::{extract_symbols_from_program, is_pure_reexport_program};
 use std::{path::Path, sync::Arc};
 
 pub(crate) fn collect_file_facts_from_program(
@@ -82,10 +82,13 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     } else {
         Default::default()
     };
-    let symbols = if plan.symbols {
-        Some(Arc::new(extract_symbols_from_program(program, source)))
+    let (symbols, is_pure_reexport_module) = if plan.symbols {
+        (
+            Some(Arc::new(extract_symbols_from_program(program, source))),
+            is_pure_reexport_program(program),
+        )
     } else {
-        None
+        (None, false)
     };
     let domain = if plan.has_domain_facts() || plan.call_sites {
         let scoping = semantic.map(|built| built.semantic.scoping());
@@ -165,6 +168,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         class_declaration_lines: import_facts.class_declaration_lines,
         namespaces: import_facts.namespaces,
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,
+        is_pure_reexport_module,
         symbols,
         cross_module,
         route_refs: domain.route_refs,

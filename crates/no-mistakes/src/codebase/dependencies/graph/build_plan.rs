@@ -54,6 +54,8 @@ pub struct GraphBuildPlan {
     pub component_spreads: bool,
     /// Opt-in syntactic symbol consumers and re-export relays.
     pub symbol_import_selectors: bool,
+    /// Opt-in export-level selectors restricted to pure re-export barrel modules.
+    pub barrel_reexport_selectors: bool,
     pub dotnet: bool,
     pub swift: bool,
     pub terraform: bool,
@@ -164,6 +166,7 @@ impl GraphBuildPlan {
             never_reexports: false,
             component_spreads: false,
             symbol_import_selectors: false,
+            barrel_reexport_selectors: false,
             dotnet: allowed.contains(&EdgeKind::DotnetUsing)
                 || allowed.contains(&EdgeKind::DotnetReference)
                 || allowed.contains(&EdgeKind::DotnetProjectDependency)

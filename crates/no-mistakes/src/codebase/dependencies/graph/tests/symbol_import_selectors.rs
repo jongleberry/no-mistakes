@@ -271,3 +271,109 @@ fn every_unknown_selector_edge_retains_its_prepared_source_evidence() {
         );
     }
 }
+
+#[test]
+fn barrel_reexport_selectors_emit_symbol_nodes_only_for_pure_barrels() {
+    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let non_pure_root = repo_root
+        .join("test-cases/codebase-analysis/playwright-non-pure-barrel/fixture")
+        .canonicalize()
+        .unwrap();
+    let mut plan = GraphBuildPlan::imports_and_workspace();
+    plan.barrel_reexport_selectors = true;
+    let non_pure_graph =
+        DepGraph::build_with_plan(&non_pure_root, &TsConfig::default(), plan).unwrap();
+    let non_pure_symbols = non_pure_graph
+        .traversal_edges()
+        .edges()
+        .iter()
+        .filter(|e| {
+            matches!(e.from, NodeId::Symbol { .. }) || matches!(e.to, NodeId::Symbol { .. })
+        })
+        .count();
+    assert_eq!(
+        non_pure_symbols, 0,
+        "non-pure barrel fixture must not emit any export-level symbol nodes or edges"
+    );
+    assert!(non_pure_graph.barrel_reexport_index().is_empty());
+
+    let mut merged_plan = plan;
+    merged_plan.symbol_import_selectors = true;
+    let merged_graph =
+        DepGraph::build_with_plan(&non_pure_root, &TsConfig::default(), merged_plan).unwrap();
+    let merged_index = merged_graph.barrel_reexport_index();
+    let migrate = FileNode::new(non_pure_root.join("backend/migrate.mts").into());
+    let runner = FileNode::new(non_pure_root.join("backend/runner.mts").into());
+    let refresh = FileNode::new(non_pure_root.join("backend/refresh.mts").into());
+    assert!(!merged_index.is_pure_reexport(&migrate, &runner));
+    assert!(!merged_index.is_pure_reexport(&migrate, &refresh));
+
+    let pure_root = repo_root
+        .join("test-cases/codebase-analysis/playwright-http-wrappers-barrel/fixture")
+        .canonicalize()
+        .unwrap();
+    let pure_graph = DepGraph::build_with_plan(&pure_root, &TsConfig::default(), plan).unwrap();
+    let pure_index = pure_graph.barrel_reexport_index();
+    assert!(!pure_index.is_empty());
+    let barrel = FileNode::new(pure_root.join("web/http/index.ts").into());
+    let orders = FileNode::new(pure_root.join("web/http/orders.ts").into());
+    assert!(pure_index.is_pure_reexport(&barrel, &orders));
+    let non_barrel_symbol_edges = pure_graph
+        .traversal_edges()
+        .edges()
+        .iter()
+        .filter(|e| {
+            matches!(
+                e.kind,
+                EdgeKind::SymbolReexport | EdgeKind::SymbolTypeReexport
+            ) && !matches!(&e.from, NodeId::Symbol { file, .. } if file.as_ref().ends_with("index.ts") || file.as_ref().ends_with("star-barrel.ts"))
+        })
+        .count();
+    assert_eq!(non_barrel_symbol_edges, 0);
+}
+
+#[test]
+fn barrel_reexport_selectors_cover_type_reexports_namespaces_and_inline_type_imports() {
+    let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase/dependencies/barrel-selectors-coverage")
+        .canonicalize()
+        .unwrap();
+    let mut plan = GraphBuildPlan::imports_and_workspace();
+    plan.barrel_reexport_selectors = true;
+    let graph = DepGraph::build_with_plan(&fixture_root, &TsConfig::default(), plan).unwrap();
+    let index = graph.barrel_reexport_index();
+    let barrel = FileNode::new(fixture_root.join("barrel.ts").into());
+    let alpha = FileNode::new(fixture_root.join("alpha.ts").into());
+    let beta = FileNode::new(fixture_root.join("beta.ts").into());
+    let consumer = FileNode::new(fixture_root.join("consumer.ts").into());
+    let dynamic_consumer = FileNode::new(fixture_root.join("dynamic-consumer.ts").into());
+    let created_require_consumer =
+        FileNode::new(fixture_root.join("created-require-consumer.ts").into());
+    let same_line_inline_type_consumer = FileNode::new(
+        fixture_root
+            .join("same-line-inline-type-consumer.ts")
+            .into(),
+    );
+    let named_type_only_consumer =
+        FileNode::new(fixture_root.join("named-type-only-consumer.ts").into());
+
+    assert!(index.is_pure_reexport(&barrel, &beta));
+    assert!(!index.is_pure_reexport(&barrel, &alpha));
+    assert!(index.has_unknown_import(&consumer, &barrel));
+    assert!(index.has_side_effect_import(&consumer, &barrel));
+    assert!(index.has_unknown_import(&dynamic_consumer, &barrel));
+    assert!(index.has_unknown_import(&created_require_consumer, &barrel));
+    assert!(index.has_unknown_import(&same_line_inline_type_consumer, &barrel));
+    assert!(!index.has_unknown_import(&named_type_only_consumer, &barrel));
+    assert!(!index.triggers_fallback(&named_type_only_consumer, &barrel));
+    assert!(graph
+        .traversal_edges()
+        .edges()
+        .iter()
+        .any(|e| e.kind == EdgeKind::SymbolTypeReexport));
+    assert!(graph
+        .traversal_edges()
+        .edges()
+        .iter()
+        .any(|e| e.kind == EdgeKind::SymbolTypeImport));
+}

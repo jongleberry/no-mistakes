@@ -42,7 +42,7 @@ fn collect_symbol_import_selectors(
         })
         .collect();
     let mut export_edges = fx_map();
-    let mut sites = SelectorImportSites::default();
+    let mut sites = selector_sites_with_pure_barrels(input, facts);
     for (path, file_export_edges, provenance) in export_results {
         sites.extend_star_provenance(provenance);
         export_edges.insert(path, file_export_edges);

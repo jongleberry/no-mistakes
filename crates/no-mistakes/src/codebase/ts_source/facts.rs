@@ -116,6 +116,7 @@ pub struct TsFileFacts {
     /// are ambient.
     pub namespaces: crate::codebase::dependencies::extract::NamespaceFacts,
     pub has_unknown_top_level_call: bool,
+    pub is_pure_reexport_module: bool,
     pub symbols: Option<Arc<FileSymbols>>,
     pub(crate) cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,

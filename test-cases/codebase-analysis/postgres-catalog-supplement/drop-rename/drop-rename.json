@@ -1,0 +1,64 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "legacy_unqualified": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "legacy_unqualified_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "active_old": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "active_old_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "recreated_tbl": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "recreated_tbl_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    }
+  }
+}

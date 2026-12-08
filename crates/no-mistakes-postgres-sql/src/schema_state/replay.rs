@@ -88,6 +88,21 @@ fn apply_event<'a>(
             return;
         }
         ctx.record_ambiguous_create(&event.kind);
+        match &event.kind {
+            Kind::CreateTable(create) if !create.temporary => {
+                apply_table::invalidate_dropped_name(
+                    state,
+                    create.table.schema.as_deref(),
+                    &create.table.name,
+                );
+            }
+            Kind::AlterTable {
+                table,
+                mutation: super::events::SqlSchemaTableMutation::RenameTable { new },
+                ..
+            } => apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new),
+            _ => {}
+        }
         if let Kind::Auxiliary(event) = &event.kind {
             auxiliary::invalidate_skipped_mutation(state, event, &provenance);
         }

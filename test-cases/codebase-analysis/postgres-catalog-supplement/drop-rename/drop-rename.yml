@@ -1,0 +1,14 @@
+postgresCatalog:
+  conflictTreatment: sql
+  sqlInclude:
+    - drop-rename.sql
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: drop-rename.json
+      shapes:
+        - name: recreated_bigint_pk
+          tablePattern: '^recreated_tbl$'
+          primaryKeyTypes:
+            - bigint

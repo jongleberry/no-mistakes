@@ -19,6 +19,9 @@ pub(super) fn apply_unanalyzable(
     let Some(categories) = unanalyzable_categories(stmt) else {
         return;
     };
+    if categories.contains(&SchemaCoverageCategory::Columns) {
+        state.dropped_tables.clear();
+    }
     let provenance = SchemaProvenance::new(file, stmt.line);
     let reason = format!("unanalyzable SQL statement `{}`", stmt.head);
     poison_all_defined(state, &categories, &reason, &provenance);

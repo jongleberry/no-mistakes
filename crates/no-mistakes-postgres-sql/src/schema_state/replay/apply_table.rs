@@ -11,7 +11,7 @@ mod additions;
 mod copies;
 mod drop;
 pub(super) use additions::{add_column, add_constraint};
-pub(super) use drop::{drop_resolved_key, drop_table};
+pub(super) use drop::{drop_resolved_key, drop_table, invalidate_dropped_name, record_rename};
 
 pub(super) fn create_table(
     state: &mut SchemaState,
@@ -26,13 +26,13 @@ pub(super) fn create_table(
         resolve::creation_schema(state, create.table.schema.as_deref())
     };
     let key = (schema.clone(), create.table.name.clone());
+    state.dropped_tables.remove(&key);
     if create.if_not_exists
         && (resolve::schema_name_taken(state, &schema, &create.table.name)
             || ctx.blocks_conditional_create(state, &schema, create, provenance))
     {
         return;
     }
-    state.dropped_tables.remove(&key);
     let partition_of = create
         .partition_of
         .as_ref()

@@ -12,10 +12,15 @@ pub(in crate::schema_state::replay) fn drop_table(
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
-        if let Some(schema) = table.schema.as_ref().filter(|schema| *schema != "pg_temp") {
+        let dropped_schema = table
+            .schema
+            .as_deref()
+            .filter(|schema| *schema != "pg_temp")
+            .or_else(|| unambiguous_persistent_schema(state));
+        if let Some(schema) = dropped_schema {
             state
                 .dropped_tables
-                .insert((schema.clone(), table.name.clone()), provenance.clone());
+                .insert((schema.to_string(), table.name.clone()), provenance.clone());
         }
         if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
             resolve::apply_opaque(
@@ -110,3 +115,53 @@ fn remove_dropped_tables(
     }
     dependencies::remove_owned_sequences(state, &dropped)
 }
+
+fn unambiguous_persistent_schema(state: &SchemaState) -> Option<&str> {
+    if state.search_path.iter().any(|schema| schema == "$user") {
+        return None;
+    }
+    let mut schemas = state
+        .search_path
+        .iter()
+        .map(String::as_str)
+        .filter(|schema| !matches!(*schema, "pg_catalog" | "pg_temp"));
+    let first = schemas.next()?;
+    schemas.next().is_none().then_some(first)
+}
+
+pub(in crate::schema_state::replay) fn invalidate_dropped_name(
+    state: &mut SchemaState,
+    schema: Option<&str>,
+    name: &str,
+) {
+    if let Some(schema) = schema {
+        state
+            .dropped_tables
+            .remove(&(schema.to_string(), name.to_string()));
+    } else {
+        state
+            .dropped_tables
+            .retain(|(_, dropped), _| dropped != name);
+    }
+}
+
+pub(in crate::schema_state::replay) fn record_rename(
+    state: &mut SchemaState,
+    old: &(String, String),
+    new: &(String, String),
+    kind: crate::schema_state::SchemaRelationKind,
+    provenance: &SchemaProvenance,
+) {
+    let is_table = matches!(
+        kind,
+        crate::schema_state::SchemaRelationKind::Table
+            | crate::schema_state::SchemaRelationKind::PartitionedTable
+    );
+    if old.0 != "pg_temp" && old != new && is_table {
+        state.dropped_tables.insert(old.clone(), provenance.clone());
+    }
+    state.dropped_tables.remove(new);
+}
+
+#[cfg(test)]
+mod tests;

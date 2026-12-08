@@ -22,6 +22,9 @@ pub(super) fn apply(
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
+        if let Mutation::RenameTable { new } = mutation {
+            super::apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
+        }
         if if_exists {
             partition::mark_unresolved_attachment(state, mutation, provenance);
         }
@@ -127,11 +130,13 @@ pub(super) fn rename_relation(
         .remove(&old)
         .expect("existing mutation target");
     let new = (old.0.clone(), name.to_string());
+    let kind = relation.kind;
     relation.name.clone_from(&new.1);
     for index in relation.indexes.values_mut() {
         expressions::render_index(index, &new);
     }
     state.relations.insert(new.clone(), relation);
+    super::apply_table::record_rename(state, &old, &new, kind, provenance);
     super::auxiliary::rename_relation_dependency(state, &old, &new, provenance);
     super::dependencies::invalidate_renamed_relation_expressions(state, old.clone(), provenance);
 

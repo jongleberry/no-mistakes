@@ -22,6 +22,9 @@ interface FixtureMatchers<T = unknown> {
   toBeVisible(): Promise<void>;
   toMatchFileSnapshot(path: string): Promise<void>;
   toBeTypeOf(expected: string): void;
+  toBeInstanceOf(expected: unknown): void;
+  toThrow(expected?: unknown): void;
+  toThrowError(expected?: unknown): void;
 }
 
 interface FixtureExpect {
@@ -32,7 +35,13 @@ interface FixtureExpect {
   hasAssertions(): void;
 }
 
+declare const expect: FixtureExpect;
+
 declare module "vitest" {
+  export const expect: FixtureExpect;
+}
+
+declare module "@jest/globals" {
   export const expect: FixtureExpect;
 }
 

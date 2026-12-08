@@ -505,6 +505,7 @@ and `oxlint --fix`.
 configures per-code severity for `defined-by-type`, `same-value`,
 `truthy-by-type`, `non-negative-bound`, `nullish-membership`,
 `nullish-disjunction`, `render-container-in-document`, `null-returning-query`,
+`constructed-instanceof`, `resolves-not-to-throw`, `same-call`,
 `throwing-query`, `unanalyzable`, `discarded-locator`,
 and `defined-then-deref`. `report?: "all" | "error" | "advisory"` defaults to
 `"all"` and filters reported findings by configured severity.

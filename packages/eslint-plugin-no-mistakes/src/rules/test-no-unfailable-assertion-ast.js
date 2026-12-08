@@ -103,6 +103,35 @@ function hasObjectOptionExcluding(call, excludedKeys) {
   });
 }
 
+function primitiveLiteralKey(node, context) {
+  const cur = unwrapNoChain(node);
+  if (!cur) return null;
+  if (cur.type === "Literal" && !cur.regex) {
+    if (cur.value === null) return "null";
+    if (typeof cur.bigint === "string") return `bigint:${cur.bigint}`;
+    return `${typeof cur.value}:${String(cur.value)}`;
+  }
+  if (cur.type === "TemplateLiteral" && cur.expressions.length === 0) {
+    return `string:${cur.quasis[0]?.value.cooked ?? ""}`;
+  }
+  if (cur.type === "UnaryExpression") {
+    if ((cur.operator === "-" || cur.operator === "+") && cur.argument?.type === "Literal") {
+      if (typeof cur.argument.value === "number") {
+        const num = cur.operator === "-" ? -cur.argument.value : cur.argument.value;
+        return `number:${Object.is(num, -0) ? "-0" : String(num)}`;
+      }
+      if (typeof cur.argument.bigint === "string" && cur.operator === "-") {
+        return `bigint:-${cur.argument.bigint}`;
+      }
+    }
+    if (cur.operator === "void" && primitiveLiteralKey(cur.argument, context) !== null) {
+      return "undefined";
+    }
+  }
+  if (isUnshadowedGlobal(cur, "undefined", context)) return "undefined";
+  return null;
+}
+
 module.exports = {
   hasObjectOptionExcluding,
   hasOptionalChainInReceiver,
@@ -111,6 +140,7 @@ module.exports = {
   isNullishValue,
   isUnshadowedGlobal,
   nullishKind,
+  primitiveLiteralKey,
   resolveConstNoChain,
   unwrapNoChain,
 };

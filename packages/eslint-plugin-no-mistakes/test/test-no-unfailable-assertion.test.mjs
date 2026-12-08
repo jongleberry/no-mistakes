@@ -83,6 +83,48 @@ describe(rule, () => {
         file: "null-returning-typed-adapter.test.ts",
         typed: true,
       },
+      {
+        name: "constructed-instanceof (typed)",
+        file: "constructed-instanceof.test.ts",
+        typed: true,
+      },
+      {
+        name: "constructed-instanceof (untyped)",
+        file: "constructed-instanceof.test.ts",
+        typed: false,
+      },
+      {
+        name: "resolves-not-to-throw (typed)",
+        file: "resolves-not-to-throw.test.ts",
+        typed: true,
+      },
+      {
+        name: "resolves-not-to-throw (untyped)",
+        file: "resolves-not-to-throw.test.ts",
+        typed: false,
+      },
+      {
+        name: "resolves-not-to-throw jest (typed)",
+        file: "resolves-not-to-throw-jest.test.ts",
+        typed: true,
+      },
+      {
+        name: "resolves-not-to-throw jest (untyped)",
+        file: "resolves-not-to-throw-jest.test.ts",
+        typed: false,
+      },
+      {
+        name: "resolves-not-to-throw global (typed)",
+        file: "resolves-not-to-throw-global.test.ts",
+        typed: true,
+      },
+      {
+        name: "resolves-not-to-throw global (untyped)",
+        file: "resolves-not-to-throw-global.test.ts",
+        typed: false,
+      },
+      { name: "same-call (typed)", file: "same-call.test.ts", typed: true },
+      { name: "same-call (untyped)", file: "same-call.test.ts", typed: false },
       { name: "throwing-query (typed)", file: "throwing-query.test.ts", typed: true },
       { name: "throwing-query (untyped)", file: "throwing-query.test.ts", typed: false },
       { name: "query-like data (typed)", file: "query-like-data.test.ts", typed: true },
@@ -164,9 +206,10 @@ describe(rule, () => {
       ),
     ).toEqual(Array(7).fill("defined-by-type"));
     expect(byName["same-value (typed)"]).toEqual(byName["same-value (untyped)"]);
-    expect(byName["same-value (typed)"].map((f) => f.messageId)).toEqual(
-      Array(13).fill("same-value"),
-    );
+    expect(byName["same-value (typed)"].map((f) => f.messageId)).toEqual([
+      ...Array(13).fill("same-value"),
+      "same-call",
+    ]);
     expect(byName["truthy-by-type (typed)"].map((f) => f.messageId)).toEqual(
       Array(18).fill("truthy-by-type"),
     );
@@ -194,6 +237,35 @@ describe(rule, () => {
       Array(10).fill("null-returning-query"),
     );
     expect(byName["null-returning typed adapter stays quiet"]).toEqual([]);
+    expect(byName["constructed-instanceof (typed)"]).toEqual(
+      byName["constructed-instanceof (untyped)"],
+    );
+    expect(byName["constructed-instanceof (typed)"].map((f) => f.messageId)).toEqual(
+      Array(11).fill("constructed-instanceof"),
+    );
+    expect(byName["resolves-not-to-throw (typed)"]).toEqual(
+      byName["resolves-not-to-throw (untyped)"],
+    );
+    expect(byName["resolves-not-to-throw (typed)"].map((f) => f.messageId)).toEqual(
+      Array(5).fill("resolves-not-to-throw"),
+    );
+    expect(byName["resolves-not-to-throw jest (typed)"]).toEqual(
+      byName["resolves-not-to-throw jest (untyped)"],
+    );
+    expect(byName["resolves-not-to-throw jest (typed)"].map((f) => f.messageId)).toEqual([
+      "resolves-not-to-throw",
+    ]);
+    expect(byName["resolves-not-to-throw global (typed)"]).toEqual(
+      byName["resolves-not-to-throw global (untyped)"],
+    );
+    expect(byName["resolves-not-to-throw global (typed)"].map((f) => f.messageId)).toEqual([
+      "resolves-not-to-throw",
+    ]);
+    expect(byName["same-call (typed)"]).toEqual(byName["same-call (untyped)"]);
+    expect(byName["same-call (typed)"].map((f) => f.messageId)).toEqual(
+      Array(10).fill("same-call"),
+    );
+    expect(byName["same-call (typed)"][0].message.startsWith("[advisory] ")).toBe(true);
     expect(byName["throwing-query (typed)"]).toEqual(byName["throwing-query (untyped)"]);
     expect(byName["throwing-query (typed)"].map((f) => f.messageId)).toEqual(
       Array(28).fill("throwing-query"),
@@ -225,7 +297,9 @@ describe(rule, () => {
     );
     expect(byName["suppressions (typed)"].map((f) => f.line)).toEqual([12, 15]);
     expect(byName["suppressed-file (typed)"]).toEqual([]);
-    expect(byName["report advisory omits error-severity codes"]).toEqual([]);
+    expect(byName["report advisory omits error-severity codes"].map((f) => f.messageId)).toEqual([
+      "same-call",
+    ]);
     expect(
       byName["noUncheckedIndexedAccess reports in-bounds tuple and allows array/record"].map(
         (f) => [f.line, f.messageId],
@@ -386,6 +460,11 @@ describe(rule, () => {
         resolve(fixtureDir, "nullish-disjunction.test.ts"),
         resolve(fixtureDir, "render-container.test.ts"),
         resolve(fixtureDir, "null-returning-query.test.ts"),
+        resolve(fixtureDir, "constructed-instanceof.test.ts"),
+        resolve(fixtureDir, "resolves-not-to-throw.test.ts"),
+        resolve(fixtureDir, "resolves-not-to-throw-jest.test.ts"),
+        resolve(fixtureDir, "resolves-not-to-throw-global.test.ts"),
+        resolve(fixtureDir, "same-call.test.ts"),
         resolve(fixtureDir, "throwing-query.test.ts"),
         resolve(fixtureDir, "local-helpers.test.ts"),
         resolve(fixtureDir, "defined-then-deref.test.ts"),
@@ -399,12 +478,17 @@ describe(rule, () => {
       JSON.parse(result.stdout).diagnostics.filter((item) => item.code?.includes(rule)),
     );
     const countFor = (name) => diagnostics.filter((item) => item.file.endsWith(name)).length;
-    expect(countFor("same-value.test.ts")).toBe(13);
+    expect(countFor("same-value.test.ts")).toBe(14);
     expect(countFor("non-negative-bound.test.ts")).toBe(9);
     expect(countFor("nullish-membership.test.ts")).toBe(6);
     expect(countFor("nullish-disjunction.test.ts")).toBe(8);
     expect(countFor("render-container.test.ts")).toBe(9);
     expect(countFor("null-returning-query.test.ts")).toBe(10);
+    expect(countFor("constructed-instanceof.test.ts")).toBe(11);
+    expect(countFor("resolves-not-to-throw.test.ts")).toBe(5);
+    expect(countFor("resolves-not-to-throw-jest.test.ts")).toBe(1);
+    expect(countFor("resolves-not-to-throw-global.test.ts")).toBe(1);
+    expect(countFor("same-call.test.ts")).toBe(10);
     expect(countFor("throwing-query.test.ts")).toBe(28);
     expect(countFor("local-helpers.test.ts")).toBe(15);
     expect(countFor("defined-then-deref.test.ts")).toBe(11);
@@ -671,6 +755,9 @@ describe(rule, () => {
         "nullish-disjunction",
         "render-container-in-document",
         "null-returning-query",
+        "constructed-instanceof",
+        "resolves-not-to-throw",
+        "same-call",
         "throwing-query",
         "unanalyzable",
         "discarded-locator",

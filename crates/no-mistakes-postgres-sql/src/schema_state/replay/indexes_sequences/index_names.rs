@@ -41,3 +41,25 @@ pub(in crate::schema_state::replay) fn opaque_index(
 
 #[cfg(test)]
 mod tests;
+
+pub(in crate::schema_state::replay) fn mark_partition_indexes_unknown(
+    state: &mut SchemaState,
+    key: &(String, String),
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    if state.relations[key].kind != crate::schema_state::model::SchemaRelationKind::PartitionedTable
+    {
+        return;
+    }
+    for partition in resolve::descendant_closure(state, key.clone(), false)
+        .into_iter()
+        .skip(1)
+    {
+        if let Some(relation) = state.relations.get_mut(&partition) {
+            relation
+                .coverage
+                .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
+        }
+    }
+}

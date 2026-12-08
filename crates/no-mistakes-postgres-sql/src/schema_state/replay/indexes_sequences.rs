@@ -5,7 +5,7 @@ use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
 use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind};
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
-pub(super) use index_names::{index_owner, opaque_index};
+pub(super) use index_names::{index_owner, mark_partition_indexes_unknown, opaque_index};
 use ownership::resolve_owner;
 
 pub(super) fn create_index(
@@ -28,6 +28,12 @@ pub(super) fn create_index(
             "unnamed expression index name cannot be inferred statically",
             provenance,
         );
+        mark_partition_indexes_unknown(
+            state,
+            &key,
+            "unnamed expression index name cannot be inferred statically",
+            provenance,
+        );
         return;
     }
     let name = if let Some(explicit) = &index.name {
@@ -39,6 +45,12 @@ pub(super) fn create_index(
         resolve::apply_additive_index_opaque(
             state,
             key,
+            "unnamed index name may collide with a view dropped by CASCADE",
+            provenance,
+        );
+        mark_partition_indexes_unknown(
+            state,
+            &key,
             "unnamed index name may collide with a view dropped by CASCADE",
             provenance,
         );

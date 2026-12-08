@@ -33,3 +33,15 @@ fn partition_index_names_follow_expression_labels_and_the_index_namespace() {
     }
     assert_eq!(child.indexes.len(), 9);
 }
+
+#[test]
+fn uninferable_index_name_withholds_index_coverage_from_cross_schema_partitions() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-partition-index-naming"),
+        &["02_cross_schema_unnamed_expression.sql"],
+    );
+    let (file, facts) = &loaded[0];
+    let state = SchemaState::from_named_files(&[(file, facts)]);
+    let child = state.relation("public", "c").unwrap();
+    assert!(!child.coverage.indexes.is_proven());
+}

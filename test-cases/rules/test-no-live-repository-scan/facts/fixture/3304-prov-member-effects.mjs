@@ -42,3 +42,6 @@ function overwrittenMethod() {
 function dataAfterGetter() {
   readdirSync(({ get path() { return process.cwd(); }, path: 'fixtures/input' }).path, 'data-after-getter');
 }
+function protoDataAfterGetter() {
+  readdirSync(({ get __proto__() { return process.cwd(); }, __proto__: 'fixtures/input' }).__proto__, 'proto-data-after-getter');
+}

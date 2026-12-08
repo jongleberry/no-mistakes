@@ -21,7 +21,11 @@ impl<'a> Projector<'a, '_> {
             };
             if !key.is_computed() {
                 if let Some(name) = crate::ast::property_key_name(key) {
-                    final_accessors.insert(name.into_owned(), accessor);
+                    let proto_data = matches!(property, ObjectPropertyKind::ObjectProperty(_))
+                        && name == "__proto__";
+                    if !proto_data {
+                        final_accessors.insert(name.into_owned(), accessor);
+                    }
                 }
             }
         }

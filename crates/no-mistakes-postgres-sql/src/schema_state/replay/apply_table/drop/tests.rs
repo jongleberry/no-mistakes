@@ -134,6 +134,7 @@ fn uncertain_recreation_invalidates_dropped_table_markers() {
         &("public".into(), "v_old".into()),
         &("public".into(), "v_new".into()),
         crate::schema_state::SchemaRelationKind::View,
+        true,
         &provenance,
     );
     super::record_rename(
@@ -141,6 +142,7 @@ fn uncertain_recreation_invalidates_dropped_table_markers() {
         &("pg_temp".into(), "t_old".into()),
         &("pg_temp".into(), "t_new".into()),
         crate::schema_state::SchemaRelationKind::Table,
+        true,
         &provenance,
     );
     super::drop_table(
@@ -338,4 +340,53 @@ fn narrows_opaque_drop_invalidation_to_destination_schemas_known_creates_and_liv
         "{:?}",
         guarded_catalog_only_conditional_rename.dropped_tables
     );
+
+    let ambiguous_unqualified_rename = replay(
+        "
+        SET search_path TO app, public;
+        CREATE TABLE public.legacy (id int);
+        ALTER TABLE legacy RENAME TO renamed;
+        ",
+    );
+    assert!(
+        !ambiguous_unqualified_rename
+            .dropped_tables
+            .contains_key(&("public".into(), "legacy".into())),
+        "{:?}",
+        ambiguous_unqualified_rename.dropped_tables
+    );
+
+    let qualified_rename_under_multi_path = replay(
+        "
+        SET search_path TO app, public;
+        CREATE TABLE public.legacy (id int);
+        ALTER TABLE public.legacy RENAME TO renamed;
+        ",
+    );
+    assert!(qualified_rename_under_multi_path
+        .dropped_tables
+        .contains_key(&("public".into(), "legacy".into())));
+
+    let conditional_create_fallback_path = replay(
+        "
+        SET search_path TO staging, public;
+        DROP TABLE public.items;
+        DROP TABLE archive.items;
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                CREATE TABLE items (id bigint);
+            END IF;
+        END $$;
+        ",
+    );
+    assert!(
+        !conditional_create_fallback_path
+            .dropped_tables
+            .contains_key(&("public".into(), "items".into())),
+        "{:?}",
+        conditional_create_fallback_path.dropped_tables
+    );
+    assert!(conditional_create_fallback_path
+        .dropped_tables
+        .contains_key(&("archive".into(), "items".into())));
 }

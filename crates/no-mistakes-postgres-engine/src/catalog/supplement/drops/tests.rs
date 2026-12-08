@@ -146,3 +146,48 @@ fn unrelated_schema_rename_after_drop_keeps_presence_conflict_in_sql_treatment()
         .table("items")
         .is_none());
 }
+
+#[test]
+fn conditional_unqualified_create_under_fallback_search_path_retains_recreated_sql_table() {
+    let sql = "
+        SET search_path TO staging, public;
+        DROP TABLE public.items;
+        DO $$ BEGIN
+            IF pg_is_in_recovery() THEN
+                CREATE TABLE items (id bigint);
+            END IF;
+        END $$;
+    ";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("01.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "items": {
+                    "columns": { "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 } },
+                    "primaryKey": { "columns": ["id"] },
+                    "indexes": { "items_pkey": { "unique": true, "primary": true, "constraintBacked": true, "valid": true, "ready": true, "accessMethod": "btree", "keys": [{ "column": "id", "expression": "id" }] } }
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(
+        !result
+            .conflicts
+            .iter()
+            .any(|c| c.field == "presence" && c.object == "table:public.items"),
+        "{:?}",
+        result.conflicts
+    );
+    assert!(result
+        .project(CatalogTreatment::Sql)
+        .unwrap()
+        .table("items")
+        .is_some());
+}

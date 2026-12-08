@@ -1,10 +1,11 @@
-use super::super::resolve;
 use crate::schema_state::{
     OpaqueTablePresence, SchemaProvenance, SchemaRelationKind, SchemaState, SqlQualifiedName,
 };
 
 pub(super) fn unambiguous_persistent_schema(state: &SchemaState) -> Option<&str> {
-    if state.search_path.iter().any(|schema| schema == "$user") {
+    if !state.opaque_statements.is_empty()
+        || state.search_path.iter().any(|schema| schema == "$user")
+    {
         return None;
     }
     let mut schemas = state
@@ -14,14 +15,6 @@ pub(super) fn unambiguous_persistent_schema(state: &SchemaState) -> Option<&str>
         .filter(|schema| !matches!(*schema, "pg_catalog" | "pg_temp"));
     let first = schemas.next()?;
     schemas.next().is_none().then_some(first)
-}
-
-fn search_path_has_leading_user(state: &SchemaState) -> bool {
-    state
-        .search_path
-        .iter()
-        .take_while(|schema| matches!(schema.as_str(), "pg_catalog" | "pg_temp" | "$user"))
-        .any(|schema| schema == "$user")
 }
 
 pub(in crate::schema_state::replay) fn invalidate_dropped_name(
@@ -54,11 +47,23 @@ pub(in crate::schema_state::replay) fn invalidate_opaque_presence(
         OpaqueTablePresence::CreatedTable(table) => {
             if let Some(schema) = table.schema.as_deref() {
                 invalidate_dropped_name(state, Some(schema), &table.name);
-            } else if unknown_path || search_path_has_leading_user(state) {
+            } else if unknown_path || state.search_path.iter().any(|schema| schema == "$user") {
                 invalidate_dropped_name(state, None, &table.name);
             } else {
-                let schema = resolve::creation_schema(state, None);
-                state.dropped_tables.remove(&(schema, table.name.clone()));
+                let mut had_candidate = false;
+                for schema in &state.search_path {
+                    if !matches!(schema.as_str(), "pg_catalog" | "pg_temp") {
+                        had_candidate = true;
+                        state
+                            .dropped_tables
+                            .remove(&(schema.clone(), table.name.clone()));
+                    }
+                }
+                if !had_candidate {
+                    state
+                        .dropped_tables
+                        .remove(&("public".to_string(), table.name.clone()));
+                }
             }
         }
     }
@@ -80,18 +85,32 @@ pub(in crate::schema_state::replay) fn is_proven_absent(
     !state.relations.contains_key(&key) && state.dropped_tables.contains_key(&key)
 }
 
+fn rename_target_is_unambiguous(state: &SchemaState, target_schema: &str) -> bool {
+    state.opaque_statements.is_empty()
+        && state
+            .search_path
+            .iter()
+            .find(|schema| !matches!(schema.as_str(), "pg_catalog" | "pg_temp"))
+            .is_some_and(|first| first == target_schema)
+}
+
 pub(in crate::schema_state::replay) fn record_rename(
     state: &mut SchemaState,
     old: &(String, String),
     new: &(String, String),
     kind: SchemaRelationKind,
+    qualified: bool,
     provenance: &SchemaProvenance,
 ) {
     let is_table = matches!(
         kind,
         SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
     );
-    if old.0 != "pg_temp" && old != new && is_table {
+    if old.0 != "pg_temp"
+        && old != new
+        && is_table
+        && (qualified || rename_target_is_unambiguous(state, &old.0))
+    {
         state.dropped_tables.insert(old.clone(), provenance.clone());
     }
     state.dropped_tables.remove(new);

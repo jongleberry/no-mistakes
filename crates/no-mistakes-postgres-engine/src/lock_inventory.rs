@@ -37,7 +37,24 @@ const PARSE_GAP: &str = "SQL could not be parsed completely";
 const ROUTINE_GAP: &str = "stored routine body could not be resolved";
 
 pub(crate) fn normalize_whitespace(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    let mut out = String::with_capacity(text.len());
+    let mut pending_space = false;
+    for ch in text.chars() {
+        if ch.is_whitespace() {
+            pending_space = !out.is_empty();
+            continue;
+        }
+        let is_punct = matches!(
+            ch,
+            '(' | ')' | '[' | ']' | '{' | '}' | ',' | '.' | ';' | ':'
+        );
+        if pending_space && !is_punct && !out.ends_with(['(', '[', '{', ',', '.', ';', ':']) {
+            out.push(' ');
+        }
+        pending_space = false;
+        out.push(ch);
+    }
+    out
 }
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]

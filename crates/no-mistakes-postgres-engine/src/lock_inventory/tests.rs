@@ -147,3 +147,31 @@ fn native_parse_failure_without_occurrences_uses_statement_origin() {
         }]
     );
 }
+
+#[test]
+fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
+    assert_eq!(
+        normalize_whitespace("query(\n  sql,\n  params\n)"),
+        normalize_whitespace("query(sql, params)")
+    );
+    let helpers = LockHelperNames::new(Default::default());
+    let first_sql = "SELECT\n  FROM ???;\n";
+    let second_sql = "SELECT\n  FROM !!!;\n";
+    let collect_gap = |sql: &str| {
+        let facts = extract_sql_statement_facts_with_policy(
+            sql,
+            false,
+            None,
+            SqlLocationDemand::None,
+            StatementPolicySources {
+                collect_lock_inventory: true,
+                ..Default::default()
+            },
+            false,
+        );
+        let mut row = FileInventory::default();
+        record_sql_statement(&mut row, &facts, &helpers, Some(sql));
+        row.gaps[0].fingerprint.clone()
+    };
+    assert_ne!(collect_gap(first_sql), collect_gap(second_sql));
+}

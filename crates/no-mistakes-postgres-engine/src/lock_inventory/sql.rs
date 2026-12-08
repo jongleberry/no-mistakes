@@ -55,13 +55,58 @@ fn record_parse_failures(
 }
 
 fn sql_gap_fingerprint(line: usize, source: Option<&str>) -> String {
-    if let Some(text) = source.and_then(|src| src.lines().nth(line.saturating_sub(1))) {
-        let normalized = normalize_whitespace(text);
-        if !normalized.is_empty() {
-            return format!("sql:{normalized}");
-        }
+    let Some(source) = source else {
+        return String::new();
+    };
+    if let Some(tokens) = sql_statement_tokens_at_line(source, line) {
+        return format!("sql:{tokens}");
     }
-    String::new()
+    let slice: String = source
+        .lines()
+        .skip(line.saturating_sub(1))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let statement = slice.split(';').next().unwrap_or(&slice);
+    let normalized = normalize_whitespace(statement);
+    if normalized.is_empty() {
+        String::new()
+    } else {
+        format!("sql:{normalized}")
+    }
+}
+
+fn sql_statement_tokens_at_line(source: &str, line: usize) -> Option<String> {
+    use sqlparser::dialect::PostgreSqlDialect;
+    use sqlparser::tokenizer::{Token, Tokenizer};
+    use std::fmt::Write;
+
+    let tokens = Tokenizer::new(&PostgreSqlDialect {}, source)
+        .tokenize_with_location()
+        .ok()?;
+    for statement in tokens.split(|token| matches!(token.token, Token::SemiColon)) {
+        let mut non_ws = statement
+            .iter()
+            .filter(|token| !matches!(token.token, Token::Whitespace(_)));
+        let Some(first) = non_ws.next() else {
+            continue;
+        };
+        let last = non_ws.clone().next_back().unwrap_or(first);
+        let start_line = first.span.start.line as usize;
+        let end_line = last.span.end.line as usize;
+        if line < start_line || line > end_line {
+            continue;
+        }
+        let mut normalized = String::new();
+        for token in std::iter::once(first).chain(non_ws) {
+            let lexeme = match &token.token {
+                Token::Word(word) if word.quote_style.is_none() => word.value.to_ascii_lowercase(),
+                other => other.to_string(),
+            };
+            let _ = write!(normalized, "{}:{lexeme}", lexeme.len());
+        }
+        return Some(normalized);
+    }
+    None
 }
 
 fn sql_sites<'a>(

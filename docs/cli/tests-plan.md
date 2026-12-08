@@ -81,8 +81,9 @@ the repository. The planner seeds its graph from:
 
 - `projects.<name>.{root, include, exclude}` — non-skipped files matching each
   declared project. In a Playwright plan, a `type: server` project that declares
-  `routes` instead contributes only the files matched by those route globs; their
-  static import closure is still included. When a project declares a non-empty
+  `routes` instead contributes only the files matched by those route globs or by
+  the effective backend route glob used for HTTP edge construction; their static
+  import closure is still included. When a project declares a non-empty
   `include` that matches no files, `tests plan` keeps the graph bounded and emits
   a `project-include-empty` warning instead of falling back to the full repository.
 - Active runner test discovery — tests discovered from `tests.<framework>.*`
@@ -100,8 +101,10 @@ the repository. The planner seeds its graph from:
 - Explicit `--changed-file` / `--changed-files` / `--entrypoint` inputs (unless
   excluded by `filesystem.skipDirectories`). In a Playwright plan, changed files
   inside a `type: server` project that declares `routes` do not seed the graph
-  directly when they are indexable TypeScript/JavaScript sources; they are present
-  only when the route import closure reaches them.
+  directly when they are indexable TypeScript/JavaScript sources unless they match
+  a route glob or the effective HTTP backend route glob. Other server sources are
+  present only when the route import closure reaches them. An explicitly named
+  route file still seeds the graph when repository discovery ignores it.
   Explicit entrypoints still seed the graph.
 
 `filesystem.skipDirectories` accepts both directory names (e.g. `archive`) and

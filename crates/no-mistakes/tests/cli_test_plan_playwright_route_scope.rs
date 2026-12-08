@@ -1,8 +1,17 @@
 use crate::common::{fixture, run, stdout};
-use serde_json::Value;
+use crate::saved_fixture;
+use serde_json::{json, Value};
 
 fn report(args: &[&str]) -> Value {
-    let root = fixture("playwright-backend-route-closure");
+    report_for("playwright-backend-route-closure", args)
+}
+
+fn report_for(fixture_name: &str, args: &[&str]) -> Value {
+    let root = fixture(fixture_name);
+    report_at_root(&root, args)
+}
+
+fn report_at_root(root: &std::path::Path, args: &[&str]) -> Value {
     let mut args = args.to_vec();
     args.extend(["--root", root.to_str().unwrap(), "--json"]);
     let output = run(&args);
@@ -88,6 +97,70 @@ fn route_closure_membership_not_graph_membership_controls_the_warning() {
         .map(|warning| warning["file"].as_str().unwrap())
         .collect();
     assert_eq!(unreachable_files, vec!["backend/services/billing.ts"]);
+}
+
+#[test]
+fn effective_http_backend_pattern_seeds_handlers_outside_project_routes() {
+    let plan = report_for(
+        "playwright-backend-route-closure-http",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/handlers/catalog.ts",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/catalog.spec.ts",
+        "{plan:#}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"],
+        json!([{
+            "changed_file": "backend/handlers/catalog.ts",
+            "path": [
+                "backend/handlers/catalog.ts",
+                "web/http/catalog.ts",
+                "web/app/catalog/page.tsx",
+                "e2e/catalog.spec.ts",
+            ],
+            "via": ["http", "dependency", "route"],
+        }])
+    );
+}
+
+#[test]
+fn explicit_gitignored_route_input_remains_a_route_seed() {
+    let source = fixture("playwright-backend-route-closure-http");
+    let materialized = saved_fixture::materialize_path(&source);
+    let plan = report_at_root(
+        materialized.path(),
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "backend/api/ignored.ts",
+        ],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/ignored.spec.ts",
+        "{plan:#}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"],
+        json!([{
+            "changed_file": "backend/api/ignored.ts",
+            "path": [
+                "backend/api/ignored.ts",
+                "web/http/ignored.ts",
+                "web/app/ignored/page.tsx",
+                "e2e/ignored.spec.ts",
+            ],
+            "via": ["http", "dependency", "route"],
+        }])
+    );
 }
 
 #[test]

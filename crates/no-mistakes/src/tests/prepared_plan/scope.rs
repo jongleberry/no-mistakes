@@ -52,12 +52,16 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
     } else {
         ServerRouteProjects::collect(request.root, request.config)?
     };
+    let http_backend_globset = matches!(request.args.framework, Some(TestFramework::Playwright))
+        .then(|| request.prepared_graph_config.http_backend_globset())
+        .flatten();
     let explicit_inputs = collect_explicit_inputs(
         request.root,
         request.args,
         request.config,
         request.collected,
         &server_route_projects,
+        http_backend_globset.as_ref(),
     );
     let mut seen = PathSet::default();
     let mut seed_files = Vec::new();
@@ -87,16 +91,31 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
         });
     }
 
-    let project_seeds = collect_project_seeds(
+    let mut project_seeds = collect_project_seeds(
         request.root,
         request.config,
         request.config_path,
         request.sources,
         request.discovery_files,
         &server_route_projects,
+        http_backend_globset.as_ref(),
         &mut seen,
         &mut seed_files,
     )?;
+    for (project_name, seed_paths) in &mut project_seeds.server_route_seeds {
+        let route_project = server_route_projects
+            .get(project_name)
+            .expect("server route seed projects are collected from the same project scope");
+        let mut seed_set: PathSet = seed_paths.iter().cloned().collect();
+        for path in &explicit_inputs {
+            if route_project.includes_path(request.root, path)
+                && route_project.matches_seed(request.root, path, http_backend_globset.as_ref())
+                && seed_set.insert(path.clone())
+            {
+                seed_paths.push(path.clone());
+            }
+        }
+    }
     source_counts.projects = project_seeds.added_count;
 
     let runner_tests = collect_runner_tests(

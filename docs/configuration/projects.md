@@ -46,8 +46,9 @@ For `type: server` projects, `include` and `exclude` also bound which changed
 backend files can trigger `playwright-backend-unreachable` in
 [`tests plan playwright`](../cli/tests-plan.md#backend-changes-in-playwright-plans).
 When the project declares `routes`, a Playwright plan seeds the server side only
-from files matched by those globs and their static import closure. Queue workers,
-CLI scripts, and other in-scope files outside that closure are not parsed for the
+from files matched by those globs or by the effective backend route glob used for
+HTTP edge construction, plus their static import closure. Queue workers, CLI
+scripts, and other in-scope files outside that closure are not parsed for the
 Playwright graph and do not warn. Projects without `routes`, and non-Playwright
 runners, keep seeding from the whole project scope; there, exclude non-browser
 entrypoints such as CLI scripts (`scripts/**`) or queue workers (`workers/**`),

@@ -181,9 +181,10 @@ configured, the graph is bounded by `projects.<name>.{root,include,exclude}`,
 `filesystem.skipDirectories` (single names or relative paths), active runner
 configs/framework roots, and transitive static imports from those seeds. In a
 Playwright plan, a `type: server` project that declares `routes` contributes
-only those route files as project seeds; changed server files outside their
-static import closure do not seed the graph or emit `playwright-backend-unreachable`.
-Other existing, non-skipped `--changed-file` inputs outside that exception, and
+only files matched by those route globs or by the effective HTTP backend route
+glob as project seeds; changed server files outside their static import closure
+do not seed the graph or emit `playwright-backend-unreachable`. Other existing,
+non-skipped `--changed-file` inputs outside that exception, and
 all entrypoints, also seed the graph, including their transitive static imports,
 even when they are outside the listed roots.
 

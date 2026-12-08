@@ -5,6 +5,7 @@ use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
 use crate::config::v2::view::project_relative_glob;
 use anyhow::Result;
+use globset::GlobSet;
 use std::path::{Path, PathBuf};
 
 /// Server projects whose Playwright server graph starts at configured route
@@ -33,14 +34,27 @@ impl ServerRouteProjects {
                 || root.to_path_buf(),
                 |project_root| crate::config::resolve(root, Path::new(project_root)),
             );
-            let route_globs: Vec<String> = project
-                .routes
-                .iter()
-                .map(|route| project_relative_glob(project.root.as_deref().unwrap_or("."), route))
-                .collect();
+            let project_root = normalize_path(&project_root);
+            let project_repo_root = project_root
+                .strip_prefix(root)
+                .ok()
+                .map(no_mistakes_invocation::RepoPath::slash_portable_display);
+            let mut route_globs = Vec::new();
+            for route in &project.routes {
+                let project_pattern = project_relative_glob(".", route);
+                if !route_globs.contains(&project_pattern) {
+                    route_globs.push(project_pattern.clone());
+                }
+                if let Some(project_repo_root) = &project_repo_root {
+                    let repo_pattern = project_relative_glob(project_repo_root, route);
+                    if !route_globs.contains(&repo_pattern) {
+                        route_globs.push(repo_pattern);
+                    }
+                }
+            }
             projects.push(ServerRouteProject {
                 name: name.clone(),
-                root: normalize_path(&project_root),
+                root: project_root,
                 include: GlobMatcher::new(&project.include, &format!("project `{name}` include"))?,
                 exclude: GlobMatcher::new(&project.exclude, &format!("project `{name}` exclude"))?,
                 routes: GlobMatcher::new(&route_globs, &format!("project `{name}` routes"))?,
@@ -58,6 +72,18 @@ impl ServerRouteProjects {
             .iter()
             .any(|project| project.includes_path(repo_root, path))
     }
+
+    pub(super) fn matches_seed_path(
+        &self,
+        repo_root: &Path,
+        path: &Path,
+        http_backend_globset: Option<&GlobSet>,
+    ) -> bool {
+        self.projects.iter().any(|project| {
+            project.includes_path(repo_root, path)
+                && project.matches_seed(repo_root, path, http_backend_globset)
+        })
+    }
 }
 
 impl ServerRouteProject {
@@ -73,10 +99,28 @@ impl ServerRouteProject {
     }
 
     pub(super) fn matches_route(&self, repo_root: &Path, path: &Path) -> bool {
+        let Some((repo_rel, project_rel)) = self.relative_paths(repo_root, path) else {
+            return false;
+        };
+        self.routes.is_match(&repo_rel) || self.routes.is_match(&project_rel)
+    }
+
+    pub(super) fn matches_seed(
+        &self,
+        repo_root: &Path,
+        path: &Path,
+        http_backend_globset: Option<&GlobSet>,
+    ) -> bool {
+        if self.matches_route(repo_root, path) {
+            return true;
+        }
+        let Some(globset) = http_backend_globset else {
+            return false;
+        };
         let Some((repo_rel, _)) = self.relative_paths(repo_root, path) else {
             return false;
         };
-        self.routes.is_match(&repo_rel)
+        globset.is_match(Path::new(&repo_rel))
     }
 
     fn relative_paths(&self, repo_root: &Path, path: &Path) -> Option<(String, String)> {

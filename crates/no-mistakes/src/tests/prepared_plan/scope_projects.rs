@@ -9,6 +9,7 @@ use crate::config::v2::NoMistakesConfig;
 use crate::fx::PathSet;
 use crate::tests::{PlanInventoryProject, Warning};
 use anyhow::Result;
+use globset::GlobSet;
 use std::path::{Path, PathBuf};
 
 pub(super) struct ProjectSeedOutput {
@@ -29,6 +30,7 @@ pub(super) fn collect_project_seeds(
     sources: &SourceStore,
     discovery_files: &[PathBuf],
     server_route_projects: &ServerRouteProjects,
+    http_backend_globset: Option<&GlobSet>,
     seen: &mut PathSet,
     seed_files: &mut Vec<PathBuf>,
 ) -> Result<ProjectSeedOutput> {
@@ -100,7 +102,7 @@ pub(super) fn collect_project_seeds(
         let seed_paths: Vec<PathBuf> = match route_project {
             Some(route_project) => matched
                 .into_iter()
-                .filter(|path| route_project.matches_route(root, path))
+                .filter(|path| route_project.matches_seed(root, path, http_backend_globset))
                 .collect(),
             None => matched,
         };

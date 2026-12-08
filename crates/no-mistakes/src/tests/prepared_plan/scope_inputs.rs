@@ -6,6 +6,7 @@ use crate::codebase::ts_source::is_under_configured_skip_directories;
 use crate::config::v2::NoMistakesConfig;
 use crate::tests::changed_files::ChangedFiles;
 use crate::tests::PlanArgs;
+use globset::GlobSet;
 use std::path::{Path, PathBuf};
 
 pub(super) fn collect_explicit_inputs(
@@ -14,10 +15,14 @@ pub(super) fn collect_explicit_inputs(
     config: &NoMistakesConfig,
     collected: &ChangedFiles,
     server_route_projects: &ServerRouteProjects,
+    http_backend_globset: Option<&GlobSet>,
 ) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     for path in &collected.authoritative_files {
-        if is_indexable(path) && server_route_projects.contains_project_path(root, path) {
+        if is_indexable(path)
+            && server_route_projects.contains_project_path(root, path)
+            && !server_route_projects.matches_seed_path(root, path, http_backend_globset)
+        {
             continue;
         }
         paths.push(normalize_path(path));

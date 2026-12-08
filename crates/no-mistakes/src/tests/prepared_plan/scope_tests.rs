@@ -80,6 +80,7 @@ fn collect_project_seeds_covers_default_config_missing_root_and_dot_display_root
         &SourceStore::new(Arc::new(FileInventory::from_paths(&[]))),
         &discovery_files,
         &super::super::scope_server_routes::ServerRouteProjects::default(),
+        None,
         &mut seen,
         &mut seed_files,
     )
@@ -130,6 +131,48 @@ fn server_route_matching_uses_project_relative_and_repo_relative_globs() {
     assert!(!backend.matches_route(&root, &root.join("other/api/users.ts")));
     assert!(projects.contains_project_path(&root, &root.join("backend/workers/email.ts")));
     assert!(!projects.contains_project_path(&root, &root.join("web/app/page.tsx")));
+
+    let backend_glob = globset::GlobBuilder::new("backend/**/*.ts")
+        .literal_separator(false)
+        .build()
+        .unwrap();
+    let mut backend_globs = globset::GlobSetBuilder::new();
+    backend_globs.add(backend_glob);
+    let backend_globset = backend_globs.build().unwrap();
+    assert!(!backend.matches_seed(&root, &root.join("backend/workers/email.ts"), None));
+    assert!(backend.matches_seed(
+        &root,
+        &root.join("backend/workers/email.ts"),
+        Some(&backend_globset),
+    ));
+    assert!(projects.matches_seed_path(&root, &root.join("backend/api/users.ts"), None,));
+    assert!(!projects.matches_seed_path(
+        &root,
+        &root.join("web/app/page.tsx"),
+        Some(&backend_globset),
+    ));
+}
+
+#[test]
+fn server_route_matching_resolves_absolute_project_roots() {
+    let root = PathBuf::from("/repo");
+    let mut config = NoMistakesConfig::default();
+    config.projects.insert(
+        "backend".to_string(),
+        Project {
+            type_: Some(ProjectType::Server),
+            root: Some("/repo/backend".to_string()),
+            routes: vec!["api/**".to_string(), "backend/legacy/**".to_string()],
+            ..Default::default()
+        },
+    );
+
+    let projects =
+        super::super::scope_server_routes::ServerRouteProjects::collect(&root, &config).unwrap();
+    let backend = projects.get("backend").unwrap();
+    assert!(backend.matches_route(&root, &root.join("backend/api/users.ts")));
+    assert!(backend.matches_route(&root, &root.join("backend/legacy/users.ts")));
+    assert!(!backend.matches_route(&root, &root.join("backend/workers/email.ts")));
 }
 
 #[test]
@@ -163,6 +206,7 @@ fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoi
         &NoMistakesConfig::default(),
         &empty_collected,
         &super::super::scope_server_routes::ServerRouteProjects::default(),
+        None,
     );
     assert!(inputs.contains(&root.join("shared/format.ts")));
     assert!(inputs.contains(&root.join("shared/unused.ts")));

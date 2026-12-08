@@ -60,6 +60,16 @@ impl PreparedGraphConfig {
         self.workspace.as_ref()
     }
 
+    /// The backend glob that HTTP edge construction uses, including its
+    /// legacy `route-consistency` fallback. Test planning seeds the same
+    /// route-handler files so the graph can extract their routes.
+    pub(crate) fn http_backend_globset(&self) -> Option<GlobSet> {
+        let options = self.options.as_ref()?;
+        resolved_backend_register_object(options)?;
+        let pattern = resolved_backend_pattern(options)?;
+        compile_graph_glob(&pattern)
+    }
+
     pub fn workflow_documents(
         &self,
     ) -> Option<crate::codebase::ci_workflows::PreparedWorkflowDocuments<'_>> {

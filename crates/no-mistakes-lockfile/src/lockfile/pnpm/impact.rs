@@ -101,12 +101,11 @@ pub fn plan_impact(
     }
     names.extend(direct_importer_names);
     let env_changed = env_changed_package_names(old, new);
-
-    for name in changed {
-        if !covered_names.contains(&name) || env_changed.contains(&name) {
-            names.insert(name);
-        }
-    }
+    let uncovered_changed: Vec<String> = changed
+        .into_iter()
+        .filter(|name| !covered_names.contains(name) || env_changed.contains(name))
+        .collect();
+    names.extend(importer_change_names(old, new, uncovered_changed));
 
     let optional_names = optional_candidates
         .into_iter()

@@ -489,3 +489,11 @@ snapshots:
         "{impact:?}"
     );
 }
+
+#[test]
+fn env_change_expands_unchanged_project_aliases() {
+    let (old, new) = (v12("env-alias-old"), v12("env-alias-new"));
+    let impact = plan_impact(&old, &new, changed(&old, &new));
+    assert_eq!(impact.names, vec!["semver", "semver-alias"], "{impact:?}");
+    assert!(impact.optional_names.is_empty(), "{impact:?}");
+}

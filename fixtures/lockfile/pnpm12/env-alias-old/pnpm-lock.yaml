@@ -1,0 +1,25 @@
+lockfileVersion: '9.0'
+importers:
+  .:
+    configDependencies:
+      semver:
+        specifier: 7.0.0
+        version: 7.0.0
+packages:
+  semver@7.0.0:
+    resolution:
+      integrity: old-env-semver
+---
+lockfileVersion: '9.0'
+importers:
+  packages/app:
+    dependencies:
+      semver-alias:
+        specifier: npm:semver@6.0.0
+        version: semver@6.0.0
+packages:
+  semver@6.0.0:
+    resolution:
+      integrity: proj-semver
+snapshots:
+  semver@6.0.0: {}

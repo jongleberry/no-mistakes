@@ -1,0 +1,11 @@
+postgresCatalog:
+  conflictTreatment: skip
+  sqlInclude:
+    - skip-include-pk.sql
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      schemaCatalogPath: skip-include-pk.json
+      allowedTypes:
+        - bigint

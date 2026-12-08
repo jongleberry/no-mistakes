@@ -183,6 +183,21 @@ test("required names and every full test family remain in the aggregate", () => 
     assert.doesNotMatch(job(name), /docs-only.*!= 'true'/);
 });
 
+test("docs-only-scope excludes AGENTS.md, CLAUDE.md, and full-test paths", () => {
+  const { docsOnly, isDocsOnlyPath } = require("./docs-only-scope.cjs");
+  assert.equal(isDocsOnlyPath("README.md"), true);
+  assert.equal(isDocsOnlyPath("docs/why.md"), true);
+  assert.equal(isDocsOnlyPath("AGENTS.md"), false);
+  assert.equal(isDocsOnlyPath(".github/AGENTS.md"), false);
+  assert.equal(isDocsOnlyPath("CLAUDE.md"), false);
+  assert.equal(isDocsOnlyPath(".github/CLAUDE.md"), false);
+  assert.equal(isDocsOnlyPath("docs/cli/tests-audit.md"), false);
+  assert.equal(isDocsOnlyPath("packages/no-mistakes/README.md"), false);
+  assert.equal(isDocsOnlyPath("crates/no-mistakes/src/lib.rs"), false);
+  assert.equal(docsOnly([{ status: "M", path: "README.md" }]), true);
+  assert.equal(docsOnly([{ status: "M", path: "AGENTS.md" }]), false);
+});
+
 test("docs-only pull requests skip Linux runtime, JavaScript shards, and package checks while keeping required gates green", () => {
   const ci = readWorkflow(path.join(root, ".github/workflows/ci.yml"));
   for (const id of ["linux-runtime", "javascript-shards", "javascript-coverage", "packages"]) {

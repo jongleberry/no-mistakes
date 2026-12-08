@@ -120,7 +120,12 @@ fn collect_pure_barrel_consumer(
             imp.kind,
             ImportKind::Dynamic | ImportKind::Require | ImportKind::RequireResolve
         );
-        if !imp.side_effect_only && !is_dynamic {
+        let is_unmatched_type = imp.kind == ImportKind::Type
+            && !imp.re_export
+            && !inputs.symbols.imports.iter().any(|named| {
+                named.is_type_only && named.source == imp.specifier && named.line == imp.line
+            });
+        if !imp.side_effect_only && !is_dynamic && !is_unmatched_type {
             continue;
         }
         let Some(target) = selector_target(&inputs, &imp.specifier) else {

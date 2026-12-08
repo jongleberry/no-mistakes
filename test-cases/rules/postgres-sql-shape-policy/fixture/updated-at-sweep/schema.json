@@ -37,6 +37,30 @@
       },
       "triggers": {}
     },
+    "missing_fn_check": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "updated_at": { "dataType": "timestamp with time zone", "nullable": false, "ordinalPosition": 2 }
+      },
+      "triggers": {
+        "missing_fn_check_touch": {
+          "definition": "CREATE TRIGGER missing_fn_check_touch BEFORE UPDATE ON public.missing_fn_check FOR EACH ROW EXECUTE FUNCTION public.absent_touch_fn()"
+        }
+      }
+    },
+    "unparseable_fn_check": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "updated_at": { "dataType": "timestamp with time zone", "nullable": false, "ordinalPosition": 2 }
+      },
+      "triggers": {
+        "unparseable_fn_check_touch": {
+          "definition": "CREATE TRIGGER unparseable_fn_check_touch BEFORE UPDATE ON public.unparseable_fn_check FOR EACH ROW EXECUTE FUNCTION public.broken_touch_fn()"
+        }
+      }
+    },
     "readonly_check": {
       "relationKind": "table",
       "columns": {
@@ -51,6 +75,9 @@
     }
   },
   "functions": {
+    "public.broken_touch_fn()": {
+      "definition": "CREATE FUNCTION public.broken_touch_fn() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at := 'unterminated; RETURN NEW; END; $$"
+    },
     "public.touch_updated_at()": {
       "definition": "CREATE FUNCTION public.touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at := now(); RETURN NEW; END; $$"
     },

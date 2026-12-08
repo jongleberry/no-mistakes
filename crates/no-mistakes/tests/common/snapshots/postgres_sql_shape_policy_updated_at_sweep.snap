@@ -8,8 +8,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "sweeps/jobs.sql",
-          "line": 33,
-          "message": "sweeps/jobs.sql:33: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation unknown_table in the schema catalog.",
+          "line": 29,
+          "message": "sweeps/jobs.sql:29: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not analyze BEFORE UPDATE trigger `missing_fn_check_touch` on missing_fn_check (function missing from the schema catalog, not PL/pgSQL, or body not parseable), so it is unknown whether it maintains `updated_at`.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM missing_fn_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 32,
+          "message": "sweeps/jobs.sql:32: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not analyze BEFORE UPDATE trigger `unparseable_fn_check_touch` on unparseable_fn_check (function missing from the schema catalog, not PL/pgSQL, or body not parseable), so it is unknown whether it maintains `updated_at`.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM unparseable_fn_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 39,
+          "message": "sweeps/jobs.sql:39: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation unknown_table in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM unknown_table WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
           "target": "updated-at-sweep"

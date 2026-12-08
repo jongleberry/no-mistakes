@@ -49,6 +49,7 @@ mod tests;
 mod trigger;
 mod trigger_body_kinds;
 mod trigger_column_writes;
+pub use trigger_column_writes::TriggerColumnWrite;
 #[cfg(test)]
 mod trigger_column_writes_tests;
 mod trigger_functions;

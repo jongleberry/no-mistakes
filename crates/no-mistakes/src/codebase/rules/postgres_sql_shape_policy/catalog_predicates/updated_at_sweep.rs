@@ -1,6 +1,6 @@
 use super::locations::CatalogSite;
 use super::{Checks, PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts};
-use crate::codebase::postgres::SqlVerdictStatus;
+use crate::codebase::postgres::{SqlVerdictStatus, TriggerColumnWrite};
 use crate::codebase::rules::postgres_sql_shape_policy::scan::finding;
 use crate::codebase::rules::postgres_sql_shape_policy::{RULE_ID, UPDATED_AT_SWEEP};
 use anyhow::{bail, Result};
@@ -125,9 +125,20 @@ impl Checks<'_> {
                         continue;
                     }
                 }
-                if let Some(trigger_name) = self.catalog.before_update_column_trigger(table, column)
-                {
-                    findings.push((
+                match self.catalog.before_update_column_write(table, column) {
+                    TriggerColumnWrite::None => {}
+                    TriggerColumnWrite::Unanalyzable(trigger_name) => self.advise(
+                        file,
+                        source,
+                        &locations,
+                        UPDATED_AT_SWEEP,
+                        SqlVerdictStatus::Abstain,
+                        format!(
+                            "Could not analyze BEFORE UPDATE trigger `{trigger_name}` on {} (function missing from the schema catalog, not PL/pgSQL, or body not parseable), so it is unknown whether it maintains `{column}`.",
+                            table.name
+                        ),
+                    ),
+                    TriggerColumnWrite::Maintained(trigger_name) => findings.push((
                         site.clone(),
                         finding(
                             file,
@@ -138,7 +149,7 @@ impl Checks<'_> {
                             ),
                             UPDATED_AT_SWEEP,
                         ),
-                    ));
+                    )),
                 }
             }
         }

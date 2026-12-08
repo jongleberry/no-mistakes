@@ -109,7 +109,7 @@ SELECT 1 FROM accounts WHERE id = $1 LIMIT 1;
 `updated-at-sweep` requires `schemaCatalogPath` and reports bounded sweeps (`LIMIT` / `FETCH FIRST` queries and `DECLARE ... CURSOR FOR` statements) whose `WHERE` range comparison (`<`, `<=`, `>`, `>=`, `BETWEEN`, or tuple comparison) or `ORDER BY` references a column maintained by a `BEFORE UPDATE FOR EACH ROW` trigger on that table in the catalog (such as `NEW.updated_at := now()` in PL/pgSQL or `moddatetime('updated_at')`). Because updating a row advances `updated_at`, sweeping batches over `updated_at` lets concurrently updated rows move past or back into the cursor, skipping or re-processing rows.
 
 - **Scope:** Files selected by `include`/`exclude` and `sqlInclude`. Use `shapeOptions.updatedAtSweep.columns` to customize checked column names (defaults to `["updated_at"]`).
-- **Catalog resolution:** Tables without a `BEFORE UPDATE FOR EACH ROW` trigger modifying the column are clean; equality predicates (`WHERE updated_at = $1`) without `ORDER BY updated_at` are clean; unresolved tables emit an abstain advisory rather than a false finding.
+- **Catalog resolution:** Tables without a `BEFORE UPDATE FOR EACH ROW` trigger modifying the column are clean; equality predicates (`WHERE updated_at = $1`) without `ORDER BY updated_at` are clean; unresolved tables emit an abstain advisory rather than a false finding. A `BEFORE UPDATE FOR EACH ROW` trigger that cannot be analyzed (its function is missing from the catalog, is not PL/pgSQL, or has a body that cannot be tokenized) also emits an abstain advisory, unless another trigger on the table is proven to write the column.
 
 Counterexample (`orders` has a `BEFORE UPDATE FOR EACH ROW` trigger setting `NEW.updated_at`):
 

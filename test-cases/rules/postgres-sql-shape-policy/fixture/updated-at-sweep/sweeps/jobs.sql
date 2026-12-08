@@ -25,6 +25,12 @@ SELECT id FROM audit_logs WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
 -- Clean: trigger only compares NEW.updated_at without writing it
 SELECT id FROM readonly_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
 
+-- Abstain advisory: trigger function is missing from the catalog
+SELECT id FROM missing_fn_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+
+-- Abstain advisory: trigger function body cannot be tokenized
+SELECT id FROM unparseable_fn_check WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+
 -- Clean: suppressed idempotent repair sweep
 -- no-mistakes-disable-next-line postgres-sql-shape-policy: idempotent repair backfill
 SELECT id FROM orders WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;

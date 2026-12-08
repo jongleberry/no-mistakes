@@ -39,16 +39,17 @@ const NAMES: &str = concat!(
     "fdw_invalid_data_type_descriptors fdw_invalid_descriptor_field_identifier fdw_invalid_handle fdw_invalid_option_index fdw_invalid_option_name ",
     "fdw_invalid_string_length_or_buffer_length fdw_invalid_string_format fdw_invalid_use_of_null_pointer fdw_too_many_handles fdw_out_of_memory fdw_no_schemas fdw_option_name_not_found ",
     "fdw_reply_handle fdw_schema_not_found fdw_table_not_found fdw_unable_to_create_execution fdw_unable_to_create_reply fdw_unable_to_establish_connection plpgsql_error raise_exception ",
-    "no_data_found too_many_rows assert_failure internal_error data_corrupted index_corrupted",
+    "no_data_found too_many_rows assert_failure internal_error data_corrupted index_corrupted snapshot_too_old",
 );
 
 pub(super) fn valid(token: &Token, allow_others: bool) -> bool {
     let Token::Word(word) = token else {
         return false;
     };
-    word.quote_style.is_none()
-        && (allow_others && word.value.eq_ignore_ascii_case("OTHERS")
-            || NAMES
-                .split_ascii_whitespace()
-                .any(|name| word.value.eq_ignore_ascii_case(name)))
+    let matches_name = |name: &str| match word.quote_style {
+        None => word.value.eq_ignore_ascii_case(name),
+        Some('"') => word.value == name,
+        _ => false,
+    };
+    (allow_others && matches_name("others")) || NAMES.split_ascii_whitespace().any(matches_name)
 }

@@ -25,6 +25,8 @@ fn barrel_index_distinguishes_pure_reexports_from_direct_and_unknown_consumers()
     let orders_spec = "/repo/e2e/orders.spec.ts";
     let page_spec = "/repo/e2e/page.spec.ts";
     let reexport_page = "/repo/app/orders/page.tsx";
+    let queue_node = NodeId::queue_job(PathBuf::from("/repo/queues/jobs.ts"), "sync".to_string());
+    let worker_file = "/repo/workers/sync.ts";
 
     let mut forward: FxHashMap<NodeId, Vec<(NodeId, EdgeKind)>> = fx_map();
     let mut reverse: FxHashMap<NodeId, Vec<(NodeId, EdgeKind)>> = fx_map();
@@ -74,6 +76,21 @@ fn barrel_index_distinguishes_pure_reexports_from_direct_and_unknown_consumers()
             EdgeKind::SymbolImportUnknown,
         ),
         (
+            file_node(pruned_require),
+            file_node(orders),
+            EdgeKind::SymbolImportUnknown,
+        ),
+        (
+            file_node(orders),
+            queue_node.clone(),
+            EdgeKind::QueueEnqueue,
+        ),
+        (
+            queue_node.clone(),
+            file_node(worker_file),
+            EdgeKind::QueueWorker,
+        ),
+        (
             file_node(side_effect_spec),
             file_node(barrel),
             EdgeKind::Import,
@@ -114,8 +131,10 @@ fn barrel_index_distinguishes_pure_reexports_from_direct_and_unknown_consumers()
     assert!(index.is_pure_reexport(&barrel_fn, &users_fn));
     assert!(!index.is_pure_reexport(&barrel_fn, &mixed_fn));
 
-    let from_orders_spec = graph.barrel_aware_reachable_files(&[file_node(orders_spec)]);
+    let from_orders_spec =
+        graph.barrel_aware_reachable_files(&[file_node(orders_spec), file_node(orders_spec)]);
     assert!(from_orders_spec.contains(&PathBuf::from(orders)));
+    assert!(from_orders_spec.contains(&PathBuf::from(worker_file)));
     assert!(!from_orders_spec.contains(&PathBuf::from(users)));
 
     let from_unknown = graph.barrel_aware_reachable_files(&[file_node(unknown_consumer)]);
@@ -136,7 +155,7 @@ fn barrel_index_distinguishes_pure_reexports_from_direct_and_unknown_consumers()
     ]
     .into_iter()
     .collect();
-    let (rev_hits, _) = graph.barrel_aware_reverse_bfs(&file_node(orders), &targets, &index);
+    let (rev_hits, _) = graph.barrel_aware_reverse_bfs(&file_node(worker_file), &targets, &index);
     let hit_files: HashSet<PathBuf> = rev_hits
         .into_iter()
         .filter_map(|(n, _)| n.as_file().map(PathBuf::from))

@@ -483,10 +483,7 @@ pub(super) fn bfs_path_find_set(
         }
         if let Some(neighbors) = graph.dependents_of_node(&current) {
             for (neighbor, kind) in neighbors {
-                if *kind == EdgeKind::SymbolImportUnknown {
-                    continue;
-                }
-                if !visited.contains(neighbor) {
+                if *kind != EdgeKind::SymbolImportUnknown && !visited.contains(neighbor) {
                     visited.insert(neighbor.clone());
                     parents.insert(neighbor.clone(), (current.clone(), *kind));
                     queue.push_back(neighbor.clone());

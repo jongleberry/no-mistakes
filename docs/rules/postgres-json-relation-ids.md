@@ -87,7 +87,8 @@ cast to `jsonb` are collected. Keys introduced by `json_build_object`,
 
 Separately, a `bytea` or `text` column whose name matches
 `fingerprintNamePattern` is reported for each unique constraint or unique index
-that includes it. A matching column outside a unique key is clean. A composite
+that includes it, including expression unique indexes on ordinary inheritance
+parents (`INHERITS`). A matching column outside a unique key is clean. A composite
 key containing both a real foreign-key column and a fingerprint is still
 reported; confirm the relational key and use `allow` with a reason when that
 content-deduplication key is intentional.

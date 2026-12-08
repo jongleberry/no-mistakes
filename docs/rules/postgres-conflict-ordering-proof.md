@@ -44,7 +44,11 @@ one row because tied rows can all be returned. The rule accepts only these shape
   (valid, ready, live, immediate, non-partial) on every table — either directly to a literal or
   bound parameter, or to a column of another table proven to hold a single value (iterated to a
   fixed point). Unqualified column names count only in a single-table `FROM`; joined tables must
-  qualify their columns;
+  qualify their columns. For an ordinary table with catalog-recorded `INHERITS` descendants
+  (`hasDescendants: true` or a child's `inheritedFrom`), unique-key single-row proofs require
+  `FROM ONLY`; declaratively partitioned parents (`PARTITION BY`) keep their key proofs, and
+  catalogs that omit descendant metadata (`hasDescendants` absent, as in `--coverage ordering`)
+  stay silent under the existing `Ordering` contract;
 - a literal `LIMIT 0`/`LIMIT 1`, `FETCH FIRST [1] ROW ONLY`, or
   `FETCH FIRST 0 ROWS WITH TIES` (which returns no rows).
 

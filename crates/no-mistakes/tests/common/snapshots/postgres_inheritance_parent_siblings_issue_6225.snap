@@ -1,0 +1,223 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "conflict_ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 5,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(",
+          "target": "missing-canonical-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "grouping_not_aggregation": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.sql",
+          "line": 10,
+          "message": "queries.sql:10: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT DISTINCT id FROM legacy_accounts;",
+          "target": "distinct-over-unique-key"
+        },
+        {
+          "file": "queries.sql",
+          "line": 11,
+          "message": "queries.sql:11: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT DISTINCT id FROM events;",
+          "target": "distinct-over-unique-key"
+        },
+        {
+          "file": "queries.sql",
+          "line": 12,
+          "message": "queries.sql:12: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT DISTINCT id FROM profiles;",
+          "target": "distinct-over-unique-key"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT DISTINCT id FROM ONLY accounts;",
+          "target": "distinct-over-unique-key"
+        },
+        {
+          "file": "queries.sql",
+          "line": 7,
+          "message": "queries.sql:7: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT id, email FROM ONLY accounts GROUP BY id, email;",
+          "target": "distinct-over-unique-key"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "json_relation_ids": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.json",
+          "line": 11,
+          "message": "schema.json:11: column accounts.payload_sha256 matches fingerprintNamePattern and is part of UNIQUE key accounts_payload_sha256_idx; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"payload_sha256\": { \"dataType\": \"text\", \"nullable\": false, \"ordinalPosition\": 2 }",
+          "target": "column:accounts.payload_sha256"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "lock_ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 5,
+          "message": "src/queries.ts:5: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "lock-ordering"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "lock_ordering_ordering_coverage": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "lock_written_rows_only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.ts",
+          "line": 16,
+          "message": "src/queries.ts:16: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: cannot prove the pre-lock excludes inherited rows; use FROM ONLY when the lock should target just this table",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx(\"SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 25,
+          "message": "src/queries.ts:25: postgres-lock-written-rows-only application #0 reports an advisory violation for redundant-subquery-lock: the key subquery locks rows that the same write already locks; move its filter onto the outer write or remove the explicit row lock when concurrent updates and row-level security cannot change matched rows",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "return query(",
+          "target": "redundant-subquery-lock"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 32,
+          "message": "src/queries.ts:32: postgres-lock-written-rows-only application #0 reports an advisory violation for guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "return query(",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 6,
+          "message": "src/queries.ts:6: postgres-lock-written-rows-only application #0 reports an advisory violation for redundant-prelock: the following conditional write decides whether to change the locked row; remove the unused pre-lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx(\"SELECT 1 FROM ONLY accounts WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "redundant-prelock"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "materialized_view_shape": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:mv_parent_between: unbounded base table accounts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:mv_parent_between"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:mv_parent_eq: unbounded base table accounts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:mv_parent_eq"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:mv_parent_join_lookup: unbounded base table accounts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:mv_parent_join_lookup"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:mv_parent_window_range: unbounded base table accounts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:mv_parent_window_range"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

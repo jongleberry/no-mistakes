@@ -393,7 +393,7 @@ jobs:
 ";
     assert_eq!(
         pairs_of(&job_only, wf_job_only),
-        vec![("build".to_owned(), 5)]
+        vec![("build".to_owned(), 5), ("overridden".to_owned(), 5)]
     );
     assert_eq!(
         pairs_of(
@@ -429,6 +429,7 @@ jobs:
             ("build".to_owned(), 3),
             ("build".to_owned(), 4),
             ("build".to_owned(), 6),
+            ("overridden".to_owned(), 3),
             ("overridden".to_owned(), 4),
             ("overridden".to_owned(), 6),
         ]

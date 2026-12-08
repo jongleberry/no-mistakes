@@ -140,20 +140,7 @@ pub(super) fn emit_inherited_workflow_env(
     if job.contains_key(Value::String("uses".to_owned())) {
         return;
     }
-    let overrides: BTreeSet<&str> = job
-        .get(Value::String("env".to_owned()))
-        .and_then(Value::as_mapping)
-        .into_iter()
-        .flat_map(|m| m.keys().filter_map(Value::as_str))
-        .filter(|&k| k != "<<")
-        .collect();
-    for (var_name, env_out) in &workflow_env.entries {
-        if var_name
-            .as_deref()
-            .is_some_and(|name| overrides.contains(name))
-        {
-            continue;
-        }
+    for (_, env_out) in &workflow_env.entries {
         emit_walk_output(ctx, env_out, diagnostics);
     }
 }

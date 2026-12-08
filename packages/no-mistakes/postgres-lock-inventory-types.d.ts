@@ -51,6 +51,7 @@ export interface UnanalyzedLockSite {
   file: string;
   line: number;
   reason: string;
+  key?: string;
 }
 
 /** Stable site identity stored in the baseline. */
@@ -60,17 +61,19 @@ export interface LockInventoryBaselineSite {
   category: string;
 }
 
-/** Count of unanalyzed inputs stored per source site and reason in the baseline when `baselineUnanalyzed` is enabled. */
+/** Unanalyzed input allowance stored in the baseline when `baselineUnanalyzed` is enabled. */
 export interface LockInventoryBaselineUnanalyzed {
   file: string;
+  key?: string;
   line?: number;
   reason: string;
   count: number;
 }
 
-/** Change in unanalyzed input count for one site, or one file when reading an older baseline. */
+/** Change in unanalyzed input count for one fingerprinted site, or one legacy line/file allowance. */
 export interface LockInventoryUnanalyzedDelta {
   file: string;
+  key?: string;
   line?: number;
   reason: string;
   baselineCount: number;

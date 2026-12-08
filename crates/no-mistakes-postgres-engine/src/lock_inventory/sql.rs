@@ -1,4 +1,6 @@
-use super::{FileInventory, Gap, LockHelperNames, Occurrence, PARSE_GAP, ROUTINE_GAP};
+use super::{
+    normalize_whitespace, FileInventory, Gap, LockHelperNames, Occurrence, PARSE_GAP, ROUTINE_GAP,
+};
 use crate::statements::SqlStatementFileFacts;
 use no_mistakes_postgres_sql::SqlFunctionCallFact;
 
@@ -8,6 +10,7 @@ pub fn record_sql_statement(
     row: &mut FileInventory,
     statement: &SqlStatementFileFacts,
     helpers: &LockHelperNames,
+    source: Option<&str>,
 ) {
     row.native_scan_failed |= statement.parse_failed && statement.no_complete_statements;
     row.parse_failure_lines
@@ -18,30 +21,47 @@ pub fn record_sql_statement(
                 line
             }
         }));
-    record_parse_failures(statement, &mut row.gaps);
+    record_parse_failures(statement, source, &mut row.gaps);
     if !statement.parse_failed {
         row.sites.extend(sql_sites(helpers, statement));
         row.gaps.extend(
             statement
                 .lock_inventory_unmatched_advisories
                 .iter()
-                .map(|&(line, _)| (line, ADVISORY_GAP)),
+                .map(|&(line, _)| Gap {
+                    line,
+                    reason: ADVISORY_GAP,
+                    fingerprint: sql_gap_fingerprint(line, source),
+                }),
         );
     }
 }
 
-fn record_parse_failures(statement: &SqlStatementFileFacts, gaps: &mut Vec<Gap>) {
-    gaps.extend(
-        statement
-            .parse_failure_sites()
-            .map(|(_, line)| (line, PARSE_GAP)),
-    );
-    gaps.extend(
-        statement
-            .lock_inventory_unanalyzed
-            .iter()
-            .map(|&line| (line, ROUTINE_GAP)),
-    );
+fn record_parse_failures(
+    statement: &SqlStatementFileFacts,
+    source: Option<&str>,
+    gaps: &mut Vec<Gap>,
+) {
+    gaps.extend(statement.parse_failure_sites().map(|(_, line)| Gap {
+        line,
+        reason: PARSE_GAP,
+        fingerprint: sql_gap_fingerprint(line, source),
+    }));
+    gaps.extend(statement.lock_inventory_unanalyzed.iter().map(|&line| Gap {
+        line,
+        reason: ROUTINE_GAP,
+        fingerprint: sql_gap_fingerprint(line, source),
+    }));
+}
+
+fn sql_gap_fingerprint(line: usize, source: Option<&str>) -> String {
+    if let Some(text) = source.and_then(|src| src.lines().nth(line.saturating_sub(1))) {
+        let normalized = normalize_whitespace(text);
+        if !normalized.is_empty() {
+            return format!("sql:{normalized}");
+        }
+    }
+    String::new()
 }
 
 fn sql_sites<'a>(

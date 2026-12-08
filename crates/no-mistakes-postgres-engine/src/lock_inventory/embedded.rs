@@ -1,4 +1,4 @@
-use super::{sql_helper, FileInventory, LockHelperNames, Occurrence};
+use super::{normalize_whitespace, sql_helper, FileInventory, Gap, LockHelperNames, Occurrence};
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::statements::{SqlFactSite, SqlStatementFileFacts};
 use std::collections::BTreeMap;
@@ -16,6 +16,7 @@ pub fn record_embedded_calls(
     mut statements: &[SqlStatementFileFacts],
     helpers: &LockHelperNames,
     reason_marker: Option<&str>,
+    source: Option<&str>,
 ) {
     for call in calls {
         let version_count = if call.variants.is_empty() {
@@ -26,17 +27,27 @@ pub fn record_embedded_calls(
         // Preparation emits one row per SQL-bearing version in call order.
         let (versions, remaining) = statements.split_at(version_count);
         statements = remaining;
+        let gap_fingerprint = embedded_gap_fingerprint(call, source);
         if call.variants.is_empty()
             && (versions.is_empty() || call.kind == EmbeddedSqlKind::Dynamic)
         {
-            row.gaps
-                .push((call.line as usize, "executor SQL could not be resolved"));
+            row.gaps.push(Gap {
+                line: call.line as usize,
+                reason: "executor SQL could not be resolved",
+                fingerprint: gap_fingerprint,
+            });
             continue;
         }
         let mut sites = BTreeMap::new();
         let mut gaps = gaps::AlternativeGaps::default();
         for (variant_index, statement) in versions.iter().enumerate() {
-            if !gaps.record(call, variant_index, statement, &mut row.parse_failure_lines) {
+            if !gaps.record(
+                call,
+                variant_index,
+                statement,
+                &gap_fingerprint,
+                &mut row.parse_failure_lines,
+            ) {
                 let positions = (!statement.lock_inventory.is_empty() || reason_marker.is_some())
                     .then(|| Positions::new(call, variant_index));
                 for (site, count) in version_sites(helpers, call, statement, positions.as_ref()) {
@@ -59,6 +70,23 @@ pub fn record_embedded_calls(
         }
     }
     debug_assert!(statements.is_empty());
+}
+
+fn embedded_gap_fingerprint(call: &EmbeddedSqlCall, source: Option<&str>) -> String {
+    let (start, end) = (
+        call.execution_range.0 as usize,
+        call.execution_range.1 as usize,
+    );
+    if let Some(snippet) = source
+        .and_then(|src| src.get(start..end))
+        .filter(|snippet| !snippet.is_empty())
+    {
+        return format!("ts:{}", normalize_whitespace(snippet));
+    }
+    match call.sql_text.as_deref() {
+        Some(sql) => format!("ts:{}:{}", call.callee, normalize_whitespace(sql)),
+        None => format!("ts:{}", call.callee),
+    }
 }
 
 fn version_sites(

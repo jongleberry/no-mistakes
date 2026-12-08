@@ -1,4 +1,4 @@
-use super::{FileInventory, LockInventoryReport, LockInventorySite, UnanalyzedLockSite};
+use super::{FileInventory, Gap, LockInventoryReport, LockInventorySite, UnanalyzedLockSite};
 use std::collections::BTreeMap;
 
 pub fn build_report(
@@ -43,14 +43,20 @@ fn append_file(
             file: file.into(),
             line: 1,
             reason: reason.into(),
+            key: None,
         });
-        row.gaps.push((1, reason));
+        row.gaps.push(Gap {
+            line: 1,
+            reason,
+            fingerprint: String::new(),
+        });
     }
     for line in row.parse_failure_lines {
         let failure = UnanalyzedLockSite {
             file: file.into(),
             line,
             reason: super::PARSE_GAP.into(),
+            key: None,
         };
         if row.native_scan_failed {
             report.failed_scans.push(failure.clone());
@@ -92,17 +98,23 @@ fn append_file(
             .entry(directory.into())
             .or_insert(0) += row.gaps.len();
     }
-    for (line, reason) in row.gaps {
+    row.gaps.sort_unstable();
+    let mut gap_ordinals = BTreeMap::new();
+    for gap in row.gaps {
+        let (hash, ordinal) = gap_ordinals
+            .entry(gap.fingerprint.clone())
+            .or_insert_with(|| (fingerprint(&[file, &gap.fingerprint]), 0));
+        *ordinal += 1;
         *report
             .unanalyzed_by_reason
-            .entry(reason.into())
+            .entry(gap.reason.into())
             .or_insert(0) += 1;
-        let gap = UnanalyzedLockSite {
+        report.unanalyzed.push(UnanalyzedLockSite {
             file: file.into(),
-            line: line.max(1),
-            reason: reason.into(),
-        };
-        report.unanalyzed.push(gap);
+            line: gap.line.max(1),
+            reason: gap.reason.into(),
+            key: Some(format!("{hash:032x}#{ordinal}")),
+        });
     }
 }
 

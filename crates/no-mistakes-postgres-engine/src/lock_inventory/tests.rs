@@ -20,7 +20,7 @@ fn report(scenario: &str, file: &str) -> LockInventoryReport {
     );
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(["reserveJob".into()].into());
-    record_sql_statement(&mut row, &facts, &helpers);
+    record_sql_statement(&mut row, &facts, &helpers, Some(&sql));
     build_report("baseline.json", false, None, vec![(file.to_owned(), row)])
 }
 
@@ -57,14 +57,16 @@ fn stored_routine_body_stays_unresolved_while_top_level_lock_is_counted() {
         (routine.sites[0].category.as_str(), routine.sites[0].line),
         ("for-share", 1)
     );
+    assert_eq!(routine.unanalyzed.len(), 1);
     assert_eq!(
-        routine.unanalyzed,
-        vec![UnanalyzedLockSite {
-            file: "locks.sql".into(),
-            line: 2,
-            reason: "stored routine body could not be resolved".into(),
-        }]
+        (
+            routine.unanalyzed[0].file.as_str(),
+            routine.unanalyzed[0].line,
+            routine.unanalyzed[0].reason.as_str()
+        ),
+        ("locks.sql", 2, "stored routine body could not be resolved")
     );
+    assert!(routine.unanalyzed[0].key.is_some());
 
     assert!(!before.sites.is_empty());
     compare_baseline(&mut routine, Some(&baseline(&before)));
@@ -94,7 +96,14 @@ fn inventories_complete_alternatives_and_reports_sampled_and_opaque_sql() {
     );
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(Default::default());
-    record_embedded_calls(&mut row, &embedded.calls, &statements, &helpers, None);
+    record_embedded_calls(
+        &mut row,
+        &embedded.calls,
+        &statements,
+        &helpers,
+        None,
+        Some(&source),
+    );
     let report = build_report("baseline.json", false, None, vec![(file.into(), row)]);
 
     assert_eq!(
@@ -126,8 +135,15 @@ fn native_parse_failure_without_occurrences_uses_statement_origin() {
     };
     let mut row = FileInventory::default();
     let helpers = LockHelperNames::new(Default::default());
-    record_sql_statement(&mut row, &facts, &helpers);
+    record_sql_statement(&mut row, &facts, &helpers, None);
     assert!(row.native_scan_failed);
     assert_eq!(row.parse_failure_lines.into_iter().collect::<Vec<_>>(), [4]);
-    assert_eq!(row.gaps, [(4, PARSE_GAP)]);
+    assert_eq!(
+        row.gaps,
+        [Gap {
+            line: 4,
+            reason: PARSE_GAP,
+            fingerprint: String::new(),
+        }]
+    );
 }

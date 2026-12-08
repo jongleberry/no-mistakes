@@ -112,7 +112,11 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
         serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();
     assert_eq!(baseline_v1["version"], 1);
     assert_eq!(baseline_v1["sites"].as_array().unwrap().len(), 2);
-    assert_eq!(baseline_v1["unanalyzed"].as_array().unwrap().len(), 4);
+    let unanalyzed_entries = baseline_v1["unanalyzed"].as_array().unwrap();
+    assert_eq!(unanalyzed_entries.len(), 4);
+    assert!(unanalyzed_entries
+        .iter()
+        .all(|entry| entry["key"].is_string() && entry.get("line").is_none()));
 
     let clean = inventory(root, false);
     assert!(clean.status.success());
@@ -141,9 +145,12 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
 
     std::fs::copy(variants.join("orders-shrunk.ts"), &orders).unwrap();
     let shrunk_read = inventory(root, false);
-    assert!(shrunk_read.status.success());
+    assert_eq!(shrunk_read.status.code(), Some(1));
     let shrunk_json: Value = serde_json::from_slice(&shrunk_read.stdout).unwrap();
-    assert_eq!(shrunk_json["unanalyzedRemoved"], serde_json::json!([]));
+    assert_eq!(
+        shrunk_json["unanalyzedRemoved"].as_array().unwrap().len(),
+        1
+    );
     assert!(inventory(root, true).status.success());
     assert!(inventory(root, false).status.success());
 
@@ -157,7 +164,7 @@ fn inventory_baseline_unanalyzed_ratchets_both_sites_and_unresolved_inputs() {
     assert!(inventory(root, false).status.success());
 
     std::fs::remove_file(root.join("migrations/broken.sql")).unwrap();
-    assert!(inventory(root, false).status.success());
+    assert_eq!(inventory(root, false).status.code(), Some(1));
     assert!(inventory(root, true).status.success());
     let pruned: Value =
         serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();
@@ -218,7 +225,13 @@ fn inventory_failed_scan_cannot_spend_legacy_query_allowance() {
 fn inventory_native_parse_failure_does_not_prune_reviewed_locks() {
     let fixture = saved_fixture::materialize("postgres-lock-inventory", "native-scan-retention");
     let root = fixture.path();
-    assert!(inventory(root, false).status.success());
+    let initial = inventory(root, false);
+    assert_eq!(initial.status.code(), Some(1));
+    let initial: Value = serde_json::from_slice(&initial.stdout).unwrap();
+    assert_eq!(initial["added"], serde_json::json!([]));
+    assert_eq!(initial["removed"], serde_json::json!([]));
+    assert_eq!(initial["unanalyzedAdded"], serde_json::json!([]));
+    assert_eq!(initial["unanalyzedRemoved"].as_array().unwrap().len(), 1);
     let original = std::fs::read(root.join("baseline.json")).unwrap();
     std::fs::copy(root.join("unparseable.sql"), root.join("locks.sql")).unwrap();
     let output = inventory(root, false);
@@ -431,4 +444,53 @@ fn inventory_truncated_executor_spends_only_one_legacy_allowance() {
         "{}",
         String::from_utf8_lossy(&updated.stderr)
     );
+}
+
+#[test]
+fn inventory_fingerprint_unanalyzed_survives_line_moves_and_reports_stale_allowances() {
+    let variants = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-lock-inventory/fingerprint-lifecycle-variants");
+    let fixture = saved_fixture::materialize("postgres-lock-inventory", "fingerprint-lifecycle");
+    let root = fixture.path();
+    let repo = root.join("src/repo.ts");
+
+    // Start from a legacy per-file baseline and convert it to fingerprint-keyed on write.
+    std::fs::copy(
+        variants.join("legacy-per-file.json"),
+        root.join("baseline.json"),
+    )
+    .unwrap();
+    assert!(inventory(root, false).status.success());
+    assert!(inventory(root, true).status.success());
+    let keyed: Value =
+        serde_json::from_slice(&std::fs::read(root.join("baseline.json")).unwrap()).unwrap();
+    let entries = keyed["unanalyzed"].as_array().unwrap();
+    assert_eq!(entries.len(), 2);
+    assert!(entries
+        .iter()
+        .all(|entry| entry["key"].is_string() && entry.get("line").is_none()));
+
+    // 1. Adding a blank line above both calls passes with no baseline change.
+    std::fs::copy(variants.join("moved.ts"), &repo).unwrap();
+    assert!(inventory(root, false).status.success());
+
+    // 2. Making one call analyzable reports a stale allowance until tightened.
+    std::fs::copy(variants.join("shrunk.ts"), &repo).unwrap();
+    let stale = inventory(root, false);
+    assert_eq!(stale.status.code(), Some(1));
+    let stale_json: Value = serde_json::from_slice(&stale.stdout).unwrap();
+    assert_eq!(stale_json["unanalyzedRemoved"].as_array().unwrap().len(), 1);
+
+    // 3. Making one call analyzable and adding a new unresolved call fails and refuses write.
+    std::fs::copy(variants.join("swapped.ts"), &repo).unwrap();
+    let swapped = inventory(root, false);
+    assert_eq!(swapped.status.code(), Some(1));
+    let swapped_json: Value = serde_json::from_slice(&swapped.stdout).unwrap();
+    assert_eq!(swapped_json["unanalyzedAdded"].as_array().unwrap().len(), 1);
+    assert!(!inventory(root, true).status.success());
+
+    // Tightening after resolving one call succeeds and becomes clean.
+    std::fs::copy(variants.join("shrunk.ts"), &repo).unwrap();
+    assert!(inventory(root, true).status.success());
+    assert!(inventory(root, false).status.success());
 }

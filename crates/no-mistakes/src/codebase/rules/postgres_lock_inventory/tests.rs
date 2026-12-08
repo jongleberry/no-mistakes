@@ -213,13 +213,14 @@ fn scopes_helper_only_and_native_applications_to_their_own_baselines() {
 fn records_unparseable_typescript_as_an_inventory_gap() {
     let report = report("variants", &["broken.ts"]);
     assert!(report.sites.is_empty());
+    assert_eq!(report.unanalyzed.len(), 1);
     assert_eq!(
-        report.unanalyzed,
-        [UnanalyzedLockSite {
-            file: "broken.ts".into(),
-            line: 1,
-            reason: "TypeScript source could not be analyzed".into(),
-        }]
+        (
+            report.unanalyzed[0].file.as_str(),
+            report.unanalyzed[0].line,
+            report.unanalyzed[0].reason.as_str(),
+        ),
+        ("broken.ts", 1, "TypeScript source could not be analyzed")
     );
 }
 
@@ -322,6 +323,7 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
             })
             .collect(),
         unanalyzed: vec![LockInventoryBaselineUnanalyzed {
+            key: None,
             line: None,
             file: "queries.ts".into(),
             reason: "executor SQL could not be resolved".into(),

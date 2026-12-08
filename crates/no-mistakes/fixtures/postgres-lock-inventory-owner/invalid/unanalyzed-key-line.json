@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "sites": [],
+  "unanalyzed": [
+    {
+      "file": "src/orders/repo.ts",
+      "key": "abc#1",
+      "line": 4,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    }
+  ]
+}

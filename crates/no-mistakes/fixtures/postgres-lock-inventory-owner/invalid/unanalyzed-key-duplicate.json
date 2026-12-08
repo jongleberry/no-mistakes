@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "sites": [],
+  "unanalyzed": [
+    {
+      "file": "src/orders/repo.ts",
+      "key": "abc#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "src/orders/repo.ts",
+      "key": "abc#1",
+      "reason": "executor SQL alternatives are incomplete",
+      "count": 1
+    }
+  ]
+}

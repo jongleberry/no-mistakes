@@ -47,8 +47,9 @@ fn native(
         row.scan_failure = Some("SQL source could not be read");
         return Ok(row);
     };
+    let source = SourceStore::read_optional(Some(sources), path);
     for statement in statements {
-        record_sql_statement(&mut row, statement, &options.helpers);
+        record_sql_statement(&mut row, statement, &options.helpers, source.as_deref());
     }
     if let Some((marker, _)) = options.reason() {
         if !row.sites.is_empty() {
@@ -100,12 +101,14 @@ fn typescript(
     if options.scans_executors() {
         let embedded = facts.embedded_sql(path, &options.embedded)?;
         let statements = facts.postgres_statements(path, Some(&options.embedded))?;
+        let source = SourceStore::read_optional(Some(sources), path);
         record_embedded_calls(
             &mut row,
             &embedded.calls,
             statements,
             &options.helpers,
             options.reason().map(|(marker, _)| marker),
+            source.as_deref(),
         );
     }
     if let Some((marker, _)) = options.reason() {

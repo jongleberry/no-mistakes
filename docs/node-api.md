@@ -1431,9 +1431,12 @@ initialized from the analyzed sites. For an existing baseline, the writer prunes
 stale entries after any intentional additions have been recorded manually. By
 default (`baselineUnanalyzed: false`), both paths require all configured SQL to
 be resolved. When `baselineUnanalyzed: true` is configured, the baseline also
-tracks unresolved input counts by file and line, with reasons for reference.
-Reclassified reasons and lower counts pass. In this mode `unanalyzedRemoved`
-stays empty. Both `--write-baseline` and
+tracks unresolved allowances keyed by a stable fingerprint plus duplicate
+ordinal, with reasons for reference and line numbers kept for diagnostics only.
+Line-only edits pass, while unused allowances are reported in
+`unanalyzedRemoved`. Legacy baselines keyed by line number or per-file total
+remain readable and are converted to fingerprint-keyed entries on write. Both
+`--write-baseline` and
 `writeBaseline: true` can initialize and prune downward while unresolved inputs
 exist, still refusing new resolved sites or unresolved growth. A failed scan
 appears in `failedScans` and prevents creating or rewriting a baseline.

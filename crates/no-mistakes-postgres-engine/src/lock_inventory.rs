@@ -26,9 +26,19 @@ pub struct FileInventory {
     pub native_scan_failed: bool,
 }
 
-pub type Gap = (usize, &'static str);
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Gap {
+    pub line: usize,
+    pub reason: &'static str,
+    pub fingerprint: String,
+}
+
 const PARSE_GAP: &str = "SQL could not be parsed completely";
 const ROUTINE_GAP: &str = "stored routine body could not be resolved";
+
+pub(crate) fn normalize_whitespace(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Occurrence {

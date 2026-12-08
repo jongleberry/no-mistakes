@@ -174,4 +174,7 @@ fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
         row.gaps[0].fingerprint.clone()
     };
     assert_ne!(collect_gap(first_sql), collect_gap(second_sql));
+    let routine_lf = "CREATE FUNCTION f() RETURNS void AS $$\nBEGIN\nEND;\n$$ LANGUAGE plpgsql;\n";
+    let routine_crlf = routine_lf.replace('\n', "\r\n");
+    assert_eq!(collect_gap(routine_lf), collect_gap(&routine_crlf));
 }

@@ -102,6 +102,15 @@ fn sql_statement_tokens_at_line(source: &str, line: usize) -> Option<String> {
                 Token::Word(word) if word.quote_style.is_none() => word.value.to_ascii_lowercase(),
                 other => other.to_string(),
             };
+            let lexeme = if !matches!(
+                &token.token,
+                Token::EscapedStringLiteral(_) | Token::Word(_)
+            ) && lexeme.contains("\r\n")
+            {
+                lexeme.replace("\r\n", "\n")
+            } else {
+                lexeme
+            };
             let _ = write!(normalized, "{}:{lexeme}", lexeme.len());
         }
         return Some(normalized);

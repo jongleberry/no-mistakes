@@ -7,6 +7,7 @@ pub(super) struct Projections {
     pub(super) alternate: Catalogs,
     pub(super) paths: BTreeMap<String, Option<String>>,
     pub(super) partial: BTreeSet<String>,
+    pub(super) alternate_partial: BTreeSet<String>,
     fallback_keys: BTreeMap<String, String>,
     states: BTreeMap<Vec<String>, SchemaState>,
     keys: BTreeMap<Scope, Option<String>>,
@@ -72,13 +73,20 @@ impl Projections {
     }
 
     pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
-        let evidence = self.evidence[key];
-        if scope::local_column_rule(rule) && !evidence.columns_complete {
-            reports.warnings.insert("postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable".into());
-        }
-        if rule.rule == "postgres-redundant-index" && !evidence.database_indexes_complete {
-            reports.partial_indexes();
-        }
+        report_partial_for_evidence(self.evidence[key], rule, reports);
+    }
+
+    pub(super) fn report_alternate_partial_evidence(
+        &self,
+        key: &str,
+        rule: &RuleDef,
+        reports: &mut Reports,
+    ) {
+        report_partial_for_evidence(self.alternate_evidence[key], rule, reports);
+    }
+
+    pub(super) fn has_alternate(&self, key: &str) -> bool {
+        self.alternate.contains_key(key)
     }
 
     pub(super) fn can_bind_alternate(&mut self, key: &str, rule: &RuleDef) -> bool {
@@ -88,9 +96,18 @@ impl Projections {
                 self.alternate_evidence[key],
                 key,
                 rule,
-                &mut self.partial,
+                &mut self.alternate_partial,
             )
         })
+    }
+}
+
+fn report_partial_for_evidence(evidence: Evidence, rule: &RuleDef, reports: &mut Reports) {
+    if scope::local_column_rule(rule) && !evidence.columns_complete {
+        reports.warnings.insert("postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable".into());
+    }
+    if rule.rule == "postgres-redundant-index" && !evidence.database_indexes_complete {
+        reports.partial_indexes();
     }
 }
 

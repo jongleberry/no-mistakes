@@ -15,7 +15,8 @@ pub(super) struct RuleInput {
     views: Option<serde_yaml::Value>,
     key_column_map: Option<serde_yaml::Value>,
     fingerprint_name_pattern: Option<String>,
-    partition_keys: String,
+    pub(super) partition_keys: String,
+    relations: Vec<serde_yaml::Value>,
     banned_shapes: Vec<String>,
     sql_include: Option<Vec<String>>,
     sql_include_locked: bool,
@@ -23,7 +24,8 @@ pub(super) struct RuleInput {
 
 impl RuleInput {
     pub(super) fn can_check_predicates_without_catalog(&self, rule: &str) -> bool {
-        rule == "postgres-required-predicates" && self.partition_keys != "require"
+        rule == "postgres-required-predicates"
+            && (self.partition_keys != "require" || !self.relations.is_empty())
     }
 
     pub(super) fn can_check_json_ids_without_catalog(&self, rule: &str) -> bool {

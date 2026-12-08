@@ -1,0 +1,37 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "deliveries": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "tenant_id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 2 },
+        "status": { "dataType": "text", "nullable": false, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "deliveries_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "deliveries_id_idx": {
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    }
+  }
+}

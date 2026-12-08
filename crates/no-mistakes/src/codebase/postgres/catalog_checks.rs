@@ -136,7 +136,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         (
             alternate,
             facts.with_catalog_projections(
-                &projections.partial,
+                &projections.alternate_partial,
                 &projections.paths,
                 projections.alternate,
             ),

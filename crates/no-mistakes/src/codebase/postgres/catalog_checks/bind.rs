@@ -33,15 +33,27 @@ pub(super) fn apply_projection(
         if missing_lock_rewrite_evidence(rule) {
             reports.warnings.insert(LOCK_EVIDENCE_WARNING.into());
         }
+    } else if rule.rule == "postgres-lock-ordering" {
+        bind_catalog(effective_rule, "");
+        reports.warnings.insert(
+            "postgres-lock-ordering skipped canonical-key ordering checks because PostgreSQL index evidence is unavailable; keeping SQL-only lock ordering checks".into(),
+        );
     } else if retain_syntax_shapes(effective_rule) {
         reports.warnings.insert(
             "postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable".into(),
         );
     } else if options.can_check_predicates_without_catalog(&rule.rule) {
-        effective_rule.options["schemaCatalogPath"] = serde_yaml::Value::String(String::new());
-        reports.warnings.insert(
-            "postgres-required-predicates used explicit requirements because PostgreSQL catalog evidence is unavailable".into(),
-        );
+        bind_catalog(effective_rule, "");
+        if options.partition_keys == "require" {
+            effective_rule.options["partitionKeys"] = serde_yaml::Value::String("off".into());
+            reports.warnings.insert(
+                "postgres-required-predicates skipped partitionKeys checks and used explicit requirements because PostgreSQL catalog evidence is unavailable".into(),
+            );
+        } else {
+            reports.warnings.insert(
+                "postgres-required-predicates used explicit requirements because PostgreSQL catalog evidence is unavailable".into(),
+            );
+        }
     } else if options.can_check_json_ids_without_catalog(&rule.rule) {
         effective_rule.options["schemaCatalogPath"] = serde_yaml::Value::String(String::new());
         reports.warnings.insert(
@@ -56,6 +68,11 @@ pub(super) fn apply_projection(
     if let Some(key) = alternate_key {
         alternate_rule.enabled = true;
         bind_catalog(alternate_rule, key);
+        projections.report_alternate_partial_evidence(key, rule, reports);
+    } else if (primary_key.is_some() || fallback_key.is_some())
+        && selected.is_some_and(|key| projections.has_alternate(key))
+    {
+        reports.skipped_database_side(&rule.rule);
     }
 }
 

@@ -1,0 +1,11 @@
+postgresCatalog:
+  conflictTreatment: sql
+  sqlInclude:
+    - lock-drift.sql
+rules:
+  - rule: postgres-lock-ordering
+    scope: repository
+    options:
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      schemaCatalogPath: lock-drift.json

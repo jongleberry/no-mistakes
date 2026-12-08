@@ -6,7 +6,7 @@ use super::super::{
 use crate::tests::configured_plan::lockfile_seeds::package_scope::{
     prefix_package_path, ScopedImporterStart,
 };
-use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind};
 use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -49,20 +49,18 @@ pub(super) fn trace_lockfile_seed(
     }
     let (reachable_tests, path_parents) = bfs_path_find(graph, &start.node, test_filter, root);
     for (test_node, edge_path) in reachable_tests {
-        let test_path = match &test_node {
-            NodeId::File(path) => path.to_path_buf(),
-            _ => continue,
-        };
-        *seeded_any_test = true;
-        let mut node_chain = vec![slash_node_name(&test_node, root)];
-        let mut current = test_node.clone();
-        while let Some((parent, _)) = path_parents.get(&current) {
-            node_chain.push(slash_node_name(parent, root));
-            current = parent.clone();
+        if let Some(test_path) = test_node.as_file().map(Path::to_path_buf) {
+            *seeded_any_test = true;
+            let mut node_chain = vec![slash_node_name(&test_node, root)];
+            let mut current = test_node.clone();
+            while let Some((parent, _)) = path_parents.get(&current) {
+                node_chain.push(slash_node_name(parent, root));
+                current = parent.clone();
+            }
+            node_chain.reverse();
+            let (path, edges) = prefix_package_path(root, start, node_chain, edge_path);
+            insert_lockfile_candidate(root, &test_path, lockfile_rel, path, edges, selected_map);
         }
-        node_chain.reverse();
-        let (path, edges) = prefix_package_path(root, start, node_chain, edge_path);
-        insert_lockfile_candidate(root, &test_path, lockfile_rel, path, edges, selected_map);
     }
 }
 
@@ -92,10 +90,12 @@ fn insert_lockfile_candidate(
             targets: Vec::new(),
             reasons: Vec::new(),
         });
-    if confidence > entry.confidence {
-        entry.confidence = confidence;
-    }
+    entry.confidence = entry.confidence.max(confidence);
     if !entry.reasons.contains(&reason) {
         entry.reasons.push(reason);
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "trace_tests.rs"]
+mod tests;

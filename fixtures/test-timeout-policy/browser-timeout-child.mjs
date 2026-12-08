@@ -73,7 +73,7 @@ export async function browserFixture(
         JSON.stringify([directory, fileURLToPath(new URL("../../../", import.meta.url))]),
         JSON.stringify([
           "vitest-extra",
-          ...(story ? ["react", "react-dom", ...story.optimizeIncludes] : []),
+          ...(story ? ["react", "react-dom"] : []),
         ]),
         JSON.stringify(story?.alias ?? {}),
         story?.plugins ?? "",

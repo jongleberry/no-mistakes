@@ -9,15 +9,15 @@ pub(super) fn record_sequence_owner(
 ) -> bool {
     if let Some((name, if_exists, owner)) = crate::parse::sequence_owner(tokens) {
         if let Some(name) = qualified_name(&name) {
-            out.push(SqlSchemaEvent {
+            out.push(SqlSchemaEvent::at(
                 line,
-                source_order: source_order.to_vec(),
-                kind: SqlSchemaEventKind::AlterSequenceOwner {
+                source_order.to_vec(),
+                SqlSchemaEventKind::AlterSequenceOwner {
                     name,
                     if_exists,
                     owner: owner.as_ref().map(ident_parts),
                 },
-            });
+            ));
         }
         return true;
     }

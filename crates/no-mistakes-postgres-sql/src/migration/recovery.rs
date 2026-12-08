@@ -17,6 +17,15 @@ pub(super) fn extract_located_migration_facts(
     procedural_body: bool,
     trigger: super::TriggerSource<'_>,
 ) -> SqlSchemaFileFacts {
+    extract_located_migration_facts_with_ops(sql, parsed, procedural_body, trigger).0
+}
+
+pub(super) fn extract_located_migration_facts_with_ops(
+    sql: &str,
+    parsed: Vec<crate::parse::LocatedStatement>,
+    procedural_body: bool,
+    trigger: super::TriggerSource<'_>,
+) -> (SqlSchemaFileFacts, Vec<super::table_events::SearchPathOp>) {
     let unanalyzable_statements = recovery_failures(&parsed);
     let (located, functions) = crate::parse::partition_function_sources(parsed);
     let sources: Vec<_> = located
@@ -32,7 +41,7 @@ pub(super) fn extract_located_migration_facts(
         .map(crate::parse::LocatedStatement::policy_start)
         .collect();
     let statements: Vec<_> = located.into_iter().map(|item| item.statement).collect();
-    let mut facts = super::extract_parsed_migration_facts(
+    let (mut facts, ops) = super::extract_parsed_migration_facts(
         sql,
         &statements,
         &unanalyzable_statements,
@@ -42,5 +51,5 @@ pub(super) fn extract_located_migration_facts(
         trigger,
     );
     facts.function_calls.extend_from_slice(&functions);
-    facts
+    (facts, ops)
 }

@@ -1,0 +1,80 @@
+use super::catalogs::CatalogBase;
+use super::{has_history, Catalogs};
+use crate::codebase::postgres::{SqlWriteColumns, SqlWriteFact};
+use no_mistakes_postgres_sql::types::SqlCreationNamespace;
+use std::sync::Arc;
+
+fn add(bare: &str, schemas: Option<&[&str]>, retired: &[&str], column: &str) -> crate::codebase::rules::postgres_no_generated_column_writes::catalog::UnresolvedAdd {
+    crate::codebase::rules::postgres_no_generated_column_writes::catalog::UnresolvedAdd {
+        bare: bare.to_owned(),
+        schemas: schemas.map(|list| list.iter().map(|s| (*s).to_owned()).collect()),
+        retired_schemas: retired.iter().map(|s| (*s).to_owned()).collect(),
+        column: column.to_owned(),
+        generated: true,
+    }
+}
+
+fn write(table: &str, columns: SqlWriteColumns, column_keys: Option<Vec<&str>>, default_values: bool) -> SqlWriteFact {
+    SqlWriteFact {
+        table: table.to_owned(),
+        columns,
+        line: 1,
+        column: 1,
+        column_keys: column_keys.map(|k| k.into_iter().map(str::to_owned).collect()),
+        self_assignment_only: false,
+        default_values,
+    }
+}
+
+#[test]
+fn unresolved_add_matches_qualified_scoped_ordered_and_write_column_shapes() {
+    assert!(!has_history(&Default::default()));
+    let mut base = CatalogBase::default();
+    base.known_tables.insert("pg_temp.other".into(), true);
+    base.known_tables.insert("app.items".into(), true);
+    base.known_tables.insert("plain".into(), true);
+    base.unresolved_adds.push(add("items", Some(&["app", "public"]), &["app"], "g"));
+    let base = Arc::new(base);
+
+    let no_path = Catalogs { base: Arc::clone(&base), search_path: None };
+    assert!(!no_path.has_unresolved_add_for(&write("pg_temp.items", SqlWriteColumns::All, None, false)));
+    assert!(!no_path.has_unresolved_add_for(&write("app.items", SqlWriteColumns::All, None, false)));
+    assert!(no_path.has_unresolved_add_for(&write("public.items", SqlWriteColumns::All, None, false)));
+    assert!(no_path.has_unresolved_add_for(&write("public.items", SqlWriteColumns::Named(vec!["G".into()]), None, false)));
+    assert!(no_path.has_unresolved_add_for(&write("public.items", SqlWriteColumns::Named(vec!["x".into()]), Some(vec!["g"]), false)));
+    assert!(!no_path.has_unresolved_add_for(&write("public.items", SqlWriteColumns::Positional(Some(0)), None, false)));
+    assert!(!no_path.has_unresolved_add_for(&write("public.items", SqlWriteColumns::Positional(None), None, true)));
+    assert!(no_path.has_unresolved_add_for(&write("public.items", SqlWriteColumns::Positional(Some(2)), None, false)));
+
+    let ordered = Catalogs {
+        base: Arc::clone(&base),
+        search_path: Some(SqlCreationNamespace::Ordered(vec!["pg_temp".into(), "public".into()])),
+    };
+    let pg_write = write("other", SqlWriteColumns::All, None, false);
+    assert!(!ordered.has_unresolved_add_for(&pg_write));
+    assert!(ordered.has_unresolved_add_for(&write("items", SqlWriteColumns::All, None, false)));
+
+    let ordered_app = Catalogs {
+        base: Arc::clone(&base),
+        search_path: Some(SqlCreationNamespace::Ordered(vec!["app".into()])),
+    };
+    assert!(!ordered_app.has_unresolved_add_for(&write("items", SqlWriteColumns::All, None, false)));
+
+    let mut bare_base = (*base).clone();
+    bare_base.unresolved_adds = vec![add("plain", None, &["retired"], "g")];
+    let bare_cat = Catalogs {
+        base: Arc::new(bare_base),
+        search_path: Some(SqlCreationNamespace::Single("public".into())),
+    };
+    assert!(bare_cat.has_unresolved_add_for(&write("plain", SqlWriteColumns::All, None, false)));
+
+    let open_base = CatalogBase {
+        unresolved_adds: vec![add("items", None, &["app"], "g")],
+        ..Default::default()
+    };
+    let open_ordered = Catalogs {
+        base: Arc::new(open_base),
+        search_path: Some(SqlCreationNamespace::Ordered(vec!["app".into(), "public".into()])),
+    };
+    assert!(open_ordered.has_unresolved_add_for(&write("items", SqlWriteColumns::All, None, false)));
+}

@@ -52,14 +52,14 @@ pub(in crate::schema_state::extract) fn push_opaque(
     table_presence: OpaqueTablePresence,
     out: &mut Vec<SqlSchemaEvent>,
 ) {
-    out.push(SqlSchemaEvent {
+    out.push(SqlSchemaEvent::at(
         line,
         source_order,
-        kind: SqlSchemaEventKind::Opaque {
+        SqlSchemaEventKind::Opaque {
             target: None,
             categories: SchemaCoverageCategory::ALL.to_vec(),
             reason: reason.to_string(),
             table_presence,
         },
-    });
+    ));
 }

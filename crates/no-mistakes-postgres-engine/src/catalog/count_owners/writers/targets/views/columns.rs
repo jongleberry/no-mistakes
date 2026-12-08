@@ -14,10 +14,9 @@ pub(super) fn map_columns(
     for item in projection {
         match item {
             SelectItem::Wildcard(_) => has_wildcard = true,
-            SelectItem::QualifiedWildcard(kind, _) => {
-                if !wildcard_matches(kind, qualifier, source_name, has_alias) {
-                    return None;
-                }
+            SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(obj), _)
+                if wildcard_matches(obj, qualifier, source_name, has_alias) =>
+            {
                 has_wildcard = true;
             }
             SelectItem::UnnamedExpr(expr) => {
@@ -29,7 +28,7 @@ pub(super) fn map_columns(
                 let mapped = plain_column(expr, qualifier, source_name, has_alias);
                 record_mapping(&mut explicit, ident_key(alias), mapped);
             }
-            SelectItem::ExprWithAliases { .. } => return None,
+            _ => return None,
         }
     }
     written
@@ -74,14 +73,11 @@ fn plain_column(
 }
 
 fn wildcard_matches(
-    kind: &SelectItemQualifiedWildcardKind,
+    obj: &ObjectName,
     qualifier: &str,
     source_name: &ObjectName,
     has_alias: bool,
 ) -> bool {
-    let SelectItemQualifiedWildcardKind::ObjectName(obj) = kind else {
-        return false;
-    };
     match obj.0.as_slice() {
         [single] => single
             .as_ident()

@@ -1,5 +1,5 @@
 use super::{
-    finding::{message, relation_width, width_straddles_limit},
+    finding::{matches_configured_relation, message, relation_width, width_straddles_limit},
     StarPolicy,
 };
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts};
@@ -27,7 +27,7 @@ pub fn judge(
         let listed = opts
             .relations
             .iter()
-            .any(|relation| relation.eq_ignore_ascii_case(&star.relation));
+            .any(|relation| matches_configured_relation(relation, &star.relation));
         if !listed {
             let Some((min, max)) = relation_width(catalog, &star.relation) else {
                 unknown_relation = true;

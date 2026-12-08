@@ -18,12 +18,12 @@ fn catalogs(order: Option<Vec<String>>, complete: bool) -> Catalogs {
         known_tables.insert("votes".to_string(), true);
     }
     Catalogs {
-        catalog: columns.clone(),
-        trigger: GeneratedTableColumns::default(),
-        combined: columns,
-        known_tables,
-        uncertain_tables: Default::default(),
-        known_visible: Default::default(),
+        base: std::sync::Arc::new(super::super::history::catalogs::CatalogBase {
+            catalog: columns.clone(),
+            combined: columns,
+            known_tables,
+            ..Default::default()
+        }),
         search_path: None,
     }
 }

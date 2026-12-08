@@ -42,6 +42,31 @@ pub(super) fn extend_writes<'a>(
             let snapshot = lookup(write.line, write.column);
             if let Some(reason) = unproven_target(snapshot, write) {
                 unproven.push((write.line, write.table.clone(), write_index, reason));
+            } else if let Some(pending) =
+                snapshot.metadata(&snapshot.pending_generated, &write.table)
+            {
+                let writes_pending = match &write.columns {
+                    SqlWriteColumns::Named(columns) => columns.iter().enumerate().any(|(i, col)| {
+                        write
+                            .column_keys
+                            .as_ref()
+                            .and_then(|keys| keys.get(i))
+                            .map_or_else(
+                                || pending.generated.contains(&col.to_ascii_lowercase()),
+                                |key| pending.generated.contains(key),
+                            )
+                    }),
+                    SqlWriteColumns::All => !pending.generated.is_empty(),
+                    SqlWriteColumns::Positional(_) => false,
+                };
+                if writes_pending {
+                    unproven.push((
+                        write.line,
+                        pending.name.clone(),
+                        write_index,
+                        UnprovenWrite::GuardedColumn,
+                    ));
+                }
             }
             let Some(meta) = snapshot.metadata(&snapshot.combined, &write.table) else {
                 continue;
@@ -60,14 +85,16 @@ pub(super) fn extend_writes<'a>(
                     .map(|(_, column)| column.clone())
                     .collect(),
                 SqlWriteColumns::Positional(width) => {
-                    if meta.column_order.is_none() && width.is_some_and(|count| count > 0) {
+                    let unknown_width = width.is_none() && !write.default_values;
+                    let supplies_values = unknown_width || width.is_some_and(|count| count > 0);
+                    if (unknown_width || meta.column_order.is_none()) && supplies_values {
                         if !snapshot.uncertain_creation(&write.table) {
-                            unproven.push((
-                                write.line,
-                                meta.name.clone(),
-                                write_index,
-                                UnprovenWrite::Positional,
-                            ));
+                            let reason = if meta.column_order.is_none() {
+                                UnprovenWrite::Positional
+                            } else {
+                                UnprovenWrite::UnknownWidth
+                            };
+                            unproven.push((write.line, meta.name.clone(), write_index, reason));
                         }
                         Vec::new()
                     } else {
@@ -135,9 +162,10 @@ fn unproven_target(snapshot: &Catalogs, write: &SqlWriteFact) -> Option<Unproven
     {
         return Some(UnprovenWrite::CreationNamespace);
     }
-    snapshot
-        .uncertain_write_target(&snapshot.combined, write)
-        .then_some(UnprovenWrite::SearchPath)
+    (snapshot.uncertain_write_target(&snapshot.combined, write)
+        || snapshot.uncertain_write_target(&snapshot.pending_generated, write)
+        || snapshot.has_unresolved_add_for(write))
+    .then_some(UnprovenWrite::SearchPath)
 }
 
 fn write_site(

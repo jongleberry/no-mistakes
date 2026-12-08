@@ -71,7 +71,9 @@ fn executed_expression(
             .and_then(|name| variables.get(&name))
             .and_then(|value| value.as_ref())
         {
-            return Some(value.clone());
+            let mut cloned = value.clone();
+            cloned.execution_origin = Some(origin);
+            return Some(cloned);
         }
     }
     static_expression(expression, original, body, origin)

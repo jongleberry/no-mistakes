@@ -188,6 +188,7 @@ fn push_schema_statement(
         source_lines,
         source_bytes: source_bytes.to_vec(),
         anchor_offset: source_bytes.first().map_or(0, |origin| origin.offset),
+        execution_origin: None,
         source_order: body
             .source_order
             .iter()

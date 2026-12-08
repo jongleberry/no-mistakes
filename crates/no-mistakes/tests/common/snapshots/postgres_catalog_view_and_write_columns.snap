@@ -7,6 +7,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "migration-conditional.sql",
+          "line": 3,
+          "message": "migration-conditional.sql:3: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write: a later ADD COLUMN IF NOT EXISTS leaves generated status uncertain for `conditional_items`",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.conditional_items SET stored_note = 1 WHERE id = 1;",
+          "target": "generated-write"
+        },
+        {
           "file": "queries.mts",
           "line": 14,
           "message": "queries.mts:14: postgres-no-generated-column-writes application #0 has unresolved SQL for generated-write, trigger-maintained-write: unknown-relation-or-write-width",

@@ -58,7 +58,8 @@ metadata or save a supplement. `check --connection-env` uses the catalog directl
 [`postgres catalog`](../cli/postgres.md) generates the tool-owned JSON directly from
 PostgreSQL, without an application snapshot producer. Complete coverage is accepted
 by every catalog check. Explicit ordering coverage is accepted by conflict/lock
-ordering checks and `postgres-lock-written-rows-only`; full-schema checks reject it.
+ordering checks, `postgres-lock-written-rows-only`, and
+`postgres-no-generated-column-writes`; full-schema checks reject it.
 The written-row lock check uses only the relationships present in that catalog.
 For one database, conflict and lock ordering report identical findings from
 either coverage.

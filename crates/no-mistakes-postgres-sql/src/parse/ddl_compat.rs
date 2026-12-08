@@ -13,6 +13,7 @@ pub(crate) use comment::{comment_function_signature, relation_object_comment};
 mod materialized_view;
 mod metadata;
 mod sequence;
+mod set_schema;
 pub(crate) use index_only::has_only as create_index_has_only;
 pub(super) use index_only::original_sources;
 pub(crate) use sequence::sequence_owner;
@@ -48,6 +49,7 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
             .filter(|token| !matches!(token.token, Token::Whitespace(_)));
         let candidate = match (head.next(), head.next()) {
             (Some(first), Some(_)) if word(first, "ANALYZE") => true,
+            (Some(first), Some(second)) if set_schema::is_candidate(first, second) => true,
             (Some(first), Some(second)) if word(first, "COMMENT") => word(second, "ON"),
             (Some(first), Some(second)) if word(first, "ALTER") => {
                 word(second, "INDEX")
@@ -92,6 +94,7 @@ pub(super) fn normalize(tokens: &mut Vec<TokenWithSpan>) {
             continue;
         }
         let replacement = analyze::rewrite(&code)
+            .or_else(|| set_schema::rewrite(&code))
             .or_else(|| trigger::rewrite(&code))
             .or_else(|| normalize_inherited_alter_table(&code))
             .or_else(|| table_like::rewrite(&code))

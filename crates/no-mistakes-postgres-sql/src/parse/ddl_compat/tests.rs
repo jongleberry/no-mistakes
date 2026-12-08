@@ -382,3 +382,24 @@ fn unmatched_closing_bracket_in_table_like_returns_none_without_panicking() {
     let recovered = crate::parse::parse_postgres_sql_lenient_with_sources(sql, sql);
     assert_eq!(recovered.len(), 2);
 }
+
+#[test]
+fn set_schema_rewrites_to_search_path_and_rejects_malformed_forms() {
+    for valid in [
+        "SET SCHEMA 'audit';",
+        "SET LOCAL SCHEMA 'audit';",
+        "SET SESSION SCHEMA $$audit$$;",
+        "SET SCHEMA E'audit';",
+    ] {
+        let parsed = parse_postgres_sql(valid).expect(valid);
+        assert!(matches!(parsed.as_slice(), [Statement::Set(_)]), "{valid}");
+    }
+    for invalid in [
+        "SET SCHEMA audit;",
+        "SET SCHEMA;",
+        "SET SCHEMA 'audit' extra;",
+        "SET LOCAL SCHEMA audit;",
+    ] {
+        assert!(parse_postgres_sql(invalid).is_err(), "{invalid}");
+    }
+}

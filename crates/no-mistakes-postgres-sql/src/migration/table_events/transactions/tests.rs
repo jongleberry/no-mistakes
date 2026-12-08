@@ -18,7 +18,7 @@ fn marker(order: usize, command: Command) -> Marker {
 
 fn retained_events(orders: &[Vec<usize>], markers: &[Marker]) -> Vec<bool> {
     let borrowed = orders.iter().map(Vec::as_slice).collect::<Vec<_>>();
-    super::retained_events(&borrowed, markers)
+    super::retained_events(&borrowed, markers, true)
 }
 
 #[test]

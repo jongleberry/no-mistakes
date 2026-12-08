@@ -1,0 +1,66 @@
+use sqlparser::ast::Expr;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) const MAX_DEFERRED_CLAUSES: usize = 8;
+pub(super) type DeferredComparison = (String, bool, Vec<String>);
+pub(super) type JoinScopedColumn = (String, Vec<usize>, Vec<String>);
+pub(super) type JoinScopedClause = (Vec<usize>, BTreeSet<String>);
+
+pub(in super::super) struct ProjectedColumns {
+    pub constrained: Vec<String>,
+    pub unqualified: Vec<String>,
+    pub pending_comparisons: Vec<DeferredComparison>,
+    pub join_scoped_columns: Vec<JoinScopedColumn>,
+    pub inner_scope: Option<Box<crate::SqlInnerScopePredicateFact>>,
+    pub uncertain_unqualified: Vec<String>,
+}
+
+pub(in super::super) struct ExtraOn<'a> {
+    pub expr: &'a Expr,
+    pub alias_hidden: bool,
+    pub join_alias: Option<String>,
+    pub join_members: Vec<usize>,
+    pub join_all_base: bool,
+    pub join_has_column_aliases: bool,
+}
+
+pub(in super::super) struct Instance<'a> {
+    pub table: String,
+    pub alias: Option<String>,
+    pub column_aliases: Vec<String>,
+    pub joined: bool,
+    pub line: usize,
+    pub extra_on: Vec<ExtraOn<'a>>,
+    pub on: Option<&'a Expr>,
+    pub outer_alias_hidden: bool,
+    pub outer_join_alias: Option<String>,
+    pub outer_join_members: Vec<usize>,
+    pub outer_join_all_base: bool,
+    pub outer_join_has_column_aliases: bool,
+    pub outer_join_column_aliases: Option<(Vec<usize>, Vec<String>)>,
+    pub using_merged_peers: BTreeMap<String, BTreeSet<usize>>,
+}
+
+#[derive(Default)]
+pub(super) struct Cols {
+    pub proven: BTreeSet<String>,
+    pub pending: BTreeSet<String>,
+    pub deferred: BTreeMap<String, BTreeSet<(bool, BTreeSet<String>)>>,
+    pub join_scoped: BTreeMap<String, BTreeSet<JoinScopedClause>>,
+    pub uncertain_unqualified: BTreeSet<String>,
+}
+
+pub(super) struct Ctx<'a, P> {
+    pub instances: &'a [Instance<'a>],
+    pub index: usize,
+    pub from_items: usize,
+    pub all_base: bool,
+    pub positions: Option<&'a [(u32, u32)]>,
+    pub projection: &'a P,
+    pub outer_scope: bool,
+    pub alias_hidden: bool,
+    pub join_alias: Option<&'a str>,
+    pub join_members: &'a [usize],
+    pub join_all_base: bool,
+    pub join_has_column_aliases: bool,
+}

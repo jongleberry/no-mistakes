@@ -17,16 +17,17 @@ fn combined_catalog_reports_both_column_kinds() {
     let mut combined = trigger.clone();
     combined.extend_from(&generated);
     let catalogs = Catalogs {
-        catalog: generated,
-        trigger,
-        combined,
-        uncertain_tables: Default::default(),
-        known_visible: Default::default(),
+        base: std::sync::Arc::new(super::history::catalogs::CatalogBase {
+            catalog: generated,
+            trigger,
+            combined,
+            known_tables: tables
+                .iter()
+                .map(|(name, table)| (name.clone(), table.is_complete()))
+                .collect(),
+            ..Default::default()
+        }),
         search_path: None,
-        known_tables: tables
-            .iter()
-            .map(|(name, table)| (name.clone(), table.is_complete()))
-            .collect(),
     };
     let source = sources.read_path(&paths[1]).unwrap();
     let mut statement = crate::codebase::postgres::extract_sql_statement_facts(&source);
@@ -69,17 +70,20 @@ fn votes_catalog(order: Option<Vec<String>>) -> Catalogs {
         column_order: order,
     });
     Catalogs {
-        catalog: columns.clone(),
-        trigger: crate::codebase::postgres::GeneratedTableColumns::default(),
-        combined: columns,
-        uncertain_tables: Default::default(),
-        known_visible: Default::default(),
+        base: std::sync::Arc::new(super::history::catalogs::CatalogBase {
+            catalog: columns.clone(),
+            combined: columns,
+            ..Default::default()
+        }),
         search_path: None,
-        known_tables: std::collections::BTreeMap::new(),
     }
 }
 
-fn positional_messages(order: Option<Vec<String>>, width: Option<usize>) -> Vec<String> {
+fn positional_messages(
+    order: Option<Vec<String>>,
+    width: Option<usize>,
+    default_values: bool,
+) -> Vec<String> {
     let catalogs = votes_catalog(order);
     let mut statement = crate::codebase::postgres::SqlStatementFileFacts::default();
     statement
@@ -91,7 +95,7 @@ fn positional_messages(order: Option<Vec<String>>, width: Option<usize>) -> Vec<
             column: 1,
             column_keys: None,
             self_assignment_only: false,
-            default_values: false,
+            default_values,
         });
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let uncertainty = super::positional::PositionalUncertainty::Report;
@@ -116,15 +120,21 @@ fn positional_messages(order: Option<Vec<String>>, width: Option<usize>) -> Vec<
 
 #[test]
 fn unknown_order_requires_values_and_default_values_stay_clean() {
-    let unproven = positional_messages(None, Some(2));
+    let unproven = positional_messages(None, Some(2), false);
     assert_eq!(unproven.len(), 1);
     assert!(unproven[0].contains("column order is unknown"));
-    assert!(positional_messages(None, None).is_empty());
-    assert!(positional_messages(None, Some(0)).is_empty());
+    assert!(positional_messages(None, None, true).is_empty());
+    let unknown_source_unordered = positional_messages(None, None, false);
+    assert_eq!(unknown_source_unordered.len(), 1);
+    assert!(unknown_source_unordered[0].contains("column order is unknown"));
+    assert!(positional_messages(None, Some(0), false).is_empty());
     let order = Some(vec!["id".to_string(), "created_at".to_string()]);
-    assert!(positional_messages(order.clone(), None).is_empty());
-    assert!(positional_messages(order.clone(), Some(1)).is_empty());
-    let hit = positional_messages(order, Some(2));
+    assert!(positional_messages(order.clone(), None, true).is_empty());
+    let unknown_source_ordered = positional_messages(order.clone(), None, false);
+    assert_eq!(unknown_source_ordered.len(), 1);
+    assert!(unknown_source_ordered[0].contains("source width is unknown"));
+    assert!(positional_messages(order.clone(), Some(1), false).is_empty());
+    let hit = positional_messages(order, Some(2), false);
     assert_eq!(hit.len(), 1);
     assert!(hit[0].contains("votes.created_at"));
 }
@@ -235,8 +245,9 @@ fn scoped_target_follows_search_path_order_before_pg_temp() {
     use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 
     let mut catalogs = votes_catalog(None);
-    catalogs.known_tables.insert("audit.ordered_temp".into(), true);
-    catalogs.known_tables.insert("pg_temp.ordered_temp".into(), true);
+    let base = std::sync::Arc::make_mut(&mut catalogs.base);
+    base.known_tables.insert("audit.ordered_temp".into(), true);
+    base.known_tables.insert("pg_temp.ordered_temp".into(), true);
     let ordered = SqlCreationNamespace::Ordered(vec!["audit".into(), "pg_temp".into()]);
     assert_eq!(
         catalogs.scoped_target("ordered_temp", &ordered).as_deref(),
@@ -310,7 +321,9 @@ fn guarded_generated_column_keeps_positional_uncertainty_and_default_values_stay
     assert!(named_findings.finish().is_empty());
 
     let mut uncertain = Catalogs::build(&tables, &options);
-    uncertain.uncertain_tables.insert("ordered_items".into());
+    std::sync::Arc::make_mut(&mut uncertain.base)
+        .uncertain_tables
+        .insert("ordered_items".into());
     let default_values = extract_sql_statement_facts("INSERT INTO ordered_items DEFAULT VALUES;");
     let mut default_findings = crate::codebase::rules::PostgresFindings::default();
     extend_writes(
@@ -379,4 +392,103 @@ UPDATE items SET tripled = 6;
     assert_eq!(msgs.len(), 2, "{msgs:?}");
     assert!(msgs.iter().any(|m| m.contains("doubled")));
     assert!(msgs.iter().any(|m| m.contains("tripled")));
+}
+
+#[test]
+fn search_path_only_changes_reuse_shared_catalog_base() {
+    use crate::codebase::postgres::{extract_migration_facts, extract_sql_statement_facts};
+    use crate::codebase::rules::postgres_no_generated_column_writes::{
+        catalog, compile_options, Options,
+    };
+
+    let sql = "\
+CREATE TABLE public.items (id integer, g integer GENERATED ALWAYS AS (id + 1) STORED);
+SET search_path TO public;
+INSERT INTO items (id) VALUES (1);
+SET search_path TO audit;
+INSERT INTO items (id) VALUES (2);
+SET search_path TO reporting;
+INSERT INTO items (id) VALUES (3);
+";
+    let mut migration = extract_migration_facts(sql);
+    migration.path = PathBuf::from("migration.sql");
+    let schema = [&migration];
+    let baseline = catalog::LiveTables::default();
+    let options = compile_options(&Options::default()).unwrap();
+    let statement = extract_sql_statement_facts(sql);
+    let snapshots = super::history::snapshots(
+        &schema,
+        &migration,
+        std::slice::from_ref(&statement),
+        &options,
+        &baseline,
+    );
+    assert_eq!(snapshots.len(), 3);
+    let mut bases = snapshots.values().map(|catalog| &catalog.base);
+    let first = bases.next().unwrap();
+    assert!(bases.all(|other| std::sync::Arc::ptr_eq(first, other)));
+}
+
+#[test]
+fn dropped_view_unblocks_guarded_replacement_and_retires_unresolved_adds_per_schema() {
+    use crate::codebase::postgres::{
+        extract_migration_facts, extract_sql_statement_facts, SchemaCatalog,
+    };
+    use crate::codebase::rules::postgres_no_generated_column_writes::{
+        catalog, compile_options, Options,
+    };
+
+    let catalog_json = SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","schema":"public","tables":{},"views":{"public.items":{"materialized":false,"definition":"SELECT 1 AS id"}}}"#,
+    )
+    .unwrap();
+    let sql = "\
+DROP VIEW public.items;
+CREATE TABLE IF NOT EXISTS public.items (id integer, g integer GENERATED ALWAYS AS (id + 1) STORED);
+UPDATE public.items SET g = 1;
+CREATE TABLE audit.other (id integer);
+CREATE TABLE public.other (id integer);
+SET search_path TO \"$user\", public;
+ALTER TABLE other ADD COLUMN col integer GENERATED ALWAYS AS (id + 1) STORED;
+ALTER TABLE public.other DROP COLUMN IF EXISTS col;
+ALTER TABLE public.other ADD COLUMN col integer;
+UPDATE public.other SET col = 1;
+UPDATE audit.other SET col = 1;
+";
+    let mut migration = extract_migration_facts(sql);
+    migration.path = PathBuf::from("migration.sql");
+    let schema = [&migration];
+    let baseline = catalog::before_migrations(&catalog_json, &schema).unwrap();
+    let options = compile_options(&Options::default()).unwrap();
+    let statement = extract_sql_statement_facts(sql);
+    let snapshots = super::history::snapshots(
+        &schema,
+        &migration,
+        std::slice::from_ref(&statement),
+        &options,
+        &baseline,
+    );
+    let mut findings = crate::codebase::rules::PostgresFindings::default();
+    let uncertainty = super::positional::PositionalUncertainty::Report;
+    let lookup = |line: usize, column: usize| &snapshots[&super::history::snapshot_key(&migration, line, column)];
+    extend_writes(
+        &mut findings,
+        "migration.sql",
+        &[statement],
+        &mut crate::codebase::rules::VariantFindingDedup::default(),
+        &lookup,
+        &super::positional::WriteScan {
+            source: Some(sql),
+            anchors: &[],
+            uncertainty: &uncertainty,
+        },
+    );
+    let summary: Vec<_> = findings
+        .finish()
+        .into_iter()
+        .map(|f| (f.line, f.target.unwrap_or_default(), f.message))
+        .collect();
+    assert_eq!(summary.len(), 2, "{summary:?}");
+    assert_eq!((summary[0].0, summary[0].1.as_str()), (3, "g"));
+    assert_eq!((summary[1].0, summary[1].1.as_str()), (11, "unanalyzable"));
 }

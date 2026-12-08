@@ -46,7 +46,7 @@ pub(super) fn scan(
         );
     }
     let queries = crate::codebase::check_facts::PathMembership::new(query_files);
-    let live = catalog::live_columns(&schema);
+    let (live, temp_prefixes) = catalog::live_columns_and_temp_prefixes(&schema);
     let tracked = catalog::tracked_columns(&live, opts);
     let columns = catalog::column_index(&live).with_external_relations(&tracked);
     let mut findings = crate::codebase::rules::PostgresFindings::default();
@@ -54,18 +54,17 @@ pub(super) fn scan(
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     let schema_by_path: crate::fx::FxHashMap<_, _> = schema
         .iter()
-        .map(|&file| {
-            (
-                file.path.as_path(),
-                (file, catalog::temporary_timeline(file, opts)),
+        .map(|&file| (file.path.as_path(), file))
+        .collect();
+    if tracked.is_empty()
+        && !schema.iter().any(|file| {
+            catalog::has_tracked_temporary_tables(
+                temp_prefixes.get(file.path.as_path()),
+                file,
+                opts,
             )
         })
-        .collect();
-    let has_temporary_tracked = schema_by_path
-        .values()
-        .flat_map(|(_, timeline)| timeline)
-        .any(|snapshot| !snapshot.tracked.is_empty());
-    if tracked.is_empty() && !has_temporary_tracked {
+    {
         return Ok(findings);
     }
     if !tracked.is_empty() && context.wants_sql_verdicts() {
@@ -107,15 +106,51 @@ pub(super) fn scan(
                 );
             }
         }
-        let schema_file = schema_by_path.get(file.path.as_path());
-        let timeline = schema_file.map_or(&[][..], |(_, timeline)| timeline.as_slice());
-        let search_path = |use_: &crate::codebase::postgres::statements::SqlColumnUseFact| {
-            schema_file.and_then(|(schema, _)| {
-                schema.search_path_before((use_.line, use_.position_column))
+        let schema_file = schema_by_path.get(file.path.as_path()).copied();
+        let mut temp_cursor = schema_file
+            .filter(|file_facts| catalog::has_temporary_tables(file_facts))
+            .map(|file_facts| {
+                catalog::TemporaryCursor::with_permanent(
+                    temp_prefixes
+                        .get(file_facts.path.as_path())
+                        .cloned()
+                        .unwrap_or_default(),
+                    file_facts,
+                    opts,
+                )
+            });
+        let mut uses: Vec<_> = file
+            .selects
+            .iter()
+            .enumerate()
+            .flat_map(|(select_index, select)| {
+                select
+                    .column_uses
+                    .iter()
+                    .enumerate()
+                    .map(move |(column_index, use_)| {
+                        (SqlFactSite::Column(select_index, column_index), use_)
+                    })
             })
-        };
-        let mut record_use = |site: SqlFactSite, use_: &crate::codebase::postgres::statements::SqlColumnUseFact| {
-            let active = catalog::active_catalog(timeline, use_);
+            .chain(
+                file.mutation_column_uses
+                    .iter()
+                    .enumerate()
+                    .map(|(index, use_)| (SqlFactSite::MutationColumn(index), use_)),
+            )
+            .collect();
+        if temp_cursor.is_some() {
+            uses.sort_by_key(|(_, use_)| (use_.line, use_.position_column));
+        }
+        for (site, use_) in uses {
+            let active = if let Some(cursor) = temp_cursor.as_mut() {
+                cursor.advance_before((use_.line, use_.position_column));
+                cursor.active_catalog()
+            } else {
+                None
+            };
+            let search_path = schema_file
+                .and_then(|schema| schema.search_path_before((use_.line, use_.position_column)));
             let checked = column_checks_active(
                 &rel,
                 std::slice::from_ref(use_),
@@ -123,7 +158,7 @@ pub(super) fn scan(
                 &tracked,
                 &columns,
                 active,
-                search_path(use_),
+                search_path,
             );
             for finding in checked.findings {
                 dedup.push(&mut findings, file, site.clone(), source.as_deref(), finding);
@@ -139,14 +174,6 @@ pub(super) fn scan(
                     &column,
                 ));
             }
-        };
-        for (select_index, select) in file.selects.iter().enumerate() {
-            for (column_index, use_) in select.column_uses.iter().enumerate() {
-                record_use(SqlFactSite::Column(select_index, column_index), use_);
-            }
-        }
-        for (index, use_) in file.mutation_column_uses.iter().enumerate() {
-            record_use(SqlFactSite::MutationColumn(index), use_);
         }
     }
     findings.sort();

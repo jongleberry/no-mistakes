@@ -275,7 +275,12 @@ fn postgres_catalog_view_and_write_columns_snapshot() {
     );
     assert_eq!(
         lines("advisories"),
-        [("queries.mts", 3), ("queries.mts", 6), ("queries.mts", 14)]
+        [
+            ("migration-conditional.sql", 3),
+            ("queries.mts", 3),
+            ("queries.mts", 6),
+            ("queries.mts", 14)
+        ]
     );
 }
 
@@ -462,4 +467,25 @@ fn postgres_catalog_system_width_uncertainty_snapshot() {
         .as_str()
         .unwrap()
         .contains("unknown-relation-width"));
+}
+
+#[test]
+fn postgres_catalog_system_width_report_snapshot() {
+    use super::check_json_snapshot::assert_saved_fixture_report;
+
+    let root = rules_path("postgres-explicit-columns", "fixture", "system-width");
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_system_width_report",
+        &[("report", root.clone(), root.join("report.yml"))],
+        &[],
+        &[],
+    );
+    let rules = report["report"]["report"]["rules"].as_array().unwrap();
+    let mut lines: Vec<_> = rules
+        .iter()
+        .filter(|entry| entry["file"] == "queries.mts")
+        .map(|entry| entry["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [3, 7, 8], "{rules:?}");
 }

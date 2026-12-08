@@ -2,47 +2,13 @@ use super::super::RULE_ID;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::{
-    EmbeddedSqlFileFacts, EmbeddedSqlOptions, SqlObligationVerdict, SqlStatementFileFacts,
-    SqlVerdictStatus,
+    EmbeddedSqlOptions, SqlObligationVerdict, SqlStatementFileFacts, SqlVerdictStatus,
 };
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-/// Executor call that owns one prepared statement, shared with policy verdicts.
-#[derive(Clone)]
-pub(super) struct CallAnchor {
-    pub(super) span: (u32, u32),
-    pub(super) helper_lines: Vec<u32>,
-}
-
-/// One anchor per prepared statement, walking calls the way policy verdicts do.
-pub(super) fn call_anchors(
-    embedded: &EmbeddedSqlFileFacts,
-    statements: usize,
-) -> Vec<Option<CallAnchor>> {
-    let mut anchors = Vec::with_capacity(statements);
-    for (call, span) in embedded.calls.iter().zip(&embedded.call_spans) {
-        let helper_lines = embedded
-            .imported_call_lines
-            .get(span)
-            .cloned()
-            .unwrap_or_default();
-        for version in call.statement_calls() {
-            if version.sql_text.is_none() {
-                continue;
-            }
-            if anchors.len() == statements {
-                return anchors;
-            }
-            anchors.push(Some(CallAnchor {
-                span: *span,
-                helper_lines: helper_lines.clone(),
-            }));
-        }
-    }
-    anchors.resize(statements, None);
-    anchors
-}
+pub(super) mod anchors;
+pub(super) use anchors::{call_anchors, CallAnchor};
 
 /// How a columnless insert with unknown positions follows `unanalyzableSql`.
 pub(super) enum PositionalUncertainty<'a> {
@@ -61,8 +27,10 @@ pub(super) struct WriteScan<'a, 'b> {
 #[derive(Clone, Copy)]
 pub(super) enum UnprovenWrite {
     Positional,
+    UnknownWidth,
     CreationNamespace,
     SearchPath,
+    GuardedColumn,
 }
 
 pub(super) fn emit_unproven(
@@ -111,11 +79,19 @@ fn unproven_finding(file: &str, line: usize, table: &str, reason: UnprovenWrite)
 column order is unknown; name the columns explicitly so a generated or \
 trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
         ),
+        UnprovenWrite::UnknownWidth => format!(
+            "{file}:{line}: columnless insert into `{table}` cannot be checked because its \
+source width is unknown; name the columns explicitly so a generated or \
+trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
+        ),
         UnprovenWrite::CreationNamespace => format!(
             "{file}:{line}: write to `{table}` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore"
         ),
         UnprovenWrite::SearchPath => format!(
             "{file}:{line}: write to `{table}` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore"
+        ),
+        UnprovenWrite::GuardedColumn => format!(
+            "{file}:{line}: write to `{table}` cannot be checked because a later ADD COLUMN IF NOT EXISTS leaves whether the column is already generated uncertain; remove the guard or set unanalyzableSql: ignore"
         ),
     };
     RuleFinding {
@@ -144,14 +120,16 @@ fn advisory(
         rule: RULE_ID.to_string(),
         application: None,
         subcheck: match reason {
-            UnprovenWrite::Positional => "positional-column-order",
-            UnprovenWrite::CreationNamespace | UnprovenWrite::SearchPath => "generated-write",
+            UnprovenWrite::Positional | UnprovenWrite::UnknownWidth => "positional-column-order",
+            UnprovenWrite::CreationNamespace
+            | UnprovenWrite::SearchPath
+            | UnprovenWrite::GuardedColumn => "generated-write",
         }
         .to_string(),
         file: file.to_string(),
         span: anchor
             .map(|anchor| anchor.span)
-            .unwrap_or_else(|| line_span(source, line)),
+            .unwrap_or_else(|| anchors::line_span(source, line)),
         status: SqlVerdictStatus::Abstain,
         advisory: true,
         evidence: None,
@@ -163,31 +141,20 @@ fn advisory(
             UnprovenWrite::Positional => format!(
                 "an explicit column list is required for `{table}` because its column order is unknown"
             ),
+            UnprovenWrite::UnknownWidth => format!(
+                "an explicit column list is required for `{table}` because its source width is unknown"
+            ),
             UnprovenWrite::CreationNamespace => format!(
                 "the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran for `{table}`"
             ),
             UnprovenWrite::SearchPath => {
                 format!("search_path leaves the schema of write target `{table}` unresolved")
             }
+            UnprovenWrite::GuardedColumn => format!(
+                "a later ADD COLUMN IF NOT EXISTS leaves generated status uncertain for `{table}`"
+            ),
         }],
     }
-}
-
-fn line_span(source: &str, line: usize) -> (u32, u32) {
-    let target = line.max(1);
-    let mut start = 0usize;
-    let mut current = 1usize;
-    for (index, byte) in source.bytes().enumerate() {
-        if byte != b'\n' {
-            continue;
-        }
-        if current == target {
-            return (start as u32, (index + 1) as u32);
-        }
-        current += 1;
-        start = index + 1;
-    }
-    (start as u32, source.len() as u32)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

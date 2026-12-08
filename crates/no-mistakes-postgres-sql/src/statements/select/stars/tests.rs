@@ -199,3 +199,23 @@ fn lateral_body_names_do_not_count_as_uses_of_the_outer_alias() {
         vec![("users".to_string(), false, None, 1)]
     );
 }
+
+#[test]
+fn quoted_dotted_relation_names_preserve_quotes_in_star_projections() {
+    assert_eq!(
+        stars("SELECT * FROM \"pg_catalog.pg_class\""),
+        vec![("\"pg_catalog.pg_class\"".to_string(), false, None, 1)]
+    );
+    assert_eq!(
+        stars("SELECT \"pg_catalog.pg_class\".* FROM \"pg_catalog.pg_class\""),
+        vec![("\"pg_catalog.pg_class\"".to_string(), true, None, 1)]
+    );
+    assert_eq!(
+        returning("UPDATE \"pg_catalog.pg_class\" SET id = 1 RETURNING *"),
+        vec![("\"pg_catalog.pg_class\"".to_string(), false, None)]
+    );
+    assert_eq!(
+        stars("SELECT * FROM pg_catalog.pg_class"),
+        vec![("pg_catalog.pg_class".to_string(), false, None, 1)]
+    );
+}

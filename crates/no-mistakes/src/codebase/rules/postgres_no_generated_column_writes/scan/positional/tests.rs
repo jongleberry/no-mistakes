@@ -1,5 +1,6 @@
+use super::anchors::line_span;
 use super::{
-    call_anchors, emit_unproven, line_span, unproven_finding, CallAnchor, PositionalUncertainty,
+    call_anchors, emit_unproven, unproven_finding, CallAnchor, PositionalUncertainty,
     UnprovenWrite, WriteScan,
 };
 use crate::codebase::check_facts::CheckFactMap;
@@ -49,6 +50,28 @@ fn advise_without_source_records_an_empty_span() {
     assert_eq!(verdicts[0].span, (0, 0));
     assert_eq!(verdicts[0].subcheck, "positional-column-order");
     assert!(verdicts[0].residual_reasons[0].contains("`votes`"));
+    emit(
+        &mut PostgresFindings::default(),
+        "writes.sql",
+        &[(2, "votes".to_string(), 0, UnprovenWrite::UnknownWidth)],
+        None,
+        &[],
+        &PositionalUncertainty::Advise(&facts, &profile),
+    );
+    let verdicts = facts.sql_verdicts();
+    assert!(verdicts[1].residual_reasons[0].contains("source width is unknown"));
+    emit(
+        &mut PostgresFindings::default(),
+        "writes.sql",
+        &[(3, "votes".to_string(), 0, UnprovenWrite::GuardedColumn)],
+        None,
+        &[],
+        &PositionalUncertainty::Advise(&facts, &profile),
+    );
+    let verdicts = facts.sql_verdicts();
+    assert!(verdicts
+        .iter()
+        .any(|v| v.residual_reasons[0].contains("ADD COLUMN IF NOT EXISTS")));
 }
 
 #[test]

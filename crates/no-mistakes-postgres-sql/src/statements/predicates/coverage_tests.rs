@@ -150,3 +150,27 @@ fn an_empty_table_name_is_not_a_base_table() {
     let name = ObjectName(vec![ObjectNamePart::Identifier(Ident::new(""))]);
     assert!(base_table(&name, &[]).is_none());
 }
+
+#[test]
+fn nested_join_outer_alias_preserves_required_predicate_columns() {
+    let visible = extract_sql_statement_facts(
+        "SELECT * FROM (events e JOIN accounts a ON a.id = e.id) AS e WHERE e.tenant_id = $1",
+    );
+    assert!(visible.selects[0].relations.iter().all(|relation| relation
+        .join_scoped_columns
+        .iter()
+        .any(|(col, peers, rhs)| col == "tenant_id" && peers.len() == 1 && rhs.is_empty())));
+
+    let hidden = extract_sql_statement_facts(
+        "SELECT * FROM (events e JOIN accounts a ON a.id = e.id) AS j WHERE a.tenant_id = $1",
+    );
+    assert!(hidden.selects[0].relations.iter().all(|relation| {
+        !relation
+            .unqualified_columns
+            .contains(&"tenant_id".to_string())
+            && relation.join_scoped_columns.is_empty()
+            && !relation
+                .constrained_columns
+                .contains(&"tenant_id".to_string())
+    }));
+}

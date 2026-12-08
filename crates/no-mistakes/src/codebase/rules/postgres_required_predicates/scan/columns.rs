@@ -4,24 +4,25 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
 mod aliases;
+mod join_aliases;
 mod pending;
 use aliases::{known_columns, Occurrence};
 pub(super) use aliases::unqualified_candidate;
 use pending::{resolve_pending_comparisons, resolve_unqualified};
 
-pub(super) struct EffectiveColumns {
-    pub(super) present: BTreeSet<String>,
-    pub(super) uncertain: BTreeSet<String>,
-    pub(super) unresolved_alias: bool,
+pub(in super::super) struct EffectiveColumns {
+    pub(in super::super) present: BTreeSet<String>,
+    pub(in super::super) uncertain: BTreeSet<String>,
+    pub(in super::super) unresolved_alias: bool,
 }
 
-pub(super) fn effective_columns(
+pub(in super::super) fn effective_columns(
     relations: &[SqlRelationPredicateFact],
     index: usize,
     catalog: Option<&SchemaCatalog>,
 ) -> EffectiveColumns {
     let relation = &relations[index];
-    let target = Occurrence::new(relation, catalog);
+    let target = Occurrence::with_join(relations, index, catalog);
     let mut uncertain = BTreeSet::new();
     let unresolved_alias =
         aliases::record_unresolved_aliases(relation, catalog, &target, &mut uncertain);
@@ -35,43 +36,46 @@ pub(super) fn effective_columns(
         unresolved_alias,
     };
     let Some(catalog) = catalog else {
-        for (column, qualified, _) in &relation.pending_comparisons {
-            if *qualified {
-                if let Some(physical) = target.physical_name(column) {
-                    columns.uncertain.insert(physical.to_owned());
-                }
-            }
-        }
+        pending::record_absent_catalog(
+            &target,
+            &relation.pending_comparisons,
+            &mut columns.uncertain,
+        );
+        pending::apply_inner_scope(relations, index, None, &mut columns);
         return columns;
     };
-    if relation.unqualified_columns.is_empty() && relation.pending_comparisons.is_empty() {
-        return columns;
-    }
-    let peers: Vec<_> = relations
-        .iter()
-        .enumerate()
-        .filter(|(other, _)| *other != index)
-        .map(|(_, peer)| Occurrence::new(peer, Some(catalog)))
-        .collect();
-    for column in &relation.unqualified_columns {
-        resolve_unqualified(
+    if !relation.unqualified_columns.is_empty()
+        || !relation.pending_comparisons.is_empty()
+        || !relation.join_scoped_columns.is_empty()
+    {
+        let peers: Vec<_> = relations
+            .iter()
+            .enumerate()
+            .filter(|(other, _)| *other != index)
+            .map(|(other, _)| Occurrence::with_join(relations, other, Some(catalog)))
+            .collect();
+        for column in &relation.unqualified_columns {
+            resolve_unqualified(
+                &target,
+                &peers,
+                catalog,
+                column,
+                false,
+                &mut columns.present,
+                &mut columns.uncertain,
+            );
+        }
+        resolve_pending_comparisons(
+            relations,
+            index,
             &target,
             &peers,
             catalog,
-            column,
-            false,
             &mut columns.present,
             &mut columns.uncertain,
         );
     }
-    resolve_pending_comparisons(
-        relation,
-        &target,
-        &peers,
-        catalog,
-        &mut columns.present,
-        &mut columns.uncertain,
-    );
+    pending::apply_inner_scope(relations, index, Some(catalog), &mut columns);
     columns
 }
 
@@ -156,10 +160,7 @@ pub(super) fn contains_predicate(haystack: &str, needle: &str) -> bool {
 }
 
 fn normalize(sql: &str) -> String {
-    sql.split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_ascii_lowercase()
+    sql.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase()
 }
 
 pub(super) fn import_for(relation: &SqlRelationPredicateFact, column: &str) -> String {
@@ -193,8 +194,5 @@ pub(super) fn unknown_peer(
     index: usize,
     catalog: &SchemaCatalog,
 ) -> bool {
-    relations
-        .iter()
-        .enumerate()
-        .any(|(other, peer)| other != index && !known_columns(catalog, peer))
+    relations.iter().enumerate().any(|(other, peer)| other != index && !known_columns(catalog, peer))
 }

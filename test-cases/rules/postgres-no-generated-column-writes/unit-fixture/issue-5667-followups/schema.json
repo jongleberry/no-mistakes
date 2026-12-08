@@ -1,0 +1,38 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "public.recreated_after_drop": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "g": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
+    "public.guarded_col": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "g": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
+    "public.incarnations": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "note": { "dataType": "integer", "ordinalPosition": 2 },
+        "g": { "dataType": "integer", "ordinalPosition": 3, "generated": "stored" }
+      }
+    },
+    "public.source_rows": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "g": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    }
+  },
+  "views": {
+    "public.view_target": {
+      "materialized": false,
+      "definition": "SELECT 1 AS id, 2 AS g"
+    }
+  }
+}

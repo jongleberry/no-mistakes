@@ -12,7 +12,7 @@ use changes::MigrationChanges;
 
 pub(crate) fn before_migrations<'a>(
     catalog: &'a SchemaCatalog,
-    schema: &[&SqlSchemaFileFacts],
+    schema: &[&'a SqlSchemaFileFacts],
 ) -> anyhow::Result<LiveTables<'a>> {
     let namespace = catalog.declared_schema().map(relation_part_key);
     let mut tables = LiveTables {
@@ -75,6 +75,7 @@ pub(crate) fn before_migrations<'a>(
             catalog_order,
             unreplayed_drops: BTreeSet::new(),
             temporary: false,
+            on_commit_drop: false,
             can_qualify: false,
             creation_uncertain: false,
             visible_by_bare: false,
@@ -97,5 +98,30 @@ pub(crate) fn before_migrations<'a>(
     tables.retain(|key, table| {
         changes.restore_baseline(key, table, !ambiguous.contains(relation_suffix_key(key)))
     });
+    let baseline_tables: BTreeSet<String> = tables
+        .keys()
+        .filter(|k| !k.starts_with("pg_temp.") && !changes.has_guarded_create(k))
+        .cloned()
+        .collect();
+    let mut final_views = BTreeSet::new();
+    for view in catalog.views() {
+        let Some(mut key) = parse_relation_identity(&view.name) else {
+            continue;
+        };
+        if let Some(schema) = namespace
+            .as_deref()
+            .filter(|_| relation_suffix_key(&key) == key)
+        {
+            key = format!("{schema}.{key}");
+        }
+        final_views.insert(key);
+    }
+    (tables.occupied_views, tables.ordered_view_schemas) =
+        super::live::views::reconstruct_initial_views(
+            final_views,
+            &baseline_tables,
+            schema,
+            namespace.as_deref(),
+        );
     Ok(tables)
 }

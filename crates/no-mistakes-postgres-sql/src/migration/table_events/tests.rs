@@ -285,3 +285,145 @@ CREATE TABLE reset_ambient (id int);";
         ]
     );
 }
+
+#[test]
+fn set_schema_and_set_config_update_and_invalidate_creation_namespace() {
+    let sql = "\
+SET search_path TO public;
+SET SCHEMA 'audit';
+CREATE TABLE via_set_schema (id int);
+SELECT set_config('search_path', 'reporting', false);
+CREATE TABLE via_set_config (id int);
+BEGIN;
+SELECT set_config('search_path', 'tx_only', true);
+CREATE TABLE via_local_config (id int);
+COMMIT;
+CREATE TABLE after_commit (id int);
+WITH s AS (SELECT set_config('search_path', 'dynamic', false)) SELECT 1 FROM s;
+CREATE TABLE after_cte_config (id int);
+SET LOCAL SCHEMA 'ignored_outside_tx';
+CREATE TABLE after_local_outside_tx (id int);";
+    let facts = super::super::extract_migration_facts(sql);
+    let namespaces: Vec<_> = facts
+        .table_events
+        .iter()
+        .filter_map(|event| match event {
+            SqlTableSchemaEvent::Create {
+                unqualified_table,
+                creation_namespace,
+                ..
+            } => Some((unqualified_table.as_str(), creation_namespace.clone())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        namespaces,
+        vec![
+            (
+                "via_set_schema",
+                crate::types::SqlCreationNamespace::Single("audit".to_string()),
+            ),
+            (
+                "via_set_config",
+                crate::types::SqlCreationNamespace::Single("reporting".to_string()),
+            ),
+            (
+                "via_local_config",
+                crate::types::SqlCreationNamespace::Single("tx_only".to_string()),
+            ),
+            (
+                "after_commit",
+                crate::types::SqlCreationNamespace::Single("reporting".to_string()),
+            ),
+            (
+                "after_cte_config",
+                crate::types::SqlCreationNamespace::Unresolved,
+            ),
+            (
+                "after_local_outside_tx",
+                crate::types::SqlCreationNamespace::Unresolved,
+            ),
+        ]
+    );
+}
+
+#[test]
+fn immediate_do_and_static_execute_inherit_enclosing_search_path() {
+    let sql = "\
+SET search_path TO audit;
+DO $$ BEGIN EXECUTE 'CREATE TABLE exec_in_do (id int)'; END $$;
+DO 'BEGIN CREATE TABLE quoted_do_tbl (id int); SET search_path TO extra; EXECUTE ''CREATE TABLE nested_exec (id int)''; END';
+CREATE TABLE after_quoted_do (id int);";
+    let facts = super::super::extract_migration_facts(sql);
+    let namespaces: Vec<_> = facts
+        .table_events
+        .iter()
+        .filter_map(|event| match event {
+            SqlTableSchemaEvent::Create {
+                unqualified_table,
+                creation_namespace,
+                ..
+            } => Some((unqualified_table.as_str(), creation_namespace.clone())),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        namespaces.contains(&(
+            "exec_in_do",
+            crate::types::SqlCreationNamespace::Single("audit".to_string())
+        )),
+        "{namespaces:?}"
+    );
+    assert!(
+        namespaces.contains(&(
+            "quoted_do_tbl",
+            crate::types::SqlCreationNamespace::Single("audit".to_string())
+        )),
+        "{namespaces:?}"
+    );
+    assert!(
+        namespaces.contains(&(
+            "nested_exec",
+            crate::types::SqlCreationNamespace::Single("extra".to_string())
+        )),
+        "{namespaces:?}"
+    );
+    assert!(
+        namespaces.contains(&(
+            "after_quoted_do",
+            crate::types::SqlCreationNamespace::Single("extra".to_string())
+        )),
+        "{namespaces:?}"
+    );
+    assert_eq!(
+        facts.search_path_before((4, 1)),
+        Some(&crate::types::SqlCreationNamespace::Single(
+            "extra".to_string()
+        )),
+        "{namespaces:?}"
+    );
+}
+
+#[test]
+fn dynamic_rolled_back_events_and_nested_set_config_coverage() {
+    use crate::extract_migration_facts;
+    let dynamic_sql = "DO $$\nBEGIN\n  SET search_path TO app;\n  BEGIN\n    CREATE TABLE t (id int);\n    ROLLBACK;\n  END;\nEND $$;\nDO $$\nBEGIN\n  EXECUTE 'BEGIN; CREATE TABLE e (id int); ROLLBACK;';\nEND $$;\n";
+    let dynamic_facts = extract_migration_facts(dynamic_sql);
+    assert!(!dynamic_facts.rolled_back_table_events.is_empty());
+
+    let nested_sql = "\
+SELECT 1 WHERE set_config('search_path', current_user, true) IS NOT NULL;\n\
+SELECT 1 WHERE set_config(setting_name => 'search_path', new_value => 'app', is_local => false) IS NOT NULL;\n\
+SELECT 1 WHERE set_config(1, 'app', false) IS NOT NULL;\n\
+SELECT 1 WHERE set_config(current_user, 'app', false) IS NOT NULL;\n\
+SELECT set_config('search_path', 'app', true::pg_catalog.bool);\n\
+SELECT set_config('search_path', 'app', true::pg_catalog.boolean);\n\
+SELECT set_config('search_path', 'app', true::integer);\n";
+    let nested_facts = extract_migration_facts(nested_sql);
+    assert!(!nested_facts.search_path_changes.is_empty());
+
+    let discard_sql = "CREATE TEMP TABLE t (id int);\nDISCARD TEMP;\n";
+    let discard_facts = extract_migration_facts(discard_sql);
+    let state = crate::schema_state::SchemaState::from_named_files(&[("01.sql", &discard_facts)]);
+    assert!(state.relation("pg_temp", "t").is_none());
+}

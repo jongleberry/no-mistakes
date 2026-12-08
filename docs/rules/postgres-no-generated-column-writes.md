@@ -228,11 +228,18 @@ schema-qualified identities. Qualified DML matches that identity; unqualified
 DML matches a unique surviving table name and skips ambiguous names. Findings
 include the schema when multiple live tables share a name. An unqualified CREATE
 can still supply a later qualified ALTER for that same unqualified table.
-Replay uses the active search path for unqualified ALTER and DROP after a
-tracked path change. For a literal ordered path, replay selects the first
-known matching relation in that order. A visible temporary relation takes
-precedence unless the path explicitly places `pg_temp` elsewhere. Without
-path evidence, replay uses an exact or unique surviving relation.
+Replay uses the active search path for unqualified `ALTER` and `DROP` after a
+tracked path change (`SET search_path`, `SELECT set_config('search_path', ...)`,
+or `RESET search_path`, including remapped `DO`/static `EXECUTE` scopes). For a
+literal ordered path, replay selects the first known matching relation in that
+order, checking `visible_by_bare` permanent tables alongside `pg_temp` according
+to where `pg_temp` sits in the path. A visible temporary relation takes implicit
+precedence before permanent schemas only when `pg_temp` is not placed later in
+an explicit path. Without path evidence, replay uses an exact or unique
+surviving relation. View creation (`CREATE VIEW` or catalog views) occupies the
+same namespace slot so an unqualified view shadows a later permanent table, and
+competing bare table/view matches or schema-less fallback ambiguities keep the
+target unresolved under `unanalyzableSql`.
 Migration writes use the search path active at their statement position. If it
 leaves the target schema unresolved, a write that could assign a tracked
 generated or trigger-maintained column on a matching table follows

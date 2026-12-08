@@ -15,20 +15,28 @@ pub(super) fn references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
     found
 }
 
-pub(super) fn collect_unqualified_identifiers(
+pub(super) fn collect_deferred_identifiers(
     expr: &Expr,
-    positions: Option<&[(u32, u32)]>,
+    ctx: &Ctx<'_, impl super::super::Projection>,
     out: &mut BTreeSet<String>,
 ) {
     let expr = unwrap_expr(expr);
     if let Expr::Identifier(ident) = expr {
-        if !is_placeholder(ident, positions) {
+        if !is_placeholder(ident, ctx.positions) {
             out.insert(crate::idents::ident_key(ident));
         }
         return;
     }
+    if let Expr::CompoundIdentifier(parts) = expr {
+        if let Some((qualifier, column)) = qualifier_and_column(parts) {
+            if join_alias_matches(&qualifier, ctx) {
+                out.insert(column);
+            }
+        }
+        return;
+    }
     visit_child_exprs(expr, &mut |child| {
-        collect_unqualified_identifiers(child, positions, out);
+        collect_deferred_identifiers(child, ctx, out);
     });
 }
 
@@ -53,6 +61,9 @@ pub(super) fn qualifier_matches(
     ctx: &Ctx<'_, impl super::super::Projection>,
 ) -> bool {
     let instance = &ctx.instances[ctx.index];
+    if ctx.outer_scope && ctx.alias_hidden {
+        return false;
+    }
     if instance
         .alias
         .as_ref()
@@ -66,10 +77,23 @@ pub(super) fn qualifier_matches(
             .instances
             .iter()
             .filter(|other| {
-                other.alias.is_none() && ctx.projection.qualifier_matches(&other.table, qualifier)
+                (!ctx.outer_scope || !other.outer_alias_hidden)
+                    && other.alias.is_none()
+                    && ctx.projection.qualifier_matches(&other.table, qualifier)
             })
             .count()
             == 1
+}
+
+pub(super) fn join_alias_matches(
+    qualifier: &str,
+    ctx: &Ctx<'_, impl super::super::Projection>,
+) -> bool {
+    ctx.outer_scope && ctx.join_alias == Some(qualifier)
+}
+
+pub(super) fn unique_join_alias(ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
+    ctx.join_all_base && ctx.join_members.len() == 1 && !ctx.join_has_column_aliases
 }
 
 fn node_references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
@@ -85,8 +109,17 @@ fn node_references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) ->
                 .iter()
                 .any(|alias| alias == &key)
         }
-        Expr::CompoundIdentifier(parts) => qualifier_and_column(parts)
-            .is_some_and(|(qualifier, _)| qualifier_matches(&qualifier, ctx)),
+        Expr::CompoundIdentifier(parts) => {
+            qualifier_and_column(parts).is_some_and(|(qualifier, column)| {
+                qualifier_matches(&qualifier, ctx)
+                    || (join_alias_matches(&qualifier, ctx)
+                        && (unique_join_alias(ctx)
+                            || ctx.instances[ctx.index]
+                                .column_aliases
+                                .iter()
+                                .any(|alias| alias == &column)))
+            })
+        }
         _ => false,
     }
 }

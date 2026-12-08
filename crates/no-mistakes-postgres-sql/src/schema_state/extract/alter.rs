@@ -22,24 +22,24 @@ pub(super) fn extract_alter_table(
         if let Some(event) =
             super::auxiliary::relation::alter(&table, alter.if_exists, alter.only, operation)
         {
-            out.push(SqlSchemaEvent {
+            out.push(SqlSchemaEvent::at(
                 line,
-                source_order: source_order.to_vec(),
-                kind: SqlSchemaEventKind::Auxiliary(Box::new(event)),
-            });
+                source_order.to_vec(),
+                SqlSchemaEventKind::Auxiliary(Box::new(event)),
+            ));
             continue;
         }
         if let Some(mutation) = mutations::extract(operation) {
-            out.push(SqlSchemaEvent {
+            out.push(SqlSchemaEvent::at(
                 line,
-                source_order: source_order.to_vec(),
-                kind: SqlSchemaEventKind::AlterTable {
+                source_order.to_vec(),
+                SqlSchemaEventKind::AlterTable {
                     table: table.clone(),
                     if_exists: alter.if_exists,
                     only: alter.only,
                     mutation,
                 },
-            });
+            ));
             continue;
         }
         let mut kind = match operation {
@@ -107,11 +107,7 @@ pub(super) fn extract_alter_table(
                 rename_target: None,
             };
         }
-        out.push(SqlSchemaEvent {
-            line,
-            source_order: source_order.to_vec(),
-            kind,
-        });
+        out.push(SqlSchemaEvent::at(line, source_order.to_vec(), kind));
     }
 }
 

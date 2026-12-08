@@ -291,3 +291,99 @@ fn uncertain_enums_mark_selected_catalog_partial() {
     let all = SchemaCatalog::from_schema_state(&state, None).unwrap();
     assert_eq!(all.coverage(), CatalogCoverage::Partial);
 }
+
+#[test]
+fn conditional_discard_temp_preserves_permanent_relation_coverage() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let state = load_state("edge-cases", &["review_conditional_discard_temp.sql"]);
+    let items = state.relation("public", "items").unwrap();
+    assert!(items.coverage.all_proven());
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert_eq!(catalog.coverage(), CatalogCoverage::Complete);
+    let shadow = load_state(
+        "edge-cases",
+        &["review_conditional_discard_temp_shadow.sql"],
+    );
+    assert!(!shadow
+        .relation("public", "items")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    assert!(shadow
+        .relation("public", "untouched")
+        .unwrap()
+        .coverage
+        .all_proven());
+    assert_eq!(
+        SchemaCatalog::from_schema_state(&shadow, Some("public"))
+            .unwrap()
+            .coverage(),
+        CatalogCoverage::Partial
+    );
+}
+
+#[test]
+fn conditional_discard_temp_view_coverage_respects_temp_targets_and_search_path() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let state = load_state("edge-cases", &["review_conditional_discard_temp_views.sql"]);
+    assert!(state.opaque_statements.is_empty());
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert_eq!(catalog.coverage(), CatalogCoverage::Complete);
+    assert!(catalog.view_query("item_ids").is_some());
+
+    let shadow = load_state(
+        "edge-cases",
+        &["review_conditional_discard_temp_view_shadow.sql"],
+    );
+    assert!(!shadow.opaque_statements.is_empty());
+    assert_eq!(
+        SchemaCatalog::from_schema_state(&shadow, Some("public"))
+            .unwrap()
+            .coverage(),
+        CatalogCoverage::Partial
+    );
+}
+
+#[test]
+fn conditional_discard_temp_guarded_add_column_keeps_proven_noop_columns() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let state = load_state(
+        "edge-cases",
+        &["review_conditional_discard_temp_noop_add_column.sql"],
+    );
+    assert!(state.opaque_statements.is_empty());
+    assert!(state
+        .relation("public", "items")
+        .unwrap()
+        .coverage
+        .all_proven());
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert_eq!(catalog.coverage(), CatalogCoverage::Complete);
+    assert!(catalog
+        .relation("items")
+        .unwrap()
+        .columns
+        .iter()
+        .any(|c| c.name == "id"));
+
+    let added = load_state(
+        "edge-cases",
+        &["review_conditional_discard_temp_guarded_add_new.sql"],
+    );
+    assert!(!added
+        .relation("public", "items")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    assert_eq!(
+        SchemaCatalog::from_schema_state(&added, Some("public"))
+            .unwrap()
+            .coverage(),
+        CatalogCoverage::Partial
+    );
+}

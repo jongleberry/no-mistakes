@@ -23,11 +23,11 @@ pub(super) fn record_comment(
     match object_type {
         CommentObject::Table => {
             if let Some(table) = qualified_name(object_name) {
-                out.push(SqlSchemaEvent {
+                out.push(SqlSchemaEvent::at(
                     line,
                     source_order,
-                    kind: SqlSchemaEventKind::CommentTable { table, comment },
-                });
+                    SqlSchemaEventKind::CommentTable { table, comment },
+                ));
             }
         }
         CommentObject::Column => {
@@ -37,10 +37,10 @@ pub(super) fn record_comment(
                 [schema, table, column] => (Some(schema.clone()), table.clone(), column.clone()),
                 _ => return,
             };
-            out.push(SqlSchemaEvent {
+            out.push(SqlSchemaEvent::at(
                 line,
                 source_order,
-                kind: SqlSchemaEventKind::CommentColumn {
+                SqlSchemaEventKind::CommentColumn {
                     table: SqlQualifiedName {
                         schema,
                         name: table,
@@ -48,7 +48,7 @@ pub(super) fn record_comment(
                     column,
                     comment,
                 },
-            });
+            ));
         }
         _ => {}
     }
@@ -76,10 +76,10 @@ pub(super) fn record_unmodeled_ddl(
             operation: AlterTypeOperation::Rename(_),
             ..
         }) => {
-            out.push(SqlSchemaEvent {
+            out.push(SqlSchemaEvent::at(
                 line,
                 source_order,
-                kind: SqlSchemaEventKind::Opaque {
+                SqlSchemaEventKind::Opaque {
                     target: None,
                     categories: vec![
                         SchemaCoverageCategory::Columns,
@@ -90,7 +90,7 @@ pub(super) fn record_unmodeled_ddl(
                         .to_string(),
                     table_presence: OpaqueTablePresence::None,
                 },
-            });
+            ));
             return;
         }
         Statement::DropDomain(DropDomain {
@@ -121,27 +121,27 @@ pub(super) fn record_unmodeled_ddl(
                     .as_ref()
                     .and_then(super::table::extract_select_into)
                 {
-                    out.push(SqlSchemaEvent {
+                    out.push(SqlSchemaEvent::at(
                         line,
                         source_order,
-                        kind: SqlSchemaEventKind::CreateTable(event),
-                    });
+                        SqlSchemaEventKind::CreateTable(event),
+                    ));
                 }
             }
             return;
         }
         _ => return,
     };
-    out.push(SqlSchemaEvent {
+    out.push(SqlSchemaEvent::at(
         line,
         source_order,
-        kind: SqlSchemaEventKind::Opaque {
+        SqlSchemaEventKind::Opaque {
             target,
             categories: vec![category],
             reason: reason.to_string(),
             table_presence: OpaqueTablePresence::None,
         },
-    });
+    ));
 }
 
 pub(super) fn push_drops(
@@ -153,11 +153,11 @@ pub(super) fn push_drops(
 ) {
     for name in names {
         if let Some(qualified) = qualified_name(name) {
-            out.push(SqlSchemaEvent {
+            out.push(SqlSchemaEvent::at(
                 line,
-                source_order: source_order.to_vec(),
-                kind: make(qualified),
-            });
+                source_order.to_vec(),
+                make(qualified),
+            ));
         }
     }
 }

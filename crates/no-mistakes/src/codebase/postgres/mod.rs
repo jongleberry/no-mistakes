@@ -137,6 +137,7 @@ pub use executor_warnings::{
     configure_executor_warnings, executor_config_warnings, ExecutorWarningScan,
 };
 mod verdict;
+pub(crate) use no_mistakes_postgres_sql::SqlInnerScopePredicateFact;
 pub use no_mistakes_postgres_sql::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCheckConstraint, SchemaColumn,
     SchemaCoverageCategory, SchemaForeignKey, SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex,

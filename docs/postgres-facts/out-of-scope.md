@@ -23,9 +23,11 @@ Ordered CREATE and ADD COLUMN events retain `if_not_exists` so catalog consumers
 
 The shared migration comparator orders directories lexically and filenames by
 their first numeric run. Live write catalogs retain qualified table lifecycle
-identities and resolve unqualified DML only when the surviving relation is unique.
-Unqualified ALTER and DROP share the same temporary-table preference and unique
-suffix resolution; ambiguous lifecycle names do not alter a definite relation.
+identities, track `pg_temp` temporary relations and view occupancy per
+namespace, and resolve unqualified DML, `ALTER`, and `DROP` through the active
+`search_path` (`pg_temp` / `visible_by_bare` precedence). Ambiguous lifecycle
+names, competing view/table bare matches, or unresolved targets stay
+conservative and never alter a definite relation.
 
 `table_events_collected` distinguishes a collected empty executed-event stream
 from legacy Rust facts supplied without events. Broad table/column policy facts

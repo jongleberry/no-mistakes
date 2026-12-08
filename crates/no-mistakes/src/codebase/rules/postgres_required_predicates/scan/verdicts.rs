@@ -92,6 +92,7 @@ fn judge(
             }
         }
         Obligation::Column(table, required) => {
+            let mut uncertainty = None;
             for relations in relation_groups(statement, catalog) {
                 for (index, relation) in relations.iter().enumerate() {
                     if !columns::table_matches(&relation.table, table) {
@@ -101,7 +102,8 @@ fn judge(
                         return SqlBranchJudgment::abstain("missing-relation-catalog");
                     };
                     if !columns::known_relation(catalog, &relation.table) {
-                        return SqlBranchJudgment::abstain("unknown-relation");
+                        uncertainty.get_or_insert("unknown-relation");
+                        continue;
                     }
                     let effective = columns::effective_columns(relations, index, Some(catalog));
                     if !effective.present.contains(*required) {
@@ -110,13 +112,14 @@ fn judge(
                             || (columns::unqualified_candidate(relation, catalog, required)
                                 && columns::unknown_peer(relations, index, catalog))
                         {
-                            return SqlBranchJudgment::abstain("unknown-relation-owner");
+                            uncertainty.get_or_insert("unknown-relation-owner");
+                            continue;
                         }
                         return SqlBranchJudgment::violation(false);
                     }
                 }
             }
-            SqlBranchJudgment::clear()
+            uncertainty.map_or_else(SqlBranchJudgment::clear, SqlBranchJudgment::abstain)
         }
         Obligation::PartitionKey => {
             let Some(catalog) = catalog else {

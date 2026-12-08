@@ -27,6 +27,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
         state.search_path = steps::default_search_path();
         replay_file(&mut state, &mut ctx, file, facts.ddl_facts());
         steps::discard_temporary(&mut state);
+        ctx.uncertain_temp_names.clear();
     }
     alter::partition::finish_index_coverage(&mut state);
     state
@@ -83,6 +84,9 @@ fn apply_event<'a>(
 ) {
     use super::events::SqlSchemaEventKind as Kind;
     let provenance = SchemaProvenance::new(file, event.line);
+    if !ctx.uncertain_temp_names.is_empty() {
+        steps::invalidate_uncertain_temp_shadow(state, ctx, &event.kind, &provenance);
+    }
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
         if steps::drop_unqualified_temp(state, tx, &event.kind, &provenance) {
             return;
@@ -109,6 +113,14 @@ fn apply_event<'a>(
         Kind::DiscardSession => {
             tx.set_search_path(state, &[], true, false, steps::default_search_path);
             steps::discard_temporary(state);
+            ctx.uncertain_temp_names.clear();
+        }
+        Kind::DiscardTemp { conditional: false } => {
+            steps::discard_temporary(state);
+            ctx.uncertain_temp_names.clear();
+        }
+        Kind::DiscardTemp { conditional: true } => {
+            steps::invalidate_temporary(state, ctx, &provenance);
         }
         Kind::CommitTransaction { chain } => tx.commit(state, ctx, *chain),
         Kind::RollbackTransaction { chain } => tx.rollback(state, ctx, *chain),

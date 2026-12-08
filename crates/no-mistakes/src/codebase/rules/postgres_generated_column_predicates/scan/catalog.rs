@@ -1,11 +1,16 @@
-use super::super::{CompiledOptions, ExtraGeneratedColumn, RULE_ID};
+use super::super::{ExtraGeneratedColumn, RULE_ID};
 use crate::codebase::postgres::SqlColumnMetadata;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod live;
-pub(super) use live::{active_catalog, live_columns, temporary_timeline};
+mod tracked;
+pub(super) use live::{
+    has_temporary_tables, has_tracked_temporary_tables, live_columns_and_temp_prefixes,
+    TemporaryCursor,
+};
+pub(super) use tracked::tracked_columns;
 
 #[derive(Clone)]
 pub(super) struct Tracked {
@@ -39,90 +44,12 @@ impl std::ops::Deref for LiveTable {
 
 pub(super) type LiveColumns = BTreeMap<String, LiveTable>;
 
-pub(super) fn tracked_columns(live: &LiveColumns, opts: &CompiledOptions) -> Vec<Tracked> {
-    let mut tracked = Vec::new();
-    for (identity, table) in live {
-        let columns = &table.columns;
-        let keys: Vec<_> = columns
-            .iter()
-            .filter(|(_, column)| column.is_primary_key)
-            .map(|(name, _)| name)
-            .collect();
-        for (column_name, column) in columns {
-            let Some(function) = column.generated_function.as_deref() else {
-                continue;
-            };
-            if !opts
-                .functions
-                .iter()
-                .any(|name| name.eq_ignore_ascii_case(function))
-            {
-                continue;
-            }
-            let [source] = column.generated_function_arg_columns.as_slice() else {
-                continue;
-            };
-            if opts.require_primary_key && !(keys.len() == 1 && keys[0] == source) {
-                continue;
-            }
-            tracked.push(Tracked {
-                table: table.display.clone(),
-                identity: identity.clone(),
-                unique_owner: None,
-                column: column_name.clone(),
-                source: source.clone(),
-                function: Some(function.to_string()),
-            });
-        }
-    }
-    for extra in &opts.extras {
-        let table = extra.table.trim().to_ascii_lowercase();
-        let column = extra.column.trim().to_ascii_lowercase();
-        let (identity, unique_owner) =
-            if crate::codebase::postgres::idents::relation_suffix_key(&table) == table
-                && !live.contains_key(&table)
-            {
-                let mut owners = live.iter().filter(|(key, _)| {
-                    !key.starts_with("pg_temp.")
-                        && crate::codebase::postgres::idents::relation_suffix_key(key) == table
-                });
-                match (owners.next(), owners.next()) {
-                    (Some((owner, entry)), None) if entry.created_unqualified => {
-                        (owner.clone(), None)
-                    }
-                    (Some((owner, _)), None) if *owner == format!("public.{table}") => {
-                        (table.clone(), Some(owner.clone()))
-                    }
-                    _ => (table.clone(), None),
-                }
-            } else {
-                (table.clone(), None)
-            };
-        if tracked
-            .iter()
-            .any(|item| (item.identity == identity || item.table == table) && item.column == column)
-        {
-            continue;
-        }
-        let unique_owner = unique_owner
-            .filter(|owner| !tracked.iter().any(|item| item.identity == *owner && item.column == column));
-        tracked.push(Tracked {
-            identity,
-            unique_owner,
-            table,
-            column,
-            source: extra.source_column.trim().to_ascii_lowercase(),
-            function: None,
-        });
-    }
-    tracked
-}
-
 #[derive(Clone, Default)]
 pub(super) struct ColumnIndex {
     pub(super) columns: BTreeMap<String, BTreeSet<String>>,
-    bare_aliases: BTreeMap<String, String>,
+    pub(super) bare_aliases: BTreeMap<String, String>,
     pub(super) external_relations: BTreeSet<String>,
+    pub(super) live_permanent: Option<BTreeSet<String>>,
 }
 
 impl ColumnIndex {
@@ -152,6 +79,7 @@ pub(super) fn column_index(live: &LiveColumns) -> ColumnIndex {
             .map(|(table, columns)| (table.clone(), columns.columns.keys().cloned().collect()))
             .collect(),
         external_relations: BTreeSet::new(),
+        live_permanent: None,
         bare_aliases: live
             .iter()
             .filter_map(|(identity, table)| {

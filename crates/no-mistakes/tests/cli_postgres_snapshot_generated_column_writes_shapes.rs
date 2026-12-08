@@ -160,3 +160,18 @@ fn expected_table_lines() -> Vec<String> {
     lines.sort();
     lines
 }
+
+#[test]
+fn postgres_no_generated_column_writes_issue_5667_followups_snapshot() {
+    let rule = "postgres-no-generated-column-writes";
+    let root = rules_path(rule, "unit-fixture", "issue-5667-followups");
+    let cases = [("followups", root.clone(), root.join(".no-mistakes.yml"))];
+    let report = assert_saved_fixture_report(
+        "postgres_no_generated_column_writes_issue_5667_followups",
+        &cases,
+        &[],
+        &[],
+    );
+    let rules = report["followups"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 9, "{rules:?}");
+}

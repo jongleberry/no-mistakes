@@ -129,3 +129,32 @@ fn bare_legacy_catalog_obeys_write_uncertainty_policy() {
         }
     }
 }
+
+#[test]
+fn issue_5667_saved_fixture_covers_lifetimes_views_guards_incarnations_and_namespaces() {
+    let root = unit_fixture("issue-5667-followups");
+    let paths = [root.join("schema.json"), root.join("migration.sql")];
+    let config = config_with_options(
+        "executorNames: []\nschemaCatalogPath: schema.json\nsqlInclude: [migration.sql]\n",
+    );
+    let findings = check_with_files(&root, &config, &paths).unwrap();
+    let summary: Vec<_> = findings
+        .iter()
+        .map(|f| (f.line, f.target.as_deref().unwrap_or(""), f.import.as_deref().unwrap_or("")))
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            (4, "g", "recreated_after_drop.g"),
+            (9, "unanalyzable", ""),
+            (15, "unanalyzable", ""),
+            (22, "unanalyzable", ""),
+            (28, "g", "cfg_tbl.g"),
+            (33, "g", "public.incarnations.g"),
+            (39, "g", "schema_tbl.g"),
+            (42, "unanalyzable", ""),
+            (47, "g", "do_exec_tbl.g"),
+        ],
+        "{findings:#?}"
+    );
+}

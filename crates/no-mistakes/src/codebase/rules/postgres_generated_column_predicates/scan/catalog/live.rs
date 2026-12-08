@@ -1,71 +1,53 @@
-use super::{LiveColumns, LiveTable};
-use crate::codebase::postgres::idents::{
-    parse_relation_identity, relation_part_key, relation_suffix_key,
-};
-use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
+use crate::codebase::postgres::idents::{relation_part_key, relation_suffix_key};
+use crate::codebase::postgres::{SqlColumnMetadata, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::collections::{BTreeMap, BTreeSet};
 mod create;
 use create::{existing_key, mutation_target};
+mod permanent;
 mod temporary;
-pub(in super::super) use temporary::{active_catalog, temporary_timeline};
+pub(in super::super) use permanent::live_columns_and_temp_prefixes;
+pub(in super::super) use temporary::{
+    has_temporary_tables, has_tracked_temporary_tables, TemporaryCursor,
+};
+#[cfg(test)]
+mod tests;
 
-struct LiveEntry {
-    display: String,
-    columns: BTreeMap<String, SqlColumnMetadata>,
-    can_qualify: bool,
-    created_unqualified: bool,
+#[derive(Clone)]
+enum QualifyScope {
+    None,
+    Any,
+    Ordered(Vec<String>),
 }
 
-pub(in super::super) fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColumns {
-    let mut tables: BTreeMap<String, LiveEntry> = BTreeMap::new();
-    for file in schema {
-        tables.retain(|key, _| !key.starts_with("pg_temp."));
-        if !file.table_events_collected {
-            for table in &file.tables {
-                let key = parse_relation_identity(&table.table_name)
-                    .unwrap_or_else(|| relation_part_key(&table.table_name));
-                let can_qualify = relation_suffix_key(&key) == key;
-                tables.insert(
-                    key,
-                    LiveEntry {
-                        display: table.table_name.clone(),
-                        columns: column_map(&table.columns),
-                        can_qualify,
-                        created_unqualified: false,
-                    },
-                );
-            }
-        }
-        for event in &file.table_events {
-            apply_event(
-                &mut tables,
-                event,
-                file.search_path_before(event.position()),
-            );
+impl QualifyScope {
+    fn can_qualify_to(&self, schema: &str) -> bool {
+        match self {
+            Self::None => false,
+            Self::Any => true,
+            Self::Ordered(schemas) => schemas.iter().any(|s| relation_part_key(s) == schema),
         }
     }
-    tables
-        .into_iter()
-        .filter(|(key, _)| !key.starts_with("pg_temp."))
-        .map(|(key, entry)| {
-            (
-                key,
-                LiveTable {
-                    display: entry.display,
-                    columns: entry.columns,
-                    created_unqualified: entry.created_unqualified,
-                },
-            )
-        })
-        .collect()
+
+    fn is_ambient(&self) -> bool {
+        matches!(self, Self::Any)
+    }
+}
+
+#[derive(Clone)]
+pub(in super::super) struct LiveEntry {
+    display: String,
+    columns: BTreeMap<String, SqlColumnMetadata>,
+    qualify_scope: QualifyScope,
+    created_unqualified: bool,
+    on_commit_drop: bool,
 }
 
 fn apply_event(
     tables: &mut BTreeMap<String, LiveEntry>,
     event: &SqlTableSchemaEvent,
     scope: Option<&SqlCreationNamespace>,
-) {
+) -> Option<String> {
     match event {
         event @ SqlTableSchemaEvent::Create { .. } => create::apply(tables, event),
         SqlTableSchemaEvent::AddColumn {
@@ -77,24 +59,27 @@ fn apply_event(
             table_if_exists,
             ..
         } => {
-            let Some(key) = mutation_target(tables, scope, relation_key)
-                .and_then(|key| existing_key(tables, &key, unqualified_table))
-            else {
-                return;
-            };
+            let key = mutation_target(tables, scope, relation_key)
+                .and_then(|key| existing_key(tables, &key, unqualified_table))?;
             if *table_if_exists && !tables.contains_key(&key) {
-                return;
+                return None;
             }
-            let can_qualify = relation_suffix_key(&key) == key;
-            let entry = tables.entry(key).or_insert_with(|| LiveEntry {
+            let qualify_scope = if relation_suffix_key(&key) == key {
+                QualifyScope::Any
+            } else {
+                QualifyScope::None
+            };
+            let entry = tables.entry(key.clone()).or_insert_with(|| LiveEntry {
                 display: table.clone(),
                 columns: BTreeMap::new(),
-                can_qualify,
+                qualify_scope,
                 created_unqualified: false,
+                on_commit_drop: false,
             });
             if !*if_not_exists || !entry.columns.contains_key(&column.name) {
                 entry.columns.insert(column.name.clone(), column.clone());
             }
+            Some(key)
         }
         SqlTableSchemaEvent::DropColumn {
             relation_key,
@@ -102,21 +87,21 @@ fn apply_event(
             columns,
             cascade,
             ..
-        } => {
-            if let Some(key) = mutation_target(tables, scope, relation_key) {
-                drop_columns(tables, &key, unqualified_table, columns, *cascade);
-            }
-        }
+        } => mutation_target(tables, scope, relation_key)
+            .and_then(|key| drop_columns(tables, &key, unqualified_table, columns, *cascade)),
         SqlTableSchemaEvent::Drop {
             relation_key,
             unqualified_table,
+            on_commit_only,
             ..
         } => {
-            if let Some(key) = mutation_target(tables, scope, relation_key)
-                .and_then(|key| existing_key(tables, &key, unqualified_table))
-            {
-                tables.remove(&key);
+            let key = mutation_target(tables, scope, relation_key)
+                .and_then(|key| existing_key(tables, &key, unqualified_table))?;
+            if *on_commit_only && !tables.get(&key).is_some_and(|e| e.on_commit_drop) {
+                return None;
             }
+            tables.remove(&key);
+            Some(key)
         }
     }
 }
@@ -127,13 +112,9 @@ fn drop_columns(
     unqualified: &str,
     columns: &[String],
     cascade: bool,
-) {
-    let Some(live_table) = existing_key(tables, relation_key, unqualified)
-        .and_then(|key| tables.get_mut(&key))
-        .map(|entry| &mut entry.columns)
-    else {
-        return;
-    };
+) -> Option<String> {
+    let key = existing_key(tables, relation_key, unqualified)?;
+    let live_table = &mut tables.get_mut(&key)?.columns;
     let mut removed: BTreeSet<String> = columns.iter().cloned().collect();
     if cascade {
         loop {
@@ -166,6 +147,7 @@ fn drop_columns(
             meta.is_primary_key = false;
         }
     }
+    Some(key)
 }
 
 fn column_map(columns: &[SqlColumnMetadata]) -> BTreeMap<String, SqlColumnMetadata> {

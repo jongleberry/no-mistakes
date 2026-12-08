@@ -4,6 +4,8 @@ mod finding;
 mod fragment_ast;
 mod fragment_parse;
 mod fragments;
+#[cfg(test)]
+mod tests;
 mod verdict;
 
 pub use finding::{fragment_uncertainty, sql_finding, star_findings};

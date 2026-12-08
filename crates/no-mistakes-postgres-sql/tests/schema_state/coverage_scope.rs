@@ -283,17 +283,17 @@ fn opaque_index_facts_respect_qualification_and_unknown_ownership() {
         (Some("public"), "missing_index", false, false),
     ] {
         let mut facts = source.ddl_facts().clone();
-        facts.schema_events.push(SqlSchemaEvent {
-            line: 7,
-            source_order: vec![7],
-            kind: SqlSchemaEventKind::OpaqueIndex {
+        facts.schema_events.push(SqlSchemaEvent::at(
+            7,
+            vec![7],
+            SqlSchemaEventKind::OpaqueIndex {
                 name: SqlQualifiedName {
                     schema: schema.map(str::to_owned),
                     name: name.to_owned(),
                 },
                 reason: "unmodeled index mutation".into(),
             },
-        });
+        ));
         let replay = SchemaState::from_named_files(&[(&loaded[0].0, &facts)]);
         for (schema, expected) in [
             ("public", public_indexes_proven),

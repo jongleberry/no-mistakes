@@ -1,6 +1,6 @@
 -- Non-literal set_config('search_path', ..., expr) emits Opaque rather than defaulting to false.
 CREATE TABLE before_nonlit_cfg (id integer PRIMARY KEY);
-SELECT pg_catalog.set_config('search_path', 'wrong_nonlit', true::boolean);
+SELECT pg_catalog.set_config('search_path', 'wrong_nonlit', 1 = 1);
 CREATE TABLE after_nonlit_cfg (id integer PRIMARY KEY);
 
 RESET search_path;

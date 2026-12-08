@@ -11,7 +11,10 @@ use sqlparser::ast::{
 mod creation_namespace;
 mod positions;
 mod transactions;
-pub(super) use creation_namespace::CreationNamespace;
+pub(super) use creation_namespace::{
+    reapply as reapply_search_path, remap_ops as remap_search_path_ops, CreationNamespace,
+};
+pub(crate) use creation_namespace::{SearchPathOp, SearchPathOpKind};
 pub(super) use positions::Positions;
 
 pub(super) fn record(
@@ -31,10 +34,11 @@ pub(super) fn record(
             let uses_temp_namespace = crate::idents::relation_suffix_key(&relation_key)
                 == relation_key
                 && creation_namespace.schema(None) == Some("pg_temp");
+            let explicit_temporary = table.temporary || relation_key.starts_with("pg_temp.");
             out.push(SqlTableSchemaEvent::Create {
-                temporary: table.temporary
-                    || relation_key.starts_with("pg_temp.")
-                    || uses_temp_namespace,
+                temporary: explicit_temporary || uses_temp_namespace,
+                explicit_temporary,
+                on_commit_drop: matches!(table.on_commit, Some(sqlparser::ast::OnCommit::Drop)),
                 if_not_exists: table.if_not_exists,
                 creation_namespace,
                 columns_complete: table.query.is_none()
@@ -44,6 +48,7 @@ pub(super) fn record(
                     && table.partition_of.is_none(),
                 line: positions.line(&source_order),
                 position_column: positions.column(&source_order),
+                execution_position: None,
                 source_order,
                 table: object_name_key(&table.name),
                 relation_key,
@@ -77,6 +82,8 @@ pub(super) fn record(
                         cascade: *drop_behavior == Some(DropBehavior::Cascade),
                         line: positions.line(&source_order),
                         position_column: positions.column(&source_order),
+                        execution_position: None,
+                        search_path: namespace.active_search_path(),
                         source_order: source_order.clone(),
                         table: object_name_key(&alter.name),
                         relation_key: object_name_identity(&alter.name),
@@ -97,6 +104,8 @@ pub(super) fn record(
                         if_not_exists: *if_not_exists,
                         line: positions.line(&source_order),
                         position_column: positions.column(&source_order),
+                        execution_position: None,
+                        search_path: namespace.active_search_path(),
                         source_order: source_order.clone(),
                         table: object_name_key(&alter.name),
                         relation_key: object_name_identity(&alter.name),
@@ -117,8 +126,11 @@ pub(super) fn record(
                     continue;
                 }
                 out.push(SqlTableSchemaEvent::Drop {
+                    on_commit_only: false,
                     line: positions.line(&source_order),
                     position_column: positions.column(&source_order),
+                    execution_position: None,
+                    search_path: namespace.active_search_path(),
                     source_order,
                     table: object_name_key(name),
                     relation_key: object_name_identity(name),
@@ -158,5 +170,11 @@ fn event_column(column: &ColumnDef) -> crate::SqlColumnMetadata {
     metadata
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod followups_on_commit_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod followups_round9_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod followups_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

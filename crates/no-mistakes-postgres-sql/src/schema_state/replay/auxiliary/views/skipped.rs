@@ -45,7 +45,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
             at,
         );
     } else if !state.relations.contains_key(&(key.0.clone(), new.clone())) {
-        super::super::super::alter::rename_relation(state, key, new, false, at);
+        super::super::super::alter::rename_relation(state, key, new, name.schema.is_some(), at);
     }
 }
 

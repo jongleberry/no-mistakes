@@ -1,33 +1,80 @@
 use super::markers::{invalidate_candidate_name, invalidate_dropped_name, is_proven_absent};
 use crate::schema_state::{SchemaProvenance, SchemaRelationKind, SchemaState, SqlQualifiedName};
 
-fn rename_target_is_unambiguous(
+enum RenameCandidates {
+    Unambiguous,
+    Schemas(Vec<String>),
+    Any,
+}
+
+fn rename_candidates(
     state: &SchemaState,
     target_schema: &str,
     target_name: &str,
-) -> bool {
-    if state.has_unmodeled_temp_tables {
-        return false;
-    }
-    for schema in &state.search_path {
-        if schema == "$user" {
-            return false;
-        }
-        if matches!(schema.as_str(), "pg_catalog" | "pg_temp") {
+) -> RenameCandidates {
+    let mut candidates = Vec::new();
+    let mut ambiguous = false;
+    for schema in super::super::super::resolve::effective_search_path(state) {
+        if schema == "pg_catalog" {
             continue;
         }
         if schema == target_schema {
-            return true;
+            if target_schema != "pg_temp" {
+                candidates.push(schema);
+            }
+            return if ambiguous {
+                RenameCandidates::Schemas(candidates)
+            } else {
+                RenameCandidates::Unambiguous
+            };
+        }
+        if schema == "$user" {
+            return RenameCandidates::Any;
+        }
+        if schema == "pg_temp" {
+            let key = (schema, target_name.to_string());
+            if state.has_unmodeled_temp_tables
+                || state.relations.contains_key(&key)
+                || state.sequences.contains_key(&key)
+            {
+                ambiguous = true;
+            }
+            continue;
         }
         let key = (schema.clone(), target_name.to_string());
         if state.relations.contains_key(&key)
             || state.sequences.contains_key(&key)
             || !state.dropped_tables.contains_key(&key)
         {
-            return false;
+            ambiguous = true;
+            candidates.push(schema);
         }
     }
-    false
+    if target_schema != "pg_temp" {
+        candidates.push(target_schema.to_string());
+    }
+    RenameCandidates::Schemas(candidates)
+}
+
+fn invalidate_rename_destinations(
+    state: &mut SchemaState,
+    candidates: RenameCandidates,
+    dest_schema: &str,
+    dest_name: &str,
+) {
+    match candidates {
+        RenameCandidates::Unambiguous => {
+            invalidate_dropped_name(state, Some(dest_schema), dest_name);
+        }
+        RenameCandidates::Schemas(schemas) => {
+            for schema in schemas {
+                invalidate_dropped_name(state, Some(&schema), dest_name);
+            }
+        }
+        RenameCandidates::Any => {
+            invalidate_dropped_name(state, None, dest_name);
+        }
+    }
 }
 
 pub(in crate::schema_state::replay) fn mark_unmodeled_temp_rename(
@@ -38,6 +85,7 @@ pub(in crate::schema_state::replay) fn mark_unmodeled_temp_rename(
     if table.schema.as_deref() == Some("pg_temp")
         || resolved_schema == Some("pg_temp")
         || (table.schema.is_none()
+            && resolved_schema.is_none()
             && state
                 .relations
                 .contains_key(&("pg_temp".to_string(), table.name.clone())))
@@ -58,14 +106,19 @@ pub(in crate::schema_state::replay) fn record_rename(
         kind,
         SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
     );
-    let unambiguous = qualified || rename_target_is_unambiguous(state, &old.0, &old.1);
-    if old.0 != "pg_temp" && old != new && is_table && unambiguous {
+    let candidates = if qualified {
+        RenameCandidates::Unambiguous
+    } else {
+        rename_candidates(state, &old.0, &old.1)
+    };
+    if old.0 != "pg_temp"
+        && old != new
+        && is_table
+        && matches!(candidates, RenameCandidates::Unambiguous)
+    {
         state.dropped_tables.insert(old.clone(), provenance.clone());
     }
-    state.dropped_tables.remove(new);
-    if !unambiguous {
-        invalidate_candidate_name(state, &new.1);
-    }
+    invalidate_rename_destinations(state, candidates, &new.0, &new.1);
 }
 
 pub(in crate::schema_state::replay) fn record_unresolved_rename(
@@ -103,15 +156,15 @@ pub(in crate::schema_state::replay) fn handle_opaque_rename(
     if if_exists && key.is_none() && is_proven_absent(state, table) {
         return;
     }
-    mark_unmodeled_temp_rename(state, table, key.map(|(schema, _)| schema.as_str()));
-    let exact_schema = table.schema.as_deref().or_else(|| {
-        key.and_then(|(schema, name)| {
-            rename_target_is_unambiguous(state, schema, name).then_some(schema.as_str())
-        })
-    });
-    if let Some(schema) = exact_schema {
+    if let Some(schema) = table.schema.as_deref() {
+        mark_unmodeled_temp_rename(state, table, Some(schema));
         invalidate_dropped_name(state, Some(schema), new_name);
+    } else if let Some((schema, name)) = key {
+        let candidates = rename_candidates(state, schema, name);
+        mark_unmodeled_temp_rename(state, table, Some(schema));
+        invalidate_rename_destinations(state, candidates, schema, new_name);
     } else {
+        mark_unmodeled_temp_rename(state, table, None);
         invalidate_candidate_name(state, new_name);
     }
 }

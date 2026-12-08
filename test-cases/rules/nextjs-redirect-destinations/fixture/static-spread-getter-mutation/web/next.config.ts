@@ -7,6 +7,7 @@ export default {
             this.destination = '/missing-route';
             return 'legacy';
           },
+          set label(value) {},
           destination: '/',
         },
       },

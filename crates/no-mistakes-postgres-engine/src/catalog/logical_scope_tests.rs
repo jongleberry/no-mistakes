@@ -113,3 +113,29 @@ fn replayed_trigger_accepts_a_serialized_condition_without_the_outer_wrapper() {
         Some("NEW.payload = $condition$)$condition$")
     );
 }
+
+#[test]
+fn replayed_trigger_normalizes_unquoted_arguments_and_rejects_other_quote_styles() {
+    use super::trigger::ParsedTrigger;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState, SchemaTrigger};
+
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/ddl-trigger-arguments/1_supported.sql"
+    )));
+    let state = SchemaState::from_named_files(&[("1_supported.sql", &facts)]);
+    let table = state.relation("public", "argument_examples").unwrap();
+    let serialized = serde_json::to_value(&table.triggers["records_values"]).unwrap();
+    let project = |quote: serde_json::Value| {
+        let mut edited = serialized.clone();
+        let ident = &mut edited["ast"]["exec_body"]["func_desc"]["args"][0]["data_type"]["Custom"]
+            [0][0]["Identifier"];
+        ident["quote_style"] = quote;
+        ident["value"] = "MixedCase".into();
+        let restored: SchemaTrigger = serde_json::from_value(edited).unwrap();
+        ParsedTrigger::from_schema(&restored)
+    };
+    assert!(project("\"".into()).is_some());
+    assert!(project(serde_json::Value::Null).is_some());
+    assert!(project("`".into()).is_none());
+}

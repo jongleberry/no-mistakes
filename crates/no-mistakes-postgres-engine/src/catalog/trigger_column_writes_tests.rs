@@ -5,7 +5,7 @@ fn plpgsql_assigns_new_column(body: &str, column: &str) -> bool {
 }
 use super::SchemaCatalog;
 
-fn catalog_with_triggers(triggers_json: &str, functions_json: &str) -> SchemaCatalog {
+pub(super) fn catalog_with_triggers(triggers_json: &str, functions_json: &str) -> SchemaCatalog {
     let json = format!(
         r#"{{
   "coverage": "complete",
@@ -209,34 +209,4 @@ fn detects_moddatetime_quoted_unquoted_and_tg_argv_triggers() {
             .before_update_column_trigger(for_case_loop.table("orders").unwrap(), "updated_at"),
         Some("for_case_loop")
     );
-}
-
-#[test]
-fn separates_unanalyzable_triggers_from_proven_non_writers() {
-    use super::TriggerColumnWrite;
-    let trigger = r#"{ "t": { "definition": "CREATE TRIGGER t BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.f()" } }"#;
-    fn write(catalog: &SchemaCatalog) -> TriggerColumnWrite<'_> {
-        catalog.before_update_column_write(catalog.table("orders").unwrap(), "updated_at")
-    }
-
-    let missing = catalog_with_triggers(trigger, "{}");
-    assert_eq!(write(&missing), TriggerColumnWrite::Unanalyzable("t"));
-
-    let untokenizable = catalog_with_triggers(
-        trigger,
-        r#"{ "public.f()": { "definition": "CREATE FUNCTION public.f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at := 'oops; RETURN NEW; END; $$" } }"#,
-    );
-    assert_eq!(write(&untokenizable), TriggerColumnWrite::Unanalyzable("t"));
-
-    let proven = catalog_with_triggers(
-        trigger,
-        r#"{ "public.f()": { "definition": "CREATE FUNCTION public.f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$" } }"#,
-    );
-    assert_eq!(write(&proven), TriggerColumnWrite::None);
-
-    let both = catalog_with_triggers(
-        r#"{ "a_unknown": { "definition": "CREATE TRIGGER a_unknown BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.gone()" }, "b_touch": { "definition": "CREATE TRIGGER b_touch BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.f()" } }"#,
-        r#"{ "public.f()": { "definition": "CREATE FUNCTION public.f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at := now(); RETURN NEW; END; $$" } }"#,
-    );
-    assert_eq!(write(&both), TriggerColumnWrite::Maintained("b_touch"));
 }

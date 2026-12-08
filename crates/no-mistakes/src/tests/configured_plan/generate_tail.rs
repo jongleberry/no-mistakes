@@ -52,15 +52,15 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             return Ok(Ok(plan));
         }
         if let Some(seed_result) = lockfile_seed_result {
-            for dependency in &seed_result.untraceable_dependencies {
-                push_unique_warning(
-                    &mut warnings,
+            push_unique_warnings(
+                &mut warnings,
+                seed_result.untraceable_dependencies.iter().map(|dependency| {
                     untraceable_package_dependency_warning(
                         &dependency.lockfile,
                         &dependency.package_name,
-                    ),
-                );
-            }
+                    )
+                }),
+            );
             let fallback = if lockfile_seeds_injected {
                 if !seed_result.untraceable_dependencies.is_empty() && global_config_fallback {
                     let dependency = &seed_result.untraceable_dependencies[0];

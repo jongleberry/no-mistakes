@@ -2,7 +2,7 @@ use super::configured_plan_candidates::CandidateContext;
 use super::diff_parser::DiffFile;
 use super::plan::relative_path;
 use super::{
-    push_resource_diagnostics, push_unique_warning, untraceable_package_dependency_warning,
+    push_resource_diagnostics, push_unique_warnings, untraceable_package_dependency_warning,
     warning_key, PlanArgs, SelectedTest, TestFramework, TestPlan, TestPlanGroupResult, Warning,
     WarningKey,
 };

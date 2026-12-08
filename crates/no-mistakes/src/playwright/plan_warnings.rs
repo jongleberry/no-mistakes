@@ -6,19 +6,34 @@ use std::path::Path;
 /// so two dynamic calls in the same consumer must remain distinct.
 pub type WarningKey = (String, String, Option<u32>);
 
+pub type WarningMessageKey = (String, String, Option<u32>, String);
+
 pub fn warning_key(warning: &Warning) -> WarningKey {
     (warning.r#type.clone(), warning.file.clone(), warning.line)
 }
 
-/// Append a warning unless an identical `(type, file, line, message)` entry is
-/// already present, preserving per-dependency warnings on the same manifest.
-pub fn push_unique_warning(warnings: &mut Vec<Warning>, warning: Warning) {
-    let key = warning_key(&warning);
-    if !warnings
-        .iter()
-        .any(|existing| warning_key(existing) == key && existing.message == warning.message)
-    {
-        warnings.push(warning);
+pub fn warning_message_key(warning: &Warning) -> WarningMessageKey {
+    (
+        warning.r#type.clone(),
+        warning.file.clone(),
+        warning.line,
+        warning.message.clone(),
+    )
+}
+
+/// Append `extra` warnings in one O(N + M) pass without duplicating an
+/// existing `(type, file, line, message)` entry, preserving per-dependency
+/// warnings on the same manifest.
+pub fn push_unique_warnings(warnings: &mut Vec<Warning>, extra: impl IntoIterator<Item = Warning>) {
+    let mut iter = extra.into_iter().peekable();
+    if iter.peek().is_none() {
+        return;
+    }
+    let mut seen: HashSet<WarningMessageKey> = warnings.iter().map(warning_message_key).collect();
+    for warning in iter {
+        if seen.insert(warning_message_key(&warning)) {
+            warnings.push(warning);
+        }
     }
 }
 

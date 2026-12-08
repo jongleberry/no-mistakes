@@ -5,7 +5,7 @@ use super::{
 use crate::tests::configured_plan::lockfile_seeds::package_scope::scoped_importer_start_nodes;
 use crate::tests::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
-use crate::tests::{push_unique_warning, untraceable_package_dependency_warning};
+use crate::tests::{push_unique_warnings, untraceable_package_dependency_warning};
 use no_mistakes::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -91,12 +91,12 @@ pub(super) fn trace_and_fallback(
         }
     }
 
-    for (file, package_name) in &untraceable_dependencies {
-        push_unique_warning(
-            warnings,
-            untraceable_package_dependency_warning(file, package_name),
-        );
-    }
+    push_unique_warnings(
+        warnings,
+        untraceable_dependencies
+            .iter()
+            .map(|(file, package_name)| untraceable_package_dependency_warning(file, package_name)),
+    );
     if global_config_fallback(args) {
         if let Some((file, _)) = untraceable_dependencies.iter().next() {
             warnings::extend_analysis_warnings(prepared, warnings, warnings_seen);

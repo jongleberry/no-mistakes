@@ -116,7 +116,7 @@ fn sql_statement_tokens_at(
     use std::fmt::Write;
 
     let pos = (line, column);
-    for statement in tokens.split(|token| matches!(token.token, Token::SemiColon)) {
+    for statement in super::split_sql_statements(tokens) {
         let mut non_ws = statement
             .iter()
             .filter(|token| !matches!(token.token, Token::Whitespace(_)));

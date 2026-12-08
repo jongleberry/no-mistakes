@@ -233,6 +233,14 @@ fn wrapped_call_and_multiline_sql_gap_fingerprints_are_stable_and_distinct() {
         collect_routine_gap(comment_apostrophe_b)
     );
 
+    let proc_a = "CREATE PROCEDURE p() AS BEGIN SELECT 1; SELECT 2; END;";
+    let proc_b = "CREATE PROCEDURE p() AS BEGIN SELECT 1; SELECT 3; END;";
+    assert_ne!(collect_routine_gap(proc_a), collect_routine_gap(proc_b));
+
+    assert_eq!(raw_sql_tail("SELECT 1", 9, 1), "");
+    assert_eq!(raw_sql_tail("   ", 1, 1), "");
+    assert_eq!(raw_sql_tail("SELECT 'a\nb", 1, 1), "sql:SELECT 'a b");
+
     let keyed: LockInventoryBaselineUnanalyzed = serde_json::from_str(
         r#"{"file":"src/repo.ts","key":"abc#1","reason":"executor SQL could not be resolved"}"#,
     )

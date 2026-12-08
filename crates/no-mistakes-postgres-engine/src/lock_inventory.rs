@@ -80,6 +80,43 @@ pub(super) fn raw_sql_tail(source: &str, line: usize, column: usize) -> String {
     }
 }
 
+pub(super) fn split_sql_statements(
+    tokens: &[sqlparser::tokenizer::TokenWithSpan],
+) -> Vec<&[sqlparser::tokenizer::TokenWithSpan]> {
+    use sqlparser::tokenizer::Token;
+
+    let mut out = Vec::new();
+    let (mut start, mut is_create, mut in_routine, mut begin_depth) =
+        (0usize, false, false, 0usize);
+    for (index, token) in tokens.iter().enumerate() {
+        match &token.token {
+            Token::Word(word) if word.quote_style.is_none() => {
+                if !is_create && !in_routine && word.value.eq_ignore_ascii_case("create") {
+                    is_create = true;
+                } else if is_create
+                    && (word.value.eq_ignore_ascii_case("function")
+                        || word.value.eq_ignore_ascii_case("procedure"))
+                {
+                    in_routine = true;
+                } else if in_routine && word.value.eq_ignore_ascii_case("begin") {
+                    begin_depth += 1;
+                } else if in_routine && word.value.eq_ignore_ascii_case("end") {
+                    begin_depth = begin_depth.saturating_sub(1);
+                }
+            }
+            Token::SemiColon if begin_depth == 0 => {
+                out.push(&tokens[start..index]);
+                (start, is_create, in_routine) = (index + 1, false, false);
+            }
+            _ => {}
+        }
+    }
+    if start < tokens.len() {
+        out.push(&tokens[start..]);
+    }
+    out
+}
+
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Occurrence {
     pub line: usize,

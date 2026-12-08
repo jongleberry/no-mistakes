@@ -133,62 +133,9 @@ fn collect_symbol_import_selectors_file(
     }
     collect_reexport_selector_sites(&inputs, &mut edges, &mut sites);
     collect_type_import_selectors(&inputs, file_facts, exported, &mut edges, &mut sites);
-    let mock_sites = typed_mock_import_sites(file_facts);
-    let proven_sites = proven_dynamic_selectors(&inputs, file_facts);
-    let folded_sites = folded_import_sites(
+    collect_dynamic_and_side_effect_selectors(
         &inputs, file_facts, exported, &mut edges, &mut sites, imports,
     );
-    for import in &file_facts.imports {
-        if import.kind == ImportKind::Static && import.side_effect_only && !import.computed {
-            if let Some(target) = selector_target(&inputs, &import.specifier) {
-                if is_indexable(&target) {
-                    sites.side_effect_imports.insert((
-                        FileNode::new(inputs.interner.intern_path(inputs.path)),
-                        FileNode::new(inputs.interner.intern_path(&target)),
-                    ));
-                }
-            }
-            continue;
-        }
-        if import.computed
-            && import.kind == ImportKind::Dynamic
-            && folded_sites.contains(&(import.specifier.as_str(), import.line))
-        {
-            continue;
-        }
-        if !import.computed
-            && import.kind == ImportKind::Dynamic
-            && mock_sites.contains(&(import.specifier.as_str(), import.line))
-        {
-            continue;
-        }
-        if !import.computed && import.kind == ImportKind::Dynamic {
-            let proven = proven_sites.get(&(import.specifier.as_str(), import.line));
-            if proven.is_some_and(|names| {
-                push_dynamic_selectors(
-                    &inputs,
-                    &import.specifier,
-                    import.line as usize,
-                    names,
-                    exported,
-                    &mut edges,
-                    &mut sites,
-                )
-            }) {
-                continue;
-            }
-        }
-        if import.computed || matches!(import.kind, ImportKind::Dynamic | ImportKind::Require) {
-            selector_unknown(
-                &inputs,
-                &import.specifier,
-                import.line as usize,
-                "dynamic or require selector",
-                &mut edges,
-                &mut sites,
-            );
-        }
-    }
     collect_created_require_selectors(&inputs, file_facts, &mut edges, &mut sites);
     (edges, sites)
 }

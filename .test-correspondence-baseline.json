@@ -2077,7 +2077,6 @@
   ["crates/no-mistakes/src/tests/plan/global_config.rs", "crates/no-mistakes/src/tests/plan/global_config.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/tests/plan/global_config_tests.rs", "crates/no-mistakes/src/tests/plan/global_config_tests.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/tests/plan/run.rs", "crates/no-mistakes/src/tests/plan/run.rs: test has no corresponding source in its expected location", null],
-  ["crates/no-mistakes/src/tests/plan/run.rs", "crates/no-mistakes/src/tests/plan/run.rs: test subject lives in another package; move the test to crates/no-mistakes-invocation", "crates/no-mistakes-invocation/src/lib.rs"],
   ["crates/no-mistakes/src/tests/plan/trace_changed.rs", "crates/no-mistakes/src/tests/plan/trace_changed.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/tests/plan/warnings.rs", "crates/no-mistakes/src/tests/plan/warnings.rs: test has no corresponding source in its expected location", null],
   ["crates/no-mistakes/src/tests/plan_bfs.rs", "crates/no-mistakes/src/tests/plan_bfs.rs: test has no corresponding source in its expected location", null],

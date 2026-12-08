@@ -38,7 +38,9 @@ fn impacted_fanout_prepares_and_builds_the_graph_once() {
     }
 
     assert_eq!(
-        prepared.matches("VisiblePathSnapshot::new(&root)").count(),
+        prepared
+            .matches("VisiblePathSnapshot::new_observed(")
+            .count(),
         1
     );
     assert_eq!(

@@ -328,3 +328,50 @@ fn rule_timings_follow_their_phase_and_sort_slowest_first() {
         ]
     );
 }
+
+#[test]
+fn trace_source_read_is_verbose_only_and_accumulates_across_threads() {
+    let basic = InvocationObserver::new(false);
+    basic.trace_source_read(|| std::thread::sleep(Duration::from_millis(1)));
+    assert!(basic.snapshot().timings.is_empty());
+
+    let verbose_unused = InvocationObserver::new(true);
+    assert!(verbose_unused.snapshot().timings.is_empty());
+
+    let verbose = InvocationObserver::new(true);
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            let observer = Arc::clone(&verbose);
+            scope.spawn(move || {
+                observer.trace_source_read(|| std::thread::sleep(Duration::from_millis(2)));
+            });
+        }
+    });
+    let timings = verbose.snapshot().timings;
+    assert_eq!(timings.len(), 1);
+    assert_eq!(timings[0].label, "read.source");
+    assert_eq!(timings[0].kind, TimingKind::Parallel);
+    assert!(timings[0].duration >= Duration::from_millis(2));
+}
+
+#[test]
+fn timing_order_ranks_tests_plan_phases_in_execution_order() {
+    let exact = [
+        ("tests_plan.inventory", 70),
+        ("tests_plan.dependencies", 71),
+        ("tests_plan.resolver", 72),
+        ("tests_plan.test_projects", 73),
+        ("tests_plan.discovery", 74),
+        ("tests_plan.facts", 75),
+        ("tests_plan.graph_build", 76),
+        ("tests_plan.graph_and_discovery", 76),
+        ("tests_plan.fallback", 77),
+        ("tests_plan.select", 78),
+        ("tests_plan.assemble", 79),
+        ("tests_plan.render", 80),
+    ];
+    for (label, rank) in exact {
+        assert_eq!(timing_order(label), rank, "{label}");
+    }
+    assert_eq!(timing_order("tests_plan.other"), 81);
+}

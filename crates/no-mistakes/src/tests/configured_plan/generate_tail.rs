@@ -43,145 +43,117 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
     let mut warnings_seen = selection.warnings_seen;
     let mut fallback_reasons = selection.fallback_reasons;
     let lockfile_seeds_injected = selection.lockfile_seeds_injected;
-    native_semantic_seeds.extend_warnings(&mut warnings, &mut warnings_seen);
-    if let Some(plan) = native_semantic_fallback_plan(NativeSemanticFallbackInputs {
-        root,
-        all_tests,
-        seeds: &native_semantic_seeds,
-        enabled: global_config_fallback,
-        limit: global_limit,
-        has_limit: has_global_limit,
-        warnings: &warnings,
-        discovered_tests,
-    }) {
-        return Ok(plan);
-    }
-
-    if let Some(seed_result) = lockfile_seed_result {
-        for dependency in &seed_result.untraceable_dependencies {
-            let warning = Warning {
-                r#type: "package-dependency-untraceable".to_string(),
-                message: format!(
-                    "`{}` changed `{}` without a causal path to a configured test; full-suite selection requires global fallback opt-in",
-                    dependency.lockfile, dependency.package_name,
-                ),
-                file: dependency.lockfile.clone(),
-                line: None,
-            };
-            if warnings_seen.insert(warning_key(&warning)) {
-                warnings.push(warning);
-            }
-        }
-        let fallback = if lockfile_seeds_injected {
-            if !seed_result.untraceable_dependencies.is_empty() && global_config_fallback {
-                let dependency = &seed_result.untraceable_dependencies[0];
-                let changed_file = crate::config::resolve(root, Path::new(&dependency.lockfile));
-                let msg = format!(
-                    "`{}` changed transitive dependency `{}`; falling back to full test suite",
-                    dependency.lockfile, dependency.package_name,
-                );
-                let mut plan = fallback_plan(
-                    root,
-                    all_tests,
-                    FallbackRequest {
-                        group_type: "dependencies",
-                        via: "transitive dependency",
-                        changed_file: Some(&changed_file),
-                        limit: global_limit,
-                        has_limit: has_global_limit,
-                        reason: msg,
-                    },
-                );
-                attach_targets(&mut plan, root, discovered_tests);
-                Some(plan)
-            } else {
-                None
-            }
-        } else {
-            apply_lockfile_seeds(
-                seed_result,
-                LockfileSeedApplication {
-                    root,
-                    global_config_fallback,
-                    all_tests,
-                    global_limit,
-                    has_global_limit,
-                    discovered_tests,
-                },
-                LockfileSeedSelection {
-                    selected_map: &mut selected_map,
-                    used: &mut used,
-                    group_results: &mut group_results,
-                },
-            )?
-        };
-        if let Some(mut fallback) = fallback {
-            warnings.extend(vitest_setup_fallback.into_lockfile_diagnostics(&used));
-            fallback.warnings.extend(warnings);
-            return Ok(fallback);
-        }
-    }
-
-    if !all_tests.is_empty() {
-        if let Some((reason, picked)) = native_fallback_selection(NativeFallbackSelectionInputs {
-            scope: NativeFallbackScope {
-                framework,
-                root,
-                config,
-                all_tests,
-                discovered: discovered_tests,
-                visible_paths: root_visible_paths,
-                allow_full_suite_fallback: global_config_fallback,
-            },
-            changed_files,
-            deleted_files,
-            selected_map: &selected_map,
-            extra_traced_changed_files: &native_traceable_changed_files,
-            used: &used,
-            limit: remaining_global,
+    let fallback_plan_early = crate::perf_trace::trace("tests_plan.fallback", || -> Result<_> {
+        native_semantic_seeds.extend_warnings(&mut warnings, &mut warnings_seen);
+        if let Some(plan) = native_semantic_fallback_plan(NativeSemanticFallbackInputs {
+            root, all_tests, seeds: &native_semantic_seeds, enabled: global_config_fallback,
+            limit: global_limit, has_limit: has_global_limit, warnings: &warnings, discovered_tests,
         }) {
-            for test in &picked {
-                used.insert(test.test_file.clone());
-                selected_map
-                    .entry(crate::config::resolve(root, Path::new(&test.test_file)))
-                    .and_modify(|entry| merge_selected(entry, test))
-                    .or_insert_with(|| test.clone());
-            }
-            if !picked.is_empty() {
-                group_results.push(TestPlanGroupResult {
-                    r#type: "dependencies".to_string(),
-                    selected: picked.iter().map(|test| test.test_file.clone()).collect(),
-                    remaining: all_tests.len().saturating_sub(used.len()),
-                    limit: has_global_limit.then_some(remaining_global),
-                });
-            }
-            fallback_reasons.push(reason);
+            return Ok(Ok(plan));
         }
-    }
+        if let Some(seed_result) = lockfile_seed_result {
+            for dependency in &seed_result.untraceable_dependencies {
+                let warning =
+                    untraceable_dependency_warning(&dependency.lockfile, &dependency.package_name);
+                if warnings_seen.insert(warning_key(&warning)) {
+                    warnings.push(warning);
+                }
+            }
+            let fallback = if lockfile_seeds_injected {
+                if !seed_result.untraceable_dependencies.is_empty() && global_config_fallback {
+                    let dependency = &seed_result.untraceable_dependencies[0];
+                    let changed_file = crate::config::resolve(root, Path::new(&dependency.lockfile));
+                    let msg = format!(
+                        "`{}` changed transitive dependency `{}`; falling back to full test suite",
+                        dependency.lockfile, dependency.package_name,
+                    );
+                    let mut plan = fallback_plan(
+                        root, all_tests,
+                        FallbackRequest {
+                            group_type: "dependencies", via: "transitive dependency",
+                            changed_file: Some(&changed_file), limit: global_limit,
+                            has_limit: has_global_limit, reason: msg,
+                        },
+                    );
+                    attach_targets(&mut plan, root, discovered_tests);
+                    Some(plan)
+                } else {
+                    None
+                }
+            } else {
+                apply_lockfile_seeds(
+                    seed_result,
+                    LockfileSeedApplication {
+                        root, global_config_fallback, all_tests, global_limit,
+                        has_global_limit, discovered_tests,
+                    },
+                    LockfileSeedSelection {
+                        selected_map: &mut selected_map,
+                        used: &mut used,
+                        group_results: &mut group_results,
+                    },
+                )?
+            };
+            if let Some(mut fallback) = fallback {
+                warnings.extend(vitest_setup_fallback.into_lockfile_diagnostics(&used));
+                fallback.warnings.extend(warnings);
+                return Ok(Ok(fallback));
+            }
+        }
+        if !all_tests.is_empty() {
+            if let Some((reason, picked)) = native_fallback_selection(NativeFallbackSelectionInputs {
+                scope: NativeFallbackScope {
+                    framework, root, config, all_tests, discovered: discovered_tests,
+                    visible_paths: root_visible_paths,
+                    allow_full_suite_fallback: global_config_fallback,
+                },
+                changed_files, deleted_files, selected_map: &selected_map,
+                extra_traced_changed_files: &native_traceable_changed_files,
+                used: &used, limit: remaining_global,
+            }) {
+                append_native_fallback_picks(
+                    root, all_tests, has_global_limit.then_some(remaining_global), picked,
+                    &mut used, &mut selected_map, &mut group_results,
+                );
+                fallback_reasons.push(reason);
+            }
+        }
+        if !vitest_setup_fallback.checked_dependency_group() {
+            let remaining_global = global_limit.saturating_sub(used.len());
+            vitest_setup_fallback.apply_without_dependency_group(
+                VitestSetupSelection {
+                    used: &mut used, selected_map: &mut selected_map,
+                    group_results: &mut group_results, fallback_reasons: &mut fallback_reasons,
+                },
+                remaining_global,
+            );
+        }
+        Ok(Err((
+            selected_map,
+            group_results,
+            warnings,
+            fallback_reasons,
+            vitest_setup_fallback.diagnostics,
+        )))
+    })?;
+    let (selected_map, group_results, mut warnings, fallback_reasons, extra_diagnostics) =
+        match fallback_plan_early {
+            Ok(plan) => return Ok(plan),
+            Err(state) => state,
+        };
 
-    if !vitest_setup_fallback.checked_dependency_group() {
-        let remaining_global = global_limit.saturating_sub(used.len());
-        vitest_setup_fallback.apply_without_dependency_group(
-            VitestSetupSelection {
-                used: &mut used,
-                selected_map: &mut selected_map,
-                group_results: &mut group_results,
-                fallback_reasons: &mut fallback_reasons,
-            },
-            remaining_global,
-        );
-    }
-
-    warnings.extend(vitest_setup_fallback.diagnostics);
-    let mut plan = TestPlan {
-        changed_files: Vec::new(),
-        selected_tests: sorted_selected_tests(selected_map),
-        groups: group_results,
-        warnings: sorted_warnings(warnings),
-        fallback_triggered: !fallback_reasons.is_empty(),
-        fallback_reason: (!fallback_reasons.is_empty()).then(|| fallback_reasons.join("; ")),
-        ..Default::default()
-    };
-    attach_targets(&mut plan, root, discovered_tests);
-    Ok(plan)
+    Ok(crate::perf_trace::trace("tests_plan.assemble", || {
+        warnings.extend(extra_diagnostics);
+        let mut plan = TestPlan {
+            changed_files: Vec::new(),
+            selected_tests: sorted_selected_tests(selected_map),
+            groups: group_results,
+            warnings: sorted_warnings(warnings),
+            fallback_triggered: !fallback_reasons.is_empty(),
+            fallback_reason: (!fallback_reasons.is_empty()).then(|| fallback_reasons.join("; ")),
+            ..Default::default()
+        };
+        attach_targets(&mut plan, root, discovered_tests);
+        plan
+    }))
 }

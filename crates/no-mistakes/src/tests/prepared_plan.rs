@@ -20,6 +20,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex, OnceLock};
 
 mod graph_inputs;
+mod graph_inputs_finalize;
 mod helpers;
 mod inputs;
 mod request;
@@ -34,6 +35,19 @@ pub(super) struct GraphInputs {
     pub(super) prepared_test_projects:
         Arc<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
     pub(super) test_filter: no_mistakes::codebase::test_filter::TestFileFilter,
+}
+
+pub(super) struct PreparedDependencies {
+    pub(super) tsconfig: TsConfig,
+    pub(super) sources: Arc<SourceStore>,
+    pub(super) changed_files: Vec<PathBuf>,
+    pub(super) workspace_map: WorkspaceMap,
+    pub(super) package_manifest_analysis: PackageManifestAnalysis,
+    pub(super) lockfile_analysis: LockfileAnalysis,
+    pub(super) swift_resolved_analysis: SwiftResolvedAnalysis,
+    pub(super) swift_manifest_analysis: SwiftManifestAnalysis,
+    pub(super) dotnet_dependency_analysis: DotnetDependencyAnalysis,
+    pub(super) lockfile_changed_packages: Vec<LockfileChangedPackage>,
 }
 
 /// Immutable, request-scoped inputs shared by direct test plans and the

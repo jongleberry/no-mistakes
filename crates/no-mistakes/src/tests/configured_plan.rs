@@ -1,4 +1,4 @@
-use super::configured_plan_candidates::{merge_selected, CandidateContext};
+use super::configured_plan_candidates::CandidateContext;
 use super::diff_parser::DiffFile;
 use super::plan::relative_path;
 use super::{
@@ -43,7 +43,10 @@ use environment::{
     limit_count, override_limit,
 };
 use fallback::{fallback_plan, FallbackRequest};
-use finalize::{attach_targets, sorted_selected_tests, sorted_warnings};
+use finalize::{
+    append_native_fallback_picks, attach_targets, sorted_selected_tests, sorted_warnings,
+    untraceable_dependency_warning,
+};
 use group_selection::select_configured_groups;
 use group_selection_types::GroupSelectionInputs;
 use hints::build_coverage_hints_from_prepared;

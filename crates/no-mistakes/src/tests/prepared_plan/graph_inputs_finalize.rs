@@ -1,0 +1,101 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
+use super::*;
+
+pub(super) struct PreliminaryGraphInputs {
+    pub(super) tsconfig_candidate_roots: Vec<PathBuf>,
+    pub(super) preliminary_tsconfig_roots: Vec<PathBuf>,
+    pub(super) preliminary_tsconfig_catalog:
+        Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
+    pub(super) framework_plan: no_mistakes::codebase::test_discovery::FrameworkPreparationPlan,
+    pub(super) discovery_files: Vec<PathBuf>,
+    pub(super) graph_files: GraphFiles,
+    pub(super) graph_plan: GraphBuildPlan,
+    pub(super) codebase_config: no_mistakes::codebase::config::Config,
+    pub(super) runner_graph_plan: no_mistakes::codebase::ts_source::facts::TsFactPlan,
+    pub(super) runner_graph_context: no_mistakes::codebase::ts_source::facts::TsFactContext,
+    pub(super) playwright_fact_plan: Option<no_mistakes::codebase::check_facts::PlaywrightFactPlan>,
+}
+
+pub(super) struct FinalizeGraphInputs<'a> {
+    pub(super) root: &'a Path,
+    pub(super) config: &'a NoMistakesConfig,
+    pub(super) visible_paths: &'a Arc<VisiblePathSnapshot>,
+    pub(super) root_visible_paths: &'a [PathBuf],
+    pub(super) sources: &'a Arc<SourceStore>,
+    pub(super) preliminary_tsconfig_roots: &'a [PathBuf],
+    pub(super) preliminary_tsconfig_catalog:
+        Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
+    pub(super) tsconfig_candidate_roots: Vec<PathBuf>,
+    pub(super) prepared_test_projects: no_mistakes::codebase::test_discovery::PreparedTestProjects,
+    pub(super) graph_plan: GraphBuildPlan,
+    pub(super) codebase_config: &'a no_mistakes::codebase::config::Config,
+}
+
+pub(super) fn finalize_resolver_and_config(
+    input: FinalizeGraphInputs<'_>,
+) -> Result<(
+    Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
+    Arc<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
+    no_mistakes::codebase::test_filter::TestFileFilter,
+    PreparedGraphConfig,
+)> {
+    let FinalizeGraphInputs {
+        root,
+        config,
+        visible_paths,
+        root_visible_paths,
+        sources,
+        preliminary_tsconfig_roots,
+        preliminary_tsconfig_catalog,
+        mut tsconfig_candidate_roots,
+        mut prepared_test_projects,
+        graph_plan,
+        codebase_config,
+    } = input;
+    tsconfig_candidate_roots.extend(prepared_test_projects.tsconfig_candidate_roots(root));
+    let tsconfig_catalog = no_mistakes::codebase::test_discovery::reuse_or_rebuild_prepared_catalog(
+        preliminary_tsconfig_catalog,
+        preliminary_tsconfig_roots,
+        &mut tsconfig_candidate_roots,
+        |candidate_roots| {
+            Arc::new(
+                no_mistakes::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(
+                    root,
+                    candidate_roots,
+                    root_visible_paths,
+                    sources,
+                ),
+            )
+        },
+    );
+    prepared_test_projects.reparse_vitest_with_final_catalog(
+        root,
+        config,
+        root_visible_paths,
+        Arc::clone(&tsconfig_catalog),
+        Arc::clone(sources),
+    );
+    prepared_test_projects.reresolve_vitest_setups(root, &tsconfig_catalog, root_visible_paths);
+    let prepared_test_projects = Arc::new(prepared_test_projects);
+    let test_filter = no_mistakes::codebase::test_filter::TestFileFilter::from_prepared_projects(
+        root,
+        config,
+        root_visible_paths,
+        prepared_test_projects.project_filters(),
+    );
+    let prepared_graph_config =
+        no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
+            root,
+            graph_plan,
+            codebase_config,
+            config,
+            visible_paths,
+            test_filter.clone(),
+        )?;
+    Ok((
+        tsconfig_catalog,
+        prepared_test_projects,
+        test_filter,
+        prepared_graph_config,
+    ))
+}

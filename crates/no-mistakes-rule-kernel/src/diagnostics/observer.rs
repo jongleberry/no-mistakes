@@ -4,6 +4,7 @@
 )]
 mod render;
 mod snapshot;
+mod source_read;
 #[cfg(test)]
 mod tests;
 mod timing_order;
@@ -49,6 +50,7 @@ pub struct InvocationObserver {
     work: Option<Box<WorkCounters>>,
     notes: Option<Mutex<Vec<String>>>,
     source_reads: Option<DashMap<PathBuf, AtomicU64, FxBuildHasher>>,
+    pub(super) source_read_nanos: Option<AtomicU64>,
     pub(super) progress: Option<Mutex<ProgressState>>,
 }
 
@@ -73,6 +75,7 @@ impl InvocationObserver {
             work: verbose.then(|| Box::new(WorkCounters::new())),
             notes: verbose.then(|| Mutex::new(Vec::new())),
             source_reads: verbose.then(|| DashMap::with_hasher(FxBuildHasher)),
+            source_read_nanos: verbose.then(|| AtomicU64::new(0)),
             progress: progress.then(|| Mutex::new(ProgressState::default())),
         })
     }

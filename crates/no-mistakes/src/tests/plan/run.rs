@@ -10,11 +10,15 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
     } else {
         args.format.unwrap_or(PlanFormat::Json)
     };
-    let output = super::super::plan_output::render(&plan, format, "tests plan")?;
+    let output = crate::perf_trace::trace("tests_plan.render", || {
+        super::super::plan_output::render(&plan, format, "tests plan")
+    })?;
     crate::invocation::commit_timeout()?;
-    for warning in super::super::unresolved_config::diagnostics(&plan) {
-        eprintln!("Warning: {warning}");
-    }
-    print!("{output}");
+    crate::perf_trace::trace("tests_plan.render", || {
+        for warning in super::super::unresolved_config::diagnostics(&plan) {
+            eprintln!("Warning: {warning}");
+        }
+        print!("{output}");
+    });
     Ok(ExitCode::SUCCESS)
 }

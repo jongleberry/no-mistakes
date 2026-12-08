@@ -61,7 +61,7 @@ pub(crate) fn tests_plan_json_impl(options: serde_json::Value) -> napi::Result<S
     let options = parse_options_value::<TestsPlanOptions>(options)?;
     let args = build_plan_args(options).map_err(to_napi_error)?;
     let plan = no_mistakes::tests::plan::generate_plan(&args).map_err(to_napi_error)?;
-    to_pretty_json(&plan)
+    no_mistakes::perf_trace::trace("tests_plan.render", || to_pretty_json(&plan))
 }
 
 pub(crate) fn tests_impact_json_impl(options: serde_json::Value) -> napi::Result<String> {

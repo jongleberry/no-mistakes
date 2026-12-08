@@ -16,7 +16,7 @@ mod plan_vitest_setup;
 
 mod changed_inventory;
 pub mod changes;
-pub(crate) use changed_inventory::generate_plan_with_prepared;
+pub(crate) use changed_inventory::{generate_plan_with_prepared, merge_selected_by_test_file};
 mod dependency_seeds;
 mod fallback;
 mod framework;
@@ -44,139 +44,134 @@ fn generate_plan_with_prepared_inner(
     let changed_files = prepared.planning_changed_files(None);
     let deleted_files = &collected.deleted;
 
-    if let Some(plan) = fallback::global_fallback_plan(args, prepared, &changed_files) {
+    if let Some(plan) = crate::perf_trace::trace("tests_plan.fallback", || {
+        fallback::global_fallback_plan(args, prepared, &changed_files)
+    }) {
         return Ok(plan);
     }
 
     // 3. Build graph and test filter
     let graph = prepared.graph()?;
-    let test_filter = prepared.test_filter().clone();
-    let all_test_files = global_config::discover_all_tests_from_prepared(prepared);
-    let all_test_set: HashSet<PathBuf> = all_test_files.iter().cloned().collect();
-    let mut native_test_set = all_test_set.clone();
-    for framework in [super::TestFramework::Swift, super::TestFramework::Dotnet] {
-        native_test_set.extend(prepared.discover_tests(framework)?.tests);
-    }
-    let native_semantic_seeds =
-        crate::tests::configured_plan::native_semantic_seeds::native_semantic_seed_candidates(
-            root,
-            prepared,
-            graph,
-            &native_test_set,
-            None,
-        );
+    let (test_filter, all_test_files, native_test_set) =
+        crate::perf_trace::trace("tests_plan.discovery", || -> Result<_> {
+            let test_filter = prepared.test_filter().clone();
+            let all_test_files = global_config::discover_all_tests_from_prepared(prepared);
+            let mut native_test_set: HashSet<PathBuf> = all_test_files.iter().cloned().collect();
+            for framework in [super::TestFramework::Swift, super::TestFramework::Dotnet] {
+                native_test_set.extend(prepared.discover_tests(framework)?.tests);
+            }
+            Ok((test_filter, all_test_files, native_test_set))
+        })?;
+    let (mut selected_map, mut warnings, mut warnings_seen, native_semantic_seeds) =
+        crate::perf_trace::trace("tests_plan.select", || {
+            let native_semantic_seeds =
+                crate::tests::configured_plan::native_semantic_seeds::native_semantic_seed_candidates(
+                    root, prepared, graph, &native_test_set, None,
+                );
+            let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
+            let mut warnings = prepared.tsconfig_warnings();
+            let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
 
-    let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
-    let mut warnings = prepared.tsconfig_warnings();
-    let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
+            trace_changed::trace_changed_files(
+                trace_changed::TraceChangedContext {
+                    args,
+                    graph,
+                    test_filter: &test_filter,
+                    root,
+                    changed_files: &changed_files,
+                },
+                trace_changed::TraceChangedState {
+                    selected_map: &mut selected_map,
+                    warnings: &mut warnings,
+                    warnings_seen: &mut warnings_seen,
+                },
+            );
 
-    trace_changed::trace_changed_files(
-        trace_changed::TraceChangedContext {
-            args,
-            graph,
-            test_filter: &test_filter,
-            root,
-            changed_files: &changed_files,
-        },
-        trace_changed::TraceChangedState {
-            selected_map: &mut selected_map,
-            warnings: &mut warnings,
-            warnings_seen: &mut warnings_seen,
-        },
-    );
+            for candidate in &native_semantic_seeds.candidates {
+                merge_selected_by_test_file(root, &mut selected_map, candidate);
+            }
+            (selected_map, warnings, warnings_seen, native_semantic_seeds)
+        });
 
-    for candidate in &native_semantic_seeds.candidates {
-        merge_selected_by_test_file(root, &mut selected_map, candidate);
-    }
-
-    if let Some(fallback_plan) = dependency_seeds::trace_and_fallback(
-        dependency_seeds::DependencySeedContext {
-            args,
-            prepared,
-            graph,
-            test_filter: &test_filter,
-            all_test_files: &all_test_files,
-            native_semantic_seeds: &native_semantic_seeds,
-        },
-        dependency_seeds::DependencySeedState {
-            selected_map: &mut selected_map,
-            warnings: &mut warnings,
-            warnings_seen: &mut warnings_seen,
-        },
-    ) {
+    if let Some(fallback_plan) = crate::perf_trace::trace("tests_plan.fallback", || {
+        dependency_seeds::trace_and_fallback(
+            dependency_seeds::DependencySeedContext {
+                args,
+                prepared,
+                graph,
+                test_filter: &test_filter,
+                all_test_files: &all_test_files,
+                native_semantic_seeds: &native_semantic_seeds,
+            },
+            dependency_seeds::DependencySeedState {
+                selected_map: &mut selected_map,
+                warnings: &mut warnings,
+                warnings_seen: &mut warnings_seen,
+            },
+        )
+    }) {
         return Ok(fallback_plan);
     }
 
-    warnings::extend_analysis_warnings(prepared, &mut warnings, &mut warnings_seen);
+    crate::perf_trace::trace("tests_plan.select", || -> Result<()> {
+        warnings::extend_analysis_warnings(prepared, &mut warnings, &mut warnings_seen);
 
-    // 5. Trace deleted files (phantom node lookup in reverse map)
-    trace_deleted_files(
-        deleted_files,
-        graph,
-        &test_filter,
-        root,
-        &mut selected_map,
-        &mut warnings,
-        &mut warnings_seen,
-    );
-
-    // 6. Trace entrypoints (file#export)
-    trace_entrypoints(
-        &args.entrypoints,
-        &args.entrypoint_symbols,
-        graph,
-        &test_filter,
-        root,
-        &mut selected_map,
-        args.include_symbols,
-    )?;
-
-    let vitest_fallback_reason = plan_vitest_setup::apply_union_fallback(
-        prepared,
-        &changed_files,
-        deleted_files,
-        include_glob,
-        &mut selected_map,
-        &mut warnings,
-        &mut warnings_seen,
-    )?;
-
-    let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
-    for test in &mut selected_tests {
-        test.reasons
-            .sort_by(|a, b| a.changed_file.cmp(&b.changed_file));
-    }
-    selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
-    warnings.sort_by(|a, b| {
-        (&a.file, a.line, &a.r#type, &a.message).cmp(&(&b.file, b.line, &b.r#type, &b.message))
-    });
-
-    Ok(TestPlan {
-        changed_files: Vec::new(),
-        selected_tests,
-        groups: Vec::new(),
-        warnings,
-        fallback_triggered: vitest_fallback_reason.is_some(),
-        fallback_reason: vitest_fallback_reason,
-        ..Default::default()
-    })
-}
-
-/// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.
-pub(crate) fn merge_selected_by_test_file(
-    root: &Path,
-    selected_map: &mut HashMap<PathBuf, SelectedTest>,
-    candidate: &SelectedTest,
-) {
-    selected_map
-        .entry(crate::config::resolve(
+        // 5. Trace deleted files (phantom node lookup in reverse map)
+        trace_deleted_files(
+            deleted_files,
+            graph,
+            &test_filter,
             root,
-            Path::new(&candidate.test_file),
-        ))
-        .and_modify(|existing| {
-            crate::tests::configured_plan_candidates::merge_selected(existing, candidate)
-        })
-        .or_insert_with(|| candidate.clone());
+            &mut selected_map,
+            &mut warnings,
+            &mut warnings_seen,
+        );
+
+        // 6. Trace entrypoints (file#export)
+        trace_entrypoints(
+            &args.entrypoints,
+            &args.entrypoint_symbols,
+            graph,
+            &test_filter,
+            root,
+            &mut selected_map,
+            args.include_symbols,
+        )
+    })?;
+
+    let vitest_fallback_reason = crate::perf_trace::trace("tests_plan.fallback", || {
+        plan_vitest_setup::apply_union_fallback(
+            prepared,
+            &changed_files,
+            deleted_files,
+            include_glob,
+            &mut selected_map,
+            &mut warnings,
+            &mut warnings_seen,
+        )
+    })?;
+
+    Ok(crate::perf_trace::trace("tests_plan.assemble", || {
+        let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
+        for test in &mut selected_tests {
+            test.reasons
+                .sort_by(|a, b| a.changed_file.cmp(&b.changed_file));
+        }
+        selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
+        warnings.sort_by(|a, b| {
+            (&a.file, a.line, &a.r#type, &a.message).cmp(&(&b.file, b.line, &b.r#type, &b.message))
+        });
+
+        TestPlan {
+            changed_files: Vec::new(),
+            selected_tests,
+            groups: Vec::new(),
+            warnings,
+            fallback_triggered: vitest_fallback_reason.is_some(),
+            fallback_reason: vitest_fallback_reason,
+            ..Default::default()
+        }
+    }))
 }
 
 include!("plan_bfs.rs");

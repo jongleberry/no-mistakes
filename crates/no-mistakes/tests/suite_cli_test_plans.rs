@@ -62,6 +62,8 @@ mod cli_tests_plan_lockfile;
 mod cli_tests_plan_lockfile2;
 #[path = "cli_tests_plan_lockfile3.rs"]
 mod cli_tests_plan_lockfile3;
+#[path = "cli_tests_plan_timings.rs"]
+mod cli_tests_plan_timings;
 #[path = "cli_tests_targets_json_workspace.rs"]
 mod cli_tests_targets_json_workspace;
 #[path = "cli_vitest_config_extends.rs"]

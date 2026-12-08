@@ -368,6 +368,7 @@ fn test_file_hygiene_eslint_rules_have_public_docs_and_options() {
         "playwright-assert-after-navigation",
         "test-no-config-mirror-assertion",
         "test-no-fixed-temp-paths",
+        "test-no-nullish-tolerant-assertion",
         "test-no-style-class-assertion",
         "test-no-typed-enqueue-fake",
         "test-no-unfailable-assertion",

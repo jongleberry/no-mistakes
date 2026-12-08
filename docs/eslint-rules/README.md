@@ -87,6 +87,7 @@ cross-rule option reference is in [`eslint-plugin`](../eslint-plugin.md#rule-opt
 | [`test-no-config-mirror-assertion`](test-no-config-mirror-assertion.md) | Flag tests that read a tracked non-fixture file only to assert literals. |
 | [`test-no-error-message-matching`](test-no-error-message-matching.md) | Prefer stable error contracts over message text.                |
 | [`test-no-fixed-temp-paths`](test-no-fixed-temp-paths.md)             | Require unique temporary paths in test files.                   |
+| [`test-no-nullish-tolerant-assertion`](test-no-nullish-tolerant-assertion.md) | Reject nullish fallbacks, constructed `instanceof`, `.resolves.not.toThrow()`, and same-call assertions. |
 | [`test-no-shared-state`](test-no-shared-state.md)                     | Reject mutable module-scope test state.                         |
 | [`test-no-skips`](test-no-skips.md)                                   | Reject skipped, conditional, pending, and focused tests.        |
 | [`test-no-style-class-assertion`](test-no-style-class-assertion.md)   | Reject test assertions on styling class names.                  |

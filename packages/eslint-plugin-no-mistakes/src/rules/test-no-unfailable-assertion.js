@@ -30,7 +30,6 @@ const {
   nullQueryMessageData,
 } = require("./test-no-unfailable-assertion-meta");
 const { findValueShapeDiagnostic } = require("./test-no-unfailable-assertion-shapes");
-const { findCallShapeDiagnostic } = require("./test-no-unfailable-assertion-calls");
 const oxlint = require("./test-no-unfailable-assertion-oxlint");
 
 const RULE_ID = "test-no-unfailable-assertion";
@@ -107,12 +106,10 @@ function createVisitor(context, onMissingTypeServices) {
       if (assertion.asyncModifier === "rejects") return;
 
       if (assertion.knownExpect) {
-        const syntactic =
-          findValueShapeDiagnostic(assertion, context, isEnabled) ||
-          findCallShapeDiagnostic(assertion, context, isEnabled);
-        if (syntactic) {
+        const valueShape = findValueShapeDiagnostic(assertion, context, isEnabled);
+        if (valueShape) {
           reportedAssertions.add(node);
-          report(node, syntactic.messageId, syntactic.extra);
+          report(node, valueShape.messageId, valueShape.extra);
           return;
         }
       }

@@ -14,7 +14,7 @@ export async function resolvesNotToThrowCases() {
   await expect(pending).resolves.not.toThrow();
   await expect((async () => "done")()).resolves.not.toThrow();
 
-  // no-mistakes-disable-next-line test-no-unfailable-assertion -- legacy smoke check
+  // no-mistakes-disable-next-line test-no-nullish-tolerant-assertion -- legacy smoke check
   await expect(invalidate(ids)).resolves.not.toThrow();
 
   // Near-misses (allowed)

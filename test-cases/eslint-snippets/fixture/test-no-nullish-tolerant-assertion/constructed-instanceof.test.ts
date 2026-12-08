@@ -46,7 +46,7 @@ expect(err).toBeInstanceOf(Error);
 
 expect(new errors.CrawlerTimeoutError("https://example.com")).toBeInstanceOf(Error);
 
-// no-mistakes-disable-next-line test-no-unfailable-assertion -- legacy constructor smoke check
+// no-mistakes-disable-next-line test-no-nullish-tolerant-assertion -- legacy constructor smoke check
 expect(new CrawlerTimeoutError("https://example.com")).toBeInstanceOf(Error);
 
 // Near-misses (allowed)

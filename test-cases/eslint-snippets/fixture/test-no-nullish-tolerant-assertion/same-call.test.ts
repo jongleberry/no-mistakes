@@ -13,7 +13,7 @@ declare const regionB: string;
 declare const expectedClient: object;
 
 export async function sameCallCases() {
-  // Positive cases (same-call, advisory)
+  // Positive cases (same-call)
   expect(getStripeClient()).toBe(getStripeClient());
   expect(getStripeClient()).toEqual(getStripeClient());
   expect(getStripeClient()).toStrictEqual(getStripeClient());
@@ -25,7 +25,7 @@ export async function sameCallCases() {
   expect(getConfig(undefined, -1)).toBe(getConfig(undefined, -1));
   expect(getConfig(void 0, -1)).toBe(getConfig(void 0, -1));
 
-  // no-mistakes-disable-next-line test-no-unfailable-assertion -- verifies singleton memoization
+  // no-mistakes-disable-next-line test-no-nullish-tolerant-assertion -- verifies singleton memoization
   expect(getStripeClient()).toBe(getStripeClient());
 
   // Near-misses (allowed)

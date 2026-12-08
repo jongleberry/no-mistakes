@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { basename, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import tsParser from "@typescript-eslint/parser";
@@ -490,9 +491,9 @@ describe("CommonJS and TypeScript wrappers", () => {
     await expect(snapshotDocument(document)).toMatchFileSnapshot("snapshots/cjs-ts-wrappers.snap");
   }, 60_000);
 
-  it("matches Oxlint line numbers for the saved fixtures", () => {
+  it("matches Oxlint line numbers for the saved fixtures", async () => {
     const oxlint = resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint");
-    for (const group of groups) {
+    const runGroup = async (group) => {
       const config = resolve(
         __dirname,
         "../../../test-cases/eslint-snippets/fixture/cjs-ts-wrappers",
@@ -507,18 +508,7 @@ describe("CommonJS and TypeScript wrappers", () => {
         group.dir,
       );
       const names = [...(group.invalid ?? []), ...(group.valid ?? [])];
-      const result = spawnSync(
-        process.execPath,
-        [
-          oxlint,
-          "--config",
-          config,
-          "--format",
-          "json",
-          ...names.map((name) => resolve(config, "..", name)),
-        ],
-        { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 },
-      );
+      const result = await runOxlint(oxlint, config, names);
       assert.ok(result.status === 0 || result.status === 1, `${group.dir}\n${result.stderr}`);
       const diagnostics = JSON.parse(result.stdout).diagnostics.filter((diagnostic) =>
         diagnostic.code.includes(group.rule),
@@ -536,6 +526,38 @@ describe("CommonJS and TypeScript wrappers", () => {
           `${group.dir}/${name}`,
         );
       }
-    }
-  }, 30_000);
+    };
+    await mapWithLimit(groups, availableParallelism(), runGroup);
+  });
 });
+
+function runOxlint(oxlint, config, names) {
+  return new Promise((resolveRun, reject) => {
+    const child = spawn(
+      process.execPath,
+      [
+        oxlint,
+        "--config",
+        config,
+        "--format",
+        "json",
+        ...names.map((name) => resolve(config, "..", name)),
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk) => (stdout += chunk));
+    child.stderr.setEncoding("utf8").on("data", (chunk) => (stderr += chunk));
+    child.on("error", reject);
+    child.on("close", (status) => resolveRun({ status, stdout, stderr }));
+  });
+}
+
+async function mapWithLimit(items, limit, task) {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await task(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}

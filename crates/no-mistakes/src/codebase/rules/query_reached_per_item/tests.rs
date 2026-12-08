@@ -432,38 +432,58 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
         vec![
             (
                 "src/entry.mjs",
-                19,
+                23,
                 Some("postgres: runDefaultOmitted → forEachWithDefault → writeRow")
             ),
             (
                 "src/entry.mjs",
-                23,
+                27,
                 Some("postgres: runDefaultUndefined → forEachWithDefault → writeRow")
             ),
             (
                 "src/entry.mjs",
-                31,
+                35,
                 Some("postgres: runNestedMember → forEachWithDefault → api.v1.write")
             ),
             (
                 "src/entry.mjs",
-                43,
+                47,
                 Some("audit: runNonExemptedAudit → forwardToExempted → writeAudit")
             ),
             (
                 "src/entry.mjs",
-                51,
+                55,
                 Some("postgres: runFactoryDirty → <unknown> → writeRow")
             ),
             (
                 "src/entry.mjs",
-                59,
+                63,
                 Some("postgres: runLocalHelperDirty → batchViaLocalHelper → writeRow")
             ),
             (
                 "src/entry.mjs",
-                75,
+                79,
                 Some("postgres: runNamedIteratorDirty → batchViaNamedIteratorStep → writeRow")
+            ),
+            (
+                "src/entry.mjs",
+                120,
+                Some("audit: runViaExemptedLocalAudit → outerViaExemptedLocal → writeAudit")
+            ),
+            (
+                "src/entry.mjs",
+                124,
+                Some("postgres: runImportedObjectMethod → forEachWithDefault → repo/save → writeRow")
+            ),
+            (
+                "src/helpers.mjs",
+                84,
+                Some("postgres: outerWithClean → innerWithOwnQuery → writeRow")
+            ),
+            (
+                "src/helpers.mjs",
+                109,
+                Some("postgres: saveCustomMapHandler → saveCustomMapHandler/step → cb")
             ),
         ],
         "{findings:#?}"

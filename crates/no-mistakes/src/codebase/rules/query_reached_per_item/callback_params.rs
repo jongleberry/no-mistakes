@@ -5,17 +5,20 @@ use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod eager;
 mod effect_index;
 mod emit;
 mod index;
 mod propagate;
 mod resolve;
+mod resolve_member;
 
 pub(super) use emit::{emit_findings, EmitContext};
 
 pub(super) struct DirectParamSite {
     pub file: PathBuf,
     pub offset: u32,
+    pub caller_id: Option<CallableId>,
     pub owner: CallableId,
     pub param_idx: usize,
     pub callee: String,
@@ -94,29 +97,6 @@ pub(super) fn node_callable_key(
     matches.next().is_none().then_some((file.to_path_buf(), id))
 }
 
-pub(super) fn find_local_callable(
-    ts: &TsFileFacts,
-    name: &str,
-    scope: Option<usize>,
-) -> Option<CallableId> {
-    let mut current = scope;
-    while let Some(id) = current {
-        if let Some((_, _, cb_id)) = ts
-            .callable_bindings
-            .iter()
-            .find(|(binding_scope, binding_name, _)| *binding_scope == id && binding_name == name)
-        {
-            return Some(*cb_id);
-        }
-        current = ts
-            .lexical_scope_parents
-            .iter()
-            .find(|(child, _)| *child == id)
-            .and_then(|(_, parent)| *parent);
-    }
-    None
-}
-
 pub(super) fn local_callable_node(
     ts: &TsFileFacts,
     file: &Path,
@@ -125,7 +105,8 @@ pub(super) fn local_callable_node(
     let scope = ts
         .callable_scope_ids
         .iter()
-        .find(|(id, _)| *id == cb_id)
+        .filter(|(id, _)| *id == cb_id)
+        .max_by_key(|(_, scope)| (scope.len(), scope.as_str()))
         .map(|(_, scope)| scope.as_str())?;
     Some(NodeId::callable(file, scope, cb_id))
 }
@@ -134,10 +115,9 @@ pub(super) fn direct_param_at(
     ts: &TsFileFacts,
     param_map: &FxHashMap<(usize, String), (CallableId, usize)>,
     calls: &FxHashMap<(u32, String), usize>,
-    eager: Option<&FxHashMap<CallableId, Vec<CallableId>>>,
     position: &crate::codebase::dependencies::extract::PerItemCall,
 ) -> Option<(CallableId, usize)> {
-    let (owner, idx) = if !position.is_callback {
+    if !position.is_callback {
         let call = calls
             .get(&(position.offset, position.callee.clone()))
             .and_then(|i| ts.value_flow.calls.get(*i))?;
@@ -149,15 +129,14 @@ pub(super) fn direct_param_at(
         else {
             return None;
         };
-        *param_map.get(&(*scope, name.clone()))?
+        param_map.get(&(*scope, name.clone())).copied()
     } else {
         let fc = ts.function_calls.iter().find(|call| {
             call.offset == position.offset && call.is_callback && call.callee == position.callee
         })?;
         let scope = fc.callee_binding_scope?;
-        *param_map.get(&(scope, position.callee.clone()))?
-    };
-    propagate::caller_executes_within(position.caller_id, owner, eager).then_some((owner, idx))
+        param_map.get(&(scope, position.callee.clone())).copied()
+    }
 }
 
 pub(super) fn exact_local_callable(

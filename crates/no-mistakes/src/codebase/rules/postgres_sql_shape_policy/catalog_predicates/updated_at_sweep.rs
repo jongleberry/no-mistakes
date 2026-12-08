@@ -59,6 +59,20 @@ impl Checks<'_> {
             }
             let site = SqlFactSite::RangeSweep(index);
             let locations = CatalogSite::new(statements, fragment, &site, sweep.line, source);
+            if sweep.has_column_aliases {
+                self.advise(
+                    file,
+                    source,
+                    &locations,
+                    UPDATED_AT_SWEEP,
+                    SqlVerdictStatus::Abstain,
+                    format!(
+                        "Could not map positional column aliases on {} to catalog columns.",
+                        sweep.table
+                    ),
+                );
+                continue;
+            }
             let Some(table) = self.catalog.relation(&sweep.table) else {
                 self.advise(
                     file,

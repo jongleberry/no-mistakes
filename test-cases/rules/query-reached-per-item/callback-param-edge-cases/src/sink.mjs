@@ -13,3 +13,6 @@ export const api = {
 export const mutableApi = {
   write: writeRow,
 };
+export const repo = {
+  save: (row) => writeRow(row),
+};

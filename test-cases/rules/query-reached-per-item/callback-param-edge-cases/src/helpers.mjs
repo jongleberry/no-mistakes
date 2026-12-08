@@ -71,3 +71,40 @@ export function batchShadowed(rows, cb) {
     return rows.map(step);
   }
 }
+
+export function innerWithOwnQuery(rows, cb) {
+  writeRow(rows[0]);
+  for (const row of rows) {
+    cb(row);
+  }
+}
+
+export function outerWithClean(groups, cb) {
+  for (const group of groups) {
+    innerWithOwnQuery(group, cb);
+  }
+}
+
+export function callWithShadow(rows, writeRow) {
+  return forEachWithDefault(rows, writeRow);
+}
+
+export function outerViaExemptedLocal(rows, cb) {
+  function exemptedForwarder() {
+    for (const row of rows) {
+      cb(row);
+    }
+  }
+  return exemptedForwarder();
+}
+
+const customHandlers = {
+  map(fn) {
+    return fn;
+  },
+};
+
+export function saveCustomMapHandler(cb) {
+  const step = (row) => cb(row);
+  return customHandlers.map(step);
+}

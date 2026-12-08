@@ -186,10 +186,10 @@ pub(super) fn exempt(config: &EffectKindConfig, name: &str) -> bool {
 }
 
 include!("config_validation.rs");
-
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
         calls: true,
+        imports: true,
         effect_selectors: config
             .effects
             .values()

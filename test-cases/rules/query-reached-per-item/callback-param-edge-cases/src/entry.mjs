@@ -1,8 +1,9 @@
-import { api, mutableApi, safeNoop, writeAudit, writeRow } from "./sink.mjs";
+import { api, mutableApi, repo, safeNoop, writeAudit, writeRow } from "./sink.mjs";
 import {
   batchShadowed,
   batchViaLocalHelper,
   batchViaNamedIteratorStep,
+  callWithShadow,
   forEachWithDefault,
   forwardToExempted,
   getBatch,
@@ -10,7 +11,10 @@ import {
   invokeOne,
   makeUncalledClosure,
   makeUncalledGenerator,
+  outerViaExemptedLocal,
+  outerWithClean,
   prepareBound,
+  saveCustomMapHandler,
 } from "./helpers.mjs";
 
 mutableApi.write = safeNoop;
@@ -94,4 +98,28 @@ export function runPrepareBound(rows) {
 
 export function runShadowedStep(rows) {
   return batchShadowed(rows, writeRow);
+}
+
+export function runOuterWithClean(groups) {
+  return outerWithClean(groups, safeNoop);
+}
+
+export function runShadowingWrite(rows) {
+  return callWithShadow(rows, safeNoop);
+}
+
+export function runCustomMapStore() {
+  return saveCustomMapHandler(writeRow);
+}
+
+export function runViaExemptedLocalPostgres(rows) {
+  return outerViaExemptedLocal(rows, writeRow);
+}
+
+export function runViaExemptedLocalAudit(rows) {
+  return outerViaExemptedLocal(rows, writeAudit);
+}
+
+export function runImportedObjectMethod(rows) {
+  return forEachWithDefault(rows, repo.save);
 }

@@ -89,11 +89,13 @@ impl EffectParamIndex<'_> {
                     Some(arg) if !matches!(arg, ValueExpression::Undefined) => {
                         let ctx = resolve::ResolveContext {
                             graph,
+                            facts,
                             ts,
                             file: &site.file,
                             sinks,
                             effect,
                             excluded,
+                            depth: 0,
                         };
                         resolve::resolve_arg(&ctx, arg, &mut out);
                     }
@@ -111,11 +113,13 @@ impl EffectParamIndex<'_> {
                             };
                             let ctx = resolve::ResolveContext {
                                 graph,
+                                facts,
                                 ts: target_ts,
                                 file: &target_file,
                                 sinks,
                                 effect,
                                 excluded,
+                                depth: 0,
                             };
                             resolve::resolve_arg(&ctx, default_expr, &mut out);
                         }

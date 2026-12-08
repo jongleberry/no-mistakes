@@ -96,6 +96,7 @@ pub(super) fn collect_query(
             order_columns,
             unqualified_columns,
             schema_qualified_columns,
+            has_column_aliases: alias.as_ref().is_some_and(|a| !a.columns.is_empty()),
         });
     }
 }

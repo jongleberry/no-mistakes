@@ -158,4 +158,10 @@ fn preserves_table_identity_alias_schema_and_join_unqualified_columns() {
         "SELECT o.id FROM orders o WHERE public.orders.updated_at > $1 LIMIT $2;",
     );
     assert!(aliased_schema_col.range_sweeps.is_empty());
+
+    let positional_alias = extract_sql_statement_facts(
+        "SELECT o.updated_at FROM orders AS o(updated_at, actual_time) WHERE o.updated_at > $1 LIMIT $2;",
+    );
+    assert_eq!(positional_alias.range_sweeps.len(), 1);
+    assert!(positional_alias.range_sweeps[0].has_column_aliases);
 }

@@ -1,13 +1,13 @@
 use super::super::config::exempt;
 use super::super::traces::source_node;
 use super::super::{CheckFactMap, DepGraph, NodeId};
-use super::index::{FileEagerParents, FileParamTargets};
+use super::index::{EagerEdge, FileEagerParents, FileParamTargets};
 use super::{node_callable_key, usable_ts, EffectParamIndex, PerItemParamIndex};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::config::v2::schema::EffectKindConfig;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 impl PerItemParamIndex {
     pub(in super::super) fn has_any(&self) -> bool {
@@ -49,6 +49,15 @@ impl PerItemParamIndex {
             if exempt(effect, &site.callee) || excluded_sites.contains(&key) {
                 continue;
             }
+            if !caller_executes_within(
+                &site.file,
+                site.caller_id,
+                site.owner,
+                self.file_eager.get(&site.file),
+                &excluded_sites,
+            ) {
+                continue;
+            }
             params
                 .entry((site.file.clone(), site.owner))
                 .or_default()
@@ -64,7 +73,7 @@ impl PerItemParamIndex {
             excluded_sites: &excluded_sites,
             excluded,
         };
-        propagate_transitive(&ctx, &mut params, &mut param_call_sites);
+        propagate_transitive(&ctx, &mut params);
         EffectParamIndex {
             shared: self,
             params,
@@ -74,9 +83,11 @@ impl PerItemParamIndex {
 }
 
 pub(super) fn caller_executes_within(
+    file: &Path,
     caller_id: Option<CallableId>,
     owner: CallableId,
-    eager_parents: Option<&FxHashMap<CallableId, Vec<CallableId>>>,
+    eager_parents: Option<&FxHashMap<CallableId, Vec<EagerEdge>>>,
+    excluded_sites: &BTreeSet<(PathBuf, u32, String)>,
 ) -> bool {
     let Some(start) = caller_id else {
         return false;
@@ -91,7 +102,14 @@ pub(super) fn caller_executes_within(
             continue;
         }
         if let Some(parents) = eager_parents.and_then(|map| map.get(&current)) {
-            stack.extend(parents.iter().copied());
+            for (parent, site_opt) in parents {
+                if let Some((offset, callee)) = site_opt {
+                    if excluded_sites.contains(&(file.to_path_buf(), *offset, callee.clone())) {
+                        continue;
+                    }
+                }
+                stack.push(*parent);
+            }
         }
     }
     false
@@ -110,7 +128,6 @@ pub(super) struct PropagateCtx<'a> {
 pub(super) fn propagate_transitive(
     ctx: &PropagateCtx<'_>,
     params: &mut BTreeMap<(PathBuf, CallableId), BTreeSet<usize>>,
-    param_call_sites: &mut BTreeMap<(PathBuf, u32, String), CallableId>,
 ) {
     let mut changed = !params.is_empty();
     while changed {
@@ -155,7 +172,13 @@ pub(super) fn propagate_transitive(
                     continue;
                 };
                 if let Some((owner, caller_idx)) = param_map.get(&(*scope, name.clone())) {
-                    if !caller_executes_within(site.caller_id, *owner, eager) {
+                    if !caller_executes_within(
+                        &site.file,
+                        site.caller_id,
+                        *owner,
+                        eager,
+                        ctx.excluded_sites,
+                    ) {
                         continue;
                     }
                     if params
@@ -165,7 +188,6 @@ pub(super) fn propagate_transitive(
                     {
                         changed = true;
                     }
-                    param_call_sites.insert(site_key.clone(), *owner);
                 }
             }
         }

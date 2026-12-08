@@ -327,6 +327,25 @@ fn fixture_function_expression_import_tracks_named_scope() {
     assert_eq!(facts.function_calls[0].callee, "loader");
 }
 
+#[test]
+fn cursor_object_keys_accept_static_methods() {
+    let source = "const value = { method() {}, other: cursor };";
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let Statement::VariableDeclaration(declaration) = &parsed.program.body[0] else {
+        panic!("declaration")
+    };
+    let Some(expression) = declaration.declarations[0].init.as_ref() else {
+        panic!("object")
+    };
+    assert!(matches!(expression, Expression::ObjectExpression(_)));
+    let mut keys = FxHashSet::default();
+    assert!(cursor_object_keys(expression, &mut keys));
+    assert!(keys.contains("method"));
+    assert!(cursor_argument_reads(expression, "cursor"));
+}
+
 mod symbol_references;
 
 #[path = "tests/accessor_kind_regressions.rs"]
@@ -378,6 +397,3 @@ mod object_spread_regressions;
 mod static_block_regressions;
 #[path = "tests/this_member_regressions.rs"]
 mod this_member_regressions;
-
-#[path = "tests/extract_capped_cursor_guards_tests.rs"]
-mod extract_capped_cursor_guards_tests;

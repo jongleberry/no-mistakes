@@ -87,9 +87,10 @@ pub(in crate::schema_state::replay) fn mark_unmodeled_temp_rename(
         || resolved_schema == Some("pg_temp")
         || (table.schema.is_none()
             && resolved_schema.is_none()
-            && state
+            && (state
                 .relations
-                .contains_key(&("pg_temp".to_string(), table.name.clone())))
+                .contains_key(&("pg_temp".to_string(), table.name.clone()))
+                || state.unmodeled_temp_names.contains(&table.name)))
     {
         state.has_unmodeled_temp_tables = true;
     }

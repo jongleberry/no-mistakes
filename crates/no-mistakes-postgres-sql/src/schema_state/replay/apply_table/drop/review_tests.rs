@@ -181,8 +181,13 @@ fn conditional_pg_temp_create_suppresses_persistent_drop() {
 #[test]
 fn unknown_path_unqualified_create_suppresses_persistent_drop() {
     let state = replay(
-        "DO $$ BEGIN IF pg_is_in_recovery() THEN SET search_path TO app; END IF; END $$; CREATE TABLE stage_orders (id int); SET search_path TO public; DROP TABLE stage_orders; DROP TABLE archived_orders;",
+        "DO $$ BEGIN IF pg_is_in_recovery() THEN SET search_path TO app; END IF; END $$; CREATE TABLE stage_orders (id int); ALTER TABLE src RENAME TO renamed_direct; DO $$ BEGIN IF pg_is_in_recovery() THEN ALTER TABLE src RENAME TO renamed_cond; CREATE TABLE extra_tbl (id int); CREATE TEMP TABLE temp_only (id int); END IF; END $$; SET search_path TO public; DROP TABLE stage_orders; DROP TABLE archived_orders;",
     );
     assert!(!dropped(&state, "public", "stage_orders"));
     assert!(dropped(&state, "public", "archived_orders"));
+
+    let renamed = replay(
+        "DO $$ BEGIN IF pg_is_in_recovery() THEN CREATE TEMP TABLE staging (id int); END IF; END $$; ALTER TABLE staging RENAME TO orders; DROP TABLE orders;",
+    );
+    assert!(!dropped(&renamed, "public", "orders"));
 }

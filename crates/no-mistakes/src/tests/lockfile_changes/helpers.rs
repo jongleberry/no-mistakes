@@ -3,27 +3,44 @@ use no_mistakes::codebase::lockfile::{self, LockfileDiff, PackageManager, Resolv
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+#[derive(Clone, Default)]
+pub(crate) struct LockfileAnalysis {
+    pub diff_by_lockfile: Vec<(PathBuf, LockfileDiff)>,
+    pub pnpm_importer_paths: BTreeMap<PathBuf, BTreeMap<String, Vec<String>>>,
+    pub pnpm_optional_packages: BTreeMap<PathBuf, Vec<String>>,
+    pub warnings: Vec<Warning>,
+    pub fallback_triggered: bool,
+}
+
 pub(super) fn record_lockfile_diff(
     file: &Path,
     manager: PackageManager,
     old_content: &str,
     new_content: &str,
     new_packages: &[ResolvedPackage],
-    diff_by_lockfile: &mut Vec<(PathBuf, LockfileDiff)>,
-    pnpm_importer_paths: &mut BTreeMap<PathBuf, BTreeMap<String, Vec<String>>>,
+    analysis: &mut LockfileAnalysis,
 ) {
     let old_packages = lockfile::parse_lockfile(manager, old_content);
     let mut lf_diff = lockfile::diff(&old_packages, new_packages);
     if manager == PackageManager::Pnpm {
         let changed_names: Vec<String> = lf_diff.all_changed_names().map(str::to_string).collect();
-        pnpm_importer_paths.insert(
-            file.to_path_buf(),
-            lockfile::pnpm::impact_importer_paths(old_content, new_content, &changed_names),
-        );
-        lf_diff.changed = lockfile::pnpm::impact_names(old_content, new_content, changed_names);
+        let impact = lockfile::pnpm::plan_impact(old_content, new_content, changed_names);
+        analysis
+            .pnpm_importer_paths
+            .insert(file.to_path_buf(), impact.importer_paths);
+        if !impact.optional_names.is_empty() {
+            analysis
+                .pnpm_optional_packages
+                .insert(file.to_path_buf(), impact.optional_names);
+        }
+        lf_diff.added.clear();
+        lf_diff.removed.clear();
+        lf_diff.changed = impact.names;
     }
     if !lf_diff.is_empty() {
-        diff_by_lockfile.push((file.to_path_buf(), lf_diff));
+        analysis
+            .diff_by_lockfile
+            .push((file.to_path_buf(), lf_diff));
     }
 }
 

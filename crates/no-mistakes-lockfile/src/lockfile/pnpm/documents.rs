@@ -31,6 +31,19 @@ impl PnpmDocuments {
     pub(super) fn project_mapping(&self) -> Option<&serde_yaml::Mapping> {
         self.project().and_then(serde_yaml::Value::as_mapping)
     }
+
+    /// Package mappings from env documents preceding the project document.
+    pub(super) fn env_package_maps(&self) -> impl Iterator<Item = &serde_yaml::Mapping> + '_ {
+        let env_docs = self
+            .documents
+            .split_last()
+            .map_or(&[][..], |(_, prefix)| prefix);
+        env_docs.iter().filter_map(|document| {
+            document
+                .get("packages")
+                .and_then(serde_yaml::Value::as_mapping)
+        })
+    }
 }
 
 #[doc(hidden)]

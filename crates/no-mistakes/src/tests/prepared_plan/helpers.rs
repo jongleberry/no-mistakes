@@ -36,8 +36,8 @@ pub(super) fn resolve_args(args: &PlanArgs) -> Result<PlanArgs> {
 pub(super) fn lockfile_packages(
     root: &Path,
     analysis: &LockfileAnalysis,
-) -> Vec<(String, String, Vec<std::path::PathBuf>)> {
-    analysis
+) -> Vec<super::LockfileChangedPackage> {
+    let mut packages: Vec<_> = analysis
         .diff_by_lockfile
         .iter()
         .flat_map(|(lockfile_path, diff)| {
@@ -58,11 +58,28 @@ pub(super) fn lockfile_packages(
                                 .join("package.json")
                         })
                         .collect();
-                    (name.to_string(), relative.clone(), scopes)
+                    super::LockfileChangedPackage {
+                        package_name: name.to_string(),
+                        lockfile_rel: relative.clone(),
+                        manifest_scope: scopes,
+                        warn_if_untraceable: true,
+                    }
                 })
                 .collect::<Vec<_>>()
         })
-        .collect()
+        .collect();
+    for (lockfile_path, optional) in &analysis.pnpm_optional_packages {
+        let relative = super::super::plan::relative_path(root, lockfile_path);
+        for name in optional {
+            packages.push(super::LockfileChangedPackage {
+                package_name: name.clone(),
+                lockfile_rel: relative.clone(),
+                manifest_scope: Vec::new(),
+                warn_if_untraceable: false,
+            });
+        }
+    }
+    packages
 }
 
 pub(super) fn test_runner(framework: TestFramework) -> TestRunner {

@@ -1,6 +1,6 @@
 use super::super::{
     changed_unmodeled_installation_sections, impact_importer_paths, impact_names, parse,
-    parse_importers, prepare_documents, PnpmValidationError,
+    parse_importers, plan_impact, prepare_documents, PnpmValidationError,
 };
 use crate::lockfile::{diff, ResolutionKind};
 use crate::pnpm_lock::parse_pnpm_lock;
@@ -177,11 +177,7 @@ fn snapshot_leaf_change_stays_inside_the_project_graph() {
     let old = v12("snapshot-leaf-old");
     let new = v12("snapshot-leaf-new");
     let names = impact_names(&old, &new, std::iter::empty());
-    assert_eq!(
-        names,
-        vec!["leaf".to_string(), "middle".to_string()],
-        "{names:?}"
-    );
+    assert_eq!(names, vec!["middle".to_string()], "{names:?}");
     assert_eq!(
         impact_importer_paths(&old, &new, &names).get("middle"),
         Some(&vec!["app-v1".to_string()])
@@ -436,4 +432,68 @@ fn schema_majors_five_through_nine_stay_supported() {
     let v6 = parse(&v12("v6"));
     assert_eq!(v6[0].name, "acme-sample");
     assert_eq!(v6[0].version, "4.17.21");
+}
+
+#[test]
+fn same_name_project_coverage_does_not_hide_env_document_update() {
+    let old = v12("overlap-env-project-old");
+    let new = v12("overlap-env-project-new");
+    let impact = plan_impact(&old, &new, changed(&old, &new));
+    assert_eq!(
+        impact.names,
+        vec!["parent".to_string(), "semver".to_string()],
+        "{impact:?}"
+    );
+    assert_eq!(
+        impact.importer_paths.get("parent"),
+        Some(&vec!["packages/app".to_string()])
+    );
+    assert!(
+        !impact.importer_paths.contains_key("semver"),
+        "env-document package change must stay unscoped: {impact:?}"
+    );
+}
+
+#[test]
+fn covered_transitive_closure_retains_intermediate_optional_seeds() {
+    let old = "\
+lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      parent:
+        specifier: ^1.0.0
+        version: 1.0.0
+packages:
+  parent@1.0.0:
+    resolution: {integrity: sha512-parent}
+  middle@1.0.0:
+    resolution: {integrity: sha512-middle}
+  leaf@1.0.0:
+    resolution: {integrity: sha512-leaf1}
+snapshots:
+  parent@1.0.0:
+    dependencies:
+      middle: 1.0.0
+  middle@1.0.0:
+    dependencies:
+      leaf: 1.0.0
+  leaf@1.0.0: {}
+";
+    let new = old.replace("sha512-leaf1", "sha512-leaf2");
+    let impact = plan_impact(old, &new, changed(old, &new));
+    assert_eq!(impact.names, vec!["parent".to_string()], "{impact:?}");
+    assert_eq!(
+        impact.optional_names,
+        vec!["leaf".to_string(), "middle".to_string()],
+        "{impact:?}"
+    );
+}
+
+#[test]
+fn env_change_expands_unchanged_project_aliases() {
+    let (old, new) = (v12("env-alias-old"), v12("env-alias-new"));
+    let impact = plan_impact(&old, &new, changed(&old, &new));
+    assert_eq!(impact.names, vec!["semver", "semver-alias"], "{impact:?}");
+    assert!(impact.optional_names.is_empty(), "{impact:?}");
 }

@@ -2,20 +2,33 @@ use super::PnpmLocator;
 use crate::lockfile::pnpm::{split_name_version, yaml_key_to_string, PnpmImporterDependency};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-pub(super) fn affected_locators(old: &str, new: &str) -> BTreeSet<PnpmLocator> {
+pub(super) struct ChangedLocator {
+    pub(super) locator: PnpmLocator,
+    pub(super) closure: BTreeSet<PnpmLocator>,
+    pub(super) is_new: bool,
+}
+
+pub(super) fn changed_locator_closures(old: &str, new: &str) -> Vec<ChangedLocator> {
     let old_graph = locator_graph(old);
     let new_graph = locator_graph(new);
-    let mut affected = BTreeSet::new();
-    for (graph, other) in [(&old_graph, &new_graph), (&new_graph, &old_graph)] {
-        let changed = graph
+    let mut closures = Vec::new();
+    for (graph, other, is_new) in [
+        (&old_graph, &new_graph, false),
+        (&new_graph, &old_graph, true),
+    ] {
+        for key in graph
             .records
             .keys()
             .filter(|key| graph.records.get(*key) != other.records.get(*key))
-            .cloned()
-            .collect();
-        affected.extend(reverse_closure(&graph.reverse, changed));
+        {
+            closures.push(ChangedLocator {
+                locator: key.clone(),
+                closure: reverse_closure(&graph.reverse, vec![key.clone()]),
+                is_new,
+            });
+        }
     }
-    affected
+    closures
 }
 
 #[derive(Default)]
@@ -147,6 +160,32 @@ fn locator_from_dependency(name: &str, value: &serde_yaml::Value) -> Option<Pnpm
             (!scalar.is_empty()).then_some(scalar)
         })?;
     locator_from_key(&version).or_else(|| locator_from_key(&format!("{name}@{version}")))
+}
+
+pub(super) fn env_changed_package_names(old: &str, new: &str) -> BTreeSet<String> {
+    let old_records = env_package_records(old);
+    let new_records = env_package_records(new);
+    old_records
+        .keys()
+        .chain(new_records.keys())
+        .filter(|key| old_records.get(*key) != new_records.get(*key))
+        .map(|key| split_name_version(key).0)
+        .filter(|name| !name.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+fn env_package_records(content: &str) -> BTreeMap<String, Vec<serde_yaml::Value>> {
+    let mut records: BTreeMap<String, Vec<serde_yaml::Value>> = BTreeMap::new();
+    if let Ok(docs) = super::super::documents::load_documents(content) {
+        for (key, value) in docs.env_package_maps().flatten() {
+            records
+                .entry(yaml_key_to_string(key))
+                .or_default()
+                .push(value.clone());
+        }
+    }
+    records
 }
 
 pub(super) fn dependency_locator(dependency: &PnpmImporterDependency) -> Option<PnpmLocator> {

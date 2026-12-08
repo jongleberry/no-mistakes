@@ -47,12 +47,16 @@ pub(super) fn trace_and_fallback(
     let root = &prepared.root;
     let workspace_map = &prepared.workspace_map;
     let mut untraceable_lockfile_files = Vec::new();
-    for (pkg_name, lockfile_rel, manifest_scope) in &prepared.lockfile_changed_packages {
+    for change in &prepared.lockfile_changed_packages {
+        let pkg_name = &change.package_name;
+        let lockfile_rel = &change.lockfile_rel;
+        let manifest_scope = &change.manifest_scope;
         let Some(start_node) = lockfile_start_node(
             graph,
             workspace_map.resolve_package(pkg_name),
             pkg_name,
             lockfile_rel,
+            change.warn_if_untraceable,
             &mut untraceable_lockfile_files,
         ) else {
             continue;
@@ -75,8 +79,12 @@ pub(super) fn trace_and_fallback(
                 scoped_start.prefix.as_ref(),
             );
         }
-        if !seeded_any_test && !untraceable_lockfile_files.contains(lockfile_rel) {
-            untraceable_lockfile_files.push(lockfile_rel.clone());
+        if !seeded_any_test {
+            record_untraceable(
+                change.warn_if_untraceable,
+                lockfile_rel,
+                &mut untraceable_lockfile_files,
+            );
         }
     }
 
@@ -130,6 +138,7 @@ fn lockfile_start_node(
     workspace_entry: Option<&PathBuf>,
     package_name: &str,
     lockfile_rel: &str,
+    warn_if_untraceable: bool,
     untraceable: &mut Vec<String>,
 ) -> Option<NodeId> {
     let module_node = NodeId::module(package_name.to_string());
@@ -139,10 +148,14 @@ fn lockfile_start_node(
     if let Some(entry) = workspace_entry {
         return Some(NodeId::file(entry.clone()));
     }
-    if !untraceable.contains(&lockfile_rel.to_string()) {
+    record_untraceable(warn_if_untraceable, lockfile_rel, untraceable);
+    None
+}
+
+fn record_untraceable(warn: bool, lockfile_rel: &str, untraceable: &mut Vec<String>) {
+    if warn && !untraceable.iter().any(|entry| entry == lockfile_rel) {
         untraceable.push(lockfile_rel.to_string());
     }
-    None
 }
 
 struct ScopedStart {

@@ -1,0 +1,20 @@
+lockfileVersion: '9.0'
+importers:
+  .: {}
+  app:
+    dependencies:
+      parent:
+        specifier: 3.11.1
+        version: 3.11.1
+packages:
+  child@1.0.0:
+    resolution:
+      integrity: old-child
+  parent@3.11.1:
+    resolution:
+      integrity: old-parent
+snapshots:
+  child@1.0.0: {}
+  parent@3.11.1:
+    dependencies:
+      child: 1.0.0

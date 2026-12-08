@@ -36,6 +36,14 @@ or Durable Object domain analyzer.
 Prefer explicit `root`, `include`, `exclude`, `routes`, queue settings, and
 `trpc.routers` over repository conventions.
 
+For `type: server` projects, `include` and `exclude` also bound which changed
+backend files can trigger `playwright-backend-unreachable` in
+[`tests plan playwright`](../cli/tests-plan.md#backend-changes-in-playwright-plans).
+Exclude non-browser entrypoints such as CLI scripts (`scripts/**`) or queue
+workers (`workers/**`) — or narrow `include` to browser-reachable directories —
+so changes there do not warn. Patterns match both relative to the project `root`
+and relative to the repository root.
+
 `rewrites` belongs to the project that owns the routes. Each rule maps a
 browser-facing source path to the destination path used by the application;
 the fetch and route analyzers use these declarations to connect those paths.

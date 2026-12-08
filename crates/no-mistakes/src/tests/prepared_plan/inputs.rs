@@ -113,12 +113,11 @@ impl PreparedTestPlanInputs {
             analyze_dotnet_dependency_changes(root, &collected.files, &revisions);
         let mut lockfile_changed_packages = lockfile_packages(root, &lockfile_analysis);
         lockfile_changed_packages.extend(package_manifest_analysis.changed_packages.iter().map(
-            |(package, changed_file, manifest)| {
-                (
-                    package.clone(),
-                    changed_file.clone(),
-                    vec![manifest.clone()],
-                )
+            |(package, changed_file, manifest)| LockfileChangedPackage {
+                package_name: package.clone(),
+                lockfile_rel: changed_file.clone(),
+                manifest_scope: vec![manifest.clone()],
+                warn_if_untraceable: true,
             },
         ));
         let GraphInputs {

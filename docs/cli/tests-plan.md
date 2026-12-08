@@ -407,13 +407,15 @@ can connect a spec's page to a server route handler. Changes to the handler
 or an imported service then select the spec through the coverage group.
 
 `playwright-backend-unreachable` means a changed runtime server source file
-(an analyzable JS/TS module still present on disk) under a configured server
-project root has no path to a discovered spec. Deleted files, non-code files
-(such as `.md`, `.sql`, `.json`, or `.yml`), `.d.ts` declarations, test files,
-test-helper/mock/fixture directories (`test-helpers`, `test-utils`, `__tests__`,
-`__mocks__`, `__fixtures__`), and runner setup or config files are skipped. A
-server project with no `root` uses the plan's `--root` directory. A plan can still
-return sampled specs alongside this warning.
+(an analyzable JS/TS module still present on disk) in scope of a configured
+`type: server` project has no path to a discovered spec. Files excluded by the
+server project's `exclude` globs or outside its `include` globs (see
+[Projects](../configuration/projects.md)) are skipped, along with deleted files,
+non-code files (such as `.md`, `.sql`, `.json`, or `.yml`), `.d.ts`
+declarations, test files, test-helper/mock/fixture directories (`test-helpers`,
+`test-utils`, `__tests__`, `__mocks__`, `__fixtures__`), and runner setup or
+config files. A server project with no `root` uses the plan's `--root`
+directory. A plan can still return sampled specs alongside this warning.
 
 `playwright-http-helper-skipped` identifies a configured helper call whose URL
 could not be linked statically. It includes the call's file, line, and reason

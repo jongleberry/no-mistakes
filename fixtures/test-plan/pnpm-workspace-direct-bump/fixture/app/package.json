@@ -1,0 +1,6 @@
+{
+  "name": "app",
+  "dependencies": {
+    "parent": "3.11.1"
+  }
+}

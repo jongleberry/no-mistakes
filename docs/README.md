@@ -50,7 +50,7 @@ Changes to the link-check configuration, including Lychee arguments such as
 exclusions and remaps, trigger a full scan. Pushes and manual runs also check
 the full documentation set.
 
-The [gateway wrapper](../.github/scripts/lychee-gateway.cjs) preserves the
+The [gateway wrapper](../.github/scripts/lychee-gateway.mts) preserves the
 Lychee report and warns immediately when it contains the reported GitHub
 HTTP/2 protocol error, every other error is a GitHub HTTP 5xx response or the
 same protocol error, and there are zero timeouts. The warning lists the URLs

@@ -2,14 +2,14 @@ const assert = require("node:assert/strict");
 const { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
-const { budgetReport } = require("../../.github/scripts/hosted-check-budget.cjs");
-const { parseTime } = require("../../.github/scripts/hosted-check-metrics.cjs");
+const { budgetReport } = require("../../.github/scripts/hosted-check-budget.mts");
+const { parseTime } = require("../../.github/scripts/hosted-check-metrics.mts");
 const {
   processTree,
   readLiveProcesses,
   timedCommand,
   SNAPSHOT_BEFORE_DEADLINE_SECONDS,
-} = require("../../.github/scripts/hosted-check-watchdog.cjs");
+} = require("../../.github/scripts/hosted-check-watchdog.mts");
 const { fixture, samplePair } = require("./hosted-check-fixtures.cjs");
 
 test("saved all-timeout cohorts fail as candidates under frozen budgets", () => {

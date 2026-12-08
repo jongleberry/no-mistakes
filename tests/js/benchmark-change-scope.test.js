@@ -3,7 +3,7 @@ const { spawnSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-const selector = join(__dirname, "..", "..", ".github", "scripts", "benchmark-change-scope.cjs");
+const selector = join(__dirname, "..", "..", ".github", "scripts", "benchmark-change-scope.mts");
 const { benchmarkChangeScope, pullRequestBenchmarksSkipped } = require(selector);
 const modified = (paths) => paths.map((path) => ({ status: "M", path }));
 
@@ -47,7 +47,7 @@ test("routes opt-in frontend lifecycle controls to their benchmark owner", () =>
     ".github/scripts/frontend-lifecycle-smoke.sh",
     ".github/scripts/frontend-lifecycle-profile.py",
     ".github/scripts/test_frontend_lifecycle_profile.py",
-    ".github/scripts/frontend-lifecycle.test.cjs",
+    ".github/scripts/frontend-lifecycle.test.mts",
   ]) {
     assert.deepEqual(benchmarkChangeScope(modified([path])), {
       changed: true,
@@ -63,9 +63,9 @@ test("conservatively runs every shard for shared benchmark inputs", () => {
     "fixtures/performance/graph-gates/package.json",
     "fixtures/tsconfig/workspace-resolution/tsconfig.json",
     ".github/workflows/benchmarks.yml",
-    ".github/scripts/benchmark-change-scope.cjs",
+    ".github/scripts/benchmark-change-scope.mts",
     ".github/scripts/benchmark-handoff.sh",
-    ".github/scripts/push-diff-base.cjs",
+    ".github/scripts/push-diff-base.mts",
     "tests/js/benchmark-change-scope.test.js",
   ]) {
     assert.deepEqual(benchmarkChangeScope(modified([path])), { changed: true, scope: "all" });

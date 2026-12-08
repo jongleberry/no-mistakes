@@ -3,7 +3,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { isMap, isSeq, parseDocument } = require("yaml");
 
-const { readWorkflow } = require("../../.github/scripts/workflow-contract.cjs");
+const { readWorkflow } = require("../../.github/scripts/workflow-contract.mts");
 const { nativePackageName } = require("../../packages/no-mistakes/scripts/native-package");
 
 const repoRoot = join(__dirname, "..", "..");
@@ -140,8 +140,8 @@ test("release syncs optional native package versions and publishes only through 
   const publisher = readFileSync(join(repoRoot, ".github/scripts/publish-one-npm.sh"), "utf8");
   const stager = readFileSync(join(repoRoot, ".github/scripts/stage-release-addon.sh"), "utf8");
   assert.match(workflow, /sync-native-package-versions\.js "\$version"/);
-  assert.match(publisher, /publish-npm\.cjs" "\$package" "\$version"/);
-  const helper = readFileSync(join(repoRoot, ".github/scripts/publish-npm.cjs"), "utf8");
+  assert.match(publisher, /publish-npm\.mts" "\$package" "\$version"/);
+  const helper = readFileSync(join(repoRoot, ".github/scripts/publish-npm.mts"), "utf8");
   assert.match(helper, /"--provenance", "--access", "public", "--tag"/);
   assert.doesNotMatch(workflow, /NPM_TOKEN|pnpm[^\n]* publish/);
   const publish = jobBody(workflow, "publish-native-linux-x64");
@@ -328,7 +328,7 @@ test("native CI jobs run only platform-specific Rust tests", () => {
 
   // Bash `\` continuations are one argv to cargo; a newline-limited regex
   // would miss `--all-features` on the next physical line.
-  const { commands } = require("../../.github/scripts/native-rust-tests.cjs");
+  const { commands } = require("../../.github/scripts/native-rust-tests.mts");
   const nativeCommands = ["Windows", "macOS"]
     .flatMap((platform) =>
       ["build", "run"].flatMap((mode) =>
@@ -336,7 +336,7 @@ test("native CI jobs run only platform-specific Rust tests", () => {
       ),
     )
     .join("\n");
-  assert.match(body, /node \.github\/scripts\/native-test-archive.cjs run/);
+  assert.match(body, /node \.github\/scripts\/native-test-archive.mts run/);
   const unfoldedNativeJob = `${body.replace(/\\\r?\n[ \t]*/g, " ")}\n${nativeCommands}`;
   assert.doesNotMatch(
     unfoldedNativeJob,
@@ -398,7 +398,7 @@ test("native CI jobs run only platform-specific Rust tests", () => {
   assert.match(defender, /'\.rustup'/);
   assert.match(body, /Run native CLI smoke test/);
   assert.ok(
-    require("../../.github/scripts/native-api-files.cjs").platformFiles.includes(
+    require("../../.github/scripts/native-api-files.mts").platformFiles.includes(
       "packages/no-mistakes/scripts/real-napi-api.test.js",
     ),
   );
@@ -414,7 +414,7 @@ test("native CI jobs run only platform-specific Rust tests", () => {
   );
   assert.match(
     workflow,
-    /node \.github\/scripts\/rust-coverage-shards\.cjs shard/,
+    /node \.github\/scripts\/rust-coverage-shards\.mts shard/,
     "Linux coverage executes the compiled full-suite archive through shard validation",
   );
 });
@@ -438,7 +438,7 @@ test("both native API jobs run the compiled download-integrity regression when i
       run.if,
       "${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}",
     );
-    assert.match(run.run, /node \.github\/scripts\/native-api-shards\.cjs/);
+    assert.match(run.run, /node \.github\/scripts\/native-api-shards\.mts/);
   }
 });
 

@@ -7,7 +7,7 @@ const {
   validateCompiler,
   commitIdentity,
   sourceSummary,
-} = require("../../.github/scripts/hosted-check-refs.cjs");
+} = require("../../.github/scripts/hosted-check-refs.mts");
 const {
   ARGS,
   FLAGS,
@@ -15,14 +15,14 @@ const {
   productionManifest,
   readSourceVersion,
   verifyEnvironment,
-} = require("../../.github/scripts/hosted-check-build.cjs");
+} = require("../../.github/scripts/hosted-check-build.mts");
 const {
   TARGET,
   STUB,
   externalTarget,
   hashFile,
   ownedArtifact,
-} = require("../../.github/scripts/hosted-check-build-artifacts.cjs");
+} = require("../../.github/scripts/hosted-check-build-artifacts.mts");
 
 const fixture = join(__dirname, "../../fixtures/hosted-check/build");
 const responses = JSON.parse(readFileSync(join(fixture, "github-responses.json"), "utf8"));

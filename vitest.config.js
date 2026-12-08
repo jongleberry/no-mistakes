@@ -23,7 +23,7 @@ module.exports = defineConfig({
     ],
     coverage: {
       provider: "v8",
-      include: ["packages/**/*.{js,mjs,cjs}"],
+      include: ["packages/**/*.{js,mjs,cjs}", ".github/scripts/**/*.mts"],
       exclude: [
         "packages/**/*.test.{js,mjs,cjs}",
         "packages/**/test/**",
@@ -33,6 +33,9 @@ module.exports = defineConfig({
         "packages/no-mistakes/scripts/*test-helpers*.js",
         "packages/no-mistakes/scripts/fixture-relative-path.js",
         "packages/*/vitest.config.js",
+        ".github/scripts/**/*.test.mts",
+        ".github/scripts/fixtures/**",
+        ".github/scripts/vitest-native-api.config.mts",
       ],
       reporter: ["lcov"],
     },

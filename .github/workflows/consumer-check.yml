@@ -153,11 +153,11 @@ jobs:
         timeout-minutes: 2
         shell: bash
         run: |
-          if [[ ! -f .github/scripts/cargo-cache-inputs.cjs ]]; then
-            echo "::notice::Skipping compiler input timestamp restore: this source_ref predates .github/scripts/cargo-cache-inputs.cjs."
+          if [[ ! -f .github/scripts/cargo-cache-inputs.mts ]]; then
+            echo "::notice::Skipping compiler input timestamp restore: this source_ref predates .github/scripts/cargo-cache-inputs.mts."
             exit 0
           fi
-          if ! node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/consumer-check-cargo-inputs"; then
+          if ! node .github/scripts/cargo-cache-inputs.mts restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/consumer-check-cargo-inputs"; then
             echo "::warning::Discarding restored consumer-check workspace cache after input manifest restore failed."
             rm -rf target/consumer-check target/.rustc_info.json "$RUNNER_TEMP/consumer-check-cargo-inputs"
           fi
@@ -172,7 +172,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 2
         shell: bash
-        run: node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/consumer-check-cargo-inputs"
+        run: node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/consumer-check-cargo-inputs"
       - name: Save verified workspace artifacts
         if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.consumer-check-workspace-cache.outputs.cache-hit != 'true' && steps.consumer-check-cache-capture.outcome == 'success' }}
         continue-on-error: true
@@ -250,7 +250,7 @@ jobs:
         repo: ${{ fromJSON(needs.setup.outputs.repos) }}
     env:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-      CHECK_SCRIPT: ${{ github.workspace }}/no-mistakes/.github/scripts/consumer-plugin-check.cjs
+      CHECK_SCRIPT: ${{ github.workspace }}/no-mistakes/.github/scripts/consumer-plugin-check.mts
     steps:
       - name: Checkout no-mistakes
         timeout-minutes: 5
@@ -279,7 +279,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! -f "$CHECK_SCRIPT" ]]; then
-            echo "::notice::Skipping the plugin check: this source_ref predates .github/scripts/consumer-plugin-check.cjs."
+            echo "::notice::Skipping the plugin check: this source_ref predates .github/scripts/consumer-plugin-check.mts."
             echo "linter=none" >> "$GITHUB_OUTPUT"
           else
             node "$CHECK_SCRIPT" detect consumer

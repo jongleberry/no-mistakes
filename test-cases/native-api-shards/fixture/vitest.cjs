@@ -13,10 +13,10 @@ if (args[0] === "list") {
   if (args.some((arg) => arg.startsWith("--testNamePattern=")))
     throw new Error("test names must be read from the shard plan");
   const config = args[args.indexOf("--config") + 1];
-  if (path.basename(config) !== "vitest-native-api.config.cjs")
+  if (path.basename(config) !== "vitest-native-api.config.mts")
     throw new Error("native API tests require the shard plan configuration");
   const { readShardTestPattern } = require(
-    path.join(path.dirname(config), "native-api-shards.cjs"),
+    path.join(path.dirname(config), "native-api-shards.mts"),
   );
   const pattern = readShardTestPattern();
   const selected = JSON.parse(fs.readFileSync(inventoryPath, "utf8")).filter((row) =>

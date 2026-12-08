@@ -27,7 +27,7 @@ if [[ "$1" == doc ]]; then
   if [[ -n "${COVERAGE_PACKAGES:-}" && "${COVERAGE_PACKAGES:-}" != "null" ]]; then
     script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
     # Assign first so a selector failure fails the job instead of reading as an empty selection.
-    package_line=$(node "$script_dir/rust-package-args.cjs" --doc)
+    package_line=$(node "$script_dir/rust-package-args.mts" --doc)
     read -ra package_args <<< "$package_line"
     if [[ ${#package_args[@]} -eq 0 ]]; then
       echo "No selected package has a doctest target; nothing to run."
@@ -63,4 +63,4 @@ if [[ "$1" == test-unit ]]; then
   exit 0
 fi
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-node "$script_dir/rust-snapshot-references.cjs" "$references"
+node "$script_dir/rust-snapshot-references.mts" "$references"

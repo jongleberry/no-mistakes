@@ -11,7 +11,7 @@ const {
   formatDelta,
   formatDuration,
   isSuccessfulRun,
-} = require("../../.github/scripts/report-native-job-timing.cjs");
+} = require("../../.github/scripts/report-native-job-timing.mts");
 
 test("formats durations and deltas", () => {
   assert.equal(formatDuration(0), "0s");
@@ -278,7 +278,7 @@ test("a baseline without native test precompilation is incomplete", () => {
 
 test("reporter does not post or update pull-request comments", () => {
   const source = readFileSync(
-    join(__dirname, "../../.github/scripts/report-native-job-timing.cjs"),
+    join(__dirname, "../../.github/scripts/report-native-job-timing.mts"),
     "utf8",
   );
   assert.doesNotMatch(source, /issues\/\$\{prNumber\}\/comments/);

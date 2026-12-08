@@ -10,16 +10,16 @@ const {
 } = require("node:fs");
 const { join } = require("node:path");
 const { tmpdir } = require("node:os");
-const { replaceNative } = require("../../.github/scripts/hosted-check-runtime.cjs");
+const { replaceNative } = require("../../.github/scripts/hosted-check-runtime.mts");
 const {
   calibratedBudget,
   budgetReport,
   pairedReport,
-} = require("../../.github/scripts/hosted-check-metrics.cjs");
+} = require("../../.github/scripts/hosted-check-metrics.mts");
 const {
   validateBuildPair,
   artifactBuilds,
-} = require("../../.github/scripts/hosted-check-provenance.cjs");
+} = require("../../.github/scripts/hosted-check-provenance.mts");
 const { fixture, cases, samplePair } = require("./hosted-check-fixtures.cjs");
 
 test("source provenance rejects substituted main baselines and mismatched identities", () => {
@@ -114,7 +114,7 @@ test("binary swapping replaces a pnpm hardlink without mutating its store inode"
 });
 
 test("calibration proposals never replace reviewed absolute candidate budgets", () => {
-  const { FIXTURES } = require("../../.github/scripts/hosted-check-budget.cjs");
+  const { FIXTURES } = require("../../.github/scripts/hosted-check-budget.mts");
   const groups = new Map(),
     budgets = {};
   for (const commit of FIXTURES)
@@ -139,7 +139,7 @@ test("calibration proposals never replace reviewed absolute candidate budgets", 
 });
 
 test("measurement cohorts reject mixed source selections and mismatched pairs", () => {
-  const { validateCohort } = require("../../.github/scripts/hosted-check-provenance.cjs");
+  const { validateCohort } = require("../../.github/scripts/hosted-check-provenance.mts");
   const candidate = samplePair(cases.healthy, "candidate");
   candidate[1].provenance = fixture("source-pair.json").candidate;
   candidate[1].provenance.refs.harnessCommit = "0".repeat(40);

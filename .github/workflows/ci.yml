@@ -38,7 +38,7 @@ permissions:
 # own group; they run tests without coverage, skip Package checks, and keep AST
 # analysis. Pushes, main included, group by ref without cancelling: a main push
 # builds and saves caches and runs Package checks (skipped in merge_group), while
-# other test, lint, and gate jobs are skipped (ci-push-cache-only.test.cjs lists
+# other test, lint, and gate jobs are skipped (ci-push-cache-only.test.mts lists
 # the jobs that run on main). Pushes to ci/cold-build and ci/warm-build-*
 # measure the full suite and run everything. A started main run finishes and
 # saves caches, and GitHub keeps only the newest waiting run, so superseded main
@@ -107,7 +107,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          BASE_SHA=$(node .github/scripts/push-diff-base.cjs \
+          BASE_SHA=$(node .github/scripts/push-diff-base.mts \
             --event "$GITHUB_EVENT_NAME" \
             --workflow ci.yml \
             --repo "$GITHUB_REPOSITORY" \
@@ -119,7 +119,7 @@ jobs:
           # Only the Rust scope narrows a merge group, from the queue's base commit.
           RUST_BASE_SHA=$BASE_SHA
           if [[ "$GITHUB_EVENT_NAME" == merge_group ]]; then
-            RUST_BASE_SHA=$(node .github/scripts/push-diff-base.cjs \
+            RUST_BASE_SHA=$(node .github/scripts/push-diff-base.mts \
               --event merge_group \
               --head "$HEAD_SHA" \
               --merge-group-base "$MERGE_GROUP_BASE_SHA")
@@ -137,7 +137,7 @@ jobs:
           set -euo pipefail
 
           if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
-            node .github/scripts/timeout-policy-browser-scope.cjs --all >> "$GITHUB_OUTPUT"
+            node .github/scripts/timeout-policy-browser-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -148,7 +148,7 @@ jobs:
           done
 
           git diff --no-renames --name-status -z "$BASE_SHA" "$HEAD_SHA" |
-            node .github/scripts/timeout-policy-browser-scope.cjs >> "$GITHUB_OUTPUT"
+            node .github/scripts/timeout-policy-browser-scope.mts >> "$GITHUB_OUTPUT"
 
       - name: Check docs-only paths
         id: docs-only-paths
@@ -161,14 +161,14 @@ jobs:
           set -euo pipefail
 
           if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
-            node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+            node .github/scripts/docs-only-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           for sha in "$BASE_SHA" "$HEAD_SHA"; do
             if ! git cat-file -e "${sha}^{commit}" 2>/dev/null &&
                ! git fetch --no-tags --depth=1 origin "$sha"; then
-              node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+              node .github/scripts/docs-only-scope.mts --all >> "$GITHUB_OUTPUT"
               exit 0
             fi
           done
@@ -178,24 +178,24 @@ jobs:
             while ! git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1; do
               attempts=$((attempts + 1))
               if (( attempts > 4 )); then
-                node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+                node .github/scripts/docs-only-scope.mts --all >> "$GITHUB_OUTPUT"
                 exit 0
               fi
               if ! git fetch --no-tags --deepen=300 origin "$BASE_SHA" "$HEAD_SHA"; then
-                node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+                node .github/scripts/docs-only-scope.mts --all >> "$GITHUB_OUTPUT"
                 exit 0
               fi
             done
           fi
 
-          if ! DIFF_BASE=$(node .github/scripts/pr-diff-scope.cjs --diff-base "$GITHUB_EVENT_NAME" "$BASE_SHA" "$HEAD_SHA"); then
-            node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+          if ! DIFF_BASE=$(node .github/scripts/pr-diff-scope.mts --diff-base "$GITHUB_EVENT_NAME" "$BASE_SHA" "$HEAD_SHA"); then
+            node .github/scripts/docs-only-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           if ! git diff --no-renames --name-status -z "$DIFF_BASE" "$HEAD_SHA" |
-            node .github/scripts/docs-only-scope.cjs >> "$GITHUB_OUTPUT"; then
-            node .github/scripts/docs-only-scope.cjs --all >> "$GITHUB_OUTPUT"
+            node .github/scripts/docs-only-scope.mts >> "$GITHUB_OUTPUT"; then
+            node .github/scripts/docs-only-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -215,25 +215,25 @@ jobs:
           set -euo pipefail
 
           if [[ "$GITHUB_EVENT_NAME" == push && ( "$GITHUB_REF_NAME" == ci/cold-build || "$GITHUB_REF_NAME" == ci/warm-build-* ) ]]; then
-            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+            node .github/scripts/rust-pr-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           if ! command -v ast-grep >/dev/null 2>&1; then
             echo "ast-grep is unavailable; selecting all Rust crates." >&2
-            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+            node .github/scripts/rust-pr-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
-            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+            node .github/scripts/rust-pr-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           for sha in "$BASE_SHA" "$HEAD_SHA"; do
             if ! git cat-file -e "${sha}^{commit}" 2>/dev/null &&
                ! git fetch --no-tags --depth=1 origin "$sha"; then
-              node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+              node .github/scripts/rust-pr-scope.mts --all >> "$GITHUB_OUTPUT"
               exit 0
             fi
           done
@@ -244,26 +244,26 @@ jobs:
             while ! git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1; do
               attempts=$((attempts + 1))
               if (( attempts > 4 )); then
-                node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+                node .github/scripts/rust-pr-scope.mts --all >> "$GITHUB_OUTPUT"
                 exit 0
               fi
               if ! git fetch --no-tags --deepen=300 origin "$BASE_SHA" "$HEAD_SHA"; then
-                node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+                node .github/scripts/rust-pr-scope.mts --all >> "$GITHUB_OUTPUT"
                 exit 0
               fi
             done
           fi
 
-          if ! DIFF_BASE=$(node .github/scripts/pr-diff-scope.cjs --diff-base "$GITHUB_EVENT_NAME" "$BASE_SHA" "$HEAD_SHA"); then
-            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+          if ! DIFF_BASE=$(node .github/scripts/pr-diff-scope.mts --diff-base "$GITHUB_EVENT_NAME" "$BASE_SHA" "$HEAD_SHA"); then
+            node .github/scripts/rust-pr-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           if ! git diff --no-renames --name-status -z "$DIFF_BASE" "$HEAD_SHA" > "$RUNNER_TEMP/native-changes"; then
-            node .github/scripts/rust-pr-scope.cjs --all >> "$GITHUB_OUTPUT"
+            node .github/scripts/rust-pr-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          node .github/scripts/rust-pr-scope.cjs < "$RUNNER_TEMP/native-changes" >> "$GITHUB_OUTPUT"
+          node .github/scripts/rust-pr-scope.mts < "$RUNNER_TEMP/native-changes" >> "$GITHUB_OUTPUT"
   quality-source:
     name: Source policy and tooling tests
     runs-on: ubuntu-latest
@@ -357,18 +357,10 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 3
         uses: ./.github/actions/install-ast-grep
-      - name: Check Rust validation parity
+      - name: Test GitHub scripts
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run rust-validation-parity -- .github/scripts/coverage-build-resources.test.cjs .github/scripts/release-rust-resources.test.cjs .github/scripts/release-rust-split.test.cjs .github/scripts/release-rust-split-workflow.test.cjs .github/scripts/rust-validation.test.cjs .github/scripts/publish-npm.test.cjs .github/scripts/build-native.test.cjs
-      - name: Test release push diagnostics
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run release-push -- .github/scripts/release-push.test.cjs
-      - name: Test release parity invocation without tooling dependencies
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run release-parity-invocation -- .github/scripts/release-parity-invocation.test.cjs
+        timeout-minutes: 3
+        run: node .github/scripts/node-test-lcov.mts run scripts -- '.github/scripts/**/*.test.mts'
       - name: Test PostgreSQL setup policy
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -377,14 +369,6 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: python3 -m unittest discover -s evals
-      - name: Test Rust disk diagnostics
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run rust-disk-diagnostics -- .github/scripts/rust-disk-usage.test.cjs .github/scripts/drop-rust-test-executables.test.cjs
-      - name: Test resource sampling wrapper
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run with-resource-samples -- .github/scripts/with-resource-samples.test.cjs
       - name: Read Python version for frontend memory accounting
         id: accounting-python
         timeout-minutes: 1
@@ -410,11 +394,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
-            node .github/scripts/node-test-lcov.cjs run frontend-memory-accounting -- \
-              .github/scripts/frontend-memory-accounting/install-wheels.test.cjs \
-              .github/scripts/frontend-memory-accounting-workflow.test.cjs
-          fi
           bash .github/scripts/frontend-memory-accounting/install-wheels.sh \
             .github/scripts/frontend-memory-accounting/requirements.txt \
             "$RUNNER_TEMP/frontend-memory-accounting-wheels" \
@@ -432,14 +411,6 @@ jobs:
         with:
           key: ${{ steps.accounting-python.outputs.cache-primary-key }}
           path: ${{ runner.temp }}/frontend-memory-accounting-wheels
-      - name: Test benchmark workflow contracts
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run benchmark-contracts -- .github/scripts/benchmark-handoff.test.cjs .github/scripts/benchmark-rustflags.test.cjs
-      - name: Test parallel CI contracts
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run parallel-ci-contracts -- .github/scripts/release-download-retry.test.cjs .github/scripts/cache-retention.test.cjs .github/scripts/cache-topology.test.cjs .github/scripts/javascript-coverage-gate.test.cjs .github/scripts/standalone-build-resources.test.cjs .github/scripts/network-setup-retry.test.cjs .github/scripts/ci-parallel-layout.test.cjs .github/scripts/libtest-argv-runner.test.cjs .github/scripts/cargo-cache-inputs.test.cjs .github/scripts/native-cache-discard.test.cjs .github/scripts/native-cache-prune.test.cjs .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs .github/scripts/pr-diff-scope.test.cjs .github/scripts/push-diff-base.test.cjs .github/scripts/fixture-baseline-workflow.test.cjs .github/scripts/test-correspondence-baseline.test.cjs .github/scripts/smoke-tests.test.cjs .github/scripts/rust-pr-scope.test.cjs .github/scripts/rust-crate-scope.test.cjs .github/scripts/rust-package-args.test.cjs .github/scripts/rust-input-scope.test.cjs .github/scripts/rust-build-deadlines.test.cjs .github/scripts/postgres-source-identities.test.cjs .github/scripts/coverage-patch-workflow.test.cjs .github/scripts/ci-no-serialization.test.cjs .github/scripts/ci-push-cache-only.test.cjs .github/scripts/consumer-plugin-check.test.cjs .github/scripts/node-test-lcov.test.cjs .github/scripts/shadow-test-plan.test.cjs
       - name: Install Rust for coverage tooling tests
         if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 5
@@ -450,27 +421,15 @@ jobs:
       - name: Test Rust coverage sharding
         if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run rust-coverage-sharding -- .github/scripts/rust-coverage-shards.test.cjs .github/scripts/rust-coverage-partition.test.cjs .github/scripts/coverage-library-cache.test.cjs .github/scripts/rust-profile-pooling.test.cjs .github/scripts/export-tests-dir-lcov.test.cjs .github/scripts/native-lcov.test.cjs .github/scripts/native-lcov-normalize.test.cjs
-      - name: Check repository documentation and consumer identifiers
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run repository-doc-policy -- .github/scripts/repository-doc-policy.test.cjs
-      - name: Test documentation link scope and gateway handling
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run lychee -- .github/scripts/lychee-gateway.test.cjs .github/scripts/lychee-github-gateway.test.cjs .github/scripts/lychee-inputs.test.cjs
+        run: node .github/scripts/node-test-lcov.mts run rust-coverage-sharding --suite rust-coverage -- '.github/scripts/**/*.test.mts'
       - name: Test bounded native runtime download
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: python3 -m unittest discover -s .github/scripts -p test_download_native_runtime.py
-      - name: Test native timing isolation and regression detection
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-        timeout-minutes: 2
-        run: node .github/scripts/node-test-lcov.cjs run native-timing -- .github/scripts/native-api-timing.integration.test.cjs .github/scripts/native-api-shards.test.cjs .github/scripts/linux-api-shards-workflow.test.cjs
       - name: Merge GitHub scripts LCOV
         if: ${{ github.event_name == 'pull_request' }}
         timeout-minutes: 1
-        run: node .github/scripts/node-test-lcov.cjs merge .coverage-patch/scripts/parts .coverage-patch/scripts/lcov.info
+        run: node .github/scripts/node-test-lcov.mts merge .coverage-patch/scripts/parts .coverage-patch/scripts/lcov.info
       - name: Upload GitHub scripts LCOV for the patch gate
         if: ${{ github.event_name == 'pull_request' }}
         timeout-minutes: 1
@@ -481,7 +440,7 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 1
-  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   quality-rust:
     name: Rust quality (${{ matrix.name }})
     needs: changes
@@ -505,7 +464,7 @@ jobs:
             command: cargo check --locked --tests --no-default-features -p no-mistakes
             flags: -D warnings
           - name: PostgreSQL source identities
-            command: bash .github/scripts/with-resource-samples.sh node .github/scripts/postgres-source-identities.cjs
+            command: bash .github/scripts/with-resource-samples.sh node .github/scripts/postgres-source-identities.mts
             flags: -D warnings
           - name: coverage warnings
             command: cargo check --locked --workspace --lib --tests --all-features
@@ -539,7 +498,7 @@ jobs:
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-nextest@0.9.151
-      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Run isolated Rust quality check
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') || (matrix.name != 'PostgreSQL source identities' && matrix.name != 'default-feature Clippy') }}
         timeout-minutes: ${{ matrix.name == 'PostgreSQL source identities' && 30 || 18 }}
@@ -634,8 +593,8 @@ jobs:
         timeout-minutes: 1
         shell: bash
         run: |
-          node .github/scripts/lychee-inputs.cjs > "$RUNNER_TEMP/lychee-inputs.txt"
-          node .github/scripts/lychee-inputs.cjs --offline > "$RUNNER_TEMP/lychee-offline-inputs.txt"
+          node .github/scripts/lychee-inputs.mts > "$RUNNER_TEMP/lychee-inputs.txt"
+          node .github/scripts/lychee-inputs.mts --offline > "$RUNNER_TEMP/lychee-offline-inputs.txt"
           if [[ -s "$RUNNER_TEMP/lychee-inputs.txt" ]]; then
             echo "has-inputs=true" >> "$GITHUB_OUTPUT"
           else
@@ -677,7 +636,7 @@ jobs:
         timeout-minutes: 5
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/lychee-gateway.cjs
+        run: node .github/scripts/lychee-gateway.mts
       - name: Preserve final documentation link report
         if: ${{ !cancelled() && steps.links.outcome == 'failure' }}
         timeout-minutes: 1
@@ -699,7 +658,7 @@ jobs:
           RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
         run: |
           node -e 'const jobs=JSON.parse(process.env.RESULTS); for(const [name,job] of Object.entries(jobs)) {if(job.result==="skipped" && process.env.RUST_REQUIRED==="false" && name==="quality-rust") continue; if(job.result!=="success") {console.error(name+": "+job.result);process.exitCode=1;}}'
-  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   packages:
     name: Package checks
     if: ${{ github.event_name != 'merge_group' && needs.changes.outputs.docs-only != 'true' }}
@@ -778,7 +737,7 @@ jobs:
         if: ${{ failure() || cancelled() }}
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "package job failure"
-  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   linux-runtime:
     name: Build Linux runtime (${{ matrix.role }})
     needs: changes
@@ -804,7 +763,7 @@ jobs:
         timeout-minutes: 1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/build-artifact-source.cjs
+        run: node .github/scripts/build-artifact-source.mts
 
       - name: Install Rust
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -841,7 +800,7 @@ jobs:
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 2
         shell: bash
-        run: node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
+        run: node .github/scripts/cargo-cache-inputs.mts restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
       - name: Build Linux CLI
         if: ${{ (matrix.role == 'cli') && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 25
@@ -856,7 +815,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.linux-workspace-cache.outputs.cache-hit != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 2
         shell: bash
-        run: node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
+        run: node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
       - name: Save verified workspace artifacts
         if: ${{ (success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' && steps.linux-workspace-cache.outputs.cache-hit != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
         continue-on-error: true
@@ -1096,11 +1055,11 @@ jobs:
         id: real-napi
         run: >-
           NO_MISTAKES_TEST_NAPI_ADDON_PATH="$GITHUB_WORKSPACE/target/debug/no-mistakes.node"
-          node .github/scripts/native-api-shards.cjs "$NATIVE_API_SHARD" 2 linux
+          node .github/scripts/native-api-shards.mts "$NATIVE_API_SHARD" 2 linux
       - name: Report real N-API test durations
         if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
         timeout-minutes: 2
-        run: node .github/scripts/report-native-api-tests.cjs target/native-api-tests.json target
+        run: node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target
       - name: Upload real N-API test durations
         if: ${{ !cancelled() && hashFiles('target/native-api-tests.json') != '' }}
         continue-on-error: true
@@ -1245,7 +1204,7 @@ jobs:
         timeout-minutes: 1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/build-artifact-source.cjs
+        run: node .github/scripts/build-artifact-source.mts
 
       - name: Install Rust
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -1274,7 +1233,7 @@ jobs:
         env:
           RUSTFLAGS: ${{ github.event_name == 'pull_request' && format('{0} -C instrument-coverage --cfg coverage', env.RUSTFLAGS) || env.RUSTFLAGS }}
           LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/nm-build-%p-%m.profraw', runner.temp) || '' }}
-        run: node .github/scripts/native-test-archive.cjs build
+        run: node .github/scripts/native-test-archive.mts build
 
       - name: Upload native-rust-archive
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -1327,11 +1286,11 @@ jobs:
 
       - name: Test Cargo profiling reports and experiment driver
         timeout-minutes: 2
-        run: node --test .github/scripts/native-cargo-units.test.cjs .github/scripts/native-compile-profile.test.cjs .github/scripts/native-compile-profile-workflow.test.cjs
+        run: node --test .github/scripts/native-cargo-units.test.mts .github/scripts/native-compile-profile.test.mts .github/scripts/native-compile-profile-workflow.test.mts
 
       - name: Measure separate Cargo invocations with shared target artifacts
         timeout-minutes: 25
-        run: node .github/scripts/native-compile-profile.cjs
+        run: node .github/scripts/native-compile-profile.mts
 
       - name: Upload cold compilation profile
         if: ${{ always() }}
@@ -1413,7 +1372,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf target/native-rust-cov
-          node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
+          node .github/scripts/native-test-archive.mts run ${{ matrix.shard }} ${{ matrix.total }}
       - name: Retain native Rust case execution inventory
         if: ${{ always() }}
         timeout-minutes: 2
@@ -1430,7 +1389,7 @@ jobs:
       - name: Export native Rust LCOV
         if: ${{ github.event_name == 'pull_request' && steps.native-rust-tests.outcome == 'success' }}
         timeout-minutes: 2
-        run: node .github/scripts/native-lcov.cjs rust-archive target/native-rust-cov target/native-test-artifacts/manifest.json target/native-rust-lcov/lcov.info crates/no-mistakes-invocation
+        run: node .github/scripts/native-lcov.mts rust-archive target/native-rust-cov target/native-test-artifacts/manifest.json target/native-rust-lcov/lcov.info crates/no-mistakes-invocation
 
       - name: Upload native Rust LCOV
         if: ${{ github.event_name == 'pull_request' && steps.native-rust-tests.outcome == 'success' }}
@@ -1476,7 +1435,7 @@ jobs:
         timeout-minutes: 1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/build-artifact-source.cjs
+        run: node .github/scripts/build-artifact-source.mts
 
       - name: Install Rust
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -1506,7 +1465,7 @@ jobs:
         env:
           RUSTFLAGS: ${{ github.event_name == 'pull_request' && format('{0} -C instrument-coverage --cfg coverage', env.RUSTFLAGS) || env.RUSTFLAGS }}
           LLVM_PROFILE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/nm-build-%p-%m.profraw', runner.temp) || '' }}
-        run: node .github/scripts/native-test-archive.cjs build
+        run: node .github/scripts/native-test-archive.mts build
 
       - name: Upload native-rust-archive
         id: native-build-artifact
@@ -1555,7 +1514,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf target/native-rust-cov
-          node .github/scripts/native-test-archive.cjs run ${{ matrix.shard }} ${{ matrix.total }}
+          node .github/scripts/native-test-archive.mts run ${{ matrix.shard }} ${{ matrix.total }}
 
       - name: Retain native Rust case execution inventory
         if: ${{ !cancelled() && steps.native-rust-tests.outcome != 'skipped' }}
@@ -1574,7 +1533,7 @@ jobs:
       - name: Export native Rust LCOV
         if: ${{ github.event_name == 'pull_request' && steps.native-rust-tests.outcome == 'success' }}
         timeout-minutes: 2
-        run: node .github/scripts/native-lcov.cjs rust-archive target/native-rust-cov target/native-test-artifacts/manifest.json target/native-rust-lcov/lcov.info crates/no-mistakes-invocation
+        run: node .github/scripts/native-lcov.mts rust-archive target/native-rust-cov target/native-test-artifacts/manifest.json target/native-rust-lcov/lcov.info crates/no-mistakes-invocation
 
       - name: Upload native Rust LCOV
         if: ${{ github.event_name == 'pull_request' && steps.native-rust-tests.outcome == 'success' }}
@@ -1622,10 +1581,10 @@ jobs:
       - name: Test native build diagnostics
         if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (steps.pnpm-setup.outcome == 'success' || steps.pnpm-retry.outcome == 'success') }}
         timeout-minutes: 2
-        run: node --test .github/scripts/build-native.test.cjs .github/scripts/cargo-cache-inputs.test.cjs
+        run: node --test .github/scripts/build-native.test.mts .github/scripts/cargo-cache-inputs.test.mts
 
   # Keep the cold-build and test budgets on one runner. The existing step deadlines still apply.
-  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   native-api-tests:
     name: Native API tests (${{ matrix.os }}, ${{ matrix.shard }}/${{ matrix.total }})
     needs: changes
@@ -1674,7 +1633,7 @@ jobs:
         timeout-minutes: 1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/build-artifact-source.cjs
+        run: node .github/scripts/build-artifact-source.mts
 
       - name: Set up pnpm and Node.js (attempt 1 of 2)
         id: pnpm-setup
@@ -1750,13 +1709,13 @@ jobs:
               (steps.native-workspace-cache.outcome != 'success' ||
                !steps.native-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
-        run: node .github/scripts/native-cache-discard.cjs
+        run: node .github/scripts/native-cache-discard.mts
 
       # Linux `tests` owns the full suite. Native jobs only compile/run the
       # OS-specific invocation tests (Job Objects, process groups, signals).
       # One Cargo build compiles no-mistakes rlib once for both the CLI binary
       # and the no-mistakes-napi cdylib.
-      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Build native CLI and N-API addon
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 35
@@ -1766,11 +1725,11 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf target/native-build-diagnostics target/native-test-build-diagnostics
-          node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
-          node .github/scripts/build-native.cjs
+          node .github/scripts/cargo-cache-inputs.mts restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
+          node .github/scripts/build-native.mts
           if [[ "$COLD_BUILD" != true && "$GITHUB_REF" == refs/heads/main && "$NATIVE_RUST_CACHE_HIT" != true ]]; then
-            node .github/scripts/native-cache-prune.cjs prune target target/native-build-diagnostics || echo "::warning::Native cache prune failed; keeping full target/debug"
-            node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
+            node .github/scripts/native-cache-prune.mts prune target target/native-build-diagnostics || echo "::warning::Native cache prune failed; keeping full target/debug"
+            node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
           fi
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node
 
@@ -1856,14 +1815,14 @@ jobs:
           set -euo pipefail
           rm -rf target/native-api-cov
           addon_path="$(node -e 'process.stdout.write(require("node:path").resolve("target/debug/no-mistakes.node"))')"
-          NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.cjs ${{ matrix.shard }} ${{ matrix.total }}
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.mts ${{ matrix.shard }} ${{ matrix.total }}
 
       - name: Report real N-API test durations
         if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
         timeout-minutes: 2
         shell: bash
         # Hosted Windows wall time is noisy; retain warnings and all artifacts.
-        run: node .github/scripts/report-native-api-tests.cjs target/native-api-tests.json target ${{ runner.os == 'Windows' && '--report-only' || '' }}
+        run: node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target ${{ runner.os == 'Windows' && '--report-only' || '' }}
 
       - name: Upload real N-API test durations
         if: ${{ !cancelled() && hashFiles('target/native-api-tests.json') != '' }}
@@ -1885,7 +1844,7 @@ jobs:
       - name: Export native API LCOV
         if: ${{ github.event_name == 'pull_request' && steps.real-napi.outcome == 'success' }}
         timeout-minutes: 2
-        run: node .github/scripts/native-lcov.cjs object target/native-api-cov target/debug/no-mistakes.node target/native-api-lcov/lcov.info crates/no-mistakes-napi
+        run: node .github/scripts/native-lcov.mts object target/native-api-cov target/debug/no-mistakes.node target/native-api-lcov/lcov.info crates/no-mistakes-napi
 
       - name: Upload native API LCOV
         if: ${{ github.event_name == 'pull_request' && steps.real-napi.outcome == 'success' }}
@@ -1900,7 +1859,7 @@ jobs:
       - name: Run CLI check on a saved fixture
         if: ${{ !cancelled() && steps.native-cli.outcome == 'success' }}
         timeout-minutes: 2
-        run: node .github/scripts/smoke.cjs windows cli ./target/debug/no-mistakes.exe
+        run: node .github/scripts/smoke.mts windows cli ./target/debug/no-mistakes.exe
 
       - name: Install Rust for CLI invocation tests
         id: cli-rust-toolchain
@@ -1915,10 +1874,10 @@ jobs:
         timeout-minutes: 5
         env:
           NO_MISTAKES_CLI_BIN: ${{ github.workspace }}/target/debug/no-mistakes.exe
-        run: node .github/scripts/smoke.cjs windows cli-rust
+        run: node .github/scripts/smoke.mts windows cli-rust
 
   # Keep the cold-build and test budgets on one runner. The existing step deadlines still apply.
-  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   native-api-tests-macos:
     name: Native API tests (${{ matrix.os }}, ${{ matrix.shard }}/${{ matrix.total }})
     needs: changes
@@ -1955,7 +1914,7 @@ jobs:
         timeout-minutes: 1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/build-artifact-source.cjs
+        run: node .github/scripts/build-artifact-source.mts
 
       - name: Set up pnpm and Node.js (attempt 1 of 2)
         id: pnpm-setup
@@ -2031,9 +1990,9 @@ jobs:
               (steps.native-workspace-cache.outcome != 'success' ||
                !steps.native-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
-        run: node .github/scripts/native-cache-discard.cjs
+        run: node .github/scripts/native-cache-discard.mts
 
-      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Build native CLI and N-API addon
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 35
@@ -2043,11 +2002,11 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf target/native-build-diagnostics target/native-test-build-diagnostics
-          node .github/scripts/cargo-cache-inputs.cjs restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
-          node .github/scripts/build-native.cjs
+          node .github/scripts/cargo-cache-inputs.mts restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
+          node .github/scripts/build-native.mts
           if [[ "$COLD_BUILD" != true && "$GITHUB_REF" == refs/heads/main && "$NATIVE_RUST_CACHE_HIT" != true ]]; then
-            node .github/scripts/native-cache-prune.cjs prune target target/native-build-diagnostics || echo "::warning::Native cache prune failed; keeping full target/debug"
-            node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
+            node .github/scripts/native-cache-prune.mts prune target target/native-build-diagnostics || echo "::warning::Native cache prune failed; keeping full target/debug"
+            node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-cargo-inputs"
           fi
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node
 
@@ -2133,14 +2092,14 @@ jobs:
           set -euo pipefail
           rm -rf target/native-api-cov
           addon_path="$(node -e 'process.stdout.write(require("node:path").resolve("target/debug/no-mistakes.node"))')"
-          NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.cjs ${{ matrix.shard }} ${{ matrix.total }}
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH="$addon_path" node .github/scripts/native-api-shards.mts ${{ matrix.shard }} ${{ matrix.total }}
 
       - name: Report real N-API test durations
         if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
         timeout-minutes: 2
         shell: bash
         # Hosted Windows wall time is noisy; retain warnings and all artifacts.
-        run: node .github/scripts/report-native-api-tests.cjs target/native-api-tests.json target ${{ runner.os == 'Windows' && '--report-only' || '' }}
+        run: node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target ${{ runner.os == 'Windows' && '--report-only' || '' }}
 
       - name: Upload real N-API test durations
         if: ${{ !cancelled() && hashFiles('target/native-api-tests.json') != '' }}
@@ -2162,7 +2121,7 @@ jobs:
       - name: Export native API LCOV
         if: ${{ github.event_name == 'pull_request' && steps.real-napi.outcome == 'success' }}
         timeout-minutes: 2
-        run: node .github/scripts/native-lcov.cjs object target/native-api-cov target/debug/no-mistakes.node target/native-api-lcov/lcov.info crates/no-mistakes-napi
+        run: node .github/scripts/native-lcov.mts object target/native-api-cov target/debug/no-mistakes.node target/native-api-lcov/lcov.info crates/no-mistakes-napi
 
       - name: Upload native API LCOV
         if: ${{ github.event_name == 'pull_request' && steps.real-napi.outcome == 'success' }}
@@ -2177,7 +2136,7 @@ jobs:
       - name: Run CLI check on a saved fixture
         if: ${{ !cancelled() && steps.native-cli.outcome == 'success' }}
         timeout-minutes: 2
-        run: node .github/scripts/smoke.cjs macos cli ./target/debug/no-mistakes
+        run: node .github/scripts/smoke.mts macos cli ./target/debug/no-mistakes
 
       - name: Install Rust for CLI invocation tests
         id: cli-rust-toolchain
@@ -2192,7 +2151,7 @@ jobs:
         timeout-minutes: 5
         env:
           NO_MISTAKES_CLI_BIN: ${{ github.workspace }}/target/debug/no-mistakes
-        run: node .github/scripts/smoke.cjs macos cli-rust
+        run: node .github/scripts/smoke.mts macos cli-rust
 
 
   crate-tests:
@@ -2320,7 +2279,7 @@ jobs:
         timeout-minutes: 12
         run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation
 
-  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   rust-coverage-build:
     name: Build instrumented Rust tests${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' (lib)' || '' }}
     needs: changes
@@ -2354,7 +2313,7 @@ jobs:
         timeout-minutes: 1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/build-artifact-source.cjs
+        run: node .github/scripts/build-artifact-source.mts
 
       - name: Install Rust
         id: coverage-rust-toolchain
@@ -2400,10 +2359,10 @@ jobs:
         timeout-minutes: 2
         shell: bash
         run: |
-          if node .github/scripts/cargo-cache-inputs.cjs restore-required "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"; then
+          if node .github/scripts/cargo-cache-inputs.mts restore-required "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"; then
             printf 'verified=true\n' >> "$GITHUB_OUTPUT"
           else
-            node .github/scripts/discard-coverage-cache.cjs
+            node .github/scripts/discard-coverage-cache.mts
           fi
       - &discard-unusable-coverage-cache
         name: Discard unusable coverage cache restore
@@ -2413,7 +2372,7 @@ jobs:
                !steps.coverage-workspace-cache.outputs.cache-matched-key ||
                steps.coverage-cache-inputs.outcome == 'failure') }}
         timeout-minutes: 2
-        run: node .github/scripts/discard-coverage-cache.cjs
+        run: node .github/scripts/discard-coverage-cache.mts
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
@@ -2430,7 +2389,7 @@ jobs:
         env:
           WORKSPACE_CACHE_KEY: ${{ steps.coverage-workspace-cache.outputs.cache-primary-key }}
         run: |
-          key=$(node .github/scripts/coverage-library-cache.cjs key "$RUNNER_TEMP" "$WORKSPACE_CACHE_KEY")
+          key=$(node .github/scripts/coverage-library-cache.mts key "$RUNNER_TEMP" "$WORKSPACE_CACHE_KEY")
           printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
       - name: Restore instrumented library test executable
         id: coverage-library-executable
@@ -2443,7 +2402,7 @@ jobs:
         with:
           key: ${{ steps.coverage-library-key.outputs.key }}
           path: ${{ runner.temp }}/nm-coverage-library-executable
-      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Build and archive instrumented Rust tests
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 40
@@ -2463,13 +2422,13 @@ jobs:
           # shellcheck disable=SC1090
           source <(cargo llvm-cov show-env --sh)
           if [[ "$LIBRARY_CACHE_HIT" == true ]]; then
-            node .github/scripts/coverage-library-cache.cjs restore "$CARGO_TARGET_DIR" "$RUNNER_TEMP" ||
+            node .github/scripts/coverage-library-cache.mts restore "$CARGO_TARGET_DIR" "$RUNNER_TEMP" ||
               echo "::warning::Coverage library executable cache unusable; Cargo will rebuild"
           fi
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
-          bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.cjs archive target/coverage-bundle
+          bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.mts archive target/coverage-bundle
           if [[ "$GITHUB_EVENT_NAME" != pull_request && "$CACHE_HIT" != true ]]; then
-            node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
+            node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-coverage-cargo-inputs"
           fi
       - name: Stage instrumented library test executable
         id: stage-coverage-library
@@ -2485,14 +2444,14 @@ jobs:
         run: |
           if [[ "$WORKSPACE_CACHE_HIT" == true ]]; then
             current="$RUNNER_TEMP/nm-coverage-current-inputs"
-            node .github/scripts/cargo-cache-inputs.cjs capture "$GITHUB_WORKSPACE" "$current"
+            node .github/scripts/cargo-cache-inputs.mts capture "$GITHUB_WORKSPACE" "$current"
             if ! cmp -s "$current/cargo-cache-inputs.json" "$RUNNER_TEMP/nm-coverage-cargo-inputs/cargo-cache-inputs.json"; then
               echo 'Coverage inputs differ from the exact workspace cache manifest; skipping companion save'
               exit 0
             fi
           fi
-          key=$(node .github/scripts/coverage-library-cache.cjs key "$RUNNER_TEMP" "$WORKSPACE_CACHE_KEY")
-          node .github/scripts/coverage-library-cache.cjs save "$CARGO_TARGET_DIR" "$RUNNER_TEMP" \
+          key=$(node .github/scripts/coverage-library-cache.mts key "$RUNNER_TEMP" "$WORKSPACE_CACHE_KEY")
+          node .github/scripts/coverage-library-cache.mts save "$CARGO_TARGET_DIR" "$RUNNER_TEMP" \
             target/coverage-bundle/rust-tests.tar.zst
           printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
       - name: Trim coverage cache after archiving tests
@@ -2542,7 +2501,7 @@ jobs:
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "Rust coverage build failure" target
 
-  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   rust-coverage-build-integration:
     name: Build instrumented Rust tests (integration)
     needs: changes
@@ -2568,7 +2527,7 @@ jobs:
         timeout-minutes: 1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/build-artifact-source.cjs
+        run: node .github/scripts/build-artifact-source.mts
       - name: Install Rust
         id: coverage-rust-toolchain
         timeout-minutes: 5
@@ -2593,7 +2552,7 @@ jobs:
         timeout-minutes: 5
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with: *coverage-tools
-      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Build and archive instrumented Rust tests
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 40
@@ -2612,7 +2571,7 @@ jobs:
           # shellcheck disable=SC1090
           source <(cargo llvm-cov show-env --sh)
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
-          bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.cjs archive target/coverage-bundle
+          bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.mts archive target/coverage-bundle
       - name: Upload instrumented Rust tests
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
@@ -2687,7 +2646,7 @@ jobs:
         env:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
-        run: node .github/scripts/rust-coverage-shards.cjs shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 6
+        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 6
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
         timeout-minutes: 3
@@ -2759,7 +2718,7 @@ jobs:
         env:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
-        run: node .github/scripts/rust-coverage-shards.cjs shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 6
+        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 6
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
         timeout-minutes: 3
@@ -2824,13 +2783,13 @@ jobs:
         if: ${{ env.COVERAGE_SPLIT != 'true' }}
         timeout-minutes: 3
         run: |
-          node .github/scripts/rust-coverage-shards.cjs verify target/coverage-bundle
+          node .github/scripts/rust-coverage-shards.mts verify target/coverage-bundle
           mkdir -p "$(dirname "$CARGO_LLVM_COV_TARGET_DIR")"
           cargo nextest list --archive-file target/coverage-bundle/rust-tests.tar.zst \
             --extract-to "$(dirname "$CARGO_LLVM_COV_TARGET_DIR")" \
             --workspace-remap "$GITHUB_WORKSPACE" --list-type binaries-only --message-format json \
             > target/coverage-bundle/binaries.json
-          node .github/scripts/rust-coverage-shards.cjs report-objects target/coverage-bundle target/coverage-bundle/binaries.json >> "$GITHUB_ENV"
+          node .github/scripts/rust-coverage-shards.mts report-objects target/coverage-bundle target/coverage-bundle/binaries.json >> "$GITHUB_ENV"
       - name: Download split instrumented Rust tests
         if: ${{ env.COVERAGE_SPLIT == 'true' }}
         timeout-minutes: 5
@@ -2841,7 +2800,7 @@ jobs:
       - name: Restore split report binaries without rebuilding
         if: ${{ env.COVERAGE_SPLIT == 'true' }}
         timeout-minutes: 3
-        run: node .github/scripts/rust-coverage-shards.cjs restore-split target/coverage-bundle >> "$GITHUB_ENV"
+        run: node .github/scripts/rust-coverage-shards.mts restore-split target/coverage-bundle >> "$GITHUB_ENV"
       - name: Download every shard profile and execution inventory
         if: ${{ !cancelled() }}
         timeout-minutes: 5
@@ -2853,7 +2812,7 @@ jobs:
         id: rust-shard-collection
         if: ${{ !cancelled() }}
         timeout-minutes: 2
-        run: node .github/scripts/rust-coverage-shards.cjs collect target/coverage-bundle target/coverage-shards 6
+        run: node .github/scripts/rust-coverage-shards.mts collect target/coverage-bundle target/coverage-shards 6
       - name: Install ast-grep for scoped snapshot audit
         if: ${{ !cancelled() && steps.rust-shard-collection.outcome == 'success' && needs.changes.outputs.rust-coverage-packages != 'null' }}
         timeout-minutes: 3
@@ -2861,7 +2820,7 @@ jobs:
       - name: Require selected Rust snapshots to be referenced
         if: ${{ !cancelled() && steps.rust-shard-collection.outcome == 'success' }}
         timeout-minutes: 2
-        run: node .github/scripts/rust-snapshot-references.cjs target/coverage-shards/references.txt
+        run: node .github/scripts/rust-snapshot-references.mts target/coverage-shards/references.txt
       - name: Write Rust coverage report
         id: rust-coverage
         if: ${{ !cancelled() && github.event_name == 'pull_request' && hashFiles('target/coverage/target/*.profraw') != '' }}
@@ -2873,7 +2832,7 @@ jobs:
             source <(cargo llvm-cov show-env --sh)
             cargo llvm-cov report --lcov --output-path target/llvm-cov/lcov.info
           else
-            node .github/scripts/export-tests-dir-lcov.cjs --scoped \
+            node .github/scripts/export-tests-dir-lcov.mts --scoped \
               "$CARGO_LLVM_COV_TARGET_DIR" "$GITHUB_WORKSPACE" \
               target/llvm-cov/nextest-objects.json target/llvm-cov/lcov.info
           fi
@@ -2884,7 +2843,7 @@ jobs:
         run: |
           # shellcheck disable=SC1090
           source <(cargo llvm-cov show-env --sh)
-          node .github/scripts/export-tests-dir-lcov.cjs \
+          node .github/scripts/export-tests-dir-lcov.mts \
             "$CARGO_LLVM_COV_TARGET_DIR" \
             "$GITHUB_WORKSPACE" \
             target/llvm-cov/nextest-objects.json \
@@ -3041,13 +3000,13 @@ jobs:
           target_flags=(${{ matrix.flags }})
           if [[ "$TEST_GROUP" == integration ]]; then
             integration_flag=(--integration)
-            has_test_targets=$(node .github/scripts/rust-package-args.cjs --has-test-targets)
+            has_test_targets=$(node .github/scripts/rust-package-args.mts --has-test-targets)
             if [[ "$has_test_targets" == no ]]; then
               target_flags=(--bins)
             fi
           fi
           # Assign first so a selector failure fails the job instead of reading as an empty selection.
-          package_line=$(node .github/scripts/rust-package-args.cjs "${integration_flag[@]+"${integration_flag[@]}"}")
+          package_line=$(node .github/scripts/rust-package-args.mts "${integration_flag[@]+"${integration_flag[@]}"}")
           read -ra package_args <<< "$package_line"
           if [[ ${#package_args[@]} -eq 0 ]]; then
             echo "No selected package has a bin or integration test target; nothing to run."
@@ -3196,7 +3155,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts/tests-gate.cjs
+          sparse-checkout: .github/scripts/tests-gate.mts
           sparse-checkout-cone-mode: false
       - name: Require all component jobs
         timeout-minutes: 1
@@ -3219,7 +3178,7 @@ jobs:
           MACOS_EVENT: ${{ github.event_name }}
           WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}
           TIMEOUT_POLICY_BROWSER_REQUIRED: ${{ needs.changes.outputs.timeout-policy-browser }}
-        run: node .github/scripts/tests-gate.cjs
+        run: node .github/scripts/tests-gate.mts
   ast-analysis:
     name: AST analysis
     needs: [changes, linux-runtime]
@@ -3313,7 +3272,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          BASE_SHA=$(node .github/scripts/push-diff-base.cjs \
+          BASE_SHA=$(node .github/scripts/push-diff-base.mts \
             --event "$GITHUB_EVENT_NAME" \
             --workflow ci.yml \
             --repo "$GITHUB_REPOSITORY" \
@@ -3369,7 +3328,7 @@ jobs:
           if [[ -n "$BASE_SHA" ]] && ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
           fi
-          node .github/scripts/test-correspondence-baseline.cjs "$BASE_SHA"
+          node .github/scripts/test-correspondence-baseline.mts "$BASE_SHA"
 
       - name: Skip AST analysis for docs-only pull request
         if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs-only == 'true' }}
@@ -3412,7 +3371,7 @@ jobs:
         env:
           BASE_SHA: ${{ steps.diff-range.outputs.base-sha }}
           HEAD_SHA: ${{ steps.diff-range.outputs.head-sha }}
-        run: node .github/scripts/shadow-test-plan.cjs
+        run: node .github/scripts/shadow-test-plan.mts
       - name: Upload shadow test plan
         if: ${{ !cancelled() }}
         timeout-minutes: 2

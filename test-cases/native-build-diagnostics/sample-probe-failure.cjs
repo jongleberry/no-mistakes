@@ -2,8 +2,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 fs.mkdirSync(path.resolve("target/native-build-diagnostics"), { recursive: true });
-const { probe } = require("../../.github/scripts/native-build-probes.cjs");
-const { sample } = require("../../.github/scripts/build-native.cjs");
+const { probe } = require("../../.github/scripts/native-build-probes.mts");
+const { sample } = require("../../.github/scripts/build-native.mts");
 const wait = path.join(__dirname, "diagnostic-wait.cjs");
 
 sample((command, args, timeout) => {

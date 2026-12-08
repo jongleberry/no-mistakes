@@ -411,7 +411,7 @@ if (uncovered.length) {
     let output = Command::new("node")
         .arg("-e")
         .arg(script)
-        .arg(root.join(".github/scripts/rust-input-scope.cjs"))
+        .arg(root.join(".github/scripts/rust-input-scope.mts"))
         .env(
             "NATIVE_FIXTURE_REFERENCES",
             serde_json::to_string(&references).unwrap(),

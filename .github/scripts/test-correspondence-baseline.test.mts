@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+import { addedEntries, readEntries, readRenames, run } from "./test-correspondence-baseline.mts";
+import { readWorkflow } from "./workflow-contract.mts";
+
+const fixture = resolve(import.meta.dirname, "../../test-cases/rules/test-correspondence/baseline");
+const load = (file) => readEntries(readFileSync(resolve(fixture, file), "utf8"));
+
+test("test correspondence baseline permits deleting resolved findings", () => {
+  assert.deepEqual(addedEntries(load("resolved.json"), load("existing.json")), []);
+});
+
+test("test correspondence baseline rejects new and duplicated entries", () => {
+  const existing = load("existing.json");
+  const expanded = load("expanded.json");
+  assert.deepEqual(addedEntries(expanded, existing), expanded.slice(1));
+});
+
+test("test correspondence baseline permits renamed entries without allowing new violations", () => {
+  const existing = load("existing.json");
+  const [file, message, target] = existing[0];
+  const renamedFile = file.replace(/\.[^.]+$/, ".mts");
+  const renamedTarget = target === null ? null : target.replace(/\.[^.]+$/, ".mts");
+  const renamed = [[renamedFile, message.replaceAll(file, renamedFile), renamedTarget]];
+  const renames = new Map([[file, renamedFile]]);
+  if (target !== null && renamedTarget !== null) renames.set(target, renamedTarget);
+  assert.deepEqual(addedEntries(renamed, existing, renames), []);
+  assert.deepEqual(addedEntries(renamed, existing), renamed);
+});
+
+test("readRenames detects git renames and run accepts renamed baseline entries", (t) => {
+  const work = mkdtempSync(join(tmpdir(), "tc-baseline-"));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  const git = (...args) =>
+    execFileSync("git", args, {
+      cwd: work,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "test",
+        GIT_AUTHOR_EMAIL: "test@example.com",
+        GIT_COMMITTER_NAME: "test",
+        GIT_COMMITTER_EMAIL: "test@example.com",
+      },
+    });
+  git("init", "-q");
+  writeFileSync(join(work, "a.test.cjs"), "export const x = 1;\n");
+  writeFileSync(
+    join(work, ".test-correspondence-baseline.json"),
+    JSON.stringify([["a.test.cjs", "a.test.cjs: missing", null]]),
+  );
+  git("add", ".");
+  git("commit", "-q", "-m", "base");
+  const baseSha = git("rev-parse", "HEAD").trim();
+  git("mv", "a.test.cjs", "a.test.mts");
+  writeFileSync(
+    join(work, ".test-correspondence-baseline.json"),
+    JSON.stringify([["a.test.mts", "a.test.mts: missing", null]]),
+  );
+  const prevCwd = process.cwd();
+  process.chdir(work);
+  try {
+    assert.deepEqual(readRenames(baseSha), new Map([["a.test.cjs", "a.test.mts"]]));
+    run("");
+    run(baseSha);
+    writeFileSync(
+      join(work, ".test-correspondence-baseline.json"),
+      JSON.stringify([
+        ["a.test.mts", "a.test.mts: missing", null],
+        ["b.test.mts", "b.test.mts: missing", null],
+      ]),
+    );
+    assert.throws(() => run(baseSha), /grew by 1 entries/);
+  } finally {
+    process.chdir(prevCwd);
+  }
+});
+
+test("AST analysis compares the correspondence baseline to the PR, merge group, or previous successful push base", () => {
+  const workflow = readWorkflow(resolve(import.meta.dirname, "../workflows/ci.yml"));
+  const step = workflow.jobs["ast-analysis"].steps.find(
+    ({ name }) => name === "Verify test correspondence baseline",
+  );
+  assert.ok(step);
+  assert.match(step.env.BASE_SHA, /github\.event\.pull_request\.base\.sha/);
+  assert.match(step.env.BASE_SHA, /github\.event\.merge_group\.base_sha/);
+  assert.match(step.env.BASE_SHA, /steps\.fixture-baseline\.outputs\.base-sha/);
+  const resolver = workflow.jobs["ast-analysis"].steps.find(
+    ({ id }) => id === "fixture-baseline",
+  );
+  assert.match(resolver.run, /push-diff-base\.mts/);
+  assert.match(resolver.run, /printf 'base-sha=%s\\n' "\$BASE_SHA" >> "\$GITHUB_OUTPUT"/);
+  assert.match(step.run, /node \.github\/scripts\/test-correspondence-baseline\.mts "\$BASE_SHA"/);
+});
+
+test("the repository correspondence check has an explicit deadline within its CI step budget", () => {
+  const workflow = readWorkflow(resolve(import.meta.dirname, "../workflows/ci.yml"));
+  const check = workflow.jobs["ast-analysis"].steps.find(
+    ({ name }) => name === "Run no-mistakes check",
+  );
+  assert.ok(check);
+  const deadline = Number(check.run.match(/--timeout (\d+)/)?.[1]);
+  assert.ok(deadline > 30);
+  assert.ok(deadline < check["timeout-minutes"] * 60);
+});

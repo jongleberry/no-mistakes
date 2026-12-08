@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const repoRoot = join(__dirname, "..", "..");
-const selector = join(repoRoot, ".github", "scripts", "docs-only-scope.cjs");
+const selector = join(repoRoot, ".github", "scripts", "docs-only-scope.mts");
 const { docsOnly } = require(selector);
 const modified = (paths) => paths.map((path) => ({ status: "M", path }));
 const docsOnlyFor = (path) => docsOnly(modified([path]));
@@ -54,7 +54,7 @@ test("markdown that only full test jobs read runs every test job", () => {
 
 test("any non-markdown change runs every test job", () => {
   assert.equal(docsOnly(modified(["README.md", ".github/workflows/ci.yml"])), false);
-  assert.equal(docsOnlyFor(".github/scripts/docs-only-scope.cjs"), false);
+  assert.equal(docsOnlyFor(".github/scripts/docs-only-scope.mts"), false);
   assert.equal(docsOnlyFor("docs/performance/manifest.json"), false);
   assert.equal(docsOnly([]), false);
 });
@@ -114,13 +114,13 @@ test("docs that tests outside the docs suite read always run every test job", ()
 
 test("Rust documentation paths still run the docs contract suite", () => {
   const workflow = readFileSync(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
-  assert.match(workflow, /rust-coverage-shards\.cjs archive/);
+  assert.match(workflow, /rust-coverage-shards\.mts archive/);
   const docs = workflow.split("\n  docs-tests:\n")[1].split(/\n  [a-z][a-z-]*:\n/)[0];
   assert.match(docs, /run: bash \.github\/scripts\/rust-validation\.sh doc/);
   assert.match(docs, /shared-key: rust-doctests-v1/);
   assert.match(docs, /needs: changes/);
   assert.match(docs, /if: \$\{\{ needs\.changes\.outputs\.rust == 'true' \}\}/);
-  const { triggersRust } = require("../../.github/scripts/rust-pr-scope.cjs");
+  const { triggersRust } = require("../../.github/scripts/rust-pr-scope.mts");
   for (const { file, doc } of repositoryDocReads(true)) {
     if (file.startsWith("crates/")) assert.equal(triggersRust(doc), true, `${file} reads ${doc}`);
   }

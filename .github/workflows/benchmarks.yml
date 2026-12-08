@@ -49,7 +49,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          BASE_SHA=$(node .github/scripts/push-diff-base.cjs \
+          BASE_SHA=$(node .github/scripts/push-diff-base.mts \
             --event "$GITHUB_EVENT_NAME" \
             --workflow benchmarks.yml \
             --repo "$GITHUB_REPOSITORY" \
@@ -71,7 +71,7 @@ jobs:
           set -euo pipefail
 
           if [[ -z "$BASE_SHA" || "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
-            node .github/scripts/benchmark-change-scope.cjs --all >> "$GITHUB_OUTPUT"
+            node .github/scripts/benchmark-change-scope.mts --all >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -84,9 +84,9 @@ jobs:
           # Disable rename detection so fixture moves emit both the deleted source
           # and added destination paths, selecting both semantic shards.
           git diff --no-renames --name-status -z "$BASE_SHA" "$HEAD_SHA" |
-            node .github/scripts/benchmark-change-scope.cjs >> "$GITHUB_OUTPUT"
+            node .github/scripts/benchmark-change-scope.mts >> "$GITHUB_OUTPUT"
 
-  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.cjs.
+  # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   bench:
     name: Build benchmarks
     needs: changes
@@ -148,7 +148,7 @@ jobs:
       # cargo-codspeed appends -Cdebuginfo=2 to RUSTFLAGS; CARGO_ENCODED_RUSTFLAGS
       # takes precedence in Cargo so line-tables-only keeps function/line symbols for
       # Valgrind/Callgrind without full DWARF type/variable DIEs.
-      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.cjs.
+      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Build CPU benchmarks
         timeout-minutes: 45
         env:
@@ -169,7 +169,7 @@ jobs:
         run: |
           mapfile -t binaries < <(find target/codspeed/analysis -type f -perm -111)
           [[ ${#binaries[@]} -eq 1 ]]
-          NO_MISTAKES_BENCH_EXECUTABLE="$(realpath "${binaries[0]}")" node --test .github/scripts/frontend-lifecycle.test.cjs
+          NO_MISTAKES_BENCH_EXECUTABLE="$(realpath "${binaries[0]}")" node --test .github/scripts/frontend-lifecycle.test.mts
           python3 -m unittest discover -s .github/scripts -p test_frontend_lifecycle_profile.py
 
       - name: Build memory benchmarks

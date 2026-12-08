@@ -129,7 +129,7 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
             self.scopes.push(remap_scope(scope, &remap));
         }
         self.modules.insert(module_id, base);
-        self.record_alternative_module_initial(path, base);
+        self.record_alternative_module_initial(path, base, Default::default());
         if let Some(observer) = crate::diagnostics::current() {
             observer.increment("postgres.annotation.shared_init.cache_hits", 1);
         }

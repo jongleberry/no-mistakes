@@ -4,6 +4,7 @@ use crate::codebase::postgres::query_annotation::evaluate::{
 mod remap;
 use super::super::super::{Environment, Evaluator, Value};
 use super::super::{arena::Arena, reachable};
+use crate::codebase::postgres::query_annotation::module_ids::ModuleId;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::{
     collections::BTreeMap,
@@ -13,7 +14,7 @@ use std::{
 #[derive(Default)]
 pub(in crate::codebase::postgres::query_annotation) struct Initials {
     pub base: usize,
-    pub known: FxHashSet<crate::codebase::postgres::query_annotation::module_ids::ModuleId>,
+    pub known: FxHashSet<ModuleId>,
     frames: FxHashMap<Environment, Scope>,
     objects: ArgumentObjects,
     extras: FxHashMap<u64, BTreeMap<usize, Value>>,
@@ -26,6 +27,8 @@ pub(in crate::codebase::postgres::query_annotation) struct Initials {
     deleted: FxHashSet<(u64, Option<usize>)>,
     definite: FxHashSet<(u64, usize)>,
     disconnected: FxHashSet<(u64, usize)>,
+    pub(in crate::codebase::postgres::query_annotation::evaluate) exposed_records:
+        FxHashMap<ModuleId, FxHashSet<*const ()>>,
 }
 impl Initials {
     pub fn arguments(&self) -> impl Iterator<Item = u64> + '_ {
@@ -51,6 +54,7 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
         &mut self,
         path: &Path,
         env: Environment,
+        exposed_records: FxHashSet<*const ()>,
     ) {
         if self.active_module_initials.is_empty() {
             return;
@@ -113,6 +117,13 @@ impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
                 }
             }
             snapshot.identities.extend(live.identities.iter().copied());
+            if !exposed_records.is_empty() {
+                snapshot
+                    .exposed_records
+                    .entry(module_id)
+                    .or_default()
+                    .extend(exposed_records.iter().copied());
+            }
             snapshot.updates.extend(
                 self.builder_updates
                     .iter()

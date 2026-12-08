@@ -58,7 +58,7 @@ fn pristine_module_snapshots_restore_and_remap_sloppy_argument_callback_state() 
         .active_module_initials
         .push(super::Initials::default());
     let root = evaluator.module_environment(&path);
-    evaluator.record_alternative_module_initial(&path, root);
+    evaluator.record_alternative_module_initial(&path, root, Default::default());
     let mut initial = evaluator.active_module_initials.pop().unwrap();
     assert!(!initial.objects.is_empty());
     assert!(

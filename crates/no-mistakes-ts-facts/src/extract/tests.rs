@@ -379,5 +379,5 @@ mod static_block_regressions;
 #[path = "tests/this_member_regressions.rs"]
 mod this_member_regressions;
 
-#[path = "tests/capped_cursor_method_regressions.rs"]
-mod capped_cursor_method_regressions;
+#[path = "tests/extract_capped_cursor_guards_tests.rs"]
+mod extract_capped_cursor_guards_tests;

@@ -24,25 +24,38 @@ impl<F: Fn(&str, &std::path::Path) -> Option<PathBuf>> Evaluator<'_, F> {
         }
         self.exposed_record_identities
             .extend(records.iter().copied());
+        self.rewrite_exposed_record_identities(&records);
+    }
+
+    pub(in crate::codebase::postgres::query_annotation::evaluate) fn replay_exposed_records(
+        &mut self,
+        records: &FxHashSet<*const ()>,
+    ) {
+        self.exposed_record_identities
+            .extend(records.iter().copied());
+        self.rewrite_exposed_record_identities(records);
+    }
+
+    fn rewrite_exposed_record_identities(&mut self, records: &FxHashSet<*const ()>) {
         let mut rewrites = FxHashMap::default();
         let mut containment = FxHashMap::default();
         for scope in &mut self.scopes {
             for value in scope.values_mut() {
-                expose_records(value, &records, &mut rewrites, &mut containment);
+                expose_records(value, records, &mut rewrites, &mut containment);
             }
         }
         for slots in self.argument_objects.values_mut() {
             for value in slots.iter_mut() {
-                expose_records(value, &records, &mut rewrites, &mut containment);
+                expose_records(value, records, &mut rewrites, &mut containment);
             }
         }
         for slots in self.argument_extra_slots.values_mut() {
             for value in slots.values_mut() {
-                expose_records(value, &records, &mut rewrites, &mut containment);
+                expose_records(value, records, &mut rewrites, &mut containment);
             }
         }
         for value in self.builder_updates.values_mut() {
-            expose_records(value, &records, &mut rewrites, &mut containment);
+            expose_records(value, records, &mut rewrites, &mut containment);
         }
     }
 

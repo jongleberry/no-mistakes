@@ -126,13 +126,33 @@ fn paths_precedence_tsconfig_fixture() -> PathBuf {
     )
 }
 
+#[test]
+fn exact_scope_cache_binds_to_the_first_catalog_and_refuses_another() {
+    let root = workspace_tsconfig_fixture();
+    let first = TsConfigCatalog::forced(&root, empty_config(&root), None);
+    let second = TsConfigCatalog::forced(&root, empty_config(&root), None);
+    let attached = |catalog, cache| {
+        ScopedImportResolver::unbounded(catalog)
+            .with_shared_cache(cache)
+            .shared_cache
+            .is_some()
+    };
+
+    let exact = ImportResolutionCache::sharing_exact_scopes();
+    assert!(attached(&first, &exact));
+    assert!(attached(&first, &exact));
+    assert!(!attached(&second, &exact));
+
+    let ordinary = ImportResolutionCache::default();
+    assert!(attached(&first, &ordinary));
+    assert!(attached(&second, &ordinary));
+}
+
 #[path = "tests/aliases.rs"]
 mod aliases;
 #[path = "tests/catalog_config.rs"]
 mod catalog_config;
 #[path = "tests/config_loading_and_relative.rs"]
 mod config_loading_and_relative;
-#[path = "tests/exact_scope_cache.rs"]
-mod exact_scope_cache;
 #[path = "tests/extends.rs"]
 mod extends;

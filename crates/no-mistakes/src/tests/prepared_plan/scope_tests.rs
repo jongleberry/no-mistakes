@@ -103,6 +103,36 @@ fn collect_project_seeds_covers_default_config_missing_root_and_dot_display_root
 }
 
 #[test]
+fn server_route_matching_uses_project_relative_and_repo_relative_globs() {
+    let root = PathBuf::from("/repo");
+    let mut config = NoMistakesConfig::default();
+    config.projects.insert(
+        "backend".to_string(),
+        Project {
+            type_: Some(ProjectType::Server),
+            root: Some("backend".to_string()),
+            routes: vec![
+                "api/**".to_string(),
+                "backend/legacy/**".to_string(),
+                "/handlers/**".to_string(),
+            ],
+            ..Default::default()
+        },
+    );
+
+    let projects =
+        super::super::scope_server_routes::ServerRouteProjects::collect(&root, &config).unwrap();
+    let backend = projects.get("backend").unwrap();
+    assert!(backend.matches_route(&root, &root.join("backend/api/users.ts")));
+    assert!(backend.matches_route(&root, &root.join("backend/legacy/users.ts")));
+    assert!(backend.matches_route(&root, &root.join("backend/handlers/users.ts")));
+    assert!(!backend.matches_route(&root, &root.join("backend/workers/email.ts")));
+    assert!(!backend.matches_route(&root, &root.join("other/api/users.ts")));
+    assert!(projects.contains_project_path(&root, &root.join("backend/workers/email.ts")));
+    assert!(!projects.contains_project_path(&root, &root.join("web/app/page.tsx")));
+}
+
+#[test]
 fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoints() {
     let source = no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

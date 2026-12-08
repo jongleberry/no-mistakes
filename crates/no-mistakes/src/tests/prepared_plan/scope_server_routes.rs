@@ -3,6 +3,7 @@ use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
+use crate::config::v2::view::project_relative_glob;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
@@ -32,12 +33,17 @@ impl ServerRouteProjects {
                 || root.to_path_buf(),
                 |project_root| crate::config::resolve(root, Path::new(project_root)),
             );
+            let route_globs: Vec<String> = project
+                .routes
+                .iter()
+                .map(|route| project_relative_glob(project.root.as_deref().unwrap_or("."), route))
+                .collect();
             projects.push(ServerRouteProject {
                 name: name.clone(),
                 root: normalize_path(&project_root),
                 include: GlobMatcher::new(&project.include, &format!("project `{name}` include"))?,
                 exclude: GlobMatcher::new(&project.exclude, &format!("project `{name}` exclude"))?,
-                routes: GlobMatcher::new(&project.routes, &format!("project `{name}` routes"))?,
+                routes: GlobMatcher::new(&route_globs, &format!("project `{name}` routes"))?,
             });
         }
         Ok(Self { projects })
@@ -67,10 +73,10 @@ impl ServerRouteProject {
     }
 
     pub(super) fn matches_route(&self, repo_root: &Path, path: &Path) -> bool {
-        let Some((repo_rel, project_rel)) = self.relative_paths(repo_root, path) else {
+        let Some((repo_rel, _)) = self.relative_paths(repo_root, path) else {
             return false;
         };
-        self.routes.is_match(&repo_rel) || self.routes.is_match(&project_rel)
+        self.routes.is_match(&repo_rel)
     }
 
     fn relative_paths(&self, repo_root: &Path, path: &Path) -> Option<(String, String)> {

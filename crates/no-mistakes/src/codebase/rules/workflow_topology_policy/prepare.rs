@@ -14,7 +14,7 @@ pub(super) fn from_files(
         .ci
         .workflow_dirs
         .iter()
-        .map(|dir| crate::codebase::ts_resolver::normalize_path(&root.join(dir)))
+        .map(|dir| crate::codebase::ci_graph::resolve_workflow_dir(root, dir))
         .collect();
     let workflows = files.iter().flat_map(|path| {
         directories.iter().filter_map(move |directory| {

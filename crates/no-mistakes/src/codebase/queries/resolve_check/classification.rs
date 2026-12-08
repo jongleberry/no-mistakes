@@ -16,8 +16,8 @@ pub(super) fn kind_str(kind: ImportKind) -> &'static str {
 /// Declaration files only satisfy type-only references because they do not
 /// emit a runtime module.
 fn is_declaration_file(path: &Path) -> bool {
-    let name = path.to_string_lossy();
-    name.ends_with(".d.ts") || name.ends_with(".d.mts") || name.ends_with(".d.cts")
+    let bytes = path.as_os_str().as_encoded_bytes();
+    bytes.ends_with(b".d.ts") || bytes.ends_with(b".d.mts") || bytes.ends_with(b".d.cts")
 }
 
 pub(super) fn classify(

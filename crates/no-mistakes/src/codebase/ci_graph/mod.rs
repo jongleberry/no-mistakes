@@ -130,7 +130,7 @@ pub fn discover_workflow_files_from_snapshot(
     let workflow_dirs: BTreeSet<PathBuf> = ci
         .workflow_dirs
         .iter()
-        .map(|dir| crate::codebase::ts_resolver::normalize_path(&root.join(dir)))
+        .map(|dir| resolve_workflow_dir(root, dir))
         .collect();
     for abs in workflow_dirs {
         // Discover from the configured directory itself. Besides limiting each
@@ -163,10 +163,14 @@ fn has_yaml_extension(path: &Path) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("yml") || ext.eq_ignore_ascii_case("yaml"))
 }
 
+/// Resolve a configured `ci.workflowDirs` directory against `root` and normalize lexically.
+pub(crate) fn resolve_workflow_dir(root: &Path, dir: &str) -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(root, dir),
+    )
+}
+
 /// Repo-relative, slash-normalized path for display.
 pub fn relative_slash(root: &Path, path: &Path) -> String {
-    path.strip_prefix(root)
-        .unwrap_or(path)
-        .to_string_lossy()
-        .replace('\\', "/")
+    crate::codebase::ts_source::relative_slash_path(root, path)
 }

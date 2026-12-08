@@ -152,9 +152,11 @@ impl<'a> Builder<'a> {
     fn module(&self, importer: &Path, specifier: &str) -> Option<PathBuf> {
         let path = self.declarations.resolve(specifier, importer)?;
         (self.request.facts.get_ts_facts(&path).is_some()
-            || [".d.ts", ".d.mts", ".d.cts"]
-                .iter()
-                .any(|suffix| path.to_string_lossy().ends_with(suffix)))
+            || [".d.ts", ".d.mts", ".d.cts"].iter().any(|suffix| {
+                path.as_os_str()
+                    .as_encoded_bytes()
+                    .ends_with(suffix.as_bytes())
+            }))
         .then_some(path)
     }
 }

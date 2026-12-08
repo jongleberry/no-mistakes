@@ -4,6 +4,7 @@ pub(crate) mod scanner;
 mod source;
 
 use crate::invocation::check_timeout;
+use no_mistakes_invocation::RepoPath;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -144,7 +145,7 @@ fn parse_package(
     package: &str,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Option<SwiftPackageFacts> {
-    let package_root = root.join(package.trim_end_matches('/'));
+    let package_root = RepoPath::resolve_os_path(root, package.trim_end_matches('/'));
     let manifest = package_root.join("Package.swift");
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, &manifest)?;
     let mut targets = BTreeMap::new();

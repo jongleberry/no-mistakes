@@ -29,10 +29,9 @@ pub(super) fn swift_projects_from_facts(
     let mut projects = Vec::new();
     for package in &config.tests.swift.packages {
         let package_slash = package.trim_end_matches('/');
-        let package_root = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-            root,
-            Path::new(package_slash),
-        ));
+        let package_root = crate::codebase::ts_resolver::normalize_path(
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, package_slash),
+        );
         let package_projects = facts
             .packages
             .iter()

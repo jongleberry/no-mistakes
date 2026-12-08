@@ -14,7 +14,7 @@ fn parsed_workflows_for_graph(
     let workflow_dirs: HashSet<PathBuf> = ci
         .workflow_dirs
         .iter()
-        .map(|directory| normalized_join(&root, directory))
+        .map(|directory| crate::codebase::ci_graph::resolve_workflow_dir(&root, directory))
         .collect();
     let paths = all_files
         .iter()

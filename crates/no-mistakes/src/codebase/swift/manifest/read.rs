@@ -12,7 +12,12 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
                 .unwrap_or_default();
             let root = string_arg(call.body, "path")
                 .map(std::path::PathBuf::from)
-                .unwrap_or_else(|| std::path::PathBuf::from(call.default_source_root).join(&name));
+                .unwrap_or_else(|| {
+                    no_mistakes_invocation::RepoPath::resolve_os_path(
+                        std::path::Path::new(call.default_source_root),
+                        &name,
+                    )
+                });
             Some(SwiftTargetFacts {
                 name,
                 is_test: call.is_test,

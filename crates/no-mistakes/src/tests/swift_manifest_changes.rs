@@ -33,9 +33,9 @@ pub(crate) fn analyze_swift_manifest_changes(
 ) -> SwiftManifestAnalysis {
     let mut analysis = SwiftManifestAnalysis::default();
     for package in &config.tests.swift.packages {
-        let manifest = root
-            .join(package.trim_end_matches('/'))
-            .join("Package.swift");
+        let manifest =
+            no_mistakes_invocation::RepoPath::resolve_os_path(root, package.trim_end_matches('/'))
+                .join("Package.swift");
         if !changed.contains(&manifest) {
             continue;
         }

@@ -147,9 +147,11 @@ impl<'a> DeclarationResolver<'a> {
 
     fn resolve_uncached(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
         if let Some(path) = self.resolver.resolve(specifier, importer) {
-            let declaration = [".d.ts", ".d.mts", ".d.cts"]
-                .iter()
-                .any(|suffix| path.to_string_lossy().ends_with(suffix));
+            let declaration = [".d.ts", ".d.mts", ".d.cts"].iter().any(|suffix| {
+                path.as_os_str()
+                    .as_encoded_bytes()
+                    .ends_with(suffix.as_bytes())
+            });
             if !declaration {
                 return Some(path);
             }

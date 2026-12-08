@@ -149,31 +149,20 @@ impl Target {
 /// Resolve the target file against `--root` first, falling back to cwd, then
 /// normalize it lexically so it matches discovered/resolved paths.
 fn resolve_input_file(file: &Path, root: &Path, cwd: &Path) -> PathBuf {
-    let abs = if file.is_absolute() {
-        file.to_path_buf()
+    let from_root = crate::config::resolve(root, file);
+    let abs = if file.is_absolute() || from_root.exists() {
+        from_root
     } else {
-        let from_root = root.join(file);
-        if from_root.exists() {
-            from_root
-        } else {
-            cwd.join(file)
-        }
+        crate::config::resolve(cwd, file)
     };
     normalize_path(&abs)
-}
-
-pub(crate) fn make_relative(abs: &Path, root: &Path) -> PathBuf {
-    abs.strip_prefix(root).unwrap_or(abs).to_path_buf()
 }
 
 /// Render a path relative to `root` as a forward-slashed string for output, so
 /// query JSON/paths match the rest of the CLI on every platform (including
 /// Windows, where `Path::display` would otherwise use `\`).
 pub(crate) fn rel_str(abs: &Path, root: &Path) -> String {
-    make_relative(abs, root)
-        .display()
-        .to_string()
-        .replace('\\', "/")
+    crate::codebase::ts_source::relative_slash_path(root, abs)
 }
 
 /// Parse a file's top-level exports and named imports. Error messages include

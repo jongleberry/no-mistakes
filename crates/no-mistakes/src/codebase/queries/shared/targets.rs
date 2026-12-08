@@ -34,13 +34,8 @@ pub(crate) fn resolve_targets_with_session(
     let dataset = session.dataset(&root);
     let snapshot = dataset.visible_paths_arc();
     let sources = dataset.sources_for(&root);
-    let explicit_tsconfig = tsconfig.map(|path| {
-        normalize_path(&if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            root.join(path)
-        })
-    });
+    let explicit_tsconfig =
+        tsconfig.map(|path| normalize_path(&crate::config::resolve(&root, path)));
     let visible_files = Arc::new(OnceLock::new());
     let mut inputs: Vec<(PathBuf, PathBuf)> = files
         .iter()

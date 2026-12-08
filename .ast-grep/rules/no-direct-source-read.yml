@@ -24,7 +24,6 @@ files:
   - "crates/no-mistakes/src/integration_tests/runner_config/prepared.rs"
   - "crates/no-mistakes/src/integration_tests/runner_config/prepared_all.rs"
 ignores:
-  - "crates/no-mistakes/src/codebase/ts_source/source_store.rs"
   - "crates/no-mistakes/src/**/tests/**"
   - "crates/no-mistakes/src/**/*_tests.rs"
   - "crates/no-mistakes/src/**/tests.rs"

@@ -99,7 +99,6 @@ pub(crate) fn check_with_graph_and_session(
                 facts,
                 effect,
                 &excluded,
-                &configured_sinks,
                 options.exempt_capped_cursor_page_reads,
             );
             let arg_candidates = effect_params.collect_candidates(

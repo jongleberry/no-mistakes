@@ -1,8 +1,8 @@
-use super::super::config::{exempt, Sinks};
+use super::super::config::exempt;
 use super::super::traces::source_node;
 use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::index::{EagerEdge, FileEagerParents, FileParamTargets};
-use super::page_reads::PageReadExemptions;
+use super::page_reads;
 use super::{node_callable_key, usable_ts, EffectParamIndex, PerItemParamIndex};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::config::v2::schema::EffectKindConfig;
@@ -21,10 +21,8 @@ impl PerItemParamIndex {
         facts: &CheckFactMap,
         effect: &EffectKindConfig,
         excluded: &[NodeId],
-        sinks: &Sinks<'_>,
         exempt_capped_cursor_page_reads: bool,
     ) -> EffectParamIndex<'a> {
-        let page_reads = PageReadExemptions::new(graph, sinks, exempt_capped_cursor_page_reads);
         let excluded_sites: BTreeSet<(PathBuf, u32, String)> = graph
             .resolved_call_sites()
             .iter()
@@ -45,7 +43,7 @@ impl PerItemParamIndex {
         for site in &self.direct_params {
             let key = (site.file.clone(), site.offset, site.callee.clone());
             if exempt(effect, &site.callee)
-                || page_reads.exempts(site)
+                || page_reads::exempts(exempt_capped_cursor_page_reads, site)
                 || excluded_sites.contains(&key)
                 || site.iter_site.as_ref().is_some_and(|(off, callee)| {
                     excluded_sites.contains(&(site.file.clone(), *off, callee.clone()))

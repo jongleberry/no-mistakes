@@ -25,7 +25,6 @@ pub(super) struct DirectParamSite {
     pub param_idx: usize,
     pub callee: String,
     pub capped_cursor_page_read: bool,
-    pub keyset_page_read: bool,
 }
 
 pub(super) struct PerItemParamIndex {

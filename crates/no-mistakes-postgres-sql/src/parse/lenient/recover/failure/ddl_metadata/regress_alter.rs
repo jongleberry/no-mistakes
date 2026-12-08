@@ -3,31 +3,33 @@ use super::Cursor;
 use sqlparser::tokenizer::Token;
 
 pub(super) fn parse(c: &mut Cursor<'_>) -> bool {
-    if !c.word("ALTER") {
-        return false;
+    c.word("ALTER")
+        && ((c.word("TABLE") && table(c))
+            || (c.word("TYPE") && ty(c))
+            || (c.word("INDEX") && index(c)))
+}
+
+pub(super) fn parse_column_options(c: &mut Cursor<'_>) -> bool {
+    c.words(&["ALTER", "TABLE"]) && table_header(c) && c.word("ALTER") && table_column_alter(c)
+}
+
+fn table_header(c: &mut Cursor<'_>) -> bool {
+    c.words(&["IF", "EXISTS"]);
+    c.words(&["ONLY"]);
+    let ok = c.name();
+    if ok {
+        c.token(Token::Mul);
     }
-    if c.word("TABLE") {
-        return table(c);
-    }
-    if c.word("TYPE") {
-        return ty(c);
-    }
-    if c.word("INDEX") {
-        return index(c);
-    }
-    false
+    ok
 }
 
 fn table(c: &mut Cursor<'_>) -> bool {
     if c.words(&["ALL", "IN", "TABLESPACE"]) {
         return c.identifier() && c.words(&["SET", "TABLESPACE"]) && c.identifier();
     }
-    c.words(&["IF", "EXISTS"]);
-    c.words(&["ONLY"]);
-    if !c.name() {
+    if !table_header(c) {
         return false;
     }
-    c.token(Token::Mul); // inherited descendant marker: table_name *
     if c.word("ALTER") {
         return table_alter(c);
     }
@@ -73,14 +75,13 @@ fn table_alter(c: &mut Cursor<'_>) -> bool {
     if c.word("CONSTRAINT") {
         return c.identifier() && c.word("DEFERRABLE") && c.words(&["INITIALLY", "DEFERRED"]);
     }
+    table_column_alter(c)
+}
+
+fn table_column_alter(c: &mut Cursor<'_>) -> bool {
     c.word("COLUMN");
-    if !c.identifier() {
-        return false;
-    }
-    if c.words(&["SET", "STATISTICS"]) {
-        return signed_integer(c);
-    }
-    c.word("SET") && options(c)
+    c.identifier()
+        && ((c.words(&["SET", "STATISTICS"]) && signed_integer(c)) || (c.word("SET") && options(c)))
 }
 
 fn ty(c: &mut Cursor<'_>) -> bool {

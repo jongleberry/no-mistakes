@@ -90,6 +90,9 @@ fn apply_event<'a>(
         ctx.record_ambiguous_create(&event.kind);
         match &event.kind {
             Kind::CreateTable(create) if !create.temporary => {
+                if create.table.schema.is_none() {
+                    state.has_unmodeled_temp_tables = true;
+                }
                 apply_table::invalidate_dropped_name(
                     state,
                     create.table.schema.as_deref(),

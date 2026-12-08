@@ -472,3 +472,25 @@ fn drop_schema_and_discard_temp_preserve_subsequent_drop_and_fallback_rename_tra
         .dropped_tables
         .contains_key(&("public".into(), "orders".into())));
 }
+
+#[test]
+fn column_options_alter_preserves_dropped_tables_while_set_schema_clears() {
+    let preserved = replay(
+        "DROP TABLE public.gone; ALTER TABLE public.t ALTER COLUMN c SET (n_distinct = 1, n_distinct_inherited = 2); DROP TABLE orders;",
+    );
+    assert!(preserved
+        .dropped_tables
+        .contains_key(&("public".into(), "gone".into())));
+    assert!(preserved
+        .dropped_tables
+        .contains_key(&("public".into(), "orders".into())));
+
+    let cleared =
+        replay("DROP TABLE public.gone; ALTER TABLE public.t SET SCHEMA other; DROP TABLE orders;");
+    assert!(!cleared
+        .dropped_tables
+        .contains_key(&("public".into(), "gone".into())));
+    assert!(!cleared
+        .dropped_tables
+        .contains_key(&("public".into(), "orders".into())));
+}

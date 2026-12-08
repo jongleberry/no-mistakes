@@ -19,7 +19,7 @@ pub(super) fn apply_unanalyzable(
     let Some(categories) = unanalyzable_categories(stmt) else {
         return;
     };
-    if categories.contains(&SchemaCoverageCategory::Columns) {
+    if categories.contains(&SchemaCoverageCategory::Columns) && !stmt.preserves_table_presence {
         state.has_unmodeled_temp_tables = true;
         state.dropped_tables.clear();
     }

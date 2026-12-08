@@ -60,6 +60,8 @@ pub struct SqlUnanalyzableStatement {
     pub statement_unanalyzable: bool,
     #[doc(hidden)]
     pub cascade_drop: bool,
+    #[doc(hidden)]
+    pub preserves_table_presence: bool,
 }
 
 /// Schema facts for one SQL file read through `SourceStore`.

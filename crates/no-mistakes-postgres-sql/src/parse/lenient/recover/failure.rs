@@ -97,6 +97,8 @@ pub(super) fn unrecoverable_chunk(
         head,
         valid_unsupported,
         cascade_drop: valid_unsupported && source::is_cascade_drop(tokens),
+        preserves_table_presence: valid_unsupported
+            && ddl_metadata::preserves_table_presence(tokens),
         ..source_failure(
             &sql,
             line,

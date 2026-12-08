@@ -152,3 +152,24 @@ fn qualified_view_rename_preserves_other_schema_drop_markers() {
         .dropped_tables
         .contains_key(&("app".into(), "target".into())));
 }
+
+#[test]
+fn conditional_pg_temp_create_suppresses_persistent_drop() {
+    let state = replay(
+        "DO $$ BEGIN IF random() < 0.5 THEN CREATE TABLE pg_temp.orders (id int); END IF; END $$; DROP TABLE orders;",
+    );
+    let orders = crate::schema_state::SqlQualifiedName {
+        schema: None,
+        name: "orders".into(),
+    };
+    assert!(!dropped(&state, "public", "orders"));
+    assert!(!is_proven_absent(&state, &orders));
+}
+
+#[test]
+fn unknown_path_unqualified_create_suppresses_persistent_drop() {
+    let state = replay(
+        "DO $$ BEGIN IF pg_is_in_recovery() THEN SET search_path TO app; END IF; END $$; CREATE TABLE orders (id int); SET search_path TO public; DROP TABLE orders;",
+    );
+    assert!(!dropped(&state, "public", "orders"));
+}

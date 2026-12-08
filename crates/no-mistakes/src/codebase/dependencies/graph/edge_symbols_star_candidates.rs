@@ -59,6 +59,32 @@ impl<'a> StarReexportWalk<'a> {
     }
 }
 
+fn merge_star_leaves(leaves: Vec<CachedStarLeaf>) -> Vec<CachedStarLeaf> {
+    let mut merged: Vec<CachedStarLeaf> = Vec::new();
+    let mut index: HashMap<(PathBuf, String, StarExportKey, EdgeKind), usize> = HashMap::new();
+    for mut leaf in leaves {
+        let key = (
+            leaf.target.clone(),
+            leaf.symbol.clone(),
+            leaf.export_key.clone(),
+            leaf.kind,
+        );
+        if let Some(&pos) = index.get(&key) {
+            for via in leaf.nested_via {
+                if !merged[pos].nested_via.contains(&via) {
+                    merged[pos].nested_via.push(via);
+                }
+            }
+        } else {
+            leaf.nested_via.sort();
+            leaf.nested_via.dedup();
+            index.insert(key, merged.len());
+            merged.push(leaf);
+        }
+    }
+    merged
+}
+
 #[derive(Default)]
 struct StarReexportProvenance {
     relays: FxHashSet<(FileNode, FileNode)>,

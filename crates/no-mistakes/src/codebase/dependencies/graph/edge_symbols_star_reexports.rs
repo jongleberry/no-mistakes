@@ -79,6 +79,7 @@ fn collect_star_reexport_target(
         }
     }
     walk.active.remove(&visit_key);
+    let leaves = merge_star_leaves(leaves);
     if !hit_cycle {
         walk.cache.insert(visit_key, leaves.clone());
     }

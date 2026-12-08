@@ -109,7 +109,8 @@ impl BarrelReexportIndex {
 
     pub fn is_pure_reexport(&self, barrel: &FileNode, target: &FileNode) -> bool {
         let key = (barrel.clone(), target.clone());
-        !self.non_barrel_edges.contains(&key) && self.reexports.contains_key(&key)
+        !self.non_barrel_edges.contains(&key)
+            && (self.reexports.contains_key(&key) || self.star_relay_edges.contains(&key))
     }
 
     pub fn has_any_symbol_edge(&self, importer: &FileNode, target: &FileNode) -> bool {

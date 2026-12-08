@@ -69,7 +69,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         interner: &crate::codebase::analysis_session::PathInterner::new(),
     };
     let mut walk = StarReexportWalk::new(&current);
-    collect_nested_star_reexport(
+    let (leaves, _) = collect_nested_star_reexport(
         &inputs,
         &current,
         &non_reexport,
@@ -80,7 +80,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
         },
         &mut walk,
     );
-    assert!(walk.candidates.is_empty());
+    assert!(leaves.is_empty());
 
     let direct_symbols = FileSymbols {
         exports: vec![non_reexport],

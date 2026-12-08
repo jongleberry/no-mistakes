@@ -411,7 +411,7 @@ fn symbol_edge_helpers_cover_unreachable_export_and_barrel_fallback_paths() {
         interner: &crate::codebase::analysis_session::PathInterner::new(),
     };
     let mut edges = Vec::new();
-    collect_star_reexport_edges(&inputs, &mut edges);
+    collect_star_reexport_edges_with_provenance(&inputs, &mut edges, None);
     assert!(edges.is_empty());
 
     let mut imported = HashMap::new();

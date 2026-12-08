@@ -19,20 +19,42 @@ type StarReexportVisitKey = (
     Vec<(String, StarExportNamespace)>,
 );
 
+#[derive(Clone)]
+struct CachedStarLeaf {
+    target: PathBuf,
+    symbol: String,
+    export_key: StarExportKey,
+    kind: EdgeKind,
+    nested_via: Vec<PathBuf>,
+}
+
 struct StarReexportWalk<'a> {
     direct_target: &'a Path,
-    via_barrels: Vec<PathBuf>,
     candidates: Vec<StarReexportCandidate>,
-    visited: HashSet<StarReexportVisitKey>,
+    active: HashSet<StarReexportVisitKey>,
+    cache: HashMap<StarReexportVisitKey, Vec<CachedStarLeaf>>,
 }
 
 impl<'a> StarReexportWalk<'a> {
     fn new(direct_target: &'a Path) -> Self {
         Self {
             direct_target,
-            via_barrels: Vec::new(),
             candidates: Vec::new(),
-            visited: HashSet::new(),
+            active: HashSet::new(),
+            cache: HashMap::new(),
+        }
+    }
+
+    fn emit_leaves(&mut self, leaves: &[CachedStarLeaf]) {
+        for leaf in leaves {
+            self.candidates.push(StarReexportCandidate {
+                target: leaf.target.clone(),
+                symbol: leaf.symbol.clone(),
+                export_key: leaf.export_key.clone(),
+                kind: leaf.kind,
+                direct_star_targets: vec![self.direct_target.to_path_buf()],
+                via_barrels: leaf.nested_via.clone(),
+            });
         }
     }
 }

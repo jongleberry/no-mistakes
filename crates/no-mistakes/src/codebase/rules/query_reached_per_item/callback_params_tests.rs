@@ -1,5 +1,7 @@
-use super::super::RULE_ID;
-use super::exact_local_callable;
+use super::super::{NodeId, RULE_ID};
+use super::{exact_local_callable, is_reassigned_local, node_callable_key, ArgOutcome};
+use crate::codebase::dependencies::extract::{CallableId, ValueBinding, ValueExpression};
+use crate::codebase::ts_source::facts::TsFileFacts;
 
 #[test]
 fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() {
@@ -22,6 +24,31 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
     assert_eq!(
         entries,
         vec![
+            (
+                "src/barrel_entry.mjs",
+                15,
+                Some("postgres: runRenamedReexport → forEachWithDefault → writeRow")
+            ),
+            (
+                "src/barrel_entry.mjs",
+                19,
+                Some("postgres: runStarReexport → forEachWithDefault → writeRow")
+            ),
+            (
+                "src/barrel_entry.mjs",
+                31,
+                Some("postgres: runReexportedDefault → forEachWithDefault → writeRow")
+            ),
+            (
+                "src/barrel_entry.mjs",
+                35,
+                Some("postgres: runImportedThenExported → forEachWithDefault → repo/save → writeRow")
+            ),
+            (
+                "src/barrel_entry.mjs",
+                43,
+                Some("postgres: runNamespaceMember → forEachWithDefault → writeRow")
+            ),
             (
                 "src/entry.mjs",
                 27,
@@ -119,5 +146,40 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
             ),
         ],
         "{findings:#?}"
+    );
+}
+
+#[test]
+fn invalidated_bindings_count_as_reassigned_locals() {
+    let mut ts = TsFileFacts::default();
+    ts.value_flow.bindings.push(ValueBinding {
+        immutable: false,
+        owner: None,
+        name: "cb".to_string(),
+        scope: 0,
+        declared_at: 0,
+        repeated: false,
+        invalidated_at: Some(4),
+        mutation_contexts: Default::default(),
+        value: ValueExpression::Unknown,
+    });
+    assert!(is_reassigned_local(&ts, "cb", 0));
+    assert!(!is_reassigned_local(&ts, "other", 0));
+}
+
+#[test]
+fn excluded_nodes_are_not_collected_and_non_symbol_nodes_have_no_callable_key() {
+    let node = NodeId::callable("a.mjs", "f", CallableId(1));
+    let mut out = ArgOutcome::default();
+    out.push_node(std::slice::from_ref(&node), node.clone());
+    assert!(out.arg_nodes.is_empty());
+    out.push_node(&[], node);
+    assert_eq!(out.arg_nodes.len(), 1);
+
+    let facts = crate::codebase::check_facts::CheckFactMap::default();
+    assert!(node_callable_key(&facts, &NodeId::file("a.mjs")).is_none());
+    assert_eq!(
+        node_callable_key(&facts, &NodeId::callable("a.mjs", "f", CallableId(2))),
+        Some((std::path::PathBuf::from("a.mjs"), CallableId(2)))
     );
 }

@@ -35,10 +35,7 @@ fn block_comments_span_lines_and_end_mid_line() {
         plain(&["/* start", "middle */ x // tail", "const a = 1 /* open"]),
         bodies(&[&[" start"], &["middle ", " tail"], &[" open"]])
     );
-    assert_eq!(
-        plain(&["x = 1; /* body */ y"]),
-        bodies(&[&[" body "]])
-    );
+    assert_eq!(plain(&["x = 1; /* body */ y"]), bodies(&[&[" body "]]));
     assert_eq!(plain(&["a /* not a comment"]), bodies(&[&[]]));
 }
 

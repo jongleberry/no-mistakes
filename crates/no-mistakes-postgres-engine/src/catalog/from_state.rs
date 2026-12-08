@@ -62,6 +62,11 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
             all_proven = false;
         }
     }
+    all_proven &= views.is_empty()
+        || state
+            .opaque_statements
+            .iter()
+            .all(|statement| statement.in_schema_scope(schema));
     Snapshot {
         coverage: if all_proven {
             CatalogCoverage::Complete

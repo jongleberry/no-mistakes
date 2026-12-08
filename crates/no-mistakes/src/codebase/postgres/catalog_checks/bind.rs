@@ -124,7 +124,7 @@ fn relevant_gap(
             affected(&[Category::Columns, Category::Constraints, Category::Indexes])
         }
         CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys => {
-            affected(&[Category::Columns])
+            affected(&[Category::Columns, Category::Partitions])
                 || (rule.options.get("foreignKeys").is_some() && affected(&[Category::Constraints]))
         }
         CatalogCoverageRequirement::UsableIndexes => affected(&[Category::Indexes]),

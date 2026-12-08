@@ -387,3 +387,12 @@ fn conditional_discard_temp_guarded_add_column_keeps_proven_noop_columns() {
         CatalogCoverage::Partial
     );
 }
+
+#[test]
+fn out_of_scope_conditional_cascade_keeps_a_dependent_view_catalog_partial() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let state = replay("out_of_scope_cascade_view.sql");
+    let public = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    assert_eq!(public.coverage(), CatalogCoverage::Partial);
+}

@@ -333,6 +333,11 @@ fn relevant_gap_matches_only_the_catalog_categories_a_rule_requires() {
         &rule(""),
         &columns
     ));
+    assert!(super::relevant_gap(
+        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys,
+        &rule(""),
+        &partitions
+    ));
     assert!(!super::relevant_gap(
         CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys,
         &rule(""),
